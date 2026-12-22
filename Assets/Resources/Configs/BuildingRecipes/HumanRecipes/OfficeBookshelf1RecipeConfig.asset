@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainInfo: {fileID: 11400000, guid: e2ad55991fc6fdb4eb85053b9854a047, type: 2}
   BuildingPrefab: {fileID: 2698218236989389229, guid: 8a98cca48e0f4124fa1f9ffd3cd90daa, type: 3}
-  Footprint: {x: 1, y: 1}
+  Footprint: {x: 3, y: 4}
   Hp: 100
   RequiredBuildPoints: 4
   BuildingCategory: 0

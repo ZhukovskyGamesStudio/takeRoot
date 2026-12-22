@@ -36,12 +36,12 @@ public class Health : NetworkBehaviour {
 
     public void Die() {
            OnDeath?.Invoke();
-        _grid.Destroy();
+        _grid.FreeTiles();
         foreach (ResourcesData drop in _drop) {
             _resources.SpawnResource(transform.position, drop.type, drop.amount);
         }
 
-        GetComponent<NetworkObject>().Despawn();
+        GetComponent<NetworkObject>().Despawn(false);
     }
 
     public override void OnNetworkDespawn() {

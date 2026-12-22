@@ -16,7 +16,6 @@ public class SteamBoot : MonoBehaviour {
     private void Start() {
 #if !DISABLESTEAMWORKS
         if (!SteamManager.Initialized) {
-            Debug.LogError("[Steam] SteamManager not initialized — is Steam running and are you logged in?");
             return;
         }
 

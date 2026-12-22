@@ -10,14 +10,15 @@ namespace AI.Node.Jobs {
 
         public override BTNodeState Evaluate() {
             var race = _settler.Data.names.Race;
-            var craftingStation = _craftingService.GetCraftingStationWithAvailableCrafting(race);
+            var craftingStation = _craftingService.GetCraftingStationWithAvailableCrafting(race,
+                station => _settler.Mover.HasPath(station.GetInteractPos(race)));
             if (craftingStation == null) {
                 return _state = BTNodeState.Failure;
             }
 
             _settler.Data.targets.CraftingStation = craftingStation;
             craftingStation.Crafters[race] = _settler;
-            _settler.Data.curMovePos = craftingStation.InteractPos[race == Race.Plants ? 1 : 0].position;
+            _settler.Data.curMovePos = craftingStation.GetInteractPos(race);
             return _state = BTNodeState.Success;
         }
     }

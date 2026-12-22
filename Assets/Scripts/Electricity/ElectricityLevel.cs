@@ -1,9 +1,10 @@
 using System;
 using UniRx;
 using Unity.Netcode;
+using System.Collections.Generic;
 using UnityEngine;
 
-public class ElectricityLevel : NetworkBehaviour {
+public class ElectricityLevel : NetworkBehaviour, IWorkplace {
     [Header("Electricity Settings")]
     public float maxElectricity = 100;
 
@@ -52,6 +53,10 @@ public class ElectricityLevel : NetworkBehaviour {
             _linkedProgress.ProgressData.Needed = Mathf.RoundToInt(maxElectricity);
             _linkedProgress.ProgressData.Progress.Value = Mathf.RoundToInt(CurrentElectricity.Value);
         }
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (DirectChargePos, RaceFlags.Robots);
     }
 
     public void DecreaseElectricity(float amount) {

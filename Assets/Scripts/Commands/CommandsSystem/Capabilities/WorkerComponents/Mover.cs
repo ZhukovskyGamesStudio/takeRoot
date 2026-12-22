@@ -25,6 +25,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     private bool _isMoving;
     private Coroutine _moveCoroutine;
     private IPathfindService _pathfindService;
+    private IGridService _grid;
     private List<Vector2> _path = new List<Vector2>();
     private List<Line> _lineList = new List<Line>();
     private bool _linesShown;
@@ -42,6 +43,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     protected override void OnNetworkPostSpawn() {
         base.OnNetworkPostSpawn();
         _pathfindService = ServiceLocator.Container.Single<IPathfindService>();
+        _grid = ServiceLocator.Container.Single<IGridService>();
         _targetIconInstance = Instantiate(_targetIcon);
         _targetIconInstance.SetActive(false);
     }
@@ -51,34 +53,39 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
             return;
         }
 
-        UpdatePathClientRpc(targetPos);
+        if (_moveCoroutine != null) {
+            return;
+        }
+
+        if (_path == null || _targetPosition != targetPos || !CanFollowPath()) {
+            UpdatePathClientRpc(targetPos);
+        }
 
         if (_path == null) {
             return;
         }
 
-        int indexOfNextStep = _path.IndexOf(position) + 1;
-        if (indexOfNextStep == _path.Count) {
+        int indexOfNextStep = _path.IndexOf(GetGridPosition(position)) + 1;
+        if (indexOfNextStep == 0 || indexOfNextStep == _path.Count) {
             return;
         }
 
-        Vector2 nextPos = _path[indexOfNextStep];
+        MoveToClientRpc(_path[indexOfNextStep]);
+    }
 
-        if (_moveCoroutine != null) {
-            return;
-        }
-
-        MoveToClientRpc(nextPos);
+    // Путь устарел, если поселенца с него сдвинули или на следующей клетке что-то построили
+    private bool CanFollowPath() {
+        int current = _path.IndexOf(GetGridPosition(position));
+        return current >= 0 && (current + 1 == _path.Count || !_grid.IsOccupiedPos(_path[current + 1]));
     }
 
     [ClientRpc]
     private void UpdatePathClientRpc(Vector2 targetPos) {
-        if (_path == null || _targetPosition != targetPos) {
-            _targetPosition = targetPos;
-            _path = _pathfindService.FindPath(position, targetPos, this);
-            UpdateLines();
-            if (_linesShown)
-                SwitchPathLine(true);
+        _targetPosition = targetPos;
+        _path = _pathfindService.FindPath(position, targetPos, this);
+        UpdateLines();
+        if (_linesShown) {
+            SwitchPathLine(true);
         }
     }
 
@@ -88,7 +95,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public bool IsAtPosition(Vector2 target) {
-        return position == target;
+        return GetGridPosition(position) == GetGridPosition(target) && !_isMoving;
     }
 
     public bool HasPath(Vector2 target) {

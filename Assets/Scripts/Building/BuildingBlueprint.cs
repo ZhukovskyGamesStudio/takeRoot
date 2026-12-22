@@ -12,6 +12,11 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     public Dictionary<ResourceType, int> ReservedRequiredResources = new();
     public Dictionary<ResourceType, int> ResourceStorage = new();
     public AI.Settler Builder;
+
+    // Поселенец под прямым управлением, которому игрок поручил этот чертёж
+    public AI.Settler OrderedTo;
+    public bool IsOrdered => OrderedTo != null && !OrderedTo.Data.Dead && OrderedTo.Data.tactical.Blueprint == this;
+
     public string Name => _commandTarget.Data.MainInfoData.Name;
     public Vector3? InteractionPos => _gridObject.GetNeighborFreeTile();
 
@@ -45,6 +50,10 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     [SerializeField]
     private Collider2D _clickCollider;
 
+    [SerializeField]
+    private WorkplaceCellView _workplaceCellPrefab;
+
+    private readonly List<WorkplaceCellView> _workplaceCells = new();
     private IUpdateService _update;
     private Camera _camera;
     private IGridService _grid;
@@ -86,18 +95,42 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
             ResourceStorage.Add(type, 0);
         }
 
-        _gridObject.MultiplyGridOffset.x = config.Footprint.x - 1;
-        _gridObject.MultiplyGridOffset.y = config.Footprint.y - 1;
+        // Чертёж занимает ровно те же клетки, что и готовая постройка
+        GridObject buildingGrid = config.BuildingPrefab.GetComponent<GridObject>();
+        _gridObject.MultiplyGridOffset = buildingGrid.MultiplyGridOffset;
+        _gridObject.Obstacle = false;
         var boxCollider2D = GetComponent<BoxCollider2D>();
-        boxCollider2D.size = new Vector2(config.Footprint.x, config.Footprint.y + 1);
-        boxCollider2D.offset = new Vector2(0.5f, 0.5f);
+        boxCollider2D.size = new Vector2(buildingGrid.SizeX, buildingGrid.SizeY);
+        boxCollider2D.offset = (boxCollider2D.size - Vector2.one) / 2f;
         _sprite.sprite = config.mainInfo.Icon;
 
         _sprite.transform.localPosition = config.BuildingPrefab.transform.Find("View").localPosition;
 
         _buildingPrefab = config.BuildingPrefab;
-        _gridObject.Obstacle = _buildingPrefab.GetComponent<GridObject>().Obstacle;
+        ShowWorkplaces();
         //_update.Register(this);
+    }
+
+    private void ShowWorkplaces() {
+        Dictionary<Vector2Int, RaceFlags> racesByCell = new();
+        foreach (IWorkplace workplace in _buildingPrefab.GetComponents<IWorkplace>()) {
+            foreach ((Transform point, RaceFlags races) in workplace.GetWorkplaces()) {
+                if (point == null) {
+                    continue;
+                }
+
+                Vector2Int cell = Vector2Int.RoundToInt(point.position - _buildingPrefab.transform.position);
+                racesByCell.TryGetValue(cell, out RaceFlags known);
+                racesByCell[cell] = known | races;
+            }
+        }
+
+        foreach ((Vector2Int cell, RaceFlags races) in racesByCell) {
+            WorkplaceCellView view = Instantiate(_workplaceCellPrefab, transform);
+            view.transform.localPosition = new Vector3(cell.x, cell.y);
+            view.SetRaces(races);
+            _workplaceCells.Add(view);
+        }
     }
 
     public IEnumerable<ResourceType> GetMissingResources() {
@@ -190,11 +223,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private void TryPlaceBuildingBlueprint() {
         if (!_canPlace) {
-            Debug.Log("Can't place here");
             return;
         }
 
-        Debug.Log("Placing here");
         Place();
     }
 
@@ -219,6 +250,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private void SetPlacedClientRpc() {
         IsPlaced = true;
         _clickCollider.enabled = true;
+        foreach (WorkplaceCellView cell in _workplaceCells) {
+            cell.gameObject.SetActive(false);
+        }
     }
 
     public void CancelPlacement() {
@@ -247,10 +281,8 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _buildingService.Build(this);
         WasBuilded = true;
         //TODO: move instantiate to service
-        _networkService.InstantiateAndSpawn(_buildingPrefab, transform.position);
-        if (_gridObject.Obstacle) {
-            _gridObject.OccupyTiles();
-        }
+        CommandTarget building = _networkService.InstantiateAndSpawn(_buildingPrefab, transform.position);
+        building.GetComponent<GridObject>().OccupyTiles();
 
         Destroy(gameObject);
     }

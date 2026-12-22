@@ -9,6 +9,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly IUpdateService _updateService;
     private readonly ISettlersService _settlersService;
     private readonly INetworkService _networkService;
+    private readonly IGridService _grid;
     private FogOfWarConfig _config;
 
     private Tilemap _blackTilemap, _greyTilemap;
@@ -17,10 +18,11 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private float _cooldown;
 
     public FogOfWarService(IConfigsProvider configsProvider, IUpdateService updateService, ISettlersService settlersService,
-        INetworkService networkService) {
+        INetworkService networkService, IGridService grid) {
         _updateService = updateService;
         _settlersService = settlersService;
         _networkService = networkService;
+        _grid = grid;
         _config = configsProvider.FogOfWarConfig;
         var tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         _blackTilemap = tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap;
@@ -36,16 +38,17 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         //ObsoleteCoreEntryPoint.Instance.OnChangeRace += OnChangeRace;
 
-        FindAllBlockingViews();
-        foreach (AI.Settler settler in _settlersService.MySettlers(_networkService.MyRace.Value)) {
-            OpenAroundMovedSettler(settler);
-        }
+        _grid.OnObstaclesChanged += OnObstaclesChanged;
+        UpdateVisibleCells();
         //ObsoleteCoreEntryPoint.GridManager.RefreshAllWalls();
     }
 
     private readonly HashSet<Vector2Int> _blockingViews = new();
+    private bool _areBlockingViewsOutdated = true;
 
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
+
+    private HashSet<Vector2Int> _visibleCells = new();
 
     private HashSet<Vector2Int> _openedCells => _openedCellsD[_networkService.MyRace.Value];
 
@@ -61,30 +64,62 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         return _openedCells.Contains(new Vector2Int(cell.x, cell.y));
     }
 
+    private void OnObstaclesChanged() {
+        _areBlockingViewsOutdated = true;
+    }
+
     private void FindAllBlockingViews() {
+        _areBlockingViewsOutdated = false;
         _blockingViews.Clear();
-        Gridable[] blockingView = Object.FindObjectsByType<Gridable>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
-            .Where(r => r.IsBlockingView).ToArray();
-        foreach (Gridable gridable in blockingView) {
-            foreach (Vector2Int pos in gridable.GetOccupiedPositions()) {
-                _blockingViews.Add(pos);
+        foreach (GridObject obstacle in _grid.Obstacles) {
+            if (!obstacle.BlocksView) {
+                continue;
+            }
+
+            // Спрайт двери выше стены, но проём закрывает только нижний ряд клеток
+            for (int x = 0; x < obstacle.SizeX; x++) {
+                _blockingViews.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
             }
         }
     }
 
-    public void OpenAroundMovedSettler(AI.Settler settler) {
+    // Видно всё, что видит хотя бы один свой поселенец
+    private void UpdateVisibleCells() {
         if (AdminManager.IsUnfogingDisabled) {
             return;
         }
 
-        if (settler.Data.names.Race != _networkService.MyRace.Value) {
-            return;
+        if (_areBlockingViewsOutdated) {
+            FindAllBlockingViews();
         }
 
-        Vector2Int settlerCell = settler.PosOnGrid;
-        OpenAround(settlerCell, _config.ViewRadius + 2, _config.ViewRadius);
-        UpdateGreyFog(settlerCell, _config.ViewRadius + 1);
-        RefreshWalls(settlerCell, _config.ViewRadius + 2);
+        HashSet<Vector2Int> visible = new();
+        foreach (AI.Settler settler in _settlersService.MySettlers(_networkService.MyRace.Value)) {
+            AddCellsVisibleFrom(settler.PosOnGrid, _config.ViewRadius, visible);
+        }
+
+        SetTile(_greyTilemap, _visibleCells.Where(c => !visible.Contains(c)), _config.GreyTile);
+        SetTile(_greyTilemap, visible.Where(c => !_visibleCells.Contains(c)), null);
+        SetTile(_blackTilemap, visible.Where(_openedCells.Add), null);
+        _visibleCells = visible;
+    }
+
+    private void AddCellsVisibleFrom(Vector2Int from, int radius, HashSet<Vector2Int> visible) {
+        for (int i = -radius; i <= radius; i++) {
+            for (int j = -radius; j <= radius; j++) {
+                Vector2Int cell = new(from.x + i, from.y + j);
+                if ((cell - from).sqrMagnitude <= radius * radius && LineOfViewAlgorithm.CanSee(from, cell, _blockingViews)) {
+                    visible.Add(cell);
+                }
+            }
+        }
+    }
+
+    private static void SetTile(Tilemap tilemap, IEnumerable<Vector2Int> cells, TileBase tile) {
+        Vector3Int[] positions = cells.Select(c => new Vector3Int(c.x, c.y, 0)).ToArray();
+        if (positions.Length > 0) {
+            tilemap.SetTiles(positions, Enumerable.Repeat(tile, positions.Length).ToArray());
+        }
     }
 
     private void OpenAround(Vector2Int tile, int updateRadius, float viewRadius) {
@@ -110,46 +145,6 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
                 _openedCells.Add(tileCoord);
             }
         }
-    }
-
-    //TODO fix this method
-    private void RefreshWalls(Vector2Int tile, int updateRadius) {
-        return;
-        for (int i = -updateRadius; i < updateRadius + 1; i++) {
-            for (int j = -updateRadius; j < updateRadius + 1; j++) {
-                Vector2Int tileCoord = new(tile.x + i, tile.y + j);
-                ObsoleteCoreEntryPoint.GridManager.RefreshWalls(new Vector3Int(tileCoord.x, tileCoord.y));
-            }
-        }
-    }
-
-    private void UpdateGreyFog(Vector2Int tile, int radius) {
-        int sqrViewRadius = _config.ViewRadius * _config.ViewRadius;
-        var myRace = _networkService.MyRace.Value;
-        HashSet<Vector2Int> settlerPositions = new(_settlersService.MySettlers(myRace).Select(s => s.PosOnGrid));
-
-        List<Vector3Int> tilePositions = new();
-        List<TileBase> tileTypes = new();
-
-        Vector2Int tileCoord = Vector2Int.zero;
-        Vector3Int coord = Vector3Int.zero;
-
-        for (int i = -radius; i <= radius; i++) {
-            for (int j = -radius; j <= radius; j++) {
-                tileCoord.Set(tile.x + i, tile.y + j);
-
-                bool isSeen = settlerPositions.Any(pos => (pos - tileCoord).sqrMagnitude <= sqrViewRadius);
-                if (isSeen && !LineOfViewAlgorithm.CanSee(tile, tileCoord, _blockingViews)) {
-                    isSeen = false;
-                }
-
-                coord.Set(tileCoord.x, tileCoord.y, 0);
-                tilePositions.Add(coord);
-                tileTypes.Add(isSeen ? null : _config.GreyTile);
-            }
-        }
-
-        _greyTilemap.SetTiles(tilePositions.ToArray(), tileTypes.ToArray());
     }
 
     private void Fill(Tilemap tilemap, TileBase tile) {
@@ -179,12 +174,12 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             _blackTilemap.SetTile(tilePos, null);
         }
 
-        foreach (AI.Settler settler in _settlersService.MySettlers(_networkService.MyRace.Value)) {
-            OpenAroundMovedSettler(settler);
-        }
+        _visibleCells.Clear();
+        UpdateVisibleCells();
     }
 
     public void Dispose() {
+        _grid.OnObstaclesChanged -= OnObstaclesChanged;
         _updateService.Unregister(this);
     }
 
@@ -193,10 +188,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         if (_cooldown >= _config.UpdateFogCooldown) {
             _cooldown = 0;
-            FindAllBlockingViews();
-            foreach (AI.Settler settler in _settlersService.MySettlers(_networkService.MyRace.Value)) {
-                OpenAroundMovedSettler(settler);
-            }
+            UpdateVisibleCells();
         }
 
         if (AdminManager.FogHControls) {
@@ -212,6 +204,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
                     Fill(_greyTilemap, _config.GreyTile);
                     _openedCellsD[Race.Robots] = new HashSet<Vector2Int>();
                     _openedCellsD[Race.Plants] = new HashSet<Vector2Int>();
+                    _visibleCells.Clear();
                 }
             }
         }

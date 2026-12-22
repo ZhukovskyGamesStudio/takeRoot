@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.Serialization;
 
 public class GridObject : MonoBehaviour {
+    private const float POSITION_ERROR = 0.001f;
+
     private IGridService _grid;
 
     [HideInInspector]
@@ -13,23 +15,30 @@ public class GridObject : MonoBehaviour {
     public int Layer;
 
     public bool Obstacle;
+
+    [Tooltip("Стена или дверь: за неё не видно")]
+    public bool BlocksView;
+
     public int3 Position => new(X, Y, Layer);
 
     [Min(0)]
     public Vector2Int MultiplyGridOffset;
 
-    public List<Vector3> FreeInteractPositions = new List<Vector3>();
     public int SizeX => MultiplyGridOffset.x + 1;
     public int SizeY => MultiplyGridOffset.y + 1;
 
     private IGridService Grid => _grid ??= ServiceLocator.Container.Single<IGridService>();
 
+    // Не только постройки: Unity пересоздаёт объекты тайлов стен уже после построения карты
+    private void Start() {
+        OccupyTiles();
+    }
+
     public void Init() {
         var pos = transform.position;
-        var newPos = new Vector3(Mathf.Floor(pos.x), Mathf.Floor(pos.y), pos.z);
+        var newPos = new Vector3(Mathf.Floor(pos.x + POSITION_ERROR), Mathf.Floor(pos.y + POSITION_ERROR), pos.z);
         transform.position = newPos;
-        X = (int)transform.position.x;
-        Y = (int)transform.position.y;
+        UpdatePosition();
     }
 
     public Vector3 GetObjectCenter() {
@@ -51,9 +60,17 @@ public class GridObject : MonoBehaviour {
         return Obstacle && pos.x >= X && pos.x < X + MultiplyGridOffset.x && pos.y >= Y && pos.y < Y + MultiplyGridOffset.y && pos.z == Layer;
     }
 
+    public bool Contains(int x, int y) {
+        return x >= X && x < X + SizeX && y >= Y && y < Y + SizeY;
+    }
+
+    public bool Overlaps(GridObject other) {
+        return X < other.X + other.SizeX && other.X < X + SizeX && Y < other.Y + other.SizeY && other.Y < Y + SizeY;
+    }
+
     public void UpdatePosition() {
-        X = (int)transform.position.x;
-        Y = (int)transform.position.y;
+        X = Mathf.RoundToInt(transform.position.x);
+        Y = Mathf.RoundToInt(transform.position.y);
     }
 
     public List<Vector3> GetObjectCorners() {
@@ -90,8 +107,6 @@ public class GridObject : MonoBehaviour {
     }
 
     public List<Vector3> GetFreeNeighbors() {
-        if (FreeInteractPositions.Count > 0)
-            return FreeInteractPositions;
         var freeNeighbors = new List<Vector3>();
         var objPositions = GetObjectPositions();
         for (int y = Y; y < Y + SizeY; y++)
@@ -108,20 +123,24 @@ public class GridObject : MonoBehaviour {
             }
         }
 
-        return FreeInteractPositions = freeNeighbors;
+        return freeNeighbors;
     }
 
     public void OccupyTiles() {
-        for (int y = Y; y < Y + SizeY; y++)
-        for (int x = X; x < X + SizeX; x++) {
-            Grid.OccupyTile(x, y);
+        if (Obstacle) {
+            UpdatePosition();
+            Grid?.Occupy(this);
         }
     }
 
-    public void Destroy() {
-        for (int y = Y; y < Y + SizeY; y++)
-        for (int x = X; x < X + SizeX; x++) {
-            Grid.FreeTile(x, y);
+    public void FreeTiles() {
+        Grid?.Free(this);
+    }
+
+    private void OnDestroy() {
+        // При выгрузке сцены карта уничтожается вместе с объектами
+        if (Obstacle && gameObject.scene.isLoaded) {
+            FreeTiles();
         }
     }
 }

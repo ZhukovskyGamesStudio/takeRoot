@@ -143,6 +143,12 @@ namespace AI {
             }
 
             StopCurrentOrder();
+            foreach (Settler other in ServiceLocator.Container.Single<ISettlersService>().AllSettlers()) {
+                if (CanTakeOver(other, target.gameObject)) {
+                    other.StopCurrentOrder();
+                }
+            }
+
             if (job != JobType.None) {
                 CommandTarget commandTarget = target.GetComponent<CommandTarget>();
                 if (commandTarget.TryAssign(job, this)) {
@@ -151,11 +157,44 @@ namespace AI {
                 }
             } else if (target.TryGetComponent(out BuildingBlueprint blueprint)) {
                 Data.tactical.Blueprint = blueprint;
+                blueprint.OrderedTo = this;
             } else if (target.TryGetComponent(out ResearchStation _)) {
                 Data.tactical.Work = TacticalWork.Research;
             } else if (target.TryGetComponent(out CraftingStation _)) {
                 Data.tactical.Work = TacticalWork.Craft;
             }
+
+            // Занимаем цель сразу, пока её снова не выбрал кто-то из свободных
+            _root?.Evaluate();
+        }
+
+        // Приказ игрока важнее дел, которые поселенцы выбрали сами. Приказы второго игрока не трогаем
+        private bool CanTakeOver(Settler other, GameObject target) {
+            if (other == null || other == this || other.Data.Dead || other.Race != Race && other.Data.tactical.IsTactical) {
+                return false;
+            }
+
+            return other.IsBusyWith(target) || other.Race == Race && other.IsWorkingAt(target);
+        }
+
+        private bool IsWorkingAt(GameObject station) {
+            return IsSame(Data.targets.ResearchStation, station) || IsSame(Data.targets.CraftingStation, station);
+        }
+
+        private bool IsBusyWith(GameObject target) {
+            return IsSame(Data.currTarget, target) || IsSame(Data.targets.BuildingBlueprint, target) ||
+                   IsSame(Data.buildingTransport.buildingBlueprint, target) || IsGoingToPickUp(target);
+        }
+
+        // Унесённое в руках уже не остановить: приказ относится к тому, что осталось лежать
+        private bool IsGoingToPickUp(GameObject target) {
+            return !Data.storageTransport.isInHands && IsSame(Data.storageTransport.resource, target) ||
+                   !Data.buildingTransport.HasResourceInHands && IsSame(Data.buildingTransport.resourceToHaul as Component, target) ||
+                   !Data.craftingTransport.HasResourceInHands && IsSame(Data.craftingTransport.resourceToHaul as Component, target);
+        }
+
+        private static bool IsSame(Component component, GameObject target) {
+            return component != null && component.gameObject == target;
         }
 
         private void StopCurrentOrder() {

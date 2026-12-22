@@ -6,7 +6,7 @@ using Settlers.Crafting;
 using Unity.Netcode;
 using UnityEngine;
 
-public class CraftingStation : NetworkBehaviour {
+public class CraftingStation : NetworkBehaviour, IWorkplace {
     [field: SerializeField]
     public CraftingStationData StationData { get; private set; }
 
@@ -26,6 +26,11 @@ public class CraftingStation : NetworkBehaviour {
 
     //[HideInInspector]
     public List<Transform> InteractPos = new List<Transform>(2);
+
+    public Vector3 GetInteractPos(Race race) => GetInteractPoint(race).position;
+
+    // Первая точка для роботов, вторая для растений. У мелких станций точка одна на всех
+    private Transform GetInteractPoint(Race race) => InteractPos[race == Race.Plants && InteractPos.Count > 1 ? 1 : 0];
 
     private ICraftingService _craftingService;
     private IResourceManager _resourceManager;
@@ -54,6 +59,16 @@ public class CraftingStation : NetworkBehaviour {
         StationData.Init(this);
     }
 
+    public override void OnNetworkDespawn() {
+        base.OnNetworkDespawn();
+        _craftingService.RemoveCraftingStation(this);
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (GetInteractPoint(Race.Robots), RaceFlags.Robots);
+        yield return (GetInteractPoint(Race.Plants), RaceFlags.Plants);
+    }
+
     public ResourceType GetRequiredResource() {
         foreach (ResourceType type in (ResourceType[])Enum.GetValues(typeof(ResourceType))) {
             if (type == ResourceType.None) {
@@ -80,48 +95,40 @@ public class CraftingStation : NetworkBehaviour {
     [ClientRpc]
     private void SetResourceClientRpc(ResourceType type, int amount) {
         StationData.ResourceStorage[type] = amount;
-        var r = _storage.StorageData.Resources.FirstOrDefault(rr => rr.ResourceType == type);
-        if (amount == 0 && r != null) {
-            r.Amount = 0;
-            r.ResourceType = ResourceType.None;
+        List<ResourceData> cells = _storage.StorageData.Resources;
+        ResourceData cell = cells.FirstOrDefault(r => r.ResourceType == type) ?? cells.FirstOrDefault(r => r.ResourceType == ResourceType.None);
+        if (cell == null) {
+            return;
         }
 
-        if (r != null) {
-            r.Amount = amount;
-        } else {
-            var emptySpace = _storage.StorageData.Resources.FirstOrDefault(rrrr => rrrr.ResourceType == ResourceType.None);
-            emptySpace.ResourceType = type;
-            emptySpace.Amount = amount;
-        }
+        cell.ResourceType = amount == 0 ? ResourceType.None : type;
+        cell.Amount = amount;
     }
 
     public bool CanCraft() {
-        PickNewRecipe();
-        var canCraft = false;
-        foreach (CraftingRecipeConfig config in StationData.AvailableCraftingRecipes) {
-            if (StationData.RecipesToCraft[config.ResultingResource.ResourceType] == 0) continue;
-            foreach (ResourceData resource in config.RequiredResources) {
-                if (StationData.ResourceStorage[resource.ResourceType] < resource.Amount) {
-                    canCraft = false;
-                    break;
-                }
-
-                canCraft = true;
-            }
+        if (!IsReadyToCraft(StationData.CurrentRecipe)) {
+            PickNewRecipe();
         }
 
-        return canCraft;
+        return StationData.CurrentRecipe != null;
+    }
+
+    private bool IsReadyToCraft(CraftingRecipeConfig recipe) {
+        return recipe != null && StationData.RecipesToCraft[recipe.ResultingResource.ResourceType] > 0 &&
+               recipe.RequiredResources.All(r => StationData.ResourceStorage[r.ResourceType] >= r.Amount);
     }
 
     public void Craft() {
+        if (!CanCraft()) {
+            return;
+        }
+
         StationData.CurrentRecipeCraftingPoints++;
         UpdateCraftingPoints();
 
         if (StationData.CurrentRecipe.CraftingPoints == StationData.CurrentRecipeCraftingPoints) {
             CraftResource();
             PickNewRecipe();
-            SetProgressDataClientRpc(_progressData.ProgressData.InfoViewEnabled, _progressData.ProgressData.Needed,
-                _progressData.ProgressData.Title);
         }
 
         SyncCraftingPointsClientRpc(StationData.CurrentRecipeCraftingPoints);
@@ -153,34 +160,24 @@ public class CraftingStation : NetworkBehaviour {
         _progressData.ProgressData.Progress.Value = 0;
         SyncCraftingPointsClientRpc(StationData.CurrentRecipeCraftingPoints);
 
-        Debug.Log($"Crafted {resource.ResourceType}");
+        StationData.RecipesToCraft[resource.ResourceType]--;
+        SetRecipeAmountClientRpc(resource.ResourceType, StationData.RecipesToCraft[resource.ResourceType]);
     }
 
     private void PickNewRecipe() {
-        foreach (CraftingRecipeConfig config in StationData.AvailableCraftingRecipes) {
-            if (StationData.RecipesToCraft[config.ResultingResource.ResourceType] == 0) continue;
-            foreach (ResourceData resource in config.RequiredResources) {
-                if (StationData.ResourceStorage[resource.ResourceType] < resource.Amount) {
-                    break;
-                }
-
-                var nextRecipe =
-                    StationData.AvailableCraftingRecipes.FirstOrDefault(r =>
-                        r.ResultingResource.ResourceType == config.ResultingResource.ResourceType);
-
-                StationData.CurrentRecipe = nextRecipe;
-
-                SetProgressData();
-
-                return;
-            }
+        CraftingRecipeConfig nextRecipe = StationData.AvailableCraftingRecipes.FirstOrDefault(IsReadyToCraft);
+        if (StationData.CurrentRecipe == nextRecipe) {
+            return;
         }
-    }
 
-    private void SetProgressData() {
-        _progressData.ProgressData.InfoViewEnabled = true;
-        _progressData.ProgressData.Needed = StationData.CurrentRecipe!.CraftingPoints;
-        _progressData.ProgressData.Title = StationData.CurrentRecipe.MainInfo.Name;
+        StationData.CurrentRecipe = nextRecipe;
+        StationData.CurrentRecipeCraftingPoints = 0;
+        SyncCraftingPointsClientRpc(0);
+        if (nextRecipe != null) {
+            SetProgressDataClientRpc(true, nextRecipe.CraftingPoints, nextRecipe.MainInfo.Name);
+        } else {
+            SetProgressDataClientRpc(false, _progressData.ProgressData.Needed, _progressData.ProgressData.Title);
+        }
     }
 
     [ClientRpc]

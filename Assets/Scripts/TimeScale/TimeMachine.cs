@@ -4,7 +4,7 @@ using CodeBase.Services;
 using Unity.Netcode;
 using UnityEngine;
 
-public class TimeMachine : NetworkBehaviour {
+public class TimeMachine : NetworkBehaviour, IWorkplace {
     [SerializeField]
     public List<Transform> InteractPos;
 
@@ -42,6 +42,11 @@ public class TimeMachine : NetworkBehaviour {
 
         _timeScaleService = ServiceLocator.Container.Single<ITimeScaleService>();
         _timeScaleService.SetTimeMachine(this);
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (InteractPos[0], RaceFlags.Robots);
+        yield return (InteractPos[1], RaceFlags.Plants);
     }
 
     public void Charge(Race race) {

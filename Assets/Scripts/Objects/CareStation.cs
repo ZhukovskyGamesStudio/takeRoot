@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-public class CareStation : MonoBehaviour {
+public class CareStation : MonoBehaviour, IWorkplace {
     private AI.Settler _settler, _caregiver;
 
     public Transform NearPos;
@@ -25,6 +26,11 @@ public class CareStation : MonoBehaviour {
         CareSettlerReady = false;
         _settler.Data.targets.SitOnCareStation = null;
         _settler = null;
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (NearPos, RaceFlags.Both);
+        yield return (CaregiverPos, RaceFlags.Both);
     }
 
     public void AddCare() {

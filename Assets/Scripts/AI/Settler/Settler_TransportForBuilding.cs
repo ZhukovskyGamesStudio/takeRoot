@@ -10,6 +10,7 @@ namespace AI {
 		public int amountToPick;
 		public ResourceData resourceInHands;
 
+		public bool HasResourceInHands => resourceInHands != null && resourceInHands.ResourceType != ResourceType.None;
 		public bool HasSource => resourceToHaul is { IsAvailable: true };
 	}
 }

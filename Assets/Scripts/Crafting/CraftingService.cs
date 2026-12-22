@@ -15,10 +15,10 @@ public class CraftingService : ICraftingService {
         return null;
     }
 
-    public CraftingStation GetCraftingStationWithAvailableCrafting(Race race) {
+    public CraftingStation GetCraftingStationWithAvailableCrafting(Race race, Func<CraftingStation, bool> isSuitable) {
         foreach (CraftingStation station in _craftingStations) {
             if (!station.CanCraft()) continue;
-            if (station.Crafters.ContainsKey(race) && station.Crafters[race] == null) {
+            if (station.Crafters.ContainsKey(race) && station.Crafters[race] == null && isSuitable(station)) {
                 return station;
             }
         }
@@ -27,5 +27,9 @@ public class CraftingService : ICraftingService {
 
     public void AddCraftingStation(CraftingStation craftingStation) {
         _craftingStations.Add(craftingStation);
+    }
+
+    public void RemoveCraftingStation(CraftingStation craftingStation) {
+        _craftingStations.Remove(craftingStation);
     }
 }

@@ -46,11 +46,8 @@ public class TimeScaleService : ITimeScaleService {
     }
 
     public void SetTimeScale(GameSpeedType type, Race race) {
-        Debug.Log($"Setting time scale {type} {race}");
         SetTimeScaleOnly(type, race);
-        
-        Debug.Log("Selected speeds: " + string.Join(", ", _selectedSpeeds.Select(kv => kv.Key + ": " + kv.Value)));
-        
+
         GameSpeedType min = _selectedSpeeds.Values.OrderBy(v => (int)v).First();
 
         if (min == GameSpeedType.Paused && !IsReadyForPause.Value) {
@@ -63,7 +60,7 @@ public class TimeScaleService : ITimeScaleService {
             Pause();
             return;
         }
-        Debug.Log("Setting time scale to " + _config.TimeScales[min]);
+
         NetworkDataHolder.Instance.SetGameSpeedClientRpc(_config.TimeScales[min]);
         NetworkDataHolder.Instance.SetSelectedTimeScaleClientRpc(type,race);
     }

@@ -1,7 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(ElectricityLevel))]
-public class DinamoMachine : MonoBehaviour {
+public class DinamoMachine : MonoBehaviour, IWorkplace {
     public IDinamoCharger DinamoCharger;
     public float ElectricityChange = 1;
 
@@ -34,6 +35,10 @@ public class DinamoMachine : MonoBehaviour {
 
     private void Update() {
         UpdateElectricityLevelView();
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (GetComponent<CommandTarget>().InteractPosition, RaceFlags.Both);
     }
 
     private void UpdateElectricityLevelView() {

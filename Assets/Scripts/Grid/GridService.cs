@@ -1,7 +1,12 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class GridService : IGridService {
     private readonly MapFromSceneObjects _map; // false - free, true - obstacle
+
+    public event Action OnObstaclesChanged;
+    public IEnumerable<GridObject> Obstacles => _map.Obstacles;
 
     public GridService(MapFromSceneObjects map) {
         _map = map;
@@ -12,7 +17,7 @@ public class GridService : IGridService {
     }
 
     public bool IsOccupiedPos(Vector3 pos) {
-        return IsOccupied(new int3((int)pos.x, (int)pos.y, (int)pos.z));
+        return IsOccupied(ToCell(pos));
     }
 
     // Клетки за пределами карты считаются занятыми
@@ -20,25 +25,23 @@ public class GridService : IGridService {
         return !_map.Map.TryGetValue(pos, out bool isObstacle) || isObstacle;
     }
 
-    public void FreeTile(int x, int y) {
-        _map.Map[new int3(x, y, 0)] = false;
-        _map.CreateSimpleGraph();
+    public void Occupy(GridObject gridObject) {
+        if (_map.AddObstacle(gridObject)) {
+            OnObstaclesChanged?.Invoke();
+        }
     }
 
-    public void FreeTile(Vector3 pos) {
-        _map.Map[new int3((int)pos.x, (int)pos.y, (int)pos.z)] = false;
-        _map.CreateSimpleGraph();
-    }
-    public void OccupyTile(int x, int y) {
-        _map.Map[new int3(x, y, 0)] = true;
-        _map.CreateSimpleGraph();
-    }
-    public void OccupyTile(Vector3 pos) {
-        _map.Map[new int3((int)pos.x, (int)pos.y, (int)pos.z)] = true;
-        _map.CreateSimpleGraph();
+    public void Free(GridObject gridObject) {
+        if (_map.RemoveObstacle(gridObject)) {
+            OnObstaclesChanged?.Invoke();
+        }
     }
 
     public bool OnMap(Vector3 pos) {
-        return _map.Map.ContainsKey(new int3((int)pos.x, (int)pos.y, (int)pos.z));
+        return _map.Map.ContainsKey(ToCell(pos));
+    }
+
+    private static int3 ToCell(Vector3 pos) {
+        return new int3(Mathf.RoundToInt(pos.x), Mathf.RoundToInt(pos.y), Mathf.RoundToInt(pos.z));
     }
 }

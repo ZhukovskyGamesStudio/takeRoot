@@ -20,7 +20,6 @@ public class LevelGenerationService : ILevelGenerationService {
 
     public async UniTask Generate() {
         float seed = Random.Range(0, 100000);
-        Debug.Log("seed" + seed);
         NetworkDataHolder.Instance.ClearAndCombineTilemaps();
         NetworkDataHolder.Instance.GenerateRandomDecor(seed);
         //TODO refactor this with proper init waiting

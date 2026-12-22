@@ -133,13 +133,11 @@ public class BuildingsPanelView : NetworkBehaviour {
     }
 
     public void Build() {
-        Debug.Log("Build " + _selectedConfig.mainInfo.Name);
         BuildServerRpc(_selectedConfig.mainInfo.Name, ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
     }
 
     [ServerRpc(RequireOwnership = false)]
     private void BuildServerRpc(string buildingName, Race race) {
-        Debug.Log("BuildServerRpc " + buildingName);
         _onBuild?.Invoke(buildingName, race);
     }
 }

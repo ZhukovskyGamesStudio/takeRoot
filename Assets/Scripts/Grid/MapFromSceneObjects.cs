@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class MapFromSceneObjects : MonoBehaviour {
@@ -6,11 +7,21 @@ public class MapFromSceneObjects : MonoBehaviour {
 
     public SimpleGraph Graph;
 
+    // Меняется вместе с картой: по нему сбрасываются сохранённые пути
+    public int Version { get; private set; }
+
+    private readonly HashSet<GridObject> _obstacles = new();
+    public IEnumerable<GridObject> Obstacles => _obstacles;
+
     public void CreateMap() {
         GridObject[] gridObjects = FindObjectsByType<GridObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
         foreach (GridObject obj in gridObjects) {
             obj.Init();
+            if (obj.Obstacle) {
+                _obstacles.Add(obj);
+            }
+
             for (int x = obj.X; x <= obj.X + obj.MultiplyGridOffset.x; x++) {
                 for (int y = obj.Y; y <= obj.Y + obj.MultiplyGridOffset.y; y++) {
                     int3 pos = new(x, y, obj.Layer);
@@ -18,6 +29,61 @@ public class MapFromSceneObjects : MonoBehaviour {
                         Map[pos] = Map[pos] == false ? obj.Obstacle : Map[pos];
                     }
                 }
+            }
+        }
+    }
+
+    public bool AddObstacle(GridObject obj) {
+        if (!_obstacles.Add(obj)) {
+            return false;
+        }
+
+        foreach (Vector3 cell in obj.GetObjectPositions()) {
+            SetCell(new int3((int)cell.x, (int)cell.y, 0), true);
+        }
+
+        return true;
+    }
+
+    public bool RemoveObstacle(GridObject obj) {
+        if (!_obstacles.Remove(obj)) {
+            return false;
+        }
+
+        // Спрайты мебели перекрывают стены: клетка свободна, только если на ней больше никто не стоит
+        List<GridObject> neighbours = _obstacles.Where(obj.Overlaps).ToList();
+        foreach (Vector3 cell in obj.GetObjectPositions()) {
+            int3 pos = new((int)cell.x, (int)cell.y, 0);
+            SetCell(pos, neighbours.Any(n => n.Contains(pos.x, pos.y)));
+        }
+
+        return true;
+    }
+
+    private void SetCell(int3 pos, bool isObstacle) {
+        if (Map.TryGetValue(pos, out bool wasObstacle) && wasObstacle == isObstacle) {
+            return;
+        }
+
+        Map[pos] = isObstacle;
+        Version++;
+        if (Graph == null) {
+            return;
+        }
+
+        if (isObstacle) {
+            Graph.RemoveNode(pos);
+            return;
+        }
+
+        Graph.SetNode(pos);
+        int3[] neighbours = {
+            new(pos.x - 1, pos.y, pos.z), new(pos.x + 1, pos.y, pos.z),
+            new(pos.x, pos.y - 1, pos.z), new(pos.x, pos.y + 1, pos.z)
+        };
+        foreach (int3 neighbour in neighbours) {
+            if (Graph.NodesMap.ContainsKey(neighbour)) {
+                Graph.SetEdge(pos, neighbour, 1, true);
             }
         }
     }
@@ -44,6 +110,7 @@ public class MapFromSceneObjects : MonoBehaviour {
         }
 
         Graph = graph;
+        Version++;
         return graph;
     }
 

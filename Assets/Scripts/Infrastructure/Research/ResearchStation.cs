@@ -4,7 +4,7 @@ using CodeBase.Services;
 using Unity.Netcode;
 using UnityEngine;
 
-public class ResearchStation : NetworkBehaviour {
+public class ResearchStation : NetworkBehaviour, IWorkplace {
     [SerializeField]
     private Progress _progressData;
 
@@ -30,6 +30,16 @@ public class ResearchStation : NetworkBehaviour {
         _commandTarget = GetComponent<CommandTarget>();
     }
 
+    public override void OnNetworkDespawn() {
+        base.OnNetworkDespawn();
+        _researches.UnregisterResearchStation(this);
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (plantInteractPosition, RaceFlags.Plants);
+        yield return (robotInteractPosition, RaceFlags.Robots);
+    }
+
     public bool IsAnotherOnPosition(Race anotherResearcherRace) {
         if (anotherResearcherRace == Race.Plants && plantResearcher != null && plantInteractPosition != null) {
             return plantResearcher.transform.position == plantInteractPosition.position;
@@ -50,7 +60,7 @@ public class ResearchStation : NetworkBehaviour {
     }
 
     public void StopWorking() {
-        _commandTarget.SetPerform(true);
+        _commandTarget.SetPerform(false);
     }
 
     public void SetResearchData() {

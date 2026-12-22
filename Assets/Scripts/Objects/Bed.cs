@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-public class Bed : MonoBehaviour {
+public class Bed : MonoBehaviour, IWorkplace {
     private AI.Settler _settler;
 
     [field: SerializeField]
@@ -13,6 +14,10 @@ public class Bed : MonoBehaviour {
     public void SetSettler(AI.Settler settler) {
         _settler = settler;
         settler.Data.targets.Bed = this;
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (NearPos, Race == Race.Plants ? RaceFlags.Plants : RaceFlags.Robots);
     }
 
     public void ReleaseBed() {

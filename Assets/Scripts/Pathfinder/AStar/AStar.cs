@@ -9,12 +9,17 @@ public class AStar : IPathfindService {
     private Dictionary<IPathfinderUser, Dictionary<Vector2, int>> _pathfinderChecks = new Dictionary<IPathfinderUser, Dictionary<Vector2, int>>();
     private List<PathData> _savedPaths = new(); //TODO: cleanup old paths;
     private int _skipChecks = 50;
+    private int _cachedVersion;
 
     public AStar(MapFromSceneObjects graph) {
         _graph = graph;
     }
 
     public List<Vector2> FindPath(Vector2 start, Vector2 end, IPathfinderUser user) {
+        ForgetPathsOfChangedMap();
+        start = ToCell(start);
+        end = ToCell(end);
+
         if (_pathfinderChecks.TryGetValue(user, out var checks)) {
             if (checks.TryGetValue(end, out var result)) {
                 if (result >= _skipChecks) {
@@ -49,9 +54,28 @@ public class AStar : IPathfindService {
         return pathList;
     }
 
+    // Построили или снесли препятствие: старые пути могут вести сквозь него
+    private void ForgetPathsOfChangedMap() {
+        if (_cachedVersion == _graph.Version) {
+            return;
+        }
+
+        _cachedVersion = _graph.Version;
+        _savedPaths.Clear();
+        _pathfinderChecks.Clear();
+    }
+
+    private static Vector2 ToCell(Vector2 pos) {
+        return new Vector2(Mathf.RoundToInt(pos.x), Mathf.RoundToInt(pos.y));
+    }
+
     private List<int3> FindPathInternal(SimpleGraph graph, int3 startPos, int3 endPos) {
-        if (!graph.NodesMap.TryGetValue(startPos, out SimpleNode startNode) || !graph.NodesMap.TryGetValue(endPos, out SimpleNode endNode)) {
+        if (!graph.NodesMap.TryGetValue(endPos, out SimpleNode endNode)) {
             return null;
+        }
+
+        if (!graph.NodesMap.TryGetValue(startPos, out SimpleNode startNode)) {
+            return FindPathOutOfObstacle(graph, startPos, endPos);
         }
 
         SortedSet<(float f, int insertOrder, SimpleNode node)> openSet = new(new NodeComparer());
@@ -94,6 +118,31 @@ public class AStar : IPathfindService {
         }
 
         return null;
+    }
+
+    // Постройку поставили прямо на поселенца: выпускаем его на соседнюю свободную клетку
+    private List<int3> FindPathOutOfObstacle(SimpleGraph graph, int3 startPos, int3 endPos) {
+        int3[] neighbours = {
+            new(startPos.x - 1, startPos.y, startPos.z),
+            new(startPos.x + 1, startPos.y, startPos.z),
+            new(startPos.x, startPos.y - 1, startPos.z),
+            new(startPos.x, startPos.y + 1, startPos.z)
+        };
+
+        List<int3> best = null;
+        foreach (int3 neighbour in neighbours) {
+            if (!graph.NodesMap.ContainsKey(neighbour)) {
+                continue;
+            }
+
+            List<int3> path = FindPathInternal(graph, neighbour, endPos);
+            if (path != null && (best == null || path.Count < best.Count)) {
+                best = path;
+            }
+        }
+
+        best?.Insert(0, startPos);
+        return best;
     }
 
     private float Heuristic(int3 a, int3 b) {

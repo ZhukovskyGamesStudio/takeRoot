@@ -18,19 +18,16 @@ public class FarmingViewPresenter {
     private void OnCut() {
         _service.SelectCut();
         _cursor.SetCursorIcon(_view.SickleIcon);
-        Debug.Log("Farming cut selected");
     }
 
     private void OnPlant(FarmingPlantConfig config) {
         _selectedPlantConfig = config;
         _service.SelectPlantToPlant(config);
         _cursor.SetCursorIcon(config.Sprites.First());
-        Debug.Log($"Farming plant {config.MainData.Name} selected");
     }
 
     private void DeselectAll() {
         _service.DeselectAll();
         _cursor.SetDefaultCursorIcon();
-        Debug.Log("Farming deselected");
     }
 }

@@ -18,6 +18,9 @@ public class AvatarView : MonoBehaviour, IPointerDownHandler {
     [SerializeField]
     private Toggle _toggle;
 
+    [SerializeField]
+    private GameObject _directControlFrame, _directControlBadge;
+
     private AI.Settler _settler;
     private Action<SettlerSelectable> _onSelectSettler;
     private Action<AI.Settler> _onFocusSettler;
@@ -44,6 +47,9 @@ public class AvatarView : MonoBehaviour, IPointerDownHandler {
             Subrace.Lamp => _lamp,
             _ => _iconImage.sprite
         };
+
+        _directControlFrame.SetActive(_settler.Data.tactical.IsTactical);
+        _directControlBadge.SetActive(_settler.Data.tactical.IsTactical);
 
         Settler_Needs needs = _settler.Data.needs.Value;
         float stressPercent = (float)needs.StressData.currentStress / needs.StressData.maxStress;

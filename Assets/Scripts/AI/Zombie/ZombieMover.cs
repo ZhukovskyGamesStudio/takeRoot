@@ -16,15 +16,18 @@ namespace AI {
 		private bool RotateWhileMove = true;
 
 		private IPathfindService _pathfinder;
+		private IGridService _grid;
 		private CancellationTokenSource _taskCts;
 
 		private Vector2 position => new(transform.position.x, transform.position.y);
+		private Vector2 Cell => new(Mathf.RoundToInt(transform.position.x), Mathf.RoundToInt(transform.position.y));
 		public bool IsMoving { get; private set; }
 		private Vector2 _targetPos;
 		private ZombieAnimator _animator;
 
 		public void Init(ZombieAnimator animator) {
 			_pathfinder = ServiceLocator.Container.Single<IPathfindService>();
+			_grid = ServiceLocator.Container.Single<IGridService>();
 			_animator = animator;
 		}
 
@@ -39,7 +42,7 @@ namespace AI {
 
 		public void MoveTo(Vector2 target) {
 			if (IsMoving) return;
-			if (_path == null || _targetPos != target) {
+			if (_path == null || _targetPos != target || !CanFollowPath()) {
 				_targetPos = target;
 				_path = _pathfinder.FindPath(position, target, this);
 			}
@@ -48,8 +51,8 @@ namespace AI {
 				return;
 			}
 
-			int indexOfNextStep = _path.IndexOf(position) + 1;
-			if (indexOfNextStep == _path.Count) {
+			int indexOfNextStep = _path.IndexOf(Cell) + 1;
+			if (indexOfNextStep == 0 || indexOfNextStep == _path.Count) {
 				return;
 			}
 
@@ -57,6 +60,12 @@ namespace AI {
 			
 			_taskCts = new CancellationTokenSource();
 			DoMove(next, _taskCts.Token).Forget();
+		}
+
+		// Путь устарел, если зомби с него сдвинули или на следующей клетке что-то построили
+		private bool CanFollowPath() {
+			int current = _path.IndexOf(Cell);
+			return current >= 0 && (current + 1 == _path.Count || !_grid.IsOccupiedPos(_path[current + 1]));
 		}
 
 		private async UniTaskVoid DoMove(Vector2 next, CancellationToken token) {

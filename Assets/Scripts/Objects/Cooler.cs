@@ -1,8 +1,9 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(WaterLevel))]
-public class Cooler : MonoBehaviour {
+public class Cooler : MonoBehaviour, IWorkplace {
     public float WaterLevelChange = 1;
     public float SatietyChange = 2;
     public bool HasWater => _waterLevel != null && _waterLevel.CurrentWater.Value > 0;
@@ -23,6 +24,10 @@ public class Cooler : MonoBehaviour {
 
     private void Update() {
         UpdateWaterLevelView();
+    }
+
+    public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {
+        yield return (GetComponent<CommandTarget>().InteractPosition, RaceFlags.Plants);
     }
 
     private void UpdateWaterLevelView() {

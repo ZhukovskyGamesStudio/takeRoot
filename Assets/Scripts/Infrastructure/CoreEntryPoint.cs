@@ -65,7 +65,6 @@ public class CoreEntryPoint : EntryPointBase {
     }
 
     private async UniTask GenerateLevel() {
-        Debug.Log("CoreEntryPoint GenerateLevel");
         await Single<ILevelGenerationService>().Generate();
     }
 

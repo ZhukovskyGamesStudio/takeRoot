@@ -13,6 +13,7 @@ namespace GameResources {
         private TextMeshPro _amountText;
 
         private IResourceManager _resourceManager;
+        private GridObject _gridObject;
 
         [field: SerializeField]
         public int Amount { get; private set; }
@@ -25,6 +26,7 @@ namespace GameResources {
 
         private void Awake() {
             CommandTarget = GetComponent<CommandTarget>();
+            _gridObject = GetComponent<GridObject>();
         }
 
         public void Init(int amount) {
@@ -41,7 +43,12 @@ namespace GameResources {
         }
 
         public Vector3? GetPickUpPos(IMovable mover) {
-            return mover.HasPath(transform.position) ? transform.position : null;
+            if (mover.HasPath(transform.position)) {
+                return transform.position;
+            }
+
+            // На предмет поставили постройку: достаём его с соседней клетки
+            return _gridObject.GetNeighborFreeTile(pos => mover.HasPath(pos));
         }
 
         public void PickUp(int amount) {

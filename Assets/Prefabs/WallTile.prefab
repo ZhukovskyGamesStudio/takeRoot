@@ -95,4 +95,5 @@ MonoBehaviour:
   Y: 0
   Layer: 0
   Obstacle: 1
+  BlocksView: 1
   MultiplyGridOffset: {x: 0, y: 0}

@@ -51,7 +51,6 @@ public class GameSpeedView : NetworkBehaviour {
     [ServerRpc(RequireOwnership = false)]
     private void SelectSpeedServerRpc(GameSpeedType speedType, Race race) {
         _onSpeedSelect?.Invoke(speedType, race);
-        Debug.Log("Selected speed: " + speedType);
     }
 
     private void SetFriendSelection(GameSpeedType type) {

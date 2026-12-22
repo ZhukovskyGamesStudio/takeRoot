@@ -55,7 +55,6 @@ public class BuildingService : IBuildingService, IUpdatable {
     }
 
     public void CreateBuildingBlueprint(string buildingName, Race placedByRace) {
-        Debug.Log("CreateBuildingBlueprint");
         if (!IsEnabled) {
             Debug.Log("CreateBuildingBlueprint cancelled, service not enabled");
             return;

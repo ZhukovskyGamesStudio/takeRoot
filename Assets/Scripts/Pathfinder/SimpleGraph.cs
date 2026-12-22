@@ -15,6 +15,16 @@ public class SimpleGraph {
         _nodesMap.Add(pos, newNode);
     }
 
+    public void RemoveNode(int3 pos) {
+        if (!_nodesMap.Remove(pos, out SimpleNode node)) {
+            return;
+        }
+
+        foreach (SimpleEdge edge in node.outgoingEdges) {
+            edge.destinationNode.outgoingEdges.RemoveAll(e => e.destinationNode == node);
+        }
+    }
+
     public void SetEdge(int3 start, int3 dest, float weight, bool isUndirected) {
         if (_nodesMap.TryGetValue(start, out SimpleNode startNode)) {
             if (_nodesMap.TryGetValue(dest, out SimpleNode destNode)) {

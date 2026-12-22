@@ -26,6 +26,7 @@ public class CraftingStationData {
 
     public void Init(CraftingStation station) {
         Station = station;
+        CurrentRecipe = null;
         ResourceStorage = new AYellowpaper.SerializedCollections.SerializedDictionary<ResourceType, int>();
         RequiredResources = new Dictionary<ResourceType, int>();
         RecipesToCraft = new Dictionary<ResourceType, int>();

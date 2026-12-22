@@ -44,6 +44,10 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
             FindMainCamera();
         }
 
+        if (Mouse.current == null) {
+            return;
+        }
+
         if (_config.IsDragMoving) {
             TryDragCameraWithMouse();
         }

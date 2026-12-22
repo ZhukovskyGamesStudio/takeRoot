@@ -1,12 +1,14 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 public interface IGridService : IService {
+    event Action OnObstaclesChanged;
+    IEnumerable<GridObject> Obstacles { get; }
+
     bool IsOccupiedPos(int x, int y);
     bool IsOccupiedPos(Vector3 pos);
-    void FreeTile(int x, int y);
-    void FreeTile(Vector3 pos);
-    void OccupyTile(Vector3 pos);
-    void OccupyTile(int x, int y);
-    
+    void Occupy(GridObject gridObject);
+    void Free(GridObject gridObject);
     bool OnMap(Vector3 pos);
 }

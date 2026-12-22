@@ -23,7 +23,7 @@ description: >-
 ## Два источника occupancy
 
 - `MapFromSceneObjects` (`Dictionary<int3,bool>`, сканится из `GridObject`) → питает `GridService` + `AStar`.
-- `Gridable` (`Vector2Int`-футпринты, `IsBlockingPath`/`IsBlockingView`) → питает legacy-пасфайндеры + туман.
+- `Gridable` (`Vector2Int`-футпринты, `IsBlockingPath`/`IsBlockingView`) → питает только legacy-пасфайндеры.
 
 Предпочитай `IGridService`, но знай, что муверы могут ходить через `Gridable`-пасфайндеры.
 
@@ -46,8 +46,8 @@ Legacy (подключены через `ObsoleteCoreEntryPoint`, реально
 
 ## Мутация сетки
 
-- `IGridService.OccupyTile`/`FreeTile`, `GridObject.OccupyTiles`/`Destroy`.
-- ⚠️ **Перф:** каждый `OccupyTile`/`FreeTile` пересобирает **весь** `SimpleGraph` (объект WxH → W*H полных пересборок). Инкрементального апдейта нет — батчи правок дороги.
+- `IGridService.Occupy(GridObject)`/`Free(GridObject)`. `GridObject` с `Obstacle` сам занимает клетки в `Start` и освобождает в `OnDestroy`: вручную клетки не трогай. Клетка освобождается, только если её не накрывает другое препятствие (мебель у стен перекрывает клетки стен).
+- `SimpleGraph` обновляется точечно, `MapFromSceneObjects.Version` растёт при каждом изменении, и `AStar` по нему сбрасывает сохранённые пути. Объекты тайлов стен пересоздаются после `CreateMap` (`ClearAndCombineTilemaps`), поэтому на разовый скан сцены полагаться нельзя.
 
 ## Порядок DI (`ServiceLocatorLoader_Main`)
 
@@ -59,7 +59,7 @@ Mock `IPathfindService` → затем `AStar` (после `CreateMap`/`CreateSi
 
 ## Туман войны
 
-Клиент-локальный, **по-расовый, не сетевой**. Использует `Gridable.IsBlockingView` (legacy-источник). `RefreshWalls` выключен. `FogRect`/`GridSize` должны примерно совпадать. Дебаг-инпут вшит в сервис.
+Клиент-локальный, **по-расовый, не сетевой**. Обзор закрывают `GridObject` с флагом `BlocksView` (стены, двери; у высоких объектов только нижний ряд клеток). Видимость считается сразу по всем своим поселенцам. `FogRect`/`GridSize` должны примерно совпадать. Дебаг-инпут вшит в сервис.
 
 ## Слои-этажи
 

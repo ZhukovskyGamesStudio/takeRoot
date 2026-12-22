@@ -16,7 +16,7 @@ namespace AI {
 
 		// Под прямым управлением поселенец строит только то, что ему указали
 		public bool CanWorkOn(BuildingBlueprint blueprint) {
-			return !IsTactical || Blueprint == blueprint;
+			return IsTactical ? Blueprint == blueprint : !blueprint.IsOrdered;
 		}
 
 		public void ClearOrders() {
