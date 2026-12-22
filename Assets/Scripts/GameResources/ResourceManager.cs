@@ -47,9 +47,9 @@ public class ResourcesManager : IResourceManager {
         resource.gameObject.GetComponent<NetworkObject>().Despawn();
     }
 
-    public Resource FindResourceOnGround(ResourceType type) {
+    public Resource FindReachableResource(ResourceType type, IMovable mover) {
         foreach (Resource resource in ExistingResourcesOnGround.Values) {
-            if (resource.Type == type && resource.Amount - resource.Reserved > 0) {
+            if (resource.Type == type && resource.Amount - resource.Reserved > 0 && mover.HasPath(resource.transform.position)) {
                 return resource;
             }
         }

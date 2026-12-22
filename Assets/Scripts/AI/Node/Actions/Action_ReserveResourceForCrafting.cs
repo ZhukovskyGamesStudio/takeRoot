@@ -29,7 +29,7 @@ namespace AI.Node.Jobs {
                 return BTNodeState.Failure;
             }
             
-            Resource resourceOnGround = _resources.FindResourceOnGround(type);
+            Resource resourceOnGround = _resources.FindReachableResource(type, _settler.Mover);
             if (resourceOnGround == null) {
                 _settler.Data.craftingTransport.craftingStation = null;
                 return BTNodeState.Failure;
@@ -42,6 +42,7 @@ namespace AI.Node.Jobs {
             }
 
             craftingStation.ReservedRequiredResources[type] += amountToReserve;
+            data.reservedType = type;
             data.amountToPick = amountToReserve;
             data.resourceToHaul = resourceOnGround;
             resourceOnGround.Reserved += amountToReserve;

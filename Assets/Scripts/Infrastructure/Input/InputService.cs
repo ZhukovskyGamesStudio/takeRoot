@@ -17,7 +17,7 @@ public class InputService : IInputService, IUpdatable, IDisposable {
 
     public bool GetMouseButtonDown(MouseButton mouseButton) {
         bool res = Input.GetMouseButtonDown((int)mouseButton) && !EventSystem.current.IsPointerOverGameObject();
-        if (res) {
+        if (res && mouseButton == MouseButton.Left) {
             _isSelectionStarted = true;
             _startPos = GetWorldMousePosition();
         }

@@ -17,7 +17,17 @@ public class CursorService : ICursorService {
 	public void SetDefaultCursorIcon() {
 		_cursorIcon.Icon = null;
 	}
-	
+
+	public void SetToolCursor(JobType tool) {
+		CursorManager.ChangeCursor(tool switch {
+			JobType.Search => CursorType.Search,
+			JobType.Destroy => CursorType.Destroy,
+			JobType.Water => CursorType.Water,
+			JobType.Transport => CursorType.Transport,
+			JobType.Cancel => CursorType.Cancel,
+			_ => CursorType.Normal
+		});
+	}
 
 	public void Dispose() {
 	}

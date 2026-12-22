@@ -72,14 +72,14 @@ public class CoreEntryPoint : EntryPointBase {
     private void InitPresenters() {
         CoreCanvasUiPresenter coreCanvasUiPresenter = new(_coreCanvasUi, Single<IRaceService>());
 
-        CommandPresenter commandPresenter = new(_commandView, Single<IJobCommandsInputHandlerService>());
+        CommandPresenter commandPresenter = new(_commandView, Single<IJobCommandsInputHandlerService>(), Single<ICursorService>());
 
         OverlaysPresenter overlaysPresenter = new OverlaysPresenter(_coreCanvasUi.OverlaysView, Single<IOverlayService>());
 
         SelectionServicePresenter selectionPresenter = new(_infoPanelView, _settlerPanel, Single<IJobCommandsInputHandlerService>(),
             Single<ISelectionService>(), Single<IUpdateService>(), Single<INetworkService>());
         AvatarsViewPresenter avatarsPresenter = new(_coreCanvasUi.AvatarsView, Single<ISettlersService>(), Single<IRaceService>(),
-            Single<IUpdateService>(), Single<ISelectionService>());
+            Single<IUpdateService>(), Single<ISelectionService>(), Single<ICameraMovementService>());
 
         PanelsPresenter panelsPresenter = new(_coreCanvasUi.PanelTogglesView, _coreCanvasUi.PanelsView, Single<ISelectionService>(),
             Single<INetworkService>(), Single<IResearchService>());

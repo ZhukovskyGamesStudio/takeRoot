@@ -29,7 +29,7 @@ public class LevelGenerationService : ILevelGenerationService {
         List<AI.Settler> settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Include, FindObjectsSortMode.None)
             .ToList();
         foreach (AI.Settler settler in settlers) {
-            Random.InitState((int)seed + settler.GetInstanceID());
+            Random.InitState((int)seed + settler.GetEntityId().GetHashCode());
             AI.SettlerData data = settler.Data;
 
             data.names.Name = NamesList[Random.Range(0, NamesList.Count)];

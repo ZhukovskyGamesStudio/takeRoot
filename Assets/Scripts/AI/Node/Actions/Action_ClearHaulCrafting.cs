@@ -12,7 +12,11 @@ namespace AI.Node.Jobs {
 			if (transportData.craftingStation != null) {
 				var race = _settler.Data.names.Race;
 				if (transportData.craftingStation.Crafters[race] == _settler) {
-					transportData.craftingStation.Crafters.Remove(race);
+					transportData.craftingStation.Crafters[race] = null;
+				}
+
+				if (transportData.amountToPick > 0) {
+					transportData.craftingStation.ReservedRequiredResources[transportData.reservedType] -= transportData.amountToPick;
 				}
 			}
 			if (transportData.resourceToHaul != null && transportData.resourceInHands.ResourceType == ResourceType.None) {

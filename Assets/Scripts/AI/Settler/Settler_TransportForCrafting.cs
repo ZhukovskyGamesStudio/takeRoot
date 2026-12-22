@@ -5,6 +5,7 @@ namespace AI {
     [Serializable]
     public class Settler_TransportForCrafting {
         public Resource resourceToHaul;
+        public ResourceType reservedType;
         public int amountToPick;
         public CraftingStation craftingStation;
 

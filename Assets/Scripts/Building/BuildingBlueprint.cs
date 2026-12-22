@@ -13,6 +13,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     public Dictionary<ResourceType, int> ResourceStorage = new();
     public AI.Settler Builder;
     public Vector3? InteractionPos => _gridObject.GetNeighborFreeTile();
+
+    public Vector3? GetReachablePos(IMovable mover) => _gridObject.GetNeighborFreeTile(pos => mover.HasPath(pos));
+
     private CommandTarget _buildingPrefab;
 
     [FormerlySerializedAs("Builded")]
@@ -24,6 +27,13 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     [SerializeField]
     private SpriteRenderer _sprite;
+
+    // Синий канал больше 1, иначе на коричневых спрайтах голубой оттенок превращается в серый
+    [SerializeField]
+    private Color _canPlaceColor = new(0.6f, 1.3f, 2.6f, 0.6f);
+
+    [SerializeField]
+    private Color _cantPlaceColor = new(1f, 0.4f, 0.4f, 0.6f);
 
     [SerializeField]
     private CommandTarget _commandTarget;
@@ -89,17 +99,12 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         //_update.Register(this);
     }
 
-    public ResourceType GetRequiredResource() {
-        foreach (ResourceType type in (ResourceType[])Enum.GetValues(typeof(ResourceType))) {
-            if (type == ResourceType.None || !RequiredResources.ContainsKey(type)) continue;
+    public IEnumerable<ResourceType> GetMissingResources() {
+        return RequiredResources.Keys.Where(type => GetMissingAmount(type) > 0);
+    }
 
-            var amount = RequiredResources[type] - ReservedRequiredResources[type] - ResourceStorage[type];
-            if (amount > 0) {
-                return type;
-            }
-        }
-
-        return ResourceType.None;
+    public int GetMissingAmount(ResourceType type) {
+        return RequiredResources[type] - ReservedRequiredResources[type] - ResourceStorage[type];
     }
 
     public bool CanBuild() {
@@ -174,7 +179,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     [ClientRpc]
     private void SetCanPlaceClientRpc(bool canPlace) {
         _canPlace = canPlace;
-        _sprite.color = canPlace ? new Color(0, 0, 255, 100) : new Color(255, 0, 0, 100);
+        _sprite.color = canPlace ? _canPlaceColor : _cantPlaceColor;
     }
 
     private void TryPlaceBuildingBlueprint() {

@@ -22,7 +22,8 @@ MonoBehaviour:
     y: -3
     width: 185
     height: 100
-  ZoomSpeed: 2
+  ZoomStep: 1.15
+  ZoomSharpness: 14
   MinZoom: 5
   MaxZoom: 20
   MouseButtonToUse: 1

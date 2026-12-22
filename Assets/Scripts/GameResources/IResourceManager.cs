@@ -6,7 +6,7 @@ public interface IResourceManager : IService {
     public void SpawnResource(Vector3 at, ResourceType type, int amount);
     public void SpawnRandomResources(Vector3 at, int amount);
     public void DestroyResource(Vector3 at);
-    public Resource FindResourceOnGround(ResourceType type);
+    public Resource FindReachableResource(ResourceType type, IMovable mover);
     public Dictionary<ResourceType, int> TotalResources();
 
     public Sprite GetResourceSpriteNoShadow(ResourceType type);

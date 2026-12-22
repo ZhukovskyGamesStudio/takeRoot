@@ -21,7 +21,7 @@ public class RandomDecorObject : MonoBehaviour {
     private SpriteRenderer _spriteRenderer;
 
     public void Init(float seed) {
-        int combinedSeed = Mathf.FloorToInt(seed * 10000) + transform.GetInstanceID();
+        int combinedSeed = Mathf.FloorToInt(seed * 10000) + transform.GetEntityId().GetHashCode();
         System.Random rng = new(combinedSeed);
         
 

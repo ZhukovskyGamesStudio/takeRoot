@@ -11,7 +11,7 @@ public class AvatarsView : MonoBehaviour {
     private AvatarView _settlerViewPrefab;
     [SerializeField]
     private ToggleGroup _toggleGroup;
-    public void InitSettlers(IEnumerable<AI.Settler> settlers, Action<SettlerSelectable> onSelectSettler) {
+    public void InitSettlers(IEnumerable<AI.Settler> settlers, Action<SettlerSelectable> onSelectSettler, Action<AI.Settler> onFocusSettler) {
         foreach (Transform child in _settlersContainer) {
             Destroy(child.gameObject);
         }
@@ -19,7 +19,7 @@ public class AvatarsView : MonoBehaviour {
         foreach (AI.Settler settler in settlers) {
             AvatarView newSettler = Instantiate(_settlerViewPrefab, _settlersContainer);
 
-            newSettler.Init(settler,onSelectSettler,_toggleGroup);
+            newSettler.Init(settler, onSelectSettler, onFocusSettler, _toggleGroup);
         }
     }
 

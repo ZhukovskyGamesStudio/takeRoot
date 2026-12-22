@@ -1,8 +1,11 @@
 using System;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class AvatarView : MonoBehaviour {
+public class AvatarView : MonoBehaviour, IPointerDownHandler {
+    private const float DOUBLE_CLICK_TIME = 0.3f;
+
     [SerializeField]
     private Image _bgImage, _gradientImage, _iconImage;
 
@@ -17,10 +20,13 @@ public class AvatarView : MonoBehaviour {
 
     private AI.Settler _settler;
     private Action<SettlerSelectable> _onSelectSettler;
+    private Action<AI.Settler> _onFocusSettler;
+    private float _lastClickTime = float.NegativeInfinity;
 
-    public void Init(AI.Settler settlerData, Action<SettlerSelectable> onSelectSettler, ToggleGroup toggleGroup) {
+    public void Init(AI.Settler settlerData, Action<SettlerSelectable> onSelectSettler, Action<AI.Settler> onFocusSettler, ToggleGroup toggleGroup) {
         _settler = settlerData;
         _onSelectSettler = onSelectSettler;
+        _onFocusSettler = onFocusSettler;
         _toggle.group = toggleGroup;
         UpdateData();
     }
@@ -45,6 +51,22 @@ public class AvatarView : MonoBehaviour {
 
         _bgImage.color = _stressGradient.Evaluate(stressPercent);
         _gradientImage.color = _hpGradient.Evaluate(hpPercent);
+    }
+
+    public void OnPointerDown(PointerEventData eventData) {
+        if (eventData.button != PointerEventData.InputButton.Left) {
+            return;
+        }
+
+        bool isDoubleClick = Time.unscaledTime - _lastClickTime < DOUBLE_CLICK_TIME;
+        _lastClickTime = isDoubleClick ? float.NegativeInfinity : Time.unscaledTime;
+        if (!isDoubleClick) {
+            return;
+        }
+
+        // Второй клик снял бы выделение: сбрасываем тоггл заранее, чтобы клик снова его включил
+        _toggle.SetIsOnWithoutNotify(false);
+        _onFocusSettler?.Invoke(_settler);
     }
 
     public void Select(bool isOn) {

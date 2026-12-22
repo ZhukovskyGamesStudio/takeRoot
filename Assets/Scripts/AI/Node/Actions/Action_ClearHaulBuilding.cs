@@ -9,16 +9,12 @@ namespace AI.Node.Jobs {
 		}
 		public override BTNodeState Evaluate() {
 			var transportData = _settler.Data.buildingTransport;
-			if (transportData.buildingBlueprint != null) {
-				transportData.buildingBlueprint.Builder = null;
-			}
 			if (transportData.resourceToHaul != null && transportData.resourceInHands.ResourceType == ResourceType.None) {
 				transportData.resourceToHaul.Reserved -= transportData.amountToPick;
 			}
 
-			if (transportData.buildingBlueprint != null &&
-			    transportData.resourceInHands.ResourceType != ResourceType.None) {
-				transportData.buildingBlueprint.ReservedRequiredResources[transportData.resourceInHands.ResourceType] -= transportData.resourceInHands.Amount;
+			if (transportData.buildingBlueprint != null && transportData.amountToPick > 0) {
+				transportData.buildingBlueprint.ReservedRequiredResources[transportData.reservedType] -= transportData.amountToPick;
 			}
 			if (transportData.resourceInHands.ResourceType != ResourceType.None) {
 				_resourceManager.SpawnResource(

@@ -69,7 +69,7 @@ public class TimeScaleService : ITimeScaleService {
     }
 
     public GameSpeedType GetTimeScale(Race race) {
-        return  _selectedSpeeds[race];
+        return _selectedSpeeds.TryGetValue(race, out GameSpeedType speed) ? speed : GameSpeedType.Normal;
     }
 
     public ReactiveProperty<bool> IsReadyForPause { get; set; } = new ReactiveProperty<bool>(false);

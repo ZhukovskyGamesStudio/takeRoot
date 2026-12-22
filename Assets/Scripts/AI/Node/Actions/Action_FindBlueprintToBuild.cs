@@ -9,17 +9,14 @@ namespace AI.Node.Jobs {
 		}
 
 		public override BTNodeState Evaluate() {
-			var buildingBlueprint = _buildingService.GetBuildingBlueprintWithBuildJob();
+			var buildingBlueprint = _buildingService.GetBuildingBlueprintWithBuildJob(b => b.GetReachablePos(_settler.Mover) != null);
 			if (buildingBlueprint == null) {
 				return BTNodeState.Failure;
 			}
 
-			if (buildingBlueprint.InteractionPos == null) {
-				return BTNodeState.Failure;
-			}
 			_settler.Data.targets.BuildingBlueprint = buildingBlueprint;
 			buildingBlueprint.Builder = _settler;
-			_settler.Data.curMovePos = buildingBlueprint.InteractionPos.Value;
+			_settler.Data.curMovePos = buildingBlueprint.GetReachablePos(_settler.Mover)!.Value;
 			return _state = BTNodeState.Success;
 		}
 	}

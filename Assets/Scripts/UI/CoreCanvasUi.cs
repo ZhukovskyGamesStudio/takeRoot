@@ -1,6 +1,7 @@
 using System;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public class CoreCanvasUi : NetworkBehaviour {
@@ -39,6 +40,8 @@ public class CoreCanvasUi : NetworkBehaviour {
     [SerializeField]
     private RectTransform _selection;
 
+    private Vector3 _selectionStartWorldPos;
+
     public void InitRace(Race race) {
         SetRace(race);
     }
@@ -55,23 +58,32 @@ public class CoreCanvasUi : NetworkBehaviour {
     }
 
     private void UpdateSelection() {
-        if (Input.GetMouseButtonDown(0)) {
+        if (Input.GetMouseButtonDown(0) && !EventSystem.current.IsPointerOverGameObject()) {
+            _selectionStartWorldPos = Camera.main!.ScreenToWorldPoint(Input.mousePosition);
             _selection.gameObject.SetActive(true);
-            _selection.localPosition = Input.mousePosition - new Vector3(Screen.width * 0.5f, Screen.height * 0.5f);
-            UpdateSelectionSize();
         }
-        else if (Input.GetMouseButton(0)) {
-            UpdateSelectionSize();
+
+        if (!_selection.gameObject.activeSelf) {
+            return;
+        }
+
+        if (Input.GetMouseButton(0)) {
+            // Начало хранится в мире, чтобы рамка не съезжала при движении и зуме камеры
+            DrawSelection(Camera.main!.WorldToScreenPoint(_selectionStartWorldPos), Input.mousePosition);
         } else {
             _selection.gameObject.SetActive(false);
         }
     }
-    
-    private void UpdateSelectionSize() 
-    {
-        Vector2 sizeDelta = Input.mousePosition - new Vector3(Screen.width * 0.5f, Screen.height * 0.5f) - _selection.localPosition;
-        _selection.pivot = new Vector2(sizeDelta.x >= 0 ? 0 : 1, sizeDelta.y >= 0 ? 0 : 1);
-        _selection.sizeDelta = new Vector2(Mathf.Abs(sizeDelta.x), Mathf.Abs(sizeDelta.y));
+
+    // Канвас масштабируется, поэтому пиксели экрана нужно переводить в его локальные координаты
+    private void DrawSelection(Vector2 startScreenPos, Vector2 endScreenPos) {
+        RectTransform parent = (RectTransform)_selection.parent;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, startScreenPos, null, out Vector2 start);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, endScreenPos, null, out Vector2 end);
+
+        _selection.pivot = Vector2.zero;
+        _selection.localPosition = Vector2.Min(start, end);
+        _selection.sizeDelta = Vector2.Max(start, end) - Vector2.Min(start, end);
     }
 
     [Obsolete]
@@ -95,6 +107,7 @@ public class CoreCanvasUi : NetworkBehaviour {
     }
 
     public void ExitCore() {
+        CursorManager.ChangeCursor(CursorType.Normal);
         NetworkManager.Singleton.Shutdown();
         UnityEngine.SceneManagement.SceneManager.LoadScene("MenuScene");
     }

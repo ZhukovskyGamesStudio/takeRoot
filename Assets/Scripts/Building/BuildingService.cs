@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CodeBase.Services;
@@ -31,22 +32,21 @@ public class BuildingService : IBuildingService, IUpdatable {
         _update.Register(this);
     }
 
-    public BuildingBlueprint GetBuildingBlueprintWithTransportJob() {
+    public BuildingBlueprint GetBuildingBlueprintWithTransportJob(Func<BuildingBlueprint, bool> isSuitable) {
         foreach (BuildingBlueprint blueprint in _blueprints) {
             if (blueprint.WasBuilded) continue;
             if (!blueprint.IsPlaced) continue;
             if (blueprint.CanBuild()) continue;
-            if (blueprint.GetRequiredResource() == ResourceType.None) continue;
-            if (blueprint.InteractionPos == null) continue;
+            if (!isSuitable(blueprint)) continue;
             return blueprint;
         }
 
         return null;
     }
 
-    public BuildingBlueprint GetBuildingBlueprintWithBuildJob() {
+    public BuildingBlueprint GetBuildingBlueprintWithBuildJob(Func<BuildingBlueprint, bool> isSuitable) {
         foreach (BuildingBlueprint blueprint in _blueprints) {
-            if (blueprint.CanBuild() && blueprint.Builder == null)
+            if (blueprint.CanBuild() && blueprint.Builder == null && isSuitable(blueprint))
                 return blueprint;
         }
 

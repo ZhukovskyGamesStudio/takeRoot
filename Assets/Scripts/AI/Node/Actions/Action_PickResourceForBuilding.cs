@@ -19,11 +19,12 @@ namespace AI.Node.Jobs {
 				ResourceType = resource.Type,
 				Amount = dataBuildingTransport.amountToPick
 			};
-			if (dataBuildingTransport.buildingBlueprint.InteractionPos == null) {
+			var blueprintPos = dataBuildingTransport.buildingBlueprint.GetReachablePos(_settler.Mover);
+			if (blueprintPos == null) {
 				return BTNodeState.Failure;
 			}
 			_settler.ResourceCarrier.CarryResource(resource.Type);
-			_settler.Data.curMovePos = dataBuildingTransport.buildingBlueprint.InteractionPos.Value;
+			_settler.Data.curMovePos = blueprintPos.Value;
 			return BTNodeState.Success;
 		}
 	}

@@ -33,7 +33,8 @@ namespace AI {
 		}
 
 		public bool HasPath(Vector2 target) {
-			return _pathfinder.FindPath(position, target, this).Count > 0;
+			List<Vector2> path = _pathfinder.FindPath(position, target, this);
+			return path != null && path.Count > 0;
 		}
 
 		public void MoveTo(Vector2 target) {
@@ -43,6 +44,10 @@ namespace AI {
 				_path = _pathfinder.FindPath(position, target, this);
 			}
 			
+			if (_path == null) {
+				return;
+			}
+
 			int indexOfNextStep = _path.IndexOf(position) + 1;
 			if (indexOfNextStep == _path.Count) {
 				return;

@@ -170,6 +170,8 @@ MonoBehaviour:
   WasBuilded: 0
   IsPlaced: 0
   _sprite: {fileID: 5226772419472081032}
+  _canPlaceColor: {r: 0.6, g: 1.3, b: 2.6, a: 0.6}
+  _cantPlaceColor: {r: 1, g: 0.4, b: 0.4, a: 0.6}
   _commandTarget: {fileID: 9062318619165491773}
   _progressBar: {fileID: 2652917249955077732}
   _clickCollider: {fileID: 7503785437495999416}

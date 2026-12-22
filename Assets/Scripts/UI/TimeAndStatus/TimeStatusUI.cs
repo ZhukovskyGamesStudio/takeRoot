@@ -27,6 +27,10 @@ public class TimeStatusUI : NetworkBehaviour {
 
     private void Update() {
         var settlers = ServiceLocator.Container.Single<ISettlersService>().MySettlers(NetworkDataHolder.GetRace());
+        if (settlers.Count == 0) {
+            return;
+        }
+
         int maxStress = Mathf.RoundToInt(settlers.Max(s => s.Data.needs.Value.StressData.currentStress));
         _colonyStatusView.SetData(settlers.Count, 100-maxStress);
     }

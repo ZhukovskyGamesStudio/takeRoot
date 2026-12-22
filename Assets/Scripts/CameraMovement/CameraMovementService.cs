@@ -14,6 +14,8 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
     private Camera _main;
 
     private Vector2 _startPosition;
+    private float _targetZoom;
+    private Vector2 _zoomScreenPoint;
     private readonly IUpdateService _updateService;
 
     public CameraMovementService(IConfigsProvider configProvider, IUpdateService updateService) {
@@ -25,6 +27,16 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
     private void FindMainCamera() {
         _main = Camera.main;
         _cameraTransform = _main!.transform;
+        _targetZoom = _main.orthographicSize;
+    }
+
+    public void CenterOn(Vector2 position) {
+        if (_main == null) {
+            FindMainCamera();
+        }
+
+        _cameraTransform.position = new Vector3(position.x, position.y, _cameraTransform.position.z);
+        ClampCameraPosition();
     }
 
     public void Update() {
@@ -42,7 +54,7 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
 
         HandleZoom();
 
-        ClampCameraPositionAndZoom();
+        ClampCameraPosition();
     }
 
     private void OnDrawGizmos() {
@@ -96,15 +108,6 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
         }
     }
 
-    private void TryMoveCameraToZoom() {
-        Vector3 current = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-        Vector3 start = Camera.main.ScreenToWorldPoint(new Vector2(Screen.width / 2f, Screen.height / 2f));
-        Vector3 movement = current - start;
-        movement.z = 0;
-
-        _cameraTransform.position += movement;
-    }
-
     private void DragCamera() {
         Vector3 current = Camera.main.ScreenToWorldPoint(_currentPosition);
         Vector3 start = Camera.main.ScreenToWorldPoint(_startPosition);
@@ -116,38 +119,41 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
         _startPosition = _currentPosition;
     }
 
-    private void ClampCameraPositionAndZoom() {
-        _main.orthographicSize = Mathf.Clamp(_main.orthographicSize, _config.MinZoom, _config.MaxZoom); // Clamp zoom level to min/max
-        float cameraWidth = _main.orthographicSize * 2 * _main.aspect;
-        float cameraHeight = _main.orthographicSize * 2;
+    private void ClampCameraPosition() {
+        Rect bounds = _config.CameraBounds;
+        float halfHeight = _main.orthographicSize;
+        float halfWidth = halfHeight * _main.aspect;
 
-        float screenSeenPercent = cameraWidth / (_config.CameraBounds.xMax - _config.CameraBounds.xMin);
-        if (screenSeenPercent > 1) {
-            _main.orthographicSize /= screenSeenPercent;
-            cameraWidth = _main.orthographicSize * 2 * _main.aspect;
-            cameraHeight = _main.orthographicSize * 2;
-        }
-
-        float clampedX = Mathf.Clamp(_cameraTransform.position.x, _config.CameraBounds.xMin + cameraWidth / 2,
-            _config.CameraBounds.xMax - cameraWidth / 2);
-        float clampedY = Mathf.Clamp(_cameraTransform.position.y, _config.CameraBounds.yMin + cameraHeight / 2,
-            _config.CameraBounds.yMax - cameraHeight / 2);
+        float clampedX = Mathf.Clamp(_cameraTransform.position.x, bounds.xMin + halfWidth, bounds.xMax - halfWidth);
+        float clampedY = Mathf.Clamp(_cameraTransform.position.y, bounds.yMin + halfHeight, bounds.yMax - halfHeight);
         _cameraTransform.position = new Vector3(clampedX, clampedY, _cameraTransform.position.z);
     }
 
     private void HandleZoom() {
-        if (EventSystem.current.IsPointerOverGameObject()) {
+        float scrollInput = Mouse.current.scroll.ReadValue().y;
+        if (scrollInput != 0 && !EventSystem.current.IsPointerOverGameObject()) {
+            // Одно деление колеса = один шаг, в каких бы единицах его ни отдавала платформа
+            float notches = Mathf.Clamp(scrollInput, -1f, 1f);
+            _targetZoom = Mathf.Clamp(_targetZoom * Mathf.Pow(_config.ZoomStep, -notches), _config.MinZoom, GetMaxZoom());
+            _zoomScreenPoint = Mouse.current.position.ReadValue();
+        }
+
+        if (Mathf.Approximately(_main.orthographicSize, _targetZoom)) {
             return;
         }
-        float scrollInput = Mouse.current.scroll.ReadValue().y; // Get the scroll wheel input
 
-        if (scrollInput != 0) {
-            // Adjust the camera's orthographic size based on the scroll input
-            _main.orthographicSize -= scrollInput * _config.ZoomSpeed;
-            if (scrollInput > 0) {
-                TryMoveCameraToZoom();
-            }
-        }
+        // Точка мира под курсором остаётся под курсором
+        Vector3 worldBefore = _main.ScreenToWorldPoint(_zoomScreenPoint);
+        float zoom = Mathf.Lerp(_main.orthographicSize, _targetZoom, 1f - Mathf.Exp(-_config.ZoomSharpness * Time.unscaledDeltaTime));
+        _main.orthographicSize = Mathf.Abs(zoom - _targetZoom) < 0.005f ? _targetZoom : zoom;
+        Vector3 movement = worldBefore - _main.ScreenToWorldPoint(_zoomScreenPoint);
+        movement.z = 0;
+        _cameraTransform.position += movement;
+    }
+
+    private float GetMaxZoom() {
+        float boundsLimit = Mathf.Min(_config.CameraBounds.width / (2f * _main.aspect), _config.CameraBounds.height / 2f);
+        return Mathf.Min(_config.MaxZoom, boundsLimit);
     }
 
     public void Dispose() {

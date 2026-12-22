@@ -21,7 +21,7 @@ namespace AI.Node.Jobs {
 			var storeInBuildingBlueprint = new Action_StoreInBuildingBlueprint(settler);
 
 			var transport = new Sequence()
-				.AddChild(new Action_FindBuildingBlueprint(settler, buildingService))
+				.AddChild(new Action_FindBuildingBlueprint(settler, buildingService, resourceManager))
 				.AddChild(new Action_ReserveResourceForBuilding(settler, resourceManager))
 				.AddChild(move)
 				.AddChild(pickUp)

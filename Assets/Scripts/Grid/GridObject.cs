@@ -65,7 +65,7 @@ public class GridObject : MonoBehaviour {
         return corners;
     }
 
-    public Vector3? GetNeighborFreeTile() {
+    public Vector3? GetNeighborFreeTile(Func<Vector3, bool> isSuitable = null) {
         var objPositions = GetObjectPositions();
         for (int y = Y; y < Y + SizeY; y++)
         for (int x = X; x < X + SizeX; x++) {
@@ -76,8 +76,13 @@ public class GridObject : MonoBehaviour {
                 new Vector3(x, y + 1, 0) // top
             };
             foreach (var pos in neighbors) {
-                if (!objPositions.Contains(pos) && !Grid.IsOccupiedPos(pos))
+                if (objPositions.Contains(pos) || !Grid.OnMap(pos) || Grid.IsOccupiedPos(pos)) {
+                    continue;
+                }
+
+                if (isSuitable == null || isSuitable(pos)) {
                     return pos;
+                }
             }
         }
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using GameResources;
 using UnityEngine;
 
@@ -17,25 +18,20 @@ namespace AI.Node.Jobs {
 				return BTNodeState.Success;
 			}
 
-			ResourceType type = blueprint.GetRequiredResource();
-			if (type == ResourceType.None) {
-				return BTNodeState.Failure;
-			}
-			
-			int amount = blueprint.RequiredResources[type] - blueprint.ReservedRequiredResources[type] - blueprint.ResourceStorage[type];
-			if (amount <= 0) {
-				return BTNodeState.Failure;
-			}
-
-			Resource resourceOnGround = _resourceManager.FindResourceOnGround(type);
+			Resource resourceOnGround = blueprint.GetMissingResources()
+				.Select(missing => _resourceManager.FindReachableResource(missing, _settler.Mover))
+				.FirstOrDefault(resource => resource != null);
 			if (resourceOnGround == null) {
 				return BTNodeState.Failure;
 			}
-			int amountToReserve = Mathf.Min(amount, resourceOnGround.Amount - resourceOnGround.Reserved);
+
+			ResourceType type = resourceOnGround.Type;
+			int amountToReserve = Mathf.Min(blueprint.GetMissingAmount(type), resourceOnGround.Amount - resourceOnGround.Reserved);
 			if (amountToReserve == 0) {
 				return BTNodeState.Failure;
 			}
 			blueprint.ReservedRequiredResources[type] += amountToReserve;
+			data.reservedType = type;
 			data.amountToPick = amountToReserve;
 			data.resourceToHaul = resourceOnGround;
 			resourceOnGround.Reserved += amountToReserve;

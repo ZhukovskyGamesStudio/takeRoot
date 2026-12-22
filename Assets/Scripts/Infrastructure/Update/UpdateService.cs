@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -16,7 +17,12 @@ public class UpdateService : MonoBehaviour, IUpdateService, ICoroutineRunner {
 
     public void Update() {
         foreach (IUpdatable updatable in _updatables.ToArray()) {
-            updatable.Update();
+            // Исключение в одном объекте не должно останавливать тик остальных
+            try {
+                updatable.Update();
+            } catch (Exception exception) {
+                Debug.LogException(exception);
+            }
         }
     }
 }

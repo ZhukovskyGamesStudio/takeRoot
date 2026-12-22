@@ -11,7 +11,9 @@ public class CameraMovementConfig : ScriptableObject {
 
     public Rect CameraBounds;
 
-    public float ZoomSpeed = 2f; // Zoom speed
+    public float ZoomStep = 1.15f; // Zoom multiplier per one wheel notch
+
+    public float ZoomSharpness = 14f; // How fast camera reaches target zoom
 
     public float MinZoom = 5f; // Minimum zoom level
 

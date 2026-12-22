@@ -8,8 +8,7 @@ namespace AI.Node.Jobs {
 
 		public override BTNodeState Evaluate() {
 			var blueprint = _settler.Data.targets.BuildingBlueprint;
-			if (blueprint.WasBuilded) {
-				blueprint.Build();
+			if (!blueprint || blueprint.WasBuilded) {
 				_settler.Data.targets.BuildingBlueprint = null;
 				_settler.Builder.Cancel();
 				return _state = BTNodeState.Success;

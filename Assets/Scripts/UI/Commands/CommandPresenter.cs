@@ -8,9 +8,10 @@ public class CommandPresenter : IDisposable {
     private CommandView _view;
     private IJobCommandsInputHandlerService _jobCommandsInputHandler;
 
-    public CommandPresenter(CommandView view, IJobCommandsInputHandlerService jobCommandsInputHandler) {
+    public CommandPresenter(CommandView view, IJobCommandsInputHandlerService jobCommandsInputHandler, ICursorService cursor) {
         _jobCommandsInputHandler = jobCommandsInputHandler;
         PendingCommand = _jobCommandsInputHandler.PendingCommand;
+        PendingCommand.Subscribe(cursor.SetToolCursor);
 
         _view = view;
 

@@ -10,6 +10,9 @@ public class CursorManager : MonoBehaviour {
     private Texture2D _search, _move, _attack;
 
     [SerializeField]
+    private Texture2D _destroy, _water, _transport, _cancel;
+
+    [SerializeField]
     private Texture2D _undecidedCursor, _roboCursor, _plantsCursor;
 
     [SerializeField]
@@ -17,27 +20,44 @@ public class CursorManager : MonoBehaviour {
 
     private Coroutine _cursorAnimation;
     private Texture2D _normal;
+    private CursorType _current = CursorType.Normal;
 
     private void Awake() {
         if (Instance != null) {
             Destroy(gameObject);
+            return;
         }
 
         Instance = this;
+        DontDestroyOnLoad(gameObject);
     }
 
     public void SetCursorByRace(Race race) {
-        if (race == Race.None) {
-            _normal = _undecidedCursor;
-        } else {
-            _normal = race == Race.Robots ? _roboCursor : _plantsCursor;
+        Texture2D raceCursor = race switch {
+            Race.None => _undecidedCursor,
+            Race.Robots => _roboCursor,
+            _ => _plantsCursor
+        };
+
+        // Вызывается каждый кадр из PlayerCursor: не перебиваем курсор выбранного инструмента
+        if (_normal == raceCursor) {
+            return;
         }
 
-        ChangeCursor(CursorType.Normal);
+        _normal = raceCursor;
+        if (_current == CursorType.Normal) {
+            ChangeCursor(CursorType.Normal);
+        }
     }
 
     public static void ChangeCursor(CursorType type) {
+        if (Instance == null) {
+            return;
+        }
+
         Instance.StopAnimation();
+        Instance._current = type;
+        Vector2 hotspot = Vector2.zero;
         Texture2D newTexture;
         if (type == CursorType.Wakeup) {
             Instance.StartAnimation();
@@ -50,6 +70,7 @@ public class CursorManager : MonoBehaviour {
                 break;
             case CursorType.Search:
                 newTexture = Instance._search;
+                hotspot = new Vector2(20, 11);
                 break;
             case CursorType.TacticalMove:
                 newTexture = Instance._move;
@@ -57,11 +78,27 @@ public class CursorManager : MonoBehaviour {
             case CursorType.TacticalAttack:
                 newTexture = Instance._attack;
                 break;
+            case CursorType.Destroy:
+                newTexture = Instance._destroy;
+                hotspot = new Vector2(6, 6);
+                break;
+            case CursorType.Water:
+                newTexture = Instance._water;
+                hotspot = new Vector2(8, 1);
+                break;
+            case CursorType.Transport:
+                newTexture = Instance._transport;
+                hotspot = new Vector2(16, 16);
+                break;
+            case CursorType.Cancel:
+                newTexture = Instance._cancel;
+                hotspot = Vector2.one * 16;
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), type, null);
         }
 
-        Cursor.SetCursor(newTexture, Vector2.zero, CursorMode.Auto);
+        Cursor.SetCursor(newTexture, hotspot, CursorMode.Auto);
     }
 
     private void StartAnimation() {
@@ -90,5 +127,9 @@ public enum CursorType {
     Search,
     Wakeup,
     TacticalMove,
-    TacticalAttack
+    TacticalAttack,
+    Destroy,
+    Water,
+    Transport,
+    Cancel
 }

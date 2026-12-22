@@ -35,7 +35,7 @@ namespace AI {
 					break;
 				}
 
-				if (buildingBlueprint.WasBuilded) break;
+				if (!buildingBlueprint || buildingBlueprint.WasBuilded) break;
 				buildingBlueprint.Build();
 			}
 		}

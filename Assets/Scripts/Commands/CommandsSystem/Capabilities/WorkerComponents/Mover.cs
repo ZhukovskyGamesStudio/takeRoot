@@ -101,7 +101,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public void SwitchPathLine(bool isOn) {
-        if (isOn) {
+        if (isOn && _path != null) {
             var enable = false;
             for (int i = 0; i < _path.Count - 1; i++) {
                 if (_path[i] == positionInt) {
@@ -136,7 +136,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         }
 
         _lineList.Clear();
-        if (_path.Count == 0) return;
+        if (_path == null) return;
         for (int i = 0; i < _path.Count - 1; i++) {
             var line = Instantiate(_linePrefab);
             line.gameObject.SetActive(false);

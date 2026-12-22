@@ -7,23 +7,33 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     private IRaceService _raceService;
     private IUpdateService _updateService;
     private ISelectionService _selectionService;
+    private ICameraMovementService _cameraService;
 
     public AvatarsViewPresenter(AvatarsView view, ISettlersService settlersService, IRaceService raceService, IUpdateService updateService,
-        ISelectionService selectionService) {
+        ISelectionService selectionService, ICameraMovementService cameraService) {
         _avatarsView = view;
         _service = settlersService;
         _raceService = raceService;
         _updateService = updateService;
         _selectionService = selectionService;
+        _cameraService = cameraService;
 
         _raceService.RaceReactive.Subscribe(OnRaceChangeFromAdmin);
 
-        _avatarsView.InitSettlers(_service.MySettlers(_raceService.RaceReactive.Value), _selectionService.SelectSettler);
+        InitSettlers(_raceService.RaceReactive.Value);
         _updateService.Register(this);
     }
 
     private void OnRaceChangeFromAdmin(Race observer) {
-        _avatarsView.InitSettlers(_service.MySettlers(observer), _selectionService.SelectSettler);
+        InitSettlers(observer);
+    }
+
+    private void InitSettlers(Race race) {
+        _avatarsView.InitSettlers(_service.MySettlers(race), _selectionService.SelectSettler, FocusSettler);
+    }
+
+    private void FocusSettler(AI.Settler settler) {
+        _cameraService.CenterOn(settler.transform.position);
     }
 
     public void Update() {
