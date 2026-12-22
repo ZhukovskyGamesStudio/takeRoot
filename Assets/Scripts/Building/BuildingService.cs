@@ -12,6 +12,7 @@ public class BuildingService : IBuildingService, IUpdatable {
     private List<BuildingRecipeConfig> _buildingRecipeConfigs;
     private BuildingBlueprint _prefab;
     private List<BuildingBlueprint> _blueprints = new List<BuildingBlueprint>();
+    public IReadOnlyList<BuildingBlueprint> Blueprints => _blueprints;
     private readonly IGridService _map;
     private readonly IPhysicsService _physics;
     private readonly IUpdateService _update;

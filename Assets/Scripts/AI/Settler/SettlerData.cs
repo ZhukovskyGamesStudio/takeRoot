@@ -41,6 +41,9 @@ namespace AI {
         [Header("Transport for Building")]
         public Settler_TransportForBuilding buildingTransport;
 
+        [NonSerialized]
+        public Settler_TransportToStorage storageTransport = new();
+
         [Header("Idle move")]
         public float IdleMoveCooldown;
         [HideInInspector]

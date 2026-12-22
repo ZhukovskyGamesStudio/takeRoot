@@ -19,5 +19,5 @@ public class CameraMovementConfig : ScriptableObject {
 
     public float MaxZoom = 20f; // Maximum zoom level
 
-    public MouseButton MouseButtonToUse = MouseButton.Right;
+    public MouseButton MouseButtonToUse = MouseButton.Middle;
 }

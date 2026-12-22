@@ -5,7 +5,7 @@ using Unity.Netcode;
 using UnityEngine;
 
 namespace GameResources {
-    public class Resource : NetworkBehaviour {
+    public class Resource : NetworkBehaviour, IResourceSource {
         [SerializeField]
         private ResourceType _resourceType;
 
@@ -19,6 +19,13 @@ namespace GameResources {
 
         public ResourceType Type => _resourceType;
         public int Reserved { get; set; }
+        public int Unreserved => Amount - Reserved;
+        public bool IsAvailable => this != null && IsSpawned;
+        public CommandTarget CommandTarget { get; private set; }
+
+        private void Awake() {
+            CommandTarget = GetComponent<CommandTarget>();
+        }
 
         public void Init(int amount) {
             Amount = amount;
@@ -31,6 +38,10 @@ namespace GameResources {
         private void UpdateCountClientRpc(int amount) {
             Amount = amount;
             _amountText.text = amount.ToString();
+        }
+
+        public Vector3? GetPickUpPos(IMovable mover) {
+            return mover.HasPath(transform.position) ? transform.position : null;
         }
 
         public void PickUp(int amount) {

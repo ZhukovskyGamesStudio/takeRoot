@@ -82,7 +82,7 @@ public class CoreEntryPoint : EntryPointBase {
             Single<IUpdateService>(), Single<ISelectionService>(), Single<ICameraMovementService>());
 
         PanelsPresenter panelsPresenter = new(_coreCanvasUi.PanelTogglesView, _coreCanvasUi.PanelsView, Single<ISelectionService>(),
-            Single<INetworkService>(), Single<IResearchService>());
+            Single<INetworkService>(), Single<IResearchService>(), _buildingsPanelView, _coreCanvasUi.ResearchPanelView);
 
         ResourcesViewPresenter resorcesPresenter = new(_coreCanvasUi.ResourcesView, Single<IResourceManager>(), Single<IUpdateService>());
 
@@ -94,7 +94,7 @@ public class CoreEntryPoint : EntryPointBase {
 
         TimeStatusPresenter timeStatusPresenter = new(_timeStatusView, Single<ITimeScaleService>(), Single<IIngameTimeService>());
 
-        TacticalPresenter tacticalPresenter = new TacticalPresenter(_tacticalView, _commandView,
+        TacticalPresenter tacticalPresenter = new TacticalPresenter(_tacticalView,
             Single<ISelectionService>(), Single<ITacticalService>(), Single<INetworkService>());
     }
 

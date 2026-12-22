@@ -10,7 +10,7 @@ namespace AI.Node.Jobs {
 			
 			var move = new ConditionalAction()
 				.Do(new Action_MoveToPos(settler))
-				.While(() => data.buildingTransport.buildingBlueprint && data.buildingTransport.resourceToHaul);
+				.While(() => data.buildingTransport.buildingBlueprint && data.buildingTransport.HasSource);
 			var moveToBlueprint = new ConditionalAction()
 				.Do(new Action_MoveToPos(settler))
 				.While(() => data.buildingTransport.buildingBlueprint);

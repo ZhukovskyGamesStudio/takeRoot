@@ -13,6 +13,15 @@ public class BuildingPanelGridView : MonoBehaviour {
     [SerializeField]
     private Toggle _toggle;
 
+    [Header("Locked by research"), SerializeField]
+    private GameObject _lockedOverlay;
+
+    [SerializeField]
+    private Material _silhouetteMaterial;
+
+    [SerializeField]
+    private Color _silhouetteColor;
+
     private string _id;
     
     [SerializeField]
@@ -25,11 +34,14 @@ public class BuildingPanelGridView : MonoBehaviour {
         _toggle.group = toggleGroup;
     }
 
-    public void SetData(BuildingRecipeConfig config) {
+    public void SetData(BuildingRecipeConfig config, bool isLocked) {
         _config = config;
         _name.text = config.mainInfo.Name;
         _selectedNameText.text = config.mainInfo.Name;
         _icon.sprite = _config.mainInfo.Icon;
+        _icon.material = isLocked ? _silhouetteMaterial : null;
+        _icon.color = isLocked ? _silhouetteColor : Color.white;
+        _lockedOverlay.SetActive(isLocked);
         _toggle.isOn = false;
     }
 

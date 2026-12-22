@@ -9,7 +9,7 @@ namespace AI.Node.Jobs {
 		}
 
 		public override BTNodeState Evaluate() {
-			var buildingBlueprint = _buildingService.GetBuildingBlueprintWithBuildJob(b => b.GetReachablePos(_settler.Mover) != null);
+			var buildingBlueprint = _buildingService.GetBuildingBlueprintWithBuildJob(b => _settler.Data.tactical.CanWorkOn(b) && b.GetReachablePos(_settler.Mover) != null);
 			if (buildingBlueprint == null) {
 				return BTNodeState.Failure;
 			}

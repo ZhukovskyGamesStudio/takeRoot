@@ -27,7 +27,8 @@ namespace AI.Node.Jobs {
 
 		// Недоступный чертёж или чертёж без ресурсов не должен блокировать остальные в очереди
 		private bool CanHaulTo(BuildingBlueprint blueprint) {
-			return blueprint.GetMissingResources().Any(type => _resourceManager.FindReachableResource(type, _settler.Mover) != null) &&
+			return _settler.Data.tactical.CanWorkOn(blueprint) &&
+			       blueprint.GetMissingResources().Any(type => _resourceManager.FindReachableResource(type, _settler.Mover) != null) &&
 			       blueprint.GetReachablePos(_settler.Mover) != null;
 		}
 	}

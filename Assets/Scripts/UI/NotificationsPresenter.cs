@@ -7,5 +7,7 @@ public class NotificationsPresenter {
         _notificationsService = notificationsService;
         _view.Init();
         _notificationsService.NewNotification += view.AddLine;
+        _notificationsService.NotificationChanged += view.UpdateLine;
+        _notificationsService.NotificationRemoved += view.RemoveLine;
     }
 }

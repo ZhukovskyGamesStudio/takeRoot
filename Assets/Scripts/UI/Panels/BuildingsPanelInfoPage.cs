@@ -18,16 +18,29 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
     private ResourcesTable _resourcesTable;
 
     [SerializeField]
-    private GameObject _notSelectedState, _selectedState;
+    private GameObject _notSelectedState, _selectedState, _lockedState;
+
+    [SerializeField]
+    private TextMeshProUGUI _lockedHeader, _lockedText;
 
     public void SetEmptyData() {
-        _notSelectedState.gameObject.SetActive(true);
-        _selectedState.gameObject.SetActive(false);
+        ShowState(_notSelectedState);
+    }
+
+    public void SetLockedData(BuildingRecipeConfig recipeConfig, string researchName) {
+        ShowState(_lockedState);
+        _lockedHeader.text = recipeConfig.mainInfo.Name;
+        _lockedText.text = $"исследуйте \"{researchName}\", чтобы открыть";
+    }
+
+    private void ShowState(GameObject state) {
+        _notSelectedState.SetActive(state == _notSelectedState);
+        _selectedState.SetActive(state == _selectedState);
+        _lockedState.SetActive(state == _lockedState);
     }
 
     public void SetData(BuildingRecipeConfig recipeConfig) {
-        _notSelectedState.gameObject.SetActive(false);
-        _selectedState.gameObject.SetActive(true);
+        ShowState(_selectedState);
         _header.text = recipeConfig.mainInfo.Name;
         _description.text = recipeConfig.mainInfo.Description;
         _footprint.text = $"{recipeConfig.Footprint.x}x{recipeConfig.Footprint.y}";

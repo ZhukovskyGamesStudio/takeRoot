@@ -1,6 +1,134 @@
+using System.Collections.Generic;
+using System.Linq;
+using CodeBase.Services;
+using Unity.Netcode;
 using UnityEngine;
 
-public class Storage : MonoBehaviour {
+public class Storage : NetworkBehaviour {
     [field: SerializeField]
     public StorageData StorageData { get; private set; }
+
+    [SerializeField]
+    private int _slotCapacity = 50;
+
+    private readonly Dictionary<ResourceType, int> _incoming = new();
+    private readonly Dictionary<ResourceType, StoredResource> _sources = new();
+
+    private GridObject _gridObject;
+    private Health _health;
+    private IStorageService _storages;
+
+    public override void OnNetworkSpawn() {
+        base.OnNetworkSpawn();
+        // Станки складывают в Storage сырьё под рецепт, общим складом они не являются
+        if (TryGetComponent(out CraftingStation _)) {
+            return;
+        }
+
+        _gridObject = GetComponent<GridObject>();
+        _gridObject.UpdatePosition();
+        _storages = ServiceLocator.Container.Single<IStorageService>();
+        _storages.Register(this);
+
+        if (IsHost && TryGetComponent(out _health)) {
+            _health.OnDeath += DropContent;
+        }
+    }
+
+    public override void OnNetworkDespawn() {
+        base.OnNetworkDespawn();
+        _storages?.Unregister(this);
+        if (_health != null) {
+            _health.OnDeath -= DropContent;
+        }
+    }
+
+    public Vector3? GetInteractPos(IMovable mover) {
+        return _gridObject.GetNeighborFreeTile(pos => mover.HasPath(pos));
+    }
+
+    public int GetAmount(ResourceType type) {
+        return StorageData.Resources.Where(s => s.ResourceType == type).Sum(s => s.Amount);
+    }
+
+    public IResourceSource GetSource(ResourceType type) {
+        if (!_sources.TryGetValue(type, out StoredResource source)) {
+            source = new StoredResource(this, type);
+            _sources.Add(type, source);
+        }
+
+        return source;
+    }
+
+    // Сколько ещё влезет с учётом того, что уже несут сюда
+    public int GetFreeSpace(ResourceType type) {
+        int slotsForOthers = StorageData.Resources.Where(s => s.Amount > 0).Select(s => s.ResourceType)
+            .Concat(_incoming.Where(kvp => kvp.Value > 0).Select(kvp => kvp.Key))
+            .Distinct()
+            .Where(t => t != type)
+            .Sum(GetSlotsNeeded);
+        int slots = StorageData.Resources.Count - slotsForOthers;
+        return Mathf.Max(0, slots * _slotCapacity - GetAmount(type) - GetIncoming(type));
+    }
+
+    private int GetSlotsNeeded(ResourceType type) {
+        return Mathf.CeilToInt((float)(GetAmount(type) + GetIncoming(type)) / _slotCapacity);
+    }
+
+    private int GetIncoming(ResourceType type) {
+        return _incoming.GetValueOrDefault(type);
+    }
+
+    public void ReserveSpace(ResourceType type, int amount) {
+        _incoming[type] = GetIncoming(type) + amount;
+    }
+
+    public void ReleaseSpace(ResourceType type, int amount) {
+        _incoming[type] = Mathf.Max(0, GetIncoming(type) - amount);
+    }
+
+    public void Store(ResourceType type, int amount) {
+        ReleaseSpace(type, amount);
+        SetAmount(type, GetAmount(type) + amount);
+    }
+
+    public void Take(ResourceType type, int amount) {
+        SetAmount(type, GetAmount(type) - amount);
+    }
+
+    private void SetAmount(ResourceType type, int amount) {
+        ApplyAmount(type, amount);
+        SetAmountClientRpc(type, amount);
+    }
+
+    [ClientRpc]
+    private void SetAmountClientRpc(ResourceType type, int amount) {
+        if (!IsHost) {
+            ApplyAmount(type, amount);
+        }
+    }
+
+    private void ApplyAmount(ResourceType type, int amount) {
+        foreach (ResourceData slot in StorageData.Resources.Where(s => s.ResourceType == type)) {
+            slot.ResourceType = ResourceType.None;
+            slot.Amount = 0;
+        }
+
+        foreach (ResourceData slot in StorageData.Resources.Where(s => s.ResourceType == ResourceType.None)) {
+            if (amount <= 0) {
+                break;
+            }
+
+            slot.ResourceType = type;
+            slot.Amount = Mathf.Min(amount, _slotCapacity);
+            amount -= slot.Amount;
+        }
+    }
+
+    private void DropContent() {
+        IResourceManager resources = ServiceLocator.Container.Single<IResourceManager>();
+        foreach (ResourceData slot in StorageData.Resources.Where(s => s.Amount > 0)) {
+            resources.SpawnResource(transform.position, slot.ResourceType, slot.Amount);
+        }
+    }
 }

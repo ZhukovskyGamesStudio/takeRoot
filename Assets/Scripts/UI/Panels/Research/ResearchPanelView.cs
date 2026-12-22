@@ -31,6 +31,9 @@ public class ResearchPanelView : MonoBehaviour {
     [SerializeField]
     private Transform _rewardsContainer, _requirementsContainer;
     
+    [SerializeField]
+    private ScrollRect _treeScroll;
+
     private ResearchSaveData _saveData;
     private ResearchViewPresenter _presenter;
 
@@ -86,8 +89,8 @@ public class ResearchPanelView : MonoBehaviour {
         _titleText.text = research.DisplayName;
         _descriptionText.text = research.Description;
 
-        foreach(Transform child in _rewardsContainer) Destroy(child.gameObject);
-        foreach(Transform child in _requirementsContainer) Destroy(child.gameObject);
+        ClearContainer(_rewardsContainer);
+        ClearContainer(_requirementsContainer);
         
         foreach (SpriteAndName reward in research.Rewards) {
             ResearchReward newReward = Instantiate(_rewardPrefab, _rewardsContainer);
@@ -118,6 +121,40 @@ public class ResearchPanelView : MonoBehaviour {
         if (_selectedResearch == null) return;
         
         _presenter.SelectResearch(_selectedResearch.Id);
+    }
+
+    // Выделить исследование и поставить его по центру дерева
+    public void ShowResearch(Research id) {
+        ResearchView view = _researches.Find(r => r.Id == id);
+        if (view == null) {
+            return;
+        }
+
+        SelectResearch(_presenter.GetResearchData(id));
+        Canvas.ForceUpdateCanvases();
+        CenterOn((RectTransform)view.transform);
+    }
+
+    private void CenterOn(RectTransform target) {
+        RectTransform content = _treeScroll.content;
+        Vector2 viewSize = _treeScroll.viewport.rect.size;
+        Vector2 hidden = Vector2.Max(content.rect.size - viewSize, Vector2.zero);
+        Vector2 point = content.InverseTransformPoint(target.TransformPoint(target.rect.center));
+
+        // Начало координат дерева — его левый верхний угол
+        _treeScroll.StopMovement();
+        content.anchoredPosition = new Vector2(
+            Mathf.Clamp(viewSize.x / 2 - point.x, -hidden.x, 0),
+            Mathf.Clamp(-viewSize.y / 2 - point.y, 0, hidden.y));
+    }
+
+    // Destroy срабатывает только в конце кадра, поэтому старые строки отцепляем: иначе лейаут посчитает и их
+    private static void ClearContainer(Transform container) {
+        for (int i = container.childCount - 1; i >= 0; i--) {
+            Transform child = container.GetChild(i);
+            child.SetParent(null);
+            Destroy(child.gameObject);
+        }
     }
 
     private void UpdateLayoutGroups() {

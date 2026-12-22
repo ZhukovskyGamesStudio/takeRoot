@@ -31,9 +31,9 @@ public class ResearchStation : NetworkBehaviour {
     }
 
     public bool IsAnotherOnPosition(Race anotherResearcherRace) {
-        if (anotherResearcherRace == Race.Plants && plantInteractPosition != null) {
+        if (anotherResearcherRace == Race.Plants && plantResearcher != null && plantInteractPosition != null) {
             return plantResearcher.transform.position == plantInteractPosition.position;
-        } else if (anotherResearcherRace == Race.Robots && robotInteractPosition != null) {
+        } else if (anotherResearcherRace == Race.Robots && robotResearcher != null && robotInteractPosition != null) {
             return robotResearcher.transform.position == robotInteractPosition.position;
         }
 

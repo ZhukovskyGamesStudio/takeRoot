@@ -13,6 +13,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     public Action<JobType> OnJobChanged { get; set; }
     public ReactiveProperty<JobType> PendingCommand { get; set; } = new();
     public bool IsEnabled { get; set; } = true;
+    public Func<CommandTarget, JobType, bool> DirectOrder { get; set; }
 
     public JobCommandsInputHandlerService(IInputService input, IPhysicsService physics, IUpdateService updateService, INetworkService networkService) {
         _input = input;
@@ -57,6 +58,10 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     }
 
     private void CreateCommand(CommandTarget target) {
+        if (DirectOrder != null && DirectOrder(target, PendingCommand.Value)) {
+            return;
+        }
+
         target.TrySetJob(PendingCommand.Value, _networkService.MyRace.Value);
     }
 

@@ -26,6 +26,9 @@ public class CommandTarget : NetworkBehaviour {
     [HideInInspector]
     public bool Reserved;
 
+    // Id из Data расставляется только объектам сцены, у построенных и выпавших он совпадает
+    private int JobId => (int)NetworkObjectId;
+
     private Health _health;
     private SearchableObj _searchable;
     private WaterLevel _waterLevel;
@@ -45,7 +48,19 @@ public class CommandTarget : NetworkBehaviour {
             AddCapability(JobType.Water);
         }
 
+        if (TryGetComponent(out Transportable _)) {
+            AddCapability(JobType.Transport);
+        }
+
         _gridObject = GetComponent<GridObject>();
+        _gridObject.UpdatePosition();
+    }
+
+    public override void OnNetworkDespawn() {
+        base.OnNetworkDespawn();
+        if (IsHost && Data.HasJob) {
+            ServiceLocator.Container.Single<ICommandService>().UnregisterJob(JobId);
+        }
     }
 
     public void AddCapability(JobType job) {
@@ -100,7 +115,7 @@ public class CommandTarget : NetworkBehaviour {
         Data.RacePlacedBy = race;
         Data.CurrentJob = job;
         ChangePlannedJobClientRpc(job, race);
-        ServiceLocator.Container.Single<ICommandService>().RegisterJob(Data.Id, this);
+        ServiceLocator.Container.Single<ICommandService>().RegisterJob(JobId, this);
     }
 
     [ClientRpc]
@@ -124,7 +139,26 @@ public class CommandTarget : NetworkBehaviour {
         Data.RacePlacedBy = Race.None;
         Data.AssignedSettler = null;
         ChangePlannedJobClientRpc(JobType.None, Race.None);
-        ServiceLocator.Container.Single<ICommandService>().UnregisterJob(Data.Id); //TODO: cache service
+        ServiceLocator.Container.Single<ICommandService>().UnregisterJob(JobId); //TODO: cache service
+    }
+
+    // Приказ конкретному поселенцу: вытесняет прежний приказ на этом объекте. Только на хосте
+    public bool TryAssign(JobType job, AI.Settler settler) {
+        if ((Data.JobCapabilities & job) != job) {
+            return false;
+        }
+
+        if (Data.AssignedSettler != null) {
+            Data.AssignedSettler.Data.currTarget = null;
+        }
+
+        if (Data.HasJob) {
+            CancelJob();
+        }
+
+        TrySetJob(job, settler.Race);
+        Data.AssignedSettler = settler;
+        return true;
     }
 
     //Health

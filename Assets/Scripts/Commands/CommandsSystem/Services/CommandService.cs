@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 public class CommandService : ICommandService {
@@ -14,11 +15,11 @@ public class CommandService : ICommandService {
         }
     }
 
-    public CommandTarget GetJob() {
+    public CommandTarget GetJob(Func<CommandTarget, bool> isSuitable) {
         foreach (KeyValuePair<int, CommandTarget> kvp in JobTargets) {
             CommandTarget jobTarget = kvp.Value;
 
-            if (!jobTarget.Data.Reserved) {
+            if (!jobTarget.Data.Reserved && isSuitable(jobTarget)) {
                 return jobTarget;
             }
         }

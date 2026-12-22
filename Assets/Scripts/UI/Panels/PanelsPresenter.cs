@@ -11,13 +11,18 @@ public class PanelsPresenter : IDisposable {
 	private readonly IResearchService _researches;
 	private readonly ISelectionService _selection;
 	private readonly BuildingsPanelView _buildingsPanelView;
+	private readonly ResearchPanelView _researchPanelView;
 
-	public PanelsPresenter(PanelTogglesView togglesView, PanelsView panelsView, ISelectionService selectionService, INetworkService networkService, IResearchService researches) {
+	public PanelsPresenter(PanelTogglesView togglesView, PanelsView panelsView, ISelectionService selectionService, INetworkService networkService, IResearchService researches,
+		BuildingsPanelView buildingsPanelView, ResearchPanelView researchPanelView) {
 		_togglesView = togglesView;
 		_panelsView = panelsView;
 		_networkService = networkService;
 		_researches = researches;
 		_selection = selectionService;
+		_buildingsPanelView = buildingsPanelView;
+		_researchPanelView = researchPanelView;
+		_buildingsPanelView.OnShowResearch += ShowResearch;
 		foreach (KeyValuePair<PanelType, Toggle> kvp in _togglesView.Toggles) {
 			if (panelsView.Panels.TryGetValue(kvp.Key, out GameObject panel)) {
 				PanelType panelType = kvp.Key;
@@ -76,5 +81,12 @@ public class PanelsPresenter : IDisposable {
 		}
 	}
     
-	public void Dispose() { }
+	private void ShowResearch(Research research) {
+		_togglesView.Toggles[PanelType.Research].isOn = true;
+		_researchPanelView.ShowResearch(research);
+	}
+
+	public void Dispose() {
+		_buildingsPanelView.OnShowResearch -= ShowResearch;
+	}
 }

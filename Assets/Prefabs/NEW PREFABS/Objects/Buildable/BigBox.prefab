@@ -209,6 +209,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6372d345c46642858df988b8a811912e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
   <StorageData>k__BackingField:
     Resources:
     - ResourceType: 0
@@ -223,3 +224,4 @@ MonoBehaviour:
       Amount: 0
     - ResourceType: 0
       Amount: 0
+  _slotCapacity: 50

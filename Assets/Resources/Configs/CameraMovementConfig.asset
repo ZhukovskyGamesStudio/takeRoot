@@ -26,4 +26,4 @@ MonoBehaviour:
   ZoomSharpness: 14
   MinZoom: 5
   MaxZoom: 20
-  MouseButtonToUse: 1
+  MouseButtonToUse: 2

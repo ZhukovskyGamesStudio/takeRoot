@@ -18,6 +18,9 @@ namespace AI.Node {
         }
 
         public abstract BTNodeState Evaluate();
+
+        // Забывает, на каком шаге остановился узел
+        public virtual void Reset() { }
     }
 
     public enum BTNodeState {

@@ -18,7 +18,7 @@ namespace AI.Node.Jobs {
 				return BTNodeState.Success;
 			}
 
-			Resource resourceOnGround = blueprint.GetMissingResources()
+			IResourceSource resourceOnGround = blueprint.GetMissingResources()
 				.Select(missing => _resourceManager.FindReachableResource(missing, _settler.Mover))
 				.FirstOrDefault(resource => resource != null);
 			if (resourceOnGround == null) {
@@ -35,7 +35,7 @@ namespace AI.Node.Jobs {
 			data.amountToPick = amountToReserve;
 			data.resourceToHaul = resourceOnGround;
 			resourceOnGround.Reserved += amountToReserve;
-			_settler.Data.curMovePos = data.resourceToHaul.transform.position;
+			_settler.Data.curMovePos = resourceOnGround.GetPickUpPos(_settler.Mover)!.Value;
 			return BTNodeState.Success;
 		}
 	}

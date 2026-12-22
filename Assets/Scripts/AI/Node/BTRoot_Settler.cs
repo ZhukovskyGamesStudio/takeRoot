@@ -1,16 +1,23 @@
+using System.Collections.Generic;
 using AI.Behaviors;
 using AI.Node;
 using AI.Node.Jobs;
 
 namespace AI {
-    public class BTRoot_Settler : ParallelSelector {
+    public class BTRoot_Settler : BTNode {
+        private readonly Settler _settler;
+        private readonly BTNode _tactical, _nonTactical, _interrupt;
+        private bool _wasTactical;
+
+        public List<BTNode> Children => new() { _tactical, _nonTactical };
+
         public BTRoot_Settler(Settler settler, ICommandService commands, ICraftingService crafting,
             IResourceManager resources, IBuildingService building, IFarmingService farming, ITimeScaleService timeScale,
-            IResearchService researches) {
+            IResearchService researches, IStorageService storages) {
+            _settler = settler;
             var nonTactical = new Selector();
             //находится в обычном режиме
             nonTactical
-                .AddChild(new Conditional(() => settler.Data.tactical.IsTactical))
                 .AddChild(new Behavior_Death(settler))
                 .AddChild(new Behavior_CriticalTired(settler))
                 
@@ -20,6 +27,7 @@ namespace AI {
                 .AddChild(new Behavior_Care(settler))  
                 
                 .AddChild(new Jobs(settler, commands))
+                .AddChild(new Job_HaulToStorage(settler, resources, storages, r => Job_HaulToStorage.IsOrdered(r, settler.Race)))
                 .AddChild(new Job_GiveCare(settler))
                 
                 //зарядка станций
@@ -37,11 +45,30 @@ namespace AI {
                 .AddChild(new Job_Build(settler, building))
                 .AddChild(new Job_HaulResourceForCrafting(settler, crafting, resources))
                 .AddChild(new Job_HaulResourceForBuilding(settler, building, resources))
+                .AddChild(new Job_HaulToStorage(settler, resources, storages, r => !r.CommandTarget.Data.Reserved))
                 .AddChild(new Behavior_Idle(settler));
 
             //находится в тактическом режиме
-            AddChild(new Behavior_Tactical(settler, resources));
-            AddChild(nonTactical);
+            _tactical = new Behavior_Tactical(settler, resources, storages, building, crafting, researches);
+            _nonTactical = nonTactical;
+            _interrupt = new Action_InterruptAll(settler, resources);
+        }
+
+        public override BTNodeState Evaluate() {
+            bool isTactical = _settler.Data.tactical.IsTactical;
+            if (isTactical != _wasTactical) {
+                _wasTactical = isTactical;
+                Interrupt();
+            }
+
+            return _state = isTactical ? _tactical.Evaluate() : _nonTactical.Evaluate();
+        }
+
+        // Бросить текущее дело: новый приказ или переключение режима
+        public void Interrupt() {
+            _interrupt.Evaluate();
+            _tactical.Reset();
+            _nonTactical.Reset();
         }
     }
 }

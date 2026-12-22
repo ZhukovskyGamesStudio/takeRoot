@@ -93,19 +93,18 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
             ? Mouse.current.rightButton.isPressed
             : Mouse.current.middleButton.isPressed;
 
-        if (isPressed) {
-            if (!_isDragging) {
-                _startPosition = Mouse.current.position.ReadValue();
-                _isDragging = true;
-            }
-
-            _currentPosition = Mouse.current.position.ReadValue();
-            DragCamera();
-        }
-
-        if (Mouse.current.rightButton.wasReleasedThisFrame || Mouse.current.middleButton.wasReleasedThisFrame) {
+        if (!isPressed) {
             _isDragging = false;
+            return;
         }
+
+        if (!_isDragging) {
+            _startPosition = Mouse.current.position.ReadValue();
+            _isDragging = true;
+        }
+
+        _currentPosition = Mouse.current.position.ReadValue();
+        DragCamera();
     }
 
     private void DragCamera() {

@@ -13,6 +13,10 @@ namespace AI.Node {
             return _state = BTNodeState.Failure;
         }
 
+        public override void Reset() {
+            _child.Reset();
+        }
+
         public ConditionalAction Do(BTNode action) {
             _child = action;
             return this;

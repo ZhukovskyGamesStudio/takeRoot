@@ -30,6 +30,13 @@ namespace AI.Node {
             return this;
         }
 
+        public override void Reset() {
+            _currentChild = 0;
+            foreach (BTNode child in _children) {
+                child.Reset();
+            }
+        }
+
         protected void InsertChild(int index, BTNode child) {
             _children.Insert(index, child);
         }

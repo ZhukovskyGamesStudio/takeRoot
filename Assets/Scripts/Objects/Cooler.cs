@@ -5,7 +5,7 @@ using UnityEngine;
 public class Cooler : MonoBehaviour {
     public float WaterLevelChange = 1;
     public float SatietyChange = 2;
-    public bool HasWater => _waterLevel.CurrentWater.Value > 0;
+    public bool HasWater => _waterLevel != null && _waterLevel.CurrentWater.Value > 0;
 
     private WaterLevel _waterLevel;
 

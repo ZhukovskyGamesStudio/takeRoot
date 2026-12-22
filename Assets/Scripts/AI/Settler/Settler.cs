@@ -103,6 +103,7 @@ namespace AI {
 
         [ServerRpc(RequireOwnership = false)]
         public void SetTacticalServerRpc(bool isTactical) {
+            Data.tactical.ClearOrders();
             Data.tactical.IsTactical = isTactical;
             SetTacticalClientRpc(Data.tactical.IsTactical);
         }
@@ -114,7 +115,7 @@ namespace AI {
 
         [ServerRpc(RequireOwnership = false)]
         public void SetTacticalValuesServerRpc(Vector3Int tacticalTarget, bool hasPos) {
-            Data.tactical.Target = null;
+            StopCurrentOrder();
             Data.tactical.TacticalMovePos = tacticalTarget;
             Data.tactical.HasTacticalMovePos = hasPos;
             SetTacticalValuesClientRpc(tacticalTarget, hasPos);
@@ -129,8 +130,37 @@ namespace AI {
 
         [ServerRpc(RequireOwnership = false)]
         public void SetTacticalTargetServerRpc(Vector3 pos) {
+            StopCurrentOrder();
             SetClosestZombieAsTarget(pos);
             SetTacticalTargetClientRpc(pos);
+        }
+
+        // Прямой приказ. job == None — выбрать занятие по самому объекту: чертёж, станция исследований, верстак
+        [ServerRpc(RequireOwnership = false)]
+        public void GiveOrderServerRpc(NetworkObjectReference targetReference, JobType job) {
+            if (!Data.tactical.IsTactical || !targetReference.TryGet(out NetworkObject target)) {
+                return;
+            }
+
+            StopCurrentOrder();
+            if (job != JobType.None) {
+                CommandTarget commandTarget = target.GetComponent<CommandTarget>();
+                if (commandTarget.TryAssign(job, this)) {
+                    Data.currJob = job;
+                    Data.currTarget = commandTarget;
+                }
+            } else if (target.TryGetComponent(out BuildingBlueprint blueprint)) {
+                Data.tactical.Blueprint = blueprint;
+            } else if (target.TryGetComponent(out ResearchStation _)) {
+                Data.tactical.Work = TacticalWork.Research;
+            } else if (target.TryGetComponent(out CraftingStation _)) {
+                Data.tactical.Work = TacticalWork.Craft;
+            }
+        }
+
+        private void StopCurrentOrder() {
+            Data.tactical.ClearOrders();
+            _root?.Interrupt();
         }
 
         [ClientRpc]
@@ -235,7 +265,7 @@ namespace AI {
             IFarmingService farming = ServiceLocator.Container.Single<IFarmingService>();
             ITimeScaleService timeScale = ServiceLocator.Container.Single<ITimeScaleService>();
             IResearchService researches = ServiceLocator.Container.Single<IResearchService>();
-            BTRoot_Settler root = new(this, commands, crafting, resources, building, farming, timeScale, researches);
+            BTRoot_Settler root = new(this, commands, crafting, resources, building, farming, timeScale, researches, ServiceLocator.Container.Single<IStorageService>());
             return root;
         }
 

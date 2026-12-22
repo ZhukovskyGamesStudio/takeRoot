@@ -9,7 +9,7 @@ namespace AI.Node.Jobs {
 
             ConditionalAction move = new ConditionalAction()
                 .Do(new Action_MoveToPos(settler))
-                .While(() => data.craftingTransport.craftingStation && data.craftingTransport.resourceToHaul);
+                .While(() => data.craftingTransport.craftingStation && data.craftingTransport.HasSource);
             Selector pickUp = new Selector()
                 .AddChild(new Conditional(() => data.craftingTransport.HasResourceInHands))
                 .AddChild(new Action_PickupResourceForCrafting(settler));

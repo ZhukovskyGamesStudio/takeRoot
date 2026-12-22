@@ -42,6 +42,8 @@ public class BuildingsPanelView : NetworkBehaviour {
     private BuildingCategory _currentCategory = BuildingCategory.General;
     private IResearchService _researchService;
 
+    public Action<Research> OnShowResearch { get; set; }
+
     private void InitToggles() {
         foreach (KeyValuePair<BuildingCategory, Toggle> kvp in _categoryToggles) {
             kvp.Value.onValueChanged.AddListener(isOn => {
@@ -79,9 +81,14 @@ public class BuildingsPanelView : NetworkBehaviour {
         }
 
         _researchService = ServiceLocator.Container.Single<IResearchService>();
-        _researchService.OnResearchFinished += UpdateCategory;
+        _researchService.OnResearchFinished += OnResearchFinished;
         _recipeConfigs = costConfigs;
         UpdateCategory();
+    }
+
+    private void OnResearchFinished() {
+        UpdateCategory();
+        _infoPage.SetEmptyData();
     }
 
     private void UpdateCategory() {
@@ -89,15 +96,15 @@ public class BuildingsPanelView : NetworkBehaviour {
             item.gameObject.SetActive(false);
         }
 
-        List<BuildingRecipeConfig> curShown;
-        if (AdminManager.IsHumanBuildingsBuildable)
-            curShown = _recipeConfigs.Where(c => c.BuildingCategory == _currentCategory && (c.RequiredResearch == Research.None || _researchService.IsResearched(c.RequiredResearch)) && c.IsHumanBuilding).ToList();
-        else
-            curShown = _recipeConfigs.Where(c => c.BuildingCategory == _currentCategory && (c.RequiredResearch == Research.None || _researchService.IsResearched(c.RequiredResearch)) && !c.IsHumanBuilding).ToList();
+        List<BuildingRecipeConfig> curShown = _recipeConfigs
+            .Where(c => c.BuildingCategory == _currentCategory && c.IsHumanBuilding == AdminManager.IsHumanBuildingsBuildable)
+            .Where(c => !IsLocked(c) || CanBeResearched(c.RequiredResearch))
+            .OrderBy(IsLocked)
+            .ToList();
 
         for (int i = 0; i < curShown.Count; i++) {
             _gridItems[i].gameObject.SetActive(true);
-            _gridItems[i].SetData(curShown[i]);
+            _gridItems[i].SetData(curShown[i], IsLocked(curShown[i]));
         }
 
         _categoryHeader.text = _categoryNames[_currentCategory];
@@ -105,7 +112,24 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void OpenInfoPanel(BuildingRecipeConfig config) {
         _selectedConfig = config;
-        _infoPage.SetData(config);
+        if (IsLocked(config)) {
+            _infoPage.SetLockedData(config, _researchService.GetInitResearchData()[config.RequiredResearch].DisplayName);
+        } else {
+            _infoPage.SetData(config);
+        }
+    }
+
+    private bool IsLocked(BuildingRecipeConfig config) {
+        return config.RequiredResearch != Research.None && !_researchService.IsResearched(config.RequiredResearch);
+    }
+
+    private bool CanBeResearched(Research research) {
+        ResearchData data = _researchService.GetInitResearchData()[research];
+        return data.Researchable && !data.IsDisabled;
+    }
+
+    public void ShowResearch() {
+        OnShowResearch?.Invoke(_selectedConfig.RequiredResearch);
     }
 
     public void Build() {

@@ -15,6 +15,7 @@ namespace AI.Node.Jobs {
 					researchStation.robotResearcher = null;
 				}
 			}
+			_settler.Researcher.Cancel();
 			data.targets.ResearchStation = null;
 			return BTNodeState.Failure;
 		}

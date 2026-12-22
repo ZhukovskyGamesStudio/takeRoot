@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 
 public interface IBuildingService : IService {
+	public IReadOnlyList<BuildingBlueprint> Blueprints { get; }
 	public BuildingBlueprint GetBuildingBlueprintWithTransportJob(Func<BuildingBlueprint, bool> isSuitable);
 	public BuildingBlueprint GetBuildingBlueprintWithBuildJob(Func<BuildingBlueprint, bool> isSuitable);
 	public void CreateBuildingBlueprint(string buildingName, Race placedByRace);

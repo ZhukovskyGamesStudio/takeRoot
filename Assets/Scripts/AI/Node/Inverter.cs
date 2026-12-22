@@ -6,6 +6,10 @@ namespace AI.Node {
             _child = child;
         }
 
+        public override void Reset() {
+            _child.Reset();
+        }
+
         public override BTNodeState Evaluate() {
             BTNodeState childState = _child.Evaluate();
 

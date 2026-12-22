@@ -27,9 +27,9 @@ public abstract class BTNode {
 }
 public enum BTNodeState { Running, Success, Failure }
 ```
-- Композиты: `Sequence`, `Selector`, `ParallelSelector`, `Inverter` — собираются `.AddChild(...)`.
-- `Selector`/`Sequence`/`ParallelSelector` **запоминают последнего Running-ребёнка** между тиками (stateful, `_currentChild`).
-- ⚠️ `ParallelSelector` назван неверно (он **не** параллельный); его дети невидимы для `BTDebug`.
+- Композиты: `Sequence`, `Selector`, `Inverter` — собираются `.AddChild(...)`.
+- `Selector`/`Sequence` **запоминают последнего Running-ребёнка** между тиками (stateful, `_currentChild`).
+- `BTRoot_Settler` держит два дерева: обычное и `Behavior_Tactical` (прямое управление). При смене режима и новом приказе вызывается `Interrupt()`: `Action_InterruptAll` освобождает всё занятое, затем рекурсивный `Reset()`. Новое дело с резервами обязательно добавлять в `Action_InterruptAll`.
 - Условие инлайн: `ConditionalAction().Do(node).While(() => predicate)`.
 
 Пример (`Job_Build`):

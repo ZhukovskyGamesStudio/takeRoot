@@ -12,6 +12,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     public Dictionary<ResourceType, int> ReservedRequiredResources = new();
     public Dictionary<ResourceType, int> ResourceStorage = new();
     public AI.Settler Builder;
+    public string Name => _commandTarget.Data.MainInfoData.Name;
     public Vector3? InteractionPos => _gridObject.GetNeighborFreeTile();
 
     public Vector3? GetReachablePos(IMovable mover) => _gridObject.GetNeighborFreeTile(pos => mover.HasPath(pos));
@@ -134,6 +135,11 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         }
 
         BuildingShadowMouseFollow();
+
+        if (_input.GetMouseButtonDown(MouseButton.Right)) {
+            CancelPlacement();
+            return;
+        }
 
         if (_input.GetMouseButtonDown(MouseButton.Left)) {
             TryPlaceBuildingBlueprint();

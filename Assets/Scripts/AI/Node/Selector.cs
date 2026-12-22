@@ -30,8 +30,11 @@ namespace AI.Node {
             return this;
         }
 
-        public void Reset() {
+        public override void Reset() {
             _currentChild = 0;
+            foreach (BTNode child in _children) {
+                child.Reset();
+            }
         }
     }
 }

@@ -8,5 +8,28 @@ namespace AI {
 		public Vector3 TacticalMovePos;
 		public bool HasTacticalMovePos;
 		public Zombie Target;
+
+		[NonSerialized]
+		public BuildingBlueprint Blueprint;
+		[NonSerialized]
+		public TacticalWork Work;
+
+		// Под прямым управлением поселенец строит только то, что ему указали
+		public bool CanWorkOn(BuildingBlueprint blueprint) {
+			return !IsTactical || Blueprint == blueprint;
+		}
+
+		public void ClearOrders() {
+			HasTacticalMovePos = false;
+			Target = null;
+			Blueprint = null;
+			Work = TacticalWork.None;
+		}
+	}
+
+	public enum TacticalWork {
+		None,
+		Research,
+		Craft
 	}
 }

@@ -13,7 +13,7 @@ namespace AI.Node.Jobs {
 			if (dataBuildingTransport.resourceInHands.ResourceType != ResourceType.None) {
 				return BTNodeState.Success;
 			}
-			Resource resource = dataBuildingTransport.resourceToHaul;
+			IResourceSource resource = dataBuildingTransport.resourceToHaul;
 			resource.PickUp(dataBuildingTransport.amountToPick);
 			dataBuildingTransport.resourceInHands = new ResourceData {
 				ResourceType = resource.Type,

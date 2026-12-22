@@ -8,11 +8,16 @@ public class GridService : IGridService {
     }
 
     public bool IsOccupiedPos(int x, int y) {
-        return _map.Map[new int3(x, y, 0)];
+        return IsOccupied(new int3(x, y, 0));
     }
 
     public bool IsOccupiedPos(Vector3 pos) {
-        return _map.Map[new int3((int)pos.x, (int)pos.y, (int)pos.z)];
+        return IsOccupied(new int3((int)pos.x, (int)pos.y, (int)pos.z));
+    }
+
+    // Клетки за пределами карты считаются занятыми
+    private bool IsOccupied(int3 pos) {
+        return !_map.Map.TryGetValue(pos, out bool isObstacle) || isObstacle;
     }
 
     public void FreeTile(int x, int y) {

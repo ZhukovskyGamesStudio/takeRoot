@@ -12,16 +12,21 @@ public class ResourcesManager : IResourceManager {
     private readonly ResourcesTable _config2;
     private readonly IGridService _grid;
     private readonly INetworkService _networkService;
+    private readonly IStorageService _storages;
     private List<Resource> ResourcesPrefabs ;
+    private const int MAX_SPAWN_RADIUS = 6;
     private Dictionary<Vector3, Resource> ExistingResourcesOnGround = new();
 
-    public ResourcesManager(IConfigsProvider configService, IGridService grid, INetworkService networkService) {
+    public ResourcesManager(IConfigsProvider configService, IGridService grid, INetworkService networkService, IStorageService storages) {
         _config = configService.ResourcesConfig;
         _config2 = configService.ResourcesTable;
         _grid = grid;
         _networkService = networkService;
+        _storages = storages;
         ResourcesPrefabs = _config.ResourcesPrefabs;
     }
+
+    public IEnumerable<Resource> ResourcesOnGround => ExistingResourcesOnGround.Values;
 
     public void SpawnResource(Vector3 at, ResourceType type, int amount) {
         Resource prefab = GetPrefabByType(type);
@@ -47,14 +52,14 @@ public class ResourcesManager : IResourceManager {
         resource.gameObject.GetComponent<NetworkObject>().Despawn();
     }
 
-    public Resource FindReachableResource(ResourceType type, IMovable mover) {
+    public IResourceSource FindReachableResource(ResourceType type, IMovable mover) {
         foreach (Resource resource in ExistingResourcesOnGround.Values) {
             if (resource.Type == type && resource.Amount - resource.Reserved > 0 && mover.HasPath(resource.transform.position)) {
                 return resource;
             }
         }
 
-        return null;
+        return _storages.FindReachableResource(type, mover);
     }
 
     //TODO optimize this
@@ -63,6 +68,14 @@ public class ResourcesManager : IResourceManager {
         foreach (KeyValuePair<Vector3, Resource> resource in ExistingResourcesOnGround) {
             if (!totalResources.TryAdd(resource.Value.Type, resource.Value.Amount)) {
                 totalResources[resource.Value.Type] += resource.Value.Amount;
+            }
+        }
+
+        foreach (Storage storage in _storages.Storages) {
+            foreach (ResourceData slot in storage.StorageData.Resources) {
+                if (slot.Amount > 0 && !totalResources.TryAdd(slot.ResourceType, slot.Amount)) {
+                    totalResources[slot.ResourceType] += slot.Amount;
+                }
             }
         }
 
@@ -84,17 +97,13 @@ public class ResourcesManager : IResourceManager {
     }
 
     private List<Vector3> GetAroundPos(Vector3 origin) {
-        return new List<Vector3> {
-            origin,
-            origin + new Vector3(1, 0),
-            origin + new Vector3(1, -1),
-            origin + new Vector3(0, -1),
-            origin + new Vector3(-1, -1),
-            origin + new Vector3(-1, 0),
-            origin + new Vector3(-1, 1),
-            origin + new Vector3(0, 1),
-            origin + new Vector3(1, 1)
-        };
+        List<Vector3> offsets = new();
+        for (int x = -MAX_SPAWN_RADIUS; x <= MAX_SPAWN_RADIUS; x++)
+        for (int y = -MAX_SPAWN_RADIUS; y <= MAX_SPAWN_RADIUS; y++) {
+            offsets.Add(new Vector3(x, y));
+        }
+
+        return offsets.OrderBy(o => o.sqrMagnitude).Select(o => origin + o).ToList();
     }
 
     private Resource GetPrefabByType(ResourceType type) {

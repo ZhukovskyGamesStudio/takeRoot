@@ -9,7 +9,7 @@ namespace AI.Node.Jobs {
         }
 
         public override BTNodeState Evaluate() {
-            Resource resource = _settler.Data.craftingTransport.resourceToHaul;
+            IResourceSource resource = _settler.Data.craftingTransport.resourceToHaul;
             if (_settler.Data.craftingTransport.craftingStation.HaulInteractPos == null) {
                 return BTNodeState.Failure;
             }
