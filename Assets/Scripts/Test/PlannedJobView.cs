@@ -23,10 +23,12 @@ namespace Settlers.Test {
 
         private void Start() {
             List<Vector3> corners = _grid.GetObjectCorners();
-            _lb.transform.position = new Vector3(corners[0].x, corners[0].y);
-            _rb.transform.position = new Vector3(corners[1].x, corners[1].y);
-            _rt.transform.position = new Vector3(corners[2].x, corners[2].y);
-            _lt.transform.position = new Vector3(corners[3].x, corners[3].y);
+            // Центр уголка сдвигаем внутрь, чтобы рамка не вылезала за клетку
+            Vector2 inset = _lb.GetComponentInChildren<SpriteRenderer>(true).sprite.bounds.extents;
+            _lb.transform.position = new Vector3(corners[0].x + inset.x, corners[0].y + inset.y);
+            _rb.transform.position = new Vector3(corners[1].x - inset.x, corners[1].y + inset.y);
+            _rt.transform.position = new Vector3(corners[2].x - inset.x, corners[2].y - inset.y);
+            _lt.transform.position = new Vector3(corners[3].x + inset.x, corners[3].y - inset.y);
             _lb.localScale = new Vector3(1, -1);
             _rt.localScale = new Vector3(-1, 1);
             _rb.localScale = new Vector3(-1, -1);

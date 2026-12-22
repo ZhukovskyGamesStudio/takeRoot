@@ -27,12 +27,12 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     private IPathfindService _pathfindService;
     private IGridService _grid;
     private List<Vector2> _path = new List<Vector2>();
-    private List<Line> _lineList = new List<Line>();
+    private readonly List<Vector3> _linePoints = new List<Vector3>();
+    private int _nextStep;
     private bool _linesShown;
-    private Line _firstLine;
+    private Line _line;
 
     private Vector2 position => new(transform.position.x, transform.position.y);
-    private Vector2 positionInt => new(Mathf.Floor(transform.position.x), Mathf.Floor(transform.position.y));
     public bool IsMoving => _isMoving;
 
     [SerializeField]
@@ -46,6 +46,26 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         _grid = ServiceLocator.Container.Single<IGridService>();
         _targetIconInstance = Instantiate(_targetIcon);
         _targetIconInstance.SetActive(false);
+        _line = Instantiate(_linePrefab);
+        _line.gameObject.SetActive(false);
+    }
+
+    public override void OnDestroy() {
+        if (_line != null) {
+            Destroy(_line.gameObject);
+        }
+
+        if (_targetIconInstance != null) {
+            Destroy(_targetIconInstance);
+        }
+
+        base.OnDestroy();
+    }
+
+    private void LateUpdate() {
+        if (_linesShown) {
+            UpdateLine();
+        }
     }
 
     public void MoveTo(Vector2 targetPos) {
@@ -83,14 +103,12 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     private void UpdatePathClientRpc(Vector2 targetPos) {
         _targetPosition = targetPos;
         _path = _pathfindService.FindPath(position, targetPos, this);
-        UpdateLines();
-        if (_linesShown) {
-            SwitchPathLine(true);
-        }
+        _nextStep = 1;
     }
 
     [ClientRpc]
     private void MoveToClientRpc(Vector2 nextPos) {
+        _nextStep = _path == null ? 0 : _path.IndexOf(nextPos);
         _moveCoroutine = StartCoroutine(MoveToCell(nextPos, _workerAnimator));
     }
 
@@ -108,48 +126,31 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public void SwitchPathLine(bool isOn) {
-        if (isOn && _path != null) {
-            var enable = false;
-            for (int i = 0; i < _path.Count - 1; i++) {
-                if (_path[i] == positionInt) {
-                    enable = true;
-                    _firstLine = _lineList[i];
-                }
-
-                if (enable) {
-                    _lineList[i].gameObject.SetActive(true);
-                }
-            }
-
-            if (_path.Count > 0 && _path.Last() != positionInt) {
-                _targetIconInstance.transform.position = _path.Last();
-                _targetIconInstance.SetActive(true);
-            } else {
-                _targetIconInstance.SetActive(false);
-            }
-        } else {
-            _targetIconInstance.SetActive(false);
-            foreach (Line line in _lineList) {
-                line.gameObject.SetActive(false);
-            }
-        }
-
         _linesShown = isOn;
+        UpdateLine();
     }
 
-    private void UpdateLines() {
-        foreach (Line line in _lineList) {
-            Destroy(line.gameObject);
+    // Линия идёт от самого поселенца через оставшиеся клетки пути
+    private void UpdateLine() {
+        if (_line == null) {
+            return;
         }
 
-        _lineList.Clear();
-        if (_path == null) return;
-        for (int i = 0; i < _path.Count - 1; i++) {
-            var line = Instantiate(_linePrefab);
-            line.gameObject.SetActive(false);
-            line.Init(_path[i], _path[i + 1]);
-            _lineList.Add(line);
+        bool isShown = _linesShown && _path != null && _nextStep > 0 && _nextStep < _path.Count;
+        _line.gameObject.SetActive(isShown);
+        _targetIconInstance.SetActive(isShown);
+        if (!isShown) {
+            return;
         }
+
+        _linePoints.Clear();
+        _linePoints.Add(position);
+        for (int i = _nextStep; i < _path.Count; i++) {
+            _linePoints.Add(_path[i]);
+        }
+
+        _line.SetPoints(_linePoints);
+        _targetIconInstance.transform.position = _path[^1];
     }
 
     private IEnumerator MoveToCell(Vector2 target, WorkerAnimator workerAnimator = null) {
@@ -179,16 +180,11 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
                 elapsedTime += Time.deltaTime;
             }
 
-            if (_firstLine != null)
-                _firstLine.Init(transform.localPosition, to);
             yield return null;
         }
 
         transform.localPosition = to;
-        if (_linesShown) {
-            SwitchPathLine(true);
-        }
-
+        _nextStep++;
         _isMoving = false;
     }
 

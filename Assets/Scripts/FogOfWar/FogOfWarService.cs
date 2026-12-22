@@ -10,6 +10,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly ISettlersService _settlersService;
     private readonly INetworkService _networkService;
     private readonly IGridService _grid;
+    private readonly WallsView _walls;
     private FogOfWarConfig _config;
 
     private Tilemap _blackTilemap, _greyTilemap;
@@ -28,6 +29,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _blackTilemap = tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap;
         _greyTilemap = tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap;
         _gridSize = _config.FogRect;
+        _walls = new WallsView(_config.WallTiles);
         _updateService.Register(this);
 
         _openedCellsD[Race.Robots] = new HashSet<Vector2Int>();
@@ -49,6 +51,9 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
 
     private HashSet<Vector2Int> _visibleCells = new();
+
+    // Клетки, с которых снят серый и чёрный туман
+    private HashSet<Vector2Int> _withoutGrey = new(), _withoutBlack = new();
 
     private HashSet<Vector2Int> _openedCells => _openedCellsD[_networkService.MyRace.Value];
 
@@ -89,8 +94,10 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             return;
         }
 
-        if (_areBlockingViewsOutdated) {
+        bool isMapChanged = _areBlockingViewsOutdated;
+        if (isMapChanged) {
             FindAllBlockingViews();
+            _walls.FindWalls();
         }
 
         HashSet<Vector2Int> visible = new();
@@ -98,10 +105,27 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             AddCellsVisibleFrom(settler.PosOnGrid, _config.ViewRadius, visible);
         }
 
-        SetTile(_greyTilemap, _visibleCells.Where(c => !visible.Contains(c)), _config.GreyTile);
-        SetTile(_greyTilemap, visible.Where(c => !_visibleCells.Contains(c)), null);
-        SetTile(_blackTilemap, visible.Where(_openedCells.Add), null);
+        if (!isMapChanged && visible.SetEquals(_visibleCells)) {
+            return;
+        }
+
         _visibleCells = visible;
+        _openedCells.UnionWith(visible);
+        RedrawFog();
+    }
+
+    private void RedrawFog() {
+        _walls.UpdateTiles(_openedCells);
+        _withoutGrey = RedrawFog(_greyTilemap, _config.GreyTile, _visibleCells, _withoutGrey);
+        _withoutBlack = RedrawFog(_blackTilemap, _config.BlackTile, _openedCells, _withoutBlack);
+    }
+
+    private HashSet<Vector2Int> RedrawFog(Tilemap tilemap, TileBase tile, HashSet<Vector2Int> seen, HashSet<Vector2Int> withoutFog) {
+        HashSet<Vector2Int> newWithoutFog = new(seen);
+        newWithoutFog.UnionWith(_walls.CellsCoveredByWalls(seen));
+        SetTile(tilemap, withoutFog.Where(c => !newWithoutFog.Contains(c)), tile);
+        SetTile(tilemap, newWithoutFog.Where(c => !withoutFog.Contains(c)), null);
+        return newWithoutFog;
     }
 
     private void AddCellsVisibleFrom(Vector2Int from, int radius, HashSet<Vector2Int> visible) {
@@ -140,11 +164,11 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
                     continue;
                 }
 
-                Vector3Int tilePos = new(tileCoord.x, tileCoord.y, 0);
-                _blackTilemap.SetTile(tilePos, null);
                 _openedCells.Add(tileCoord);
             }
         }
+
+        RedrawFog();
     }
 
     private void Fill(Tilemap tilemap, TileBase tile) {
@@ -169,11 +193,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         Fill(_blackTilemap, _config.BlackTile);
         Fill(_greyTilemap, _config.GreyTile);
 
-        foreach (Vector2Int coord in _openedCells) {
-            Vector3Int tilePos = new(coord.x, coord.y, 0);
-            _blackTilemap.SetTile(tilePos, null);
-        }
-
+        _withoutGrey.Clear();
+        _withoutBlack.Clear();
         _visibleCells.Clear();
         UpdateVisibleCells();
     }
@@ -204,6 +225,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
                     Fill(_greyTilemap, _config.GreyTile);
                     _openedCellsD[Race.Robots] = new HashSet<Vector2Int>();
                     _openedCellsD[Race.Plants] = new HashSet<Vector2Int>();
+                    _withoutGrey.Clear();
+                    _withoutBlack.Clear();
                     _visibleCells.Clear();
                 }
             }

@@ -16,6 +16,11 @@ MonoBehaviour:
   <GreyTile>k__BackingField: {fileID: 11400000, guid: 65f652c3677b23846b8f96f786c06daa, type: 2}
   <ViewRadius>k__BackingField: 3
   <UpdateFogCooldown>k__BackingField: 1
+  <WallTiles>k__BackingField:
+  - Full: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
+    Cutted: {fileID: 11400000, guid: 93d23ca072642214bb6b25852349cd80, type: 2}
+  - Full: {fileID: 11400000, guid: 130d6e7eed5badc41810e40624754107, type: 2}
+    Cutted: {fileID: 11400000, guid: c49229875632e214884027631592b146, type: 2}
   FogRect:
     x: -100
     y: -10

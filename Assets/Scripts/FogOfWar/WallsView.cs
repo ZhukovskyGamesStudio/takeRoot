@@ -1,0 +1,90 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+// Стена целая, пока клетки за ней не открыты, и срезанная, когда за неё уже заглянули
+public class WallsView {
+    // Столько клеток над собой закрывает спрайт целой стены
+    private const int FULL_WALL_HEIGHT = 6;
+
+    private class Wall {
+        public Tilemap Tilemap;
+        public Vector3Int TilePosition;
+        public WallTilePair Tiles;
+        public bool IsCutted;
+    }
+
+    private readonly List<WallTilePair> _tilePairs;
+    private readonly Dictionary<Vector2Int, Wall> _walls = new();
+
+    public WallsView(List<WallTilePair> tilePairs) {
+        _tilePairs = tilePairs;
+    }
+
+    public void FindWalls() {
+        _walls.Clear();
+        foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+            if (!_tilePairs.Any(p => tilemap.ContainsTile(p.Full) || tilemap.ContainsTile(p.Cutted))) {
+                continue;
+            }
+
+            foreach (Vector3Int tilePosition in tilemap.cellBounds.allPositionsWithin) {
+                TileBase tile = tilemap.GetTile(tilePosition);
+                WallTilePair tiles = tile == null ? null : _tilePairs.Find(p => p.Full == tile || p.Cutted == tile);
+                if (tiles == null) {
+                    continue;
+                }
+
+                Vector3 center = tilemap.GetCellCenterWorld(tilePosition);
+                _walls[new Vector2Int(Mathf.RoundToInt(center.x), Mathf.RoundToInt(center.y))] = new Wall {
+                    Tilemap = tilemap, TilePosition = tilePosition, Tiles = tiles, IsCutted = tile == tiles.Cutted
+                };
+            }
+        }
+    }
+
+    public void UpdateTiles(HashSet<Vector2Int> openedCells) {
+        foreach ((Vector2Int cell, Wall wall) in _walls) {
+            bool isCutted = IsSeenBehind(cell, openedCells);
+            if (wall.IsCutted == isCutted) {
+                continue;
+            }
+
+            wall.IsCutted = isCutted;
+            wall.Tilemap.SetTile(wall.TilePosition, isCutted ? wall.Tiles.Cutted : wall.Tiles.Full);
+        }
+    }
+
+    // Клетки, поверх которых нарисованы целые стены: туман на них закрывал бы саму стену
+    public IEnumerable<Vector2Int> CellsCoveredByWalls(HashSet<Vector2Int> seenCells) {
+        foreach ((Vector2Int cell, Wall wall) in _walls) {
+            if (wall.IsCutted || !seenCells.Contains(cell)) {
+                continue;
+            }
+
+            for (int i = 1; i <= FULL_WALL_HEIGHT; i++) {
+                yield return cell + Vector2Int.up * i;
+            }
+        }
+    }
+
+    private bool IsSeenBehind(Vector2Int cell, HashSet<Vector2Int> openedCells) {
+        for (int i = 1; i <= FULL_WALL_HEIGHT; i++) {
+            if (IsOpenedFloor(cell + Vector2Int.up * i, openedCells)) {
+                return true;
+            }
+        }
+
+        // Боковая стена: за ней видно, когда открыты клетки с обеих сторон
+        return IsSideOpened(cell, Vector2Int.left, openedCells) && IsSideOpened(cell, Vector2Int.right, openedCells);
+    }
+
+    private bool IsSideOpened(Vector2Int cell, Vector2Int side, HashSet<Vector2Int> openedCells) {
+        return IsOpenedFloor(cell + side, openedCells) || IsOpenedFloor(cell + side + Vector2Int.up, openedCells);
+    }
+
+    private bool IsOpenedFloor(Vector2Int cell, HashSet<Vector2Int> openedCells) {
+        return openedCells.Contains(cell) && !_walls.ContainsKey(cell);
+    }
+}
