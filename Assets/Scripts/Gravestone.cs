@@ -4,8 +4,8 @@ using UnityEngine;
 
 public class Gravestone : NetworkBehaviour {
     public void SetData(string settlerName, DeathCause cause) {
-        UpdateMainData(settlerName, cause.ToString());
-        UpdateGravestoneClientRpc(settlerName, cause.ToString());
+        UpdateMainData(settlerName, cause.GetNameKey());
+        UpdateGravestoneClientRpc(settlerName, cause.GetNameKey());
     }
 
     [ClientRpc]

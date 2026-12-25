@@ -16,6 +16,8 @@ public class SearchableObj : MonoBehaviour {
     }
 
     public void EndSearch() {
+        // Очки поиска копятся только на хосте
+        currentResearchPoints = requiredSearchPoints;
         onSearched?.Invoke();
     }
 }

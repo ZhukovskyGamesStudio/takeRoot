@@ -36,8 +36,8 @@ public class BuildingPanelGridView : MonoBehaviour {
 
     public void SetData(BuildingRecipeConfig config, bool isLocked) {
         _config = config;
-        _name.text = config.mainInfo.Name;
-        _selectedNameText.text = config.mainInfo.Name;
+        _name.SetLocalized(config.mainInfo.Name);
+        _selectedNameText.SetLocalized(config.mainInfo.Name);
         _icon.sprite = _config.mainInfo.Icon;
         _icon.material = isLocked ? _silhouetteMaterial : null;
         _icon.color = isLocked ? _silhouetteColor : Color.white;

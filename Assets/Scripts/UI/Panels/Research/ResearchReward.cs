@@ -12,11 +12,11 @@ public class ResearchReward : MonoBehaviour {
     public void Init(SpriteAndName data) {
         if (data == null) {
             _iconImage.enabled = false;
-            _rewardText.text = "Нет";
+            _rewardText.SetLocalized("Нет");
             return;
         }
 
         _iconImage.sprite = data.Sprite;
-        _rewardText.text = data.Name;
+        _rewardText.SetLocalized(data.Name);
     }
 }

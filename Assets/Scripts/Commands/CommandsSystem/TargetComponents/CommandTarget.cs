@@ -35,13 +35,12 @@ public class CommandTarget : NetworkBehaviour {
     private GridObject _gridObject;
 
     private void Start() {
-        if (TryGetComponent(out _health)) {
-            AddCapability(JobType.Destroy);
-        }
-
-        if (TryGetComponent(out _searchable)) {
+        TryGetComponent(out _health);
+        if (TryGetComponent(out _searchable) && !_searchable.Searched) {
             AddCapability(JobType.Search);
-            _searchable.onSearched += () => RemoveCapability(JobType.Search);
+            _searchable.onSearched += OnSearched;
+        } else {
+            AllowDestroy();
         }
 
         if (TryGetComponent(out _waterLevel)) {
@@ -54,6 +53,18 @@ public class CommandTarget : NetworkBehaviour {
 
         _gridObject = GetComponent<GridObject>();
         _gridObject.UpdatePosition();
+    }
+
+    // Пока предмет не обыскан, ломать его нельзя: вместе с ним пропали бы находки
+    private void OnSearched() {
+        RemoveCapability(JobType.Search);
+        AllowDestroy();
+    }
+
+    private void AllowDestroy() {
+        if (_health != null) {
+            AddCapability(JobType.Destroy);
+        }
     }
 
     public override void OnNetworkDespawn() {
@@ -75,6 +86,24 @@ public class CommandTarget : NetworkBehaviour {
 
     public bool CanPerform(JobType job) {
         return (JobCapabilities & job) == job && CurrentJobId == -1;
+    }
+
+    public bool CanOrder(JobType job) {
+        if (job == JobType.Cancel) {
+            return Data.HasJob || TryGetComponent(out BuildingBlueprint blueprint) && blueprint.IsPlaced;
+        }
+
+        return !Data.HasJob && CanPerform(job);
+    }
+
+    public void ShowOrderHint(JobType job) {
+        if (PlannedJob != null) {
+            PlannedJob.SetHint(job);
+        }
+    }
+
+    public void HideOrderHint() {
+        ShowOrderHint(JobType.None);
     }
 
     public void SetPerform(bool isPerforming) {
@@ -120,12 +149,9 @@ public class CommandTarget : NetworkBehaviour {
 
     [ClientRpc]
     private void ChangePlannedJobClientRpc(JobType job, Race race) {
-        if (job == JobType.None) {
-            PlannedJob.gameObject.SetActive(false);
-            return;
-        }
-
-        PlannedJob.Enable(job);
+        // Клиент узнаёт о приказе только отсюда
+        Data.CurrentJob = job;
+        PlannedJob.SetJob(job);
     }
 
     public void CancelJob() {
@@ -178,6 +204,11 @@ public class CommandTarget : NetworkBehaviour {
     }
 
     public void EndSearch() {
+        EndSearchClientRpc();
+    }
+
+    [ClientRpc]
+    private void EndSearchClientRpc() {
         _searchable.EndSearch();
     }
 

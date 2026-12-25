@@ -1,0 +1,301 @@
+начать игру	start game
+готов	ready
+готов {0}/2	ready {0}/2
+роботы	robots
+растения	plants
+описание описание	description description
+Выберите расу	Choose your race
+выбрать	select
+покинуть лобби	leave lobby
+создать через Steam	host via Steam
+скопировать	copy
+в меню	to menu
+ваш код	your code
+введите код...	enter code...
+войти	enter
+создать сервер	host server
+введите код сервера	enter server code
+присоединиться	join
+выйти	exit
+играть	play
+добавить в вишлист	add to wishlist
+настройки	settings
+разработчики	developers
+язык	language
+назад	back
+Заспавнить ресурсы	Spawn resources
+серый туман	grey fog
+чёрный туман	black fog
+бесплатное строительство	free building
+глобальные настройки:	global settings:
+отключить раскрытие тумана	disable fog reveal
+бессмертные поселенцы	immortal settlers
++1000 очков\nисследования	+1000 research\npoints
+невидимый интерфейс	hide interface
+строительство людских построек	build human structures
+открыть все \nисследования	unlock all\nresearch
+для записи креативов:	for recording creatives:
+открыть паузу	unlock pause
+Прогресс строительства	Construction progress
+Накопленный заряд	Stored charge
+Уровень воды	Water level
+заряд	charge
+прямо как в майнкрафте	just like in minecraft
+выберите постройку	select a building
+для вращения постройки\nиспользуйте клавиши R и L	use the R and L keys\nto rotate a building
+построить	build
+материалы:	materials:
+показать исследование	show research
+Общее	General
+Создание и обработка	Crafting and processing
+Мебель и нужды	Furniture and needs
+Станции	Stations
+отменить\n(c)	cancel\n(c)
+в бой!\n(space)	to battle!\n(space)
+управлять\n(space)	control\n(space)
+к делам\n(space)	to work\n(space)
+сломать\n(d)	break\n(d)
+Перенести\n(h)	haul\n(h)
+полить\n(w)	water\n(w)
+обыскать\n(s)	search\n(s)
+ПКМ: идти, атаковать, обыскать, нести, строить, работать. Инструменты справа: приказ только этому поселенцу.	RMB: move, attack, search, carry, build, work. Tools on the right: orders for this settler only.
+! в демо-версии игра \n<color=#FF0000>не сохраняется	! in the demo the game \n<color=#FF0000>is not saved
+серп	sickle
+фермерство	farming
+выберите растения для посадки и\nвыделите область на карте	choose plants to grow and\nselect an area on the map
+удаляет растения с выбранных грядок	removes plants from the selected plots
+начать выживание!	start surviving!
+внимание!	attention!
+тут будет очень много текста	there will be a lot of text here
+хранилище	storage
+рецепты	recipes
+Карта	Map
+Приоритеты	Priorities
+Постройки	Buildings
+Технологии	Research
+Описание	Description
+Название	Name
+открывает:	unlocks:
+изучаемая технология	current research
+требования:	requirements:
+исследовать	research
+изучено	researched
+Не выбрана	Not selected
+не выбрано	not selected
+Нет	None
+исследуйте "{0}", чтобы открыть	research "{0}" to unlock
+{0} шт	{0} pcs
+Ухоженность	Care
+Бодрость	Energy
+Здоровье	Health
+Шляпа	Hat
+Предмет	Item
+Инвентарь	Inventory
+Вид	Species
+Инструмент	Tool
+Сытость	Satiety
+Вода	Water
+Зарядка	Charge
+Состояние	Condition
+Настроение	Mood
+ДЕНЬ	DAY
+Ромашка	Chamomile
+Суккулент	Succulent
+Тостер	Toaster
+Лампа	Lamp
+Нейтральное	Neutral
+Сон	Sleep
+Нервный срыв	Breakdown
+Вдохновение	Inspiration
+Кто-то приближается!	Someone is coming!
+Зомби рядом: {0}	Zombies nearby: {0}
+Хотят пить	Thirsty
+Разряжаются	Running out of charge
+Валятся с ног	Exhausted
+Нужен уход	Need care
+Нет воды: нужен полный кулер	No water: a full cooler is needed
+Негде зарядиться роботам	Robots have nowhere to charge
+Негде спать: нет места отдыха	Nowhere to sleep: no resting place
+Нет склада: постройте ящик	No storage: build a box
+На складе нет места	Storage is full
+Не хватает материалов: {0}	Not enough materials: {0}
+Не выбрано исследование	No research selected
+не хватило воды или заряда	ran out of water or charge
+не хватило ухода	died of neglect
+смертельные раны	fatal wounds
+причина смерти неизвестна	cause of death unknown
+Гоша	Gosha
+Паша	Pasha
+Дима	Dima
+Дима II	Dima II
+Ира	Ira
+Вова	Vova
+Марина	Marina
+Алёна	Alyona
+Дима III	Dima III
+Кирилл	Kirill
+Самодельные инструменты	Handmade tools
+позволяет создавать верстаки, на которых можно собирать оружие и оборудование, а также перерабатывать ресурсы.	lets you build workbenches for assembling weapons and equipment and for processing resources.
+Обработка материалов	Material processing
+обработка материалов превращает найденный хлам и ресурсы в полезные детали для выживания колонии.	material processing turns the junk and resources you find into useful parts for the colony's survival.
+Продвинутые исследования	Advanced research
+Детектор артефактов	Artifact detector
+артефакт в туалете в дом справа	the artifact is in the toilet, in the house on the right
+вот так вот	there you go
+Останавливатель времени	Time stopper
+Победите в игре!	Win the game!
+Самодельная сантехника	Handmade plumbing
+Кулер с трубой	Piped cooler
+Дистиллятор с трубой	Piped distiller
+Поливалки	Sprinklers
+Домашняя лампа	Home lamp
+Место для отдыха	Resting place
+место для робота	robot spot
+место для растения	plant spot
+Уход за поселенцами	Settler care
+место ухаживаний	care spot
+Выращивание растений	Plant growing
+Химическая обработка	Chemical processing
+Производство биотоплива	Biofuel production
+Биогенератор	Biogenerator
+генератор	generator
+Производство смазки	Lubricant production
+подсолнухи	sunflowers
+Производство удобрений	Fertilizer production
+Место для отдыха 2 (цветы)	Resting place 2 (flowers)
+комфортная грядка	comfy plot
+Место для отдыха 2 (роботы)	Resting place 2 (robots)
+комфортная подставка	comfy stand
+Уход за поселенцами 2	Settler care 2
+грядка	garden plot
+ухаживайте за растениями	take care of the plants
+верстак	workbench
+на нём можно создать что-то	you can make something on it
+стол для создания вещей из подручного хлама	a table for making things out of junk
+молоток	hammer
+неаккуратно разламывает мебель, зато быстро	breaks furniture messily, but fast
+отвёртка	screwdriver
+аккуратно раскручивает мебель	neatly takes furniture apart
+доска	plank
+металл	metal
+лаборатория	laboratory
+когда двух голов уже не хватает	when two heads are no longer enough
+машина времени	time machine
+останаливает время	stops time
+дистиллятор	distiller
+деду бы понравился	grandpa would have loved it
+биотопливо	biofuel
+для биогенератора	for the biogenerator
+картошка	potato
+масло	oil
+подходит для смазывания механизмов	good for greasing mechanisms
+ванна	bathtub
+возможно в ней осталась вода	there may be some water left in it
+батарея	battery
+хранит электричество на тёмный день	stores electricity for a dark day
+большой ящик	big box
+большой ящик для хранения	a big box for storage
+производит электричество из разного мусора	makes electricity out of all sorts of trash
+шкаф с книгами	bookcase
+часто между книг что-то спрятано	there is often something hidden between the books
+куст	bush
+просто куст	just a bush
+станция ухода	care station
+растениям нужна прополка, а роботам - смазка	plants need weeding, and robots need oiling
+ковёр	carpet
+ну, эм, ковёр	well, um, a carpet
+стул	chair
+это стул	it's a chair
+вешалка	coat rack
+для одежды и шляп	for clothes and hats
+кулер	water cooler
+сам по себе выдаёт стакан воды каждые 4 часа	gives a glass of water every 4 hours on its own
+динамо-машина	dynamo
+превращает мотивацию в электричество	turns motivation into electricity
+дверь	door
+открывается, как все двери	opens like any other door
+шкафчик	cabinet
+возможно, в нём остались какие-то секреты	it may still hold some secrets
+холодильник	fridge
+хранит еду. может, для вас что-то осталось	keeps food. maybe there's something left for you
+стол с инструментами	tool table
+стол. внутри инструменты. тяжело что-то ещё сказать	a table. tools inside. hard to say anything else
+помойка	dumpster
+она воняет... фу	it stinks... ew
+могила	grave
+закрытый ящик	closed crate
+остаётся только разломать	all you can do is break it
+полки	shelves
+даже на пустых полках что-то есть	there is something even on empty shelves
+кухонная гарнитура	kitchen set
+кухня - всё включено	kitchen, all inclusive
+кухонная плита	kitchen stove
+из неё столько всего можно сделать	you can make so many things out of it
+офисный стол	office desk
+здесь кто-то работал. интересно, что с ним сейчас	someone used to work here. wonder how they are now
+стол	table
+стол. стоит	a table. it stands
+стол. стоит. этот со скатертью	a table. it stands. this one has a tablecloth
+горшок для растений	plant pot
+корням нужен отдых	roots need rest
+комфортный горшок для растений	comfy plant pot
+любимым корням нужен отдых	beloved roots need rest
+опора ЛЭП	power pole
+по таким когда-то бегало электричество	electricity used to run through these
+дерево	tree
+деревья - наши друзья	trees are our friends
+стол для исследований	research table
+одна голова хорошо, но нужно две	one head is good, but you need two
+дорожный знак	road sign
+знак. наверное, ему поклонялись, или вроде того	a sign. they probably worshipped it, or something
+знак. наверное, ему поклонялись, или вроде того. этот прилёг отдохнуть	a sign. they probably worshipped it, or something. this one lay down for a rest
+подставка для техники	device stand
+шестерёнкам нужен отдых	gears need rest
+комфортная подставка для техники	comfy device stand
+любимым шестерёнкам нужен отдых	beloved gears need rest
+душ	shower
+программисты в этом доме не жили	no programmers lived in this house
+измельчитель	shredder
+превращает крупное в мелкое	turns big things into small ones
+раковина	sink
+тут можно помыть руки, лапы, лепестки, или что там ещё у вас	wash your hands, paws, petals or whatever you have here
+унитаз	toilet
+бррр шкибиди доп доп доп ес ес	brrr skibidi dop dop dop yes yes
+ящик	box
+ящик для хранения	a box for storage
+диван	sofa
+выглядит удобно. от него пахнет усталостью	looks comfy. smells of tiredness
+светофор	traffic light
+выглядит, как прожектор для вечеринок. интересно, зачем он здесь	looks like a party spotlight. wonder why it's here
+выглядит, как прожектор для вечеринок. интересно, зачем он здесь. на этом знак	looks like a party spotlight. wonder why it's here. this one has a sign on it
+телевизор	TV
+игрушка дьявола. кажется, дом 2 ещё не закончился	the devil's toy. looks like the reality show is still on
+шкаф для одежды	wardrobe
+здесь висит одежда и прячутся маленькие люди	clothes hang and little people hide here
+металлическая деталь	metal part
+искали медь - нашли вот это. сойдёт	we looked for copper and found this. it'll do
+ровная доска	straight plank
+в любой куче старых досок есть одна ровная	there is one straight plank in any pile of old ones
+удобрения	fertilizer
+вкусные и питательные	tasty and nutritious
+рукоять	handle
+нужна для разных инструментов	needed for various tools
+пюре из бобов	mashed beans
+как в лучших ресторанах	just like in the best restaurants
+пюре из картошки	mashed potatoes
+котлеток бы ещё	some cutlets would be nice too
+любит, не любит...	loves me, loves me not...
+юркая и быстрая	nimble and quick
+некоторые зовут его скуфулент	some call him scruffulent
+самый умный в комнате	the smartest one in the room
+картофель	potato
+из крахмала получается отличное биотопливо	starch makes excellent biofuel
+красные бобы	red beans
+из бобов получаются вкусные удобрения	beans make tasty fertilizer
+подсолнух	sunflower
+из семечек добывают масло для смазки	the seeds are pressed for lubricating oil
+доски	planks
+металлолом	scrap metal
+пустая бутылка	empty bottle
+артефакт	artifact
+земля	dirt

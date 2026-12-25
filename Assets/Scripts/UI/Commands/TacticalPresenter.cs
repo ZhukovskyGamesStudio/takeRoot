@@ -18,6 +18,7 @@ namespace Settlers.UI.Commands {
 			_tacticalService = tacticalService;
 			_network = network;
 			_tacticalView.Init(OnChange);
+			_tacticalView.TacticalDescription.SetLocalized(_tacticalView.TacticalDescription.text);
 			_selectionSubscription = _selection.SelectedReactive.Subscribe(_ => OnSelectionChange());
 			_tacticalService.OnTacticalChanged += SwitchMode;
 		}
@@ -44,7 +45,7 @@ namespace Settlers.UI.Commands {
 			_tacticalView.TacticalDescription.gameObject.SetActive(isTactical);
 			_tacticalView.TacticalIcon.gameObject.SetActive(!isTactical);
 			_tacticalView.RegularIcon.gameObject.SetActive(isTactical);
-			_tacticalView.TacticalText.text = isTactical ? REGULAR_TEXT : CONTROL_TEXT;
+			_tacticalView.TacticalText.SetLocalized(isTactical ? REGULAR_TEXT : CONTROL_TEXT);
 		}
 
 		public void Dispose() {

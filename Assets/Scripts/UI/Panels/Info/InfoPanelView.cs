@@ -16,7 +16,9 @@ public class InfoPanelView : MonoBehaviour {
     public void SetData(InfoDataCombined data) {
         _mainInfoPart.SetData(data.MainInfoData);
 
-        if (data.StorageData != null) {
+        if (data.Blueprint != null) {
+            _storageInfoPart.SetData(data.Blueprint);
+        } else if (data.StorageData != null) {
             _storageInfoPart.SetData(data.StorageData);
         } else {
             _storageInfoPart.Disable();

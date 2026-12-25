@@ -27,6 +27,9 @@ public class GridObject : MonoBehaviour {
     public int SizeX => MultiplyGridOffset.x + 1;
     public int SizeY => MultiplyGridOffset.y + 1;
 
+    // Спрайт двери выше стены, но проход закрывает только нижний ряд клеток
+    private int OccupiedSizeY => BlocksView ? 1 : SizeY;
+
     private IGridService Grid => _grid ??= ServiceLocator.Container.Single<IGridService>();
 
     // Не только постройки: Unity пересоздаёт объекты тайлов стен уже после построения карты
@@ -48,7 +51,7 @@ public class GridObject : MonoBehaviour {
 
     public List<Vector3> GetObjectPositions() {
         List<Vector3> positions = new List<Vector3>();
-        for (int y = Y; y < Y + SizeY; y++)
+        for (int y = Y; y < Y + OccupiedSizeY; y++)
         for (int x = X; x < X + SizeX; x++) {
             positions.Add(new Vector3(x, y, 0));
         }
@@ -61,11 +64,11 @@ public class GridObject : MonoBehaviour {
     }
 
     public bool Contains(int x, int y) {
-        return x >= X && x < X + SizeX && y >= Y && y < Y + SizeY;
+        return x >= X && x < X + SizeX && y >= Y && y < Y + OccupiedSizeY;
     }
 
     public bool Overlaps(GridObject other) {
-        return X < other.X + other.SizeX && other.X < X + SizeX && Y < other.Y + other.SizeY && other.Y < Y + SizeY;
+        return X < other.X + other.SizeX && other.X < X + SizeX && Y < other.Y + other.OccupiedSizeY && other.Y < Y + OccupiedSizeY;
     }
 
     public void UpdatePosition() {
@@ -84,7 +87,7 @@ public class GridObject : MonoBehaviour {
 
     public Vector3? GetNeighborFreeTile(Func<Vector3, bool> isSuitable = null) {
         var objPositions = GetObjectPositions();
-        for (int y = Y; y < Y + SizeY; y++)
+        for (int y = Y; y < Y + OccupiedSizeY; y++)
         for (int x = X; x < X + SizeX; x++) {
             var neighbors = new[] {
                 new Vector3(x - 1, y, 0), // left
@@ -109,7 +112,7 @@ public class GridObject : MonoBehaviour {
     public List<Vector3> GetFreeNeighbors() {
         var freeNeighbors = new List<Vector3>();
         var objPositions = GetObjectPositions();
-        for (int y = Y; y < Y + SizeY; y++)
+        for (int y = Y; y < Y + OccupiedSizeY; y++)
         for (int x = X; x < X + SizeX; x++) {
             var neighbors = new[] {
                 new Vector3(x - 1, y, 0), // left

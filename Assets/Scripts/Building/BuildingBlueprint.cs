@@ -31,6 +31,13 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private bool _canPlace;
     private int _buildPoints, _neededBuildPoints;
 
+    // Сколько пройденных шагов стройки проявляется за секунду
+    private const float RevealSpeed = 3f;
+
+    private SpriteRenderer _builtPart;
+    private float _shownBuildPoints;
+    private int _shownPixels;
+
     [SerializeField]
     private SpriteRenderer _sprite;
 
@@ -106,6 +113,11 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
         _sprite.transform.localPosition = config.BuildingPrefab.transform.Find("View").localPosition;
 
+        _builtPart = Instantiate(_sprite, _sprite.transform.parent);
+        _builtPart.sprite = null;
+        _builtPart.color = Color.white;
+        _builtPart.sortingOrder = _sprite.sortingOrder + 1;
+
         _buildingPrefab = config.BuildingPrefab;
         ShowWorkplaces();
         //_update.Register(this);
@@ -156,6 +168,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     public void Update() {
         if (IsPlaced) {
+            RevealBuiltPart();
             return;
         }
 
@@ -177,6 +190,30 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         if (_input.GetMouseButtonDown(MouseButton.Left)) {
             TryPlaceBuildingBlueprint();
         }
+    }
+
+    // Построенная часть проявляется в настоящих цветах построчно, снизу вверх
+    private void RevealBuiltPart() {
+        _shownBuildPoints = Mathf.MoveTowards(_shownBuildPoints, _buildPoints, RevealSpeed * Time.deltaTime);
+        Sprite full = _sprite.sprite;
+        int pixels = Mathf.FloorToInt(full.rect.height * Mathf.Clamp01(_shownBuildPoints / Mathf.Max(1, _neededBuildPoints)));
+        if (pixels == _shownPixels) {
+            return;
+        }
+
+        _shownPixels = pixels;
+        Destroy(_builtPart.sprite);
+        Rect rect = new(full.rect.x, full.rect.y, full.rect.width, pixels);
+        Vector2 pivot = new(full.pivot.x / rect.width, full.pivot.y / rect.height);
+        _builtPart.sprite = Sprite.Create(full.texture, rect, pivot, full.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+    }
+
+    public override void OnDestroy() {
+        if (_builtPart != null && _builtPart.sprite != null) {
+            Destroy(_builtPart.sprite);
+        }
+
+        base.OnDestroy();
     }
 
     private void BuildingShadowMouseFollow() {
@@ -269,11 +306,16 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     public void StoreResource(ResourceType type, int amount) {
         ResourceStorage[type] += amount;
         ReservedRequiredResources[type] -= amount;
+        SyncStoredResourceClientRpc(type, ResourceStorage[type]);
+    }
+
+    [ClientRpc]
+    private void SyncStoredResourceClientRpc(ResourceType type, int amount) {
+        ResourceStorage[type] = amount;
     }
 
     public void Build() {
-        _buildPoints++;
-        _progressBar.ProgressData.Progress.Value = _buildPoints;
+        SyncBuildPointsClientRpc(_buildPoints + 1);
         if (_buildPoints < _neededBuildPoints) {
             return;
         }
@@ -285,6 +327,12 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         building.GetComponent<GridObject>().OccupyTiles();
 
         Destroy(gameObject);
+    }
+
+    [ClientRpc]
+    private void SyncBuildPointsClientRpc(int buildPoints) {
+        _buildPoints = buildPoints;
+        _progressBar.ProgressData.Progress.Value = buildPoints;
     }
 
     public void Dispose() {

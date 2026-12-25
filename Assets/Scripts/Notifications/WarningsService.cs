@@ -83,7 +83,7 @@ public class WarningsService : IWarningsService, IUpdatable {
 
     private string GetZombies(List<AI.Settler> settlers) {
         int count = FindAll<AI.Zombie>().Count(z => settlers.Any(s => Vector3.Distance(s.transform.position, z.transform.position) < ZOMBIE_ALERT_DISTANCE));
-        return count > 0 ? $"Зомби рядом: {count}" : null;
+        return count > 0 ? Localization.Get("Зомби рядом: {0}", count) : null;
     }
 
     private string GetHungry(List<AI.Settler> settlers) {
@@ -100,23 +100,23 @@ public class WarningsService : IWarningsService, IUpdatable {
 
     private string GetNoFoodSource(List<AI.Settler> settlers) {
         if (IsPlants) {
-            return FindAll<Cooler>().Any(c => c.HasWater) ? null : "Нет воды: нужен полный кулер";
+            return FindAll<Cooler>().Any(c => c.HasWater) ? null : Localization.Get("Нет воды: нужен полный кулер");
         }
 
-        return FindAll<ElectricityLevel>().Any(e => e.CanDirectlyCharge && e.EnoughToDirectCharge) ? null : "Негде зарядиться роботам";
+        return FindAll<ElectricityLevel>().Any(e => e.CanDirectlyCharge && e.EnoughToDirectCharge) ? null : Localization.Get("Негде зарядиться роботам");
     }
 
     private string GetNoBeds(List<AI.Settler> settlers) {
-        return FindAll<Bed>().Any(b => b.Race == _network.MyRace.Value) ? null : "Негде спать: нет места отдыха";
+        return FindAll<Bed>().Any(b => b.Race == _network.MyRace.Value) ? null : Localization.Get("Негде спать: нет места отдыха");
     }
 
     private string GetStorageProblem(List<AI.Settler> settlers) {
         if (_storages.Storages.Count == 0) {
-            return "Нет склада: постройте ящик";
+            return Localization.Get("Нет склада: постройте ящик");
         }
 
         bool hasNoSpace = FindAll<Resource>().Any(r => _storages.Storages.All(s => s.GetFreeSpace(r.Type) == 0));
-        return hasNoSpace ? "На складе нет места" : null;
+        return hasNoSpace ? Localization.Get("На складе нет места") : null;
     }
 
     // Что уже принесли к чертежу, знает только хост
@@ -131,7 +131,7 @@ public class WarningsService : IWarningsService, IUpdatable {
             .Select(b => b.Name)
             .Distinct()
             .ToList();
-        return names.Count > 0 ? $"Не хватает материалов: {string.Join(", ", names)}" : null;
+        return names.Count > 0 ? Localization.Get("Не хватает материалов: {0}", string.Join(", ", names.Select(Localization.Get))) : null;
     }
 
     private string GetNoResearch(List<AI.Settler> settlers) {
@@ -140,14 +140,14 @@ public class WarningsService : IWarningsService, IUpdatable {
         }
 
         bool canResearch = _researches.GetInitResearchData().Values.Any(r => r.Researchable && !r.IsDisabled && !_researches.IsResearched(r.Id));
-        return canResearch ? "Не выбрано исследование" : null;
+        return canResearch ? Localization.Get("Не выбрано исследование") : null;
     }
 
     private bool IsPlants => _network.MyRace.Value == Race.Plants;
 
     private static string GetNames(string title, List<AI.Settler> settlers, Func<AI.Settler, bool> hasProblem) {
         List<string> names = settlers.Where(s => !s.Data.Dead && hasProblem(s)).Select(s => s.Data.names.Name).ToList();
-        return names.Count > 0 ? $"{title}: {string.Join(", ", names)}" : null;
+        return names.Count > 0 ? $"{Localization.Get(title)}: {string.Join(", ", names.Select(Localization.Get))}" : null;
     }
 
     private static T[] FindAll<T>() where T : Object {

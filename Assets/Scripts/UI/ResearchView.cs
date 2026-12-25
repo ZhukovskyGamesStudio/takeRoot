@@ -40,8 +40,8 @@ public class ResearchView : MonoBehaviour {
         _data = data;
         _defaultBg = _bg.sprite;
 
-        _titleText.text = data.DisplayName;
-        _progressText.text = data.Price.ToString();
+        _titleText.SetLocalized(data.DisplayName);
+        _progressText.SetLocalized(data.Price.ToString());
         if (data.IsDisabled) {
             _researchButton.interactable = false;
         }
@@ -66,7 +66,7 @@ public class ResearchView : MonoBehaviour {
         
         if (progress == _data.Price) {
             ApplyColors(_completedColors);
-            _progressText.text = "изучено";
+            _progressText.SetLocalized("изучено");
             _bg.sprite = _completedBg;
         } else if (inProcess) {
             ApplyColors(_inProcessColors);

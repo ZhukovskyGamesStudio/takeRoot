@@ -25,8 +25,9 @@ public class MapFromSceneObjects : MonoBehaviour {
             for (int x = obj.X; x <= obj.X + obj.MultiplyGridOffset.x; x++) {
                 for (int y = obj.Y; y <= obj.Y + obj.MultiplyGridOffset.y; y++) {
                     int3 pos = new(x, y, obj.Layer);
-                    if (!Map.TryAdd(pos, obj.Obstacle)) {
-                        Map[pos] = Map[pos] == false ? obj.Obstacle : Map[pos];
+                    bool isObstacle = obj.Obstacle && obj.Contains(x, y);
+                    if (!Map.TryAdd(pos, isObstacle)) {
+                        Map[pos] |= isObstacle;
                     }
                 }
             }

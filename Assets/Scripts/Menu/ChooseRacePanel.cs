@@ -16,8 +16,6 @@ public class ChooseRacePanel : NetworkBehaviour {
 
     private NetworkDataHolder NetworkDataHolder => NetworkDataHolder.Instance;
 
-    private string _readyAmountText;
-
     public void ChooseRace(int raceIndex) {
         Race race = (Race)raceIndex;
         NetworkDataHolder.ChooseClientRaceServerRpc(NetworkManager.Singleton.IsHost ? 1 : 2, race);
@@ -37,10 +35,6 @@ public class ChooseRacePanel : NetworkBehaviour {
 
     public void SetReady() {
         NetworkDataHolder.SetClientReadyServerRpc(NetworkManager.Singleton.IsHost ? 1 : 2);
-    }
-
-    private void Awake() {
-        _readyAmountText = _readyAmount.text;
     }
 
     private void Update() {
@@ -69,7 +63,7 @@ public class ChooseRacePanel : NetworkBehaviour {
             amount++;
         }
 
-        _readyAmount.text = _readyAmountText + $"{amount}/2";
+        _readyAmount.SetLocalized("готов {0}/2", amount);
     }
 }
 

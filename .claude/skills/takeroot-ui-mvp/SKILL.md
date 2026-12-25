@@ -68,5 +68,5 @@ description: >-
 - ⚠️ Смешан legacy `Input` и новый Input System (камера); `EventSystem.current` разыменовывается без null-чека.
 - `OverlayService` — заглушка (см. `takeroot-grid-pathfinding`).
 - `CoreCanvasUi.OpenInfoPanel` — `[Obsolete]` (используй `SelectionServicePresenter`).
-- Строки RU/EN захардкожены, локализации нет.
+- Локализация: Ключ — русский текст, перевод — в `Resources/Configs/Localization/English.txt` (TSV). В коде `text.SetLocalized(...)` / `Localization.Get(...)`, статичным текстам в префабах — компонент `LocalizedText`. Новую строку сразу добавляй в таблицу.
 - Кнопки меню провязаны через инспектор `onClick` — открой префаб, чтобы найти вызовы. `MenuEntryPoint.Play` — host-only.

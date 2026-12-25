@@ -6,6 +6,9 @@ using UnityEngine.Tilemaps;
 using Object = UnityEngine.Object;
 
 public class FogOfWarService : IFogOfWarService, IUpdatable {
+    // Туман рисуется в полклетках: его край проходит по самой стене и не открывает то, что за ней
+    private const int TILES_PER_CELL = 2;
+
     private readonly IUpdateService _updateService;
     private readonly ISettlersService _settlersService;
     private readonly INetworkService _networkService;
@@ -28,6 +31,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         var tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         _blackTilemap = tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap;
         _greyTilemap = tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap;
+        SplitCells(_blackTilemap);
+        SplitCells(_greyTilemap);
         _gridSize = _config.FogRect;
         _walls = new WallsView(_config.WallTiles);
         _updateService.Register(this);
@@ -46,13 +51,16 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     }
 
     private readonly HashSet<Vector2Int> _blockingViews = new();
+
+    // Сколько клеток закрывает по высоте спрайт двери, стоящей в клетке
+    private readonly Dictionary<Vector2Int, int> _doorHeights = new();
     private bool _areBlockingViewsOutdated = true;
 
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
 
     private HashSet<Vector2Int> _visibleCells = new();
 
-    // Клетки, с которых снят серый и чёрный туман
+    // Полклетки, с которых снят серый и чёрный туман
     private HashSet<Vector2Int> _withoutGrey = new(), _withoutBlack = new();
 
     private HashSet<Vector2Int> _openedCells => _openedCellsD[_networkService.MyRace.Value];
@@ -76,6 +84,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private void FindAllBlockingViews() {
         _areBlockingViewsOutdated = false;
         _blockingViews.Clear();
+        _doorHeights.Clear();
         foreach (GridObject obstacle in _grid.Obstacles) {
             if (!obstacle.BlocksView) {
                 continue;
@@ -83,7 +92,11 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
             // Спрайт двери выше стены, но проём закрывает только нижний ряд клеток
             for (int x = 0; x < obstacle.SizeX; x++) {
-                _blockingViews.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
+                Vector2Int cell = new(obstacle.X + x, obstacle.Y);
+                _blockingViews.Add(cell);
+                if (obstacle.SizeY > 1) {
+                    _doorHeights[cell] = obstacle.SizeY;
+                }
             }
         }
     }
@@ -121,11 +134,50 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     }
 
     private HashSet<Vector2Int> RedrawFog(Tilemap tilemap, TileBase tile, HashSet<Vector2Int> seen, HashSet<Vector2Int> withoutFog) {
-        HashSet<Vector2Int> newWithoutFog = new(seen);
-        newWithoutFog.UnionWith(_walls.CellsCoveredByWalls(seen));
+        HashSet<Vector2Int> clearCells = new(seen);
+        clearCells.UnionWith(_walls.CellsCoveredByWalls(seen));
+        clearCells.UnionWith(CellsCoveredByDoors(seen));
+        HashSet<Vector2Int> newWithoutFog = GetInnerTiles(clearCells);
         SetTile(tilemap, withoutFog.Where(c => !newWithoutFog.Contains(c)), tile);
         SetTile(tilemap, newWithoutFog.Where(c => !withoutFog.Contains(c)), null);
         return newWithoutFog;
+    }
+
+    private IEnumerable<Vector2Int> CellsCoveredByDoors(HashSet<Vector2Int> seen) {
+        foreach ((Vector2Int cell, int height) in _doorHeights) {
+            if (!seen.Contains(cell)) {
+                continue;
+            }
+
+            for (int i = 1; i < height; i++) {
+                yield return cell + Vector2Int.up * i;
+            }
+        }
+    }
+
+    // Тайл тумана рисует свой край внутри соседнего чистого тайла, поэтому на границе оставляем полклетки под него
+    private static HashSet<Vector2Int> GetInnerTiles(HashSet<Vector2Int> cells) {
+        HashSet<Vector2Int> tiles = new();
+        foreach (Vector2Int cell in cells) {
+            for (int x = 0; x < TILES_PER_CELL; x++) {
+                for (int y = 0; y < TILES_PER_CELL; y++) {
+                    Vector2Int horizontal = x == 0 ? Vector2Int.left : Vector2Int.right;
+                    Vector2Int vertical = y == 0 ? Vector2Int.down : Vector2Int.up;
+                    if (cells.Contains(cell + horizontal) && cells.Contains(cell + vertical) && cells.Contains(cell + horizontal + vertical)) {
+                        tiles.Add(cell * TILES_PER_CELL + new Vector2Int(x, y));
+                    }
+                }
+            }
+        }
+
+        return tiles;
+    }
+
+    private static void SplitCells(Tilemap tilemap) {
+        const float TileSize = 1f / TILES_PER_CELL;
+        const float Shift = (TileSize - 1f) / 2f;
+        tilemap.transform.localScale = new Vector3(TileSize, TileSize, 1f);
+        tilemap.transform.localPosition = new Vector3(Shift, Shift, tilemap.transform.localPosition.z);
     }
 
     private void AddCellsVisibleFrom(Vector2Int from, int radius, HashSet<Vector2Int> visible) {
@@ -178,7 +230,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         tilemap.ClearAllTiles();
 
         // Define the bounds
-        BoundsInt bounds = new(min.x, min.y, 0, max.x - min.y + 1, max.y - min.y + 1, 1);
+        BoundsInt bounds = new(min.x * TILES_PER_CELL, min.y * TILES_PER_CELL, 0,
+            (max.x - min.y + 1) * TILES_PER_CELL, (max.y - min.y + 1) * TILES_PER_CELL, 1);
         // Create an array of tiles
         TileBase[] tiles = new TileBase[bounds.size.x * bounds.size.y];
         for (int i = 0; i < tiles.Length; i++) {

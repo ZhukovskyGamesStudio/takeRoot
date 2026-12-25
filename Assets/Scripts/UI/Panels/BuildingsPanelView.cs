@@ -107,7 +107,7 @@ public class BuildingsPanelView : NetworkBehaviour {
             _gridItems[i].SetData(curShown[i], IsLocked(curShown[i]));
         }
 
-        _categoryHeader.text = _categoryNames[_currentCategory];
+        _categoryHeader.SetLocalized(_categoryNames[_currentCategory]);
     }
 
     private void OpenInfoPanel(BuildingRecipeConfig config) {

@@ -32,6 +32,10 @@ public class CommandTargetSelectable : Selectable {
             res.ProgressData = _progress.ProgressData;
         }
 
+        if (TryGetComponent(out BuildingBlueprint blueprint)) {
+            res.Blueprint = blueprint;
+        }
+
         return res;
     }
 }

@@ -29,8 +29,8 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
 
     public void SetLockedData(BuildingRecipeConfig recipeConfig, string researchName) {
         ShowState(_lockedState);
-        _lockedHeader.text = recipeConfig.mainInfo.Name;
-        _lockedText.text = $"исследуйте \"{researchName}\", чтобы открыть";
+        _lockedHeader.SetLocalized(recipeConfig.mainInfo.Name);
+        _lockedText.SetLocalized("исследуйте \"{0}\", чтобы открыть", researchName);
     }
 
     private void ShowState(GameObject state) {
@@ -41,8 +41,8 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
 
     public void SetData(BuildingRecipeConfig recipeConfig) {
         ShowState(_selectedState);
-        _header.text = recipeConfig.mainInfo.Name;
-        _description.text = recipeConfig.mainInfo.Description;
+        _header.SetLocalized(recipeConfig.mainInfo.Name);
+        _description.SetLocalized(recipeConfig.mainInfo.Description);
         _footprint.text = $"{recipeConfig.Footprint.x}x{recipeConfig.Footprint.y}";
         _hp.text = $"{recipeConfig.Hp}";
 

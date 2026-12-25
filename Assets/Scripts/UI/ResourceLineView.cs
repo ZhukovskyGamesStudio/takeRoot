@@ -14,7 +14,7 @@ public class ResourceLineView : MonoBehaviour {
 
     public void SetData(ResourceType type, int amount) {
         _icon.sprite = _resourcesTable.ResourceIconsDictionary[type];
-        _itemName.text = type.ToString();
-        _itemAmount.text = $"{amount} шт";
+        _itemName.SetLocalized(type.GetNameKey());
+        _itemAmount.SetLocalized("{0} шт", amount);
     }
 }

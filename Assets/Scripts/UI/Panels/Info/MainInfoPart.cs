@@ -13,6 +13,6 @@ public class MainInfoPart : MonoBehaviour {
     public void SetData(MainInfoData infoData) {
         _infoData = infoData;
         _mainIconText.SetData(infoData.Icon, infoData.Name);
-        _descriptionText.SetText(infoData.Description);
+        _descriptionText.SetLocalized(infoData.Description);
     }
 }

@@ -15,6 +15,8 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     public bool IsEnabled { get; set; } = true;
     public Func<CommandTarget, JobType, bool> DirectOrder { get; set; }
 
+    private CommandTarget _hintedTarget;
+
     public JobCommandsInputHandlerService(IInputService input, IPhysicsService physics, IUpdateService updateService, INetworkService networkService) {
         _input = input;
         _physics = physics;
@@ -24,6 +26,33 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     }
 
     public void Update() {
+        HandleInput();
+        UpdateHint();
+    }
+
+    // Подсвечиваем предмет под курсором, если выбранный инструмент к нему применим
+    private void UpdateHint() {
+        CommandTarget target = GetOrderableTarget();
+        if (_hintedTarget != null && _hintedTarget != target) {
+            _hintedTarget.HideOrderHint();
+        }
+
+        _hintedTarget = target;
+        if (target != null) {
+            target.ShowOrderHint(PendingCommand.Value);
+        }
+    }
+
+    private CommandTarget GetOrderableTarget() {
+        if (!IsEnabled || PendingCommand.Value == JobType.None || EventSystem.current.IsPointerOverGameObject()) {
+            return null;
+        }
+
+        CommandTarget target = _physics.Raycast<CommandTarget>(_input.GetWorldMousePosition(), Vector2.zero);
+        return target != null && target.CanOrder(PendingCommand.Value) ? target : null;
+    }
+
+    private void HandleInput() {
         if (!IsEnabled) {
             return;
         }

@@ -19,7 +19,7 @@ public class NotificationLine : MonoBehaviour {
     public void SetData(NotificationData data, Action<NotificationData> onDelete) {
         _data = data;
         _onDelete = onDelete;
-        _text.text = data.Message;
+        _text.SetLocalized(data.Message);
         SetNotificationColor(data);
         _deleteButton.gameObject.SetActive(data.IsDeletable);
     }

@@ -37,7 +37,7 @@ public class CraftingLineView : MonoBehaviour {
         _data = data;
         _addRecipe = addRecipe;
         _removeRecipe = removeRecipe;
-        _explainText.text = config.MainInfo.Description;
+        _explainText.SetLocalized(config.MainInfo.Description);
         _result.SetData(config.MainInfo.Icon, config.MainInfo.Name);
 
         UpdateIngridients(config);
@@ -49,7 +49,7 @@ public class CraftingLineView : MonoBehaviour {
     public void Set(CraftingRecipeConfig config, CraftingStationData data) {
         _config = config;
         _data = data;
-        _explainText.text = config.MainInfo.Description;
+        _explainText.SetLocalized(config.MainInfo.Description);
         _result.SetDataUnavailable(config.MainInfo.Icon, config.MainInfo.Name);
 
         foreach (var ingridient in _ingridients) {

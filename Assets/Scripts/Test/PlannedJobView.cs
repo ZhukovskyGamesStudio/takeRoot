@@ -21,7 +21,17 @@ namespace Settlers.Test {
         [SerializeField]
         private Transform _view;
 
-        private void Start() {
+        private const float HintAlpha = 0.5f;
+
+        private JobType _job, _hint;
+        private SpriteRenderer[] _renderers;
+
+        private void Awake() {
+            // У чертежа ссылка в префабе не задана
+            if (_grid == null) {
+                _grid = GetComponentInParent<GridObject>();
+            }
+
             List<Vector3> corners = _grid.GetObjectCorners();
             // Центр уголка сдвигаем внутрь, чтобы рамка не вылезала за клетку
             Vector2 inset = _lb.GetComponentInChildren<SpriteRenderer>(true).sprite.bounds.extents;
@@ -37,9 +47,31 @@ namespace Settlers.Test {
             gameObject.transform.position = _grid.transform.position;
         }
 
-        public void Enable(JobType jobType) {
-            _jobIcon.sprite = _jobTypeToSprite[jobType];
-            gameObject.SetActive(true);
+        public void SetJob(JobType jobType) {
+            _job = jobType;
+            Refresh();
+        }
+
+        // Полупрозрачная рамка под курсором: выбранный инструмент сюда применим
+        public void SetHint(JobType jobType) {
+            _hint = jobType;
+            Refresh();
+        }
+
+        private void Refresh() {
+            JobType shown = _hint != JobType.None ? _hint : _job;
+            gameObject.SetActive(shown != JobType.None);
+            if (shown == JobType.None) {
+                return;
+            }
+
+            _jobIcon.sprite = _jobTypeToSprite.TryGetValue(shown, out Sprite icon) ? icon : null;
+            _renderers ??= GetComponentsInChildren<SpriteRenderer>(true);
+            foreach (SpriteRenderer part in _renderers) {
+                Color color = part.color;
+                color.a = _hint != JobType.None ? HintAlpha : 1f;
+                part.color = color;
+            }
         }
     }
 }

@@ -54,9 +54,16 @@ public class SettlerInfoPanel : MonoBehaviour {
         _nameContainer.SetActive(true);
         _editNameContainer.SetActive(false);
 
-        _satietyBarName.text = settlerData.names.Race == Race.Plants ? "Вода" : "Зарядка";
+        _satietyBarName.SetLocalized(settlerData.names.Race == Race.Plants ? "Вода" : "Зарядка");
 
         UpdateData();
+    }
+
+    // Поселенец сдвигается в корутине уже после Update: иначе камера отстаёт на кадр, и он съезжает из центра
+    private void LateUpdate() {
+        if (_settlerObject != null) {
+            _settlerCamera.position = _settlerObject.transform.position + new Vector3(0, 0.5f, -10);
+        }
     }
 
     private void SetSettlerLayer(GameObject settler, int layer) {
@@ -71,7 +78,7 @@ public class SettlerInfoPanel : MonoBehaviour {
     }
 
     public void UpdateData() {
-        _nameText.text = _settlerData.names.Name;
+        _nameText.SetLocalized(_settlerData.names.Name);
 
         float hp = _settlerData.needs.Value.Hp / _settlerData.needs.Value.MaxHp;
         float stress = 1 - _settlerData.needs.Value.StressData.Percentage;
@@ -87,25 +94,9 @@ public class SettlerInfoPanel : MonoBehaviour {
 
         _hpFill.color = _hpGradient.Evaluate(hp);
         _stressFill.color = _stressGradient.Evaluate(stress);
-        
-        _settlerCamera.position = _settlerObject.transform.position + new Vector3(0, 0.5f, -10);
 
-        _typeText.text = _settlerData.names.Subrace switch {
-            Subrace.Chamomile => "Ромашка",
-            Subrace.Succulent => "Суккулент",
-            Subrace.Toster => "Тостер",
-            Subrace.Lamp => "Лампа",
-
-            _ => string.Empty
-        };
-        _conditionText.text = _settlerData.Condition switch {
-            SettlerCondition.Neutral => "Нейтральное",
-            SettlerCondition.Sleep => "Сон",
-            SettlerCondition.Breakdown => "Нервный срыв",
-            SettlerCondition.Inspiration => "Вдохновение",
-
-            _ => string.Empty
-        };
+        _typeText.SetLocalized(_settlerData.names.Subrace.GetNameKey());
+        _conditionText.SetLocalized(_settlerData.Condition.GetNameKey());
 
         _conditionIcon.sprite = _conditionSprites[_settlerData.Condition];
     }
@@ -125,7 +116,7 @@ public class SettlerInfoPanel : MonoBehaviour {
             return;
         }
 
-        _nameText.text = _nameInput.text;
+        _nameText.SetLocalized(_nameInput.text);
         _settlerData.names.Name = _nameInput.text;
     }
 }

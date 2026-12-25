@@ -20,7 +20,7 @@ public class FarmingLineView : MonoBehaviour {
     public void Set(FarmingPlantConfig config, Action<FarmingPlantConfig> onPlant) {
         _config = config;
         _onPlant = onPlant;
-        _explainText.text = config.MainData.Description;
+        _explainText.SetLocalized(config.MainData.Description);
         _result.SetData(config.MainData.Icon, config.MainData.Name);
 
         UpdateSpritesList(config);

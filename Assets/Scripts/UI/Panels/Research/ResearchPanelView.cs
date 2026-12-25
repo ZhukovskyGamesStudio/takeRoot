@@ -65,7 +65,7 @@ public class ResearchPanelView : MonoBehaviour {
         if (_saveData.CurrentResearch != Research.None) UpdateCurrentResearchData();
         else {
             _progressSlider.gameObject.SetActive(false);
-            _selectedText.text = "Не выбрана";
+            _selectedText.SetLocalized("Не выбрана");
         }
     }
 
@@ -79,15 +79,15 @@ public class ResearchPanelView : MonoBehaviour {
         _progressText.text = $"{progress}/{price}";
         _progressSlider.value = (float)progress / price;
 
-        _selectedText.text = selectedResearchData.DisplayName;
+        _selectedText.SetLocalized(selectedResearchData.DisplayName);
     }
 
     public void SelectResearch(ResearchData research) {
         _selectedResearch = research;
         _selectedPanel.SetActive(true);
 
-        _titleText.text = research.DisplayName;
-        _descriptionText.text = research.Description;
+        _titleText.SetLocalized(research.DisplayName);
+        _descriptionText.SetLocalized(research.Description);
 
         ClearContainer(_rewardsContainer);
         ClearContainer(_requirementsContainer);

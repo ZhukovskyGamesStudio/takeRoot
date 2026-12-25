@@ -18,12 +18,12 @@ public class ResearchRequirement : MonoBehaviour
 
     public void Init(string requirement, bool done) {
         _iconImage.sprite = done ? _doneSprite : _undoneSprite;
-        _requirementText.text = requirement;
+        _requirementText.SetLocalized(requirement);
         if (!done) _requirementText.color = _requirementUndoneColor;
     }
 
     public void Init() {
         _iconImage.enabled = false;
-        _requirementText.text = "Нет";
+        _requirementText.SetLocalized("Нет");
     }
 }
