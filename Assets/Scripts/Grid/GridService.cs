@@ -37,6 +37,18 @@ public class GridService : IGridService {
         }
     }
 
+    public void Plan(GridObject gridObject, bool blocksWay) {
+        _map.AddPlan(gridObject, blocksWay);
+    }
+
+    public void Unplan(GridObject gridObject) {
+        _map.RemovePlan(gridObject);
+    }
+
+    public bool IsPlannedPos(Vector3 pos) {
+        return _map.IsPlanned(ToCell(pos));
+    }
+
     public bool OnMap(Vector3 pos) {
         return _map.Map.ContainsKey(ToCell(pos));
     }

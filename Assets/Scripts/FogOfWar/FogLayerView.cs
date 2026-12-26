@@ -17,9 +17,9 @@ public class FogLayerView {
     private readonly SpriteRenderer _renderer;
     private readonly Material _material;
     private readonly RectInt _tiles;
-    private readonly byte[] _pixels;
+    private readonly byte[] _pixels, _shownPixels;
 
-    private Texture2D _mask, _previousMask;
+    private readonly Texture2D _mask, _previousMask;
     private float _fade = 1f;
 
     // Тайлмап остаётся владельцем слоя: от него берём порядок отрисовки и цвет, который меняет админка
@@ -27,6 +27,9 @@ public class FogLayerView {
         _tilemap = tilemap;
         _tiles = new RectInt(cells.position * TilesPerCell, cells.size * TilesPerCell);
         _pixels = new byte[_tiles.width * _tiles.height];
+        _shownPixels = new byte[_pixels.Length];
+        System.Array.Fill(_shownPixels, byte.MaxValue);
+        System.Array.Fill(_pixels, byte.MaxValue);
         _mask = CreateMask();
         _previousMask = CreateMask();
         _material = new Material(material);
@@ -53,6 +56,7 @@ public class FogLayerView {
     }
 
     public void Draw(HashSet<Vector2Int> clearTiles) {
+        KeepShownFog();
         System.Array.Fill(_pixels, byte.MaxValue);
         foreach (Vector2Int tile in clearTiles) {
             if (_tiles.Contains(tile)) {
@@ -60,12 +64,23 @@ public class FogLayerView {
             }
         }
 
-        (_mask, _previousMask) = (_previousMask, _mask);
         _mask.SetPixelData(_pixels, 0);
         _mask.Apply(false);
         _material.SetTexture(Mask, _mask);
         _material.SetTexture(PreviousMask, _previousMask);
         _fade = 0f;
+        // Сразу, а не в следующем кадре: иначе новая маска на кадр покажется целиком
+        _material.SetFloat(Blend, _fade);
+    }
+
+    // Новый переход начинается с того, что сейчас на экране, даже если прошлый не закончился
+    private void KeepShownFog() {
+        for (int i = 0; i < _pixels.Length; i++) {
+            _shownPixels[i] = (byte)Mathf.RoundToInt(Mathf.Lerp(_shownPixels[i], _pixels[i], _fade));
+        }
+
+        _previousMask.SetPixelData(_shownPixels, 0);
+        _previousMask.Apply(false);
     }
 
     // Туман живёт и на паузе, поэтому время не игровое

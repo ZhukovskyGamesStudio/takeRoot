@@ -27,6 +27,7 @@ public class TimeMachineCharger : MonoBehaviour, ITimeMachineCharger {
 
 	private async UniTaskVoid DoCharge(TimeMachine timeMachine, Race race, CancellationToken token) {
 		_isCharging = true;
+		_animator.LeanTo(timeMachine);
 		_animator.PlayCraft();
 		
 		while (!token.IsCancellationRequested) {

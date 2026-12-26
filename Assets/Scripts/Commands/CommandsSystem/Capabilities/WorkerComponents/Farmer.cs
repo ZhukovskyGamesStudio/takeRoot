@@ -37,6 +37,7 @@ public class Farmer : MonoBehaviour, IPlanter {
 
     private async UniTaskVoid DoPlant(FarmingPlot target, CancellationToken token) {
         _isPerforming = true;
+        _animator.LeanTo(target);
         _animator.PlayCraft();
         while (!token.IsCancellationRequested) {
             await _asyncRunner.Wait(PlantTime, token);
@@ -50,6 +51,7 @@ public class Farmer : MonoBehaviour, IPlanter {
     
     private async UniTaskVoid DoHarvest(FarmingPlot target, CancellationToken token) {
         _isPerforming = true;
+        _animator.LeanTo(target);
         _animator.PlayCraft();
         while (!token.IsCancellationRequested) {
             await _asyncRunner.Wait(HarvestTime, token);

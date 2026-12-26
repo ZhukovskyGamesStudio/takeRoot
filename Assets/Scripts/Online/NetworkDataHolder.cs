@@ -64,7 +64,14 @@ public class NetworkDataHolder : NetworkBehaviour {
     public void OrderExploreServerRpc(Race race, Vector2Int cell) {
         if (ServiceLocator.Container.Single<IExplorationService>().TryAddOrder(race, cell)) {
             ShowExploreMarkClientRpc(race, cell);
+        } else {
+            RefuseExploreClientRpc(race, cell);
         }
+    }
+
+    [ClientRpc]
+    private void RefuseExploreClientRpc(Race race, Vector2Int cell) {
+        ServiceLocator.Container.Single<IExplorationService>().RefuseOrder(race, cell);
     }
 
     [ServerRpc(RequireOwnership = false)]

@@ -4,4 +4,6 @@ public class InfoDataCombined {
     public ProgressData ProgressData;
     public BuildingBlueprint Blueprint;
     public CraftingStationData CraftingStation;
+    public FarmingPlot FarmingPlot;
+    public bool IsResearchStation;
 }

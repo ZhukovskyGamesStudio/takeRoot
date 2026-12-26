@@ -303,3 +303,12 @@
 играть одному	play solo
 играть за роботов (tab)	play as robots (tab)
 играть за растения (tab)	play as plants (tab)
+открыть исследования	open research
+ничего не посажено	nothing planted
+ждёт посадки	waiting to be planted
+засыхает: нужен полив	drying out: needs water
+растёт	growing
+созрело, можно собирать	ripe, ready to harvest
+выберите растение в меню фермы	pick a plant in the farming menu
+рост {0}%	growth {0}%
+вода {0}%	water {0}%

@@ -4,6 +4,7 @@ using UnityEngine;
 
 [RequireComponent(typeof(WaterLevel))]
 public class Cooler : MonoBehaviour, IWorkplace {
+    [Header("В секунду")]
     public float WaterLevelChange = 1;
     public float SatietyChange = 2;
     public bool HasWater => _waterLevel != null && _waterLevel.CurrentWater.Value > 0;
@@ -35,6 +36,6 @@ public class Cooler : MonoBehaviour, IWorkplace {
     }
 
     public void DecreaseWater() {
-        _waterLevel.ChangeWaterServerRpc(-WaterLevelChange);
+        _waterLevel.ChangeWaterServerRpc(-WaterLevelChange * Time.deltaTime);
     }
 }

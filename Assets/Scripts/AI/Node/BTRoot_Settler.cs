@@ -56,13 +56,17 @@ namespace AI {
         }
 
         public override BTNodeState Evaluate() {
+            SyncMode();
+
+            return _state = _wasTactical ? _tactical.Evaluate() : _nonTactical.Evaluate();
+        }
+
+        public void SyncMode() {
             bool isTactical = _settler.Data.tactical.IsTactical;
             if (isTactical != _wasTactical) {
                 _wasTactical = isTactical;
                 Interrupt();
             }
-
-            return _state = isTactical ? _tactical.Evaluate() : _nonTactical.Evaluate();
         }
 
         // Бросить текущее дело: новый приказ или переключение режима

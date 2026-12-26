@@ -39,10 +39,18 @@ public class BuildingsPanelView : NetworkBehaviour {
     private BuildingRecipeConfig _selectedConfig;
     private Action<string, Race> _onBuild;
 
+    [SerializeField]
+    private AYellowpaper.SerializedCollections.SerializedDictionary<BuildingCategory, GameObject> _categoryBadges;
+
+    // Открытые исследованием постройки, на которые игрок ещё не нажимал
+    private readonly HashSet<BuildingRecipeConfig> _newBuildings = new();
+    private HashSet<BuildingRecipeConfig> _unlockedBuildings;
+
     private BuildingCategory _currentCategory = BuildingCategory.General;
     private IResearchService _researchService;
 
     public Action<Research> OnShowResearch { get; set; }
+    public event Action<bool> OnNewBuildingsChanged;
 
     private void InitToggles() {
         foreach (KeyValuePair<BuildingCategory, Toggle> kvp in _categoryToggles) {
@@ -83,10 +91,32 @@ public class BuildingsPanelView : NetworkBehaviour {
         _researchService = ServiceLocator.Container.Single<IResearchService>();
         _researchService.OnResearchFinished += OnResearchFinished;
         _recipeConfigs = costConfigs;
+        _unlockedBuildings = GetUnlockedBuildings();
         UpdateCategory();
+        UpdateBadges();
+    }
+
+    private HashSet<BuildingRecipeConfig> GetUnlockedBuildings() {
+        return _recipeConfigs.Where(c => IsAvailable(c) && !IsLocked(c)).ToHashSet();
+    }
+
+    private static bool IsAvailable(BuildingRecipeConfig config) {
+        return config.IsHumanBuilding == AdminManager.IsHumanBuildingsBuildable;
+    }
+
+    private void UpdateBadges() {
+        foreach ((BuildingCategory category, GameObject badge) in _categoryBadges) {
+            badge.SetActive(_newBuildings.Any(c => c.BuildingCategory == category));
+        }
+
+        OnNewBuildingsChanged?.Invoke(_newBuildings.Count > 0);
     }
 
     private void OnResearchFinished() {
+        HashSet<BuildingRecipeConfig> unlocked = GetUnlockedBuildings();
+        _newBuildings.UnionWith(unlocked.Except(_unlockedBuildings));
+        _unlockedBuildings.UnionWith(unlocked);
+        UpdateBadges();
         UpdateCategory();
         _infoPage.SetEmptyData();
     }
@@ -97,14 +127,14 @@ public class BuildingsPanelView : NetworkBehaviour {
         }
 
         List<BuildingRecipeConfig> curShown = _recipeConfigs
-            .Where(c => c.BuildingCategory == _currentCategory && c.IsHumanBuilding == AdminManager.IsHumanBuildingsBuildable)
+            .Where(c => c.BuildingCategory == _currentCategory && IsAvailable(c))
             .Where(c => !IsLocked(c) || CanBeResearched(c.RequiredResearch))
             .OrderBy(IsLocked)
             .ToList();
 
         for (int i = 0; i < curShown.Count; i++) {
             _gridItems[i].gameObject.SetActive(true);
-            _gridItems[i].SetData(curShown[i], IsLocked(curShown[i]));
+            _gridItems[i].SetData(curShown[i], IsLocked(curShown[i]), _newBuildings.Contains(curShown[i]));
         }
 
         _categoryHeader.SetLocalized(_categoryNames[_currentCategory]);
@@ -112,6 +142,10 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void OpenInfoPanel(BuildingRecipeConfig config) {
         _selectedConfig = config;
+        if (_newBuildings.Remove(config)) {
+            UpdateBadges();
+        }
+
         if (IsLocked(config)) {
             _infoPage.SetLockedData(config, _researchService.GetInitResearchData()[config.RequiredResearch].DisplayName);
         } else {

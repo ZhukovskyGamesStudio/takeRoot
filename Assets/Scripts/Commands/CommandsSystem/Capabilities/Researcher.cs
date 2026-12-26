@@ -33,6 +33,7 @@ namespace AI {
 		private async UniTaskVoid DoResearch(ResearchStation researchStation, CancellationToken token) {
 			_researchStation = researchStation;
 			_isResearching = true;
+			_animator.LeanTo(researchStation);
 			_animator.PlayCraft();
 			researchStation.StartWorking();
 			while (!token.IsCancellationRequested) {

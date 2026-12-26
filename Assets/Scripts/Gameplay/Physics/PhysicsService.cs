@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PhysicsService : IPhysicsService {
@@ -10,5 +11,16 @@ public class PhysicsService : IPhysicsService {
         }
 
         return null;
+    }
+
+    public List<T> OverlapArea<T>(Rect area) where T : class {
+        List<T> found = new();
+        foreach (Collider2D collider in Physics2D.OverlapAreaAll(area.min, area.max)) {
+            if (collider.TryGetComponent(out T obj) && !found.Contains(obj)) {
+                found.Add(obj);
+            }
+        }
+
+        return found;
     }
 }

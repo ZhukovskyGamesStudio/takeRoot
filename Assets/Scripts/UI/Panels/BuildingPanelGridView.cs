@@ -22,6 +22,9 @@ public class BuildingPanelGridView : MonoBehaviour {
     [SerializeField]
     private Color _silhouetteColor;
 
+    [SerializeField]
+    private GameObject _newBadge;
+
     private string _id;
     
     [SerializeField]
@@ -34,7 +37,7 @@ public class BuildingPanelGridView : MonoBehaviour {
         _toggle.group = toggleGroup;
     }
 
-    public void SetData(BuildingRecipeConfig config, bool isLocked) {
+    public void SetData(BuildingRecipeConfig config, bool isLocked, bool isNew) {
         _config = config;
         _name.SetLocalized(config.mainInfo.Name);
         _selectedNameText.SetLocalized(config.mainInfo.Name);
@@ -42,6 +45,7 @@ public class BuildingPanelGridView : MonoBehaviour {
         _icon.material = isLocked ? _silhouetteMaterial : null;
         _icon.color = isLocked ? _silhouetteColor : Color.white;
         _lockedOverlay.SetActive(isLocked);
+        _newBadge.SetActive(isNew);
         _toggle.isOn = false;
     }
 
@@ -50,6 +54,7 @@ public class BuildingPanelGridView : MonoBehaviour {
             return;
         }
 
+        _newBadge.SetActive(false);
         _openPanel?.Invoke(_config);
     }
 }

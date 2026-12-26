@@ -177,6 +177,7 @@ MonoBehaviour:
   OrderedTo: {fileID: 0}
   WasBuilded: 0
   IsPlaced: 0
+  _revealMaterial: {fileID: 2100000, guid: 259398fdfb0e5ee44816ec90dd869863, type: 2}
   _sprite: {fileID: 5226772419472081032}
   _canPlaceColor: {r: 0.6, g: 1.3, b: 2.6, a: 0.6}
   _cantPlaceColor: {r: 1, g: 0.4, b: 0.4, a: 0.6}

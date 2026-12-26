@@ -31,6 +31,7 @@ public class InputService : IInputService, IUpdatable, IDisposable {
     }
 
     public Action<Rect> OnSelectionEnd { get; set; }
+    public Rect? CurrentSelection => _isSelectionStarted ? GetSelectedArea() : null;
 
     public Vector2 GetScreenMousePosition() {
         return CameraMain ? (Vector2)UnityEngine.Input.mousePosition : Vector2.zero;
@@ -58,11 +59,13 @@ public class InputService : IInputService, IUpdatable, IDisposable {
 
         if (_isSelectionStarted && Input.GetMouseButtonUp((int)MouseButton.Left)) {
             _isSelectionStarted = false;
-            var endPos = GetWorldMousePosition();
-            var resRect = new Rect(Mathf.Min(_startPos.x, endPos.x), Mathf.Min(_startPos.y, endPos.y), Mathf.Abs(_startPos.x - endPos.x),
-                Mathf.Abs(_startPos.y - endPos.y));
-            OnSelectionEnd?.Invoke(resRect);
+            OnSelectionEnd?.Invoke(GetSelectedArea());
         }
+    }
+
+    private Rect GetSelectedArea() {
+        Vector2 endPos = GetWorldMousePosition();
+        return new Rect(Vector2.Min(_startPos, endPos), Vector2.Max(_startPos, endPos) - Vector2.Min(_startPos, endPos));
     }
 
     public void Dispose() {

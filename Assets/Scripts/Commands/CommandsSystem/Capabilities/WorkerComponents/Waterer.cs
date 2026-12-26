@@ -26,16 +26,19 @@ public class Waterer : MonoBehaviour, IWaterer {
         }
 
         _taskCts = new CancellationTokenSource();
-        RotateToTarget(target);
-        //_animator.ResetToIdle();
         DoWater(target, _taskCts.Token).Forget();
     }
 
     private async UniTaskVoid DoWater(CommandTarget target, CancellationToken token) {
         _isWatering = true;
+        _animator.LeanTo(target);
         _animator.PlayWater();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(waterTime);
+            await _asyncRunner.Wait(waterTime, token);
+            if (token.IsCancellationRequested) {
+                break;
+            }
+
             target.Water(waterAmount);
         }
     }
@@ -47,17 +50,6 @@ public class Waterer : MonoBehaviour, IWaterer {
             _taskCts = null;
             _animator.ResetToIdle();
             _isWatering = false;
-        }
-    }
-
-    private void RotateToTarget(CommandTarget target) {
-        Vector3 diff = target.transform.localPosition - transform.localPosition;
-        if (diff.x < 0) {
-            transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x) * -1, transform.localScale.y, transform.localScale.z);
-        }
-
-        if (diff.x > 0) {
-            transform.localScale = new Vector3(Mathf.Abs(transform.localScale.x), transform.localScale.y, transform.localScale.z);
         }
     }
 }

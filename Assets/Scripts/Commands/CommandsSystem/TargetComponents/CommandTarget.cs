@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using CodeBase.Services;
@@ -8,6 +9,10 @@ using UnityEngine;
 public class CommandTarget : NetworkBehaviour {
     private static readonly int Work = Animator.StringToHash("Work");
     private const float MaxOverhang = 3f;
+    private const float PixelSize = 1f / 32f;
+    private const float RefusalStepTime = 0.06f;
+    private const int RefusalSteps = 14;
+    private static readonly int[] RefusalShifts = { 2, -2, 2, -2, 1, -1 };
     private static readonly int Idle = Animator.StringToHash("Idle");
     public CommandTargetData Data;
 
@@ -35,6 +40,7 @@ public class CommandTarget : NetworkBehaviour {
     private SearchableObj _searchable;
     private WaterLevel _waterLevel;
     private GridObject _gridObject;
+    private Coroutine _refusal;
 
     private void Start() {
         TryGetComponent(out _health);
@@ -141,8 +147,48 @@ public class CommandTarget : NetworkBehaviour {
         return !Data.HasJob && CanPerform(job);
     }
 
+    public IEnumerable<Vector2Int> Cells => _gridObject.GetObjectPositions().Select(c => Vector2Int.RoundToInt(c));
+
+    // Ломать можно, но сначала предмет надо обыскать
+    public bool NeedsSearchBefore(JobType job) {
+        return job == JobType.Destroy && !Data.HasJob && _health != null && CanPerform(JobType.Search);
+    }
+
+    public void ShowSearchFirstHint() {
+        if (PlannedJob != null && _refusal == null) {
+            PlannedJob.SetHint(JobType.Search, true);
+        }
+    }
+
+    // Отказ без слов: предмет дёргается, а в красной рамке мигает лупа
+    public void RefuseUntilSearched() {
+        if (_refusal == null) {
+            _refusal = StartCoroutine(PlayRefusal());
+        }
+    }
+
+    private IEnumerator PlayRefusal() {
+        Transform view = transform.Find("View");
+        Vector3 origin = view != null ? view.localPosition : Vector3.zero;
+        for (int i = 0; i < RefusalSteps; i++) {
+            if (view != null) {
+                int shift = i < RefusalShifts.Length ? RefusalShifts[i] : 0;
+                view.localPosition = origin + new Vector3(shift * PixelSize, 0f);
+            }
+
+            if (PlannedJob != null) {
+                PlannedJob.SetHint(i / 2 % 2 == 0 ? JobType.Search : JobType.None, true);
+            }
+
+            yield return new WaitForSecondsRealtime(RefusalStepTime);
+        }
+
+        _refusal = null;
+        ShowOrderHint(JobType.None);
+    }
+
     public void ShowOrderHint(JobType job) {
-        if (PlannedJob != null) {
+        if (PlannedJob != null && _refusal == null) {
             PlannedJob.SetHint(job);
         }
     }

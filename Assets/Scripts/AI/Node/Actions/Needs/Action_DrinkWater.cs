@@ -1,3 +1,4 @@
+using UnityEngine;
 using AI.Node;
 
 public class Action_DrinkWater : BTNode {
@@ -18,10 +19,10 @@ public class Action_DrinkWater : BTNode {
 
         if (!_settler.Data.needs.Value.SatietyData.isDrinking) {
             _settler.Data.needs.Value.SatietyData.isDrinking = true;
-            _settler.StartInteract();
+            _settler.StartInteract(target);
         }
 
-        _settler.Data.needs.Value.SatietyData.currentSatiety += _settler.Data.targets.Cooler.SatietyChange;
+        _settler.Data.needs.Value.SatietyData.currentSatiety += _settler.Data.targets.Cooler.SatietyChange * Time.deltaTime;
         _settler.Data.targets.Cooler.DecreaseWater();
         return _state = BTNodeState.Running;
     }

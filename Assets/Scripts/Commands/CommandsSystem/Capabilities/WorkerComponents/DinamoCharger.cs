@@ -27,6 +27,7 @@ public class DinamoCharger : MonoBehaviour, IDinamoCharger {
 
     private async UniTaskVoid DoCharge(DinamoMachine dinamoMachine, CancellationToken token) {
         _isCrafting = true;
+        _animator.LeanTo(dinamoMachine);
         _animator.PlayCraft();
         _dinamoMachine = dinamoMachine;
         dinamoMachine.PlayWorkAnimation();

@@ -31,12 +31,20 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private bool _canPlace;
     private int _buildPoints, _neededBuildPoints;
 
-    // Сколько пройденных шагов стройки проявляется за секунду
-    private const float RevealSpeed = 3f;
+    // Каждый удар добавляет пачку пикселей за несколько резких кадров
+    private const float RevealFrameTime = 1f / 12f;
+    private const float RevealPerFrame = 0.34f;
+
+    private static readonly int Reveal = Shader.PropertyToID("_Reveal");
+    private static readonly int SpriteRect = Shader.PropertyToID("_SpriteRect");
+
+    [SerializeField]
+    private Material _revealMaterial;
 
     private SpriteRenderer _builtPart;
     private float _shownBuildPoints;
-    private int _shownPixels;
+    private float _nextRevealTime;
+    private MaterialPropertyBlock _revealProperties;
 
     [SerializeField]
     private SpriteRenderer _sprite;
@@ -114,11 +122,12 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _sprite.transform.localPosition = config.BuildingPrefab.transform.Find("View").localPosition;
 
         _builtPart = Instantiate(_sprite, _sprite.transform.parent);
-        _builtPart.sprite = null;
         _builtPart.color = Color.white;
+        _builtPart.sharedMaterial = _revealMaterial;
         _builtPart.sortingOrder = _sprite.sortingOrder + 1;
 
         _buildingPrefab = config.BuildingPrefab;
+        ShowBuiltPixels();
         ShowWorkplaces();
         //_update.Register(this);
     }
@@ -197,25 +206,29 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         }
     }
 
-    // Построенная часть проявляется в настоящих цветах построчно, снизу вверх
+    // Построенная часть проявляется в настоящих цветах целыми пикселями, снизу вверх
     private void RevealBuiltPart() {
-        _shownBuildPoints = Mathf.MoveTowards(_shownBuildPoints, _buildPoints, RevealSpeed * Time.deltaTime);
-        Sprite full = _sprite.sprite;
-        int pixels = Mathf.FloorToInt(full.rect.height * Mathf.Clamp01(_shownBuildPoints / Mathf.Max(1, _neededBuildPoints)));
-        if (pixels == _shownPixels) {
+        if (_shownBuildPoints >= _buildPoints || Time.time < _nextRevealTime) {
             return;
         }
 
-        _shownPixels = pixels;
-        Destroy(_builtPart.sprite);
-        Rect rect = new(full.rect.x, full.rect.y, full.rect.width, pixels);
-        Vector2 pivot = new(full.pivot.x / rect.width, full.pivot.y / rect.height);
-        _builtPart.sprite = Sprite.Create(full.texture, rect, pivot, full.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        _nextRevealTime = Time.time + RevealFrameTime;
+        _shownBuildPoints = Mathf.Min(_buildPoints, _shownBuildPoints + RevealPerFrame);
+        ShowBuiltPixels();
+    }
+
+    private void ShowBuiltPixels() {
+        Rect rect = _sprite.sprite.textureRect;
+        _revealProperties ??= new MaterialPropertyBlock();
+        _builtPart.GetPropertyBlock(_revealProperties);
+        _revealProperties.SetVector(SpriteRect, new Vector4(rect.x, rect.y, rect.width, rect.height));
+        _revealProperties.SetFloat(Reveal, Mathf.Clamp01(_shownBuildPoints / Mathf.Max(1, _neededBuildPoints)));
+        _builtPart.SetPropertyBlock(_revealProperties);
     }
 
     public override void OnDestroy() {
-        if (_builtPart != null && _builtPart.sprite != null) {
-            Destroy(_builtPart.sprite);
+        if (IsPlaced) {
+            _grid.Unplan(_gridObject);
         }
 
         base.OnDestroy();
@@ -246,7 +259,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private void CheckObstacles() {
         List<Vector3> occupied = _gridObject.GetObjectPositions();
         foreach (Vector3 cell in occupied) {
-            if (_grid.OnMap(cell) && !_grid.IsOccupiedPos(cell)) {
+            if (_grid.OnMap(cell) && !_grid.IsOccupiedPos(cell) && !_grid.IsPlannedPos(cell)) {
                 continue;
             }
 
@@ -291,6 +304,8 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     [ClientRpc]
     private void SetPlacedClientRpc() {
         IsPlaced = true;
+        _gridObject.UpdatePosition();
+        _grid.Plan(_gridObject, _buildingPrefab.GetComponent<GridObject>().Obstacle);
         _clickCollider.enabled = true;
         foreach (WorkplaceCellView cell in _workplaceCells) {
             cell.gameObject.SetActive(false);

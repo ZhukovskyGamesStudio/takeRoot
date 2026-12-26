@@ -90,3 +90,5 @@ Mock `IPathfindService` → затем `AStar` (после `CreateMap`/`CreateSi
 - `AStarPathfinding.InitializeGrid` баг `y = min.x`.
 - Асимметричное округление `ToVector2Int`.
 - `AStarPathfindingVertical`: аллокация 1000×1000×4 + полный `Array.Clear` на каждый запрос.
+
+- **Чертежи** (`IGridService.Plan/Unplan/IsPlannedPos`): клетки под размещённой, но не построенной постройкой остаются свободными, но `AStar` берёт за них огромную цену — поселенцы обходят чертёж и идут сквозь него, только если другого пути нет.

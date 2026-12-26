@@ -9,7 +9,7 @@ namespace AI.Node.Jobs {
         public override BTNodeState Evaluate() {
             var plot = _settler.Data.targets.FarmingPlot;
             if (plot.PlantState != FarmingPlantState.WaitingForWater) {
-                _settler.Farmer.Cancel();
+                _settler.Waterer.Cancel();
                 plot.Farmer = null;
                 return _state = BTNodeState.Success;
             }

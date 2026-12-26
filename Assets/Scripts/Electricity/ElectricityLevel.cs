@@ -15,6 +15,7 @@ public class ElectricityLevel : NetworkBehaviour, IWorkplace {
     [SerializeField]
     public DirectChargeCable DirectChargeCable;
 
+    [Tooltip("В секунду")]
     public float DirectChargeSpeed = 1f;
 
     [SerializeField]

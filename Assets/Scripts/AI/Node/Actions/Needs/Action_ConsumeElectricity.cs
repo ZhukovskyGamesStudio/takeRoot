@@ -1,3 +1,4 @@
+using UnityEngine;
 using AI.Node;
 
 public class Action_ConsumeElectricity : BTNode {
@@ -24,7 +25,7 @@ public class Action_ConsumeElectricity : BTNode {
             target.DirectChargeCable.Connect(_settler);
         }
         
-        var energyTransferSpeed = _settler.Data.targets.ElectricitySource.DirectChargeSpeed;
+        var energyTransferSpeed = _settler.Data.targets.ElectricitySource.DirectChargeSpeed * Time.deltaTime;
         _settler.Data.needs.Value.SatietyData.currentSatiety += energyTransferSpeed;
         _settler.Data.targets.ElectricitySource.DecreaseElectricity(energyTransferSpeed);
         return _state = BTNodeState.Running;

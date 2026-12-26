@@ -32,6 +32,7 @@ public class Searcher : NetworkBehaviour, ISearcher {
 
     private async UniTaskVoid DoSearch(CommandTarget target, CancellationToken token) {
         _isSearching = true;
+        _animator.LeanTo(target);
         _animator.PlaySearch();
         while (!token.IsCancellationRequested) {
             await _asyncRunner.Wait(searchTime, token);

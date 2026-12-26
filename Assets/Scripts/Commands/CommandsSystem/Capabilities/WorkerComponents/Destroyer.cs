@@ -42,6 +42,7 @@ public class Destroyer : MonoBehaviour, IDestroyer {
 
     private async UniTaskVoid DoHit(CommandTarget target, CancellationToken token) {
         _isDestroying = true;
+        _animator.LeanTo(target);
         _animator.PlayHit();
         await _asyncRunner.Wait(hitSpeedMultiplier, token);
         if (!token.IsCancellationRequested) {

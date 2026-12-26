@@ -36,7 +36,12 @@ public class TimeStatusUI : NetworkBehaviour {
         _playerSwitch = ServiceLocator.Container.Single<IPlayerSwitchService>();
         _friendButton.onClick.AddListener(JumpToFriend);
         _switchPlayerText.gameObject.SetActive(_playerSwitch.CanSwitch);
-        ServiceLocator.Container.Single<INetworkService>().MyRace.Subscribe(_ => UpdateSwitchPlayerText()).AddTo(this);
+        ServiceLocator.Container.Single<INetworkService>().MyRace.Subscribe(OnRaceChanged).AddTo(this);
+    }
+
+    private void OnRaceChanged(Race race) {
+        _colonyStatusView.SetRace(race);
+        UpdateSwitchPlayerText();
     }
 
     private void UpdateSwitchPlayerText() {

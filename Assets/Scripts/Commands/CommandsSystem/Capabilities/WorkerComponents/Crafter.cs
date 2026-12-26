@@ -25,6 +25,7 @@ public class Crafter : MonoBehaviour, ICrafter {
 
 	private async UniTaskVoid DoCraft(CraftingStation craftingStation, CancellationToken token) {
 		_isCrafting = true;
+		_animator.LeanTo(craftingStation);
 		_animator.PlayCraft();
 		while (!token.IsCancellationRequested) {
 			await _asyncRunner.Wait(craftTime, token);

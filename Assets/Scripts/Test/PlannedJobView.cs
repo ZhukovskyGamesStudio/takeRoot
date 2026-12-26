@@ -20,11 +20,13 @@ namespace Settlers.Test {
         private Transform _view;
 
         private const float HintAlpha = 0.5f;
+        private static readonly Color RefusalColor = new(1f, 0.35f, 0.3f);
         private const float FramePadding = 2f / 32f;
 
         private CommandTarget _target;
 
         private JobType _job, _hint;
+        private bool _isRefusal;
         private SpriteRenderer[] _renderers;
 
         private void Awake() {
@@ -65,8 +67,9 @@ namespace Settlers.Test {
         }
 
         // Полупрозрачная рамка под курсором: выбранный инструмент сюда применим
-        public void SetHint(JobType jobType) {
+        public void SetHint(JobType jobType, bool isRefusal = false) {
             _hint = jobType;
+            _isRefusal = isRefusal && jobType != JobType.None;
             Refresh();
         }
 
@@ -81,8 +84,8 @@ namespace Settlers.Test {
             _jobIcon.sprite = _jobTypeToSprite.TryGetValue(shown, out Sprite icon) ? icon : null;
             _renderers ??= GetComponentsInChildren<SpriteRenderer>(true);
             foreach (SpriteRenderer part in _renderers) {
-                Color color = part.color;
-                color.a = _hint != JobType.None ? HintAlpha : 1f;
+                Color color = _isRefusal && part != _jobIcon ? RefusalColor : Color.white;
+                color.a = _hint != JobType.None && !_isRefusal ? HintAlpha : 1f;
                 part.color = color;
             }
         }

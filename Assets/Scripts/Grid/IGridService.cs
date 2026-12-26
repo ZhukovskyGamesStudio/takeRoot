@@ -11,4 +11,9 @@ public interface IGridService : IService {
     void Occupy(GridObject gridObject);
     void Free(GridObject gridObject);
     bool OnMap(Vector3 pos);
+
+    // Чертёж: клетки ещё свободны, но поселенцы обходят их, пока есть другой путь
+    void Plan(GridObject gridObject, bool blocksWay);
+    void Unplan(GridObject gridObject);
+    bool IsPlannedPos(Vector3 pos);
 }

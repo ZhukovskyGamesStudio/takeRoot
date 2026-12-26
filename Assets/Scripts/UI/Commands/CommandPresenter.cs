@@ -33,8 +33,12 @@ public class CommandPresenter : IDisposable {
                     if (kvp.Value.isOn)
                         kvp.Value.isOn = false;
                 }
-            } else
-                _view.Toggles[j].isOn = !_view.Toggles[j].isOn;
+            } else if (_view.Toggles.TryGetValue(j, out Toggle toggle)) {
+                toggle.isOn = !toggle.isOn;
+            } else {
+                // Инструмент без кнопки всё равно должен включаться с клавиатуры
+                PendingCommand.Value = PendingCommand.Value == j ? JobType.None : j;
+            }
         };
     }
     

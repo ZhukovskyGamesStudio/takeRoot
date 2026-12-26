@@ -477,6 +477,8 @@ MonoBehaviour:
       Value: {fileID: 7775283549586426232}
     - Key: 32
       Value: {fileID: 3694800570353042373}
+    - Key: 128
+      Value: {fileID: 1645709279525216135}
   ToggleContainer: {fileID: 5805856217448829135}
 --- !u!1 &2879290113667335095
 GameObject:
@@ -3602,7 +3604,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -505, y: 47}
+  m_AnchoredPosition: {x: -576, y: 47}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1014305092426837787
@@ -3623,6 +3625,7 @@ MonoBehaviour:
   TacticalText: {fileID: 8259706751714033767}
   TacticalIcon: {fileID: 6243280463947552619}
   RegularIcon: {fileID: 4737376393504699752}
+  _orderMarkerPrefab: {fileID: 8319902589696418879, guid: 517e0c199e155ef44b263838a681a44f, type: 3}
 --- !u!1 &9164298706414718635
 GameObject:
   m_ObjectHideFlags: 0

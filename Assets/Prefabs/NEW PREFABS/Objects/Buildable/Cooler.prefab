@@ -38,8 +38,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1266403541157989836, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: Data.MainInfoData.Description
-      value: "\u0443\u0445\u0430\u0436\u0438\u0432\u0430\u0439\u0442\u0435 \u0437\u0430
-        \u0440\u0430\u0441\u0442\u0435\u043D\u0438\u044F\u043C\u0438"
+      value: "\u0443\u0445\u0430\u0436\u0438\u0432\u0430\u0439\u0442\u0435 \u0437\u0430 \u0440\u0430\u0441\u0442\u0435\u043D\u0438\u044F\u043C\u0438"
       objectReference: {fileID: 0}
     - target: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Size.x
@@ -231,10 +230,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   GlobalObjectIdHash: 3789120944
   InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
   Ownership: 1
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
+  m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
   SceneMigrationSynchronization: 1
   SpawnWithObservers: 1
@@ -254,6 +255,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb5eb1a104a3471abcd9385d7f5993e8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
   maxWater: 80
   CurrentWater:
     value: 0
@@ -289,8 +291,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c7423b71a78912b4695e39cca4ca3718, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  WaterLevelChange: 1
-  SatietyChange: 2
+  WaterLevelChange: 10
+  SatietyChange: 20
   InteractPos: {fileID: 1940747106609110402}
   _spriteRenderer: {fileID: 7016887509213591159}
   _fullSprite: {fileID: 21300000, guid: adf6f8d276c0e5e4c841b1cd5b4fd470, type: 3}

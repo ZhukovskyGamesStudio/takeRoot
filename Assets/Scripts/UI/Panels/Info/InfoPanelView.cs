@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class InfoPanelView : MonoBehaviour {
     [SerializeField]
@@ -13,7 +15,26 @@ public class InfoPanelView : MonoBehaviour {
     [SerializeField]
     private ProgressInfoPart _progressInfoPart;
 
+    [SerializeField]
+    private FarmingInfoPart _farmingInfoPart;
+
+    [SerializeField]
+    private Button _openResearchButton;
+
+    public event Action OnOpenResearch;
+
+    private void Awake() {
+        _openResearchButton.onClick.AddListener(() => OnOpenResearch?.Invoke());
+    }
+
     public void SetData(InfoDataCombined data) {
+        _openResearchButton.gameObject.SetActive(data.IsResearchStation);
+        if (data.FarmingPlot != null) {
+            _farmingInfoPart.SetData(data.FarmingPlot);
+        } else {
+            _farmingInfoPart.Disable();
+        }
+
         _mainInfoPart.SetData(data.MainInfoData);
 
         if (data.Blueprint != null) {
@@ -30,7 +51,8 @@ public class InfoPanelView : MonoBehaviour {
             _craftingInfoPart.Disable();
         }
 
-        if (data.ProgressData != null) {
+        // У грядки свои полоски роста и воды
+        if (data.ProgressData != null && data.FarmingPlot == null) {
             _progressInfoPart.SetData(data.ProgressData);
         } else {
             _progressInfoPart.Disable();

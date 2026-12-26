@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public interface IExplorationService : IService {
@@ -19,4 +20,8 @@ public interface IExplorationService : IService {
     // Отметки на карте у каждого игрока
     void ShowMark(Race race, Vector2Int cell);
     void HideMark(Race race, Vector2Int cell);
+
+    // До клетки сейчас не дойти
+    Action<Vector2Int> OnOrderRefused { get; set; }
+    void RefuseOrder(Race race, Vector2Int cell);
 }

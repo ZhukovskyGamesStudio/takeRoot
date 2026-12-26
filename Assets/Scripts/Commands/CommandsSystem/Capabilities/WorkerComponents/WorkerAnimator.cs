@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -29,44 +30,113 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
     public void SetMood(Mood mood) => _changeMoodAnimator.SetMood(mood);
     
     
-    [ClientRpc]
-    private void SetTriggerClientRpc(int triggerHash) {
-        _animator.SetTrigger(triggerHash);
+    private const float PixelSize = 1f / 32f;
+    private const float LeanDistance = 8f * PixelSize;
+    private const float LeanSpeed = 2f;
+    private const float StraightenDelay = 0.7f;
+
+    private Transform _view, _body;
+    private Vector3 _viewOrigin;
+    private Vector2 _lean, _targetLean;
+    private float _straightenTime = float.PositiveInfinity;
+
+    private void Awake() {
+        _view = _animator.transform;
+        _viewOrigin = _view.localPosition;
+        _body = _view.parent != null ? _view.parent : _view;
     }
+
+    // Состояние включаем напрямую: неиспользованный триггер Idle оставался взведённым и сбивал следующую анимацию
+    [ClientRpc]
+    private void PlayClientRpc(int stateHash) {
+        if (stateHash == _idleStateHash) {
+            _animator.Play(stateHash);
+        } else {
+            _animator.Play(stateHash, 0, 0f);
+        }
+    }
+
+    // Поселенец стоит в центре клетки, а за работой придвигается к предмету и поворачивается к нему
+    public void LeanTo(Component target) {
+        if (target == null || !target.TryGetComponent(out GridObject grid)) {
+            return;
+        }
+
+        Vector2Int cell = Vector2Int.RoundToInt(_body.position);
+        Vector2 closest = grid.GetObjectPositions().Select(p => (Vector2)p).OrderBy(p => (p - cell).sqrMagnitude).First();
+        LeanClientRpc(new Vector2(Math.Sign(closest.x - cell.x), Math.Sign(closest.y - cell.y)) * LeanDistance);
+    }
+
+    [ClientRpc]
+    private void LeanClientRpc(Vector2 lean) {
+        _targetLean = lean;
+        _straightenTime = float.PositiveInfinity;
+        if (lean.x != 0f) {
+            Vector3 scale = _body.localScale;
+            _body.localScale = new Vector3(Mathf.Abs(scale.x) * Mathf.Sign(lean.x), scale.y, scale.z);
+        }
+    }
+
+    // Не сразу: между ударами поселенец не должен отходить от предмета
+    [ClientRpc]
+    private void StraightenClientRpc(float delay) {
+        _straightenTime = Time.time + delay;
+    }
+
+    // Аниматор тоже пишет в этот объект, поэтому сдвигаем после него. Шаг — целый пиксель
+    private void LateUpdate() {
+        if (Time.time >= _straightenTime) {
+            _targetLean = Vector2.zero;
+        }
+
+        if (_lean == Vector2.zero && _targetLean == Vector2.zero) {
+            return;
+        }
+
+        _lean = Vector2.MoveTowards(_lean, _targetLean, LeanSpeed * Time.deltaTime);
+        Vector3 scale = _body.lossyScale;
+        _view.localPosition = _viewOrigin + new Vector3(Snap(_lean.x) / scale.x, Snap(_lean.y) / scale.y);
+    }
+
+    private static float Snap(float value) => Mathf.Round(value / PixelSize) * PixelSize;
+
     public void PlayCraft() {
-        SetTriggerClientRpc(_craftStateHash);
+        PlayClientRpc(_craftStateHash);
     }
     public void PlayBuild() {
-        SetTriggerClientRpc(_craftStateHash); //TODO: make build animation
+        PlayClientRpc(_hitStateHash);
     }
 
     public void PlayWater() {
-        SetTriggerClientRpc(_waterStateHash);
+        PlayClientRpc(_waterStateHash);
     }
 
     public void PlaySearch() {
-        SetTriggerClientRpc(_searchStateHash);
+        PlayClientRpc(_searchStateHash);
     }
 
     public void PlayHit() {
-        SetTriggerClientRpc(_hitStateHash);
+        PlayClientRpc(_hitStateHash);
     }
 
     public void PlayMove() {
-        SetTriggerClientRpc(_moveStateHash);
+        PlayClientRpc(_moveStateHash);
+        StraightenClientRpc(0f);
     }
 
     public void PlaySleep() {
-        SetTriggerClientRpc(_sleepStateHash);
+        PlayClientRpc(_sleepStateHash);
+        StraightenClientRpc(0f);
     }
 
     public void ResetToIdle() {
-        SetTriggerClientRpc(_idleStateHash);
+        PlayClientRpc(_idleStateHash);
+        StraightenClientRpc(StraightenDelay);
         OnContactPointWhileMove = false;
     }
 
     public void DoJump() {
-        SetTriggerClientRpc(_jumpStateHash);
+        PlayClientRpc(_jumpStateHash);
     }
 
     public void SetHitSpeedMultiplier(float multiplier) {

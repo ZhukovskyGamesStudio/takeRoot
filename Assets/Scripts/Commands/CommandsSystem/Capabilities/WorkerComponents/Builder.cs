@@ -28,7 +28,8 @@ namespace AI {
 
 		private async UniTaskVoid DoBuild(BuildingBlueprint buildingBlueprint, CancellationToken token) {
 			_isBuilding = true;
-			_animator.PlayHit();
+			_animator.LeanTo(buildingBlueprint);
+			_animator.PlayBuild();
 			while (!token.IsCancellationRequested) {
 				await _asyncRunner.Wait(buildTime, token);
 				if (token.IsCancellationRequested) {
@@ -37,6 +38,8 @@ namespace AI {
 
 				if (!buildingBlueprint || buildingBlueprint.WasBuilded) break;
 				buildingBlueprint.Build();
+				// Удар проигрывается один раз, поэтому на каждый шаг стройки замахиваемся заново
+				_animator.PlayBuild();
 			}
 		}
 		

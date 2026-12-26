@@ -11,6 +11,7 @@ public class MapFromSceneObjects : MonoBehaviour {
     public int Version { get; private set; }
 
     private readonly HashSet<GridObject> _obstacles = new();
+    private readonly Dictionary<int3, (GridObject plan, bool blocksWay)> _plannedCells = new();
     public IEnumerable<GridObject> Obstacles => _obstacles;
 
     public void CreateMap() {
@@ -45,6 +46,26 @@ public class MapFromSceneObjects : MonoBehaviour {
 
         return true;
     }
+
+    public void AddPlan(GridObject obj, bool blocksWay) {
+        foreach (Vector3 cell in obj.GetObjectPositions()) {
+            _plannedCells[new int3((int)cell.x, (int)cell.y, 0)] = (obj, blocksWay);
+        }
+
+        Version++;
+    }
+
+    public void RemovePlan(GridObject obj) {
+        foreach (int3 cell in _plannedCells.Where(p => p.Value.plan == obj).Select(p => p.Key).ToList()) {
+            _plannedCells.Remove(cell);
+        }
+
+        Version++;
+    }
+
+    public bool IsPlanned(int3 pos) => _plannedCells.ContainsKey(pos);
+
+    public bool IsPlannedObstacle(int3 pos) => _plannedCells.TryGetValue(pos, out (GridObject plan, bool blocksWay) cell) && cell.blocksWay;
 
     public bool RemoveObstacle(GridObject obj) {
         if (!_obstacles.Remove(obj)) {

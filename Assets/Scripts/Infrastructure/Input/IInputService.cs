@@ -12,4 +12,7 @@ public interface IInputService : IService {
     public bool GetKeyDown(KeyCode keyCode);
 
     public Action<Rect> OnSelectionEnd {get; set;}
+
+    // Область в мире, которую игрок сейчас обводит. Пусто, если левая кнопка не зажата
+    public Rect? CurrentSelection { get; }
 }

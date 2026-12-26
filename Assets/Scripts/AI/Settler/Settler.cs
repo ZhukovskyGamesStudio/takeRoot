@@ -106,6 +106,8 @@ namespace AI {
             Data.tactical.ClearOrders();
             Data.tactical.IsTactical = isTactical;
             SetTacticalClientRpc(Data.tactical.IsTactical);
+            // Приказ может прийти следом в том же кадре, и смена режима не должна его сбросить
+            _root?.SyncMode();
         }
 
         [ClientRpc]
@@ -271,12 +273,12 @@ namespace AI {
             WorkerAnimator.ResetToIdle();
         }
 
-        public void StartInteract() {
+        public void StartInteract(Component target) {
+            WorkerAnimator.LeanTo(target);
             WorkerAnimator.PlaySearch();
         }
 
         public void StopInteract() {
-            Data.needs.Value.CareData.isTakingCareOf = true;
             WorkerAnimator.ResetToIdle();
         }
 

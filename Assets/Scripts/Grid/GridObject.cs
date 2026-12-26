@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CodeBase.Services;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -85,7 +86,13 @@ public class GridObject : MonoBehaviour {
         return corners;
     }
 
+    // Встать на чужой чертёж можно, но только если больше негде
     public Vector3? GetNeighborFreeTile(Func<Vector3, bool> isSuitable = null) {
+        return FindNeighborFreeTile(pos => !Grid.IsPlannedPos(pos) && (isSuitable == null || isSuitable(pos))) ??
+               FindNeighborFreeTile(isSuitable);
+    }
+
+    private Vector3? FindNeighborFreeTile(Func<Vector3, bool> isSuitable) {
         var objPositions = GetObjectPositions();
         for (int y = Y; y < Y + OccupiedSizeY; y++)
         for (int x = X; x < X + SizeX; x++) {
@@ -126,7 +133,7 @@ public class GridObject : MonoBehaviour {
             }
         }
 
-        return freeNeighbors;
+        return freeNeighbors.OrderBy(pos => Grid.IsPlannedPos(pos)).ToList();
     }
 
     public void OccupyTiles() {

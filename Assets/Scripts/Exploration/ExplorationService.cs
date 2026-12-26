@@ -22,6 +22,8 @@ public class ExplorationService : IExplorationService, IDisposable {
     private readonly Dictionary<(Race race, Vector2Int cell), SpriteRenderer> _marks = new();
     private SpriteRenderer _hint;
 
+    public Action<Vector2Int> OnOrderRefused { get; set; }
+
     public ExplorationService(INetworkService network, ISettlersService settlers, IGridService grid, IConfigsProvider configs) {
         _network = network;
         _settlers = settlers;
@@ -145,6 +147,12 @@ public class ExplorationService : IExplorationService, IDisposable {
     public void HideMark(Race race, Vector2Int cell) {
         if (_marks.Remove((race, cell), out SpriteRenderer mark)) {
             Object.Destroy(mark.gameObject);
+        }
+    }
+
+    public void RefuseOrder(Race race, Vector2Int cell) {
+        if (race == _network.MyRace.Value) {
+            OnOrderRefused?.Invoke(cell);
         }
     }
 

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem.LowLevel;
 
@@ -10,7 +12,11 @@ public class TacticalService : ITacticalService, IUpdatable {
 	private readonly IPhysicsService _physics;
 	private readonly INetworkService _network;
 
+	private const int SEARCH_RADIUS = 3;
+	private const int MAX_CELLS_TO_CHECK = 16;
+
 	public Action OnTacticalChanged { get; set; }
+	public Action<Vector2, bool> OnOrderGiven { get; set; }
 
 	public TacticalService(IGridService gridService, ISelectionService selection, IUpdateService update, IInputService input,
 		IPhysicsService physics, INetworkService network, IJobCommandsInputHandlerService jobs) {
@@ -59,9 +65,31 @@ public class TacticalService : ITacticalService, IUpdatable {
 	}
 
 	private void MoveTo(AI.Settler settler, Vector3Int cell) {
-		if (!_gridService.IsOccupiedPos(cell)) {
-			settler.SetTacticalValuesServerRpc(cell, true);
+		Vector3Int? destination = FindClosestReachable(settler, cell);
+		if (destination.HasValue) {
+			settler.SetTacticalValuesServerRpc(destination.Value, true);
 		}
+
+		OnOrderGiven?.Invoke((Vector3)(destination ?? cell), destination.HasValue);
+	}
+
+	// Клик по мебели или стене — это просьба подойти поближе, а не ошибка
+	private Vector3Int? FindClosestReachable(AI.Settler settler, Vector3Int cell) {
+		List<Vector3Int> cells = new();
+		for (int x = -SEARCH_RADIUS; x <= SEARCH_RADIUS; x++)
+		for (int y = -SEARCH_RADIUS; y <= SEARCH_RADIUS; y++) {
+			cells.Add(cell + new Vector3Int(x, y));
+		}
+
+		Vector3 position = settler.transform.position;
+		return cells
+			.Where(c => !_gridService.IsOccupiedPos(c))
+			.OrderBy(c => (c - cell).sqrMagnitude)
+			.ThenBy(c => (c - position).sqrMagnitude)
+			.Take(MAX_CELLS_TO_CHECK)
+			.Where(c => settler.Mover.HasPath(new Vector2(c.x, c.y)))
+			.Select(c => (Vector3Int?)c)
+			.FirstOrDefault();
 	}
 
 	public void Update() {
@@ -69,7 +97,12 @@ public class TacticalService : ITacticalService, IUpdatable {
 			OnTacticalChanged?.Invoke();
 		}
 
-		if (_input.GetMouseButtonDown(MouseButton.Right) && TryGetControlledSettler(out AI.Settler settler)) {
+		if (_input.GetMouseButtonDown(MouseButton.Right) && TryGetSelectedSettler(out AI.Settler settler)) {
+			// Приказ выбранному поселенцу сам берёт его под управление
+			if (!settler.Data.tactical.IsTactical) {
+				OnTacticalChanged?.Invoke();
+			}
+
 			OrderAtCursor(settler);
 		}
 	}
@@ -79,12 +112,14 @@ public class TacticalService : ITacticalService, IUpdatable {
 		AI.Zombie zombie = _physics.Raycast<AI.Zombie>(cursor, Vector2.zero);
 		if (zombie != null) {
 			settler.SetTacticalTargetServerRpc(zombie.Position);
+			OnOrderGiven?.Invoke(cursor, true);
 			return;
 		}
 
 		CommandTarget target = _physics.Raycast<CommandTarget>(cursor, Vector2.zero);
 		if (target != null && TryPickOrder(target, out JobType job)) {
 			settler.GiveOrderServerRpc(target.NetworkObject, job);
+			OnOrderGiven?.Invoke(target.GetVisibleBounds().center, true);
 			return;
 		}
 

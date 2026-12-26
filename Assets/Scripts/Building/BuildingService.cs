@@ -1,36 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CodeBase.Services;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem.LowLevel;
 
-public class BuildingService : IBuildingService, IUpdatable {
+public class BuildingService : IBuildingService {
     private readonly INetworkService _networkService;
-    private readonly IJobCommandsInputHandlerService _jobs;
     private List<BuildingRecipeConfig> _buildingRecipeConfigs;
     private BuildingBlueprint _prefab;
     private List<BuildingBlueprint> _blueprints = new List<BuildingBlueprint>();
     public IReadOnlyList<BuildingBlueprint> Blueprints => _blueprints;
-    private readonly IGridService _map;
-    private readonly IPhysicsService _physics;
-    private readonly IUpdateService _update;
-    private readonly IInputService _input;
 
     public bool IsEnabled { get; set; } = true;
 
-    public BuildingService(IConfigsProvider configsProvider, BuildingsPanelView buildingsPanelView, INetworkService networkService, IJobCommandsInputHandlerService jobs) {
+    public BuildingService(IConfigsProvider configsProvider, BuildingsPanelView buildingsPanelView, INetworkService networkService) {
         _networkService = networkService;
-        _jobs = jobs;
-        _map = ServiceLocator.Container.Single<IGridService>();
-        _physics = ServiceLocator.Container.Single<IPhysicsService>();
-        _update = ServiceLocator.Container.Single<IUpdateService>();
-        _input = ServiceLocator.Container.Single<IInputService>();
         _buildingRecipeConfigs = configsProvider.BuildingsBlueprintsConfigs;
         _prefab = configsProvider.BuildingsConfig.buildingBlueprintPrefab;
         buildingsPanelView.SetData(_buildingRecipeConfigs, CreateBuildingBlueprint);
-        _update.Register(this);
     }
 
     public BuildingBlueprint GetBuildingBlueprintWithTransportJob(Func<BuildingBlueprint, bool> isSuitable) {
@@ -82,19 +69,5 @@ public class BuildingService : IBuildingService, IUpdatable {
 
     public void Build(BuildingBlueprint blueprint) {
         _blueprints.Remove(blueprint);
-    }
-
-    public void Update() {
-        //TODO add cancel via cancel command
-        if (_input.GetMouseButtonDown(MouseButton.Left) && _jobs.PendingCommand.Value == JobType.Cancel) {
-            var blueprint = _physics.Raycast<BuildingBlueprint>(_input.GetWorldMousePosition(), Vector2.zero);
-            if (blueprint != null) {
-                blueprint.CancelPlacement();
-            }
-        }
-    }
-
-    public void Dispose() {
-        _update.Unregister(this);
     }
 }

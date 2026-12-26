@@ -30,6 +30,7 @@ public class CareGiver : MonoBehaviour, ICareGiver {
 
     private async UniTaskVoid DoCare(CareStation target, CancellationToken token) {
         _isPerforming = true;
+        _animator.LeanTo(target);
         _animator.PlayCraft();
         while (!token.IsCancellationRequested) {
             await _asyncRunner.Wait(CareTime, token);

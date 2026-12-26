@@ -14,7 +14,7 @@ namespace AI.Node.Jobs {
                 _settler.Sleep();
             }
 
-            if (!_settler.Data.needs.Value.Energy.IsTired) {
+            if (_settler.Data.needs.Value.Energy.IsRested) {
                 _settler.Data.needs.Value.Energy.energyChange = _settler.Data.needs.Value.Energy.defaultEnergyChange;
                 _settler.TeleportToPos(_settler.Data.targets.Bed.NearPos.position) ;
                 _settler.WakeUp();

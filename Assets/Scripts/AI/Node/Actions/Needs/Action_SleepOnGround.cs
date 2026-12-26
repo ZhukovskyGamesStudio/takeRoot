@@ -12,7 +12,7 @@ namespace AI.Node.Jobs {
                 _settler.Data.needs.Value.Energy.energyChange = _settler.Data.needs.Value.Energy.onGroundEnergyChange;
             }
 
-            if (!_settler.Data.needs.Value.Energy.IsTired) {
+            if (_settler.Data.needs.Value.Energy.IsRested) {
                 _settler.Data.needs.Value.Energy.energyChange = _settler.Data.needs.Value.Energy.defaultEnergyChange;
                 _settler.WakeUp();
                 return _state = BTNodeState.Success;

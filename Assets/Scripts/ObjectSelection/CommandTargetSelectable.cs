@@ -36,6 +36,12 @@ public class CommandTargetSelectable : Selectable {
             res.Blueprint = blueprint;
         }
 
+        if (TryGetComponent(out FarmingPlot plot)) {
+            res.FarmingPlot = plot;
+        }
+
+        res.IsResearchStation = TryGetComponent(out ResearchStation _);
+
         return res;
     }
 }

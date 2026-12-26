@@ -34,6 +34,9 @@ public class FarmingPlot : NetworkBehaviour {
 
     private FarmingPlantConfig _plantConfig;
 
+    public FarmingPlantConfig PlantConfig => _plantConfig;
+    public float WaterPercentage => _waterLevel != null ? _waterLevel.CurrentWater.Value / _waterLevel.maxWater : 0f;
+
     [HideInInspector]
     public AI.Settler Farmer;
 

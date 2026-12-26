@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f218dcbbf13640cb9c70af166b1d8187, type: 3}
   m_Name: OccurenceMainConfig
   m_EditorClassIdentifier: 
-  DifficultyPointsPerMinute: 60
+  DifficultyPointsPerMinute: 0

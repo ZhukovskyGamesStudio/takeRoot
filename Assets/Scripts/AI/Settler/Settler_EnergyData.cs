@@ -15,6 +15,9 @@ namespace AI {
 
         public int criticalTiredThreshold;
 
+        // Проснувшись сразу за порогом усталости, поселенец тут же лёг бы снова
+        public int restedThreshold = 95;
+
         [HideInInspector]
         public float energyChange;
 
@@ -28,6 +31,7 @@ namespace AI {
         public bool isSleeping;
 
         public bool IsTired => currentEnergy < tiredThreshold;
+        public bool IsRested => currentEnergy >= restedThreshold;
         public bool IsCriticalTired => currentEnergy < criticalTiredThreshold;
         public float Percentage => (float)currentEnergy / maxEnergy;
 
@@ -36,6 +40,7 @@ namespace AI {
             serializer.SerializeValue(ref currentEnergy);
             serializer.SerializeValue(ref tiredThreshold);
             serializer.SerializeValue(ref criticalTiredThreshold);
+            serializer.SerializeValue(ref restedThreshold);
             serializer.SerializeValue(ref energyChange);
             serializer.SerializeValue(ref defaultEnergyChange);
             serializer.SerializeValue(ref onGroundEnergyChange);

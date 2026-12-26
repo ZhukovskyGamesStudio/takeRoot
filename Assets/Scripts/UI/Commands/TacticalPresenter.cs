@@ -1,5 +1,6 @@
 using System;
 using UniRx;
+using UnityEngine;
 
 namespace Settlers.UI.Commands {
 	public class TacticalPresenter : IDisposable {
@@ -10,17 +11,30 @@ namespace Settlers.UI.Commands {
 		private readonly ISelectionService _selection;
 		private readonly ITacticalService _tacticalService;
 		private readonly INetworkService _network;
+		private readonly IExplorationService _exploration;
 		private readonly IDisposable _selectionSubscription;
 
-		public TacticalPresenter(TacticalView tacticalView, ISelectionService selection, ITacticalService tacticalService, INetworkService network) {
+		public TacticalPresenter(TacticalView tacticalView, ISelectionService selection, ITacticalService tacticalService, INetworkService network,
+			IExplorationService exploration) {
 			_tacticalView = tacticalView;
 			_selection = selection;
 			_tacticalService = tacticalService;
 			_network = network;
+			_exploration = exploration;
+			_exploration.OnOrderRefused += ShowExploreRefusal;
 			_tacticalView.Init(OnChange);
 			_tacticalView.TacticalDescription.SetLocalized(_tacticalView.TacticalDescription.text);
 			_selectionSubscription = _selection.SelectedReactive.Subscribe(_ => OnSelectionChange());
 			_tacticalService.OnTacticalChanged += SwitchMode;
+			_tacticalService.OnOrderGiven += ShowOrderMarker;
+		}
+
+		private void ShowOrderMarker(Vector2 position, bool isAccepted) {
+			_tacticalView.ShowOrderMarker(position, isAccepted);
+		}
+
+		private void ShowExploreRefusal(Vector2Int cell) {
+			ShowOrderMarker(cell, false);
 		}
 
 		private void SwitchMode() {
@@ -51,6 +65,8 @@ namespace Settlers.UI.Commands {
 		public void Dispose() {
 			_selectionSubscription.Dispose();
 			_tacticalService.OnTacticalChanged -= SwitchMode;
+			_tacticalService.OnOrderGiven -= ShowOrderMarker;
+			_exploration.OnOrderRefused -= ShowExploreRefusal;
 		}
 	}
 }

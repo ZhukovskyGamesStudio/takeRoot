@@ -9,6 +9,9 @@ public class AStar : IPathfindService {
     private Dictionary<IPathfinderUser, Dictionary<Vector2, int>> _pathfinderChecks = new Dictionary<IPathfinderUser, Dictionary<Vector2, int>>();
     private List<PathData> _savedPaths = new(); //TODO: cleanup old paths;
     private int _skipChecks = 50;
+
+    // Дороже любого обхода: сквозь чертёж идут, только если другого пути нет
+    private const float PlannedObstacleCost = 10000f;
     private int _cachedVersion;
 
     public AStar(MapFromSceneObjects graph) {
@@ -106,7 +109,7 @@ public class AStar : IPathfindService {
 
             foreach (SimpleEdge edge in current.outgoingEdges) {
                 SimpleNode neighbor = edge.destinationNode;
-                float tentativeG = gScore[current] + edge.weight;
+                float tentativeG = gScore[current] + edge.weight + (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f);
 
                 if (!gScore.ContainsKey(neighbor) || tentativeG < gScore[neighbor]) {
                     cameFrom[neighbor] = current;
