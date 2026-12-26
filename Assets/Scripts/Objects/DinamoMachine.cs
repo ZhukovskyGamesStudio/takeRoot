@@ -28,7 +28,7 @@ public class DinamoMachine : MonoBehaviour, IWorkplace {
     [SerializeField]
     private Sprite _fullSprite, _emptySprite;
 
-    private void Start() {
+    private void Awake() {
         _electricityLevel = GetComponent<ElectricityLevel>();
         _commandTarget = GetComponent<CommandTarget>();
     }

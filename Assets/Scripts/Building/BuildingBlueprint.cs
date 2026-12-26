@@ -76,6 +76,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private IBuildingService _buildingService;
     private IInputService _input;
     private Race _placedByRace = Race.None;
+    private string _buildingName;
+    private int _createdFrame;
+    public Race PlacedByRace => _placedByRace;
     private INetworkService _networkService;
 
     private void Awake() {
@@ -86,11 +89,13 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _input = ServiceLocator.Container.Single<IInputService>();
         _gridObject = GetComponent<GridObject>();
         _camera = Camera.main;
+        _createdFrame = Time.frameCount;
     }
 
     [ClientRpc]
     public void InitClientRpc(string biuldingName, Race placedByRace) {
         _placedByRace = placedByRace;
+        _buildingName = biuldingName;
         IsPlaced = false;
         var cnfg = ServiceLocator.Container.Single<IConfigsProvider>().BuildingsBlueprintsConfigs.First(c => c.mainInfo.Name == biuldingName);
         Init(cnfg);
@@ -117,9 +122,10 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         var boxCollider2D = GetComponent<BoxCollider2D>();
         boxCollider2D.size = new Vector2(buildingGrid.SizeX, buildingGrid.SizeY);
         boxCollider2D.offset = (boxCollider2D.size - Vector2.one) / 2f;
-        _sprite.sprite = config.mainInfo.Icon;
-
-        _sprite.transform.localPosition = config.BuildingPrefab.transform.Find("View").localPosition;
+        // Иконка в книге может быть другим рисунком с другой опорной точкой, поэтому берём спрайт самой постройки
+        SpriteRenderer view = config.BuildingPrefab.transform.Find("View").GetComponent<SpriteRenderer>();
+        _sprite.sprite = view.sprite;
+        _sprite.transform.localPosition = view.transform.localPosition;
 
         _builtPart = Instantiate(_sprite, _sprite.transform.parent);
         _builtPart.color = Color.white;
@@ -196,7 +202,12 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
         BuildingShadowMouseFollow();
 
-        if (_input.GetMouseButtonDown(MouseButton.Right)) {
+        // Клик, поставивший прошлую постройку, к этой не относится
+        if (Time.frameCount == _createdFrame) {
+            return;
+        }
+
+        if (_input.GetMouseButtonDown(MouseButton.Right) || _input.GetKeyDown(KeyCode.Escape)) {
             CancelPlacement();
             return;
         }
@@ -257,17 +268,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void CheckObstacles() {
-        List<Vector3> occupied = _gridObject.GetObjectPositions();
-        foreach (Vector3 cell in occupied) {
-            if (_grid.OnMap(cell) && !_grid.IsOccupiedPos(cell) && !_grid.IsPlannedPos(cell)) {
-                continue;
-            }
-
-            SetCanPlaceClientRpc(false);
-            return;
-        }
-
-        SetCanPlaceClientRpc(true);
+        SetCanPlaceClientRpc(_grid.CanBuild(_gridObject));
     }
 
     [ClientRpc]
@@ -299,6 +300,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
             _buildPoints += 100000;
             Build();
         }
+
+        // Постройка остаётся в курсоре, чтобы поставить несколько подряд
+        _buildingService.CreateBuildingBlueprint(_buildingName, _placedByRace);
     }
 
     [ClientRpc]

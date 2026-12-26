@@ -30,9 +30,18 @@ namespace AI.Node.Jobs {
             }
 
             Stress.stressChange = 0;
+            if (Satiety.LowSatiety) {
+                Stress.stressChange += Stress.lowSatietyStressChange;
+            }
 
-            if (Satiety.LowSatiety) Stress.stressChange += Stress.lowSatietyStressChange;
-            else if (Satiety.HighSatiety) Stress.stressChange += Stress.highSatietyStressChange;
+            if (Care.LowCare) {
+                Stress.stressChange += Stress.lowCareStressChange;
+            }
+
+            // Нужды закрыты — поселенец постепенно успокаивается
+            if (!Satiety.LowSatiety && !Care.LowCare) {
+                Stress.stressChange = Stress.highSatietyStressChange;
+            }
 
             Stress.currentStress += Stress.stressChange;
         }

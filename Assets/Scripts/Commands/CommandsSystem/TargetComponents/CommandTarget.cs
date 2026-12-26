@@ -41,6 +41,8 @@ public class CommandTarget : NetworkBehaviour {
     private WaterLevel _waterLevel;
     private GridObject _gridObject;
     private Coroutine _refusal;
+    private IFogOfWarService _fog;
+    private IGridService _grid;
 
     private void Start() {
         TryGetComponent(out _health);
@@ -148,6 +150,20 @@ public class CommandTarget : NetworkBehaviour {
     }
 
     public IEnumerable<Vector2Int> Cells => _gridObject.GetObjectPositions().Select(c => Vector2Int.RoundToInt(c));
+
+    // Предмет за стеной в неразведанной комнате не должен реагировать на мышь. Свой чертёж виден всегда
+    public bool IsExplored {
+        get {
+            if (TryGetComponent(out BuildingBlueprint _)) {
+                return true;
+            }
+
+            _fog ??= ServiceLocator.Container.Single<IFogOfWarService>();
+            _grid ??= ServiceLocator.Container.Single<IGridService>();
+            List<Vector2Int> ownCells = Cells.Where(c => !_grid.IsWall((Vector2)c)).ToList();
+            return (ownCells.Count > 0 ? ownCells : Cells).Any(_fog.IsOpened);
+        }
+    }
 
     // Ломать можно, но сначала предмет надо обыскать
     public bool NeedsSearchBefore(JobType job) {

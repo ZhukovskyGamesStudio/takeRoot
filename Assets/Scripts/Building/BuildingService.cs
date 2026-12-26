@@ -11,7 +11,8 @@ public class BuildingService : IBuildingService {
     private List<BuildingBlueprint> _blueprints = new List<BuildingBlueprint>();
     public IReadOnlyList<BuildingBlueprint> Blueprints => _blueprints;
 
-    public bool IsEnabled { get; set; } = true;
+    private BuildingBlueprint _placing;
+    public bool IsPlacing => _placing != null;
 
     public BuildingService(IConfigsProvider configsProvider, BuildingsPanelView buildingsPanelView, INetworkService networkService) {
         _networkService = networkService;
@@ -42,29 +43,36 @@ public class BuildingService : IBuildingService {
     }
 
     public void CreateBuildingBlueprint(string buildingName, Race placedByRace) {
-        if (!IsEnabled) {
-            Debug.Log("CreateBuildingBlueprint cancelled, service not enabled");
-            return;
-        }
-
         if (!_networkService.IsHost) {
             Debug.Log("CreateBuildingBlueprint cancelled, not host");
             return;
         }
 
+        if (IsPlacing) {
+            if (_placing.PlacedByRace != placedByRace) {
+                Debug.Log("CreateBuildingBlueprint cancelled, the other player is placing a building");
+                return;
+            }
+
+            // Игрок передумал и выбрал другую постройку
+            _placing.CancelPlacement();
+        }
+
         BuildingBlueprint blueprint = _networkService.InstantiateAndSpawn(_prefab);
-        IsEnabled = false;
+        _placing = blueprint;
         blueprint.InitClientRpc(buildingName, placedByRace);
     }
 
     public void PlaceBlueprint(BuildingBlueprint blueprint) {
         _blueprints.Add(blueprint);
-        IsEnabled = true;
+        _placing = null;
     }
 
     public void CancelBlueprint(BuildingBlueprint blueprint) {
         _blueprints.Remove(blueprint);
-        IsEnabled = true;
+        if (_placing == blueprint) {
+            _placing = null;
+        }
     }
 
     public void Build(BuildingBlueprint blueprint) {

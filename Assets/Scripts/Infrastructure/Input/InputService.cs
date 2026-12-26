@@ -1,12 +1,18 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.UI;
 
 public class InputService : IInputService, IUpdatable, IDisposable {
     private readonly IUpdateService _updateService;
     public Camera CameraMain => Camera.main != null ? Camera.main : null;
 
+    private const float MinVisibleAlpha = 0.05f;
+
+    private readonly List<RaycastResult> _uiHits = new();
     private bool _isSelectionStarted;
     private Vector2 _startPos;
 
@@ -16,7 +22,7 @@ public class InputService : IInputService, IUpdatable, IDisposable {
     }
 
     public bool GetMouseButtonDown(MouseButton mouseButton) {
-        bool res = Input.GetMouseButtonDown((int)mouseButton) && !EventSystem.current.IsPointerOverGameObject();
+        bool res = Input.GetMouseButtonDown((int)mouseButton) && !IsPointerOverUi();
         if (res && mouseButton == MouseButton.Left) {
             _isSelectionStarted = true;
             _startPos = GetWorldMousePosition();
@@ -26,12 +32,37 @@ public class InputService : IInputService, IUpdatable, IDisposable {
     }
 
     public bool GetMouseButtonUp(MouseButton mouseButton) {
-        bool res = Input.GetMouseButtonUp((int)mouseButton) && !EventSystem.current.IsPointerOverGameObject();
+        bool res = Input.GetMouseButtonUp((int)mouseButton) && !IsPointerOverUi();
         return res;
     }
 
     public Action<Rect> OnSelectionEnd { get; set; }
     public Rect? CurrentSelection => _isSelectionStarted ? GetSelectedArea() : null;
+
+    public bool IsPointerOverUi() {
+        return IsUiAt(Input.mousePosition);
+    }
+
+    private bool IsUiAt(Vector2 screenPosition) {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null) {
+            return false;
+        }
+
+        _uiHits.Clear();
+        eventSystem.RaycastAll(new PointerEventData(eventSystem) { position = screenPosition }, _uiHits);
+        return _uiHits.Any(hit => IsBlocking(hit.gameObject));
+    }
+
+    private static bool IsBlocking(GameObject element) {
+        if (ExecuteEvents.GetEventHandler<IPointerClickHandler>(element) != null || ExecuteEvents.GetEventHandler<IDragHandler>(element) is { } handler &&
+            handler.GetComponent<Scrollbar>() != null) {
+            return true;
+        }
+
+        bool isHiddenMask = element.TryGetComponent(out Mask mask) && !mask.showMaskGraphic;
+        return !isHiddenMask && element.TryGetComponent(out Image image) && image.color.a * image.canvasRenderer.GetInheritedAlpha() > MinVisibleAlpha;
+    }
 
     public Vector2 GetScreenMousePosition() {
         return CameraMain ? (Vector2)UnityEngine.Input.mousePosition : Vector2.zero;

@@ -22,7 +22,10 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     private GameObject _targetIconInstance;
 
     private Vector2 _targetPosition;
-    private bool _isMoving;
+    private const float HurryMultiplier = 2f;
+
+    private Vector2 _stepTarget;
+    private bool _isMoving, _isHurrying;
     private Coroutine _moveCoroutine;
     private IPathfindService _pathfindService;
     private IGridService _grid;
@@ -69,11 +72,11 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public void MoveTo(Vector2 targetPos) {
-        if (_isMoving) {
-            return;
-        }
+        if (_isMoving || _moveCoroutine != null) {
+            if (_targetPosition != targetPos) {
+                RedirectClientRpc(targetPos);
+            }
 
-        if (_moveCoroutine != null) {
             return;
         }
 
@@ -106,9 +109,20 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         _nextStep = 1;
     }
 
+    // Новый приказ посреди шага: сразу показываем новый путь и быстрее заканчиваем шаг
+    [ClientRpc]
+    private void RedirectClientRpc(Vector2 targetPos) {
+        _targetPosition = targetPos;
+        _path = _pathfindService.FindPath(_stepTarget, targetPos, this);
+        _nextStep = _isMoving ? 0 : 1;
+        _isHurrying = true;
+    }
+
     [ClientRpc]
     private void MoveToClientRpc(Vector2 nextPos) {
         _nextStep = _path == null ? 0 : _path.IndexOf(nextPos);
+        _stepTarget = nextPos;
+        _isHurrying = false;
         _moveCoroutine = StartCoroutine(MoveToCell(nextPos, _workerAnimator));
     }
 
@@ -136,7 +150,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
             return;
         }
 
-        bool isShown = _linesShown && _path != null && _nextStep > 0 && _nextStep < _path.Count;
+        bool isShown = _linesShown && _path != null && _nextStep >= 0 && _nextStep < _path.Count;
         _line.gameObject.SetActive(isShown);
         _targetIconInstance.SetActive(isShown);
         if (!isShown) {
@@ -161,7 +175,10 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         workerAnimator?.PlayMove();
         yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, moveTime, workerAnimator));
         workerAnimator?.ResetToIdle();
-        yield return new WaitForSeconds(0.1f);
+        if (!_isHurrying) {
+            yield return new WaitForSeconds(0.1f);
+        }
+
         _moveCoroutine = null;
     }
 
@@ -174,10 +191,10 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
             t = Mathf.SmoothStep(0f, 1f, t);
             if (workerAnimator == null) {
                 transform.localPosition = Vector3.Lerp(from, to, t);
-                elapsedTime += Time.deltaTime;
+                elapsedTime += Time.deltaTime * (_isHurrying ? HurryMultiplier : 1f);
             } else if (!workerAnimator.OnContactPointWhileMove) {
                 transform.localPosition = Vector3.Lerp(from, to, t);
-                elapsedTime += Time.deltaTime;
+                elapsedTime += Time.deltaTime * (_isHurrying ? HurryMultiplier : 1f);
             }
 
             yield return null;

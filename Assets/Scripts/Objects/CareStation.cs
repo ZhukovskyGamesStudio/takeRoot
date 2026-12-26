@@ -34,12 +34,16 @@ public class CareStation : MonoBehaviour, IWorkplace {
     }
 
     public void AddCare() {
+        // Подопечный мог уйти или погибнуть, пока за ним ухаживали
+        if (IsFree) {
+            return;
+        }
+
         _settler.Data.needs.Value.CareData.currentCare += _settler.Data.needs.Value.CareData.onStationCareChange;
     }
 
     public void SetCaregiverSettler(AI.Settler settler) {
         _caregiver = settler;
-        settler.Data.targets.SitOnCareStation = this;
     }
 
     public void ReleaseCaregiverSettler() {
@@ -47,7 +51,6 @@ public class CareStation : MonoBehaviour, IWorkplace {
             return;
         }
 
-        _caregiver.Data.targets.SitOnCareStation = null;
         _caregiver = null;
     }
 }

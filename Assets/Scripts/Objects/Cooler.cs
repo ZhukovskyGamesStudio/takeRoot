@@ -19,7 +19,7 @@ public class Cooler : MonoBehaviour, IWorkplace {
     [SerializeField]
     private Sprite _fullSprite, _emptySprite;
 
-    private void Start() {
+    private void Awake() {
         _waterLevel = GetComponent<WaterLevel>();
     }
 

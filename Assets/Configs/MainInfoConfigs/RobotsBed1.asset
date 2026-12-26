@@ -12,8 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14c3de45e3b84f47afdd6010bbea8488, type: 3}
   m_Name: RobotsBed1
   m_EditorClassIdentifier: 
-  Icon: {fileID: 21300000, guid: 1483e44a7e3aba4419707602c32fd6f4, type: 3}
-  Name: "\u043F\u043E\u0434\u0441\u0442\u0430\u0432\u043A\u0430 \u0434\u043B\u044F
-    \u0442\u0435\u0445\u043D\u0438\u043A\u0438"
-  Description: "\u0448\u0435\u0441\u0442\u0435\u0440\u0451\u043D\u043A\u0430\u043C
-    \u043D\u0443\u0436\u0435\u043D \u043E\u0442\u0434\u044B\u0445"
+  Icon: {fileID: 21300000, guid: 12c44ae2045c4604ab747acbb168ab14, type: 3}
+  Name: "\u043F\u043E\u0434\u0441\u0442\u0430\u0432\u043A\u0430 \u0434\u043B\u044F \u0442\u0435\u0445\u043D\u0438\u043A\u0438"
+  Description: "\u0448\u0435\u0441\u0442\u0435\u0440\u0451\u043D\u043A\u0430\u043C \u043D\u0443\u0436\u0435\u043D \u043E\u0442\u0434\u044B\u0445"

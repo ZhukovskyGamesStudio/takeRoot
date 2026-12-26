@@ -9,6 +9,8 @@ public interface IInputService : IService {
     
     public Vector2 GetScreenMousePosition();
     public Vector2 GetWorldMousePosition();
+    // Невидимые подложки и надписи клики по миру не перехватывают
+    public bool IsPointerOverUi();
     public bool GetKeyDown(KeyCode keyCode);
 
     public Action<Rect> OnSelectionEnd {get; set;}

@@ -10,7 +10,7 @@ namespace AI.Node.Jobs {
         }
 
         public override BTNodeState Evaluate() {
-            Bed freeBed = Object.FindObjectsByType<Bed>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(b => b.IsFree && b.Race == _settler.Race);
+            Bed freeBed = Object.FindObjectsByType<Bed>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(b => b.IsFree && b.Race == _settler.Race && _settler.Mover.HasPath(b.NearPos.position));
             if (freeBed == null) {
                 return _state = BTNodeState.Failure;
             }

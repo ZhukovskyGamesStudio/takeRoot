@@ -11,7 +11,7 @@ namespace AI.Node.Jobs {
         }
 
         public override BTNodeState Evaluate() {
-            CareStation freeBed = Object.FindObjectsByType<CareStation>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(b => b.IsFree);
+            CareStation freeBed = Object.FindObjectsByType<CareStation>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(b => b.IsFree && _settler.Mover.HasPath(b.NearPos.position));
             if (freeBed == null) {
                 return _state = BTNodeState.Failure;
             }

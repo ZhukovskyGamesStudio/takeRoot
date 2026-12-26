@@ -63,6 +63,11 @@ public class MapFromSceneObjects : MonoBehaviour {
         Version++;
     }
 
+    public bool IsWall(int3 pos) {
+        List<GridObject> owners = _obstacles.Where(o => o != null && o.Contains(pos.x, pos.y)).ToList();
+        return owners.Count > 0 && owners.All(o => o.IsWall);
+    }
+
     public bool IsPlanned(int3 pos) => _plannedCells.ContainsKey(pos);
 
     public bool IsPlannedObstacle(int3 pos) => _plannedCells.TryGetValue(pos, out (GridObject plan, bool blocksWay) cell) && cell.blocksWay;

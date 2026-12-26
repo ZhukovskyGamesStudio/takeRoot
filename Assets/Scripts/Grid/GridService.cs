@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -47,6 +48,18 @@ public class GridService : IGridService {
 
     public bool IsPlannedPos(Vector3 pos) {
         return _map.IsPlanned(ToCell(pos));
+    }
+
+    public bool IsWall(Vector3 pos) {
+        return _map.IsWall(ToCell(pos));
+    }
+
+    // Постройку можно придвинуть к стене: верхний ряд клеток прячется за ней, как у обычной мебели
+    public bool CanBuild(GridObject gridObject) {
+        List<Vector3> cells = gridObject.GetObjectPositions();
+        float bottom = cells.Min(c => c.y);
+        float top = cells.Max(c => c.y);
+        return cells.All(c => OnMap(c) && !IsPlannedPos(c) && (!IsOccupiedPos(c) || c.y == top && top > bottom && IsWall(c)));
     }
 
     public bool OnMap(Vector3 pos) {

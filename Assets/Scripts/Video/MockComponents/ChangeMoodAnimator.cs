@@ -7,12 +7,16 @@ public class ChangeMoodAnimator : MonoBehaviour {
     [SerializeField]
     private AYellowpaper.SerializedCollections.SerializedDictionary<Mood, Sprite> _moodSprites;
     
-    private Mood _currentMood;
+    private Mood? _currentMood;
 
     public void SetMood(Mood mood) {
-        if (_currentMood == mood) return;
-        
+        if (_currentMood == mood) {
+            return;
+        }
+
         _currentMood = mood;
-        _faceRend.sprite = _moodSprites[_currentMood];
+        if (_moodSprites.TryGetValue(mood, out Sprite face) && face != null) {
+            _faceRend.sprite = face;
+        }
     }
 }

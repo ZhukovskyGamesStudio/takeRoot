@@ -24,7 +24,12 @@ public class SelectionService : ISelectionService, IUpdatable {
         }
 
         if (_input.GetMouseButtonDown(MouseButton.Left)) {
-            Selectable selectable = _physics.Raycast<Selectable>(_input.GetWorldMousePosition(), Vector2.zero);
+            Selectable selectable = _physics.Raycast<Selectable>(_input.GetWorldMousePosition(), Vector2.zero, IsVisible);
+            // Второй клик по выбранному поселенцу не должен снимать с него выделение
+            if (selectable != null && selectable == SelectedReactive.Value && selectable is SettlerSelectable) {
+                return;
+            }
+
             if (selectable != null && selectable != SelectedReactive.Value) {
                 Unselect();
                 Select(selectable);
@@ -32,6 +37,10 @@ public class SelectionService : ISelectionService, IUpdatable {
                 Unselect();
             }
         }
+    }
+
+    private static bool IsVisible(Selectable selectable) {
+        return !selectable.TryGetComponent(out CommandTarget target) || target.IsExplored;
     }
 
     public void Unselect() {

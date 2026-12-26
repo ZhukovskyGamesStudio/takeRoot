@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CodeBase.Services;
 using UnityEngine;
 using UnityEngine.InputSystem.LowLevel;
 
@@ -11,6 +12,7 @@ public class TacticalService : ITacticalService, IUpdatable {
 	private readonly IInputService _input;
 	private readonly IPhysicsService _physics;
 	private readonly INetworkService _network;
+	private IBuildingService _building;
 
 	private const int SEARCH_RADIUS = 3;
 	private const int MAX_CELLS_TO_CHECK = 16;
@@ -30,6 +32,8 @@ public class TacticalService : ITacticalService, IUpdatable {
 		jobs.DirectMove = TryMoveTo;
 		_update.Register(this);
 	}
+
+	private bool IsPlacingBlueprint => (_building ??= ServiceLocator.Container.Single<IBuildingService>()).IsPlacing;
 
 	public void SetTacticalForSelectedSettlers(bool isOn) {
 		if (TryGetSelectedSettler(out AI.Settler settler)) {
@@ -97,13 +101,20 @@ public class TacticalService : ITacticalService, IUpdatable {
 			OnTacticalChanged?.Invoke();
 		}
 
-		if (_input.GetMouseButtonDown(MouseButton.Right) && TryGetSelectedSettler(out AI.Settler settler)) {
+		if (!_input.GetMouseButtonDown(MouseButton.Right) || IsPlacingBlueprint) {
+			return;
+		}
+
+		if (TryGetSelectedSettler(out AI.Settler settler)) {
 			// Приказ выбранному поселенцу сам берёт его под управление
 			if (!settler.Data.tactical.IsTactical) {
 				OnTacticalChanged?.Invoke();
 			}
 
 			OrderAtCursor(settler);
+		} else {
+			// Приказывать некому: пусть будет видно, что клик засчитан
+			OnOrderGiven?.Invoke(_input.GetWorldMousePosition(), false);
 		}
 	}
 
@@ -116,7 +127,7 @@ public class TacticalService : ITacticalService, IUpdatable {
 			return;
 		}
 
-		CommandTarget target = _physics.Raycast<CommandTarget>(cursor, Vector2.zero);
+		CommandTarget target = _physics.Raycast<CommandTarget>(cursor, Vector2.zero, t => t.IsExplored);
 		if (target != null && TryPickOrder(target, out JobType job)) {
 			settler.GiveOrderServerRpc(target.NetworkObject, job);
 			OnOrderGiven?.Invoke(target.GetVisibleBounds().center, true);

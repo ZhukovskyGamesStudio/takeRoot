@@ -37,6 +37,10 @@ namespace AI {
         public WorkerAnimator WorkerAnimator { get; private set; }
         private bool _isInited;
 
+        private const float AngryStress = 0.6f;
+        private const float SadStress = 0.25f;
+        private const float HappyLevel = 0.7f;
+
         protected override void OnNetworkPostSpawn() {
             base.OnNetworkPostSpawn();
             SelfInit();
@@ -87,6 +91,8 @@ namespace AI {
                 return;
             }
 
+            SetMood(GetMood());
+
             if (!IsOwner && !AdminManager.IsFakeOnline) {
                 return;
             }
@@ -97,6 +103,32 @@ namespace AI {
             Profiler.BeginSample("Evaluate Settler State change BT");
             _stateBt?.Evaluate();
             Profiler.EndSample();
+        }
+
+        private Mood GetMood() {
+            Settler_Needs needs = Data.needs.Value;
+            if (Data.Condition == SettlerCondition.Breakdown || needs.StressData.Percentage >= AngryStress) {
+                return Mood.Angry;
+            }
+
+            if (needs.StressData.Percentage >= SadStress || needs.SatietyData.LowSatiety || needs.CareData.LowCare || needs.Energy.IsTired) {
+                return Mood.Sad;
+            }
+
+            bool isAllGood = needs.SatietyData.Percentage >= HappyLevel && needs.CareData.Percentage >= HappyLevel && needs.Energy.Percentage >= HappyLevel;
+            return isAllGood ? Mood.Happy : Mood.Neutral;
+        }
+
+        // Рабочее место, а если его загородили — любая свободная клетка рядом с постройкой
+        public bool TryGetReachablePlace(Component building, Vector3 workplace, out Vector3 position) {
+            position = workplace;
+            if (Mover.HasPath(workplace)) {
+                return true;
+            }
+
+            Vector3? neighbour = building.TryGetComponent(out GridObject grid) ? grid.GetNeighborFreeTile(p => Mover.HasPath(p)) : null;
+            position = neighbour ?? workplace;
+            return neighbour.HasValue;
         }
 
         public void SetMood(Mood mood) => WorkerAnimator.SetMood(mood);
@@ -232,6 +264,8 @@ namespace AI {
                 return;
             }
 
+            // Освобождаем кровать, розетку и работу, иначе они навсегда остались бы за погибшим
+            _root?.Interrupt();
             SetAsDead(cause);
             DieClientRpc(cause);
             SpawnTombstone(cause);

@@ -10,6 +10,16 @@ public class Action_DrinkWater : BTNode {
 
     public override BTNodeState Evaluate() {
         var target = _settler.Data.targets.Cooler;
+        // Постройку могли сломать, пока поселенец ею пользовался
+        if (target == null) {
+            if (_settler.Data.needs.Value.SatietyData.isDrinking) {
+                _settler.Data.needs.Value.SatietyData.isDrinking = false;
+                _settler.WakeUp();
+            }
+
+            return _state = BTNodeState.Failure;
+        }
+
         if (!target.HasWater ||_settler.Data.needs.Value.SatietyData.HighSatiety) {
             _settler.StopInteract();
             _settler.Data.targets.Cooler = null;

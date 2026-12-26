@@ -746,7 +746,7 @@ MonoBehaviour:
             criticalTiredThreshold: 5
             restedThreshold: 95
             energyChange: 0
-            defaultEnergyChange: -0.2
+            defaultEnergyChange: -0.12
             onGroundEnergyChange: 2
             onBedEnergyChange: 5
             isSleeping: 0
@@ -759,23 +759,23 @@ MonoBehaviour:
             breakdownTimer: 1
             stressAfterBreakdown: 50
             stressChange: 0
-            lowSatietyStressChange: 0.5
+            lowSatietyStressChange: 0.2
             highSatietyStressChange: -1
-            lowCareStressChange: 0.5
+            lowCareStressChange: 0.2
             highCareStressChange: -1
           SatietyData:
             maxSatiety: 100
             currentSatiety: 0
             lowSatietyThreshold: 30
             highSatietyThreshold: 90
-            satietyChange: -0.2
+            satietyChange: -0.08
             isDrinking: 0
           CareData:
             maxCare: 100
             currentCare: 70
             lowCareThreshold: 30
             highCareThreshold: 80
-            defaultCareChange: -0.08
+            defaultCareChange: -0.04
             onStationCareChange: 5
             careChange: 0
             isTakingCareOf: 0

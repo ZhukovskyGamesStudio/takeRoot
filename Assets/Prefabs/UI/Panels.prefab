@@ -292,6 +292,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: SettlerPanel
       objectReference: {fileID: 0}
+    - target: {fileID: 4143611177691229320, guid: e098760efeea8684494be5142b8c2646, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 26
+      objectReference: {fileID: 0}
+    - target: {fileID: 4143611177691229320, guid: e098760efeea8684494be5142b8c2646, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 26
+      objectReference: {fileID: 0}
     - target: {fileID: 4470791465785520623, guid: e098760efeea8684494be5142b8c2646, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5

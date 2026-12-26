@@ -16,4 +16,7 @@ public interface IGridService : IService {
     void Plan(GridObject gridObject, bool blocksWay);
     void Unplan(GridObject gridObject);
     bool IsPlannedPos(Vector3 pos);
+
+    bool IsWall(Vector3 pos);
+    bool CanBuild(GridObject gridObject);
 }

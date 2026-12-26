@@ -9,6 +9,7 @@ public class GridObject : MonoBehaviour {
     private const float POSITION_ERROR = 0.001f;
 
     private IGridService _grid;
+    private bool _isMeasured;
 
     [HideInInspector]
     public int X, Y;
@@ -29,7 +30,13 @@ public class GridObject : MonoBehaviour {
     public int SizeY => MultiplyGridOffset.y + 1;
 
     // Спрайт двери выше стены, но проход закрывает только нижний ряд клеток
-    private int OccupiedSizeY => BlocksView ? 1 : SizeY;
+    private int OccupiedSizeY => BlocksView ? 1 : Mathf.Min(SizeY, _drawnSize.y);
+    private int OccupiedSizeX => BlocksView ? SizeX : Mathf.Min(SizeX, _drawnSize.x);
+
+    // Клетка, в которую спрайт заходит меньше чем наполовину, на вид пустая — значит, она и свободна
+    private Vector2Int _drawnSize = new(int.MaxValue, int.MaxValue);
+
+    public bool IsWall => BlocksView && !TryGetComponent(out CommandTarget _);
 
     private IGridService Grid => _grid ??= ServiceLocator.Container.Single<IGridService>();
 
@@ -42,7 +49,21 @@ public class GridObject : MonoBehaviour {
         var pos = transform.position;
         var newPos = new Vector3(Mathf.Floor(pos.x + POSITION_ERROR), Mathf.Floor(pos.y + POSITION_ERROR), pos.z);
         transform.position = newPos;
+        MeasureDrawnSize();
         UpdatePosition();
+    }
+
+    private void MeasureDrawnSize() {
+        Transform view = transform.Find("View");
+        if (_isMeasured || BlocksView || SizeX * SizeY == 1 || view == null) {
+            return;
+        }
+
+        _isMeasured = true;
+        if (SpriteOpaqueBounds.TryGetWorldBounds(view.GetComponentsInChildren<SpriteRenderer>(), out Rect drawn)) {
+            Vector2 origin = (Vector2)transform.position - Vector2.one / 2f;
+            _drawnSize = new Vector2Int(Mathf.Max(1, Mathf.RoundToInt(drawn.xMax - origin.x)), Mathf.Max(1, Mathf.RoundToInt(drawn.yMax - origin.y)));
+        }
     }
 
     public Vector3 GetObjectCenter() {
@@ -53,7 +74,7 @@ public class GridObject : MonoBehaviour {
     public List<Vector3> GetObjectPositions() {
         List<Vector3> positions = new List<Vector3>();
         for (int y = Y; y < Y + OccupiedSizeY; y++)
-        for (int x = X; x < X + SizeX; x++) {
+        for (int x = X; x < X + OccupiedSizeX; x++) {
             positions.Add(new Vector3(x, y, 0));
         }
 
@@ -65,11 +86,11 @@ public class GridObject : MonoBehaviour {
     }
 
     public bool Contains(int x, int y) {
-        return x >= X && x < X + SizeX && y >= Y && y < Y + OccupiedSizeY;
+        return x >= X && x < X + OccupiedSizeX && y >= Y && y < Y + OccupiedSizeY;
     }
 
     public bool Overlaps(GridObject other) {
-        return X < other.X + other.SizeX && other.X < X + SizeX && Y < other.Y + other.OccupiedSizeY && other.Y < Y + OccupiedSizeY;
+        return X < other.X + other.OccupiedSizeX && other.X < X + OccupiedSizeX && Y < other.Y + other.OccupiedSizeY && other.Y < Y + OccupiedSizeY;
     }
 
     public void UpdatePosition() {
@@ -95,7 +116,7 @@ public class GridObject : MonoBehaviour {
     private Vector3? FindNeighborFreeTile(Func<Vector3, bool> isSuitable) {
         var objPositions = GetObjectPositions();
         for (int y = Y; y < Y + OccupiedSizeY; y++)
-        for (int x = X; x < X + SizeX; x++) {
+        for (int x = X; x < X + OccupiedSizeX; x++) {
             var neighbors = new[] {
                 new Vector3(x - 1, y, 0), // left
                 new Vector3(x + 1, y, 0), // right
@@ -120,7 +141,7 @@ public class GridObject : MonoBehaviour {
         var freeNeighbors = new List<Vector3>();
         var objPositions = GetObjectPositions();
         for (int y = Y; y < Y + OccupiedSizeY; y++)
-        for (int x = X; x < X + SizeX; x++) {
+        for (int x = X; x < X + OccupiedSizeX; x++) {
             var neighbors = new[] {
                 new Vector3(x - 1, y, 0), // left
                 new Vector3(x + 1, y, 0), // right
@@ -139,6 +160,7 @@ public class GridObject : MonoBehaviour {
     public void OccupyTiles() {
         if (Obstacle) {
             UpdatePosition();
+            MeasureDrawnSize();
             Grid?.Occupy(this);
         }
     }

@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CodeBase.Services;
 using UniRx;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.LowLevel;
 
 public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, IUpdatable {
@@ -24,10 +22,6 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     private const float ClickSize = 0.4f;
 
     private readonly HashSet<CommandTarget> _hinted = new();
-    private IFogOfWarService _fog;
-
-    // Туман создаётся позже ввода
-    private IFogOfWarService Fog => _fog ??= ServiceLocator.Container.Single<IFogOfWarService>();
 
     public JobCommandsInputHandlerService(IInputService input, IPhysicsService physics, IUpdateService updateService, INetworkService networkService,
         IExplorationService exploration) {
@@ -65,7 +59,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     }
 
     private void UpdateExploreHint() {
-        if (IsEnabled && PendingCommand.Value == JobType.Explore && !EventSystem.current.IsPointerOverGameObject()) {
+        if (IsEnabled && PendingCommand.Value == JobType.Explore && !_input.IsPointerOverUi()) {
             _exploration.ShowHint(GetCellUnderCursor());
         } else {
             _exploration.HideHint();
@@ -86,17 +80,17 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
             return GetTargetsInArea(area.Value);
         }
 
-        CommandTarget target = EventSystem.current.IsPointerOverGameObject() ? null : GetTargetUnderCursor();
+        CommandTarget target = _input.IsPointerOverUi() ? null : GetTargetUnderCursor();
         return target != null && IsHintable(target) ? new List<CommandTarget> { target } : new List<CommandTarget>();
     }
 
     private CommandTarget GetTargetUnderCursor() {
-        return _physics.Raycast<CommandTarget>(_input.GetWorldMousePosition(), Vector2.zero);
+        return _physics.Raycast<CommandTarget>(_input.GetWorldMousePosition(), Vector2.zero, t => t.IsExplored);
     }
 
     // Обводка не должна выдавать то, что скрыто под туманом
     private List<CommandTarget> GetTargetsInArea(Rect area) {
-        return _physics.OverlapArea<CommandTarget>(area).Where(t => IsHintable(t) && t.Cells.Any(Fog.IsOpened)).ToList();
+        return _physics.OverlapArea<CommandTarget>(area).Where(t => IsHintable(t) && t.IsExplored).ToList();
     }
 
     private bool IsHintable(CommandTarget target) {
@@ -125,7 +119,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
             return;
         }
 
-        if (_input.GetMouseButtonDown(MouseButton.Left) && !EventSystem.current.IsPointerOverGameObject()) {
+        if (_input.GetMouseButtonDown(MouseButton.Left) && !_input.IsPointerOverUi()) {
             TryHandleExploring(GetCellUnderCursor());
         }
     }
