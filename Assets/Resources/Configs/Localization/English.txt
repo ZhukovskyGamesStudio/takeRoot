@@ -301,6 +301,7 @@
 артефакт	artifact
 земля	dirt
 играть одному	play solo
+новая улица	new street
 играть за роботов (tab)	play as robots (tab)
 играть за растения (tab)	play as plants (tab)
 открыть исследования	open research

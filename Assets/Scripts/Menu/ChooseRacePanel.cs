@@ -40,6 +40,7 @@ public class ChooseRacePanel : NetworkBehaviour {
     private void Update() {
         if (NetworkDataHolder.SelectRaceData.HostReady.Value && NetworkDataHolder.SelectRaceData.ClientReady.Value) {
             gameObject.SetActive(false);
+            LevelGeneration.LevelSelection.SelectCity();
             MenuEntryPoint.Instance.Play();
         }
 

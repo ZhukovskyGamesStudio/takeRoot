@@ -63,7 +63,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 ## Сборка / запуск / тесты
 
 - Открывать проект в **Unity 6** из корня репозитория.
-- **Билд под Windows:** `Unity.exe -batchmode -quit -projectPath . -buildTarget Win64 -executeMethod BuildScript.BuildWindows [-buildOutput папка]`, по умолчанию в `Builds/Windows`. После каждой пачки правок собирать билд: Гоша играет в нём, а не в редакторе. `TakeRoot.exe -solo` сразу открывает соло-игру.
+- **Билд под Windows:** `Unity.exe -batchmode -quit -projectPath . -buildTarget Win64 -executeMethod BuildScript.BuildWindows [-buildOutput папка]`, по умолчанию в `Builds/Windows`. После каждой пачки правок собирать билд: Гоша играет в нём, а не в редакторе. `TakeRoot.exe -solo` сразу открывает соло-игру. `TakeRoot.exe -street [сид]` открывает сгенерированную улицу (в меню — «новая улица»), сид пишется в лог.
 - Боевые сцены: `Scenes/MenuScene` → `Scenes/LoadingScene` → `Scenes/CoreScene` (вход через `MenuScene`).
 - **Соло-игра:** кнопка «играть одному» в меню (`MenuEntryPoint.PlaySolo` → `NetworkBootstrap.StartSolo`) поднимает хост и ставит `AdminManager.IsFakeOnline`. Tab или кнопка в верхней панели переключает между растениями и роботами (`IPlayerSwitchService`): меняется `INetworkService.MyRace`, на него подписан весь зависящий от расы UI и туман.
 - **Тест сети на двоих:** клоны через **ParrelSync** (хост входит по кнопке Play; клиент подключается по IP и едет за хостом через сетевую загрузку сцены).
@@ -96,7 +96,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - ⚠️ `IGameFactory` потребляется (`ResourceSpawnPoint`, `TacticalMergable`), но **не зарегистрирован** — недописанный/заброшенный путь (`TacticalMergable` — legacy ECS), а не активный краш. См. `takeroot-bootstrap-and-di`.
 - `ServiceLocator` — статический и **никогда не сбрасывается** между сессиями/перезагрузкой сцены: стейл-сервисы переживают возврат в меню. См. `takeroot-bootstrap-and-di`.
 - `IPathfindService` регистрируется дважды (`MockPathfindService`, затем int3 `AStar` — актуальный). См. `takeroot-grid-pathfinding`.
-- Настоящей генерации уровня **ещё нет** — `LevelGenerationService` плейсхолдер; писать с нуля (хост → реплика клиенту), не полагаясь на `GetInstanceID()` для сида. См. `takeroot-grid-pathfinding`.
+- Генерируется только **улица с домами** (соло, `LevelSelection`): город и вылазки пока нарисованы руками, а клиенту по сети улица не передаётся. См. `takeroot-grid-pathfinding`.
 - ⚠️ `WorldState.GlobalEnergyChangeMultiplier` всегда 0 (строка-потребитель закомментирована) — проверить. См. `takeroot-gameplay-content`.
 
 ## Память

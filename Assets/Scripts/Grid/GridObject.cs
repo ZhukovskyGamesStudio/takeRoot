@@ -30,8 +30,13 @@ public class GridObject : MonoBehaviour {
     public int SizeY => MultiplyGridOffset.y + 1;
 
     // Спрайт двери выше стены, но проход закрывает только нижний ряд клеток
-    private int OccupiedSizeY => BlocksView ? 1 : Mathf.Min(SizeY, _drawnSize.y);
-    private int OccupiedSizeX => BlocksView ? SizeX : Mathf.Min(SizeX, _drawnSize.x);
+    private int OccupiedSizeY => _footprint?.height ?? (BlocksView ? 1 : Mathf.Min(SizeY, _drawnSize.y));
+    private int OccupiedSizeX => _footprint?.width ?? (BlocksView ? SizeX : Mathf.Min(SizeX, _drawnSize.x));
+    private int OccupiedX => X + (_footprint?.x ?? 0);
+    private int OccupiedY => Y + (_footprint?.y ?? 0);
+
+    // Точное место на полу относительно позиции: высокий шкаф у стены занимает один ряд клеток, а не всю высоту рисунка
+    private RectInt? _footprint;
 
     // Клетка, в которую спрайт заходит меньше чем наполовину, на вид пустая — значит, она и свободна
     private Vector2Int _drawnSize = new(int.MaxValue, int.MaxValue);
@@ -51,6 +56,10 @@ public class GridObject : MonoBehaviour {
         transform.position = newPos;
         MeasureDrawnSize();
         UpdatePosition();
+    }
+
+    public void SetFootprint(RectInt footprint) {
+        _footprint = footprint;
     }
 
     private void MeasureDrawnSize() {
@@ -73,8 +82,8 @@ public class GridObject : MonoBehaviour {
 
     public List<Vector3> GetObjectPositions() {
         List<Vector3> positions = new List<Vector3>();
-        for (int y = Y; y < Y + OccupiedSizeY; y++)
-        for (int x = X; x < X + OccupiedSizeX; x++) {
+        for (int y = OccupiedY; y < OccupiedY + OccupiedSizeY; y++)
+        for (int x = OccupiedX; x < OccupiedX + OccupiedSizeX; x++) {
             positions.Add(new Vector3(x, y, 0));
         }
 
@@ -86,11 +95,12 @@ public class GridObject : MonoBehaviour {
     }
 
     public bool Contains(int x, int y) {
-        return x >= X && x < X + OccupiedSizeX && y >= Y && y < Y + OccupiedSizeY;
+        return x >= OccupiedX && x < OccupiedX + OccupiedSizeX && y >= OccupiedY && y < OccupiedY + OccupiedSizeY;
     }
 
     public bool Overlaps(GridObject other) {
-        return X < other.X + other.OccupiedSizeX && other.X < X + OccupiedSizeX && Y < other.Y + other.OccupiedSizeY && other.Y < Y + OccupiedSizeY;
+        return OccupiedX < other.OccupiedX + other.OccupiedSizeX && other.OccupiedX < OccupiedX + OccupiedSizeX &&
+               OccupiedY < other.OccupiedY + other.OccupiedSizeY && other.OccupiedY < OccupiedY + OccupiedSizeY;
     }
 
     public void UpdatePosition() {
@@ -115,8 +125,8 @@ public class GridObject : MonoBehaviour {
 
     private Vector3? FindNeighborFreeTile(Func<Vector3, bool> isSuitable) {
         var objPositions = GetObjectPositions();
-        for (int y = Y; y < Y + OccupiedSizeY; y++)
-        for (int x = X; x < X + OccupiedSizeX; x++) {
+        for (int y = OccupiedY; y < OccupiedY + OccupiedSizeY; y++)
+        for (int x = OccupiedX; x < OccupiedX + OccupiedSizeX; x++) {
             var neighbors = new[] {
                 new Vector3(x - 1, y, 0), // left
                 new Vector3(x + 1, y, 0), // right
@@ -140,8 +150,8 @@ public class GridObject : MonoBehaviour {
     public List<Vector3> GetFreeNeighbors() {
         var freeNeighbors = new List<Vector3>();
         var objPositions = GetObjectPositions();
-        for (int y = Y; y < Y + OccupiedSizeY; y++)
-        for (int x = X; x < X + OccupiedSizeX; x++) {
+        for (int y = OccupiedY; y < OccupiedY + OccupiedSizeY; y++)
+        for (int x = OccupiedX; x < OccupiedX + OccupiedSizeX; x++) {
             var neighbors = new[] {
                 new Vector3(x - 1, y, 0), // left
                 new Vector3(x + 1, y, 0), // right

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameResources;
+using LevelGeneration;
 
 public interface IConfigsProvider : IService {
     public List<FarmingPlantConfig> FarmingConfigs { get; set; }
@@ -16,6 +17,7 @@ public interface IConfigsProvider : IService {
     public WorldConfig WorldConfig { get; set; }
     public IngameTimeConfig IngameTimeConfig { get; set; }
     public FogOfWarConfig FogOfWarConfig { get; set; }
+    public LevelGenerationConfig LevelGenerationConfig { get; set; }
     public List<OccurenceConfig> OccurenceConfigs { get; set; }
     
     public OccurenceMainConfig OccurenceMainConfig { get; set; }

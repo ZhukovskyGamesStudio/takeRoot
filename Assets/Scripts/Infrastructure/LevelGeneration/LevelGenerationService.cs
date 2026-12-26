@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
+using LevelGeneration;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -11,14 +12,18 @@ public class LevelGenerationService : ILevelGenerationService {
     private readonly INetworkService _networkService;
     private readonly IResourceManager _resources;
     private readonly IGridService _grid;
+    private readonly StreetBuilder _street;
 
-    public LevelGenerationService(INetworkService networkService, IResourceManager resources, IGridService grid) {
+    public LevelGenerationService(INetworkService networkService, IResourceManager resources, IGridService grid,
+        StreetBuilder street) {
         _networkService = networkService;
         _resources = resources;
         _grid = grid;
+        _street = street;
     }
 
     public async UniTask Generate() {
+        _street?.SpawnOverNetwork();
         float seed = Random.Range(0, 100000);
         NetworkDataHolder.Instance.ClearAndCombineTilemaps();
         NetworkDataHolder.Instance.GenerateRandomDecor(seed);

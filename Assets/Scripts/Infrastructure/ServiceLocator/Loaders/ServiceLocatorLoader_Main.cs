@@ -1,6 +1,7 @@
 using System;
 using CodeBase.Services;
 using GameResources;
+using LevelGeneration;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -73,6 +74,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<IIngameTimeService>(new IngameTimeService(
             _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(),_globalDaynightLight));
         
+        StreetBuilder street = BuildStreet();
         _mapFromSceneObjects.CreateMap();
         SimpleGraph graph = _mapFromSceneObjects.CreateSimpleGraph();
         _services.RegisterSingle<IPathfindService>(new AStar(_mapFromSceneObjects));
@@ -83,7 +85,7 @@ public class ServiceLocatorLoader_Main {
 
         _services.RegisterSingle<IStorageService>(new StorageService());
         _services.RegisterSingle<IResourceManager>(new ResourcesManager(_services.Single<IConfigsProvider>(), _services.Single<IGridService>(),_services.Single<INetworkService>(), _services.Single<IStorageService>()));
-        _services.RegisterSingle<ILevelGenerationService>(new LevelGenerationService(_services.Single<INetworkService>(), _services.Single<IResourceManager>(), _services.Single<IGridService>()));
+        _services.RegisterSingle<ILevelGenerationService>(new LevelGenerationService(_services.Single<INetworkService>(), _services.Single<IResourceManager>(), _services.Single<IGridService>(), street));
         _services.RegisterSingle<ICraftingService>(new CraftingService());
         _services.RegisterSingle<ICommandService>(new CommandService());
         _services.RegisterSingle<ISettlersService>(new SettlersService());
@@ -116,5 +118,18 @@ public class ServiceLocatorLoader_Main {
 
         _services.RegisterSingle<ICursorService>(new CursorService(_services.Single<IInputService>(), _cursorIcon));
 
+    }
+
+    // null — играем на нарисованной карте города
+    private StreetBuilder BuildStreet() {
+        if (LevelSelection.Type != LevelType.Street) {
+            return null;
+        }
+
+        int seed = LevelSelection.Seed ?? UnityEngine.Random.Range(0, 100000);
+        Debug.Log($"Street seed: {seed}");
+        StreetBuilder street = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, new StreetGenerator(seed).Generate());
+        street.Build();
+        return street;
     }
 }

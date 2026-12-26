@@ -1,0 +1,262 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Random = System.Random;
+
+namespace LevelGeneration {
+    // Обставляет комнаты так, как это делают люди: сначала то, без чего комната не комната, потом остальное, если влезет
+    public class HouseFurnisher {
+        private static readonly FurnitureType[] SideSofas = { FurnitureType.SofaSide1, FurnitureType.SofaSide2 };
+        private static readonly FurnitureType[] SideDesks = { FurnitureType.OfficeTable4, FurnitureType.OfficeTable5 };
+        private static readonly FurnitureType[] FrontDesks = { FurnitureType.OfficeTable1, FurnitureType.OfficeTable2, FurnitureType.OfficeTable3 };
+        private static readonly FurnitureType[] OfficeShelves = { FurnitureType.OfficeBookshelf1, FurnitureType.OfficeBookshelf2 };
+
+        // От дивана до телевизора полтора-два с половиной метра
+        private const int MinDistanceToTv = 3, MaxDistanceToTv = 5;
+        private const int TvDepth = 2, SofaDepth = 2;
+
+        private readonly Random _random;
+        private HousePlan _plan;
+        private FurniturePlacer _placer;
+
+        public HouseFurnisher(Random random) {
+            _random = random;
+        }
+
+        // false — в какую-то комнату не поместилось главное, и дом нужно собрать заново
+        public bool TryFurnish(HousePlan plan) {
+            _plan = plan;
+            _placer = new FurniturePlacer(plan, _random);
+            return plan.Rooms.All(TryFurnishRoom);
+        }
+
+        private bool TryFurnishRoom(RoomPlan room) {
+            return room.Type switch {
+                RoomType.Hall => TryFurnishHall(room),
+                RoomType.LivingRoom => TryFurnishLivingRoom(room),
+                RoomType.Kitchen => TryFurnishKitchen(room),
+                RoomType.Bedroom => TryFurnishBedroom(room),
+                RoomType.Study => TryFurnishStudy(room),
+                RoomType.Bathroom => TryFurnishBathroom(room),
+                RoomType.Pantry => TryFurnishPantry(room),
+                _ => TryFurnishWorkshop(room)
+            };
+        }
+
+        private bool TryFurnishHall(RoomPlan room) {
+            PassagePlan entrance = _plan.Passages.First(p => p.IsEntrance && IsNear(room, p));
+            Vector2 door = entrance.Area.center;
+            float NearDoor(Vector2Int position) => -0.6f * Vector2.Distance(position, door);
+
+            bool isHangerPlaced = _placer.TryPlace(room, AtSideWall(FurnitureType.ClothesHanger), NearDoor);
+            Chance(0.6f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2), NearDoor);
+            Chance(0.6f, room, AtSideWall(FurnitureType.Drawer), NearDoor);
+            Vector2Int mat = new(entrance.Area.xMin, entrance.Area.y == 0 ? 1 : entrance.Area.y - 3);
+            Chance(0.7f, room, new FurnitureGroup().Add(FurnitureType.Carpet), p => p == mat ? 0f : float.NegativeInfinity);
+            return isHangerPlaced;
+        }
+
+        private bool TryFurnishLivingRoom(RoomPlan room) {
+            FurnitureGroup sofasAroundTv = new FurnitureGroup()
+                .Add(FurnitureType.TvTable, 2, 5, Side.North)
+                .Add(_random.Pick(SideSofas), 6, 0, Side.East)
+                .Add(FurnitureType.Carpet, 3, 0)
+                .KeepClear(2, 1, 4, 4);
+            List<FurnitureGroup> layouts = new() { SofaAndTv(room), sofasAroundTv };
+            if (_random.Chance(0.3f)) {
+                layouts.Reverse();
+            }
+
+            if (!layouts.Any(l => TryPlaceAnySide(room, l))) {
+                return false;
+            }
+
+            if (!Has(room, SideSofas)) {
+                Chance(0.6f, room, SideSofa());
+            }
+
+            TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.Bookshelf, 0, 0, Side.North).KeepClear(0, -1, 4));
+            if (room.Cells.Count >= 90) {
+                Chance(0.35f, room, DiningTable(), CloseToCenter(room, 5, 3));
+            }
+
+            Chance(0.7f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            Chance(0.5f, room, AtSideWall(FurnitureType.Drawer));
+            return true;
+        }
+
+        private bool TryFurnishKitchen(RoomPlan room) {
+            // Плита, столешница с мойкой и холодильник в одном углу — рабочий треугольник, как в любой кухне
+            FurnitureGroup line = new FurnitureGroup()
+                .Add(FurnitureType.KitchenStove, 0, 3, Side.North)
+                .Add(FurnitureType.Kitchen, 2, 2, Side.North)
+                .Add(FurnitureType.Fridge, 7, 0, Side.East)
+                .KeepClear(0, 2, 7);
+            if (!TryPlaceAnySide(room, line)) {
+                return false;
+            }
+
+            bool isTablePlaced = _placer.TryPlace(room, DiningTable(), CloseToCenter(room, 5, 3)) || TryPlaceAnySide(room, SmallTable());
+            Chance(0.6f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            return isTablePlaced;
+        }
+
+        private bool TryFurnishBedroom(RoomPlan room) {
+            // Кроватей в игре ещё нет, вместо них раскладной диван
+            FurnitureGroup sofa = new FurnitureGroup().Add(FurnitureType.SofaFront, 0, 0, Side.North).Add(FurnitureType.Drawer, 4, 1, Side.North)
+                .KeepClear(0, -1, 5);
+            bool isBedPlaced = _random.Chance(0.35f) && TryPlaceAnySide(room, SofaAndTv(room)) || _random.Chance(0.5f)
+                ? TryPlaceAnySide(room, sofa) || TryPlaceAnySide(room, SideSofa())
+                : TryPlaceAnySide(room, SideSofa()) || TryPlaceAnySide(room, sofa);
+            if (!isBedPlaced) {
+                return false;
+            }
+
+            bool isWardrobePlaced = _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.Wardrobe, 0, 0, Side.North).KeepClear(0, -1, 4)) ||
+                                    _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            Chance(0.75f, room, SideDesk());
+            Chance(0.7f, room, AtSideWall(FurnitureType.Drawer));
+            Chance(0.4f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            if (!Has(room, FurnitureType.Carpet)) {
+                Chance(0.7f, room, new FurnitureGroup().Add(FurnitureType.Carpet), CloseToCenter(room, 2, 3));
+            }
+
+            return isWardrobePlaced;
+        }
+
+        private bool TryFurnishStudy(RoomPlan room) {
+            if (!TryPlaceAnySide(room, SideDesk()) && !TryPlaceAnySide(room, FrontDesk())) {
+                return false;
+            }
+
+            foreach (FurnitureType shelf in OfficeShelves.OrderBy(_ => _random.Next())) {
+                _placer.TryPlace(room, new FurnitureGroup().Add(shelf, 0, 0, Side.North).KeepClear(0, -1, 3));
+            }
+
+            Chance(0.6f, room, FrontDesk());
+            Chance(0.5f, room, SideSofa());
+            Chance(0.6f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            Chance(0.6f, room, new FurnitureGroup().Add(FurnitureType.Carpet), CloseToCenter(room, 2, 3));
+            return true;
+        }
+
+        private bool TryFurnishBathroom(RoomPlan room) {
+            FurnitureGroup bath = new FurnitureGroup().Add(FurnitureType.Bath, 0, 0, Side.North).KeepClear(0, -1, 3);
+            FurnitureGroup shower = new FurnitureGroup().Add(FurnitureType.Shower, 0, 0, Side.North).KeepClear(0, -1, 3);
+            FurnitureGroup bathByDoor = new FurnitureGroup().Add(FurnitureType.Bath, 0, 0, Side.South).KeepClear(0, 2, 3);
+            bool isWashPlaced = _random.Chance(0.3f) && _placer.TryPlace(room, shower) || TryPlaceAnySide(room, bath) || TryPlaceAnySide(room, bathByDoor);
+            FurnitureGroup toilet = new FurnitureGroup().Add(FurnitureType.Toilet, 0, 0, Side.West).KeepClear(2, 0);
+            FurnitureGroup sink = new FurnitureGroup().Add(FurnitureType.Sink, 0, 0, Side.West).KeepClear(1, 0).KeepClear(0, 1);
+            return isWashPlaced && TryPlaceAnySide(room, toilet) && TryPlaceAnySide(room, sink);
+        }
+
+        private bool TryFurnishPantry(RoomPlan room) {
+            bool isShelfPlaced = _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North));
+            bool isCratePlaced = TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 0, Side.West));
+            if (!isShelfPlaced) {
+                TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 0, Side.West));
+            }
+
+            return isShelfPlaced || isCratePlaced;
+        }
+
+        private bool TryFurnishWorkshop(RoomPlan room) {
+            FurnitureGroup bench = new FurnitureGroup().Add(FurnitureType.GarageTable, 1, 0, Side.East).KeepClear(0, 0, 1, 4);
+            if (!TryPlaceAnySide(room, bench)) {
+                return false;
+            }
+
+            int shelves = _random.Range(1, 3);
+            for (int i = 0; i < shelves; i++) {
+                _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            }
+
+            int crates = _random.Range(1, 3);
+            for (int i = 0; i < crates; i++) {
+                TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 0, Side.West));
+            }
+
+            return true;
+        }
+
+        // Диван у стены напротив телевизора, а в глубокой комнате — посередине, лицом к нему
+        private static FurnitureGroup SofaAndTv(RoomPlan room) {
+            int distance = Mathf.Clamp(room.Bounds.height - TvDepth - SofaDepth, MinDistanceToTv, MaxDistanceToTv);
+            if (room.Bounds.height > TvDepth + MaxDistanceToTv + SofaDepth) {
+                distance = MaxDistanceToTv - 1;
+            }
+
+            return new FurnitureGroup()
+                .Add(FurnitureType.TvTableBack, 0, 0, Side.South)
+                .Add(FurnitureType.SofaFront, 0, TvDepth + distance)
+                .Add(FurnitureType.Carpet, 1, TvDepth + distance - 3)
+                .KeepClear(0, TvDepth, 4, distance);
+        }
+
+        private FurnitureGroup DiningTable() {
+            FurnitureGroup group = new FurnitureGroup().Add(FurnitureType.TableDining, 1, 0).Add(FurnitureType.ChairSide, 0, 0);
+            if (_random.Chance(0.85f)) {
+                group.Add(FurnitureType.ChairSide, 4, 0, Side.None, true);
+            }
+
+            if (_random.Chance(0.7f)) {
+                group.Add(FurnitureType.ChairFront, 2, 2);
+            }
+
+            return group;
+        }
+
+        private static FurnitureGroup SmallTable() {
+            return new FurnitureGroup().Add(FurnitureType.TableSmall, 1, 0, Side.East).Add(FurnitureType.ChairSide, 0, 0).KeepClear(-1, 0);
+        }
+
+        private FurnitureGroup SideDesk() {
+            return new FurnitureGroup().Add(_random.Pick(SideDesks), 1, 0, Side.East).Add(FurnitureType.ChairSide, 0, 1).KeepClear(-1, 1);
+        }
+
+        private FurnitureGroup FrontDesk() {
+            return new FurnitureGroup().Add(_random.Pick(FrontDesks), 0, 1, Side.North).Add(FurnitureType.ChairSide, 1, 0).KeepClear(0, 0);
+        }
+
+        private FurnitureGroup SideSofa() {
+            return new FurnitureGroup().Add(_random.Pick(SideSofas), 1, 0, Side.East).KeepClear(0, 0, 1, 4);
+        }
+
+        // Рисунок тумбы и вешалки одинаково читается у любой боковой стены
+        private FurnitureGroup AtSideWall(FurnitureType type) {
+            FurnitureGroup group = new FurnitureGroup().Add(type, 1, 0, Side.East).KeepClear(0, 0);
+            return _random.Chance(0.5f) ? group : group.Mirror();
+        }
+
+        private bool TryPlaceAnySide(RoomPlan room, FurnitureGroup group) {
+            FurnitureGroup mirrored = group.Mirror();
+            return _random.Chance(0.5f)
+                ? _placer.TryPlace(room, group) || _placer.TryPlace(room, mirrored)
+                : _placer.TryPlace(room, mirrored) || _placer.TryPlace(room, group);
+        }
+
+        private void Chance(float probability, RoomPlan room, FurnitureGroup group, System.Func<Vector2Int, float> preference = null) {
+            if (!_random.Chance(probability)) {
+                return;
+            }
+
+            if (preference == null) {
+                TryPlaceAnySide(room, group);
+            } else {
+                _placer.TryPlace(room, group, preference);
+            }
+        }
+
+        private System.Func<Vector2Int, float> CloseToCenter(RoomPlan room, int width, int height) {
+            return position => 3f * _placer.GetDistanceToWalls(room, new RectInt(position, new Vector2Int(width, height)));
+        }
+
+        private bool Has(RoomPlan room, params FurnitureType[] types) {
+            return _plan.Furniture.Any(f => types.Contains(f.Type) && room.Cells.Contains(f.Footprint.position));
+        }
+
+        private static bool IsNear(RoomPlan room, PassagePlan passage) {
+            return room.Cells.Contains(passage.Area.position + Vector2Int.up) || room.Cells.Contains(passage.Area.position + Vector2Int.down);
+        }
+    }
+}

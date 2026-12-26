@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace LevelGeneration {
+    // Сколько места предмет занимает на полу и на сколько клеток вверх его рисунок закрывает то, что позади
+    public class FurnitureShape {
+        public readonly int Width, Depth, FootprintOffset;
+        public readonly float Height;
+
+        public FurnitureShape(int width, int depth, float height, int footprintOffset = 0) {
+            Width = width;
+            Depth = depth;
+            Height = height;
+            FootprintOffset = footprintOffset;
+        }
+
+        public RectInt GetFootprint(Vector2Int position) {
+            return new RectInt(position.x, position.y + FootprintOffset, Width, Depth);
+        }
+    }
+
+    public static class FurnitureShapes {
+        private static readonly Dictionary<FurnitureType, FurnitureShape> Shapes = new() {
+            { FurnitureType.Bath, new FurnitureShape(3, 2, 1.94f) },
+            { FurnitureType.Bookshelf, new FurnitureShape(4, 1, 4.72f) },
+            { FurnitureType.Bush, new FurnitureShape(3, 2, 2.16f) },
+            { FurnitureType.Carpet, new FurnitureShape(2, 3, 2.81f) },
+            { FurnitureType.ChairFront, new FurnitureShape(1, 1, 2.41f) },
+            { FurnitureType.ChairSide, new FurnitureShape(1, 1, 2.47f) },
+            { FurnitureType.ClothesHanger, new FurnitureShape(1, 1, 3.13f) },
+            { FurnitureType.Drawer, new FurnitureShape(1, 1, 2.09f) },
+            { FurnitureType.Fridge, new FurnitureShape(1, 3, 4.81f) },
+            { FurnitureType.GarageTable, new FurnitureShape(2, 4, 5.03f) },
+            { FurnitureType.GarbageContainer, new FurnitureShape(3, 2, 3.28f) },
+            { FurnitureType.GarbageBin, new FurnitureShape(2, 1, 3.13f) },
+            { FurnitureType.HumanCrate, new FurnitureShape(2, 1, 2.41f) },
+            { FurnitureType.HumanShelfes, new FurnitureShape(2, 1, 3.47f) },
+            // Нижний ряд рисунка — только боковая тумба, и её закрывает холодильник
+            { FurnitureType.Kitchen, new FurnitureShape(6, 1, 3.72f, 1) },
+            { FurnitureType.KitchenStove, new FurnitureShape(2, 1, 2.66f) },
+            { FurnitureType.OfficeBookshelf1, new FurnitureShape(3, 1, 4.09f) },
+            { FurnitureType.OfficeBookshelf2, new FurnitureShape(3, 1, 4.09f) },
+            { FurnitureType.OfficeTable1, new FurnitureShape(3, 1, 2.28f) },
+            { FurnitureType.OfficeTable2, new FurnitureShape(3, 1, 2.25f) },
+            { FurnitureType.OfficeTable3, new FurnitureShape(3, 1, 2.34f) },
+            { FurnitureType.OfficeTable4, new FurnitureShape(2, 3, 3.81f) },
+            { FurnitureType.OfficeTable5, new FurnitureShape(2, 3, 3.81f) },
+            { FurnitureType.PowerPole, new FurnitureShape(2, 2, 14.78f) },
+            { FurnitureType.RegularTree, new FurnitureShape(2, 2, 14.2f) },
+            { FurnitureType.RoadSign, new FurnitureShape(1, 1, 3.25f) },
+            { FurnitureType.Shower, new FurnitureShape(3, 2, 5.66f) },
+            { FurnitureType.Sink, new FurnitureShape(1, 1, 2.66f) },
+            { FurnitureType.Toilet, new FurnitureShape(2, 1, 1.94f) },
+            { FurnitureType.SofaFront, new FurnitureShape(4, 2, 2.75f) },
+            { FurnitureType.SofaSide1, new FurnitureShape(2, 4, 4.41f) },
+            { FurnitureType.SofaSide2, new FurnitureShape(2, 4, 4.41f) },
+            { FurnitureType.TableDining, new FurnitureShape(3, 2, 2.84f) },
+            { FurnitureType.TableSmall, new FurnitureShape(2, 2, 2.84f) },
+            { FurnitureType.TvTable, new FurnitureShape(4, 1, 3.34f) },
+            { FurnitureType.TvTableBack, new FurnitureShape(4, 2, 3.28f) },
+            { FurnitureType.Wardrobe, new FurnitureShape(4, 1, 4.72f) },
+            { FurnitureType.Door, new FurnitureShape(2, 1, 4f) }
+        };
+
+        public static FurnitureShape Get(FurnitureType type) {
+            return Shapes.TryGetValue(type, out FurnitureShape shape) ? shape : throw new ArgumentOutOfRangeException(nameof(type), type, null);
+        }
+    }
+
+    // Значения сохранены в конфиге: новые добавлять только в конец
+    public enum FurnitureType {
+        Bath,
+        Bookshelf,
+        Bush,
+        Carpet,
+        ChairFront,
+        ChairSide,
+        ClothesHanger,
+        Door,
+        Drawer,
+        Fridge,
+        GarageTable,
+        GarbageContainer,
+        GarbageBin,
+        HumanCrate,
+        HumanShelfes,
+        Kitchen,
+        KitchenStove,
+        OfficeBookshelf1,
+        OfficeBookshelf2,
+        OfficeTable1,
+        OfficeTable2,
+        OfficeTable3,
+        OfficeTable4,
+        OfficeTable5,
+        PowerPole,
+        RegularTree,
+        RoadSign,
+        Shower,
+        Sink,
+        Toilet,
+        SofaFront,
+        SofaSide1,
+        SofaSide2,
+        TableDining,
+        TableSmall,
+        TvTable,
+        TvTableBack,
+        Wardrobe
+    }
+}

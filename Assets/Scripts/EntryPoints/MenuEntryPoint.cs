@@ -1,11 +1,12 @@
 using System;
 using System.Linq;
+using LevelGeneration;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MenuEntryPoint : EntryPointBase {
-    private const string SoloArgument = "-solo";
+    private const string SoloArgument = "-solo", StreetArgument = "-street";
     private static bool _isSoloArgumentUsed;
 
     public static MenuEntryPoint Instance;
@@ -24,14 +25,22 @@ public class MenuEntryPoint : EntryPointBase {
         Instance = this;
     }
 
-    // Запуск билда с аргументом -solo сразу открывает игру: так сборку можно проверить без мыши
+    // Запуск билда с -solo или -street [номер улицы] сразу открывает игру: так сборку можно проверить без мыши
     private void Start() {
-        if (Instance != this || _isSoloArgumentUsed || !Environment.GetCommandLineArgs().Contains(SoloArgument)) {
+        string[] arguments = Environment.GetCommandLineArgs();
+        int street = Array.IndexOf(arguments, StreetArgument);
+        if (Instance != this || _isSoloArgumentUsed || street < 0 && !arguments.Contains(SoloArgument)) {
             return;
         }
 
         _isSoloArgumentUsed = true;
-        PlaySolo();
+        if (street < 0) {
+            PlaySolo();
+            return;
+        }
+
+        LevelSelection.SelectStreet(int.TryParse(arguments.ElementAtOrDefault(street + 1), out int seed) ? seed : null);
+        StartSolo();
     }
 
     public void Play() {
@@ -41,6 +50,17 @@ public class MenuEntryPoint : EntryPointBase {
     }
 
     public void PlaySolo() {
+        LevelSelection.SelectCity();
+        StartSolo();
+    }
+
+    // Соло на сгенерированной улице: каждый раз новой
+    public void PlayStreet() {
+        LevelSelection.SelectStreet();
+        StartSolo();
+    }
+
+    private void StartSolo() {
         if (NetworkManager.Singleton.IsListening) {
             return;
         }
