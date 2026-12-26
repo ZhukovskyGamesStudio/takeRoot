@@ -1,5 +1,6 @@
 using System;
 using UniRx;
+using UnityEngine;
 
 public interface IJobCommandsInputHandlerService : IService {
     public Action<JobType> OnJobChanged { get; set; }
@@ -8,4 +9,7 @@ public interface IJobCommandsInputHandlerService : IService {
 
     // Возвращает true, если приказ забрал себе поселенец под прямым управлением
     public Func<CommandTarget, JobType, bool> DirectOrder { get; set; }
+
+    // То же для приказа «исследовать»: он указывает на клетку, а не на предмет
+    public Func<Vector2Int, bool> DirectMove { get; set; }
 }

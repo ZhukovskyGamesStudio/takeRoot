@@ -21,6 +21,7 @@ public class TacticalService : ITacticalService, IUpdatable {
 		_physics = physics;
 		_network = network;
 		jobs.DirectOrder = TryGiveOrder;
+		jobs.DirectMove = TryMoveTo;
 		_update.Register(this);
 	}
 
@@ -48,6 +49,21 @@ public class TacticalService : ITacticalService, IUpdatable {
 		return true;
 	}
 
+	private bool TryMoveTo(Vector2Int position) {
+		if (!TryGetControlledSettler(out AI.Settler settler)) {
+			return false;
+		}
+
+		MoveTo(settler, new Vector3Int(position.x, position.y));
+		return true;
+	}
+
+	private void MoveTo(AI.Settler settler, Vector3Int cell) {
+		if (!_gridService.IsOccupiedPos(cell)) {
+			settler.SetTacticalValuesServerRpc(cell, true);
+		}
+	}
+
 	public void Update() {
 		if (_input.GetKeyDown(KeyCode.Space) && TryGetSelectedSettler(out _)) {
 			OnTacticalChanged?.Invoke();
@@ -73,9 +89,7 @@ public class TacticalService : ITacticalService, IUpdatable {
 		}
 
 		Vector3Int cell = new(Mathf.RoundToInt(cursor.x), Mathf.RoundToInt(cursor.y), 0);
-		if (!_gridService.IsOccupiedPos(cell)) {
-			settler.SetTacticalValuesServerRpc(cell, true);
-		}
+		MoveTo(settler, cell);
 	}
 
 	// Ломать по правой кнопке нельзя: слишком легко снести свою постройку. Для этого есть инструмент «сломать»

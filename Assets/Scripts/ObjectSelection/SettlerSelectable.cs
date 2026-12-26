@@ -7,8 +7,18 @@ public class SettlerSelectable : Selectable {
     [SerializeField]
     private MainInfoData _mainInfoData;
 
-    
+    [SerializeField]
+    private SpriteRenderer _selectionMark, _shadow;
+
     public AI.Settler Settler => _settler;
+
+    public override void SetSelected(bool isSelected) {
+        base.SetSelected(isSelected);
+        // У каждого вида поселенцев тень стоит по-своему, метка ложится точно под неё
+        _selectionMark.transform.position = _shadow.bounds.center;
+        _selectionMark.gameObject.SetActive(isSelected);
+        _settler.Mover.SwitchPathLine(isSelected);
+    }
 
     public override object GetData(Race race) {
         if (race == _settler.Data.names.Race) {

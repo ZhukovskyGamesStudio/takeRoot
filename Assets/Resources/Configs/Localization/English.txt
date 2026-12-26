@@ -58,6 +58,7 @@
 Перенести\n(h)	haul\n(h)
 полить\n(w)	water\n(w)
 обыскать\n(s)	search\n(s)
+исследовать\n(e)	explore\n(e)
 ПКМ: идти, атаковать, обыскать, нести, строить, работать. Инструменты справа: приказ только этому поселенцу.	RMB: move, attack, search, carry, build, work. Tools on the right: orders for this settler only.
 ! в демо-версии игра \n<color=#FF0000>не сохраняется	! in the demo the game \n<color=#FF0000>is not saved
 серп	sickle

@@ -2,14 +2,14 @@ using System;
 
 namespace AI.Node.Jobs {
     public class Jobs : Sequence {
-        public Jobs(Settler settler, ICommandService commands) {
+        public Jobs(Settler settler, ICommandService commands, IResourceManager resources) {
             Selector findJob = new Selector()
                 .AddChild(new Conditional(() => settler.Data.HasJob))
                 .AddChild(new Action_FindJob(settler, commands))
                 .AddChild(new ResetJobOnSettler(settler));
             AddChild(findJob);
             Selector jobsBehavior = new Selector() //TODO: add priority selector
-                .AddChild(new Job_Search(settler))
+                .AddChild(new Job_Search(settler, resources))
                 .AddChild(new Job_Destroy(settler))
                 .AddChild(new Job_Water(settler))
                 .AddChild(new ResetJobOnSettler(settler));
@@ -34,4 +34,5 @@ public enum JobType {
     Transport = 1 << 4,
     Cancel = 1 << 5,
     Plant = 1 << 6,
+    Explore = 1 << 7,
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CodeBase.Services;
 using Settlers.Test;
 using Unity.Netcode;
@@ -6,6 +7,7 @@ using UnityEngine;
 
 public class CommandTarget : NetworkBehaviour {
     private static readonly int Work = Animator.StringToHash("Work");
+    private const float MaxOverhang = 3f;
     private static readonly int Idle = Animator.StringToHash("Idle");
     public CommandTargetData Data;
 
@@ -53,6 +55,49 @@ public class CommandTarget : NetworkBehaviour {
 
         _gridObject = GetComponent<GridObject>();
         _gridObject.UpdatePosition();
+        FitCollider();
+    }
+
+    // Кликается сам предмет, а не пустые клетки вокруг него. У чертежа зона задана клетками постройки
+    private void FitCollider() {
+        if (TryGetComponent(out BuildingBlueprint _) || !TryGetComponent(out BoxCollider2D box) ||
+            !TryGetDrawnBounds(out Rect area)) {
+            return;
+        }
+
+        Vector2 min = transform.InverseTransformPoint(area.min);
+        Vector2 max = transform.InverseTransformPoint(area.max);
+        box.offset = (min + max) / 2f;
+        box.size = new Vector2(Mathf.Abs(max.x - min.x), Mathf.Abs(max.y - min.y));
+    }
+
+    public Rect GetVisibleBounds() {
+        return TryGetDrawnBounds(out Rect area) ? area : GetGridBounds();
+    }
+
+    private bool TryGetDrawnBounds(out Rect area) {
+        if (!SpriteOpaqueBounds.TryGetWorldBounds(GetObjectRenderers(), out area)) {
+            return false;
+        }
+
+        // Крона дерева нависает над чужими клетками и не должна перехватывать клики по ним
+        Rect grid = GetGridBounds();
+        if (area.width > grid.width + MaxOverhang || area.height > grid.height + MaxOverhang) {
+            area = Rect.MinMaxRect(Mathf.Max(area.xMin, grid.xMin), Mathf.Max(area.yMin, grid.yMin),
+                Mathf.Min(area.xMax, grid.xMax), Mathf.Min(area.yMax, grid.yMax));
+        }
+
+        return true;
+    }
+
+    private Rect GetGridBounds() {
+        List<Vector3> corners = _gridObject.GetObjectCorners();
+        return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+    }
+
+    private IEnumerable<SpriteRenderer> GetObjectRenderers() {
+        return GetComponentsInChildren<SpriteRenderer>()
+            .Where(r => r.GetComponentInParent<PlannedJobView>(true) == null && r.GetComponentInParent<WorkplaceCellView>(true) == null);
     }
 
     // Пока предмет не обыскан, ломать его нельзя: вместе с ним пропали бы находки

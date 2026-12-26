@@ -60,6 +60,30 @@ public class NetworkDataHolder : NetworkBehaviour {
         ServiceLocator.Container.Single<ITimeScaleService>().SetTimeScaleOnly(type, race);
     }
 
+    [ServerRpc(RequireOwnership = false)]
+    public void OrderExploreServerRpc(Race race, Vector2Int cell) {
+        if (ServiceLocator.Container.Single<IExplorationService>().TryAddOrder(race, cell)) {
+            ShowExploreMarkClientRpc(race, cell);
+        }
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    public void CancelExploreServerRpc(Race race, Vector2Int cell) {
+        if (ServiceLocator.Container.Single<IExplorationService>().RemoveOrder(race, cell)) {
+            HideExploreMarkClientRpc(race, cell);
+        }
+    }
+
+    [ClientRpc]
+    private void ShowExploreMarkClientRpc(Race race, Vector2Int cell) {
+        ServiceLocator.Container.Single<IExplorationService>().ShowMark(race, cell);
+    }
+
+    [ClientRpc]
+    private void HideExploreMarkClientRpc(Race race, Vector2Int cell) {
+        ServiceLocator.Container.Single<IExplorationService>().HideMark(race, cell);
+    }
+
     [ClientRpc]
     public void ClearAndCombineTilemapsClientRpc() {
         ClearAndCombineTilemaps();

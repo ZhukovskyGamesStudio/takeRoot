@@ -46,6 +46,13 @@ public class ResourcesManager : IResourceManager {
         r.Init(amount);
     }
 
+    public void SpawnSearchLoot(Vector3 at) {
+        Vector3 cell = Vector3Int.RoundToInt(at);
+        foreach (ResourceAmountRange loot in _config.SearchLoot) {
+            SpawnResource(cell, loot.Type, Random.Range(loot.Min, loot.Max + 1));
+        }
+    }
+
     public void DestroyResource(Vector3 at) {
         var resource = ExistingResourcesOnGround[at];
         ExistingResourcesOnGround.Remove(at);

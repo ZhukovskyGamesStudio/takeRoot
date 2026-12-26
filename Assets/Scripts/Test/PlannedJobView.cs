@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using AYellowpaper.SerializedCollections;
 using UnityEngine;
 
@@ -22,6 +20,9 @@ namespace Settlers.Test {
         private Transform _view;
 
         private const float HintAlpha = 0.5f;
+        private const float FramePadding = 2f / 32f;
+
+        private CommandTarget _target;
 
         private JobType _job, _hint;
         private SpriteRenderer[] _renderers;
@@ -32,19 +33,30 @@ namespace Settlers.Test {
                 _grid = GetComponentInParent<GridObject>();
             }
 
-            List<Vector3> corners = _grid.GetObjectCorners();
-            // Центр уголка сдвигаем внутрь, чтобы рамка не вылезала за клетку
-            Vector2 inset = _lb.GetComponentInChildren<SpriteRenderer>(true).sprite.bounds.extents;
-            _lb.transform.position = new Vector3(corners[0].x + inset.x, corners[0].y + inset.y);
-            _rb.transform.position = new Vector3(corners[1].x - inset.x, corners[1].y + inset.y);
-            _rt.transform.position = new Vector3(corners[2].x - inset.x, corners[2].y - inset.y);
-            _lt.transform.position = new Vector3(corners[3].x + inset.x, corners[3].y - inset.y);
             _lb.localScale = new Vector3(1, -1);
             _rt.localScale = new Vector3(-1, 1);
             _rb.localScale = new Vector3(-1, -1);
             _lt.localScale = new Vector3(1, 1);
-            _jobIcon.transform.position = _grid.GetObjectCenter();
             gameObject.transform.position = _grid.transform.position;
+        }
+
+        // Рамка прилегает к самому рисунку, а не к клеткам: у многих предметов вокруг него большие пустые поля
+        private void FitToObject() {
+            if (_target == null) {
+                _target = GetComponentInParent<CommandTarget>();
+            }
+
+            Rect area = _target.GetVisibleBounds();
+            Vector2 corner = _lb.GetComponentInChildren<SpriteRenderer>(true).sprite.bounds.size;
+            Vector2 size = Vector2.Max(area.size + Vector2.one * (FramePadding * 2f), corner * 2f);
+            Rect frame = new(area.center - size / 2f, size);
+            // Центр уголка сдвигаем внутрь, чтобы он не вылезал за рамку
+            Vector2 inset = corner / 2f;
+            _lb.position = new Vector3(frame.xMin + inset.x, frame.yMin + inset.y);
+            _rb.position = new Vector3(frame.xMax - inset.x, frame.yMin + inset.y);
+            _rt.position = new Vector3(frame.xMax - inset.x, frame.yMax - inset.y);
+            _lt.position = new Vector3(frame.xMin + inset.x, frame.yMax - inset.y);
+            _jobIcon.transform.position = frame.center;
         }
 
         public void SetJob(JobType jobType) {
@@ -65,6 +77,7 @@ namespace Settlers.Test {
                 return;
             }
 
+            FitToObject();
             _jobIcon.sprite = _jobTypeToSprite.TryGetValue(shown, out Sprite icon) ? icon : null;
             _renderers ??= GetComponentsInChildren<SpriteRenderer>(true);
             foreach (SpriteRenderer part in _renderers) {

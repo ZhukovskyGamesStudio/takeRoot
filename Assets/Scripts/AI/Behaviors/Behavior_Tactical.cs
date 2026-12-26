@@ -22,7 +22,7 @@ namespace AI.Behaviors {
 			var job = new Sequence()
 				.AddChild(new Conditional(() => settler.Data.HasJob))
 				.AddChild(new Selector()
-					.AddChild(new Job_Search(settler))
+					.AddChild(new Job_Search(settler, resources))
 					.AddChild(new Job_Destroy(settler))
 					.AddChild(new Job_Water(settler))
 					.AddChild(new Job_HaulToStorage(settler, resources, storages, r => Job_HaulToStorage.IsAssignedTo(r, settler)))

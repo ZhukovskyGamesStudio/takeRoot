@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c7630b61f904cecb56d614ff636b6ce, type: 3}
   m_Name: FogOfWarConfig
   m_EditorClassIdentifier: 
-  <BlackTile>k__BackingField: {fileID: 11400000, guid: 94e610e28dafb7d4780f77332cf827bc, type: 2}
-  <GreyTile>k__BackingField: {fileID: 11400000, guid: 65f652c3677b23846b8f96f786c06daa, type: 2}
-  <ViewRadius>k__BackingField: 3
+  <FogMaterial>k__BackingField: {fileID: 2100000, guid: e7b0361120b833646aa71182b593b2bb, type: 2}
+  <ExploreMarkPrefab>k__BackingField: {fileID: 2538156629664895374, guid: 44cf588a9a16ff545bead4241dc4bf43, type: 3}
+  <ViewRadius>k__BackingField: 6
   <UpdateFogCooldown>k__BackingField: 1
   <WallTiles>k__BackingField:
   - Full: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
@@ -24,5 +24,5 @@ MonoBehaviour:
   FogRect:
     x: -100
     y: -10
-    width: 250
-    height: 110
+    width: 261
+    height: 121

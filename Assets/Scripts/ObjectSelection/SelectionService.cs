@@ -27,7 +27,7 @@ public class SelectionService : ISelectionService, IUpdatable {
             Selectable selectable = _physics.Raycast<Selectable>(_input.GetWorldMousePosition(), Vector2.zero);
             if (selectable != null && selectable != SelectedReactive.Value) {
                 Unselect();
-                SetSelected(selectable, true);
+                Select(selectable);
             } else {
                 Unselect();
             }
@@ -38,24 +38,19 @@ public class SelectionService : ISelectionService, IUpdatable {
         if (SelectedReactive.Value == null) {
             return;
         }
-        if (SelectedReactive.Value is SettlerSelectable settler) {
-            settler.Settler.Mover.SwitchPathLine(false);
-        }
-        SelectedReactive.Value.Selected = false;
+
+        SelectedReactive.Value.SetSelected(false);
         SelectedReactive.Value = null;
     }
 
     public void SelectSettler(SettlerSelectable settler) {
         Unselect();
-        SetSelected(settler, true);
+        Select(settler);
     }
 
-    private void SetSelected(Selectable selectable, bool selected) {
+    private void Select(Selectable selectable) {
         SelectedReactive.Value = selectable;
-        selectable.Selected = true;
-        if (selectable is SettlerSelectable settler) {
-            settler.Settler.Mover.SwitchPathLine(true);
-        }
+        selectable.SetSelected(true);
     }
 
     public void Dispose() {

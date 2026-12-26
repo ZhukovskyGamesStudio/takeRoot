@@ -37,3 +37,10 @@ MonoBehaviour:
       Value: 1000
     - Key: 2
       Value: 500
+  SearchLoot:
+  - Type: 4
+    Min: 1
+    Max: 2
+  - Type: 16
+    Min: 1
+    Max: 3

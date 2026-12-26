@@ -38,6 +38,8 @@ description: >-
 6. **Job_X : Sequence** — `Action_MoveTo` + новый `Action`; зарегистрируй в селекторе `Jobs.cs`.
 7. **Триггер игрока** — хоткей в `JobCommandsInputHandlerService` и/или toggle в `CommandView`.
 
+**Приказ на клетку, а не на предмет** — `JobType.Explore`: `CommandTarget` нет, приказы держит `IExplorationService` (хост), исполняет `Job_Explore`, отметки рассылает `NetworkDataHolder`.
+
 ## Матчинг capability (битмаска, на стороне цели)
 
 - Подходит, если `(JobCapabilities & job) == job`.

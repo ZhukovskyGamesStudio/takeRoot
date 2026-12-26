@@ -6,9 +6,11 @@ using UnityEngine.Tilemaps;
 [CreateAssetMenu(fileName = "FogOfWarConfig", menuName = "Scriptable Objects/FogOfWarConfig", order = 0)]
 public class FogOfWarConfig : ScriptableObject {
     [field: SerializeField]
-    public TileBase BlackTile { get; set; }
+    public Material FogMaterial { get; private set; }
+
     [field: SerializeField]
-    public TileBase GreyTile { get; set; }
+    [field: Tooltip("Отметка на клетке, которую приказали исследовать")]
+    public SpriteRenderer ExploreMarkPrefab { get; private set; }
 
     [field: SerializeField]
     [Min(1)]

@@ -5,6 +5,7 @@ using UnityEngine;
 public interface IResourceManager : IService {
     public void SpawnResource(Vector3 at, ResourceType type, int amount);
     public void SpawnRandomResources(Vector3 at, int amount);
+    public void SpawnSearchLoot(Vector3 at);
     public void DestroyResource(Vector3 at);
     public IResourceSource FindReachableResource(ResourceType type, IMovable mover);
     public IEnumerable<Resource> ResourcesOnGround { get; }

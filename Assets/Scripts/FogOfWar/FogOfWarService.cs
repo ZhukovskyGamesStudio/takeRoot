@@ -3,12 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using UniRx;
 using UnityEngine;
-using UnityEngine.Tilemaps;
 using Object = UnityEngine.Object;
 
 public class FogOfWarService : IFogOfWarService, IUpdatable {
     // Туман рисуется в полклетках: его край проходит по самой стене и не открывает то, что за ней
-    private const int TILES_PER_CELL = 2;
+    public const int TILES_PER_CELL = 2;
 
     private readonly IUpdateService _updateService;
     private readonly ISettlersService _settlersService;
@@ -17,8 +16,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly WallsView _walls;
     private FogOfWarConfig _config;
 
-    private Tilemap _blackTilemap, _greyTilemap;
-    private RectInt _gridSize;
+    private readonly FogLayerView _blackFog, _greyFog;
 
     private float _cooldown;
     private readonly IDisposable _raceSubscription;
@@ -31,20 +29,13 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _grid = grid;
         _config = configsProvider.FogOfWarConfig;
         var tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        _blackTilemap = tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap;
-        _greyTilemap = tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap;
-        SplitCells(_blackTilemap);
-        SplitCells(_greyTilemap);
-        _gridSize = _config.FogRect;
+        _blackFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap, _config.FogMaterial, _config.FogRect);
+        _greyFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap, _config.FogMaterial, _config.FogRect);
         _walls = new WallsView(_config.WallTiles);
         _updateService.Register(this);
 
         _openedCellsD[Race.Robots] = new HashSet<Vector2Int>();
         _openedCellsD[Race.Plants] = new HashSet<Vector2Int>();
-
-        Fill(_blackTilemap, _config.BlackTile);
-        Fill(_greyTilemap, _config.GreyTile);
-
 
         _grid.OnObstaclesChanged += OnObstaclesChanged;
         UpdateVisibleCells();
@@ -60,9 +51,6 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
 
     private HashSet<Vector2Int> _visibleCells = new();
-
-    // Полклетки, с которых снят серый и чёрный туман
-    private HashSet<Vector2Int> _withoutGrey = new(), _withoutBlack = new();
 
     private HashSet<Vector2Int> _openedCells => _openedCellsD[_networkService.MyRace.Value];
 
@@ -140,23 +128,35 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             AddCellsVisibleFrom(settler.PosOnGrid, _config.ViewRadius, visible);
         }
 
+        AddWallsNearSeenFloor(visible);
         return visible;
+    }
+
+    // Луч вдоль стены упирается в неё раньше дальних клеток, и туман ложился бы на стену рваными кусками
+    private void AddWallsNearSeenFloor(HashSet<Vector2Int> visible) {
+        foreach (Vector2Int cell in visible.Where(c => !_blockingViews.Contains(c)).ToList()) {
+            for (int x = -1; x <= 1; x++) {
+                for (int y = -1; y <= 1; y++) {
+                    Vector2Int neighbor = cell + new Vector2Int(x, y);
+                    if (_blockingViews.Contains(neighbor)) {
+                        visible.Add(neighbor);
+                    }
+                }
+            }
+        }
     }
 
     private void RedrawFog() {
         _walls.UpdateTiles(_openedCells);
-        _withoutGrey = RedrawFog(_greyTilemap, _config.GreyTile, _visibleCells, _withoutGrey);
-        _withoutBlack = RedrawFog(_blackTilemap, _config.BlackTile, _openedCells, _withoutBlack);
+        _greyFog.Draw(GetClearTiles(_visibleCells));
+        _blackFog.Draw(GetClearTiles(_openedCells));
     }
 
-    private HashSet<Vector2Int> RedrawFog(Tilemap tilemap, TileBase tile, HashSet<Vector2Int> seen, HashSet<Vector2Int> withoutFog) {
+    private HashSet<Vector2Int> GetClearTiles(HashSet<Vector2Int> seen) {
         HashSet<Vector2Int> clearCells = new(seen);
         clearCells.UnionWith(_walls.CellsCoveredByWalls(seen));
         clearCells.UnionWith(CellsCoveredByDoors(seen));
-        HashSet<Vector2Int> newWithoutFog = GetInnerTiles(clearCells);
-        SetTile(tilemap, withoutFog.Where(c => !newWithoutFog.Contains(c)), tile);
-        SetTile(tilemap, newWithoutFog.Where(c => !withoutFog.Contains(c)), null);
-        return newWithoutFog;
+        return GetInnerTiles(clearCells);
     }
 
     private IEnumerable<Vector2Int> CellsCoveredByDoors(HashSet<Vector2Int> seen) {
@@ -171,7 +171,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         }
     }
 
-    // Тайл тумана рисует свой край внутри соседнего чистого тайла, поэтому на границе оставляем полклетки под него
+    // Край тумана размыт и колышется, поэтому на границе оставляем под него полклетки
     private static HashSet<Vector2Int> GetInnerTiles(HashSet<Vector2Int> cells) {
         HashSet<Vector2Int> tiles = new();
         foreach (Vector2Int cell in cells) {
@@ -189,13 +189,6 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         return tiles;
     }
 
-    private static void SplitCells(Tilemap tilemap) {
-        const float TileSize = 1f / TILES_PER_CELL;
-        const float Shift = (TileSize - 1f) / 2f;
-        tilemap.transform.localScale = new Vector3(TileSize, TileSize, 1f);
-        tilemap.transform.localPosition = new Vector3(Shift, Shift, tilemap.transform.localPosition.z);
-    }
-
     private void AddCellsVisibleFrom(Vector2Int from, int radius, HashSet<Vector2Int> visible) {
         for (int i = -radius; i <= radius; i++) {
             for (int j = -radius; j <= radius; j++) {
@@ -204,13 +197,6 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
                     visible.Add(cell);
                 }
             }
-        }
-    }
-
-    private static void SetTile(Tilemap tilemap, IEnumerable<Vector2Int> cells, TileBase tile) {
-        Vector3Int[] positions = cells.Select(c => new Vector3Int(c.x, c.y, 0)).ToArray();
-        if (positions.Length > 0) {
-            tilemap.SetTiles(positions, Enumerable.Repeat(tile, positions.Length).ToArray());
         }
     }
 
@@ -239,25 +225,6 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         RedrawFog();
     }
 
-    private void Fill(Tilemap tilemap, TileBase tile) {
-        RectInt rect = _gridSize;
-        Vector2Int min = new(rect.x, rect.y);
-        Vector2Int max = new(rect.width, rect.height);
-        tilemap.ClearAllTiles();
-
-        // Define the bounds
-        BoundsInt bounds = new(min.x * TILES_PER_CELL, min.y * TILES_PER_CELL, 0,
-            (max.x - min.y + 1) * TILES_PER_CELL, (max.y - min.y + 1) * TILES_PER_CELL, 1);
-        // Create an array of tiles
-        TileBase[] tiles = new TileBase[bounds.size.x * bounds.size.y];
-        for (int i = 0; i < tiles.Length; i++) {
-            tiles[i] = tile;
-        }
-
-        // Set the tiles in bulk
-        tilemap.SetTilesBlock(bounds, tiles);
-    }
-
     public void Dispose() {
         _raceSubscription.Dispose();
         _grid.OnObstaclesChanged -= OnObstaclesChanged;
@@ -265,6 +232,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     }
 
     public void Update() {
+        _greyFog.Animate();
+        _blackFog.Animate();
         _cooldown += Time.deltaTime;
 
         if (_cooldown >= _config.UpdateFogCooldown) {
@@ -281,13 +250,10 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
                 }
 
                 if (Input.GetKeyDown(KeyCode.Space)) {
-                    Fill(_blackTilemap, _config.BlackTile);
-                    Fill(_greyTilemap, _config.GreyTile);
                     _openedCellsD[Race.Robots] = new HashSet<Vector2Int>();
                     _openedCellsD[Race.Plants] = new HashSet<Vector2Int>();
-                    _withoutGrey.Clear();
-                    _withoutBlack.Clear();
                     _visibleCells.Clear();
+                    RedrawFog();
                 }
             }
         }

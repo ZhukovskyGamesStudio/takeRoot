@@ -24,6 +24,7 @@ public class CursorService : ICursorService {
 			JobType.Destroy => CursorType.Destroy,
 			JobType.Water => CursorType.Water,
 			JobType.Transport => CursorType.Transport,
+			JobType.Explore => CursorType.Explore,
 			JobType.Cancel => CursorType.Cancel,
 			_ => CursorType.Normal
 		});

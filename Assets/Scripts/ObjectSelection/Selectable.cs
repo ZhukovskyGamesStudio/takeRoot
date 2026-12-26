@@ -7,5 +7,9 @@ public abstract class Selectable : MonoBehaviour {
 
     public Action OnSelect;
 
+    public virtual void SetSelected(bool isSelected) {
+        Selected = isSelected;
+    }
+
     public abstract object GetData(Race race);
 }

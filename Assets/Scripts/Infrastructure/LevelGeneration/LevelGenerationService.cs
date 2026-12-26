@@ -32,7 +32,7 @@ public class LevelGenerationService : ILevelGenerationService {
         SpawnStartDirt();
     }
 
-    // Мешки ложатся россыпью на свободные клетки, до которых поселенцы могут дойти
+    // Одна куча на ближайшей свободной клетке, до которой поселенцы могут дойти
     private void SpawnStartDirt() {
         AI.Settler[] settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
         if (settlers.Length == 0) {
@@ -49,13 +49,13 @@ public class LevelGenerationService : ILevelGenerationService {
             cells.Add(origin + new Vector3(x, y));
         }
 
-        IEnumerable<Vector3> freeCells = cells
+        List<Vector3> freeCells = cells
             .OrderBy(c => (c - origin).sqrMagnitude)
             .Where(c => !_grid.IsOccupiedPos(c) && settlers.All(s => (s.transform.position - c).sqrMagnitude >= 1f) && closest.Mover.HasPath(c))
-            .Take(START_DIRT_AMOUNT)
+            .Take(1)
             .ToList();
         foreach (Vector3 cell in freeCells) {
-            _resources.SpawnResource(cell, ResourceType.Dirt, 1);
+            _resources.SpawnResource(cell, ResourceType.Dirt, START_DIRT_AMOUNT);
         }
     }
 

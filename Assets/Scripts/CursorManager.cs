@@ -10,7 +10,7 @@ public class CursorManager : MonoBehaviour {
     private Texture2D _search, _move, _attack;
 
     [SerializeField]
-    private Texture2D _destroy, _water, _transport, _cancel;
+    private Texture2D _destroy, _water, _transport, _cancel, _explore;
 
     [SerializeField]
     private Texture2D _undecidedCursor, _roboCursor, _plantsCursor;
@@ -94,6 +94,10 @@ public class CursorManager : MonoBehaviour {
                 newTexture = Instance._cancel;
                 hotspot = Vector2.one * 16;
                 break;
+            case CursorType.Explore:
+                newTexture = Instance._explore;
+                hotspot = new Vector2(9, 28);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(type), type, null);
         }
@@ -131,5 +135,6 @@ public enum CursorType {
     Destroy,
     Water,
     Transport,
-    Cancel
+    Cancel,
+    Explore
 }
