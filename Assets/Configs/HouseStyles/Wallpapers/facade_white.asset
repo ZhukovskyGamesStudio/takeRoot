@@ -1,39 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-7584444762490120340
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: Wall
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: 07d68fcb3a5fcd94bac7dda6b8245657, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -46,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6d4d528fb7fde341bd67e2483567c3a, type: 3}
   m_Name: facade_white
   m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.Wallpaper
-  <Wall>k__BackingField: {fileID: -7584444762490120340}
-  <Lintel>k__BackingField: {fileID: 6669941210036493430}
---- !u!114 &6669941210036493430
+  <Wall>k__BackingField: {fileID: 3924730365166946409}
+  <Lintel>k__BackingField: {fileID: 5739737900424330018}
+--- !u!114 &3924730365166946409
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -57,28 +23,38 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Wall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 5c3a44feae60e9243a20ece9a5cd39da, type: 3}
+  - {fileID: 21300000, guid: 44a2955b01b1d794bbdfc1aa05c67b14, type: 3}
+  - {fileID: 21300000, guid: c970a5eb28b19e24cb39c665678cd728, type: 3}
+  - {fileID: 21300000, guid: fd527a559db4fa344bd13fec92f09c19, type: 3}
+  - {fileID: 21300000, guid: dad0ea7b76edb9b498de6eb3c120439f, type: 3}
+  - {fileID: 21300000, guid: eb322157ab873894d93a1918530e5233, type: 3}
+  - {fileID: 21300000, guid: bd28c14e00c178c4f8612b7d5aaaf96c, type: 3}
+  - {fileID: 21300000, guid: c847b84e2fd55dd46843014c44da6915, type: 3}
+  _width: 8
+--- !u!114 &5739737900424330018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
   m_Name: Lintel
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: 3d7950c7c483d6746994ed14e24dc310, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: c4dd4f81a8737f6488f23b911c7ed38a, type: 3}
+  - {fileID: 21300000, guid: dbddfdfe0f3ce4249b75f4ae6f1db823, type: 3}
+  - {fileID: 21300000, guid: f58539d243054274e9b7d13f9db10d13, type: 3}
+  - {fileID: 21300000, guid: 7c86aead1e90ba84db750f900bb9adf9, type: 3}
+  - {fileID: 21300000, guid: 8564ac623c3adeb49a4d512f33b79f07, type: 3}
+  - {fileID: 21300000, guid: afe314f7531c858428796e67622b48d5, type: 3}
+  - {fileID: 21300000, guid: 0714e536d7d7f8b4fa90285f388cce0e, type: 3}
+  - {fileID: 21300000, guid: 8b5e1a4cf4d6db64aa52b193a03b368e, type: 3}
+  _width: 8

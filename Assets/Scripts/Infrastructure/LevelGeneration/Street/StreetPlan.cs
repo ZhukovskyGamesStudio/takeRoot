@@ -8,22 +8,29 @@ namespace LevelGeneration {
         public RectInt Area, Road;
         public readonly List<RectInt> Sidewalks = new();
         public readonly List<RectInt> Crossings = new();
-        public readonly List<RectInt> Driveways = new();
         public readonly List<FencePlan> Fences = new();
         public readonly List<PlacedHouse> Houses = new();
         public readonly List<FurniturePlan> Objects = new();
         public PlacedHouse StartHouse;
 
         public bool IsBuilt(Vector2Int cell) {
-            return Road.Contains(cell) || Sidewalks.Any(s => s.Contains(cell)) || Driveways.Any(d => d.Contains(cell)) ||
+            return Road.Contains(cell) || Sidewalks.Any(s => s.Contains(cell)) ||
                    Fences.Any(f => f.Area.Contains(cell)) || Houses.Any(h => h.Plan.IsInside(cell - h.Position));
         }
     }
 
-    // Прямой кусок забора шириной в клетку. Цвет — как в стиле дома, которому он принадлежит
+    // Прямой кусок забора вдоль улицы. Цвет — как в стиле дома, которому он принадлежит.
     public class FencePlan {
         public RectInt Area;
         public PlacedHouse Owner;
+    }
+
+    // Чем живут хозяева: из этого следует всё, что стоит во дворе
+    public enum YardCharacter {
+        Flowers,
+        Gardener,
+        Family,
+        Neglected
     }
 
     public class PlacedHouse {
@@ -36,6 +43,14 @@ namespace LevelGeneration {
 
         // Какой по счёту стиль из конфига, по кругу
         public int StyleNumber;
+
+        public YardCharacter Yard;
+
+        // На сколько клеток дом стоит дальше от улицы, чем ближайшие к ней
+        public int Setback;
+
+        // Козырёк на столбах есть не у всех
+        public bool HasCanopy;
 
         public RectInt Area => new(Position, Plan.Size);
     }

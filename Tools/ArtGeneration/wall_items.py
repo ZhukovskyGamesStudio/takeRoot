@@ -35,6 +35,11 @@ MUG = cut("office_table_3", (14, 12, 28, 27), DESK)
 PLIERS = cut("garage_table", (24, 87, 38, 114), ("6b5445", "665041", "564137", "513c32", "6a5344", "5f4a3c"))
 
 
+def shade_of(tone, k=0.88):
+    r, g, b, _ = color(tone)
+    return "%02x%02x%02x" % (round(r * k), round(g * k), round(b * k))
+
+
 def stand(c, im, x, bottom):
     c.im.alpha_composite(im, (x, bottom - im.height + 1))
     c.px = c.im.load()
@@ -62,8 +67,11 @@ def cabinet(name, cells):
         c.rect(x0 + 1, front, x1 - 1, front, KITCHEN_HI)
         c.rect(x0 + 1, front, x0 + 1, end - 1, KITCHEN_HI)
         c.rect(x1 - 1, front + 1, x1 - 1, end - 1, KITCHEN_DARK)
+        # Филёнка
+        c.framed(x0 + 5, front + 5, x1 - 5, end - 6, KITCHEN, KITCHEN_DARK)
+        c.rect(x0 + 6, end - 7, x1 - 6, end - 7, KITCHEN_HI)
         # Ручки внизу и у пары створок рядом
-        x = x1 - 6 if i % 2 == 0 else x0 + 4
+        x = x1 - 5 if i % 2 == 0 else x0 + 2
         c.rect(x, end - 12, x + 2, end - 5, KITCHEN_DARK)
         c.rect(x, end - 13, x + 1, end - 6, METAL)
         c.rect(x, end - 13, x, end - 10, METAL_HI)
@@ -81,6 +89,11 @@ def hood():
     for x in (42, 47, 52):
         c.rect(x, front + 4, x + 2, front + 6, METAL_LINE)
     c.dot(10, front + 5, "a8462f")
+    # Купол сужается к стене
+    for i in range(8):
+        for x in (1 + i, 62 - i):
+            c.rect(x, top, x, top + (8 - i) * 3 - 1, (0, 0, 0, 0))
+            c.rect(x, top + (8 - i) * 3 - 3, x, top + (8 - i) * 3 - 1, METAL_LINE)
     # Короб мельче купола: его передняя грань встаёт на купол, не доходя до края
     base = top + top_px(26)
     c.rect(43, top + 3, 47, base, METAL)
@@ -144,8 +157,10 @@ def shelves():
 
     c = Canvas(64, 50)
     y = board(c, 1, 62, 26)
-    for i, (fill, light) in enumerate((("7a3f33", "96574a"), ("5f6b3a", "7d8a4e"), ("8a6a3c", "a8854f"), ("7a3f33", "96574a"), ("5f6b3a", "7d8a4e"))):
-        jar(c, 4 + i * 11, y, 11, 11, fill, light, WHITE_LOW if i % 2 else "8e7847")
+    # Разного роста и ширины, одну уже съели
+    for x, w, h, fill, light, lid in ((4, 11, 11, "7a3f33", "96574a", "8e7847"), (16, 13, 8, "5f6b3a", "7d8a4e", WHITE_LOW),
+                                      (41, 14, 13, "8a6a3c", "a8854f", "8e7847")):
+        jar(c, x, y, w, h, fill, light, lid)
     c.save("shelf_jars")
 
 
@@ -169,7 +184,7 @@ def pictures():
             near = 17 + 3 * math.sin(x / 11 + 2)
             river = abs(x - 25 - (y - 17) * 0.9 + 3 * math.sin(y / 3)) < 1.5 + (y - 15) * 0.45
             tone = ("8a9fa8" if y < 5 else "a3aaa0" if y < 9 else "b8a888") if y < far else "5c7264" if y < near else \
-                ("7d97a3" if (x + y * 3) % 9 else "a7b6b8") if river else "55663f" if (x * 3 + y * 5) % 11 else "6b7b4b"
+                ("7d97a3" if (x // 5 + y * 3) % 7 else "a7b6b8") if river else ("4d5d39", "55663f", "5f7045")[int(y + 2 * math.sin(x / 5)) // 4 % 3]
             c.dot(x0 + x, y0 + y, tone)
     solid(c, lambda a, b: is_in_ellipse(a, b, x0 + 37, y0 + 5, 3, 3), "d3bd84", lambda a, b: "dccb9a")
     for x, height in ((5, 9), (9, 12), (13, 8)):
@@ -183,28 +198,32 @@ def pictures():
     x0, y0, w, h = frame(c, 1, 0, 30, 43, "7d705c")
     c.rect(x0, y0, x0 + w - 1, y0 + h - 1, "4f5a55")
     c.rect(x0, y0 + 22, x0 + w - 1, y0 + h - 1, "6e4f3b")
-    for x, y in ((8, 14), (5, 12), (12, 11), (10, 8)):
-        c.path([(x0 + 9, y0 + 18), (x0 + x, y0 + y)], "3d5a2e")
-    for x, y, fill, light in ((4, 9, "a8634b", "c98a68"), (9, 5, "b9973f", "d8bc6c"), (13, 10, "8f4a57", "b27280"), (8, 12, "b0a595", "cbc1ba")):
-        solid(c, lambda a, b: is_in_ellipse(a, b, x0 + x, y0 + y, 3, 3), fill, lambda a, b: light)
+    # Готовый цветок со стола: две головки из того же рисунка
+    bloom = FLOWER.crop((0, 0, FLOWER.width, FLOWER.height * 3 // 5))
+    c.im.alpha_composite(bloom, (x0 + 9 - bloom.width // 2, y0 + 17 - bloom.height))
     c.framed(x0 + 5, y0 + 16, x0 + 12, y0 + 25, "6e85a2", "33414f", 1)
     c.rect(x0 + 7, y0 + 18, x0 + 7, y0 + 23, "97abc3")
     c.save("picture_flowers")
 
-    # Абстракция
+    # Ковёр на стене: кайма, ромбы, снизу короткая бахрома
+    red, dark, sand, line = "7c443b", "55302c", "b39a72", "3a2321"
     c = Canvas(64, 48)
-    x0, y0, w, h = frame(c, 1, 0, 62, 45, "a79c8c")
-    c.rect(x0, y0, x0 + w - 1, y0 + h - 1, "a3977f")
-    c.rect(x0, y0, x0 + 17, y0 + 19, "42566a")
-    c.rect(x0 + 18, y0 + 20, x0 + w - 1, y0 + h - 1, "7a3f33")
-    c.rect(x0 + 34, y0, x0 + w - 1, y0 + 11, "b9973f")
-    solid(c, lambda a, b: is_in_ellipse(a, b, x0 + 25, y0 + 15, 9, 9), "2f2b2a", lambda a, b: "c0b5a4" if a - x0 < 25 else "544946")
-    c.path([(x0, y0 + 27), (x0 + 49, y0 + 5)], "2f2b2a")
-    c.save("picture_abstract")
+    c.rect(6, 40, 61, 45, SHADOW)
+    c.framed(3, 1, 59, 40, red, line)
+    c.framed(5, 3, 57, 38, dark, dark)
+    c.framed(7, 5, 55, 36, red, sand)
+    for x in range(8, 55):
+        for y in range(6, 36):
+            d = abs((x - 7) % 16 - 8) + abs(y - 20.5) * 0.62
+            tone = sand if 7 <= d < 8 else dark if 4 <= d < 7 else sand if 2 <= d < 3 else red
+            c.dot(x, y, tone if (x + y * 3) % 11 else shade_of(tone))
+    for x in range(4, 59, 2):
+        c.rect(x, 41, x, 42 + (x * 7 % 3 == 0), sand)
+    c.save("wall_rug", flat="ковёр прибит к стене")
 
     # Семейные фотографии
     c = Canvas(64, 48)
-    for x, y, w, h, people in ((2, 8, 20, 25, 1), (24, 1, 22, 22, 2), (25, 25, 17, 20, 1), (48, 10, 14, 18, 1)):
+    for x, y, w, h, people in ((2, 8, 20, 25, 1), (24, 1, 22, 22, 2), (25, 25, 17, 20, 0), (48, 10, 14, 18, 1)):
         px, py, pw, ph = x + 2, y + 3, w - 4, h - 5
         c.rect(x + 1, y + h, x + w, y + h, SHADOW)
         c.framed(x, y, x + w - 1, y + h - 1, WOOD, WOOD_LINE)
@@ -212,12 +231,27 @@ def pictures():
         c.has_top = True
         c.rect(px, py, px + pw - 1, py + ph - 1, "a89a83")
         c.rect(px, py + ph - 5, px + pw - 1, py + ph - 1, "8c7c66")
+        if people == 0:
+            # Дача: домик под деревом
+            c.rect(px, py, px + pw - 1, py + 6, "9aa39a")
+            c.rect(px, py + 10, px + pw - 1, py + ph - 1, "6b7550")
+            c.rect(px + 1, py + 7, px + 7, py + 12, "b7a78a")
+            for i in range(4):
+                c.rect(px + i, py + 6 - i, px + 8 - i, py + 6 - i, "7c443b")
+            c.rect(px + 3, py + 9, px + 4, py + 12, "4d4238")
+            c.rect(px + 9, py + 3, px + 11, py + 8, "4d5d39", 1)
+            c.rect(px + 10, py + 9, px + 10, py + 11, "4d4238")
         for i in range(people):
             cx = px + pw * (2 * i + 1) // (2 * people)
             body = "4d4238" if i % 2 == 0 else "6d4a40"
             c.rect(cx - 3, py + ph - 7, cx + 2, py + ph - 1, body, 1)
             c.rect(cx - 2, py + ph - 12, cx + 1, py + ph - 8, "c9ad8e")
             c.rect(cx - 2, py + ph - 13, cx + 1, py + ph - 12, "3a2c24")
+            if i == 1 or w == 14:
+                # Длинные светлые волосы
+                c.rect(cx - 3, py + ph - 13, cx + 2, py + ph - 12, "8a6a42", 1)
+                c.rect(cx - 3, py + ph - 12, cx - 3, py + ph - 7, "8a6a42")
+                c.rect(cx + 2, py + ph - 12, cx + 2, py + ph - 7, "8a6a42")
     c.save("photos")
 
     # Карта города: кварталы, река и кнопки
@@ -227,8 +261,10 @@ def pictures():
     for y in range(3, 43):
         for x in range(3, 61):
             river = abs(y - 28 - 6 * math.sin(x / 9)) < 2.5
-            street = x % 13 == 4 or y % 10 == 6
-            block = (x // 13 * 7 + (y + 4) // 10 * 5) % 6
+            column = sum(x >= s for s in (9, 21, 30, 46, 54))
+            row = sum(y >= s for s in ((8, 17, 37) if column < 3 else (13, 21, 38)))
+            street = x in (9, 21, 30, 46, 54) or y in ((8, 17, 37) if column < 3 else (13, 21, 38)) or abs(x + y * 1.4 - 78) < 0.8
+            block = (column * 7 + row * 5) % 6
             c.dot(x, y, "7d97a3" if river else "cbbf9f" if street else ("a39674", "a89b78", "8b9169", "a39674", "a08a6a", "a89b78")[block])
     c.path([(12, 12), (28, 9), (37, 19), (52, 15)], "a8462f")
     for x, y in ((3, 3), (60, 3), (12, 12), (52, 15)):
@@ -262,7 +298,7 @@ def mirror():
     for y in range(5, 44):
         for x in range(6, 26):
             d = x + y
-            c.dot(x, y, "b9c8cd" if 26 <= d <= 31 or 34 <= d <= 35 else "74878f" if y < 7 or x == 6 else "8397a0")
+            c.dot(x, y, "a6b6bc" if 22 <= d <= 27 and y < 19 or 58 <= d <= 59 and 33 < y < 40 else "66787f" if x == 25 or y == 43 or x > 20 and y > 38 and (x + y) % 3 == 0 else "74878f" if y < 7 or x == 6 else "8397a0")
     c.save("mirror")
 
 
@@ -279,10 +315,12 @@ def bathroom_shelf():
         c.framed(x, 29, x + 2, 29 + top_px(7), METAL_HI, METAL_LINE)
     c.framed(5, 32, 58, 34, METAL_HI, METAL_LINE)
     c.rect(18, 61, 46, 63, SHADOW)
-    c.framed(16, 31, 45, 61, "a8634b", "4a2620")
-    c.rect(17, 32, 44, 34, "c98a68")
-    c.rect(17, 35, 44, 35, "9c5f48")
-    c.rect(17, 35, 18, 60, "b47040")
+    c.framed(16, 31, 45, 61, "8c4d45", "4a2620")
+    c.rect(17, 32, 44, 34, "a5675a")
+    c.rect(17, 35, 44, 35, "73403a")
+    for x in (24, 38):
+        c.rect(x, 36, x + 1, 60, "73403a")
+        c.rect(x - 2, 36, x - 2, 60, "9c5a50")
     for y in (52, 53, 56):
         c.rect(17, y, 44, y, "cbc1ba")
     c.save("bathroom_shelf")
@@ -336,7 +374,7 @@ def conditioners():
     c.rect(2, front + 9, 61, front + 9, WHITE_LINE)
     c.rect(4, front + 11, 59, front + 13, "4a4541")
     c.rect(4, front + 12, 59, front + 12, "6b6560")
-    c.rect(52, front + 4, 53, front + 5, "6fae6a")
+    c.rect(52, front + 4, 53, front + 5, "5b6f34")
     c.rect(5, front + 4, 13, front + 4, WHITE_LOW)
     c.save("conditioner")
 
@@ -368,7 +406,10 @@ def conditioners():
     c.rect(43, front, 43, end, WHITE_LINE)
     for y in range(front + 4, front + 19, 3):
         c.rect(47, y, 56, y, WHITE_LINE)
-    c.framed(47, end - 12, 56, end - 6, "42566a", WHITE_EDGE)
+    c.framed(47, end - 12, 56, end - 6, WHITE_LINE, WHITE_EDGE)
+    # Подтёк ржавчины от крепления
+    c.rect(13, end - 6, 13, end - 1, "8a6a55")
+    c.rect(30, end - 3, 30, end - 1, "8a6a55")
     c.save("conditioner_outdoor")
 
 

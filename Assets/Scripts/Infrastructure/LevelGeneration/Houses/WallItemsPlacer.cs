@@ -13,9 +13,10 @@ namespace LevelGeneration {
         private const float CabinetsChance = 0.75f;
 
         // Наружный блок по возможности не вплотную к окну
-        private const float OutdoorGap = 0.25f;
+        private const float OutdoorGap = 1f;
+        private const float MinOutdoorGap = 0.7f;
 
-        private static readonly WallItemType[] Pictures = { WallItemType.PictureLandscape, WallItemType.PictureAbstract, WallItemType.Photos };
+        private static readonly WallItemType[] Pictures = { WallItemType.PictureLandscape, WallItemType.WallRug, WallItemType.Photos };
         private static readonly WallItemType[] SmallPictures = { WallItemType.PictureFlowers, WallItemType.Photos, WallItemType.PictureLandscape };
         private static readonly WallItemType[] Shelves = { WallItemType.ShelfBooks, WallItemType.ShelfPlants };
         private static readonly WallItemType[] KitchenShelves = { WallItemType.ShelfDishes, WallItemType.ShelfJars };
@@ -117,7 +118,7 @@ namespace LevelGeneration {
             int width = WallItemShapes.Get(WallItemType.ConditionerOutdoor).Width;
             List<Vector2Int> places = Enumerable.Range(room.Bounds.xMin, room.Bounds.width - width + 1)
                 .Select(x => new Vector2Int(x, room.Bounds.yMin - 1))
-                .Where(p => _space.IsFreeOutside(WallItemType.ConditionerOutdoor, p, 0f))
+                .Where(p => _space.IsFreeOutside(WallItemType.ConditionerOutdoor, p, MinOutdoorGap))
                 .ToList();
             if (places.Count > 0) {
                 List<int> windows = _plan.Windows.Where(w => w.IsSeenFromOutside).Select(w => w.Position.x).ToList();

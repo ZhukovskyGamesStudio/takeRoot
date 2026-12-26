@@ -32,6 +32,7 @@ public class LevelGenerationService : ILevelGenerationService {
         
         NetworkDataHolder.Instance.ClearAndCombineTilemapsClientRpc();
         NetworkDataHolder.Instance.GenerateRandomDecorClientRpc(seed);
+        _street?.TidyDecor();
 
         GenerateSettlers(seed);
         SpawnStartDirt();

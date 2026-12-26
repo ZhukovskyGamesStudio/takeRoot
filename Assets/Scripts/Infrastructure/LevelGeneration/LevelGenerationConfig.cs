@@ -96,13 +96,25 @@ namespace LevelGeneration {
         public List<Sprite> HouseNumbers { get; private set; }
 
         [field: SerializeField]
-        public TileBase Driveway { get; private set; }
-
-        [field: SerializeField]
         public GridObject Fence { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Доски забора и трава у стен: рисунок с опорой у земли")]
         public SpriteRenderer FencePart { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> GrassTufts { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Разные клумбы, чтобы у соседей не повторялись")]
+        public List<Sprite> FlowerBeds { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Тень дома на земле: справа и под передней стеной")]
+        public SpriteRenderer SideShadow { get; private set; }
+
+        [field: SerializeField]
+        public SpriteRenderer FrontShadow { get; private set; }
 
         [field: SerializeField]
         [field: Tooltip("Дома на улице берут стили по очереди, поэтому соседние не похожи")]

@@ -234,7 +234,7 @@ FABRICS = {
 
 # Деревянное из того, что висит на стенах
 WALL_ITEMS = ("kitchen_cabinet", "kitchen_cabinet_narrow", "shelf_books", "shelf_plants", "shelf_dishes", "shelf_jars", "picture_landscape",
-              "picture_flowers", "picture_abstract", "photos", "wall_clock")
+              "picture_flowers", "photos", "wall_clock")
 
 
 def copy_meta(source, target):
@@ -270,6 +270,8 @@ def furniture(style, wood, fabric):
             paint(name, [wood_rule(wood, True)])
         for name in WALL_ITEMS:
             paint(f"Generated/WallItems/{name}", [wood_rule(wood)])
+        shift, saturation, value = f["carpet"]
+        paint("Generated/WallItems/wall_rug", [(-20, 60, 0.3, 1, lambda h, s, v: (h + shift, s * saturation, v * value))])
 
     paint("sofa_1", [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
     # Боковые диваны жёлтые и насыщенные: приводим к тому же цвету, что и передний

@@ -21,11 +21,11 @@ MonoBehaviour:
     x: -30
     y: -9
     width: 185
-    height: 106
+    height: 110
   ZoomStep: 1.15
   ZoomSharpness: 14
   MinZoom: 5
-  MaxZoom: 34
+  MaxZoom: 30
   FarZoom: 14
   NearZoom: 12
   MouseButtonToUse: 2

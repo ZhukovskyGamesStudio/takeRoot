@@ -14,6 +14,12 @@ namespace LevelGeneration {
         private const float WallpaperShift = 0.1f;
         private const int ZombieDistance = 45;
 
+        // Готовая россыпь травы и камней: лужи и валуны на участках лишние, высокой травы посреди газона мало
+        private static readonly string[] UnwantedDecor = { "puddle", "stone_big" };
+        private const string TallGrass = "grass_big";
+        private const float TallGrassChance = 0.35f;
+        private const int DecorShift = 12;
+
         private readonly LevelGenerationConfig _config;
         private readonly StreetPlan _plan;
         private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
@@ -61,6 +67,36 @@ namespace LevelGeneration {
             }
         }
 
+        // Случайные цветы и камни стоят ровно по клеткам и не знают о заборах и дорожках
+        public void TidyDecor() {
+            HashSet<Vector2Int> built = GetBuiltCells();
+            System.Random random = new(_plan.StartHouse.Position.x);
+            foreach (RandomDecorObject decor in Object.FindObjectsByType<RandomDecorObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+                SpriteRenderer renderer = decor.GetComponentInChildren<SpriteRenderer>();
+                string sprite = renderer.sprite == null ? "" : renderer.sprite.name;
+                bool isUnwanted = UnwantedDecor.Any(sprite.StartsWith) || sprite.StartsWith(TallGrass) && !random.Chance(TallGrassChance);
+                if (isUnwanted || built.Contains(Vector2Int.RoundToInt(decor.transform.position))) {
+                    Object.Destroy(decor.gameObject);
+                    continue;
+                }
+
+                decor.transform.position += new Vector3(random.Range(-DecorShift, DecorShift), random.Range(-DecorShift, DecorShift)) / 32f;
+                renderer.flipX = random.Chance(0.5f);
+            }
+        }
+
+        // Всё построенное и по клетке вокруг
+        private HashSet<Vector2Int> GetBuiltCells() {
+            IEnumerable<RectInt> areas = _plan.Sidewalks.Concat(_plan.Fences.Select(f => f.Area))
+                .Concat(_plan.Houses.Select(h => h.Area)).Concat(_plan.Objects.Select(o => o.Footprint)).Append(_plan.Road);
+            HashSet<Vector2Int> cells = new();
+            foreach (RectInt area in areas) {
+                cells.UnionWith(new RectInt(area.position - Vector2Int.one, area.size + Vector2Int.one * 2).GetCells());
+            }
+
+            return cells;
+        }
+
         private void ClearCity() {
             // DestroyImmediate: карта проходимости строится в этом же кадре
             foreach (GridObject cityObject in Object.FindObjectsByType<GridObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
@@ -77,7 +113,6 @@ namespace LevelGeneration {
         private void DrawStreet() {
             Fill(_tilemaps[TilemapType.Grass], _plan.Area.GetCells(), _config.Grass);
             Fill(_tilemaps[TilemapType.Sidewalk], _plan.Sidewalks.SelectMany(s => s.GetCells()), _config.Sidewalk);
-            Fill(_houseFloors, _plan.Driveways.SelectMany(d => d.GetCells()), _config.Driveway);
 
             Tilemap road = _grid.Find(RoadTilemap).GetComponent<Tilemap>();
             int middle = (_plan.Road.yMin + _plan.Road.yMax - 1) / 2;
@@ -111,6 +146,7 @@ namespace LevelGeneration {
             LayFloors(house, style, floor);
             HangWallpapers(house, style);
             _yards.AddRoofs(house, style);
+            _yards.SetOnGround(house);
             foreach (PassagePlan entrance in plan.Passages.Where(p => p.IsEntrance)) {
                 _yards.AddPorch(house, entrance, style);
             }
@@ -222,6 +258,10 @@ namespace LevelGeneration {
 
             if (style != null) {
                 FurnitureView.SetSprite(spawned, style.GetFurniture(item.Type));
+            }
+
+            if (item.Type == FurnitureType.FlowerBed) {
+                FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
             }
 
             FurnitureView.Align(spawned, item, shape.Width);

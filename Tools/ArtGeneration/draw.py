@@ -4,6 +4,7 @@
 эллипс примерно 2:1. Сколько верха видно, считает top_px по глубине предмета. Рисунок без верха save не сохранит.
 Правила целиком — в скилле takeroot-pixel-art."""
 import os
+import random
 from PIL import Image
 
 OUT = "Assets/Sprites/Furniture/Generated"
@@ -228,7 +229,7 @@ def sash(c, x0, y0, x1, y1, glass, light, dark):
     for y in range(gy0, gy1 + 1):
         for x in range(gx0, gx1 + 1):
             d = x - gx0 + (y - gy0)
-            c.dot(x, y, light if start <= d <= start + 7 or start + 11 <= d <= start + 13 else glass)
+            c.dot(x, y, light if start <= d <= start + 6 and y < gy0 + max(6, h // 3) or w > 30 and start + 24 <= d <= start + 26 and gy0 + h // 2 < y < gy0 + h * 2 // 3 else glass)
     c.rect(gx0, gy0, gx1, gy0 + 1, dark)
     c.rect(gx0, gy0, gx0, gy1, dark)
 
@@ -391,14 +392,16 @@ def floor_lamp():
 
 def tv_screen():
     """Телевизор без сигнала: полосы помех на голубом экране."""
+    rnd = [random.Random(i * 7919).random() for i in range(997)]
     source = Image.open("Assets/Sprites/Furniture/tv_table.png").convert("RGBA")
     c = Canvas(*source.size)
-    rows = "8fb4dc", "86abd6", "7da2cf", "86abd6"
+    # Почти серые помехи: экран не должен быть самым ярким пятном комнаты
+    rows = "565b68", "4d5260", "434752", "4d5260"
     for y in range(4, 49):
         for x in range(21, 110):
             if source.getpixel((x, y)) == color("212228"):
-                noise = (x // 3 * 37 + y * 91 + x // 3 * y * 13) % 17
-                c.dot(x, y, "b9d3ee" if noise == 0 else "6d92c0" if noise == 1 else rows[y // 3 % 4])
+                streak = rnd[(x + y * 53) // (2 + y * 7 % 3) % len(rnd)]
+                c.dot(x, y, "8e93a4" if streak > 0.93 else "303948" if streak > 0.84 else "6b7080" if 27 <= y <= 31 else rows[y // 3 % 4])
     c.save("tv_screen", flat="экран готового телевизора")
 
 

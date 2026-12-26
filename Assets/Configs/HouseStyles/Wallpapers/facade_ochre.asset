@@ -1,73 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!114 &-4248174706757187404
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: Lintel
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: 6beda2559db63dc4f9b4aa3c76562945, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
---- !u!114 &-2237753049057165354
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: Wall
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: 946498001e58060408848905287a501a, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -80,5 +12,49 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6d4d528fb7fde341bd67e2483567c3a, type: 3}
   m_Name: facade_ochre
   m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.Wallpaper
-  <Wall>k__BackingField: {fileID: -2237753049057165354}
-  <Lintel>k__BackingField: {fileID: -4248174706757187404}
+  <Wall>k__BackingField: {fileID: 341948402745344499}
+  <Lintel>k__BackingField: {fileID: 6259145586665967084}
+--- !u!114 &341948402745344499
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Wall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: ae6e7ea03786250449cac090188df5ac, type: 3}
+  - {fileID: 21300000, guid: 1d4def83919062046911aede31d501da, type: 3}
+  - {fileID: 21300000, guid: 2c4c9d17be749e449928a3390c20679d, type: 3}
+  - {fileID: 21300000, guid: 802aed5f885943e4f805d4ff9ae4ee8f, type: 3}
+  - {fileID: 21300000, guid: fed9463c3d86c844eb9ba6735a6e99ba, type: 3}
+  - {fileID: 21300000, guid: 649b15266c1d7604d88f054de0dc9b30, type: 3}
+  - {fileID: 21300000, guid: 1c6980550be9e6643a3715f2843551fb, type: 3}
+  - {fileID: 21300000, guid: 13656f3ffbc15cb4e972c839d7a59fb7, type: 3}
+  _width: 8
+--- !u!114 &6259145586665967084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Lintel
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: fce5a209afa79bc4f9c1964245f9b864, type: 3}
+  - {fileID: 21300000, guid: 758cd221af86bb548857ff4442ca7cf3, type: 3}
+  - {fileID: 21300000, guid: d67ec2f488871794b857a36b5cac47d3, type: 3}
+  - {fileID: 21300000, guid: dd89bf9fa88184e41b21f30ec5f4f995, type: 3}
+  - {fileID: 21300000, guid: 93d1e7fe4fb8aeb4a872708fee21ce27, type: 3}
+  - {fileID: 21300000, guid: 67dfd4fb4f425c8428eb8b001b463453, type: 3}
+  - {fileID: 21300000, guid: 17957548ea01e67478275fca3c350030, type: 3}
+  - {fileID: 21300000, guid: 35285d0129e89bc4c86c0ca8f357ca44, type: 3}
+  _width: 8

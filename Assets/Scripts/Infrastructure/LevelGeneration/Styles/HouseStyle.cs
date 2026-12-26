@@ -33,7 +33,7 @@ namespace LevelGeneration {
         public Wallpaper Facade { get; private set; }
 
         [field: SerializeField]
-        [field: Tooltip("Двадцать кусков черепицы в том же порядке, что и red_roof_1..20")]
+        [field: Tooltip("Двадцать кусков черепицы в том же порядке, что и red_roof_1..20, и двенадцать поношенных")]
         public List<Sprite> Roof { get; private set; }
 
         [field: SerializeField]
@@ -61,7 +61,9 @@ namespace LevelGeneration {
 
     [Serializable]
     public class FenceSprites {
-        // Клетка забора поперёк взгляда, клетка вдоль и столб на концах
-        public Sprite Front, Side, Post;
+        [Tooltip("Соседние клетки забора слева направо")]
+        public List<Sprite> Front;
+
+        public Sprite Post;
     }
 }

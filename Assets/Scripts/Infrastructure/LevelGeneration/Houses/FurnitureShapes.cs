@@ -70,11 +70,10 @@ namespace LevelGeneration {
             { FurnitureType.Barrel, new FurnitureShape(2, 1, 2.31f) },
             { FurnitureType.Woodpile, new FurnitureShape(3, 1, 2.31f) },
             { FurnitureType.DogHouse, new FurnitureShape(3, 2, 2.88f) },
-            { FurnitureType.Sandbox, new FurnitureShape(4, 3, 3.25f) },
             { FurnitureType.Clothesline, new FurnitureShape(5, 1, 3.81f) },
-            { FurnitureType.VegetableBed, new FurnitureShape(3, 2, 2.44f) },
-            { FurnitureType.FlowerBed, new FurnitureShape(3, 1, 1.38f) },
-            { FurnitureType.Mailbox, new FurnitureShape(1, 1, 2.19f) }
+            { FurnitureType.VegetableBed, new FurnitureShape(3, 2, 2.88f) },
+            { FurnitureType.FlowerBed, new FurnitureShape(3, 1, 1.75f) },
+            { FurnitureType.Mailbox, new FurnitureShape(1, 1, 2.25f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {
@@ -131,7 +130,6 @@ namespace LevelGeneration {
         Barrel,
         Woodpile,
         DogHouse,
-        Sandbox,
         Clothesline,
         VegetableBed,
         FlowerBed,
