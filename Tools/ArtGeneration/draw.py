@@ -6,8 +6,9 @@
 import os
 import random
 from PIL import Image
+import guard  # не даёт писать поверх нарисованного
 
-OUT = "Assets/Sprites/Furniture/Generated"
+OUT = "Assets/Sprites/Generated/Furniture"
 SHADOW = (0, 0, 0, 0x41)
 
 # Дерево — со шкафа, белое — с холодильника

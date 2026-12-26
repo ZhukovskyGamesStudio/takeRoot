@@ -8,11 +8,12 @@ import random
 import re
 import uuid
 from PIL import Image
+import guard  # не даёт писать поверх нарисованного
 
 FURNITURE = "Assets/Sprites/Furniture"
-OUT = f"{FURNITURE}/Generated/Styles"
-WALLPAPERS = "Assets/Sprites/tiles/Wallpapers"
-FLOORS = "Assets/Sprites/tiles/HouseFloors"
+OUT = "Assets/Sprites/Generated/Furniture/Styles"
+WALLPAPERS = "Assets/Sprites/Generated/Wallpapers"
+FLOORS = "Assets/Sprites/Generated/HouseFloors"
 
 # Обои на готовой стене: 180 строк между карнизом и плинтусом, над дверью остаётся 62
 WALLPAPER_HEIGHT, LINTEL_HEIGHT = 180, 62
@@ -212,7 +213,7 @@ WOODS = {
 }
 WOODEN = {
     "drawer": "", "shelves": "", "wardrobe": "", "bookshelf": "", "chair_1": "", "chair_2": "", "table_1": "", "table_2": "",
-    "tv_table": "", "tv_table_back": "", "kitchen": "", "clothes_hanger": "", "bed": "Generated/", "bed_double": "Generated/",
+    "tv_table": "", "tv_table_back": "", "kitchen": "", "clothes_hanger": "", "bed": "../Generated/Furniture/", "bed_double": "../Generated/Furniture/",
 }
 OFFICE = "office_table_1", "office_table_2", "office_table_3", "office_table_4", "office_table_5", "office_bookshelf_1", "office_bookshelf_2"
 
@@ -269,9 +270,9 @@ def furniture(style, wood, fabric):
         for name in OFFICE:
             paint(name, [wood_rule(wood, True)])
         for name in WALL_ITEMS:
-            paint(f"Generated/WallItems/{name}", [wood_rule(wood)])
+            paint(f"../Generated/Furniture/WallItems/{name}", [wood_rule(wood)])
         shift, saturation, value = f["carpet"]
-        paint("Generated/WallItems/wall_rug", [(-20, 60, 0.3, 1, lambda h, s, v: (h + shift, s * saturation, v * value))])
+        paint("../Generated/Furniture/WallItems/wall_rug", [(-20, 60, 0.3, 1, lambda h, s, v: (h + shift, s * saturation, v * value))])
 
     paint("sofa_1", [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
     # Боковые диваны жёлтые и насыщенные: приводим к тому же цвету, что и передний
@@ -283,7 +284,7 @@ def furniture(style, wood, fabric):
     hue, saturation, value = f["curtain"]
     for name in ("curtains_open", "curtains_closed"):
         rules = [(28, 60, 0.3, 1, tint(hue, saturation, value))] + ([wood_rule(wood)] if wood else [])
-        paint(f"Generated/{name}", rules)
+        paint(f"../Generated/Furniture/{name}", rules)
 
 
 if __name__ == "__main__":

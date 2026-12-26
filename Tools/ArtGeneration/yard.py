@@ -13,9 +13,10 @@ import firewood
 from draw import SHADOW, Canvas, color, is_in_ellipse, solid, top_px
 from worn import NAIL, OAK, OAK_HI, OAK_LINE, OAK_LOW, OAK_MID, Paint, boards, plank, plank_down, shade
 
-draw.OUT = "Assets/Sprites/Outdoors/Yard"
-ROOFS = "Assets/Sprites/tiles/Roof"
-WALLPAPERS = "Assets/Sprites/tiles/Wallpapers"
+draw.OUT = "Assets/Sprites/Generated/Yard"
+RED_ROOF = "Assets/Sprites/tiles/Roof"
+ROOFS = "Assets/Sprites/Generated/Roofs"
+WALLPAPERS = "Assets/Sprites/Generated/Wallpapers"
 CELL = 32
 METAL_HI, METAL, METAL_LOW, METAL_LINE = "8a8588", "6b6669", "4f4b4e", "2f2b2d"
 BRICK_TOP, BRICK_HI, BRICK, BRICK_LINE = "a07c6c", "8f6557", "7d5449", "4a302b"
@@ -114,7 +115,7 @@ def wear_roof(tile, level, rnd):
 
 def roofs():
     for name, change in ROOF_COLORS.items():
-        tiles = [paint_roof(Image.open(f"{ROOFS}/red_roof_{i}.png").convert("RGBA"), change) for i in range(1, 21)]
+        tiles = [paint_roof(Image.open(f"{RED_ROOF}/red_roof_{i}.png").convert("RGBA"), change) for i in range(1, 21)]
         os.makedirs(f"{ROOFS}/{name}", exist_ok=True)
         # После двадцати кусков художника — поношенный ближний скат и дальний
         rnd = random.Random(name)

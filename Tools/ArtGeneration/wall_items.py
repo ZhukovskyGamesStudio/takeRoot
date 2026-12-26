@@ -8,7 +8,7 @@ import draw
 from draw import Canvas, color, SHADOW, WOOD_TOP, WOOD, WOOD_DARK, WOOD_LINE, WHITE_HI, WHITE, WHITE_MID, WHITE_LOW, WHITE_LINE, WHITE_EDGE
 from draw import is_in_ellipse, solid, top_px
 
-draw.OUT = "Assets/Sprites/Furniture/Generated/WallItems"
+draw.OUT = "Assets/Sprites/Generated/Furniture/WallItems"
 FURNITURE = "Assets/Sprites/Furniture"
 CELL = 32
 
