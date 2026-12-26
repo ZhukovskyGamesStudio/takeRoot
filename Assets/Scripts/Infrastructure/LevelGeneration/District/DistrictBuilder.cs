@@ -1,0 +1,396 @@
+using System.Collections.Generic;
+using System.Linq;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+using Object = UnityEngine.Object;
+
+namespace LevelGeneration {
+    // Заменяет нарисованный город сгенерированным районом. Работает до построения карты проходимости,
+    // поэтому остальная игра не отличает такой уровень от обычного
+    public class DistrictBuilder {
+        private const int HouseFloorOrder = -95, RoadOrder = -99, DecorOrder = -94;
+        private const float WallpaperShift = 0.1f;
+        private const int ZombieDistance = 45;
+        private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
+
+        private readonly LevelGenerationConfig _config;
+
+        // Стены домов: на карту они попадают клетками, без объектов
+        public HashSet<Vector2Int> Walls { get; } = new();
+
+        private readonly DistrictPlan _plan;
+        private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
+        private readonly Transform _grid;
+        private readonly Transform _root;
+        private readonly Tilemap _houseFloors, _wallpapers;
+        private readonly YardBuilder _yards;
+
+        public DistrictBuilder(LevelGenerationConfig config, DistrictPlan plan) {
+            _config = config;
+            _plan = plan;
+            _tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(t => t.IsMain)
+                .ToDictionary(t => t.Type, t => t.Tilemap != null ? t.Tilemap : t.GetComponent<Tilemap>());
+            _grid = _tilemaps[TilemapType.Grass].transform.parent;
+            _root = new GameObject("District").transform;
+            _houseFloors = CreateTilemap("HouseFloors", TilemapType.Floor);
+            _houseFloors.GetComponent<TilemapRenderer>().sortingOrder = HouseFloorOrder;
+            _wallpapers = CreateWallpapers();
+            _yards = new YardBuilder(config, _root);
+        }
+
+        public void Build() {
+            ClearCity();
+            DrawGround();
+            foreach (PlacedHouse house in _plan.Houses) {
+                DrawHouse(house);
+            }
+
+            foreach (FencePlan fence in _plan.Fences) {
+                _yards.AddFence(fence, GetStyle(fence.Owner).Fence);
+            }
+
+            foreach (FurniturePlan item in _plan.Objects) {
+                Spawn(item, Vector2Int.zero);
+            }
+
+            MoveCreatures();
+        }
+
+        public void SpawnOverNetwork() {
+            foreach (NetworkObject networkObject in _root.GetComponentsInChildren<NetworkObject>()) {
+                networkObject.enabled = true;
+                networkObject.Spawn(true);
+            }
+        }
+
+        // Всё построенное и по клетке вокруг
+        private HashSet<Vector2Int> GetBuiltCells() {
+            IEnumerable<RectInt> areas = _plan.Fences.Select(f => f.Area).Concat(_plan.Houses.Select(h => h.Area)).Concat(_plan.Objects.Select(o => o.Footprint));
+            HashSet<Vector2Int> cells = new(_plan.RoadCells.Concat(_plan.Paths));
+            foreach (RectInt area in areas) {
+                cells.UnionWith(new RectInt(area.position - Vector2Int.one, area.size + Vector2Int.one * 2).GetCells());
+            }
+
+            return cells;
+        }
+
+        private void ClearCity() {
+            // DestroyImmediate: карта проходимости строится в этом же кадре
+            foreach (GridObject cityObject in Object.FindObjectsByType<GridObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                if (cityObject != null && cityObject.GetComponentInParent<Tilemap>(true) == null) {
+                    Object.DestroyImmediate(cityObject.gameObject);
+                }
+            }
+
+            foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                tilemap.ClearAllTiles();
+            }
+        }
+
+        private void DrawGround() {
+            GroundTiler tiler = new(_config.Grass, _plan.StartHouse.Position.x);
+            tiler.DrawGrass(_tilemaps[TilemapType.Grass], _plan.Area);
+            Tilemap decor = CreateTilemap("GroundDecor", TilemapType.Grass);
+            decor.GetComponent<TilemapRenderer>().sortingOrder = DecorOrder;
+            tiler.ScatterDecor(decor, _plan.Area, GetBuiltCells());
+            AddWalkable("Ground", _plan.Area);
+            Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
+            roads.GetComponent<TilemapRenderer>().sortingOrder = RoadOrder;
+            new RoadPainter(_plan).Paint(roads);
+        }
+
+        private static Vector2Int GetPosition(PlacedHouse house, int storey) => house.Position + Vector2Int.up * (storey * Storeys.MapOffset);
+
+        // У каждой квартиры свои хозяева. Общее, фасад и крыша — как у всего дома
+        private HouseStyle GetStyle(PlacedHouse house, RoomPlan room) {
+            return room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[(room.Flat * 5 + house.Position.x) % _config.Styles.Count];
+        }
+
+        private static RoomPlan FindRoomNear(HousePlan plan, Vector2Int cell) {
+            return plan.GetRoom(cell) ?? plan.GetRoom(cell + Vector2Int.down) ?? plan.GetRoom(cell + Vector2Int.up) ?? plan.GetRoom(cell + Vector2Int.left) ?? plan.GetRoom(cell + Vector2Int.right);
+        }
+
+        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
+
+        private void DrawHouse(PlacedHouse house) {
+            HouseStyle style = GetStyle(house);
+            GridObject stairs = house.Plan.IsApartments ? _config.ApartmentStairs : _config.Stairs, opening = house.Plan.IsApartments ? _config.ApartmentStairsOpening : _config.StairsOpening;
+            DrawStorey(house.Plan, house, 0);
+            _yards.SetOnGround(house);
+            foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
+                _yards.AddPorch(house, entrance, style);
+            }
+
+            List<Roof> roofs = _yards.AddRoofs(house, style);
+            List<HousePlan> storeys = house.Plan.AllStoreys.ToList();
+            for (int i = 1; i < storeys.Count; i++) {
+                Vector2Int position = GetPosition(house, i);
+                List<WallDecor> decors = DrawStorey(storeys[i], house, i);
+                AddWalkable("UpperGround", new RectInt(position, house.Plan.Size));
+                foreach (StairsPlan flight in storeys[i - 1].Stairs) {
+                    AddStairs(flight, GetPosition(house, i - 1), stairs, opening);
+                }
+
+                ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors);
+            }
+
+            for (int i = 1; i < storeys.Count; i++) {
+                _yards.AddUpperRoof(roofs[0], i, storeys.Count - 1);
+            }
+        }
+
+        // Клетки карты, по которым можно ходить, одним объектом на всю землю или этаж
+        private void AddWalkable(string name, RectInt area) {
+            GridObject ground = new GameObject(name).AddComponent<GridObject>();
+            ground.transform.SetParent(_root, false);
+            ground.transform.position = new Vector3(area.x, area.y);
+            ground.MultiplyGridOffset = area.size - Vector2Int.one;
+        }
+
+        private void AddStairs(StairsPlan plan, Vector2Int position, GridObject prefab, GridObject opening) {
+            Stairs stairs = SpawnStairs(prefab, plan, position).gameObject.AddComponent<Stairs>();
+            Vector2Int up = Vector2Int.up * Storeys.MapOffset;
+            stairs.Init(plan.Foot + position, plan.Top + position + up);
+            SpawnStairs(opening, plan, position + up);
+        }
+
+        private GridObject SpawnStairs(GridObject prefab, StairsPlan plan, Vector2Int offset) {
+            Vector2Int position = plan.Area.position + offset;
+            GridObject spawned = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            spawned.SetFootprint(new RectInt(Vector2Int.zero, plan.Area.size));
+            if (!plan.IsRisingRight) {
+                FurnitureView.Mirror(spawned, plan.Area.width);
+            }
+
+            return spawned;
+        }
+
+        // Переднюю стену верхнего этажа видно с улицы: её рисунок повторяется над предыдущим и пропадает вместе с крышей
+        private void ShowUpperFacade(Roof roof, int storey, int storeysAbove, List<WallDecor> decors) {
+            Vector3 shift = -(Vector3)Storeys.GetViewShift(storey);
+            int wallY = roof.House.yMin + storey * Storeys.MapOffset;
+            // Этаж выше закрывает верх стены под ним
+            int below = storeysAbove * Roof.OrdersPerStorey;
+            foreach ((Tilemap tilemap, int order) in new[] { (_tilemaps[TilemapType.Other], Roof.WallOrder), (_wallpapers, Roof.WallpaperOrder) }) {
+                for (int x = roof.House.xMin; x < roof.House.xMax; x++) {
+                    Vector3Int cell = new(x, wallY);
+                    if (tilemap.HasTile(cell)) {
+                        roof.AddPart(tilemap.GetSprite(cell), tilemap.GetCellCenterWorld(cell) + shift, order - below, Color.white, storey);
+                    }
+                }
+            }
+
+            foreach (WallDecor decor in decors.Where(d => Mathf.RoundToInt(d.transform.position.y) == wallY)) {
+                // За стеклом темно: комнату за ним с улицы не видно
+                foreach (SpriteMask glass in decor.GetComponentsInChildren<SpriteMask>(true)) {
+                    roof.AddPart(glass.sprite, glass.transform.position + shift, Roof.GlassOrder - below, DarkGlass, storey);
+                }
+
+                foreach (SpriteRenderer renderer in decor.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r != decor.Glow)) {
+                    roof.AddPart(renderer.sprite, renderer.transform.position + shift, Roof.WindowOrder - below, Color.white, storey, renderer.flipX);
+                }
+            }
+        }
+
+        // Возвращает то, что висит на стенах
+        private List<WallDecor> DrawStorey(HousePlan plan, PlacedHouse house, int storey) {
+            Vector2Int position = GetPosition(house, storey);
+            HouseStyle StyleAt(Vector2Int cell) => GetStyle(house, FindRoomNear(plan, cell));
+            List<WallDecor> decors = new();
+            // Под внутренними стенами тоже пол: у срезанной стены виден её низ
+            List<Vector2Int> floor = plan.Rooms.SelectMany(r => r.Cells)
+                .Concat(plan.Passages.SelectMany(p => p.Area.GetCells()))
+                .Concat(plan.Walls.Where(w => new RectInt(w - Vector2Int.one, Vector2Int.one * 3).GetCells().All(plan.IsInside)))
+                .ToList();
+            Fill(_tilemaps[TilemapType.Floor], floor.Select(c => c + position), _config.Floor);
+
+            Walls.UnionWith(plan.Walls.Select(c => c + position));
+            ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
+            Fill(_tilemaps[TilemapType.Other], walls[true], _config.StreetWall);
+            Fill(_tilemaps[TilemapType.Other], walls[false], _config.InnerWall);
+
+            // Над проёмом стена продолжается
+            ILookup<bool, Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells())
+                .ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
+            Fill(_tilemaps[TilemapType.Other], lintels[true], _config.StreetLintel);
+            Fill(_tilemaps[TilemapType.Other], lintels[false], _config.InnerLintel);
+
+            LayFloors(plan, position, house, floor);
+            HangWallpapers(plan, position, house, storey > 0);
+
+            foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
+                Spawn(new FurniturePlan { Type = FurnitureType.Door, Position = door.Area.position }, position);
+                SpawnDecor(_config.DoorFrame, door.Area.position + position);
+            }
+
+            foreach (WindowPlan window in plan.Windows) {
+                decors.AddRange(SpawnWindow(window, window.Position + position, StyleAt(window.Position)));
+            }
+
+            foreach (WallItemPlan item in plan.WallItems) {
+                decors.Add(SpawnDecor(_config.WallItems[item.Type], item.Position + position, StyleAt(item.Position).GetWallItem(item.Type)));
+            }
+
+            foreach (FurniturePlan item in plan.Furniture) {
+                Spawn(item, position, StyleAt(item.Footprint.position));
+            }
+
+            return decors;
+        }
+
+        private void LayFloors(HousePlan plan, Vector2Int position, PlacedHouse house, IEnumerable<Vector2Int> cells) {
+            foreach (Vector2Int cell in cells) {
+                RoomPlan room = plan.GetRoom(cell);
+                TileBase floor = room == null ? GetStyle(house, FindRoomNear(plan, cell)).DefaultFloor : GetStyle(house, room).GetFloor(room.Type);
+                if (floor != null) {
+                    _houseFloors.SetTile((Vector3Int)(cell + position), floor);
+                }
+            }
+        }
+
+        // Стена видна из комнаты, которая перед ней, а наружная — с улицы
+        private void HangWallpapers(HousePlan plan, Vector2Int position, PlacedHouse house, bool isUpper) {
+            HouseStyle style = GetStyle(house);
+            HashSet<Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells()).ToHashSet();
+            foreach (Vector2Int cell in plan.Walls.Concat(lintels)) {
+                Vector2Int front = cell + Vector2Int.down;
+                if (!plan.IsInside(front)) {
+                    if (isUpper && style.Facade != null && style.Facade.UpperWall != null) {
+                        _wallpapers.SetTile((Vector3Int)(cell + position), style.Facade.UpperWall);
+                    } else {
+                        HangWallpaper(style.Facade, cell + position, lintels.Contains(cell));
+                    }
+
+                    continue;
+                }
+
+                if (!plan.IsFloor(front)) {
+                    continue;
+                }
+
+                // Перед стеной может быть проём, тогда обои те же, что рядом с ним
+                RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
+                HangWallpaper(room == null ? null : GetStyle(house, room).GetWallpaper(room.Type), cell + position, lintels.Contains(cell));
+            }
+        }
+
+        private void HangWallpaper(Wallpaper wallpaper, Vector2Int cell, bool isLintel) {
+            if (wallpaper != null) {
+                _wallpapers.SetTile((Vector3Int)cell, isLintel ? wallpaper.Lintel : wallpaper.Wall);
+            }
+        }
+
+        // Общий пол рисует доски поверх любого тайла, поэтому у полов в домах свой слой
+        private Tilemap CreateTilemap(string name, TilemapType like) {
+            Transform existing = _grid.Find(name);
+            if (existing != null) {
+                Object.DestroyImmediate(existing.gameObject);
+            }
+
+            Tilemap tilemap = new GameObject(name, typeof(Tilemap), typeof(TilemapRenderer)).GetComponent<Tilemap>();
+            tilemap.transform.SetParent(_grid, false);
+            tilemap.tileAnchor = _tilemaps[like].tileAnchor;
+            tilemap.GetComponent<TilemapRenderer>().sharedMaterial = _config.TileMaterial;
+            return tilemap;
+        }
+
+        private Tilemap CreateWallpapers() {
+            Tilemap tilemap = CreateTilemap("Wallpapers", TilemapType.Other);
+            tilemap.gameObject.AddComponent<WallCover>();
+            // Чуть ближе к камере, чем стена, но дальше, чем окна и двери
+            tilemap.transform.localPosition = Vector3.down * WallpaperShift;
+            TilemapRenderer walls = _tilemaps[TilemapType.Other].GetComponent<TilemapRenderer>();
+            TilemapRenderer renderer = tilemap.GetComponent<TilemapRenderer>();
+            renderer.mode = walls.mode;
+            renderer.sortingLayerID = walls.sortingLayerID;
+            renderer.sortingOrder = walls.sortingOrder;
+            // Стёкла окон прозрачные: в этих местах стены нет
+            walls.maskInteraction = renderer.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
+            return tilemap;
+        }
+
+        private static void Fill(Tilemap tilemap, IEnumerable<Vector2Int> cells, TileBase tile) {
+            Vector3Int[] positions = cells.Distinct().Select(c => (Vector3Int)c).ToArray();
+            TileBase[] tiles = new TileBase[positions.Length];
+            System.Array.Fill(tiles, tile);
+            tilemap.SetTiles(positions, tiles);
+        }
+
+        private void Spawn(FurniturePlan item, Vector2Int offset, HouseStyle style = null) {
+            GridObject prefab = _config.Prefabs[item.Type];
+            Vector2Int position = item.Position + offset;
+            GridObject spawned = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            FurnitureShape shape = FurnitureShapes.Get(item.Type);
+            if (!spawned.BlocksView) {
+                spawned.SetFootprint(new RectInt(0, shape.FootprintOffset, shape.Width, shape.Depth));
+            }
+
+            // Пока сцена загружается, сеть приняла бы включённый объект за расставленный в самой сцене
+            if (spawned.TryGetComponent(out NetworkObject networkObject)) {
+                networkObject.enabled = false;
+            }
+
+            if (style != null) {
+                FurnitureView.SetSprite(spawned, style.GetFurniture(item.Type));
+            }
+
+            if (item.Type == FurnitureType.FlowerBed) {
+                FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
+            }
+
+            FurnitureView.Align(spawned, item, shape.Width);
+        }
+
+        private IEnumerable<WallDecor> SpawnWindow(WindowPlan window, Vector2Int position, HouseStyle style) {
+            // Задёрнутые шторы закрывают окно целиком, поэтому стоят вместо него
+            if (window.Curtains == CurtainsType.Closed) {
+                yield return SpawnDecor(_config.ClosedCurtains, position, style.ClosedCurtains);
+                yield break;
+            }
+
+            yield return SpawnDecor(window.IsSeenFromOutside ? _config.StreetWindow : _config.InnerWindow, position);
+            if (window.Curtains == CurtainsType.Open) {
+                yield return SpawnDecor(_config.OpenCurtains, position, style.OpenCurtains);
+            }
+        }
+
+        private WallDecor SpawnDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {
+            WallDecor decor = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            FurnitureView.SetSprite(decor, sprite);
+            return decor;
+        }
+
+        private void MoveCreatures() {
+            PlacedHouse start = _plan.StartHouse;
+            HashSet<Vector2Int> furniture = start.Plan.Furniture.SelectMany(f => f.Footprint.GetCells()).ToHashSet();
+            RoomPlan room = start.Plan.Rooms.Find(r => r.Type == RoomType.LivingRoom);
+            Vector2 center = room.Bounds.center;
+            List<Vector2Int> free = room.Cells
+                .Where(c => !furniture.Contains(c))
+                .OrderBy(c => (c - center).sqrMagnitude)
+                .ToList();
+
+            // Через клетку, чтобы не стояли вплотную
+            List<Vector2Int> places = free.Where(c => (c.x + c.y) % 2 == 0).Concat(free).ToList();
+            AI.Settler[] settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < settlers.Length; i++) {
+                settlers[i].transform.position = ToWorld(places[i] + start.Position);
+            }
+
+            foreach (AI.Zombie zombie in Object.FindObjectsByType<AI.Zombie>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                zombie.transform.position = ToWorld(FindFarRoad(start.Area.center));
+            }
+
+            Transform camera = Camera.main!.transform;
+            camera.position = new Vector3(start.Position.x + center.x, start.Position.y + center.y, camera.position.z);
+        }
+
+        private Vector2Int FindFarRoad(Vector2 from) {
+            return _plan.RoadCells.OrderBy(c => Mathf.Abs(Vector2.Distance(c, from) - ZombieDistance)).First();
+        }
+
+        private static Vector3 ToWorld(Vector2Int cell) => new(cell.x, cell.y);
+    }
+}

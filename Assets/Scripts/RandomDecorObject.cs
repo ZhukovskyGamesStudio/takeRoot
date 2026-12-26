@@ -22,19 +22,23 @@ public class RandomDecorObject : MonoBehaviour {
 
     public void Init(float seed) {
         int combinedSeed = Mathf.FloorToInt(seed * 10000) + transform.GetEntityId().GetHashCode();
-        System.Random rng = new(combinedSeed);
-        
-
-        var pos = transform.position;
-        float p = Mathf.PerlinNoise((pos.x + seed) / 10f, (pos.y + seed) / 10f);
-
-        var g = _groups.OrderBy(x => Mathf.Abs(x.key - p)).FirstOrDefault();
-        if (g.sprites == null || g.sprites.Length == 0 || rng.NextDouble() > g.density)
-        {
+        Sprite sprite = PickSprite(transform.position, seed, new System.Random(combinedSeed));
+        if (sprite == null) {
             Destroy(gameObject);
             return;
         }
 
-        _spriteRenderer.sprite = g.sprites[rng.Next(g.sprites.Length)];
+        _spriteRenderer.sprite = sprite;
+    }
+
+    // null — в этом месте пусто
+    public Sprite PickSprite(Vector2 position, float seed, System.Random random) {
+        float value = Mathf.PerlinNoise((position.x + seed) / 10f, (position.y + seed) / 10f);
+        PerlinGroup group = _groups.OrderBy(g => Mathf.Abs(g.key - value)).FirstOrDefault();
+        if (group?.sprites == null || group.sprites.Length == 0 || random.NextDouble() > group.density) {
+            return null;
+        }
+
+        return group.sprites[random.Next(group.sprites.Length)];
     }
 }

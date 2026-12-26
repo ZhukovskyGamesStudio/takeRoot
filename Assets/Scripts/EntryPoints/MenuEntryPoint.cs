@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MenuEntryPoint : EntryPointBase {
-    private const string SoloArgument = "-solo", StreetArgument = "-street";
+    private const string SoloArgument = "-solo", CellArgument = "-cell";
     private static bool _isSoloArgumentUsed;
 
     public static MenuEntryPoint Instance;
@@ -17,6 +17,9 @@ public class MenuEntryPoint : EntryPointBase {
     [SerializeField]
     private NetworkDataHolder _networkDataHolderPrefab;
 
+    [SerializeField]
+    private CityMapPanel _cityMap;
+
     private void Awake() {
         if (TrySwitchToLoading()) {
             return;
@@ -25,22 +28,27 @@ public class MenuEntryPoint : EntryPointBase {
         Instance = this;
     }
 
-    // Запуск билда с -solo или -street [номер улицы] сразу открывает игру: так сборку можно проверить без мыши
+    // Запуск билда с -solo или -cell [номер города, x, y] сразу открывает игру: так сборку можно проверить без мыши
     private void Start() {
         string[] arguments = Environment.GetCommandLineArgs();
-        int street = Array.IndexOf(arguments, StreetArgument);
-        if (Instance != this || _isSoloArgumentUsed || street < 0 && !arguments.Contains(SoloArgument)) {
+        int cell = Array.IndexOf(arguments, CellArgument);
+        if (Instance != this || _isSoloArgumentUsed || cell < 0 && !arguments.Contains(SoloArgument)) {
             return;
         }
 
         _isSoloArgumentUsed = true;
-        if (street < 0) {
+        if (cell < 0) {
             PlaySolo();
             return;
         }
 
-        LevelSelection.SelectStreet(int.TryParse(arguments.ElementAtOrDefault(street + 1), out int seed) ? seed : null);
-        StartSolo();
+        int[] numbers = arguments.Skip(cell + 1).Take(3).Select(a => int.TryParse(a, out int number) ? number : -1).ToArray();
+        if (numbers.Length < 3 || numbers.Any(n => n < 0)) {
+            Debug.LogError($"{CellArgument} needs three numbers: city seed, cell x, cell y");
+            return;
+        }
+
+        PlayCell(numbers[0], new Vector2Int(numbers[1], numbers[2]));
     }
 
     public void Play() {
@@ -50,14 +58,18 @@ public class MenuEntryPoint : EntryPointBase {
     }
 
     public void PlaySolo() {
-        LevelSelection.SelectCity();
+        LevelSelection.SelectDrawnCity();
         StartSolo();
     }
 
-    // Соло на сгенерированной улице: каждый раз новой
-    public void PlayStreet() {
-        LevelSelection.SelectStreet();
+    // Соло в клетке сгенерированного города
+    public void PlayCell(int citySeed, Vector2Int cell) {
+        LevelSelection.SelectCell(citySeed, cell);
         StartSolo();
+    }
+
+    public void OpenCityMap() {
+        _cityMap.Open();
     }
 
     private void StartSolo() {

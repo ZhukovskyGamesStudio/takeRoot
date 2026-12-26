@@ -49,12 +49,12 @@ public class RoofsView {
         }
     }
 
-    // Вторые этажи, в которые заглянули. Вокруг них на карте пусто, и туман там не нужен
+    // Верхние этажи, в которые заглянули. Вокруг них на карте пусто, и туман там не нужен
     public IEnumerable<RectInt> OpenedUpperStoreys => _roofs.Where(r => r.IsTransparent && Storeys.IsUpper(r.House.yMin)).Select(r => r.CellsUnderWalls);
 
-    public void Animate() {
+    public void Animate(int shownStorey) {
         foreach (Roof roof in _roofs) {
-            roof.Animate();
+            roof.Animate(shownStorey);
         }
     }
 

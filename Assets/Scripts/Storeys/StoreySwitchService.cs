@@ -1,7 +1,6 @@
 using System;
 using UniRx;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 // Какой этаж показывает камера. На игру не влияет: каждый игрок смотрит свой
 public class StoreySwitchService : IStoreySwitchService, IUpdatable, IDisposable {
@@ -10,13 +9,13 @@ public class StoreySwitchService : IStoreySwitchService, IUpdatable, IDisposable
     private readonly IUpdateService _updateService;
 
     public bool CanSwitch { get; }
-    public IReadOnlyReactiveProperty<bool> IsUpperShown => _camera.IsUpperStorey;
+    public IReadOnlyReactiveProperty<int> Storey => _camera.Storey;
 
     public StoreySwitchService(ICameraMovementService camera, IInputService input, IUpdateService updateService) {
         _camera = camera;
         _input = input;
         _updateService = updateService;
-        CanSwitch = Object.FindAnyObjectByType<Stairs>() != null;
+        CanSwitch = Storeys.Count > 1;
         _updateService.Register(this);
     }
 
@@ -28,7 +27,7 @@ public class StoreySwitchService : IStoreySwitchService, IUpdatable, IDisposable
 
     public void Switch() {
         if (CanSwitch) {
-            _camera.ShowStorey(!IsUpperShown.Value);
+            _camera.ShowStorey((Storey.Value + 1) % Storeys.Count);
         }
     }
 

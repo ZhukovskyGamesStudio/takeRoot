@@ -12,18 +12,18 @@ public class LevelGenerationService : ILevelGenerationService {
     private readonly INetworkService _networkService;
     private readonly IResourceManager _resources;
     private readonly IGridService _grid;
-    private readonly StreetBuilder _street;
+    private readonly DistrictBuilder _district;
 
     public LevelGenerationService(INetworkService networkService, IResourceManager resources, IGridService grid,
-        StreetBuilder street) {
+        DistrictBuilder district) {
         _networkService = networkService;
         _resources = resources;
         _grid = grid;
-        _street = street;
+        _district = district;
     }
 
     public async UniTask Generate() {
-        _street?.SpawnOverNetwork();
+        _district?.SpawnOverNetwork();
         float seed = Random.Range(0, 100000);
         NetworkDataHolder.Instance.ClearAndCombineTilemaps();
         NetworkDataHolder.Instance.GenerateRandomDecor(seed);
@@ -32,7 +32,6 @@ public class LevelGenerationService : ILevelGenerationService {
         
         NetworkDataHolder.Instance.ClearAndCombineTilemapsClientRpc();
         NetworkDataHolder.Instance.GenerateRandomDecorClientRpc(seed);
-        _street?.TidyDecor();
 
         GenerateSettlers(seed);
         SpawnStartDirt();

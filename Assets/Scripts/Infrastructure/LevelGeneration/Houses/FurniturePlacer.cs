@@ -32,8 +32,8 @@ namespace LevelGeneration {
                 _clear.UnionWith(GetCellsNearPassage(passage).Where(c => plan.GetRoom(c) != null));
             }
 
-            if (plan.Stairs != null) {
-                RectInt stairs = plan.Stairs.Area;
+            foreach (StairsPlan flight in plan.AllStairs) {
+                RectInt stairs = flight.Area;
                 _occupied.UnionWith(stairs.GetCells());
                 // Вокруг лестницы ходят
                 RectInt around = new(stairs.xMin - PassageClearDepth, stairs.yMin - 1, stairs.width + 2 * PassageClearDepth, stairs.height + 1);
@@ -123,7 +123,7 @@ namespace LevelGeneration {
                     return false;
                 }
 
-                bool isBehindWall = !room.Cells.Contains(cell) && _plan.IsFloor(cell);
+                bool isBehindWall = !room.Cells.Contains(cell) && !_plan.Walls.Contains(cell) && _plan.IsInside(cell);
                 if (isBehindWall && top - room.Bounds.yMax - 1 > MaxHeightOverWall) {
                     return false;
                 }

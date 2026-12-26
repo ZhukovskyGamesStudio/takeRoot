@@ -1,28 +1,42 @@
 using UnityEngine;
 
-// Второй этаж лежит на той же карте, но выше всей улицы: так у него свои клетки, свет, туман и мебель,
-// а остальной игре не нужно знать, что этажей два. На экране он нарисован ровно над первым
+// Верхние этажи лежат на той же карте, но выше всей земли, один над другим: так у каждого свои клетки, свет, туман
+// и мебель, а остальной игре не нужно о них знать. На экране этаж нарисован ровно над предыдущим
 public static class Storeys {
-    public const int MapOffset = 130;
-
-    // Пол второго этажа выше первого на целую стену
+    // Пол этажа выше предыдущего на целую стену
     public const int Height = WallsView.FULL_WALL_HEIGHT;
 
-    private const int UpperStart = 112;
+    // Над последним рядом земли ещё видны крыши
+    private const int GapAboveGround = 26, UpperGap = 18;
 
-    // Насколько место на карте второго этажа дальше своего места на экране над первым
-    public static readonly Vector2 ViewShift = new(0f, MapOffset - Height);
+    private static int _upperStart = 112;
 
-    public static bool IsUpper(float y) => y >= UpperStart;
+    // Сколько этажей в самом высоком доме
+    public static int Count { get; private set; } = 1;
+    public static int MapOffset { get; private set; } = 130;
 
-    public static int GetGroundY(int y) => IsUpper(y) ? y - MapOffset : y;
+    // Насколько место на карте этажа дальше своего места на экране над первым
+    public static Vector2 GetViewShift(int storey) => new(0f, storey * (MapOffset - Height));
 
-    public static bool IsStairsStep(Vector2 from, Vector2 to) => IsUpper(from.y) != IsUpper(to.y);
+    public static void PlaceAbove(RectInt ground, int count) {
+        Count = count;
+        MapOffset = ground.height + GapAboveGround;
+        _upperStart = ground.yMax + UpperGap;
+    }
 
-    // Пока идут по лестнице, находятся на карте первого этажа и поднимаются вдоль рисунка ступеней
+    // Счёт с нуля
+    public static int GetStorey(float y) => y < _upperStart ? 0 : 1 + Mathf.FloorToInt((y - _upperStart) / MapOffset);
+
+    public static bool IsUpper(float y) => y >= _upperStart;
+
+    public static int GetGroundY(int y) => y - GetStorey(y) * MapOffset;
+
+    public static bool IsStairsStep(Vector2 from, Vector2 to) => GetStorey(from.y) != GetStorey(to.y);
+
+    // Пока идут по лестнице, находятся на карте нижнего из двух этажей и поднимаются вдоль рисунка ступеней
     public static Vector2 GetPositionOnStairs(Vector2 from, Vector2 to, float progress) {
-        bool isGoingUp = IsUpper(to.y);
-        Vector2 foot = isGoingUp ? from : to, top = (isGoingUp ? to : from) - ViewShift;
+        bool isGoingUp = to.y > from.y;
+        Vector2 foot = isGoingUp ? from : to, top = (isGoingUp ? to : from) - GetViewShift(1);
         return Vector2.Lerp(foot, top, isGoingUp ? progress : 1f - progress);
     }
 }

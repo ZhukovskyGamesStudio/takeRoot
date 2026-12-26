@@ -7,7 +7,7 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Город на тридцать тысяч. Сначала река, ручьи с прудами и железная дорога, по ним — направления улиц,
     // большие улицы режут землю на куски, и куски заселяются, пока не наберётся население.
-    // Все числа сверены с четырнадцатью настоящими городами: Tools/CityReference/README.md
+    // Все числа сверены с восемнадцатью настоящими городами: Tools/CityReference/README.md
     public class CityGenerator {
         private const int Width = 7400, Height = 6400;
         private const int TargetPopulation = 30000;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
@@ -57,7 +58,7 @@ public class LightView {
     }
 
     public void SetWalls(Func<Vector2Int, bool> isFullWall, IEnumerable<WallDecor> windows, IEnumerable<Rect> roofs) {
-        for (int x = 0; x < _cells.width; x++) {
+        Parallel.For(0, _cells.width, x => {
             for (int y = 0; y < _cells.height; y++) {
                 Vector2Int cell = _cells.min + new Vector2Int(x, y);
                 int wallY = GetCoveringWall(cell, isFullWall);
@@ -72,7 +73,7 @@ public class LightView {
                     }
                 }
             }
-        }
+        });
 
         foreach (Rect roof in roofs) {
             for (int row = Mathf.Max(0, ToPoint(roof.yMin, _cells.y)); row < Mathf.Min(_map.Height, ToPoint(roof.yMax, _cells.y)); row++) {
@@ -94,7 +95,15 @@ public class LightView {
     }
 
     public void Draw(float dayBrightness) {
-        for (int i = 0; i < _shownPoints.Length; i++) {
+        float lampFade = dayBrightness * _config.LampFadeInDaylight;
+        Parallel.For(0, _map.Height, row => DrawRow(row, lampFade));
+        Upload(_daylightTexture, _daylightPixels);
+        Upload(_lampsTexture, _lampsPixels);
+        DrawGlowingWindows(dayBrightness);
+    }
+
+    private void DrawRow(int row, float lampFade) {
+        for (int i = row * _map.Width; i < (row + 1) * _map.Width; i++) {
             int shown = _shownPoints[i];
             float daylight = shown == Sky ? 1f : shown < 0 ? 0f : _map.Daylight[shown];
             Color lamps = shown < 0 ? Color.clear : _map.Lamps[shown];
@@ -106,14 +115,10 @@ public class LightView {
 
             byte value = (byte)(daylight * byte.MaxValue);
             _daylightPixels[i] = new Color32(value, value, value, byte.MaxValue);
-            lamps *= (1f - daylight * dayBrightness * _config.LampFadeInDaylight) * (_isSideWall[i] ? LampsOnSideWall : 1f);
+            lamps *= (1f - daylight * lampFade) * (_isSideWall[i] ? LampsOnSideWall : 1f);
             lamps.a = 1f;
             _lampsPixels[i] = lamps;
         }
-
-        Upload(_daylightTexture, _daylightPixels);
-        Upload(_lampsTexture, _lampsPixels);
-        DrawGlowingWindows(dayBrightness);
     }
 
     public void Dispose() {

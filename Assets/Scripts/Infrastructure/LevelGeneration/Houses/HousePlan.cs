@@ -12,14 +12,44 @@ namespace LevelGeneration {
         public readonly List<WallItemPlan> WallItems = new();
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
+        public HouseScheme Scheme;
 
-        // Второй этаж над этим и лестница туда. У плана второго этажа — та же лестница, но как проём в полу
+        // Этаж над этим и лестницы туда. На верхнем этаже на их месте проёмы в полу
         public HousePlan Upper;
-        public StairsPlan Stairs;
+        public readonly List<StairsPlan> Stairs = new(), StairsBelow = new();
+
+        // У отдельной квартиры: весь дом вокруг неё, чтобы стена к соседям не считалась наружной
+        public RectInt? Surroundings;
+
+        public bool IsApartments => Scheme == HouseScheme.Apartments;
+        public IEnumerable<StairsPlan> AllStairs => Stairs.Concat(StairsBelow);
+
+        // Снизу вверх, начиная с этого
+        public IEnumerable<HousePlan> AllStoreys {
+            get {
+                for (HousePlan plan = this; plan != null; plan = plan.Upper) {
+                    yield return plan;
+                }
+            }
+        }
 
         public RoomPlan GetRoom(Vector2Int cell) => Rooms.Find(r => r.Cells.Contains(cell));
 
-        public bool IsInside(Vector2Int cell) => Walls.Contains(cell) || IsFloor(cell);
+        public bool IsInside(Vector2Int cell) => Walls.Contains(cell) || IsFloor(cell) || Surroundings?.Contains(cell) == true;
+
+        // Стены — всё, что вплотную окружает комнаты
+        public void BuildWalls() {
+            foreach (Vector2Int cell in Rooms.SelectMany(r => r.Cells).ToList()) {
+                for (int x = -1; x <= 1; x++) {
+                    for (int y = -1; y <= 1; y++) {
+                        Vector2Int neighbour = cell + new Vector2Int(x, y);
+                        if (!IsFloor(neighbour)) {
+                            Walls.Add(neighbour);
+                        }
+                    }
+                }
+            }
+        }
 
         public bool IsFloor(Vector2Int cell) => Rooms.Any(r => r.Cells.Contains(cell)) || IsPassage(cell);
 
@@ -52,6 +82,9 @@ namespace LevelGeneration {
         public RoomType Type;
         public HashSet<Vector2Int> Cells;
         public RectInt Bounds;
+
+        // Номер квартиры, 0 — общее место или отдельный дом
+        public int Flat;
 
         public RoomPlan(RoomType type, IReadOnlyCollection<RectInt> parts) {
             Type = type;
@@ -124,7 +157,9 @@ namespace LevelGeneration {
         Bathroom,
         Pantry,
         Workshop,
-        Landing
+        Landing,
+        Stairwell,
+        Tambour
     }
 
     public enum Side {

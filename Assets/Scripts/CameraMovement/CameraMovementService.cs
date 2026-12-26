@@ -1,4 +1,5 @@
 using System;
+using LevelGeneration;
 using UniRx;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -20,11 +21,11 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
     private readonly IUpdateService _updateService;
     private readonly ReactiveProperty<bool> _isFar = new(false);
 
-    private readonly ReactiveProperty<bool> _isUpperStorey = new(false);
+    private readonly ReactiveProperty<int> _storey = new(0);
     private LowerStoreyView _lowerStorey;
 
     public IReadOnlyReactiveProperty<bool> IsFar => _isFar;
-    public IReadOnlyReactiveProperty<bool> IsUpperStorey => _isUpperStorey;
+    public IReadOnlyReactiveProperty<int> Storey => _storey;
 
     public CameraMovementService(IConfigsProvider configProvider, IUpdateService updateService) {
         _config = configProvider.CameraMovementConfig;
@@ -53,34 +54,34 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
             FindMainCamera();
         }
 
-        SetStorey(Storeys.IsUpper(position.y));
+        SetStorey(Storeys.GetStorey(position.y));
         _cameraTransform.position = new Vector3(position.x, position.y, _cameraTransform.position.z);
         ClampCameraPosition();
     }
 
     // Дом при этом остаётся на том же месте экрана
-    public void ShowStorey(bool isUpper) {
+    public void ShowStorey(int storey) {
         if (_main == null) {
             FindMainCamera();
         }
 
-        if (_isUpperStorey.Value == isUpper) {
+        if (_storey.Value == storey) {
             return;
         }
 
-        SetStorey(isUpper);
-        _cameraTransform.position += (Vector3)Storeys.ViewShift * (isUpper ? 1f : -1f);
+        _cameraTransform.position += (Vector3)(Storeys.GetViewShift(storey) - Storeys.GetViewShift(_storey.Value));
+        SetStorey(storey);
         ClampCameraPosition();
     }
 
-    private void SetStorey(bool isUpper) {
-        _isUpperStorey.Value = isUpper;
-        if (isUpper && _lowerStorey == null) {
+    private void SetStorey(int storey) {
+        _storey.Value = storey;
+        if (storey > 0 && _lowerStorey == null) {
             _lowerStorey = LowerStoreyView.Create(_main, _config.LowerStoreyMaterial);
         }
 
         if (_lowerStorey != null) {
-            _lowerStorey.gameObject.SetActive(isUpper);
+            _lowerStorey.gameObject.SetActive(storey > 0);
         }
     }
 
@@ -167,11 +168,11 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
         _startPosition = _currentPosition;
     }
 
+    private Rect Bounds => LevelBounds.Ground is { } ground ? new Rect(ground.position, ground.size) : _config.CameraBounds;
+
     private void ClampCameraPosition() {
-        Rect bounds = _config.CameraBounds;
-        if (_isUpperStorey.Value) {
-            bounds.position += Storeys.ViewShift;
-        }
+        Rect bounds = Bounds;
+        bounds.position += Storeys.GetViewShift(_storey.Value);
 
         float halfHeight = _main.orthographicSize;
         float halfWidth = halfHeight * _main.aspect;
@@ -206,7 +207,7 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
     }
 
     private float GetMaxZoom() {
-        float boundsLimit = Mathf.Min(_config.CameraBounds.width / (2f * _main.aspect), _config.CameraBounds.height / 2f);
+        float boundsLimit = Mathf.Min(Bounds.width / (2f * _main.aspect), Bounds.height / 2f);
         return Mathf.Min(_config.MaxZoom, boundsLimit);
     }
 

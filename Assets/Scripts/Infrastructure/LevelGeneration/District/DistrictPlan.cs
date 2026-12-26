@@ -1,0 +1,110 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace LevelGeneration {
+    // План клетки города: улицы, дома с участками и всё, что стоит снаружи. Одна клетка плана — полметра
+    public class DistrictPlan {
+        public RectInt Area;
+        public readonly List<RoadLine> Roads = new();
+
+        // Клетки, которых касается дорога вместе с обочиной и своими тротуарами
+        public readonly HashSet<Vector2Int> RoadCells = new();
+
+        // Протоптанные дорожки к домам: занятые клетки и середины
+        public readonly HashSet<Vector2Int> Paths = new();
+        public readonly List<List<Vector2>> Trails = new();
+        public readonly List<FencePlan> Fences = new();
+        public readonly List<PlacedHouse> Houses = new();
+        public readonly List<FurniturePlan> Objects = new();
+        public PlacedHouse StartHouse;
+
+        private readonly HashSet<Vector2Int> _built = new(), _occupied = new();
+
+        public void AddHouse(PlacedHouse house) {
+            Houses.Add(house);
+            foreach (Vector2Int cell in house.Plan.Rooms.SelectMany(r => r.Cells).Concat(house.Plan.Walls).Concat(house.Plan.Passages.SelectMany(p => p.Area.GetCells()))) {
+                _built.Add(cell + house.Position);
+            }
+        }
+
+        public void AddFence(FencePlan fence) {
+            Fences.Add(fence);
+            _built.UnionWith(fence.Area.GetCells());
+        }
+
+        public void AddObject(FurniturePlan item) {
+            Objects.Add(item);
+            _occupied.UnionWith(item.Footprint.GetCells());
+        }
+
+        public bool IsBuilt(Vector2Int cell) => _built.Contains(cell) || RoadCells.Contains(cell) || Paths.Contains(cell);
+
+        public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
+
+        public bool IsFree(RectInt area) => area.GetCells().All(IsFree);
+    }
+
+    // Дорога любой формы в клетках. Рисуется по пикселям, поэтому может идти под любым углом
+    public class RoadLine {
+        public List<Vector2> Points;
+        public float Width;
+
+        // С бордюром и тротуарами, иначе по краям обочина
+        public bool HasSidewalks;
+        public bool HasMarking;
+        public string Name;
+
+        public const float ShoulderWidth = 0.7f;
+
+        // Газон между бордюром и тротуаром и сам тротуар
+        public const float LawnWidth = 3f, SidewalkWidth = 4f;
+
+        // От середины до внешнего края
+        public float Reach => Width / 2f + (HasSidewalks ? LawnWidth + SidewalkWidth : ShoulderWidth);
+    }
+
+    // Прямой кусок забора вдоль улицы. Цвет — как в стиле дома, которому он принадлежит.
+    public class FencePlan {
+        public RectInt Area;
+        public PlacedHouse Owner;
+    }
+
+    // Чем живут хозяева: из этого следует всё, что стоит во дворе
+    public enum YardCharacter {
+        Flowers,
+        Gardener,
+        Family,
+        Neglected
+    }
+
+    public class PlacedHouse {
+        public HousePlan Plan;
+        public Vector2Int Position;
+
+        // С какой стороны от дома его улица
+        public Side Street;
+
+        // Участок вместе с домом
+        public RectInt Plot;
+
+        public string StreetName;
+        public int Number;
+
+        // Какой по счёту стиль из конфига, по кругу
+        public int StyleNumber;
+
+        public YardCharacter Yard;
+
+        // Козырёк на столбах есть не у всех
+        public bool HasCanopy;
+
+        // Дверь смотрит на нас, если улица не позади дома
+        public bool IsStreetOnNorth => Street == Side.North;
+
+        public RectInt Area => new(Position, Plan.Size);
+
+        // На сколько клеток крыша нарисована выше обычной
+        public int Lift => (Plan.AllStoreys.Count() - 1) * Storeys.Height;
+    }
+}

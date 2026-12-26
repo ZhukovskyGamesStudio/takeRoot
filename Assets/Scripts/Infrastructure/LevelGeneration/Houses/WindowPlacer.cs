@@ -13,7 +13,7 @@ namespace LevelGeneration {
         // С такой шириной наружной стены одно окно смотрелось бы одиноко
         private const int TwoWindowsWidth = 10;
 
-        private static readonly RoomType[] RoomsWithWindows = { RoomType.LivingRoom, RoomType.Kitchen, RoomType.Bedroom, RoomType.Study, RoomType.Landing };
+        private static readonly RoomType[] RoomsWithWindows = { RoomType.LivingRoom, RoomType.Kitchen, RoomType.Bedroom, RoomType.Study, RoomType.Landing, RoomType.Stairwell };
 
         private readonly HousePlan _plan;
 
@@ -35,20 +35,25 @@ namespace LevelGeneration {
 
         // В передней стене мебель стоит к окну спиной и изнутри его не закрывает
         private void PlaceFront(RoomPlan room) {
-            Place(FindPlaces(room, room.Bounds.yMin - 1, Vector2Int.down), room.Bounds.yMin - 1, true);
+            // В подъезде на первом этаже вместо окна дверь
+            if (room.Type == RoomType.Stairwell && _plan.Passages.Any(p => p.IsEntrance && room.Cells.Contains(p.Area.position + Vector2Int.up))) {
+                return;
+            }
+
+            Place(FindPlaces(room, room.Bounds.yMin - 1, Vector2Int.down), room.Bounds.yMin - 1, true, room.Type == RoomType.Stairwell);
         }
 
         private void PlaceBack(RoomPlan room) {
             Place(FindBackPlaces(room, new FurniturePlan[0]), room.Bounds.yMax, false);
         }
 
-        private void Place(List<int> places, int wallY, bool isSeenFromOutside) {
+        private void Place(List<int> places, int wallY, bool isSeenFromOutside, bool isStairwell = false) {
             if (places.Count == 0) {
                 return;
             }
 
             float left = places.Min() - CornerDistance, width = places.Max() + WindowPlan.Width + CornerDistance - left;
-            float[] centers = width >= TwoWindowsWidth ? new[] { 0.25f, 0.75f } : new[] { 0.5f };
+            float[] centers = width >= TwoWindowsWidth && !isStairwell ? new[] { 0.25f, 0.75f } : new[] { 0.5f };
             foreach (float center in centers) {
                 int place = places.OrderBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - left - width * center)).First();
                 bool isTooClose = _plan.Windows.Any(w => w.Position.y == wallY && Mathf.Abs(w.Position.x - place) <= WindowPlan.Width);

@@ -71,8 +71,8 @@ namespace LevelGeneration {
 
         // Лестница закрывает стену за собой целиком
         private IEnumerable<Rect> GetStairs(int wallY) {
-            if (_plan.Stairs != null && _plan.Stairs.Area.yMax == wallY) {
-                yield return new Rect(_plan.Stairs.Area.xMin, 0f, _plan.Stairs.Area.width, WallHeight);
+            foreach (StairsPlan stairs in _plan.AllStairs.Where(s => s.Area.yMax == wallY)) {
+                yield return new Rect(stairs.Area.xMin, 0f, stairs.Area.width, WallHeight);
             }
         }
 

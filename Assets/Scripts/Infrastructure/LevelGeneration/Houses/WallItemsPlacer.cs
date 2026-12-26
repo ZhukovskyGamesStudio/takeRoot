@@ -33,11 +33,12 @@ namespace LevelGeneration {
             _space = new WallSpace(plan);
         }
 
-        public void HangAll() {
-            bool hasConditioners = _random.Chance(HouseWithConditionersChance);
+        public void HangAll() => HangAll(_random.Chance(HouseWithConditionersChance) ? ConditionerChance : 0f);
+
+        public void HangAll(float conditionerChance) {
             foreach (RoomPlan room in _plan.Rooms) {
                 HangInRoom(room);
-                if (hasConditioners && _random.Chance(ConditionerChance)) {
+                if (_random.Chance(conditionerChance)) {
                     HangConditioner(room);
                 }
             }
@@ -190,7 +191,7 @@ namespace LevelGeneration {
 
         // Одинаковые картины в одном доме не повторяются, пока есть другие
         private WallItemType PickNew(WallItemType[] types) {
-            WallItemType[] unused = types.Where(t => _plan.WallItems.All(i => i.Type != t)).ToArray();
+            WallItemType[] unused = types.Where(t => _plan.IsApartments || _plan.WallItems.All(i => i.Type != t)).ToArray();
             return _random.Pick(unused.Length > 0 ? unused : types);
         }
 

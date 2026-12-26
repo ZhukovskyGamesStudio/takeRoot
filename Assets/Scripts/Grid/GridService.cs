@@ -8,6 +8,7 @@ public class GridService : IGridService {
 
     public event Action OnObstaclesChanged;
     public IEnumerable<GridObject> Obstacles => _map.Obstacles;
+    public IReadOnlyCollection<Vector2Int> Walls => _map.Walls;
 
     public GridService(MapFromSceneObjects map) {
         _map = map;

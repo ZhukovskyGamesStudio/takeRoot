@@ -13,18 +13,6 @@ namespace LevelGeneration {
         public TileBase Grass { get; private set; }
 
         [field: SerializeField]
-        public TileBase Sidewalk { get; private set; }
-
-        [field: SerializeField]
-        public TileBase Road { get; private set; }
-
-        [field: SerializeField]
-        public TileBase RoadMarking { get; private set; }
-
-        [field: SerializeField]
-        public TileBase Crossing { get; private set; }
-
-        [field: SerializeField]
         public TileBase Floor { get; private set; }
 
         [field: SerializeField]
@@ -126,6 +114,20 @@ namespace LevelGeneration {
         [field: SerializeField]
         [field: Tooltip("Дома на улице берут стили по очереди, поэтому соседние не похожи")]
         public List<HouseStyle> Styles { get; private set; }
+
+        [field: Header("Пятиэтажка")]
+        [field: SerializeField]
+        [field: Tooltip("Фасад, плоская крыша и подъезд. У квартир стили обычных домов")]
+        public HouseStyle ApartmentHouse { get; private set; }
+
+        [field: SerializeField]
+        public GridObject ApartmentStairs { get; private set; }
+
+        [field: SerializeField]
+        public GridObject ApartmentStairsOpening { get; private set; }
+
+        [field: SerializeField]
+        public SpriteRenderer ApartmentPorch { get; private set; }
 
         [field: SerializeField]
         public Material TileMaterial { get; private set; }

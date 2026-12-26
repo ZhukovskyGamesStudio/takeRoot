@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LevelGeneration;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -23,6 +24,14 @@ public class RuleTwinTile : RuleTile<RuleTwinTile.Neighbor> {
         }
 
         return true;
+    }
+
+    // На сгенерированном уровне стены хранятся в карте клеток, а не объектами
+    public override void GetTileData(Vector3Int position, ITilemap tilemap, ref TileData tileData) {
+        base.GetTileData(position, tilemap, ref tileData);
+        if (LevelBounds.Ground != null) {
+            tileData.gameObject = null;
+        }
     }
 
     public class Neighbor : RuleTile.TilingRuleOutput.Neighbor {

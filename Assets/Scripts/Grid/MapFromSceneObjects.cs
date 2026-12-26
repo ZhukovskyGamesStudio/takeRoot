@@ -10,19 +10,24 @@ public class MapFromSceneObjects : MonoBehaviour {
     // Меняется вместе с картой: по нему сбрасываются сохранённые пути
     public int Version { get; private set; }
 
-    private readonly HashSet<GridObject> _obstacles = new();
+    // Препятствие и клетки, которые оно заняло
+    private readonly Dictionary<GridObject, List<Vector2Int>> _obstacles = new();
+    private readonly Dictionary<Vector2Int, List<GridObject>> _owners = new();
+    private readonly HashSet<Vector2Int> _walls = new();
     private readonly Dictionary<int3, (GridObject plan, bool blocksWay)> _plannedCells = new();
     // Лестницы: единственный путь между этажами
     private readonly List<(int3 foot, int3 top)> _stairs = new();
-    public IEnumerable<GridObject> Obstacles => _obstacles;
+    public IEnumerable<GridObject> Obstacles => _obstacles.Keys;
+    public IReadOnlyCollection<Vector2Int> Walls => _walls;
 
-    public void CreateMap() {
+    // walls — стены без своих объектов
+    public void CreateMap(IEnumerable<Vector2Int> walls = null) {
         GridObject[] gridObjects = FindObjectsByType<GridObject>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
         foreach (GridObject obj in gridObjects) {
             obj.Init();
             if (obj.Obstacle) {
-                _obstacles.Add(obj);
+                Remember(obj);
             }
 
             for (int x = obj.X; x <= obj.X + obj.MultiplyGridOffset.x; x++) {
@@ -36,6 +41,11 @@ public class MapFromSceneObjects : MonoBehaviour {
             }
         }
 
+        foreach (Vector2Int wall in walls ?? Enumerable.Empty<Vector2Int>()) {
+            _walls.Add(wall);
+            Map[new int3(wall.x, wall.y, 0)] = true;
+        }
+
         foreach (Stairs stairs in FindObjectsByType<Stairs>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
             _stairs.Add((new int3(stairs.Foot.x, stairs.Foot.y, 0), new int3(stairs.Top.x, stairs.Top.y, 0)));
         }
@@ -47,13 +57,26 @@ public class MapFromSceneObjects : MonoBehaviour {
         }
     }
 
+    private void Remember(GridObject obj) {
+        List<Vector2Int> cells = obj.GetObjectPositions().Select(p => new Vector2Int((int)p.x, (int)p.y)).ToList();
+        _obstacles[obj] = cells;
+        foreach (Vector2Int cell in cells) {
+            if (!_owners.TryGetValue(cell, out List<GridObject> owners)) {
+                _owners[cell] = owners = new List<GridObject>();
+            }
+
+            owners.Add(obj);
+        }
+    }
+
     public bool AddObstacle(GridObject obj) {
-        if (!_obstacles.Add(obj)) {
+        if (_obstacles.ContainsKey(obj)) {
             return false;
         }
 
-        foreach (Vector3 cell in obj.GetObjectPositions()) {
-            SetCell(new int3((int)cell.x, (int)cell.y, 0), true);
+        Remember(obj);
+        foreach (Vector2Int cell in _obstacles[obj]) {
+            SetCell(new int3(cell.x, cell.y, 0), true);
         }
 
         return true;
@@ -76,8 +99,9 @@ public class MapFromSceneObjects : MonoBehaviour {
     }
 
     public bool IsWall(int3 pos) {
-        List<GridObject> owners = _obstacles.Where(o => o != null && o.Contains(pos.x, pos.y)).ToList();
-        return owners.Count > 0 && owners.All(o => o.IsWall);
+        Vector2Int cell = new(pos.x, pos.y);
+        bool isOwned = _owners.TryGetValue(cell, out List<GridObject> owners) && owners.Count > 0;
+        return (isOwned || _walls.Contains(cell)) && (!isOwned || owners.All(o => o != null && o.IsWall));
     }
 
     public bool IsPlanned(int3 pos) => _plannedCells.ContainsKey(pos);
@@ -85,15 +109,14 @@ public class MapFromSceneObjects : MonoBehaviour {
     public bool IsPlannedObstacle(int3 pos) => _plannedCells.TryGetValue(pos, out (GridObject plan, bool blocksWay) cell) && cell.blocksWay;
 
     public bool RemoveObstacle(GridObject obj) {
-        if (!_obstacles.Remove(obj)) {
+        if (!_obstacles.Remove(obj, out List<Vector2Int> cells)) {
             return false;
         }
 
         // Спрайты мебели перекрывают стены: клетка свободна, только если на ней больше никто не стоит
-        List<GridObject> neighbours = _obstacles.Where(obj.Overlaps).ToList();
-        foreach (Vector3 cell in obj.GetObjectPositions()) {
-            int3 pos = new((int)cell.x, (int)cell.y, 0);
-            SetCell(pos, neighbours.Any(n => n.Contains(pos.x, pos.y)));
+        foreach (Vector2Int cell in cells) {
+            _owners[cell].Remove(obj);
+            SetCell(new int3(cell.x, cell.y, 0), _owners[cell].Count > 0 || _walls.Contains(cell));
         }
 
         return true;

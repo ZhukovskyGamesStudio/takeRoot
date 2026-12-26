@@ -22,6 +22,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private FogOfWarConfig _config;
 
     private readonly FogLayerView _blackFog, _greyFog;
+    private readonly CellMask _clearMask, _climberMask;
 
     private static readonly HashSet<Vector2Int> NoCells = new();
 
@@ -39,6 +40,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         var tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         _blackFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap, _config.FogMaterial, _config.MapRect);
         _greyFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap, _config.FogMaterial, _config.MapRect);
+        _clearMask = new CellMask(_config.MapRect);
+        _climberMask = new CellMask(_config.MapRect);
         _walls = new WallsView(_config.WallTiles);
         _wallDecors = new WallDecorsView(_walls);
         _updateService.Register(this);
@@ -91,9 +94,12 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _areBlockingViewsOutdated = true;
     }
 
-    private void FindAllBlockingViews() {
+    // Возвращает, поменялось ли то, что закрывает обзор. Мебель его не закрывает
+    private bool FindAllBlockingViews() {
         _areBlockingViewsOutdated = false;
+        HashSet<Vector2Int> old = new(_blockingViews);
         _blockingViews.Clear();
+        _blockingViews.UnionWith(_grid.Walls);
         foreach (GridObject obstacle in _grid.Obstacles) {
             if (!obstacle.BlocksView) {
                 continue;
@@ -106,6 +112,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         }
 
         _doors.SetObstacles(_grid.Obstacles);
+        return !old.SetEquals(_blockingViews);
     }
 
     // Видно всё, что видит хотя бы один свой поселенец
@@ -116,8 +123,10 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         bool isMapChanged = _areBlockingViewsOutdated;
         if (isMapChanged) {
-            FindAllBlockingViews();
-            _walls.FindWalls();
+            if (FindAllBlockingViews()) {
+                _walls.FindWalls();
+            }
+
             _wallDecors.FindDecors();
             _roofs.FindRoofs();
         }
@@ -192,40 +201,19 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _wallDecors.UpdateTransparency();
         _doors.UpdateTransparency(isFar ? NoCells : _openedCells, _blockingViews);
         List<RectInt> upperStoreys = _roofs.OpenedUpperStoreys.ToList();
-        HashSet<Vector2Int> climberTiles = GetInnerTiles(_climberCells);
-        _greyFog.Draw(Join(GetClearTiles(_visibleCells), climberTiles), upperStoreys);
-        _blackFog.Draw(Join(GetClearTiles(_openedCells), climberTiles), upperStoreys);
+        _climberMask.Clear();
+        _climberMask.Add(_climberCells);
+        _greyFog.Draw(GetClearCells(_visibleCells), _climberMask, upperStoreys);
+        _blackFog.Draw(GetClearCells(_openedCells), _climberMask, upperStoreys);
     }
 
-    private static HashSet<Vector2Int> Join(HashSet<Vector2Int> tiles, HashSet<Vector2Int> added) {
-        tiles.UnionWith(added);
-        return tiles;
-    }
-
-    private HashSet<Vector2Int> GetClearTiles(HashSet<Vector2Int> seen) {
-        HashSet<Vector2Int> clearCells = new(seen);
-        clearCells.UnionWith(_walls.CellsCoveredByWalls(seen));
-        clearCells.UnionWith(_doors.CellsCoveredByDoors(seen));
-        clearCells.UnionWith(_roofs.CellsCoveredByRoofs(seen));
-        return GetInnerTiles(clearCells);
-    }
-
-    // Край тумана размыт и колышется, поэтому на границе оставляем под него полклетки
-    private static HashSet<Vector2Int> GetInnerTiles(HashSet<Vector2Int> cells) {
-        HashSet<Vector2Int> tiles = new();
-        foreach (Vector2Int cell in cells) {
-            for (int x = 0; x < TILES_PER_CELL; x++) {
-                for (int y = 0; y < TILES_PER_CELL; y++) {
-                    Vector2Int horizontal = x == 0 ? Vector2Int.left : Vector2Int.right;
-                    Vector2Int vertical = y == 0 ? Vector2Int.down : Vector2Int.up;
-                    if (cells.Contains(cell + horizontal) && cells.Contains(cell + vertical) && cells.Contains(cell + horizontal + vertical)) {
-                        tiles.Add(cell * TILES_PER_CELL + new Vector2Int(x, y));
-                    }
-                }
-            }
-        }
-
-        return tiles;
+    private CellMask GetClearCells(HashSet<Vector2Int> seen) {
+        _clearMask.Clear();
+        _clearMask.Add(seen);
+        _clearMask.Add(_walls.CellsCoveredByWalls(seen));
+        _clearMask.Add(_doors.CellsCoveredByDoors(seen));
+        _clearMask.Add(_roofs.CellsCoveredByRoofs(seen));
+        return _clearMask;
     }
 
     private void AddCellsVisibleFrom(Vector2Int from, int radius, HashSet<Vector2Int> visible) {
@@ -276,7 +264,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _blackFog.Animate();
         _doors.Animate();
         _wallDecors.Animate();
-        _roofs.Animate();
+        _roofs.Animate(_camera.Storey.Value);
         _cooldown += Time.deltaTime;
 
         if (_cooldown >= _config.UpdateFogCooldown) {

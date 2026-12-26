@@ -186,7 +186,10 @@ namespace LevelGeneration {
             AddDoor(width - DoorWidth + 1, northY - 1);
             AddKitchenPassage(living, northY - 1, false);
             RectInt stairs = new(hallX, south + 1 - StairsPlan.Depth, StairsPlan.Width, StairsPlan.Depth);
-            HousePlan plan = CreatePlan(isMirrored, false, stairs);
+            HousePlan plan = CreatePlan(isMirrored, false);
+            // Внизу заходят с того конца, где дверь
+            StairsPlan flight = new() { Area = isMirrored ? new RectInt(plan.Size.x - stairs.xMax, stairs.y, stairs.width, stairs.height) : stairs, IsRisingRight = isMirrored };
+            plan.Stairs.Add(flight);
 
             _rooms.Clear();
             _passages.Clear();
@@ -199,7 +202,8 @@ namespace LevelGeneration {
             AddDoor(_random.Range(1, ensuite - DoorWidth), northY - 1);
             AddDoor(landingX, northY - 1);
             AddDoor(width - DoorWidth + 1, northY - 1);
-            plan.Upper = CreatePlan(isMirrored, false, stairs);
+            plan.Upper = CreatePlan(isMirrored, false);
+            plan.Upper.StairsBelow.Add(flight);
             return plan;
         }
 
@@ -233,7 +237,7 @@ namespace LevelGeneration {
             _passages.Add(new PassagePlan { Area = new RectInt(x, y, DoorWidth, 1), HasDoor = true, IsEntrance = isEntrance });
         }
 
-        private HousePlan CreatePlan(bool isMirrored, bool isStreetOnNorth, RectInt? stairs = null) {
+        private HousePlan CreatePlan(bool isMirrored, bool isStreetOnNorth) {
             Vector2Int size = new(_rooms.SelectMany(r => r.parts).Max(p => p.xMax) + 1, _rooms.SelectMany(r => r.parts).Max(p => p.yMax) + 1);
             RectInt Reflect(RectInt rect) => new(isMirrored ? size.x - rect.xMax : rect.x, isStreetOnNorth ? size.y - rect.yMax : rect.y,
                 rect.width, rect.height);
@@ -245,23 +249,7 @@ namespace LevelGeneration {
                 plan.Passages.Add(passage);
             }
 
-            if (stairs != null) {
-                // Внизу заходят с того конца, где дверь
-                plan.Stairs = new StairsPlan { Area = Reflect(stairs.Value), IsRisingRight = isMirrored };
-            }
-
-            // Стены — всё, что вплотную окружает комнаты
-            foreach (Vector2Int cell in plan.Rooms.SelectMany(r => r.Cells).ToList()) {
-                for (int x = -1; x <= 1; x++) {
-                    for (int y = -1; y <= 1; y++) {
-                        Vector2Int neighbour = cell + new Vector2Int(x, y);
-                        if (!plan.IsFloor(neighbour)) {
-                            plan.Walls.Add(neighbour);
-                        }
-                    }
-                }
-            }
-
+            plan.BuildWalls();
             return plan;
         }
     }
@@ -270,6 +258,7 @@ namespace LevelGeneration {
         OneBedroom,
         TwoBedrooms,
         CentralCorridor,
-        TwoStoreys
+        TwoStoreys,
+        Apartments
     }
 }

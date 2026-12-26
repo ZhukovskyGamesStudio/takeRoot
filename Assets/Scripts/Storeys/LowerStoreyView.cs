@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Первый этаж и улица под вторым: их снимает отдельная камера, а картинка лежит позади второго этажа, темнее него
+// Улица под верхним этажом: их снимает отдельная камера, а картинка лежит позади него, темнее
 public class LowerStoreyView : MonoBehaviour {
     private static readonly Color Dimmed = new(0.5f, 0.52f, 0.58f);
 
@@ -45,7 +45,7 @@ public class LowerStoreyView : MonoBehaviour {
         UpdateTexture();
         Vector3 position = _main.transform.position;
         _lower.orthographicSize = _main.orthographicSize;
-        _lower.transform.position = position - (Vector3)Storeys.ViewShift;
+        _lower.transform.position = position - (Vector3)Storeys.GetViewShift(Storeys.GetStorey(position.y));
         float height = _main.orthographicSize * 2f;
         _picture.transform.position = new Vector3(position.x, position.y, 0f);
         _picture.transform.localScale = new Vector3(height * _main.aspect, height, 1f);

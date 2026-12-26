@@ -61,10 +61,11 @@ namespace LevelGeneration {
             Vector2 door = entrance.Area.center;
             float NearDoor(Vector2Int position) => -0.6f * Vector2.Distance(position, door);
 
-            bool isHangerPlaced = _placer.TryPlace(room, AtSideWall(FurnitureType.ClothesHanger), NearDoor);
+            FurnitureGroup hanger = AtSideWall(FurnitureType.ClothesHanger);
+            bool isHangerPlaced = _placer.TryPlace(room, hanger, NearDoor) || _placer.TryPlace(room, hanger.Mirror(), NearDoor);
             Chance(0.6f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2), NearDoor);
             Chance(0.6f, room, AtSideWall(FurnitureType.Drawer), NearDoor);
-            Vector2Int mat = new(entrance.Area.xMin, entrance.Area.y == 0 ? 1 : entrance.Area.y - 3);
+            Vector2Int mat = new(entrance.Area.xMin, room.Cells.Contains(entrance.Area.position + Vector2Int.up) ? entrance.Area.y + 1 : entrance.Area.y - 3);
             Chance(0.7f, room, new FurnitureGroup().Add(FurnitureType.Carpet), p => p == mat ? 0f : float.NegativeInfinity);
             return isHangerPlaced;
         }

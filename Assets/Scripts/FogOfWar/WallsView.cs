@@ -39,9 +39,8 @@ public class WallsView {
                 continue;
             }
 
-            foreach (Vector3Int tilePosition in tilemap.cellBounds.allPositionsWithin) {
-                TileBase tile = tilemap.GetTile(tilePosition);
-                WallTilePair tiles = tile == null ? null : _tilePairs.Find(p => p.Full == tile || p.Cutted == tile);
+            foreach ((Vector3Int tilePosition, TileBase tile) in tilemap.GetExistingTiles()) {
+                WallTilePair tiles = _tilePairs.Find(p => p.Full == tile || p.Cutted == tile);
                 if (tiles == null) {
                     continue;
                 }
@@ -59,11 +58,8 @@ public class WallsView {
     private void FindCovers() {
         foreach (WallCover cover in Object.FindObjectsByType<WallCover>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
             Tilemap tilemap = cover.GetComponent<Tilemap>();
-            foreach (Vector3Int tilePosition in tilemap.cellBounds.allPositionsWithin) {
-                TileBase tile = tilemap.GetTile(tilePosition);
-                if (tile != null) {
-                    _covers[GetCell(tilemap, tilePosition)] = new Cover { Tilemap = tilemap, TilePosition = tilePosition, Tile = tile };
-                }
+            foreach ((Vector3Int tilePosition, TileBase tile) in tilemap.GetExistingTiles()) {
+                _covers[GetCell(tilemap, tilePosition)] = new Cover { Tilemap = tilemap, TilePosition = tilePosition, Tile = tile };
             }
         }
     }

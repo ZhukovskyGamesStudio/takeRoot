@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -51,33 +52,16 @@ public class FogLayerView {
         _renderer.sortingOrder = tilemapRenderer.sortingOrder;
         _material.SetVector(MaskRect, new Vector4(min.x, min.y, size.x, size.y));
 
-        Draw(new HashSet<Vector2Int>(), System.Array.Empty<RectInt>());
+        CellMask nothing = new(cells);
+        Draw(nothing, nothing, System.Array.Empty<RectInt>());
         _fade = 1f;
     }
 
     // Там, где лежат вторые этажи, туман закрывает только foggedAreas в клетках: между домами видно улицу внизу
-    public void Draw(HashSet<Vector2Int> clearTiles, IEnumerable<RectInt> foggedAreas) {
-        KeepShownFog();
-        int groundRows = 0;
-        while (groundRows < _tiles.height && !Storeys.IsUpper((groundRows + _tiles.y) / (float)TilesPerCell)) {
-            groundRows++;
-        }
-
-        int groundSize = groundRows * _tiles.width;
-        System.Array.Fill(_pixels, byte.MaxValue, 0, groundSize);
-        System.Array.Clear(_pixels, groundSize, _pixels.Length - groundSize);
-        foreach (RectInt area in foggedAreas) {
-            for (int y = area.yMin * TilesPerCell; y < area.yMax * TilesPerCell; y++) {
-                System.Array.Fill(_pixels, byte.MaxValue, (y - _tiles.y) * _tiles.width + area.xMin * TilesPerCell - _tiles.x, area.width * TilesPerCell);
-            }
-        }
-
-        foreach (Vector2Int tile in clearTiles) {
-            if (_tiles.Contains(tile)) {
-                _pixels[(tile.y - _tiles.y) * _tiles.width + tile.x - _tiles.x] = 0;
-            }
-        }
-
+    public void Draw(CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
+        Parallel.For(0, _tiles.height, row => DrawRow(row, clearCells, climberCells, foggedAreas));
+        _previousMask.SetPixelData(_shownPixels, 0);
+        _previousMask.Apply(false);
         _mask.SetPixelData(_pixels, 0);
         _mask.Apply(false);
         _material.SetTexture(Mask, _mask);
@@ -87,14 +71,46 @@ public class FogLayerView {
         _material.SetFloat(Blend, _fade);
     }
 
-    // Новый переход начинается с того, что сейчас на экране, даже если прошлый не закончился
-    private void KeepShownFog() {
-        for (int i = 0; i < _pixels.Length; i++) {
-            _shownPixels[i] = (byte)Mathf.RoundToInt(Mathf.Lerp(_shownPixels[i], _pixels[i], _fade));
+    private void DrawRow(int row, CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
+        int start = row * _tiles.width, y = row + _tiles.y;
+        KeepShownFog(start);
+        System.Array.Fill(_pixels, Storeys.IsUpper(y / (float)TilesPerCell) ? (byte)0 : byte.MaxValue, start, _tiles.width);
+        foreach (RectInt area in foggedAreas) {
+            if (y >= area.yMin * TilesPerCell && y < area.yMax * TilesPerCell) {
+                System.Array.Fill(_pixels, byte.MaxValue, start + area.xMin * TilesPerCell - _tiles.x, area.width * TilesPerCell);
+            }
         }
 
-        _previousMask.SetPixelData(_shownPixels, 0);
-        _previousMask.Apply(false);
+        int cellY = Mathf.FloorToInt((float)y / TilesPerCell), sideY = y - cellY * TilesPerCell == 0 ? -1 : 1;
+        for (int column = 0; column < _tiles.width; column++) {
+            if (_pixels[start + column] == 0) {
+                continue;
+            }
+
+            int x = column + _tiles.x, cellX = Mathf.FloorToInt((float)x / TilesPerCell), sideX = x - cellX * TilesPerCell == 0 ? -1 : 1;
+            if (IsInner(clearCells, cellX, cellY, sideX, sideY) || !climberCells.IsEmpty && IsInner(climberCells, cellX, cellY, sideX, sideY)) {
+                _pixels[start + column] = 0;
+            }
+        }
+    }
+
+    // Край тумана размыт и колышется, поэтому на границе оставляем под него полклетки
+    private static bool IsInner(CellMask cells, int x, int y, int sideX, int sideY) {
+        return cells.Contains(x, y) && cells.Contains(x + sideX, y) && cells.Contains(x, y + sideY) && cells.Contains(x + sideX, y + sideY);
+    }
+
+    // Новый переход начинается с того, что сейчас на экране, даже если прошлый не закончился
+    private void KeepShownFog(int start) {
+        if (_fade >= 1f) {
+            System.Array.Copy(_pixels, start, _shownPixels, start, _tiles.width);
+            return;
+        }
+
+        for (int i = start; i < start + _tiles.width; i++) {
+            if (_shownPixels[i] != _pixels[i]) {
+                _shownPixels[i] = (byte)Mathf.RoundToInt(Mathf.Lerp(_shownPixels[i], _pixels[i], _fade));
+            }
+        }
     }
 
     // Туман живёт и на паузе, поэтому время не игровое

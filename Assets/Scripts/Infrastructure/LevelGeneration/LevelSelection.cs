@@ -1,24 +1,27 @@
+using UnityEngine;
+
 namespace LevelGeneration {
     // Какой уровень открыть: выбирается в меню до загрузки игровой сцены
     public static class LevelSelection {
-        public static LevelType Type { get; private set; } = LevelType.City;
+        public static LevelType Type { get; private set; } = LevelType.DrawnCity;
+        public static int CitySeed { get; private set; }
 
-        // null — каждый раз новая улица
-        public static int? Seed { get; private set; }
+        // Клетка сгенерированного города
+        public static Vector2Int Cell { get; private set; }
 
-        public static void SelectCity() {
-            Type = LevelType.City;
-            Seed = null;
+        public static void SelectDrawnCity() {
+            Type = LevelType.DrawnCity;
         }
 
-        public static void SelectStreet(int? seed = null) {
-            Type = LevelType.Street;
-            Seed = seed;
+        public static void SelectCell(int citySeed, Vector2Int cell) {
+            Type = LevelType.CityCell;
+            CitySeed = citySeed;
+            Cell = cell;
         }
     }
 
     public enum LevelType {
-        City,
-        Street
+        DrawnCity,
+        CityCell
     }
 }

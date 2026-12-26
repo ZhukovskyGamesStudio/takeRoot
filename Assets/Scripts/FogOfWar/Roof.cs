@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Tilemaps;
@@ -26,7 +27,16 @@ public class Roof : MonoBehaviour {
     [field: SerializeField]
     public Tilemap Tilemap { get; private set; }
 
-    private readonly List<SpriteRenderer> _details = new();
+    // Слоёв на этаж: стена, обои, стекло и рама
+    public const int OrdersPerStorey = 4;
+
+    // Сама крыша выше любого этажа
+    private const int RoofStorey = int.MaxValue - 1, NothingHidden = int.MaxValue;
+
+    private readonly List<(SpriteRenderer renderer, int storey)> _details = new();
+    private readonly List<Roof> _above = new();
+    private int _hiddenFrom = NothingHidden;
+    private bool _isChanging;
     private float _shadowAlpha;
     private float _alpha = 1f;
 
@@ -62,48 +72,68 @@ public class Roof : MonoBehaviour {
         _detail.gameObject.SetActive(false);
     }
 
+    // У плоской крыши под краем виден торец плиты, тень начинается под ним
+    public void LowerShadow(float height) {
+        _eavesShadow.transform.position += Vector3.down * height;
+    }
+
     public void AddDetail(Sprite sprite, Vector2Int position) {
-        AddPart(sprite, new Vector3(position.x, position.y), _detail.sortingOrder, Color.white);
+        AddPart(sprite, new Vector3(position.x, position.y), _detail.sortingOrder, Color.white, RoofStorey);
     }
 
     // Кусок верхнего этажа: пропадает вместе с крышей
-    public void AddPart(Sprite sprite, Vector3 position, int order, Color color, bool isFlipped = false) {
+    public void AddPart(Sprite sprite, Vector3 position, int order, Color color, int storey, bool isFlipped = false) {
         SpriteRenderer part = Instantiate(_detail, position, Quaternion.identity, transform);
         part.sprite = sprite;
         part.sortingOrder = order;
         part.color = color;
         part.flipX = isFlipped;
         part.gameObject.SetActive(true);
-        _details.Add(part);
+        _details.Add((part, storey));
     }
 
-    // Крыша, которую видно с улицы, и та, под которую заглядывают со второго этажа, — одна и та же
-    public void CopyLookOf(Roof other) {
+    // Крыша, которую видно с улицы, и та, под которую заглядывают с этажа storey, — одна и та же
+    public void CopyLookOf(Roof other, int storey) {
+        other._above.Add(this);
         Vector3Int shift = (Vector3Int)(Cells.position - other.Cells.position);
+        _eavesShadow.transform.position = other._eavesShadow.transform.position + shift;
         foreach (Vector2Int cell in other.Cells.allPositionsWithin) {
             Vector3Int from = (Vector3Int)cell;
             Tilemap.SetTile(from + shift, other.Tilemap.GetTile(from));
             Tilemap.SetColor(from + shift, other.Tilemap.GetColor(from));
         }
 
-        foreach (SpriteRenderer detail in other._details) {
-            AddPart(detail.sprite, detail.transform.position + shift, detail.sortingOrder, detail.color, detail.flipX);
+        foreach ((SpriteRenderer detail, int detailStorey) in other._details.Where(d => d.storey > storey)) {
+            AddPart(detail.sprite, detail.transform.position + shift, detail.sortingOrder, detail.color, detailStorey, detail.flipX);
         }
     }
 
-    public void Animate() {
-        float target = IsTransparent ? 0f : 1f;
-        if (Mathf.Approximately(_alpha, target)) {
+    // Когда показан верхний этаж, под ним видно улицу: дом на ней стоит до этого этажа, а выше разобран
+    public void Animate(int shownStorey) {
+        bool isSeenFromAbove = shownStorey > 0 && shownStorey <= _above.Count;
+        int hiddenFrom = isSeenFromAbove ? _above[shownStorey - 1].IsTransparent ? shownStorey : NothingHidden : IsTransparent ? 0 : NothingHidden;
+        if (hiddenFrom != _hiddenFrom) {
+            _hiddenFrom = hiddenFrom;
+            _isChanging = true;
+        }
+
+        if (!_isChanging) {
             return;
         }
 
-        _alpha = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime / FadeTime);
+        float step = Time.unscaledDeltaTime / FadeTime;
+        _alpha = Mathf.MoveTowards(_alpha, GetTargetAlpha(RoofStorey), step);
+        _isChanging = !Mathf.Approximately(_alpha, GetTargetAlpha(RoofStorey));
         Tilemap.color = new Color(1f, 1f, 1f, _alpha);
         SetAlpha(_eavesShadow, _shadowAlpha * _alpha);
-        foreach (SpriteRenderer detail in _details) {
-            SetAlpha(detail, _alpha);
+        foreach ((SpriteRenderer detail, int storey) in _details) {
+            float alpha = Mathf.MoveTowards(detail.color.a, GetTargetAlpha(storey), step);
+            _isChanging |= !Mathf.Approximately(alpha, GetTargetAlpha(storey));
+            SetAlpha(detail, alpha);
         }
     }
+
+    private float GetTargetAlpha(int storey) => storey >= _hiddenFrom ? 0f : 1f;
 
     private static void SetAlpha(SpriteRenderer renderer, float alpha) {
         Color color = renderer.color;

@@ -27,11 +27,7 @@ public class FogOfWarConfig : ScriptableObject {
 
     public RectInt FogRect = new RectInt(-10, -10, 110, 110);
 
-    [field: SerializeField]
-    [field: Tooltip("Карта сгенерированной улицы вместе со вторыми этажами")]
-    public RectInt StreetRect { get; private set; } = new(-36, -10, 198, 236);
-
-    public RectInt MapRect => LevelSelection.Type == LevelType.Street ? StreetRect : FogRect;
+    public RectInt MapRect => LevelBounds.Map ?? FogRect;
 }
 
 [Serializable]

@@ -109,7 +109,7 @@ public class LightingService : ILightingService, IUpdatable {
 
     // Мебель свет не закрывает, поэтому пересчёт нужен, только когда изменились стены или двери
     private void UpdateWalls() {
-        HashSet<Vector2Int> walls = new();
+        HashSet<Vector2Int> walls = new(_grid.Walls);
         foreach (GridObject obstacle in _grid.Obstacles.Where(o => o.BlocksView)) {
             for (int x = 0; x < obstacle.SizeX; x++) {
                 walls.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
@@ -123,7 +123,6 @@ public class LightingService : ILightingService, IUpdatable {
         _walls = walls;
         _windows = Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(d => d.IsWindow).ToArray();
         _map.SetCells(walls, _windows.SelectMany(w => w.GetWallCells()).ToHashSet(), FindFloor());
-        _map.SpreadDaylight();
         _shownSources.Clear();
         _areWallsOutdated = true;
     }
@@ -133,10 +132,8 @@ public class LightingService : ILightingService, IUpdatable {
         foreach (TilemapTypeData data in Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
                      .Where(t => t.Type == TilemapType.Floor)) {
             Tilemap tilemap = data.Tilemap != null ? data.Tilemap : data.GetComponent<Tilemap>();
-            foreach (Vector3Int position in tilemap.cellBounds.allPositionsWithin) {
-                if (tilemap.HasTile(position)) {
-                    floor.Add(Vector2Int.RoundToInt(tilemap.GetCellCenterWorld(position)));
-                }
+            foreach ((Vector3Int position, TileBase _) in tilemap.GetExistingTiles()) {
+                floor.Add(Vector2Int.RoundToInt(tilemap.GetCellCenterWorld(position)));
             }
         }
 

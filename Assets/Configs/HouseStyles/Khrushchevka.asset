@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99267fe7b5283a442baf3fade8e9bacf, type: 3}
+  m_Name: Khrushchevka
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.HouseStyle
+  _wallpaper: {fileID: 11400000, guid: 8f52d4cd1e99d7d49a787c9c9e9ef358, type: 2}
+  _roomWallpapers:
+    _serializedList: []
+  _floor: {fileID: 11400000, guid: c40ccae635206fc45bd7f2852f51bac8, type: 2}
+  _roomFloors:
+    _serializedList: []
+  _furniture:
+    _serializedList: []
+  _wallItems:
+    _serializedList: []
+  <Facade>k__BackingField: {fileID: 11400000, guid: a2d0a0d114fb7ef41b2da759b10acaaf, type: 2}
+  <Roof>k__BackingField:
+  - {fileID: 21300000, guid: 46ebd682e9f538745b0d7d856d27704e, type: 3}
+  - {fileID: 21300000, guid: 095b9bf81d059e0459945265f93e1667, type: 3}
+  - {fileID: 21300000, guid: 74e3a2eab8b6f234e8fb175c784eddd9, type: 3}
+  - {fileID: 21300000, guid: 6e1c71acc28bcd946b8eb3617ef1e00f, type: 3}
+  - {fileID: 21300000, guid: c6a831a4ce0bcdc4fa7cb6dcf7e5b200, type: 3}
+  - {fileID: 21300000, guid: c4ee087a010e3be4b8ece0fd19c734c9, type: 3}
+  - {fileID: 21300000, guid: 7b46ace96b87c7b4785c006522fdde7a, type: 3}
+  - {fileID: 21300000, guid: d2de353d7130187489a08e48ac7e388c, type: 3}
+  - {fileID: 21300000, guid: f93f5d6cb08eb184195e818d2aceaa7c, type: 3}
+  - {fileID: 21300000, guid: 4e64e59a898f55f4583b47c70afdb0a9, type: 3}
+  - {fileID: 21300000, guid: c79e0ca16e480a0429de54dc906a4b31, type: 3}
+  - {fileID: 21300000, guid: 435b4bc36c969be4ca9f57872e76dfcb, type: 3}
+  - {fileID: 21300000, guid: 44e6e51fb35b05d458f428b39532016e, type: 3}
+  - {fileID: 21300000, guid: 075de740e9a95ee4da3dd7395c4433b5, type: 3}
+  - {fileID: 21300000, guid: 70d2664a4a267c24da27afb22c4bd783, type: 3}
+  - {fileID: 21300000, guid: 9e023a5428fcb8c4facf642565487ae4, type: 3}
+  - {fileID: 21300000, guid: bab5d0c89b6fc3d488dc3f9f287164c7, type: 3}
+  - {fileID: 21300000, guid: 446a9a1f186e4829b96a615b4c7c5a2c, type: 3}
+  - {fileID: 21300000, guid: f17760fe454844edb6204b05f9686614, type: 3}
+  - {fileID: 21300000, guid: 264b81eb113e4c84bac4571da1ff5750, type: 3}
+  - {fileID: 21300000, guid: 5f36c15450b740a3b84dd4dcef38263b, type: 3}
+  <Canopy>k__BackingField: {fileID: 21300000, guid: c192ae22dab396f43baef84b776616d2, type: 3}
+  <Fence>k__BackingField:
+    Front:
+    - {fileID: 21300000, guid: ec075e7f9b14e5e46be2b7ab89c68420, type: 3}
+    - {fileID: 21300000, guid: ea0a2a370d1c0f54c8ed535ab83941b2, type: 3}
+    - {fileID: 21300000, guid: 5fcaddadf64e4e642898b0867c9adbfd, type: 3}
+    - {fileID: 21300000, guid: 881a968bf7410ef479f41aebd9b60567, type: 3}
+    - {fileID: 21300000, guid: 114870aecd6ef4943be8841b14f88f28, type: 3}
+    - {fileID: 21300000, guid: c32636427c275fa4e804a09154dfb61c, type: 3}
+    - {fileID: 21300000, guid: de85de6922583a54e9b8b58c5f06de6c, type: 3}
+    - {fileID: 21300000, guid: f617a7034a42cd1438d9a0c0e24f119a, type: 3}
+    Post: {fileID: 21300000, guid: e72ecb7fc14606f4fb53cb401c3c5b46, type: 3}
+  <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 85b7d9852fb9489ab6219d71084e5e76, type: 3}
+  <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 24cd0e32356648bcaca13c30c80bc325, type: 3}

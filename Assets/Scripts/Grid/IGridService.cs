@@ -6,6 +6,9 @@ public interface IGridService : IService {
     event Action OnObstaclesChanged;
     IEnumerable<GridObject> Obstacles { get; }
 
+    // Стены сгенерированных домов, у которых нет своих объектов
+    IReadOnlyCollection<Vector2Int> Walls { get; }
+
     bool IsOccupiedPos(int x, int y);
     bool IsOccupiedPos(Vector3 pos);
     void Occupy(GridObject gridObject);

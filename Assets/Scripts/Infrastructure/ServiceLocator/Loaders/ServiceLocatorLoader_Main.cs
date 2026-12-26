@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CodeBase.Services;
 using GameResources;
 using LevelGeneration;
@@ -74,8 +75,8 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<IIngameTimeService>(new IngameTimeService(
             _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<INetworkService>()));
         
-        StreetBuilder street = BuildStreet();
-        _mapFromSceneObjects.CreateMap();
+        DistrictBuilder district = BuildDistrict();
+        _mapFromSceneObjects.CreateMap(district?.Walls);
         SimpleGraph graph = _mapFromSceneObjects.CreateSimpleGraph();
         _services.RegisterSingle<IPathfindService>(new AStar(_mapFromSceneObjects));
         _services.RegisterSingle<IGridService>(new GridService(_mapFromSceneObjects));
@@ -85,7 +86,7 @@ public class ServiceLocatorLoader_Main {
 
         _services.RegisterSingle<IStorageService>(new StorageService());
         _services.RegisterSingle<IResourceManager>(new ResourcesManager(_services.Single<IConfigsProvider>(), _services.Single<IGridService>(),_services.Single<INetworkService>(), _services.Single<IStorageService>()));
-        _services.RegisterSingle<ILevelGenerationService>(new LevelGenerationService(_services.Single<INetworkService>(), _services.Single<IResourceManager>(), _services.Single<IGridService>(), street));
+        _services.RegisterSingle<ILevelGenerationService>(new LevelGenerationService(_services.Single<INetworkService>(), _services.Single<IResourceManager>(), _services.Single<IGridService>(), district));
         _services.RegisterSingle<ICraftingService>(new CraftingService());
         _services.RegisterSingle<ICommandService>(new CommandService());
         _services.RegisterSingle<ISettlersService>(new SettlersService());
@@ -126,15 +127,19 @@ public class ServiceLocatorLoader_Main {
     }
 
     // null — играем на нарисованной карте города
-    private StreetBuilder BuildStreet() {
-        if (LevelSelection.Type != LevelType.Street) {
+    private DistrictBuilder BuildDistrict() {
+        if (LevelSelection.Type != LevelType.CityCell) {
+            LevelBounds.SetDrawn();
             return null;
         }
 
-        int seed = LevelSelection.Seed ?? UnityEngine.Random.Range(0, 100000);
-        Debug.Log($"Street seed: {seed}");
-        StreetBuilder street = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, new StreetGenerator(seed).Generate());
-        street.Build();
-        return street;
+        int seed = LevelSelection.CitySeed;
+        Vector2Int cell = LevelSelection.Cell;
+        Debug.Log($"City seed: {seed}, cell: {cell.x} {cell.y}");
+        DistrictPlan plan = new DistrictGenerator(CityStorage.Get(seed), cell, seed * 397 ^ cell.x * 1009 ^ cell.y).Generate();
+        LevelBounds.SetGenerated(plan.Area, plan.Houses.Max(h => h.Plan.AllStoreys.Count()));
+        DistrictBuilder district = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, plan);
+        district.Build();
+        return district;
     }
 }

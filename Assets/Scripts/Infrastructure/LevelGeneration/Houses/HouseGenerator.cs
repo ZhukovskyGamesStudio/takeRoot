@@ -19,6 +19,7 @@ namespace LevelGeneration {
             for (int i = 0; i < MaxAttempts; i++) {
                 HousePlan plan = _layout.Generate(scheme, isStreetOnNorth);
                 if (_furnisher.TryFurnish(plan) && (plan.Upper == null || _furnisher.TryFurnish(plan.Upper))) {
+                    plan.Scheme = scheme;
                     Decorate(plan);
                     if (plan.Upper != null) {
                         Decorate(plan.Upper);

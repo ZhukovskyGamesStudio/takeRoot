@@ -19,6 +19,7 @@ namespace LevelGeneration {
 
         private readonly CityPlan _plan;
         private readonly int _metersPerPixel, _width, _height;
+        public Vector2Int Size => new(_width, _height);
         private readonly Color32[] _pixels;
 
         public CityMapPainter(CityPlan plan, int metersPerPixel) {
@@ -29,7 +30,8 @@ namespace LevelGeneration {
             _pixels = new Color32[_width * _height];
         }
 
-        public Texture2D Paint() {
+        // Без объектов Unity, поэтому можно и в фоновом потоке
+        public Color32[] Paint() {
             for (int y = 0; y < _height; y++) {
                 for (int x = 0; x < _width; x++) {
                     _pixels[y * _width + x] = GetGround(new Vector2(x + 0.5f, y + 0.5f) * _metersPerPixel);
@@ -49,10 +51,7 @@ namespace LevelGeneration {
                 Fill(building.Area, GetColor(building.Kind));
             }
 
-            Texture2D texture = new(_width, _height, TextureFormat.RGB24, false) { filterMode = FilterMode.Point };
-            texture.SetPixels32(_pixels);
-            texture.Apply();
-            return texture;
+            return _pixels;
         }
 
         private Color32 GetGround(Vector2 point) {
