@@ -18,7 +18,7 @@ public class WallDecorsView {
 
         foreach (WallDecor decor in Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
             if (!_decors.ContainsKey(decor)) {
-                _decors[decor] = new FadingRenderers(decor.GetComponentsInChildren<SpriteRenderer>(true));
+                _decors[decor] = new FadingRenderers(decor.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r != decor.Glow));
             }
         }
     }

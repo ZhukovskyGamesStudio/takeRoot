@@ -10,6 +10,10 @@ public class WallDecor : MonoBehaviour {
     [field: Tooltip("Пропускает свет")]
     public bool IsWindow { get; private set; }
 
+    [field: SerializeField]
+    [field: Tooltip("Светящиеся стёкла окна, если их видно с улицы")]
+    public SpriteRenderer Glow { get; private set; }
+
     public IEnumerable<Vector2Int> GetWallCells() {
         Vector2Int left = Vector2Int.RoundToInt(transform.position);
         for (int x = 0; x < _width; x++) {

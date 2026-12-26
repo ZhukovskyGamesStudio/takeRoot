@@ -186,7 +186,7 @@ public class LightMap {
         }
     }
 
-    private bool IsLit(Vector2 from, Vector2 to) {
+    public bool IsLit(Vector2 from, Vector2 to) {
         int steps = Mathf.CeilToInt((to - from).magnitude / RayStep);
         for (int i = 0; i < steps; i++) {
             Vector2Int cell = Vector2Int.RoundToInt(Vector2.Lerp(from, to, (float)i / steps));

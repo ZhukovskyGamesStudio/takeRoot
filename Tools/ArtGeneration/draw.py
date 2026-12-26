@@ -225,6 +225,18 @@ def window(name, glass, light, dark, is_street):
     c.save(name)
 
 
+def window_glow():
+    """Светящиеся стёкла уличного окна. Белые: цвет даёт лампа, которая горит в комнате."""
+    c = Canvas(92, 96)
+    for x0, y0, x1, y1 in ((9, 9, 36, 32), (9, 33, 36, 86), (37, 9, 82, 86)):
+        for y in range(y0 + 4, min(y1 - 3, 85)):
+            # Свет идёт из глубины комнаты: к краям створки темнее, под потолком чуть слабее
+            for x in range(x0 + 4, x1 - 3):
+                edge = min(x - x0 - 4, x1 - 4 - x, y - y0 - 4)
+                c.dot(x, y, "d8d8d8" if edge < 1 else "ebebeb" if edge < 3 or y < 20 else "ffffff")
+    c.save("window_glow")
+
+
 CURTAIN = {"line": "46382a", "dark": "705c3a", "low": "7f6a43", "mid": "8b7549", "hi": "968050"}
 
 
@@ -398,3 +410,4 @@ door_frame()
 lamppost()
 floor_lamp()
 tv_screen()
+window_glow()

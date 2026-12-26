@@ -36,4 +36,12 @@ public class LightingConfig : ScriptableObject {
     [field: Range(0f, 1f)]
     [field: Tooltip("Насколько дневной свет забивает лампу")]
     public float LampFadeInDaylight { get; private set; } = 0.85f;
+
+    [field: SerializeField]
+    [field: Tooltip("Насколько ярко окно с улицы показывает свет в комнате")]
+    public float WindowGlow { get; private set; } = 1.3f;
+
+    [field: SerializeField]
+    [field: Tooltip("При такой яркости неба (x) окна светятся в полную силу, а при такой (y) уже не видно, что внутри горит свет")]
+    public Vector2 WindowGlowSky { get; private set; } = new(0.65f, 0.95f);
 }

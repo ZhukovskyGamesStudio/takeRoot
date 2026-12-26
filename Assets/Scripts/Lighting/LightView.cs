@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
@@ -23,8 +24,15 @@ public class LightView {
     private readonly int[] _shownPoints;
     private readonly bool[] _isSideWall;
 
+    // Свет лампы видно в каждое окно комнаты, даже если она стоит в другом углу
+    private const int GlowDistance = 11;
+
+    // Сквозь стекло цвет лампы бледнее, а само стекло остаётся заметным
+    private const float GlowPaleness = 0.3f, MaxGlow = 0.85f;
+
     // Стекло светится от того, что за ним
     private readonly Dictionary<int, int> _pointsBehindGlass = new();
+    private readonly Dictionary<SpriteRenderer, List<int>> _pointsBehindGlow = new();
 
     public LightView(LightMap map, LightingConfig config, RectInt cells) {
         _map = map;
@@ -64,8 +72,12 @@ public class LightView {
         }
 
         _pointsBehindGlass.Clear();
+        _pointsBehindGlow.Clear();
         foreach (WallDecor window in windows) {
             AddGlass(window, isFullWall);
+            if (window.Glow != null) {
+                _pointsBehindGlow[window.Glow] = FindRoomBehind(window, isFullWall);
+            }
         }
     }
 
@@ -89,6 +101,7 @@ public class LightView {
 
         Upload(_daylightTexture, _daylightPixels);
         Upload(_lampsTexture, _lampsPixels);
+        DrawGlowingWindows(dayBrightness);
     }
 
     public void Dispose() {
@@ -134,6 +147,46 @@ public class LightView {
         }
 
         return best;
+    }
+
+    private void DrawGlowingWindows(float dayBrightness) {
+        float darkness = Mathf.InverseLerp(_config.WindowGlowSky.y, _config.WindowGlowSky.x, dayBrightness);
+        foreach ((SpriteRenderer glow, List<int> points) in _pointsBehindGlow) {
+            Color brightest = Color.clear;
+            foreach (int point in points) {
+                Color lamps = _map.Lamps[point];
+                brightest = lamps.maxColorComponent > brightest.maxColorComponent ? lamps : brightest;
+            }
+
+            float strength = Mathf.Clamp01(brightest.maxColorComponent * _config.WindowGlow) * MaxGlow * darkness;
+            glow.enabled = strength > 0.01f;
+            if (glow.enabled) {
+                Color color = Color.Lerp(brightest / brightest.maxColorComponent, Color.white, GlowPaleness);
+                color.a = strength;
+                glow.color = color;
+            }
+        }
+    }
+
+    // У срезанной стены комнату видно и так, и окно не светится
+    private List<int> FindRoomBehind(WallDecor window, Func<Vector2Int, bool> isFullWall) {
+        List<int> points = new();
+        Vector2Int[] walls = window.GetWallCells().Where(isFullWall).ToArray();
+        if (walls.Length == 0) {
+            return points;
+        }
+
+        Vector2Int inside = walls[walls.Length / 2] + Vector2Int.up;
+        for (int x = -GlowDistance; x <= GlowDistance; x++) {
+            for (int y = 0; y <= GlowDistance; y++) {
+                Vector2Int cell = inside + new Vector2Int(x, y);
+                if (IsFloor(cell) && _map.IsLit(inside, cell)) {
+                    points.Add((cell.y - _cells.y) * PointsPerCell * _map.Width + (cell.x - _cells.x) * PointsPerCell);
+                }
+            }
+        }
+
+        return points;
     }
 
     private void AddGlass(WallDecor window, Func<Vector2Int, bool> isFullWall) {
