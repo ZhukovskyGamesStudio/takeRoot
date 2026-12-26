@@ -106,7 +106,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - ⚠️ `IGameFactory` потребляется (`ResourceSpawnPoint`, `TacticalMergable`), но **не зарегистрирован** — недописанный/заброшенный путь (`TacticalMergable` — legacy ECS), а не активный краш. См. `takeroot-bootstrap-and-di`.
 - `ServiceLocator` — статический и **никогда не сбрасывается** между сессиями/перезагрузкой сцены: стейл-сервисы переживают возврат в меню. См. `takeroot-bootstrap-and-di`.
 - `IPathfindService` регистрируется дважды (`MockPathfindService`, затем int3 `AStar` — актуальный). См. `takeroot-grid-pathfinding`.
-- Генерируется только **улица с домами** (соло, `LevelSelection`): город и вылазки пока нарисованы руками, а клиенту по сети улица не передаётся. См. `takeroot-grid-pathfinding`.
+- Генерируется только **улица с домами** (соло, `LevelSelection`): план всего города (`LevelGeneration/City`) есть, но только как данные и карта, в игру не подключён; город и вылазки пока нарисованы руками, а клиенту по сети улица не передаётся. См. `takeroot-grid-pathfinding`.
 - ⚠️ `WorldState.GlobalEnergyChangeMultiplier` всегда 0 (строка-потребитель закомментирована) — проверить. См. `takeroot-gameplay-content`.
 
 ## Память
