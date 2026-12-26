@@ -268,36 +268,93 @@ def curtains(name, is_open):
     c.save(name)
 
 
-def window_side():
-    """Окно в боковой стене сверху: слева комната, справа улица. Для другой стены спрайт отражают."""
-    c = Canvas(40, 100)
-    c.rect(1, 92, 4, 94, SHADOW)
-    c.framed(4, 0, 35, 95, WHITE_LOW, WHITE_EDGE)
-    # Подоконник и отлив выступают за стену
-    c.framed(0, 14, 16, 92, WHITE_MID, WHITE_EDGE)
-    c.rect(1, 15, 3, 91, WHITE_HI)
-    c.rect(1, 88, 15, 91, WHITE_LOW)
-    c.rect(1, 88, 3, 91, WHITE)
-    c.framed(23, 14, 39, 92, "7d818c", "3e4248")
-    c.rect(36, 15, 38, 91, "8f939c")
-    c.rect(24, 88, 38, 91, "6f737e")
-    # Дальний откос
-    c.rect(5, 1, 34, 13, WHITE)
-    c.rect(5, 1, 34, 2, WHITE_MID)
-    c.rect(4, 14, 15, 14, WHITE_EDGE)
-    c.rect(4, 15, 15, 17, WHITE_LOW)
-    c.rect(24, 14, 34, 15, "6f737e")
-    c.rect(24, 1, 34, 13, WHITE_LOW)
-    # Рама со стеклом с торца: узкая створка и широкая
-    c.framed(14, 1, 25, 94, WHITE, WHITE_EDGE)
-    c.rect(15, 2, 15, 93, WHITE_HI)
-    for y0, y1 in ((5, 32), (37, 90)):
-        c.framed(17, y0, 22, y1, "8a979d", WHITE_LINE)
-        c.rect(18, y0 + 1, 21, y0 + 2, "748187")
-        for i in range(4):
-            c.rect(18 + i, y0 + 14 - i, 18 + i, y0 + 18 - i, "a1abaf")
-    c.rect(15, 34, 24, 34, WHITE_EDGE)
-    c.save("window_side")
+class Side:
+    """Боковая стена в проекции игры: сдвиг вглубь комнаты и высота одинаково поднимают точку на экране.
+
+    x — насколько предмет выступает из стены, y — вдоль стены от нас, z — высота от пола.
+    Стена слева, комната справа; для другой стены спрайт отражают. bottom — y + z нижнего края спрайта.
+    """
+    def __init__(self, width, bottom, top):
+        self.c = Canvas(width, top - bottom)
+        self.top = top
+
+    def row(self, y, z):
+        return self.top - 1 - y - z
+
+    # Обращённая к нам грань
+    def front(self, x0, x1, y, z0, z1, c):
+        self.c.rect(x0, self.row(y, z1 - 1), x1, self.row(y, z0), c)
+
+    # Верхняя грань
+    def lid(self, x0, x1, y0, y1, z, c):
+        self.c.rect(x0, self.row(y1 - 1, z), x1, self.row(y0, z), c)
+
+    def box(self, x1, y0, y1, z0, z1, lid, front, line):
+        """Брусок от стены до x1: контур, светлый верх, тёмный торец."""
+        self.c.rect(0, self.row(y1 - 1, z1), x1, self.row(y0, z0), line)
+        self.lid(0, x1 - 1, y0, y1 - 1, z1, lid)
+        self.front(0, x1 - 1, y0, z0 + 1, z1 - 1, front)
+
+
+# Те же высоты, что у окна спереди
+SILL, SILL_TOP, WINDOW_TOP, WINDOW_WIDTH = 52, 60, 142, 82
+
+
+# Высоты низа и верха форточки и створки под ней
+VENT, CASEMENT = (112, 137), (62, 114)
+
+
+def window_side(name, opened=None, is_street=False):
+    s = Side(34 if opened else 11, SILL - 2, WINDOW_WIDTH + WINDOW_TOP + 1)
+    top, front, line = ("8f939c", "6f737e", "3e4248") if is_street else (WHITE_HI, WHITE_LOW, WHITE_EDGE)
+    s.front(0, 8, 0, SILL - 2, SILL, SHADOW)
+    s.box(9, 0, WINDOW_WIDTH, SILL, SILL_TOP, top, front, line)
+    # Тень рамы на подоконнике
+    s.lid(5, 6, 1, WINDOW_WIDTH - 1, SILL_TOP, "7d818c" if is_street else WHITE_MID)
+    s.box(4, 3, WINDOW_WIDTH - 3, SILL_TOP, WINDOW_TOP, WHITE_HI, WHITE_MID, WHITE_EDGE)
+    s.front(0, 0, 3, SILL_TOP + 1, WINDOW_TOP - 1, WHITE_LOW)
+    if opened:
+        # Распахнутая в комнату створка повёрнута к нам стеклом
+        y, (z0, z1) = 30, opened
+        r0, r1 = s.row(y, z1), s.row(y, z0)
+        s.c.rect(4, r0 - 2, 31, r0, WHITE_EDGE)
+        s.c.rect(5, r0 - 1, 30, r0 - 1, WHITE_HI)
+        sash(s.c, 4, r0, 31, r1, "8a979d", "a1abaf", "748187")
+        handle(s.c, 29, (r0 + r1) // 2 - 3)
+    s.c.save(name)
+
+
+def curtains_side():
+    """Раздвинутые шторы с тюлем на боковом окне. Нижний край на 8 пикселей выше пола."""
+    s = Side(17, 0, 246)
+    c = s.c
+    z0, z1, near, far = 18, 152, -10, 64
+
+    def bundle(y, depth):
+        r0, r1 = s.row(y + depth, z1), s.row(y, z0)
+        c.rect(0, r0, 13, r1, CURTAIN["line"])
+        for x, tone in enumerate(["dark", "low", "mid", "hi", "hi", "low", "dark", "low", "mid", "hi", "hi", "mid", "low"]):
+            c.rect(x, s.row(y, z1), x, r1 - (1 if x < 6 else 0), CURTAIN[tone])
+            c.dot(x, r1 - 4, CURTAIN["low"])
+        # Сверху видны концы складок
+        for y_fold in range(depth):
+            c.rect(0, r0 + 1 + y_fold, 12, r0 + 1 + y_fold, CURTAIN["dark" if y_fold % 7 == 0 else "low" if y_fold % 7 < 3 else "mid"])
+
+    bundle(far, 24)
+    # Тюль между полотнами
+    r = s.row(far, z1)
+    for y in range(s.row(near + 24, z1), s.row(far, z0) + 1):
+        for x in range(0, 9):
+            if y <= s.row(near + 24, z1):
+                c.dot(x, y, (0xCB, 0xC1, 0xBA, 0x78))
+    bundle(near, 24)
+    # Карниз вдоль стены
+    s.lid(4, 8, near - 4, 88, z1 + 4, WOOD_LINE)
+    s.lid(5, 7, near - 3, 87, z1 + 4, WOOD)
+    s.lid(5, 5, near - 3, 87, z1 + 4, WOOD_TOP)
+    s.front(4, 8, near - 4, z1 - 1, z1 + 5, WOOD_LINE)
+    s.front(5, 7, near - 4, z1, z1 + 4, WOOD)
+    c.save("curtains_side")
 
 
 if __name__ == "__main__":
@@ -306,6 +363,10 @@ if __name__ == "__main__":
     washing_machine()
     window("window_inside", "8a979d", "a1abaf", "748187", False)
     window("window_street", "475157", "5c676d", "353d42", True)
-    window_side()
+    window_side("window_side")
+    window_side("window_side_vent", VENT)
+    window_side("window_side_open", CASEMENT)
+    window_side("window_side_street", is_street=True)
+    curtains_side()
     curtains("curtains_open", True)
     curtains("curtains_closed", False)
