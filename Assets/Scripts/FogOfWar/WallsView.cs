@@ -44,6 +44,8 @@ public class WallsView {
         }
     }
 
+    public bool IsFull(Vector2Int cell) => _walls.TryGetValue(cell, out Wall wall) && !wall.IsCutted;
+
     public void UpdateTiles(HashSet<Vector2Int> openedCells) {
         foreach ((Vector2Int cell, Wall wall) in _walls) {
             bool isCutted = IsSeenBehind(cell, openedCells);

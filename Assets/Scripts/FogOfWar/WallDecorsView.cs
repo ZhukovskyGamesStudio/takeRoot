@@ -1,0 +1,37 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+// Окна и наличники просвечивают, когда стена под ними срезана
+public class WallDecorsView {
+    private readonly WallsView _walls;
+    private readonly Dictionary<WallDecor, FadingRenderers> _decors = new();
+
+    public WallDecorsView(WallsView walls) {
+        _walls = walls;
+    }
+
+    public void FindDecors() {
+        foreach (WallDecor removed in _decors.Keys.Where(d => d == null).ToList()) {
+            _decors.Remove(removed);
+        }
+
+        foreach (WallDecor decor in Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+            if (!_decors.ContainsKey(decor)) {
+                _decors[decor] = new FadingRenderers(decor.GetComponentsInChildren<SpriteRenderer>(true));
+            }
+        }
+    }
+
+    public void UpdateTransparency() {
+        foreach ((WallDecor decor, FadingRenderers renderers) in _decors) {
+            renderers.IsTransparent = decor.GetWallCells().Any(c => !_walls.IsFull(c));
+        }
+    }
+
+    public void Animate() {
+        foreach (FadingRenderers renderers in _decors.Values) {
+            renderers.Animate();
+        }
+    }
+}

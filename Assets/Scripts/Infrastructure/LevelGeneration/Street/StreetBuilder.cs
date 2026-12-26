@@ -86,6 +86,12 @@ namespace LevelGeneration {
             Fill(_tilemaps[TilemapType.Other], walls[true], _config.StreetWall);
             Fill(_tilemaps[TilemapType.Other], walls[false], _config.InnerWall);
 
+            // Над проёмом стена продолжается
+            ILookup<bool, Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells())
+                .ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + house.Position);
+            Fill(_tilemaps[TilemapType.Other], lintels[true], _config.StreetLintel);
+            Fill(_tilemaps[TilemapType.Other], lintels[false], _config.InnerLintel);
+
             Tilemap bathroomFloor = GetBathroomFloor();
             foreach (Vector2Int cell in plan.Rooms.Where(r => r.Type == RoomType.Bathroom).SelectMany(r => r.Cells)) {
                 Vector2Int position = cell + house.Position;
@@ -95,6 +101,11 @@ namespace LevelGeneration {
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
                 Spawn(new FurniturePlan { Type = FurnitureType.Door, Position = door.Area.position }, house.Position);
+                SpawnDecor(_config.DoorFrame, door.Area.position + house.Position);
+            }
+
+            foreach (WindowPlan window in plan.Windows) {
+                SpawnDecor(window.IsSeenFromOutside ? _config.StreetWindow : _config.InnerWindow, window.Position + house.Position);
             }
 
             foreach (FurniturePlan item in plan.Furniture) {
@@ -141,6 +152,10 @@ namespace LevelGeneration {
             }
 
             FurnitureView.Align(spawned, item, shape.Width);
+        }
+
+        private void SpawnDecor(WallDecor prefab, Vector2Int position) {
+            Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
         }
 
         private void MoveCreatures() {

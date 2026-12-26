@@ -5,14 +5,9 @@ using UnityEngine;
 
 // Дверь непрозрачная, пока клетки за ней не открыты, и просвечивает, когда за неё уже заглянули
 public class DoorsView {
-    private const float TransparentAlpha = 0.4f;
-    private const float FadeTime = 0.4f;
-
     private class Door {
         public GridObject Object;
-        public SpriteRenderer[] Renderers;
-        public bool IsTransparent;
-        public float Alpha = 1f;
+        public FadingRenderers Renderers;
     }
 
     private readonly Dictionary<GridObject, Door> _doors = new();
@@ -27,23 +22,22 @@ public class DoorsView {
         foreach (GridObject door in current.Where(d => !_doors.ContainsKey(d))) {
             _doors[door] = new Door {
                 Object = door,
-                Renderers = door.GetComponentsInChildren<SpriteRenderer>(true)
-                    .Where(r => r.GetComponentInParent<PlannedJobView>(true) == null)
-                    .ToArray()
+                Renderers = new FadingRenderers(door.GetComponentsInChildren<SpriteRenderer>(true)
+                    .Where(r => r.GetComponentInParent<PlannedJobView>(true) == null))
             };
         }
     }
 
     public void UpdateTransparency(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> blockingViews) {
         foreach (Door door in _doors.Values) {
-            door.IsTransparent = GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !blockingViews.Contains(c));
+            door.Renderers.IsTransparent = GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !blockingViews.Contains(c));
         }
     }
 
     // Клетки, поверх которых нарисованы непрозрачные двери: туман на них закрывал бы саму дверь
     public IEnumerable<Vector2Int> CellsCoveredByDoors(HashSet<Vector2Int> seenCells) {
         foreach (Door door in _doors.Values) {
-            if (door.IsTransparent) {
+            if (door.Renderers.IsTransparent) {
                 continue;
             }
 
@@ -57,21 +51,7 @@ public class DoorsView {
 
     public void Animate() {
         foreach (Door door in _doors.Values) {
-            float target = door.IsTransparent ? TransparentAlpha : 1f;
-            if (Mathf.Approximately(door.Alpha, target)) {
-                continue;
-            }
-
-            door.Alpha = Mathf.MoveTowards(door.Alpha, target, Time.unscaledDeltaTime / FadeTime);
-            foreach (SpriteRenderer renderer in door.Renderers) {
-                if (renderer == null) {
-                    continue;
-                }
-
-                Color color = renderer.color;
-                color.a = door.Alpha;
-                renderer.color = color;
-            }
+            door.Renderers.Animate();
         }
     }
 

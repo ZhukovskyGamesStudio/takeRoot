@@ -98,6 +98,11 @@ MonoBehaviour:
   <Floor>k__BackingField: {fileID: 11400000, guid: 59de3d83ee9c64446a4268bef892a07c, type: 2}
   <InnerWall>k__BackingField: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
   <StreetWall>k__BackingField: {fileID: 11400000, guid: 130d6e7eed5badc41810e40624754107, type: 2}
+  <InnerLintel>k__BackingField: {fileID: 11400000, guid: 3fa3a880c8ad0554e9acf08aa8c7e71d, type: 2}
+  <StreetLintel>k__BackingField: {fileID: 11400000, guid: 8c5c3604b6ba73a489e83824eabdf625, type: 2}
+  <DoorFrame>k__BackingField: {fileID: 8037390385682753686, guid: 8e320bbe1de466d41a90eb85a56c3429, type: 3}
+  <InnerWindow>k__BackingField: {fileID: 2939746072303757384, guid: f4399e75e6107fd4bba87791ffa4ec3d, type: 3}
+  <StreetWindow>k__BackingField: {fileID: 7759664520943668333, guid: ff3bf2578787ad34299a4529a86a2544, type: 3}
   <BathroomTiles>k__BackingField:
   - {fileID: 11400000, guid: 1376ade01df12f44d936538981c670fb, type: 2}
   - {fileID: 11400000, guid: a0c9af778d6a7d34e8cfd108382efb3a, type: 2}

@@ -18,6 +18,7 @@ namespace LevelGeneration {
 
         private readonly HousePlan _plan;
         private readonly Random _random;
+        private readonly WindowPlacer _windows;
         private readonly HashSet<Vector2Int> _occupied = new();
         private readonly HashSet<Vector2Int> _hidden = new();
         private readonly HashSet<Vector2Int> _clear = new();
@@ -26,6 +27,7 @@ namespace LevelGeneration {
         public FurniturePlacer(HousePlan plan, Random random) {
             _plan = plan;
             _random = random;
+            _windows = new WindowPlacer(plan);
             foreach (PassagePlan passage in plan.Passages) {
                 _clear.UnionWith(GetCellsNearPassage(passage).Where(c => plan.GetRoom(c) != null));
             }
@@ -43,7 +45,7 @@ namespace LevelGeneration {
             Dictionary<Vector2Int, float> scores = positions.ToDictionary(p => p,
                 p => GetTightness(group, p) + (preference?.Invoke(p) ?? 0f) + (float)_random.NextDouble());
             foreach (Vector2Int position in positions.Where(p => !float.IsNegativeInfinity(scores[p])).OrderByDescending(p => scores[p])) {
-                if (!IsRoomWalkable(room, group, position)) {
+                if (!IsRoomWalkable(room, group, position) || !_windows.IsPlaceLeft(room, MoveTo(group, position))) {
                     continue;
                 }
 
@@ -170,13 +172,16 @@ namespace LevelGeneration {
                     _clear.UnionWith(GetFootprint(item, position).GetCells());
                     _carpets.UnionWith(GetFootprint(item, position).GetCells());
                 }
-
-                _plan.Furniture.Add(new FurniturePlan {
-                    Type = item.Type, Position = item.Position + position, Wall = item.Wall, IsMirrored = item.IsMirrored
-                });
             }
 
+            _plan.Furniture.AddRange(MoveTo(group, position));
             _clear.UnionWith(group.ClearCells.Select(c => c + position));
+        }
+
+        private static List<FurniturePlan> MoveTo(FurnitureGroup group, Vector2Int position) {
+            return group.Items.Select(i => new FurniturePlan {
+                Type = i.Type, Position = i.Position + position, Wall = i.Wall, IsMirrored = i.IsMirrored
+            }).ToList();
         }
 
         private static IEnumerable<Vector2Int> GetCellsNearPassage(PassagePlan passage) {

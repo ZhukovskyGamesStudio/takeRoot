@@ -35,6 +35,23 @@ namespace LevelGeneration {
         public TileBase StreetWall { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Стена над проёмом: внутри дома и со стороны улицы")]
+        public TileBase InnerLintel { get; private set; }
+
+        [field: SerializeField]
+        public TileBase StreetLintel { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor DoorFrame { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Окно, каким его видно из комнаты и с улицы")]
+        public WallDecor InnerWindow { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor StreetWindow { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Плитка в санузле: два тайла чётного ряда, затем два нечётного")]
         public List<TileBase> BathroomTiles { get; private set; }
 

@@ -8,6 +8,7 @@ namespace LevelGeneration {
         public readonly List<RoomPlan> Rooms = new();
         public readonly List<PassagePlan> Passages = new();
         public readonly List<FurniturePlan> Furniture = new();
+        public readonly List<WindowPlan> Windows = new();
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
 
@@ -52,6 +53,14 @@ namespace LevelGeneration {
         public Side Wall;
 
         public RectInt Footprint => FurnitureShapes.Get(Type).GetFootprint(Position);
+    }
+
+    // Окно в наружной стене. Position — левая из клеток стены под ним
+    public class WindowPlan {
+        public const int Width = 3;
+
+        public Vector2Int Position;
+        public bool IsSeenFromOutside;
     }
 
     public enum RoomType {

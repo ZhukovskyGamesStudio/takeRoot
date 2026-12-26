@@ -19,6 +19,7 @@ namespace LevelGeneration {
             for (int i = 0; i < MaxAttempts; i++) {
                 HousePlan plan = _layout.Generate(scheme, isStreetOnNorth);
                 if (_furnisher.TryFurnish(plan)) {
+                    new WindowPlacer(plan).PlaceAll();
                     return plan;
                 }
             }

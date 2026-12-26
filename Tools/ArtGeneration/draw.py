@@ -225,6 +225,35 @@ def window(name, glass, light, dark, is_street):
 CURTAIN = {"line": "46382a", "dark": "705c3a", "low": "7f6a43", "mid": "8b7549", "hi": "968050"}
 
 
+# Ширина двери и высота проёма: над ними стена продолжается до верха
+DOOR_WIDTH, DOOR_HEIGHT, WALL_HEIGHT = 64, 128, 224
+TRIM_HI, TRIM, TRIM_LINE = "897b60", "615342", "3b3227"
+TRIM_WIDTH = 5
+
+
+def lintel(name, wall):
+    """Стена над проёмом: верх готового тайла, снизу обрезанный по высоте двери."""
+    c = Canvas(32, WALL_HEIGHT)
+    bottom = WALL_HEIGHT - DOOR_HEIGHT
+    source = Image.open(f"Assets/Sprites/tiles/NewWalls/{wall}.png").convert("RGBA")
+    c.im.paste(source.crop((0, 0, 32, bottom)), (0, 0))
+    c.rect(0, bottom - 2, 31, bottom - 1, TRIM_LINE)
+    c.save(name)
+
+
+def door_frame():
+    """Наличник вокруг двери, сам проём пустой."""
+    w, h, t = DOOR_WIDTH + 2 * TRIM_WIDTH, DOOR_HEIGHT + TRIM_WIDTH, TRIM_WIDTH
+    c = Canvas(w, h)
+    c.framed(0, 0, w - 1, h - 1, TRIM, TRIM_LINE)
+    c.rect(1, 1, w - 2, 1, TRIM_HI)
+    for x in (1, w - t + 1):
+        c.rect(x, 1, x, h - 2, TRIM_HI)
+    c.rect(t - 1, t - 1, w - t, h - 1, TRIM_LINE)
+    c.rect(t, t, w - t - 1, h - 1, (0, 0, 0, 0))
+    c.save("door_frame")
+
+
 def cloth(c, x0, x1, y0, y1, folds, cap=None):
     """Полотно со складками; folds — ширины складок слева направо."""
     x = x0
@@ -276,3 +305,6 @@ if __name__ == "__main__":
     window("window_street", "475157", "5c676d", "353d42", True)
     curtains("curtains_open", True)
     curtains("curtains_closed", False)
+lintel("lintel_inside", "105")
+lintel("lintel_street", "NewWallsStreet/105")
+door_frame()

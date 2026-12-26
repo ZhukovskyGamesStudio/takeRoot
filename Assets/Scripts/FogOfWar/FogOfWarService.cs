@@ -14,6 +14,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly INetworkService _networkService;
     private readonly IGridService _grid;
     private readonly WallsView _walls;
+    private readonly WallDecorsView _wallDecors;
     private readonly DoorsView _doors = new();
     private FogOfWarConfig _config;
 
@@ -33,6 +34,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _blackFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap, _config.FogMaterial, _config.FogRect);
         _greyFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap, _config.FogMaterial, _config.FogRect);
         _walls = new WallsView(_config.WallTiles);
+        _wallDecors = new WallDecorsView(_walls);
         _updateService.Register(this);
 
         _openedCellsD[Race.Robots] = new HashSet<Vector2Int>();
@@ -99,6 +101,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         if (isMapChanged) {
             FindAllBlockingViews();
             _walls.FindWalls();
+            _wallDecors.FindDecors();
         }
 
         // В соло второй игрок продолжает разведку, пока играют за первого
@@ -144,6 +147,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private void RedrawFog() {
         _walls.UpdateTiles(_openedCells);
+        _wallDecors.UpdateTransparency();
         _doors.UpdateTransparency(_openedCells, _blockingViews);
         _greyFog.Draw(GetClearTiles(_visibleCells));
         _blackFog.Draw(GetClearTiles(_openedCells));
@@ -220,6 +224,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _greyFog.Animate();
         _blackFog.Animate();
         _doors.Animate();
+        _wallDecors.Animate();
         _cooldown += Time.deltaTime;
 
         if (_cooldown >= _config.UpdateFogCooldown) {
