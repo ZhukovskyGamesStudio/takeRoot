@@ -65,7 +65,7 @@ namespace LevelGeneration {
             { FurnitureType.FloorLamp, new FurnitureShape(1, 1, 2.88f) },
             { FurnitureType.Bed, new FurnitureShape(2, 4, 5.06f) },
             { FurnitureType.BedDouble, new FurnitureShape(4, 4, 5.06f) },
-            { FurnitureType.WashingMachine, new FurnitureShape(2, 1, 2.31f) }
+            { FurnitureType.WashingMachine, new FurnitureShape(2, 1, 2.69f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {

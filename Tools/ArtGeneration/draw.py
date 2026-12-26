@@ -1,7 +1,8 @@
 """Рисует спрайты мебели и окон в палитре готовой мебели. Запуск из корня: python Tools/ArtGeneration/draw.py
 
 Камера смотрит спереди и сверху под наклоном: у каждого предмета виден верх, а любая горизонтальная окружность —
-эллипс примерно 2:1, как горлышко кулера. Рисовать предмет строго сбоку нельзя."""
+эллипс примерно 2:1. Сколько верха видно, считает top_px по глубине предмета. Рисунок без верха save не сохранит.
+Правила целиком — в скилле takeroot-pixel-art."""
 import os
 from PIL import Image
 
@@ -17,8 +18,18 @@ def color(c):
     return c if isinstance(c, tuple) else tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
 
+# Снято с готовой мебели: у шкафов, столов и тумб глубиной 45-60 см виден верх в 24-34 пикселя
+TOP_PX_PER_CM = 0.56
+
+
+def top_px(depth_cm):
+    """Высота видимой верхней грани у предмета такой глубины."""
+    return max(1, round(depth_cm * TOP_PX_PER_CM))
+
+
 class Canvas:
     def __init__(self, w, h):
+        self.has_top = False
         self.im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
         self.px = self.im.load()
 
@@ -43,7 +54,32 @@ class Canvas:
             for i in range(n + 1):
                 self.dot(round(x0 + (x1 - x0) * i / n), round(y0 + (y1 - y0) * i / n), c)
 
-    def save(self, name):
+    def box(self, x0, y0, x1, depth_cm, front, colors, line):
+        """Коробка: светлый верх по глубине, под ним перед высотой front. colors — верх, кромка, перед. Возвращает верх переда."""
+        top = y0 + 1 + top_px(depth_cm)
+        self.framed(x0, y0, x1, top + front, colors[2], line)
+        self.rect(x0 + 1, y0 + 1, x1 - 1, top - 1, colors[0])
+        self.rect(x0 + 1, top - 1, x1 - 1, top - 1, colors[1])
+        self.rect(x0, top, x1, top, line)
+        self.has_top = True
+        return top + 1
+
+    def cylinder(self, cx, bottom, width, height, fill, light, top, line):
+        """Стоячий круглый предмет: низ скруглён, сверху виден эллипс 2:1. bottom — нижняя строка рисунка."""
+        rx, ry = width / 2, max(1, round(width / 2) / 2)
+        low, high = bottom + 1 - ry, bottom + 1 - ry - height
+
+        def is_side(x, y):
+            return abs(x + 0.5 - cx) <= rx and high <= y + 0.5 <= low or is_in_ellipse(x, y, cx, low, rx, ry) or is_in_ellipse(x, y, cx, high, rx, ry)
+
+        solid(self, is_side, line, lambda x, y: light if x + 0.5 - cx < -rx * 0.35 else fill)
+        solid(self, lambda x, y: is_in_ellipse(x, y, cx, high, rx, ry), line, lambda x, y: top)
+        self.has_top = True
+
+    def save(self, name, flat=None):
+        """flat — почему у рисунка нет верха: лист бумаги на стене, свечение. Иначе верх обязателен."""
+        if not self.has_top and not flat:
+            raise ValueError(f"{name}: не виден верх предмета, нарисовано строго спереди. См. скилл takeroot-pixel-art")
         os.makedirs(OUT, exist_ok=True)
         self.im.save(f"{OUT}/{name}.png")
 
@@ -86,6 +122,7 @@ def bed(name, width, pillows, plaid):
     c.framed(1, 20, r, 140, WOOD, WOOD_LINE)
     board(c, 0, 8, 44, r)
     c.rect(7, 9, r - 6, 10, WOOD_DARK)
+    c.has_top = True
 
     # Матрас с простынёй
     c.framed(4, 23, r - 3, 135, WHITE, WHITE_EDGE, 2)
@@ -140,12 +177,16 @@ DINAMO = "Assets/Sprites/NEW ART TO BE ORGANIZED/MechanicsAndDevices/Dinamomachi
 def washing_machine():
     """Та самая стиралка, из которой собрана динамо-машина, но целая: без таза, проводов и ручки."""
     source = Image.open(DINAMO).convert("RGBA").crop((25, 33, 70, 104))
-    c = Canvas(47, 74)
-    c.rect(0, 40, 46, 73, SHADOW)
-    c.im.paste(source, (1, 0))
+    # У динамо-машины верх почти весь под тазом, поэтому крышка дорисована до полной глубины
+    lid = top_px(55) - 19
+    height = 74 + lid
+    c = Canvas(47, height)
+    c.rect(0, 40, 46, height - 1, SHADOW)
+    c.im.paste(source, (1, lid))
+    c.has_top = True
 
     def body(y):
-        return y - 33
+        return y - 33 + lid
 
     line, light, main, dark, seam = "544946", "bbb0aa", "998e8a", "817672", "8c847f"
     # Крышка, которую у динамо-машины закрывают таз и провода
@@ -165,8 +206,8 @@ def washing_machine():
     c.rect(22, body(55), 24, body(55), "4d4d55")
     # Под машиной коврик динамо-машины заменяет тень
     c.rect(1, body(101), 45, body(101), "413734")
-    c.rect(1, body(102), 45, 73, (0, 0, 0, 0))
-    c.rect(0, body(102), 46, 73, SHADOW)
+    c.rect(1, body(102), 45, height - 1, (0, 0, 0, 0))
+    c.rect(0, body(102), 46, height - 1, SHADOW)
     for x in (4, 37):
         c.rect(x, body(102), x + 5, body(103), "413734")
         c.rect(x + 1, body(102), x + 4, body(102), "625753")
@@ -201,7 +242,9 @@ def handle(c, x, y):
 
 
 def window(name, glass, light, dark, is_street):
-    c = Canvas(92, 96)
+    sill = top_px(9 if is_street else 17)
+    height = 85 + sill + 7
+    c = Canvas(92, height)
     if is_street:
         # Наличник
         c.framed(4, 5, 87, 88, WHITE_MID, WHITE_EDGE)
@@ -222,10 +265,11 @@ def window(name, glass, light, dark, is_street):
         handle(c, 34, 56)
         handle(c, 39, 56)
     # Подоконник, снаружи — железный отлив
-    top, front, line = ("8f939c", "6f737e", "3e4248") if is_street else (WHITE_HI, WHITE, WHITE_EDGE)
-    c.rect(4, 94, 87, 95, SHADOW)
-    c.framed(1, 85, 90, 93, front, line)
-    c.rect(2, 86, 89, 89, top)
+    top, front, line = ("8f939c", "6f737e", "3e4248") if is_street else (WHITE_HI, WHITE_MID, WHITE_EDGE)
+    c.rect(4, height - 2, 87, height - 1, SHADOW)
+    c.framed(1, 85, 90, height - 3, front, line)
+    c.rect(2, 86, 89, 85 + sill, top)
+    c.has_top = True
     c.save(name)
 
 
@@ -238,7 +282,7 @@ def window_glow():
             for x in range(x0 + 4, x1 - 3):
                 edge = min(x - x0 - 4, x1 - 4 - x, y - y0 - 4)
                 c.dot(x, y, "d8d8d8" if edge < 1 else "ebebeb" if edge < 3 or y < 20 else "ffffff")
-    c.save("window_glow")
+    c.save("window_glow", flat="свечение")
 
 
 CURTAIN = {"line": "46382a", "dark": "705c3a", "low": "7f6a43", "mid": "8b7549", "hi": "968050"}
@@ -257,7 +301,7 @@ def lintel(name, wall):
     source = Image.open(f"Assets/Sprites/tiles/NewWalls/{wall}.png").convert("RGBA")
     c.im.paste(source.crop((0, 0, 32, bottom)), (0, 0))
     c.rect(0, bottom - 2, 31, bottom - 1, TRIM_LINE)
-    c.save(name)
+    c.save(name, flat="кусок готовой стены")
 
 
 def door_frame():
@@ -270,7 +314,7 @@ def door_frame():
         c.rect(x, 1, x, h - 2, TRIM_HI)
     c.rect(t - 1, t - 1, w - t, h - 1, TRIM_LINE)
     c.rect(t, t, w - t - 1, h - 1, (0, 0, 0, 0))
-    c.save("door_frame")
+    c.save("door_frame", flat="наличник почти вровень со стеной")
 
 
 LANTERN = "Assets/Sprites/Outdoors/Lamppost/lantern_{}.png"
@@ -288,7 +332,7 @@ def lamppost():
             r, g, b, a = lit.getpixel((x + 1, y))
             if a and r + g + b > 600 and 3 < x < 14:
                 c.dot(x, y, BULB[0] if y < 22 else BULB[1])
-    c.save("lamppost_glow")
+    c.save("lamppost_glow", flat="свечение")
 
 
 def is_in_ellipse(x, y, cx, cy, rx, ry):
@@ -320,6 +364,7 @@ def lampshade(c, tones, line, inner, inner_line, bulb):
 
     solid(c, lambda x, y: any(is_in_ellipse(x, y, cx, cy, rx, ry) for cy, rx, ry in rings), line, tone)
     solid(c, lambda x, y: is_in_ellipse(x, y, cx, rings[0][0], *top), inner_line, lambda x, y: inner)
+    c.has_top = True
     c.rect(13, 5, 16, 6, bulb)
     c.rect(14, 4, 15, 4, bulb)
 
@@ -354,17 +399,19 @@ def tv_screen():
             if source.getpixel((x, y)) == color("212228"):
                 noise = (x // 3 * 37 + y * 91 + x // 3 * y * 13) % 17
                 c.dot(x, y, "b9d3ee" if noise == 0 else "6d92c0" if noise == 1 else rows[y // 3 % 4])
-    c.save("tv_screen")
+    c.save("tv_screen", flat="экран готового телевизора")
 
 
 def cloth(c, x0, x1, y0, y1, folds, cap=None):
     """Полотно со складками; folds — ширины складок слева направо."""
     x = x0
     for n, width in enumerate(folds):
-        drop = (0, 1, 0, 2)[n % 4]
         for i in range(width):
             if x > x1:
                 return
+            # Сверху видно, что полотно волнистое: складка, которая ближе к нам, на рисунке ниже
+            near = (i + 1) * (width - i) * 4 / (width + 1) ** 2
+            drop = round(near * (3, 4)[n % 2])
             tone = "dark" if i == 0 else "low" if i < 3 else "hi" if width - 5 <= i < width - 1 else "mid"
             for y in range(y0, y1 + drop + 1):
                 c.dot(x, y, CURTAIN[tone])
@@ -377,26 +424,34 @@ def cloth(c, x0, x1, y0, y1, folds, cap=None):
 
 
 def curtains(name, is_open):
-    c = Canvas(120, 150)
+    # Карниз отступает от стены: сверху видны держатели и просвет до стены
+    gap = top_px(9)
+    c = Canvas(120, 152 + gap)
+    top, bottom = 7 + gap, 143 + gap
     left = [10, 8, 11] if is_open else [11, 9, 12, 10, 12]
     widths = sum(left)
+    c.rect(6, 5, 113, 2 + gap, SHADOW)
+    for x in (16, 101):
+        c.framed(x, 0, x + 3, 3 + gap, WOOD_TOP, WOOD_LINE)
     for x0, folds in ((6, left), (113 - widths + 1, left[::-1])):
         x1 = x0 + widths - 1
-        c.rect(x0 - 1, 7, x1 + 1, 145, CURTAIN["line"])
-        cloth(c, x0, x1, 7, 143, folds)
+        c.rect(x0 - 1, top, x0 - 1, bottom + 1, CURTAIN["line"])
+        c.rect(x1 + 1, top, x1 + 1, bottom + 1, CURTAIN["line"])
+        cloth(c, x0, x1, top, bottom, folds)
     if is_open:
         # Тюль: окно сквозь него видно
         for x in range(6 + widths + 1, 113 - widths):
             shade = 0x78 if (x - 6) % 7 in (0, 1) else 0x50
-            for y in range(7, 142):
+            for y in range(top, bottom - 1):
                 c.dot(x, y, (0xCB, 0xC1, 0xBA, shade))
-            c.dot(x, 141, (0xCB, 0xC1, 0xBA, 0xA0))
-    # Карниз
-    c.framed(3, 2, 116, 6, WOOD, WOOD_LINE)
-    c.rect(4, 3, 115, 3, WOOD_TOP)
+            c.dot(x, bottom - 2 + (x - 6) % 7 // 4, (0xCB, 0xC1, 0xBA, 0xA0))
+    # Карниз — круглая палка: свет сверху, тень снизу
+    c.framed(3, 1 + gap, 116, 6 + gap, WOOD, WOOD_LINE)
+    c.rect(4, 2 + gap, 115, 3 + gap, WOOD_TOP)
     for x in (0, 114):
-        c.framed(x, 1, x + 5, 7, WOOD, WOOD_LINE, 1)
-        c.rect(x + 2, 2, x + 3, 3, WOOD_TOP)
+        c.framed(x, gap, x + 5, 7 + gap, WOOD, WOOD_LINE, 1)
+        c.rect(x + 2, 1 + gap, x + 3, 3 + gap, WOOD_TOP)
+    c.has_top = True
     c.save(name)
 
 

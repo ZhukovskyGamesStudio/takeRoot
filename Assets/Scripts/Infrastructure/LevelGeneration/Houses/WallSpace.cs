@@ -7,7 +7,7 @@ namespace LevelGeneration {
     public class WallSpace {
         // Окно и шторы с карнизом, дверь с наличником
         private static readonly Rect Window = Rect.MinMaxRect(0f, 1.6f, 3f, 4.65f);
-        private static readonly Rect Curtains = Rect.MinMaxRect(-0.4f, 0.4f, 3.4f, 4.95f);
+        private static readonly Rect Curtains = Rect.MinMaxRect(-0.4f, 0.3f, 3.4f, 5.25f);
         private const float DoorHeight = 4.2f, DoorFrameWidth = 0.2f;
 
         // Целая стена вместе с верхом закрывает столько клеток позади себя

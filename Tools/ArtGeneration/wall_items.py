@@ -6,7 +6,7 @@ import math
 from PIL import Image
 import draw
 from draw import Canvas, color, SHADOW, WOOD_TOP, WOOD, WOOD_DARK, WOOD_LINE, WHITE_HI, WHITE, WHITE_MID, WHITE_LOW, WHITE_LINE, WHITE_EDGE
-from draw import is_in_ellipse, solid
+from draw import is_in_ellipse, solid, top_px
 
 draw.OUT = "Assets/Sprites/Furniture/Generated/WallItems"
 FURNITURE = "Assets/Sprites/Furniture"
@@ -41,65 +41,58 @@ def stand(c, im, x, bottom):
 
 
 def board(c, x0, x1, y):
-    """Полка: сверху видна доска, под ней кромка, кронштейны и тень на стене."""
-    c.rect(x0 + 2, y + 13, x1 - 2, y + 17, SHADOW)
+    """Полка глубиной 22 см: сверху видна доска, под ней кромка, кронштейны и тень. Возвращает строку, где стоят предметы."""
+    front = y + 2 + top_px(22)
+    c.rect(x0 + 2, front + 4, x1 - 2, front + 9, SHADOW)
     for x in (x0 + 7, x1 - 10):
-        c.framed(x, y + 11, x + 3, y + 17, WOOD_DARK, WOOD_LINE)
-    c.framed(x0, y, x1, y + 12, WOOD, WOOD_LINE)
-    c.rect(x0 + 1, y + 1, x1 - 1, y + 8, WOOD_TOP)
-    c.rect(x0 + 1, y + 9, x1 - 1, y + 9, WOOD_LINE)
+        c.framed(x, front + 3, x + 3, front + 8, WOOD_DARK, WOOD_LINE)
+    c.box(x0, y, x1, 22, 4, (WOOD_TOP, WOOD_TOP, WOOD), WOOD_LINE)
+    return front - 4
 
 
 def cabinet(name, cells):
     w = cells * CELL
-    c = Canvas(w, 66)
-    c.rect(2, 60, w - 3, 65, SHADOW)
-    c.framed(0, 0, w - 1, 60, KITCHEN, KITCHEN_LINE)
-    c.rect(1, 1, w - 2, 13, KITCHEN_TOP)
-    c.rect(1, 12, w - 2, 13, KITCHEN_HI)
-    c.rect(1, 14, w - 2, 14, KITCHEN_LINE)
-    c.rect(1, 58, w - 2, 59, KITCHEN_DARK)
+    c = Canvas(w, 70)
+    c.rect(2, 64, w - 3, 69, SHADOW)
+    front = c.box(0, 0, w - 1, 33, 44, (KITCHEN_TOP, KITCHEN_HI, KITCHEN), KITCHEN_LINE)
+    end = front + 42
     for i in range(cells):
         x0, x1 = i * CELL, i * CELL + CELL - 1
-        c.framed(x0, 14, x1, 58, KITCHEN, KITCHEN_LINE)
-        c.rect(x0 + 1, 15, x1 - 1, 15, KITCHEN_HI)
-        c.rect(x0 + 1, 15, x0 + 1, 57, KITCHEN_HI)
-        c.rect(x1 - 1, 16, x1 - 1, 57, KITCHEN_DARK)
+        c.framed(x0, front - 1, x1, end, KITCHEN, KITCHEN_LINE)
+        c.rect(x0 + 1, front, x1 - 1, front, KITCHEN_HI)
+        c.rect(x0 + 1, front, x0 + 1, end - 1, KITCHEN_HI)
+        c.rect(x1 - 1, front + 1, x1 - 1, end - 1, KITCHEN_DARK)
         # Ручки внизу и у пары створок рядом
         x = x1 - 6 if i % 2 == 0 else x0 + 4
-        c.rect(x, 46, x + 2, 53, KITCHEN_DARK)
-        c.rect(x, 45, x + 1, 52, METAL)
-        c.rect(x, 45, x, 48, METAL_HI)
+        c.rect(x, end - 12, x + 2, end - 5, KITCHEN_DARK)
+        c.rect(x, end - 13, x + 1, end - 6, METAL)
+        c.rect(x, end - 13, x, end - 10, METAL_HI)
     c.save(name)
 
 
 def hood():
-    c = Canvas(64, 78)
-    c.rect(5, 74, 58, 77, SHADOW)
-    # Короб уходит в стену под потолком
-    c.framed(22, 0, 41, 50, METAL, METAL_LINE)
-    c.rect(23, 1, 25, 48, METAL_HI)
-    c.rect(38, 1, 40, 48, METAL_LOW)
-    # Скат купола виден сверху
-    for y in range(44, 66):
-        half = 10 + round((y - 44) * 20 / 21)
-        for x in range(32 - half, 32 + half):
-            edge = x in (32 - half, 32 + half - 1) or y == 44
-            c.dot(x, y, METAL_LINE if edge else METAL_HI if x - 32 + half < 4 else METAL)
-    c.rect(24, 52, 39, 53, METAL_LOW)
-    c.framed(1, 65, 62, 74, METAL_LOW, METAL_LINE)
-    c.rect(2, 66, 61, 66, METAL_HI)
+    """Купол во всю глубину плиты, на нём у стены стоит короб воздуховода и уходит под потолок."""
+    c = Canvas(64, 107)
+    c.rect(5, 102, 58, 106, SHADOW)
+    top = 62
+    front = c.box(1, top, 62, 50, 10, (METAL_HI, "a39c9d", METAL_LOW), METAL_LINE)
+    c.rect(2, top + 1, 61, top + 1, METAL)
+    c.rect(2, front, 61, front, METAL)
     for x in (42, 47, 52):
-        c.rect(x, 69, x + 2, 71, METAL_LINE)
-    c.dot(10, 70, "a8462f")
+        c.rect(x, front + 4, x + 2, front + 6, METAL_LINE)
+    c.dot(10, front + 5, "a8462f")
+    # Короб мельче купола: его передняя грань встаёт на купол, не доходя до края
+    base = top + top_px(26)
+    c.rect(43, top + 3, 47, base, METAL)
+    y = c.box(21, 0, 42, 26, base - 1 - top_px(26), (METAL_HI, "a39c9d", METAL), METAL_LINE)
+    c.rect(22, y, 23, base - 1, METAL_HI)
+    c.rect(39, y, 41, base - 1, METAL_LOW)
     c.save("kitchen_hood")
 
 
 def jar(c, x, bottom, w, h, fill, light, lid):
-    line = "2f2624"
-    c.framed(x, bottom - h + 1, x + w - 1, bottom, fill, line, 1)
-    c.rect(x + 2, bottom - h + 4, x + 2, bottom - 3, light)
-    c.framed(x, bottom - h - 2, x + w - 1, bottom - h + 3, lid, line, 1)
+    c.cylinder(x + w / 2, bottom, w, h, fill, light, lid, "2f2624")
+    c.cylinder(x + w / 2, bottom - h, w, 3, lid, WHITE_LOW, "a08a6a" if lid != WHITE_LOW else WHITE_HI, "2f2624")
 
 
 def plates(c, x, bottom):
@@ -111,11 +104,13 @@ def plates(c, x, bottom):
 
 def ivy(c, x, bottom):
     """Плющ: горшок стоит на полке, плети свисают."""
-    c.framed(x, bottom - 11, x + 13, bottom, "9a5a44", "4a2620", 1)
-    c.framed(x - 1, bottom - 13, x + 14, bottom - 8, "ab6a50", "4a2620", 1)
+    c.cylinder(x + 7, bottom, 12, 7, "9a5a44", "b0705a", "3a2a20", "4a2620")
+    c.cylinder(x + 7, bottom - 7, 15, 3, "ab6a50", "c08468", "3a2a20", "4a2620")
     dark, mid, light = "24381f", "3d5a2e", "567a3c"
-    solid(c, lambda a, b: is_in_ellipse(a, b, x + 7, bottom - 16, 9, 6), dark, lambda a, b: light if (a * 5 + b * 3) % 7 < 2 else mid)
-    for dx, length in ((-2, 14), (3, 9), (15, 19), (11, 7)):
+    # Куст круглый, поэтому сверху видна светлая макушка
+    solid(c, lambda a, b: is_in_ellipse(a, b, x + 7, bottom - 17, 10, 7), dark,
+          lambda a, b: (light if (a * 5 + b * 3) % 7 < 5 else mid) if is_in_ellipse(a, b, x + 6, bottom - 20, 7, 4) else mid if (a * 5 + b * 3) % 7 < 5 else dark)
+    for dx, length in ((-2, 16), (3, 9), (16, 20), (11, 7)):
         for i in range(length):
             wave = (0, 1, 1, 0, -1, -1)[i // 2 % 6]
             y = bottom - 14 + i
@@ -126,31 +121,31 @@ def ivy(c, x, bottom):
 
 
 def shelves():
-    c = Canvas(64, 56)
-    board(c, 1, 62, 34)
-    stand(c, BOOKS, 4, 41)
-    stand(c, BOOK_STACK, 36, 41)
+    c = Canvas(64, 58)
+    y = board(c, 1, 62, 34)
+    stand(c, BOOKS, 4, y)
+    stand(c, BOOK_STACK, 36, y)
     c.save("shelf_books")
 
-    c = Canvas(64, 56)
-    board(c, 1, 62, 34)
-    stand(c, FLOWER, 6, 41)
-    stand(c, MUG, 25, 41)
-    ivy(c, 43, 41)
+    c = Canvas(64, 58)
+    y = board(c, 1, 62, 34)
+    stand(c, FLOWER, 6, y)
+    stand(c, MUG, 25, y)
+    ivy(c, 43, y)
     c.save("shelf_plants")
 
-    c = Canvas(64, 48)
-    board(c, 1, 62, 26)
-    jar(c, 4, 33, 9, 14, "8a6a3c", "a8854f", "5b4a3a")
-    jar(c, 14, 33, 9, 12, "7a3f33", "96574a", "5b4a3a")
-    plates(c, 25, 33)
-    stand(c, MUG, 46, 33)
+    c = Canvas(64, 50)
+    y = board(c, 1, 62, 26)
+    jar(c, 4, y, 10, 11, "8a6a3c", "a8854f", "5b4a3a")
+    jar(c, 15, y, 10, 9, "7a3f33", "96574a", "5b4a3a")
+    plates(c, 27, y)
+    stand(c, MUG, 48, y)
     c.save("shelf_dishes")
 
-    c = Canvas(64, 48)
-    board(c, 1, 62, 26)
+    c = Canvas(64, 50)
+    y = board(c, 1, 62, 26)
     for i, (fill, light) in enumerate((("7a3f33", "96574a"), ("5f6b3a", "7d8a4e"), ("8a6a3c", "a8854f"), ("7a3f33", "96574a"), ("5f6b3a", "7d8a4e"))):
-        jar(c, 5 + i * 11, 33, 10, 15, fill, light, WHITE_LOW if i % 2 else "8e7847")
+        jar(c, 4 + i * 11, y, 11, 11, fill, light, WHITE_LOW if i % 2 else "8e7847")
     c.save("shelf_jars")
 
 
@@ -158,7 +153,8 @@ def frame(c, x, y, w, h, mat="b5aa9b"):
     """Рама с паспарту, внутри остаётся место под рисунок. Возвращает его левый верхний угол и размер."""
     c.rect(x + 2, y + h, x + w, y + h + 2, SHADOW)
     c.framed(x, y, x + w - 1, y + h - 1, WOOD, WOOD_LINE)
-    c.rect(x + 1, y + 1, x + w - 2, y + 2, WOOD_TOP)
+    c.rect(x + 1, y + 1, x + w - 2, y + top_px(4), WOOD_TOP)
+    c.has_top = True
     c.framed(x + 3, y + 4, x + w - 4, y + h - 4, mat, WOOD_LINE)
     return x + 6, y + 7, w - 12, h - 13
 
@@ -212,7 +208,8 @@ def pictures():
         px, py, pw, ph = x + 2, y + 3, w - 4, h - 5
         c.rect(x + 1, y + h, x + w, y + h, SHADOW)
         c.framed(x, y, x + w - 1, y + h - 1, WOOD, WOOD_LINE)
-        c.rect(x + 1, y + 1, x + w - 2, y + 1, WOOD_TOP)
+        c.rect(x + 1, y + 1, x + w - 2, y + top_px(3), WOOD_TOP)
+        c.has_top = True
         c.rect(px, py, px + pw - 1, py + ph - 1, "a89a83")
         c.rect(px, py + ph - 5, px + pw - 1, py + ph - 1, "8c7c66")
         for i in range(people):
@@ -236,13 +233,15 @@ def pictures():
     c.path([(12, 12), (28, 9), (37, 19), (52, 15)], "a8462f")
     for x, y in ((3, 3), (60, 3), (12, 12), (52, 15)):
         c.rect(x - 1, y - 1, x, y, "8f2f24")
-    c.save("map")
+    c.save("map", flat="лист бумаги на стене")
 
 
 def clock():
     c = Canvas(32, 34)
     solid(c, lambda x, y: is_in_ellipse(x, y, 17, 18, 13, 13), SHADOW, lambda x, y: SHADOW)
-    solid(c, lambda x, y: is_in_ellipse(x, y, 16, 14, 13, 13) or is_in_ellipse(x, y, 16, 16, 13, 13), WOOD_LINE, lambda x, y: WOOD_TOP if y < 9 else WOOD)
+    # Часы висят вертикально: циферблат круглый, а сверху виден бок корпуса
+    c.has_top = True
+    solid(c, lambda x, y: is_in_ellipse(x, y, 16, 16 - top_px(4), 13, 13) or is_in_ellipse(x, y, 16, 16, 13, 13), WOOD_LINE, lambda x, y: WOOD_TOP if y < 9 else WOOD)
     solid(c, lambda x, y: is_in_ellipse(x, y, 16, 16, 10, 10), WOOD_LINE, lambda x, y: WHITE_HI)
     for i in range(12):
         a = math.pi * i / 6
@@ -257,7 +256,8 @@ def mirror():
     c = Canvas(32, 52)
     c.rect(4, 48, 30, 50, SHADOW)
     c.framed(2, 0, 29, 48, WHITE_MID, WHITE_EDGE, 2)
-    c.rect(4, 1, 27, 2, WHITE_HI)
+    c.rect(4, 1, 27, top_px(4), WHITE_HI)
+    c.has_top = True
     c.framed(5, 4, 26, 44, "8397a0", WHITE_LINE, 1)
     for y in range(5, 44):
         for x in range(6, 26):
@@ -267,22 +267,23 @@ def mirror():
 
 
 def bathroom_shelf():
-    """Стеклянная полочка с флаконами, под ней полотенце на перекладине."""
-    c = Canvas(64, 62)
-    c.rect(3, 26, 60, 29, SHADOW)
-    c.framed(1, 15, 62, 24, "9fb2bd", "4f5b61")
-    c.rect(2, 16, 61, 20, "b9c8cd")
-    for x, w, h, fill, light in ((6, 7, 13, "5f7767", "86998a"), (15, 6, 10, "a8634b", "c98a68"), (42, 8, 11, WHITE, WHITE_HI), (52, 6, 14, "6e85a2", "97abc3")):
-        c.framed(x, 20 - h, x + w - 1, 20, fill, "2f2b2a", 1)
-        c.rect(x + 2, 22 - h, x + 2, 18, light)
-        c.framed(x + 1, 17 - h, x + w - 2, 20 - h, WHITE_LOW, "2f2b2a")
+    """Стеклянная полочка глубиной 14 см с флаконами, под ней полотенце на перекладине."""
+    c = Canvas(64, 64)
+    c.rect(3, 26, 60, 30, SHADOW)
+    front = c.box(1, 15, 62, 14, 2, ("b9c8cd", "9fb2bd", "8397a0"), "4f5b61")
+    for x, w, h, fill, light in ((5, 9, 9, "5f7767", "86998a"), (17, 8, 6, "a8634b", "c98a68"), (41, 10, 7, WHITE, WHITE_HI), (53, 8, 9, "6e85a2", "97abc3")):
+        c.cylinder(x + w / 2, front - 3, w, h, fill, light, light, "2f2b2a")
+        c.cylinder(x + w / 2, front - 3 - h, w - 4, 2, WHITE_LOW, WHITE, WHITE_HI, "2f2b2a")
+    # Перекладина отступает от стены на держателях
+    for x in (7, 54):
+        c.framed(x, 29, x + 2, 29 + top_px(7), METAL_HI, METAL_LINE)
     c.framed(5, 32, 58, 34, METAL_HI, METAL_LINE)
-    c.rect(18, 60, 46, 61, SHADOW)
-    c.framed(16, 30, 45, 59, "a8634b", "4a2620")
-    c.rect(17, 31, 44, 33, "c98a68")
-    c.rect(17, 34, 44, 34, "9c5f48")
-    c.rect(17, 34, 18, 58, "b47040")
-    for y in (50, 51, 54):
+    c.rect(18, 61, 46, 63, SHADOW)
+    c.framed(16, 31, 45, 61, "a8634b", "4a2620")
+    c.rect(17, 32, 44, 34, "c98a68")
+    c.rect(17, 35, 44, 35, "9c5f48")
+    c.rect(17, 35, 18, 60, "b47040")
+    for y in (52, 53, 56):
         c.rect(17, y, 44, y, "cbc1ba")
     c.save("bathroom_shelf")
 
@@ -291,7 +292,8 @@ def tool_board():
     c = Canvas(96, 66)
     c.rect(4, 62, 93, 64, SHADOW)
     c.framed(1, 0, 94, 62, "6b5445", "372220")
-    c.rect(2, 1, 93, 2, "836a58")
+    c.rect(2, 1, 93, top_px(4), "836a58")
+    c.has_top = True
     for y in range(7, 60, 6):
         for x in range(6, 92, 6):
             c.dot(x, y, "513c32")
@@ -324,33 +326,34 @@ def tool_board():
 
 
 def conditioners():
-    c = Canvas(64, 32)
-    c.rect(4, 26, 61, 31, SHADOW)
-    c.framed(1, 0, 62, 26, WHITE, WHITE_EDGE, 1)
-    c.rect(3, 1, 60, 6, WHITE_HI)
-    c.rect(2, 7, 61, 7, WHITE_MID)
-    c.rect(2, 19, 61, 19, WHITE_LINE)
-    c.rect(2, 20, 61, 24, WHITE_LOW)
-    c.rect(5, 21, 58, 23, "4a4541")
-    c.rect(5, 22, 58, 22, "6b6560")
-    c.rect(52, 14, 53, 15, "6fae6a")
-    c.rect(5, 14, 13, 14, WHITE_LOW)
+    c = Canvas(64, 34)
+    c.rect(4, 30, 61, 33, SHADOW)
+    front = c.box(1, 0, 62, 21, 17, (WHITE_HI, WHITE, WHITE_MID), WHITE_EDGE)
+    # Решётка, через которую он забирает воздух, сверху
+    for y in range(4, front - 4, 2):
+        c.rect(6, y, 57, y, WHITE_MID)
+    c.rect(2, front, 61, front, WHITE)
+    c.rect(2, front + 9, 61, front + 9, WHITE_LINE)
+    c.rect(4, front + 11, 59, front + 13, "4a4541")
+    c.rect(4, front + 12, 59, front + 12, "6b6560")
+    c.rect(52, front + 4, 53, front + 5, "6fae6a")
+    c.rect(5, front + 4, 13, front + 4, WHITE_LOW)
     c.save("conditioner")
 
     # Наружный блок на кронштейнах
-    c = Canvas(64, 62)
-    c.rect(5, 55, 60, 59, SHADOW)
+    c = Canvas(64, 66)
+    c.rect(5, 58, 60, 63, SHADOW)
     for x in (11, 48):
-        c.framed(x, 48, x + 4, 60, METAL, METAL_LINE)
-    c.path([(60, 42), (62, 44), (62, 61)], "3b3634")
-    c.path([(61, 42), (63, 44), (63, 61)], WHITE_LOW)
-    c.framed(2, 0, 60, 54, WHITE_MID, WHITE_EDGE, 1)
-    c.rect(3, 1, 59, 12, WHITE_HI)
-    c.rect(4, 3, 58, 10, WHITE)
-    c.rect(3, 13, 59, 13, WHITE_LINE)
-    c.rect(3, 52, 59, 53, WHITE_LOW)
-    # Решётка вентилятора
-    cx, cy = 23, 33
+        c.framed(x, 54, x + 4, 64, METAL, METAL_LINE)
+    c.path([(61, 40), (62, 42), (62, 65)], "3b3634")
+    c.path([(62, 40), (63, 42), (63, 65)], WHITE_LOW)
+    front = c.box(2, 0, 60, 32, 38, (WHITE_HI, WHITE, WHITE_MID), WHITE_EDGE)
+    c.rect(5, 3, 57, front - 5, WHITE)
+    c.rect(6, 4, 57, front - 5, "c4bab3")
+    end = front + 36
+    c.rect(3, end - 1, 59, end, WHITE_LOW)
+    # Решётка вентилятора стоит вертикально, поэтому круг не сплющен
+    cx, cy = 22, front + 17
 
     def tone(x, y):
         dx, dy = x + 0.5 - cx, y + 0.5 - cy
@@ -361,11 +364,11 @@ def conditioners():
             return WHITE_LOW
         return "4a4541" if (math.atan2(dy, dx) + r / 9) % (2 * math.pi / 3) < 1.2 else "2f2b2a"
 
-    solid(c, lambda x, y: is_in_ellipse(x, y, cx, cy, 18, 18), WHITE_EDGE, tone)
-    c.rect(45, 14, 45, 53, WHITE_LINE)
-    for y in range(18, 34, 3):
-        c.rect(48, y, 56, y, WHITE_LINE)
-    c.framed(48, 40, 56, 46, "42566a", WHITE_EDGE)
+    solid(c, lambda x, y: is_in_ellipse(x, y, cx, cy, 16, 16), WHITE_EDGE, tone)
+    c.rect(43, front, 43, end, WHITE_LINE)
+    for y in range(front + 4, front + 19, 3):
+        c.rect(47, y, 56, y, WHITE_LINE)
+    c.framed(47, end - 12, 56, end - 6, "42566a", WHITE_EDGE)
     c.save("conditioner_outdoor")
 
 
