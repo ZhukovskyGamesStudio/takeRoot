@@ -19,7 +19,7 @@
 
 ## Стек
 
-- **Unity 6** (`6000.3.9f1`), **URP 17** (2D). Сборка — `Assembly-CSharp` целиком (нет `.asmdef` в `Assets/Scripts`).
+- **Unity 6** (`6000.6.0f1`), **URP 17** (2D). Сборка — `Assembly-CSharp` целиком (нет `.asmdef` в `Assets/Scripts`).
 - **Сеть:** Netcode for GameObjects (NGO) поверх `UnityTransport` (прямой IP). Модель строго **host-authoritative**.
 - **Async:** Cysharp **UniTask** (через `IAsyncRunner`). **Реактивность:** **UniRx** `ReactiveProperty` (вендорится в `Assets/Plugins/UniRx`).
 - **Инспектор-словари:** AYellowpaper `SerializedDictionary`.
