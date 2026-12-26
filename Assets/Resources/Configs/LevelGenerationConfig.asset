@@ -94,6 +94,12 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: 42880b3b08297e44d94455550fbf90ef, type: 3}
     - Key: 39
       Value: {fileID: 4041664775979916256, guid: 15f4e6bff41ddf4408076ad52a17bb93, type: 3}
+    - Key: 40
+      Value: {fileID: 3301485431235762870, guid: 8a4b47bb786434d489bf3484d69a9241, type: 3}
+    - Key: 41
+      Value: {fileID: 3301485431235762870, guid: 6a9d313bf651d0a48968230093af8234, type: 3}
+    - Key: 42
+      Value: {fileID: 3900725619266123523, guid: b3fa0fcee62e3db4eb53687733fc92fb, type: 3}
   <Grass>k__BackingField: {fileID: 11400000, guid: 3f8e23d924899cd44ae24e2ca470671f, type: 2}
   <Sidewalk>k__BackingField: {fileID: 11400000, guid: df4732c3954b6ff4ca68020419987d88, type: 2}
   <Road>k__BackingField: {fileID: 11400000, guid: 40aaae12aaab9964282d8b5a50e3ec3d, type: 2}
@@ -107,6 +113,8 @@ MonoBehaviour:
   <DoorFrame>k__BackingField: {fileID: 8037390385682753686, guid: 8e320bbe1de466d41a90eb85a56c3429, type: 3}
   <InnerWindow>k__BackingField: {fileID: 2939746072303757384, guid: f4399e75e6107fd4bba87791ffa4ec3d, type: 3}
   <StreetWindow>k__BackingField: {fileID: 7759664520943668333, guid: ff3bf2578787ad34299a4529a86a2544, type: 3}
+  <OpenCurtains>k__BackingField: {fileID: 4039182666938362964, guid: 815d5877b458e0f4ebd85e44f20ce21b, type: 3}
+  <ClosedCurtains>k__BackingField: {fileID: 5901768375818306042, guid: d3269dbef2b652346b6c97ef57ad23eb, type: 3}
   <BathroomTiles>k__BackingField:
   - {fileID: 11400000, guid: 1376ade01df12f44d936538981c670fb, type: 2}
   - {fileID: 11400000, guid: a0c9af778d6a7d34e8cfd108382efb3a, type: 2}

@@ -1,4 +1,7 @@
-"""Рисует спрайты мебели и окон в палитре готовой мебели. Запуск из корня: python Tools/ArtGeneration/draw.py"""
+"""Рисует спрайты мебели и окон в палитре готовой мебели. Запуск из корня: python Tools/ArtGeneration/draw.py
+
+Камера смотрит спереди и сверху под наклоном: у каждого предмета виден верх, а любая горизонтальная окружность —
+эллипс примерно 2:1, как горлышко кулера. Рисовать предмет строго сбоку нельзя."""
 import os
 from PIL import Image
 
@@ -272,27 +275,56 @@ def lamppost():
     c.save("lamppost_glow")
 
 
-def floor_lamp():
-    def shade(c, light, main, dark, line):
-        for y in range(0, 25):
-            half = 6 + y * 5 // 24
-            c.rect(12 - half, y, 11 + half, y, line)
-            if 0 < y < 24:
-                c.rect(13 - half, y, 10 + half, y, main)
-                c.rect(13 - half, y, 14 - half, y, light)
-                c.rect(8 + half, y, 10 + half, y, dark)
+def is_in_ellipse(x, y, cx, cy, rx, ry):
+    return ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1
 
-    c = Canvas(24, 87)
-    c.rect(3, 81, 22, 86, SHADOW, 2)
-    c.framed(3, 78, 20, 84, "5b5652", "2f2b2a", 2)
-    c.rect(6, 79, 17, 80, "77706a")
-    c.rect(10, 24, 13, 79, "2f2b2a")
-    c.rect(11, 24, 11, 79, "77706a")
-    c.rect(12, 24, 12, 79, "5b5652")
-    shade(c, WHITE_HI, "b3a595", "95877a", WHITE_EDGE)
+
+def solid(c, inside, line, tone):
+    """Заливает фигуру и обводит её по внутреннему краю."""
+    for y in range(c.im.height):
+        for x in range(c.im.width):
+            if inside(x, y):
+                is_edge = not all(inside(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                c.dot(x, y, line if is_edge else tone(x, y))
+
+
+def lampshade(c, tones, line, inner, inner_line, bulb):
+    """Усечённый конус, видимый сверху: сквозь верхнее кольцо видна дальняя стенка изнутри."""
+    cx, top, bottom, height = 15, (15 / 2, 4), (13.5, 6.5), 21
+    rings = []
+    for i in range(height + 1):
+        t = i / height
+        rings.append((5 + i, top[0] + (bottom[0] - top[0]) * t, top[1] + (bottom[1] - top[1]) * t))
+
+    def tone(x, y):
+        # Ткань круглая: светлее слева, темнее справа
+        front = [rx for cy, rx, ry in rings if is_in_ellipse(x, y, cx, cy, rx, ry)]
+        u = (x + 0.5 - cx) / max(front)
+        return tones[0] if u < -0.62 else tones[1] if u < 0.2 else tones[2] if u < 0.62 else tones[3]
+
+    solid(c, lambda x, y: any(is_in_ellipse(x, y, cx, cy, rx, ry) for cy, rx, ry in rings), line, tone)
+    solid(c, lambda x, y: is_in_ellipse(x, y, cx, rings[0][0], *top), inner_line, lambda x, y: inner)
+    c.rect(13, 5, 16, 6, bulb)
+    c.rect(14, 4, 15, 4, bulb)
+
+
+def floor_lamp():
+    c = Canvas(30, 92)
+    solid(c, lambda x, y: is_in_ellipse(x, y, 16, 84, 13, 7), SHADOW, lambda x, y: SHADOW)
+    # Круглая подставка: верх эллипсом и тонкий бок под ним
+    line, side, top, light = "2f2b2a", "4a4541", "5b5652", "77706a"
+    solid(c, lambda x, y: is_in_ellipse(x, y, 15, 81, 11, 6) or is_in_ellipse(x, y, 15, 84, 11, 6), line, lambda x, y: side)
+    solid(c, lambda x, y: is_in_ellipse(x, y, 15, 81, 10, 5), top, lambda x, y: top)
+    solid(c, lambda x, y: is_in_ellipse(x, y, 14, 80, 7, 3), light, lambda x, y: light)
+    c.rect(13, 28, 16, 81, line)
+    c.rect(14, 28, 14, 81, light)
+    c.rect(15, 28, 15, 81, top)
+    c.rect(14, 82, 15, 82, line)
+    lampshade(c, (WHITE_HI, "b3a595", "a39586", "8f8173"), WHITE_EDGE, "6f6359", WHITE_EDGE, WHITE_HI)
     c.save("floor_lamp")
-    glow = Canvas(24, 87)
-    shade(glow, BULB[1], BULB[0], BULB[1], BULB[2])
+
+    glow = Canvas(30, 92)
+    lampshade(glow, (BULB[1], BULB[0], BULB[1], BULB[2]), "d9a35c", BULB[1], "f3c877", "ffffff")
     glow.save("floor_lamp_glow")
 
 

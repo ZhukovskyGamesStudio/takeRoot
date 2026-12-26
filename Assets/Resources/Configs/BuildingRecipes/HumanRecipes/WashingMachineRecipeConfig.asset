@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33f0f4a494234057b1ad75e77419b510, type: 3}
+  m_Name: WashingMachineRecipeConfig
+  m_EditorClassIdentifier: 
+  mainInfo: {fileID: 11400000, guid: 8cd4da7dd85580f498112aebc55820e3, type: 2}
+  BuildingPrefab: {fileID: 3117958563769161038, guid: b3fa0fcee62e3db4eb53687733fc92fb, type: 3}
+  Footprint: {x: 2, y: 3}
+  Hp: 200
+  RequiredBuildPoints: 8
+  BuildingCategory: 0
+  Ingridients:
+    _serializedList: []
+  RequiredResearch: 0
+  IsHumanBuilding: 1

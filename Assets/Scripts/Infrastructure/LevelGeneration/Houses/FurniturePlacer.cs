@@ -56,6 +56,24 @@ namespace LevelGeneration {
             return false;
         }
 
+        // Всё или ничего: если что-то не поместилось, уже поставленное убирается
+        public bool TryPlaceTogether(params Func<bool>[] placements) {
+            HashSet<Vector2Int>[] cells = { _occupied, _hidden, _clear, _carpets };
+            Vector2Int[][] saved = cells.Select(c => c.ToArray()).ToArray();
+            int furnitureCount = _plan.Furniture.Count;
+            if (placements.All(p => p())) {
+                return true;
+            }
+
+            for (int i = 0; i < cells.Length; i++) {
+                cells[i].Clear();
+                cells[i].UnionWith(saved[i]);
+            }
+
+            _plan.Furniture.RemoveRange(furnitureCount, _plan.Furniture.Count - furnitureCount);
+            return false;
+        }
+
         // Ближе к середине свободного места, а не вплотную к стенам
         public float GetDistanceToWalls(RoomPlan room, RectInt area) {
             return Mathf.Min(area.xMin - room.Bounds.xMin, room.Bounds.xMax - area.xMax, area.yMin - room.Bounds.yMin, room.Bounds.yMax - area.yMax);

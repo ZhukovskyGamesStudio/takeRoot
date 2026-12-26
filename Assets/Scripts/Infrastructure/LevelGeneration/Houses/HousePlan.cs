@@ -61,6 +61,13 @@ namespace LevelGeneration {
 
         public Vector2Int Position;
         public bool IsSeenFromOutside;
+        public CurtainsType Curtains;
+    }
+
+    public enum CurtainsType {
+        None,
+        Open,
+        Closed
     }
 
     public enum RoomType {

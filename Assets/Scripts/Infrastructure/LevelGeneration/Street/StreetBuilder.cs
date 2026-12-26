@@ -105,7 +105,7 @@ namespace LevelGeneration {
             }
 
             foreach (WindowPlan window in plan.Windows) {
-                SpawnDecor(window.IsSeenFromOutside ? _config.StreetWindow : _config.InnerWindow, window.Position + house.Position);
+                SpawnWindow(window, window.Position + house.Position);
             }
 
             foreach (FurniturePlan item in plan.Furniture) {
@@ -152,6 +152,19 @@ namespace LevelGeneration {
             }
 
             FurnitureView.Align(spawned, item, shape.Width);
+        }
+
+        private void SpawnWindow(WindowPlan window, Vector2Int position) {
+            // Задёрнутые шторы закрывают окно целиком, поэтому стоят вместо него
+            if (window.Curtains == CurtainsType.Closed) {
+                SpawnDecor(_config.ClosedCurtains, position);
+                return;
+            }
+
+            SpawnDecor(window.IsSeenFromOutside ? _config.StreetWindow : _config.InnerWindow, position);
+            if (window.Curtains == CurtainsType.Open) {
+                SpawnDecor(_config.OpenCurtains, position);
+            }
         }
 
         private void SpawnDecor(WallDecor prefab, Vector2Int position) {

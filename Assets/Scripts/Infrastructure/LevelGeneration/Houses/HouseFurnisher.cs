@@ -27,7 +27,19 @@ namespace LevelGeneration {
         public bool TryFurnish(HousePlan plan) {
             _plan = plan;
             _placer = new FurniturePlacer(plan, _random);
-            return plan.Rooms.All(TryFurnishRoom);
+            if (!plan.Rooms.All(TryFurnishRoom)) {
+                return false;
+            }
+
+            PlaceWashingMachine();
+            return true;
+        }
+
+        // Стиралка стоит в ванной, а если там тесно — на кухне
+        private void PlaceWashingMachine() {
+            RoomType[] places = { RoomType.Bathroom, RoomType.Kitchen, RoomType.Pantry };
+            FurnitureGroup machine = new FurnitureGroup().Add(FurnitureType.WashingMachine, 0, 0, Side.North).KeepClear(0, -1, 2);
+            places.SelectMany(type => _plan.Rooms.Where(r => r.Type == type)).Any(room => _placer.TryPlace(room, machine));
         }
 
         private bool TryFurnishRoom(RoomPlan room) {
@@ -75,7 +87,7 @@ namespace LevelGeneration {
                 Chance(0.6f, room, SideSofa());
             }
 
-            Chance(0.85f, room, AtSideWall(FurnitureType.FloorLamp), NearSofa(room));
+            Chance(0.85f, room, AtSideWall(FurnitureType.FloorLamp), NearSofaOrBed(room));
             TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.Bookshelf, 0, 0, Side.North).KeepClear(0, -1, 4));
             if (room.Cells.Count >= 90) {
                 Chance(0.35f, room, DiningTable(), CloseToCenter(room, 5, 3));
@@ -103,19 +115,18 @@ namespace LevelGeneration {
         }
 
         private bool TryFurnishBedroom(RoomPlan room) {
-            // Кроватей в игре ещё нет, вместо них раскладной диван
-            FurnitureGroup sofa = new FurnitureGroup().Add(FurnitureType.SofaFront, 0, 0, Side.North).Add(FurnitureType.Drawer, 4, 1, Side.North)
-                .KeepClear(0, -1, 5);
-            bool isBedPlaced = _random.Chance(0.35f) && TryPlaceAnySide(room, SofaAndTv(room)) || _random.Chance(0.5f)
-                ? TryPlaceAnySide(room, sofa) || TryPlaceAnySide(room, SideSofa())
-                : TryPlaceAnySide(room, SideSofa()) || TryPlaceAnySide(room, sofa);
-            if (!isBedPlaced) {
+            // Хозяйская спальня самая большая, в ней двуспальная кровать
+            bool isMain = _plan.Rooms.Where(r => r.Type == RoomType.Bedroom).OrderByDescending(r => r.Cells.Count).First() == room;
+            FurnitureGroup[] beds = isMain ? new[] { DoubleBed(2), DoubleBed(1), SingleBed() } : new[] { SingleBed() };
+            FurnitureGroup wardrobe = new FurnitureGroup().Add(FurnitureType.Wardrobe, 0, 0, Side.North).KeepClear(0, -1, 4);
+            FurnitureGroup shelves = new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2);
+            bool isFurnished = beds.Any(bed => new[] { wardrobe, shelves }.Any(storage =>
+                _placer.TryPlaceTogether(() => TryPlaceAnySide(room, bed), () => _placer.TryPlace(room, storage))));
+            if (!isFurnished) {
                 return false;
             }
 
-            bool isWardrobePlaced = _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.Wardrobe, 0, 0, Side.North).KeepClear(0, -1, 4)) ||
-                                    _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
-            Chance(0.7f, room, AtSideWall(FurnitureType.FloorLamp), NearSofa(room));
+            Chance(0.7f, room, AtSideWall(FurnitureType.FloorLamp), NearSofaOrBed(room));
             Chance(0.75f, room, SideDesk());
             Chance(0.7f, room, AtSideWall(FurnitureType.Drawer));
             Chance(0.4f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
@@ -123,7 +134,7 @@ namespace LevelGeneration {
                 Chance(0.7f, room, new FurnitureGroup().Add(FurnitureType.Carpet), CloseToCenter(room, 2, 3));
             }
 
-            return isWardrobePlaced;
+            return true;
         }
 
         private bool TryFurnishStudy(RoomPlan room) {
@@ -221,6 +232,21 @@ namespace LevelGeneration {
             return new FurnitureGroup().Add(_random.Pick(FrontDesks), 0, 1, Side.North).Add(FurnitureType.ChairSide, 1, 0).KeepClear(0, 0);
         }
 
+        // Изголовьем к стене, с проходом и тумбой с каждой стороны
+        private static FurnitureGroup DoubleBed(int drawers) {
+            FurnitureGroup group = new FurnitureGroup().Add(FurnitureType.BedDouble, 1, 0, Side.North)
+                .Add(FurnitureType.Drawer, 0, 3, Side.North, true)
+                .KeepClear(0, 0, 1, 3)
+                .KeepClear(1, -1, 4);
+            return drawers == 1 ? group : group.Add(FurnitureType.Drawer, 5, 3, Side.North).KeepClear(5, 0, 1, 3);
+        }
+
+        // Боком к стене, подход только с одной стороны
+        private static FurnitureGroup SingleBed() {
+            return new FurnitureGroup().Add(FurnitureType.Bed, 1, 0, Side.East).Add(FurnitureType.Drawer, 0, 3, Side.North, true)
+                .KeepClear(0, 0, 1, 3);
+        }
+
         private FurnitureGroup SideSofa() {
             return new FurnitureGroup().Add(_random.Pick(SideSofas), 1, 0, Side.East).KeepClear(0, 0, 1, 4);
         }
@@ -254,13 +280,14 @@ namespace LevelGeneration {
             return position => 3f * _placer.GetDistanceToWalls(room, new RectInt(position, new Vector2Int(width, height)));
         }
 
-        // Торшер стоит там, где сидят
-        private System.Func<Vector2Int, float> NearSofa(RoomPlan room) {
-            List<Vector2> sofas = _plan.Furniture
-                .Where(f => f.Type is (FurnitureType.SofaFront or FurnitureType.SofaSide1 or FurnitureType.SofaSide2) && room.Cells.Contains(f.Footprint.position))
+        // Торшер стоит там, где сидят и читают перед сном
+        private System.Func<Vector2Int, float> NearSofaOrBed(RoomPlan room) {
+            List<Vector2> places = _plan.Furniture
+                .Where(f => f.Type is (FurnitureType.SofaFront or FurnitureType.SofaSide1 or FurnitureType.SofaSide2 or
+                    FurnitureType.Bed or FurnitureType.BedDouble) && room.Cells.Contains(f.Footprint.position))
                 .Select(f => f.Footprint.center)
                 .ToList();
-            return position => sofas.Count == 0 ? 0f : -0.6f * sofas.Min(s => Vector2.Distance(s, position));
+            return position => places.Count == 0 ? 0f : -0.6f * places.Min(s => Vector2.Distance(s, position));
         }
 
         private bool Has(RoomPlan room, params FurnitureType[] types) {

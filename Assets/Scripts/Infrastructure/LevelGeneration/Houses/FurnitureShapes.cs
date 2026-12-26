@@ -62,7 +62,10 @@ namespace LevelGeneration {
             { FurnitureType.Wardrobe, new FurnitureShape(4, 1, 4.72f) },
             { FurnitureType.Door, new FurnitureShape(2, 1, 4f) },
             { FurnitureType.Lamppost, new FurnitureShape(1, 1, 5.94f) },
-            { FurnitureType.FloorLamp, new FurnitureShape(1, 1, 2.72f) }
+            { FurnitureType.FloorLamp, new FurnitureShape(1, 1, 2.88f) },
+            { FurnitureType.Bed, new FurnitureShape(2, 4, 5.06f) },
+            { FurnitureType.BedDouble, new FurnitureShape(4, 4, 5.06f) },
+            { FurnitureType.WashingMachine, new FurnitureShape(2, 1, 2.31f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {
@@ -111,6 +114,9 @@ namespace LevelGeneration {
         TvTableBack,
         Wardrobe,
         Lamppost,
-        FloorLamp
+        FloorLamp,
+        Bed,
+        BedDouble,
+        WashingMachine
     }
 }

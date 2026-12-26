@@ -20,6 +20,7 @@ namespace LevelGeneration {
                 HousePlan plan = _layout.Generate(scheme, isStreetOnNorth);
                 if (_furnisher.TryFurnish(plan)) {
                     new WindowPlacer(plan).PlaceAll();
+                    new CurtainsPlacer(_random).HangAll(plan);
                     return plan;
                 }
             }
