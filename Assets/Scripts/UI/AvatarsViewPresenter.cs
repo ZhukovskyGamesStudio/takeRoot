@@ -8,6 +8,7 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     private IUpdateService _updateService;
     private ISelectionService _selectionService;
     private ICameraMovementService _cameraService;
+    private readonly IDisposable _raceSubscription;
 
     public AvatarsViewPresenter(AvatarsView view, ISettlersService settlersService, IRaceService raceService, IUpdateService updateService,
         ISelectionService selectionService, ICameraMovementService cameraService) {
@@ -18,14 +19,8 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
         _selectionService = selectionService;
         _cameraService = cameraService;
 
-        _raceService.RaceReactive.Subscribe(OnRaceChangeFromAdmin);
-
-        InitSettlers(_raceService.RaceReactive.Value);
+        _raceSubscription = _raceService.RaceReactive.Subscribe(InitSettlers);
         _updateService.Register(this);
-    }
-
-    private void OnRaceChangeFromAdmin(Race observer) {
-        InitSettlers(observer);
     }
 
     private void InitSettlers(Race race) {
@@ -41,6 +36,7 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     }
 
     public void Dispose() {
+        _raceSubscription.Dispose();
         _updateService.Unregister(this);
     }
 }

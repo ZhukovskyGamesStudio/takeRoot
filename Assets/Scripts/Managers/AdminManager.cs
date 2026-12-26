@@ -2,7 +2,6 @@ using System.Linq;
 using CodeBase.Services;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public class AdminManager : MonoBehaviour {
     [SerializeField]
@@ -131,39 +130,10 @@ public class AdminManager : MonoBehaviour {
     }
 
     public void StartFakeOnlineGame() {
-        IsFakeOnline = true;
-
-        if (NetworkDataHolder.Instance == null) {
-            NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
-
-            NetworkBootstrap.StartHost(TransportKind.Unity);
-            // ничего не спавним и не трогаем RPC пока клиент не зарегистрируется
-        }
-
-        SceneManager.LoadScene("CoreScene");
-    }
-
-    private void OnClientConnected(ulong clientId) {
-        if (clientId != NetworkManager.Singleton.LocalClientId) {
-            return;
-        }
-
-        // локальный клиент (Host) подключился, теперь можно спавнить
-        var obj = NetworkManager.Singleton.SpawnManager.InstantiateAndSpawn(_networkDataHolder.GetComponent<NetworkObject>());
-
-        NetworkDataHolder.Instance.SelectRaceData.HostReady.Value = true;
-        NetworkDataHolder.Instance.SelectRaceData.ClientReady.Value = true;
-        NetworkDataHolder.Instance.MainGameNetworkData.HostRace.Value = Race.Plants;
-        NetworkDataHolder.Instance.MainGameNetworkData.ClientRace.Value = Race.Robots;
-
-        Debug.Log("Fake online game initialized on host");
-
-        // отписываемся, чтобы не вызывалось повторно
-        NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
+        MenuEntryPoint.Instance.PlaySolo();
     }
 
     public void SwitchFakeRace() {
-        IRaceService service = ServiceLocator.Container.Single<IRaceService>();
-        service.RaceReactive.Value = service.RaceReactive.Value == Race.Plants ? Race.Robots : Race.Plants;
+        ServiceLocator.Container.Single<IPlayerSwitchService>().Switch();
     }
 }

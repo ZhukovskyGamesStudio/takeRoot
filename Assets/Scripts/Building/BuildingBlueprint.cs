@@ -177,6 +177,11 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         }
 
         if (_networkService.MyRace.Value != _placedByRace) {
+            // В соло ставить чертёж за прежнего игрока уже некому, а незавершённый не даёт начать новый
+            if (AdminManager.IsFakeOnline) {
+                CancelPlacement();
+            }
+
             return;
         }
 

@@ -22,9 +22,5 @@ public class NetworkService : INetworkService {
         MyRace.Value = (NetworkDataHolder.IsHost
             ? NetworkDataHolder.MainGameNetworkData.HostRace
             : NetworkDataHolder.MainGameNetworkData.ClientRace).Value;
-
-        if (AdminManager.IsFakeOnline) {
-            MyRace.Value = Race.Plants;
-        }
     }
 }

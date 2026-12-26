@@ -2,8 +2,10 @@ using System;
 using System.Linq;
 using CodeBase.Services;
 using UniRx;
+using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
 public class TimeStatusUI : NetworkBehaviour {
@@ -16,17 +18,33 @@ public class TimeStatusUI : NetworkBehaviour {
     [SerializeField]
     private ColonyStatusView _colonyStatusView;
 
+    [SerializeField]
+    private Button _friendButton;
+
+    [SerializeField]
+    private TextMeshProUGUI _switchPlayerText;
+
     private Action<GameSpeedType, Race> _onChangeSpeed;
+    private IPlayerSwitchService _playerSwitch;
 
     public void SetData(IngameTimeData data, Action<GameSpeedType,Race> onChangeSpeed, ReactiveProperty<bool> isReadyToPause) {
         _onChangeSpeed = onChangeSpeed;
         _gameSpeedView.Init(ChangeSpeed,isReadyToPause);
 
         _dayStatusView.SetData(data);
+
+        _playerSwitch = ServiceLocator.Container.Single<IPlayerSwitchService>();
+        _friendButton.onClick.AddListener(JumpToFriend);
+        _switchPlayerText.gameObject.SetActive(_playerSwitch.CanSwitch);
+        ServiceLocator.Container.Single<INetworkService>().MyRace.Subscribe(_ => UpdateSwitchPlayerText()).AddTo(this);
+    }
+
+    private void UpdateSwitchPlayerText() {
+        _switchPlayerText.SetLocalized(_playerSwitch.NextRace == Race.Robots ? "играть за роботов (tab)" : "играть за растения (tab)");
     }
 
     private void Update() {
-        var settlers = ServiceLocator.Container.Single<ISettlersService>().MySettlers(NetworkDataHolder.GetRace());
+        var settlers = ServiceLocator.Container.Single<ISettlersService>().MySettlers(ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
         if (settlers.Count == 0) {
             return;
         }
@@ -40,6 +58,11 @@ public class TimeStatusUI : NetworkBehaviour {
     }
 
     public void JumpToFriend() {
+        if (_playerSwitch.CanSwitch) {
+            _playerSwitch.Switch();
+            return;
+        }
+
         Debug.LogWarning("Jump to Friend not implemented");
     }
 }

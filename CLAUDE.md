@@ -64,7 +64,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 
 - Открывать проект в **Unity 6** из корня репозитория.
 - Боевые сцены: `Scenes/MenuScene` → `Scenes/LoadingScene` → `Scenes/CoreScene` (вход через `MenuScene`).
-- **Одиночная отладка:** режим `AdminManager.IsFakeOnline` — поднимает хост, фейкает ready-флаги, назначает `HostRace=Plants`/`ClientRace=Robots`. Так можно итерировать без второго клиента.
+- **Соло-игра:** кнопка «играть одному» в меню (`MenuEntryPoint.PlaySolo` → `NetworkBootstrap.StartSolo`) поднимает хост и ставит `AdminManager.IsFakeOnline`. Tab или кнопка в верхней панели переключает между растениями и роботами (`IPlayerSwitchService`): меняется `INetworkService.MyRace`, на него подписан весь зависящий от расы UI и туман.
 - **Тест сети на двоих:** клоны через **ParrelSync** (хост входит по кнопке Play; клиент подключается по IP и едет за хостом через сетевую загрузку сцены).
 - **Автотестов как источника истины нет.** `Scenes/Tests/*` — ручные тестовые сцены. Юнит-тесты есть только в `Commands/CommandsSystem/Tests`.
 - Доступен **Unity MCP** для автоматизации редактора — см. скилл `unity-mcp-skill`.

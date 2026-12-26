@@ -299,3 +299,6 @@
 пустая бутылка	empty bottle
 артефакт	artifact
 земля	dirt
+играть одному	play solo
+играть за роботов (tab)	play as robots (tab)
+играть за растения (tab)	play as plants (tab)

@@ -48,6 +48,11 @@ public class TimeScaleService : ITimeScaleService {
     public void SetTimeScale(GameSpeedType type, Race race) {
         SetTimeScaleOnly(type, race);
 
+        // Скорость выбирают оба игрока, а в соло второй возражать не может
+        if (AdminManager.IsFakeOnline) {
+            SetTimeScaleOnly(type, race.GetOther());
+        }
+
         GameSpeedType min = _selectedSpeeds.Values.OrderBy(v => (int)v).First();
 
         if (min == GameSpeedType.Paused && !IsReadyForPause.Value) {

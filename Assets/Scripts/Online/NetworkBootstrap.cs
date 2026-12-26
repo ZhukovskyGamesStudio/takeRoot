@@ -15,12 +15,30 @@ using Netcode.Transports;
 // connect target, and starts the host/client. Menu-phase code (PrepareGamePanel, AdminManager)
 // routes through here instead of touching NetworkManager.Singleton / UnityTransport directly.
 public static class NetworkBootstrap {
-    public static void StartHost(TransportKind kind) {
+    public static bool StartHost(TransportKind kind) {
+        AdminManager.IsFakeOnline = false;
         SelectTransport(kind);
-        NetworkManager.Singleton.StartHost();
+        return NetworkManager.Singleton.StartHost();
+    }
+
+    // Solo is a regular host session: the one local player owns both races and switches between them.
+    public static bool StartSolo(NetworkDataHolder networkDataHolderPrefab) {
+        if (!StartHost(TransportKind.Unity)) {
+            return false;
+        }
+
+        AdminManager.IsFakeOnline = true;
+        if (NetworkDataHolder.Instance == null) {
+            NetworkManager.Singleton.SpawnManager.InstantiateAndSpawn(networkDataHolderPrefab.GetComponent<NetworkObject>());
+        }
+
+        NetworkDataHolder.Instance.MainGameNetworkData.HostRace.Value = Race.Plants;
+        NetworkDataHolder.Instance.MainGameNetworkData.ClientRace.Value = Race.Robots;
+        return true;
     }
 
     public static void StartClient(ConnectTarget target) {
+        AdminManager.IsFakeOnline = false;
         SelectTransport(target.Kind);
         ApplyConnectTarget(target);
         NetworkManager.Singleton.StartClient();

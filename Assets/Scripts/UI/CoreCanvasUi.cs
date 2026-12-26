@@ -109,6 +109,7 @@ public class CoreCanvasUi : NetworkBehaviour {
     public void ExitCore() {
         CursorManager.ChangeCursor(CursorType.Normal);
         NetworkManager.Singleton.Shutdown();
+        Time.timeScale = 1f;
         UnityEngine.SceneManagement.SceneManager.LoadScene("MenuScene");
     }
 }

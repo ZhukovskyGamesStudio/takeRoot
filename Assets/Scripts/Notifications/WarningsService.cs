@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameResources;
+using UniRx;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -22,6 +23,7 @@ public class WarningsService : IWarningsService, IUpdatable {
 
     private readonly List<Warning> _warnings;
     private float _nextCheckTime;
+    private readonly IDisposable _raceSubscription;
 
     public WarningsService(IUpdateService updateService, INotificationsService notifications, INetworkService network, ISettlersService settlers,
         IStorageService storages, IResourceManager resources, IBuildingService building, IResearchService researches) {
@@ -46,6 +48,7 @@ public class WarningsService : IWarningsService, IUpdatable {
             new(NotificationType.Warning, GetNoResearch)
         };
         _nextCheckTime = Time.unscaledTime + START_DELAY;
+        _raceSubscription = _network.MyRace.Skip(1).Subscribe(_ => _nextCheckTime = 0);
         _updateService.Register(this);
     }
 
@@ -155,6 +158,7 @@ public class WarningsService : IWarningsService, IUpdatable {
     }
 
     public void Dispose() {
+        _raceSubscription.Dispose();
         _updateService.Unregister(this);
     }
 

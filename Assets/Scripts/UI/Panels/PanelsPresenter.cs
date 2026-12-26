@@ -12,6 +12,7 @@ public class PanelsPresenter : IDisposable {
 	private readonly ISelectionService _selection;
 	private readonly BuildingsPanelView _buildingsPanelView;
 	private readonly ResearchPanelView _researchPanelView;
+	private readonly IDisposable _raceSubscription;
 
 	public PanelsPresenter(PanelTogglesView togglesView, PanelsView panelsView, ISelectionService selectionService, INetworkService networkService, IResearchService researches,
 		BuildingsPanelView buildingsPanelView, ResearchPanelView researchPanelView) {
@@ -32,10 +33,7 @@ public class PanelsPresenter : IDisposable {
 
 		_researches.OnResearchFinished += UpdatePanels;
 		UpdatePanels();
-        
-        
-		//bool isPlants = _networkService.MyRace.Value == Race.Plants;
-		// _togglesView.Toggles[PanelType.Farming].gameObject.SetActive(isPlants);
+		_raceSubscription = _networkService.MyRace.Skip(1).Subscribe(_ => OnPlayerSwitched());
 		selectionService.SelectedReactive.Subscribe(_ => CloseAllPanels());
 		CloseAllPanels();
 	}
@@ -60,6 +58,11 @@ public class PanelsPresenter : IDisposable {
 		foreach (KeyValuePair<PanelType, Toggle> kvp in _togglesView.Toggles) {
 			kvp.Value.isOn = false;
 		}
+	}
+
+	private void OnPlayerSwitched() {
+		CloseAllPanels();
+		UpdatePanels();
 	}
 
 	public void CloseAllIfNoneSelected(Selectable selectable) {
@@ -88,5 +91,6 @@ public class PanelsPresenter : IDisposable {
 
 	public void Dispose() {
 		_buildingsPanelView.OnShowResearch -= ShowResearch;
+		_raceSubscription.Dispose();
 	}
 }

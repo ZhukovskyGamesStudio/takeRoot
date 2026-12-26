@@ -30,6 +30,16 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
         _targetZoom = _main.orthographicSize;
     }
 
+    public Vector2 Position {
+        get {
+            if (_main == null) {
+                FindMainCamera();
+            }
+
+            return _cameraTransform.position;
+        }
+    }
+
     public void CenterOn(Vector2 position) {
         if (_main == null) {
             FindMainCamera();

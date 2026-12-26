@@ -36,7 +36,7 @@ public class GameSpeedView : NetworkBehaviour {
 
     private void Update() {
         //TODO refactor
-        var friendRace = NetworkDataHolder.GetOtherRace();
+        var friendRace = _networkService.MyRace.Value.GetOther();
         SetFriendSelection(_timeScaleService.GetTimeScale(friendRace));
     }
 
@@ -45,7 +45,7 @@ public class GameSpeedView : NetworkBehaviour {
     }
 
     private void SelectSpeed(GameSpeedType type) {
-        SelectSpeedServerRpc(type, ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
+        SelectSpeedServerRpc(type, _networkService.MyRace.Value);
     }
 
     [ServerRpc(RequireOwnership = false)]
@@ -55,7 +55,7 @@ public class GameSpeedView : NetworkBehaviour {
 
     private void SetFriendSelection(GameSpeedType type) {
         foreach (var kvp in _friendSelection) {
-            kvp.Value.SetActive(kvp.Key == type);
+            kvp.Value.SetActive(kvp.Key == type && !AdminManager.IsFakeOnline);
         }
     }
 }

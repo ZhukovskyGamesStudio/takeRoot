@@ -62,7 +62,7 @@ description: >-
 ## AdminManager — мост между стеками
 
 `Managers/AdminManager.cs` лежит в legacy-папке, но это **живой** и важный объект:
-- Режим **`IsFakeOnline`** — одиночная отладка без второго клиента: поднимает host-сессию, фейкает ready-флаги, назначает `HostRace=Plants`/`ClientRace=Robots`, и **OR'ится в `IsHost`/`IsOwner`**.
+- Флаг **`IsFakeOnline`** — соло-игра без второго клиента: обычная host-сессия, `HostRace=Plants`/`ClientRace=Robots`, флаг **OR'ится в `IsHost`/`IsOwner`**. Ставит его только `NetworkBootstrap.StartSolo`. Текущий игрок — `INetworkService.MyRace`, он меняется на ходу (`IPlayerSwitchService`): новый UI, зависящий от расы, должен подписываться на него, а не читать один раз.
 - Любой сетевой код должен корректно работать при `IsFakeOnline`.
 - Есть и другие дев-шорткаты: `IsInstaBuild`, `IsGodmode` и т.п.
 

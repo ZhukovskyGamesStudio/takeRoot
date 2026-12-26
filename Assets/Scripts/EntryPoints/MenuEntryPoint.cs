@@ -8,6 +8,9 @@ public class MenuEntryPoint : EntryPointBase {
     [SerializeField]
     private OutsideLinksConfig _outsideLinksConfig;
 
+    [SerializeField]
+    private NetworkDataHolder _networkDataHolderPrefab;
+
     private void Awake() {
         if (TrySwitchToLoading()) {
             return;
@@ -20,6 +23,19 @@ public class MenuEntryPoint : EntryPointBase {
         if (NetworkManager.Singleton.IsHost) {
             NetworkManager.Singleton.SceneManager.LoadScene("CoreScene", LoadSceneMode.Single);
         }
+    }
+
+    public void PlaySolo() {
+        if (NetworkManager.Singleton.IsListening) {
+            return;
+        }
+
+        if (!NetworkBootstrap.StartSolo(_networkDataHolderPrefab)) {
+            Debug.LogError("Solo game was not started: the host failed to start, the port may be in use by another game instance");
+            return;
+        }
+
+        Play();
     }
 
     public void OpenTG() {

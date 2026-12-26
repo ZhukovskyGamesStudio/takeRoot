@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UniRx;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using Object = UnityEngine.Object;
@@ -20,6 +21,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private RectInt _gridSize;
 
     private float _cooldown;
+    private readonly IDisposable _raceSubscription;
 
     public FogOfWarService(IConfigsProvider configsProvider, IUpdateService updateService, ISettlersService settlersService,
         INetworkService networkService, IGridService grid) {
@@ -43,11 +45,10 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         Fill(_blackTilemap, _config.BlackTile);
         Fill(_greyTilemap, _config.GreyTile);
 
-        //ObsoleteCoreEntryPoint.Instance.OnChangeRace += OnChangeRace;
 
         _grid.OnObstaclesChanged += OnObstaclesChanged;
         UpdateVisibleCells();
-        //ObsoleteCoreEntryPoint.GridManager.RefreshAllWalls();
+        _raceSubscription = _networkService.MyRace.Skip(1).Subscribe(_ => ShowFogOfCurrentPlayer());
     }
 
     private readonly HashSet<Vector2Int> _blockingViews = new();
@@ -65,8 +66,11 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private HashSet<Vector2Int> _openedCells => _openedCellsD[_networkService.MyRace.Value];
 
-    private void OnChangeRace(Race race) {
-        ClearAndOpenOpened();
+    // У каждой расы своя разведка, поэтому при смене игрока карта открывается заново
+    private void ShowFogOfCurrentPlayer() {
+        _visibleCells.Clear();
+        UpdateVisibleCells();
+        RedrawFog();
     }
 
     public bool IsOpened(Vector2Int cell) {
@@ -113,10 +117,13 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             _walls.FindWalls();
         }
 
-        HashSet<Vector2Int> visible = new();
-        foreach (AI.Settler settler in _settlersService.MySettlers(_networkService.MyRace.Value)) {
-            AddCellsVisibleFrom(settler.PosOnGrid, _config.ViewRadius, visible);
+        // В соло второй игрок продолжает разведку, пока играют за первого
+        if (AdminManager.IsFakeOnline) {
+            Race otherRace = _networkService.MyRace.Value.GetOther();
+            _openedCellsD[otherRace].UnionWith(GetCellsVisibleTo(otherRace));
         }
+
+        HashSet<Vector2Int> visible = GetCellsVisibleTo(_networkService.MyRace.Value);
 
         if (!isMapChanged && visible.SetEquals(_visibleCells)) {
             return;
@@ -125,6 +132,15 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _visibleCells = visible;
         _openedCells.UnionWith(visible);
         RedrawFog();
+    }
+
+    private HashSet<Vector2Int> GetCellsVisibleTo(Race race) {
+        HashSet<Vector2Int> visible = new();
+        foreach (AI.Settler settler in _settlersService.MySettlers(race)) {
+            AddCellsVisibleFrom(settler.PosOnGrid, _config.ViewRadius, visible);
+        }
+
+        return visible;
     }
 
     private void RedrawFog() {
@@ -242,17 +258,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         tilemap.SetTilesBlock(bounds, tiles);
     }
 
-    private void ClearAndOpenOpened() {
-        Fill(_blackTilemap, _config.BlackTile);
-        Fill(_greyTilemap, _config.GreyTile);
-
-        _withoutGrey.Clear();
-        _withoutBlack.Clear();
-        _visibleCells.Clear();
-        UpdateVisibleCells();
-    }
-
     public void Dispose() {
+        _raceSubscription.Dispose();
         _grid.OnObstaclesChanged -= OnObstaclesChanged;
         _updateService.Unregister(this);
     }

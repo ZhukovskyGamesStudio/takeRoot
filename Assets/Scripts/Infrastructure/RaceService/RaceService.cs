@@ -5,8 +5,7 @@ public class RaceService : IRaceService {
 
     public RaceService(INetworkService networkService) {
         _networkService = networkService;
-        RaceReactive.Value = _networkService.MyRace.Value;
     }
 
-    public ReactiveProperty<Race> RaceReactive { get; set; } = new();
+    public ReactiveProperty<Race> RaceReactive => _networkService.MyRace;
 }
