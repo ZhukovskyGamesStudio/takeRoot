@@ -20,9 +20,12 @@ public class LightView {
     private readonly Texture2D _daylightTexture, _lampsTexture;
     private readonly Color32[] _daylightPixels, _lampsPixels;
 
-    // Для каждой точки экрана точка пола, чей свет на ней виден, или -1
+    // Для каждой точки экрана точка пола, чей свет на ней виден, Sky или -1
     private readonly int[] _shownPoints;
     private readonly bool[] _isSideWall;
+
+    // Крыша освещена небом, а не комнатой под ней
+    private const int Sky = -2;
 
     // Свет лампы видно в каждое окно комнаты, даже если она стоит в другом углу
     private const int GlowDistance = 11;
@@ -53,7 +56,7 @@ public class LightView {
         _daylight.color = color;
     }
 
-    public void SetWalls(Func<Vector2Int, bool> isFullWall, IEnumerable<WallDecor> windows) {
+    public void SetWalls(Func<Vector2Int, bool> isFullWall, IEnumerable<WallDecor> windows, IEnumerable<Rect> roofs) {
         for (int x = 0; x < _cells.width; x++) {
             for (int y = 0; y < _cells.height; y++) {
                 Vector2Int cell = _cells.min + new Vector2Int(x, y);
@@ -71,6 +74,15 @@ public class LightView {
             }
         }
 
+        foreach (Rect roof in roofs) {
+            for (int row = Mathf.Max(0, ToPoint(roof.yMin, _cells.y)); row < Mathf.Min(_map.Height, ToPoint(roof.yMax, _cells.y)); row++) {
+                for (int column = Mathf.Max(0, ToPoint(roof.xMin, _cells.x)); column < Mathf.Min(_map.Width, ToPoint(roof.xMax, _cells.x)); column++) {
+                    _shownPoints[row * _map.Width + column] = Sky;
+                    _isSideWall[row * _map.Width + column] = false;
+                }
+            }
+        }
+
         _pointsBehindGlass.Clear();
         _pointsBehindGlow.Clear();
         foreach (WallDecor window in windows) {
@@ -84,7 +96,7 @@ public class LightView {
     public void Draw(float dayBrightness) {
         for (int i = 0; i < _shownPoints.Length; i++) {
             int shown = _shownPoints[i];
-            float daylight = shown < 0 ? 0f : _map.Daylight[shown];
+            float daylight = shown == Sky ? 1f : shown < 0 ? 0f : _map.Daylight[shown];
             Color lamps = shown < 0 ? Color.clear : _map.Lamps[shown];
             if (_pointsBehindGlass.TryGetValue(i, out int behind)) {
                 daylight = Mathf.Max(daylight, _map.Daylight[behind]);

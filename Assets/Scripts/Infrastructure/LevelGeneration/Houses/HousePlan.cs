@@ -19,6 +19,28 @@ namespace LevelGeneration {
 
         public bool IsFloor(Vector2Int cell) => Rooms.Any(r => r.Cells.Contains(cell)) || IsPassage(cell);
 
+        // Прямоугольные части дома вместе со стенами: у каждой своя крыша. Стена между домом и пристройкой принадлежит дому
+        public List<RectInt> GetBlocks() {
+            RoomPlan annex = Rooms.Find(r => r.Type == RoomType.Workshop);
+            List<RoomPlan> main = Rooms.Where(r => r != annex).ToList();
+            RectInt house = new() {
+                min = new Vector2Int(main.Min(r => r.Bounds.xMin), main.Min(r => r.Bounds.yMin)) - Vector2Int.one,
+                max = new Vector2Int(main.Max(r => r.Bounds.xMax), main.Max(r => r.Bounds.yMax)) + Vector2Int.one
+            };
+            List<RectInt> blocks = new() { house };
+            if (annex != null) {
+                bool isOnRight = annex.Bounds.xMin >= house.xMax;
+                blocks.Add(new RectInt(annex.Bounds.xMin - (isOnRight ? 0 : 1), annex.Bounds.yMin - 1, annex.Bounds.width + 1, annex.Bounds.height + 2));
+            }
+
+            return blocks;
+        }
+
+        // В мастерскую заезжают по бетонной дорожке, остальные входы с крыльцом
+        public bool IsWorkshopEntrance(PassagePlan passage) {
+            return passage.IsEntrance && passage.Area.GetCells().Any(c => GetRoom(c + Vector2Int.up)?.Type == RoomType.Workshop || GetRoom(c + Vector2Int.down)?.Type == RoomType.Workshop);
+        }
+
         public bool IsPassage(Vector2Int cell) => Passages.Any(p => p.Area.Contains(cell));
     }
 

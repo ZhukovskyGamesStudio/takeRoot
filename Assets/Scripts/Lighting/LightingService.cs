@@ -66,7 +66,7 @@ public class LightingService : ILightingService, IUpdatable {
 
         if (_areWallsOutdated) {
             _areWallsOutdated = false;
-            _view.SetWalls(_fogOfWar.IsWallFull, _windows);
+            _view.SetWalls(_fogOfWar.IsWallFull, _windows, _fogOfWar.OpaqueRoofs);
             _isPictureOutdated = true;
         }
 

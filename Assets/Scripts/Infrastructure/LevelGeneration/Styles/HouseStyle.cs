@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -27,6 +29,20 @@ namespace LevelGeneration {
         private AYellowpaper.SerializedCollections.SerializedDictionary<WallItemType, Sprite> _wallItems = new();
 
         [field: SerializeField]
+        [field: Tooltip("Отделка стен снаружи. Без неё — кирпич")]
+        public Wallpaper Facade { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Двадцать кусков черепицы в том же порядке, что и red_roof_1..20")]
+        public List<Sprite> Roof { get; private set; }
+
+        [field: SerializeField]
+        public Sprite Canopy { get; private set; }
+
+        [field: SerializeField]
+        public FenceSprites Fence { get; private set; }
+
+        [field: SerializeField]
         public Sprite OpenCurtains { get; private set; }
 
         [field: SerializeField]
@@ -41,5 +57,11 @@ namespace LevelGeneration {
         public Sprite GetWallItem(WallItemType type) => _wallItems.TryGetValue(type, out Sprite sprite) ? sprite : null;
 
         public Sprite GetFurniture(FurnitureType type) => _furniture.TryGetValue(type, out Sprite sprite) ? sprite : null;
+    }
+
+    [Serializable]
+    public class FenceSprites {
+        // Клетка забора поперёк взгляда, клетка вдоль и столб на концах
+        public Sprite Front, Side, Post;
     }
 }

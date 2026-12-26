@@ -62,6 +62,48 @@ namespace LevelGeneration {
         [field: Tooltip("Всё, что висит на стенах")]
         public AYellowpaper.SerializedCollections.SerializedDictionary<WallItemType, WallDecor> WallItems { get; private set; } = new();
 
+        [field: Header("Снаружи дома")]
+        [field: SerializeField]
+        public Roof Roof { get; private set; }
+
+        [field: SerializeField]
+        public Sprite Chimney { get; private set; }
+
+        [field: SerializeField]
+        public Sprite Antenna { get; private set; }
+
+        [field: SerializeField]
+        public Sprite Skylight { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Крыльцо у двери, обращённой к нам, и у двери с другой стороны дома")]
+        public SpriteRenderer Porch { get; private set; }
+
+        [field: SerializeField]
+        public SpriteRenderer BackPorch { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor PorchCanopy { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor PorchLamp { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor HouseNumber { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Таблички с нечётными номерами по порядку")]
+        public List<Sprite> HouseNumbers { get; private set; }
+
+        [field: SerializeField]
+        public TileBase Driveway { get; private set; }
+
+        [field: SerializeField]
+        public GridObject Fence { get; private set; }
+
+        [field: SerializeField]
+        public SpriteRenderer FencePart { get; private set; }
+
         [field: SerializeField]
         [field: Tooltip("Дома на улице берут стили по очереди, поэтому соседние не похожи")]
         public List<HouseStyle> Styles { get; private set; }

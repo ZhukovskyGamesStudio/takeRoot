@@ -19,5 +19,8 @@ public class CameraMovementConfig : ScriptableObject {
 
     public float MaxZoom = 20f; // Maximum zoom level
 
+    [Tooltip("С какого отдаления дома снова закрываются стенами и крышами и с какого приближения открываются")]
+    public float FarZoom = 14f, NearZoom = 12f;
+
     public MouseButton MouseButtonToUse = MouseButton.Middle;
 }

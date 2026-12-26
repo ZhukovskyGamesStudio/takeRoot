@@ -20,6 +20,7 @@ namespace LevelGeneration {
         private readonly Transform _grid;
         private readonly Transform _root;
         private readonly Tilemap _houseFloors, _wallpapers;
+        private readonly YardBuilder _yards;
 
         public StreetBuilder(LevelGenerationConfig config, StreetPlan plan) {
             _config = config;
@@ -32,6 +33,7 @@ namespace LevelGeneration {
             _houseFloors = CreateTilemap("HouseFloors", TilemapType.Floor);
             _houseFloors.GetComponent<TilemapRenderer>().sortingOrder = HouseFloorOrder;
             _wallpapers = CreateWallpapers();
+            _yards = new YardBuilder(config, _root);
         }
 
         public void Build() {
@@ -39,6 +41,10 @@ namespace LevelGeneration {
             DrawStreet();
             foreach (PlacedHouse house in _plan.Houses) {
                 DrawHouse(house);
+            }
+
+            foreach (FencePlan fence in _plan.Fences) {
+                _yards.AddFence(fence, GetStyle(fence.Owner).Fence);
             }
 
             foreach (FurniturePlan item in _plan.Objects) {
@@ -71,6 +77,7 @@ namespace LevelGeneration {
         private void DrawStreet() {
             Fill(_tilemaps[TilemapType.Grass], _plan.Area.GetCells(), _config.Grass);
             Fill(_tilemaps[TilemapType.Sidewalk], _plan.Sidewalks.SelectMany(s => s.GetCells()), _config.Sidewalk);
+            Fill(_houseFloors, _plan.Driveways.SelectMany(d => d.GetCells()), _config.Driveway);
 
             Tilemap road = _grid.Find(RoadTilemap).GetComponent<Tilemap>();
             int middle = (_plan.Road.yMin + _plan.Road.yMax - 1) / 2;
@@ -78,6 +85,8 @@ namespace LevelGeneration {
             Fill(road, _plan.Road.GetCells().Where(c => c.y == middle), _config.RoadMarking);
             Fill(road, _plan.Crossings.SelectMany(c => c.GetCells()), _config.Crossing);
         }
+
+        private HouseStyle GetStyle(PlacedHouse house) => _config.Styles[house.StyleNumber % _config.Styles.Count];
 
         private void DrawHouse(PlacedHouse house) {
             HousePlan plan = house.Plan;
@@ -98,9 +107,13 @@ namespace LevelGeneration {
             Fill(_tilemaps[TilemapType.Other], lintels[true], _config.StreetLintel);
             Fill(_tilemaps[TilemapType.Other], lintels[false], _config.InnerLintel);
 
-            HouseStyle style = _config.Styles[house.StyleNumber % _config.Styles.Count];
+            HouseStyle style = GetStyle(house);
             LayFloors(house, style, floor);
             HangWallpapers(house, style);
+            _yards.AddRoofs(house, style);
+            foreach (PassagePlan entrance in plan.Passages.Where(p => p.IsEntrance)) {
+                _yards.AddPorch(house, entrance, style);
+            }
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
                 Spawn(new FurniturePlan { Type = FurnitureType.Door, Position = door.Area.position }, house.Position);
@@ -130,22 +143,30 @@ namespace LevelGeneration {
             }
         }
 
-        // Стена видна из комнаты, которая перед ней
+        // Стена видна из комнаты, которая перед ней, а наружная — с улицы
         private void HangWallpapers(PlacedHouse house, HouseStyle style) {
             HousePlan plan = house.Plan;
             HashSet<Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells()).ToHashSet();
             foreach (Vector2Int cell in plan.Walls.Concat(lintels)) {
                 Vector2Int front = cell + Vector2Int.down;
+                if (!plan.IsInside(front)) {
+                    HangWallpaper(style.Facade, cell, house, lintels.Contains(cell));
+                    continue;
+                }
+
                 if (!plan.IsFloor(front)) {
                     continue;
                 }
 
                 // Перед стеной может быть проём, тогда обои те же, что рядом с ним
                 RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
-                Wallpaper wallpaper = room == null ? null : style.GetWallpaper(room.Type);
-                if (wallpaper != null) {
-                    _wallpapers.SetTile((Vector3Int)(cell + house.Position), lintels.Contains(cell) ? wallpaper.Lintel : wallpaper.Wall);
-                }
+                HangWallpaper(room == null ? null : style.GetWallpaper(room.Type), cell, house, lintels.Contains(cell));
+            }
+        }
+
+        private void HangWallpaper(Wallpaper wallpaper, Vector2Int cell, PlacedHouse house, bool isLintel) {
+            if (wallpaper != null) {
+                _wallpapers.SetTile((Vector3Int)(cell + house.Position), isLintel ? wallpaper.Lintel : wallpaper.Wall);
             }
         }
 

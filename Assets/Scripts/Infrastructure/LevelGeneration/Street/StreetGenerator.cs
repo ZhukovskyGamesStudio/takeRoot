@@ -5,20 +5,26 @@ using Random = System.Random;
 
 namespace LevelGeneration {
     public class StreetGenerator {
-        private static readonly RectInt Area = new(-34, -8, 194, 108);
+        private static readonly RectInt Area = new(-34, -10, 194, 110);
 
         // Две полосы, по обе стороны тротуар. Крайние ряды дороги прячутся под бордюром
         private static readonly RectInt Road = new(-34, 37, 194, 13);
         private const int SidewalkDepth = 4;
 
         // Между тротуаром и фасадом — палисадник. Южные дома стоят глубже: их задняя стена высотой в шесть клеток видна поверх двора
-        private const int NorthYard = 5;
+        private const int NorthYard = 7;
         private const int SouthYard = 8;
         private const int StreetStart = -24, StreetEnd = 149;
         private const int MinHouseGap = 7, MaxHouseGap = 11;
         private const int CrossingWidth = 5;
         private const int PolesDistance = 26;
-        private const int WallHeight = 6;
+        private const int DrivewayWidth = 6;
+
+        // Задние заборы. Южный — в пределах видимости камеры
+        private const int SouthFence = -8, NorthFence = 96;
+
+        // Стены и крыша нарисованы поверх стольких клеток за домом
+        private const int RoofHeight = 8;
 
         private readonly Random _random;
         private readonly HouseGenerator _houses;
@@ -36,8 +42,10 @@ namespace LevelGeneration {
             BuildSide(false);
             BuildSide(true);
             AddCrossing();
-            foreach (PlacedHouse house in _plan.Houses) {
-                AddYard(house);
+            NumberHouses();
+            YardPlanner yards = new(_random, _plan, NorthYard, SouthYard, SouthFence, NorthFence);
+            foreach (IGrouping<bool, PlacedHouse> side in _plan.Houses.GroupBy(h => h.IsStreetOnNorth)) {
+                yards.PlanSide(side.OrderBy(h => h.Position.x).ToList());
             }
 
             AddPoles();
@@ -47,6 +55,16 @@ namespace LevelGeneration {
             Vector2Int center = Vector2Int.RoundToInt(Road.center);
             _plan.StartHouse = _plan.Houses.Where(h => !h.IsStreetOnNorth).OrderBy(h => Mathf.Abs(h.Area.center.x - center.x)).First();
             return _plan;
+        }
+
+        private void NumberHouses() {
+            foreach (IGrouping<bool, PlacedHouse> side in _plan.Houses.GroupBy(h => h.IsStreetOnNorth)) {
+                int number = side.Key ? 2 : 1;
+                foreach (PlacedHouse house in side.OrderBy(h => h.Position.x)) {
+                    house.Number = number;
+                    number += 2;
+                }
+            }
         }
 
         private void ChooseStyles() {
@@ -80,12 +98,14 @@ namespace LevelGeneration {
             }
         }
 
-        // Дорожка от тротуара до порога
+        // Дорожка от тротуара до порога, а к мастерской — въезд
         private void AddPath(PlacedHouse house, PassagePlan entrance) {
-            int x = house.Position.x + entrance.Area.xMin - 1;
-            _plan.Sidewalks.Add(house.IsStreetOnNorth
-                ? new RectInt(x, house.Area.yMax - 1, 4, SouthYard + 1)
-                : new RectInt(x, house.Area.yMin - NorthYard, 4, NorthYard + 1));
+            bool isDriveway = house.Plan.IsWorkshopEntrance(entrance);
+            int width = isDriveway ? DrivewayWidth : 4;
+            int x = house.Position.x + entrance.Area.xMin - (width - entrance.Area.width) / 2;
+            (isDriveway ? _plan.Driveways : _plan.Sidewalks).Add(house.IsStreetOnNorth
+                ? new RectInt(x, house.Area.yMax, width, SouthYard)
+                : new RectInt(x, house.Area.yMin - NorthYard, width, NorthYard));
         }
 
         private void AddCrossing() {
@@ -93,34 +113,6 @@ namespace LevelGeneration {
             _plan.Crossings.Add(new RectInt(x, Road.yMin + 1, CrossingWidth, Road.height - 2));
             Add(FurnitureType.RoadSign, x - 1, Road.yMax);
             Add(FurnitureType.RoadSign, x + CrossingWidth, Road.yMin - 1);
-        }
-
-        private void AddYard(PlacedHouse house) {
-            RectInt area = house.Area;
-            int yardY = house.IsStreetOnNorth ? area.yMax : area.yMin - NorthYard;
-            int gardenDepth = house.IsStreetOnNorth ? SouthYard : NorthYard;
-
-            // Живая изгородь вдоль тротуара или кусты под стеной, но никогда не поперёк дорожки
-            bool isHedge = _random.Chance(0.5f);
-            int bushY = house.IsStreetOnNorth ? yardY + gardenDepth - 2 : isHedge ? yardY : area.yMin - 2;
-            for (int x = area.xMin; x + 3 <= area.xMax; x += 3) {
-                if (isHedge || _random.Chance(0.4f)) {
-                    TryAdd(FurnitureType.Bush, x, bushY);
-                }
-            }
-
-            // Бак у тротуара рядом с дорожкой: оттуда его забирает мусоровоз
-            PassagePlan entrance = house.Plan.Passages.First(p => p.IsEntrance);
-            int binX = house.Position.x + entrance.Area.xMax + 2;
-            int binY = house.IsStreetOnNorth ? yardY + gardenDepth - 1 : yardY + 1;
-            FurnitureType bin = _random.Chance(0.75f) ? FurnitureType.GarbageBin : FurnitureType.GarbageContainer;
-            _plan.Objects.RemoveAll(o => o.Type == FurnitureType.Bush && o.Footprint.Overlaps(new RectInt(binX, binY - 1, 4, 4)));
-            TryAdd(bin, binX, binY);
-
-            int crates = _random.Range(0, 2);
-            for (int i = 0; i < crates; i++) {
-                TryAdd(FurnitureType.HumanCrate, area.xMax + 1, area.yMin + 2 + i * 3);
-            }
         }
 
         private void AddPoles() {
@@ -145,7 +137,8 @@ namespace LevelGeneration {
                 Vector2Int cell = new(_random.Range(Area.xMin + 5, Area.xMax - 7), _random.Range(Area.yMin + 2, Area.yMax - 8));
                 RectInt crown = new(cell.x - 4, cell.y, 10, 14);
                 bool isCovering = crown.Overlaps(Road) || _plan.Houses.Any(h => crown.Overlaps(WithWalls(h.Area))) ||
-                                  _plan.Sidewalks.Any(s => s.Contains(cell) || s.Contains(cell + Vector2Int.one));
+                                  _plan.Sidewalks.Any(s => s.Contains(cell) || s.Contains(cell + Vector2Int.one)) ||
+                                  _plan.Fences.Any(f => f.Area.Overlaps(new RectInt(cell.x - 1, cell.y - 1, 4, 4)));
                 if (isCovering || trees.Any(t => (t - cell).sqrMagnitude < distance * distance)) {
                     continue;
                 }
@@ -156,7 +149,7 @@ namespace LevelGeneration {
             }
         }
 
-        private static RectInt WithWalls(RectInt house) => new(house.xMin, house.yMin, house.width, house.height + WallHeight);
+        private static RectInt WithWalls(RectInt house) => new(house.xMin - 1, house.yMin, house.width + 2, house.height + RoofHeight);
 
         private bool TryAdd(FurnitureType type, int x, int y, bool isOnSidewalk = false) {
             FurniturePlan item = new() { Type = type, Position = new Vector2Int(x, y) };

@@ -100,6 +100,24 @@ MonoBehaviour:
       Value: {fileID: 3301485431235762870, guid: 6a9d313bf651d0a48968230093af8234, type: 3}
     - Key: 42
       Value: {fileID: 3900725619266123523, guid: b3fa0fcee62e3db4eb53687733fc92fb, type: 3}
+    - Key: 43
+      Value: {fileID: 4328722215501271583, guid: 337740c5df7ec164e95a65290a98d3aa, type: 3}
+    - Key: 44
+      Value: {fileID: 2463786367334382638, guid: 942ee46421840df4eac2bd001bd3b211, type: 3}
+    - Key: 45
+      Value: {fileID: 7284974601796300512, guid: 4283a794070d60f48abd847592138bbd, type: 3}
+    - Key: 46
+      Value: {fileID: 9073294875909636036, guid: a6cbd015a6374c840889bff57457b26a, type: 3}
+    - Key: 47
+      Value: {fileID: 504400759811743572, guid: 255de7fc66545654385d36953d319b6b, type: 3}
+    - Key: 48
+      Value: {fileID: 8297755314409946756, guid: 39e6e8c3982f9a548be784f892039faf, type: 3}
+    - Key: 49
+      Value: {fileID: 5553303871240557365, guid: 39ebf8f35e95512469ccb13582f7f775, type: 3}
+    - Key: 50
+      Value: {fileID: 8946681196051061652, guid: 4979000ea05d08542997b70bfe4b1386, type: 3}
+    - Key: 51
+      Value: {fileID: 433087615334011600, guid: 0f6a0cb892dce1840977812a87846f13, type: 3}
   <Grass>k__BackingField: {fileID: 11400000, guid: 3f8e23d924899cd44ae24e2ca470671f, type: 2}
   <Sidewalk>k__BackingField: {fileID: 11400000, guid: df4732c3954b6ff4ca68020419987d88, type: 2}
   <Road>k__BackingField: {fileID: 11400000, guid: 40aaae12aaab9964282d8b5a50e3ec3d, type: 2}
@@ -153,6 +171,29 @@ MonoBehaviour:
       Value: {fileID: 3081704682305183826, guid: 4747051fbfca8f64db7d23b1b5987278, type: 3}
     - Key: 17
       Value: {fileID: 2440295810679321269, guid: 37fdf4f0b59df1f46ad6d341ff2a8cc7, type: 3}
+  <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}
+  <Chimney>k__BackingField: {fileID: 21300000, guid: de27ba2322d43e94ba229075bb2ba839, type: 3}
+  <Antenna>k__BackingField: {fileID: 21300000, guid: addf64610bb4c304394ec5df74eafd8d, type: 3}
+  <Skylight>k__BackingField: {fileID: 21300000, guid: 2b60eb1fd13a31440a4300310587cf0b, type: 3}
+  <Porch>k__BackingField: {fileID: 6403613896147599788, guid: 217d656cad868c741a643b676aa1cc5e, type: 3}
+  <BackPorch>k__BackingField: {fileID: 1024115697297231391, guid: 3d7c874cbfeae7448b3db84bec858c5f, type: 3}
+  <PorchCanopy>k__BackingField: {fileID: 406280629773962324, guid: 56770e278f7e7b54593d6ef8552c4755, type: 3}
+  <PorchLamp>k__BackingField: {fileID: 1883703501109493669, guid: 0b9ae83e2d1c46e458997917dddac048, type: 3}
+  <HouseNumber>k__BackingField: {fileID: 2301234142464479284, guid: 0803557678568b04f9c08b43bc19d973, type: 3}
+  <HouseNumbers>k__BackingField:
+  - {fileID: 21300000, guid: 53d37e67d9c800041ae623d1d7eaab2e, type: 3}
+  - {fileID: 21300000, guid: 743599d012a20aa449c1fddaa943fb59, type: 3}
+  - {fileID: 21300000, guid: d265c7ee5e35ef54981e3e60c6acba7f, type: 3}
+  - {fileID: 21300000, guid: 0e9d3ecbb0e25ee4498fc408df0962ac, type: 3}
+  - {fileID: 21300000, guid: 52d6a41ded36bd94eb9a5d3b0333d2d1, type: 3}
+  - {fileID: 21300000, guid: e68714140939e7b408884e0288251fe0, type: 3}
+  - {fileID: 21300000, guid: 66f77a360a6be6f42a6a0c3c1e658e2e, type: 3}
+  - {fileID: 21300000, guid: bb9e2449288833641be52becf7fe5083, type: 3}
+  - {fileID: 21300000, guid: 54b006c2da7883e4d913d9163accc121, type: 3}
+  - {fileID: 21300000, guid: be5f8a6b4c29c904aa36b64ccae764ba, type: 3}
+  <Driveway>k__BackingField: {fileID: 11400000, guid: b81ea69ea25a8b7438dbcb7e4f2fef4e, type: 2}
+  <Fence>k__BackingField: {fileID: 2331727920793395796, guid: 1368e52a753083241baf581f33581288, type: 3}
+  <FencePart>k__BackingField: {fileID: 4598218294202041812, guid: b302508b32adfd8428b7b548ae0fe2ac, type: 3}
   <Styles>k__BackingField:
   - {fileID: 11400000, guid: ce6f0a9ccd3a6334dbaec242051f4633, type: 2}
   - {fileID: 11400000, guid: 8dd850a587093fc45baa9b6b3114d5c0, type: 2}

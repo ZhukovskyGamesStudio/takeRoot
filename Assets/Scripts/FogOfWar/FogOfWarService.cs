@@ -16,19 +16,24 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly WallsView _walls;
     private readonly WallDecorsView _wallDecors;
     private readonly DoorsView _doors = new();
+    private readonly RoofsView _roofs = new();
+    private readonly ICameraMovementService _camera;
     private FogOfWarConfig _config;
 
     private readonly FogLayerView _blackFog, _greyFog;
 
+    private static readonly HashSet<Vector2Int> NoCells = new();
+
     private float _cooldown;
-    private readonly IDisposable _raceSubscription;
+    private readonly IDisposable _raceSubscription, _zoomSubscription;
 
     public FogOfWarService(IConfigsProvider configsProvider, IUpdateService updateService, ISettlersService settlersService,
-        INetworkService networkService, IGridService grid) {
+        INetworkService networkService, IGridService grid, ICameraMovementService camera) {
         _updateService = updateService;
         _settlersService = settlersService;
         _networkService = networkService;
         _grid = grid;
+        _camera = camera;
         _config = configsProvider.FogOfWarConfig;
         var tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         _blackFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap, _config.FogMaterial, _config.FogRect);
@@ -43,6 +48,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _grid.OnObstaclesChanged += OnObstaclesChanged;
         UpdateVisibleCells();
         _raceSubscription = _networkService.MyRace.Skip(1).Subscribe(_ => ShowFogOfCurrentPlayer());
+        _zoomSubscription = _camera.IsFar.Skip(1).Subscribe(_ => RedrawFog());
     }
 
     private readonly HashSet<Vector2Int> _blockingViews = new();
@@ -65,6 +71,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     public event Action OnWallsChanged;
 
     public bool IsWallFull(Vector2Int cell) => _walls.IsFull(cell);
+
+    public IEnumerable<Rect> OpaqueRoofs => _roofs.OpaqueCovers;
 
     public bool IsOpened(Vector2Int cell) {
         return _openedCells.Contains(cell);
@@ -106,6 +114,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             FindAllBlockingViews();
             _walls.FindWalls();
             _wallDecors.FindDecors();
+            _roofs.FindRoofs();
         }
 
         // В соло второй игрок продолжает разведку, пока играют за первого
@@ -153,12 +162,16 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     }
 
     private void RedrawFog() {
-        if (_walls.UpdateTiles(_openedCells)) {
+        bool isFar = _camera.IsFar.Value;
+        List<Vector2Int> settlers = _settlersService.MySettlers(_networkService.MyRace.Value).Select(s => s.PosOnGrid).ToList();
+        bool areRoofsChanged = _roofs.UpdateTransparency(_openedCells, _blockingViews, settlers, isFar);
+        // Издали улицу видно целиком: дома закрыты, а внутрь смотрят вблизи
+        if (_walls.UpdateTiles(_openedCells, c => isFar && !_roofs.IsWallHidden(c)) || areRoofsChanged) {
             OnWallsChanged?.Invoke();
         }
 
         _wallDecors.UpdateTransparency();
-        _doors.UpdateTransparency(_openedCells, _blockingViews);
+        _doors.UpdateTransparency(isFar ? NoCells : _openedCells, _blockingViews);
         _greyFog.Draw(GetClearTiles(_visibleCells));
         _blackFog.Draw(GetClearTiles(_openedCells));
     }
@@ -167,6 +180,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         HashSet<Vector2Int> clearCells = new(seen);
         clearCells.UnionWith(_walls.CellsCoveredByWalls(seen));
         clearCells.UnionWith(_doors.CellsCoveredByDoors(seen));
+        clearCells.UnionWith(_roofs.CellsCoveredByRoofs(seen));
         return GetInnerTiles(clearCells);
     }
 
@@ -226,6 +240,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     public void Dispose() {
         _raceSubscription.Dispose();
+        _zoomSubscription.Dispose();
         _grid.OnObstaclesChanged -= OnObstaclesChanged;
         _updateService.Unregister(this);
     }
@@ -235,6 +250,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _blackFog.Animate();
         _doors.Animate();
         _wallDecors.Animate();
+        _roofs.Animate();
         _cooldown += Time.deltaTime;
 
         if (_cooldown >= _config.UpdateFogCooldown) {

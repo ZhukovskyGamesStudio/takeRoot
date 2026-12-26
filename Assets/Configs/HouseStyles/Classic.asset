@@ -36,5 +36,34 @@ MonoBehaviour:
       Value: {fileID: 0}
   _furniture:
     _serializedList: []
+  _wallItems:
+    _serializedList: []
+  <Facade>k__BackingField: {fileID: 0}
+  <Roof>k__BackingField:
+  - {fileID: 21300000, guid: 8cc37009fdaba8849a5cf8ea4ec11522, type: 3}
+  - {fileID: 21300000, guid: 90e7e0b2325c22343b007b98820e93a5, type: 3}
+  - {fileID: 21300000, guid: 2bb997a9723a01546be46d8a2d057628, type: 3}
+  - {fileID: 21300000, guid: 1154ef21799b90248b1617d6cad7c84f, type: 3}
+  - {fileID: 21300000, guid: cadc429bccbc8d14f8a9ffebf4a56e71, type: 3}
+  - {fileID: 21300000, guid: af0c7286a41e3cf428f28d4841590382, type: 3}
+  - {fileID: 21300000, guid: 3636f37c486632e418ef52360234d9de, type: 3}
+  - {fileID: 21300000, guid: 83f942c98dcb9fc47b6671453db03198, type: 3}
+  - {fileID: 21300000, guid: 4ba79840591bb6043b1d281c2976a996, type: 3}
+  - {fileID: 21300000, guid: b03dffe8a1d4dc64590c997b6a32a090, type: 3}
+  - {fileID: 21300000, guid: 3c4f5bfd3fcbf364a83e5631d4bb47ce, type: 3}
+  - {fileID: 21300000, guid: 887c79668fca39c4580c498fe4796e18, type: 3}
+  - {fileID: 21300000, guid: 0967ac7a820d27f42a444a9fc4e44327, type: 3}
+  - {fileID: 21300000, guid: 5d76eb70ca43ef348816972c294caf40, type: 3}
+  - {fileID: 21300000, guid: dbb990ce1b6bec14180d929cfcea923a, type: 3}
+  - {fileID: 21300000, guid: cbe7ba6d363e8694499f9d6ed4fb09c6, type: 3}
+  - {fileID: 21300000, guid: 500ad072837ab3a439211454cdb3c0fa, type: 3}
+  - {fileID: 21300000, guid: 597e10d82527a5a419c843f37e2f0123, type: 3}
+  - {fileID: 21300000, guid: d8b1797cdfe9ef143960bf3ada632eff, type: 3}
+  - {fileID: 21300000, guid: 879e59031565f364b857cda5cc2e049e, type: 3}
+  <Canopy>k__BackingField: {fileID: 21300000, guid: cbf7b26c38f887a4691ce06e67e179a6, type: 3}
+  <Fence>k__BackingField:
+    Front: {fileID: 21300000, guid: a97c72095b0e2a54388259839976a730, type: 3}
+    Side: {fileID: 21300000, guid: 2c25bc40a41b3e84db1bea0ad273ed50, type: 3}
+    Post: {fileID: 21300000, guid: 003250042328ffc4097d7865805cd266, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 0}
   <ClosedCurtains>k__BackingField: {fileID: 0}

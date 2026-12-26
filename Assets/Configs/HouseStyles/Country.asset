@@ -110,5 +110,32 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 0ee21ddcafad0c74b95b3f25965459eb, type: 3}
     - Key: 12
       Value: {fileID: 21300000, guid: 72b36d6974414b34896d082ce7f636ed, type: 3}
+  <Facade>k__BackingField: {fileID: 11400000, guid: 8bc0cff608517f6478b66aa33dca6229, type: 2}
+  <Roof>k__BackingField:
+  - {fileID: 21300000, guid: bd03294f5442038478fb502e9e3f809a, type: 3}
+  - {fileID: 21300000, guid: 9718a87767eaa3c4eb38c40f9b35d69c, type: 3}
+  - {fileID: 21300000, guid: 49d9a4ec4740ef24b80b7fe2c67fff84, type: 3}
+  - {fileID: 21300000, guid: 123e5d308f2bc084aae1b594f3e0428f, type: 3}
+  - {fileID: 21300000, guid: fb97ec1404abbac41ad36218682f7703, type: 3}
+  - {fileID: 21300000, guid: 5a00dd599413d2045a5503f7bb23dd67, type: 3}
+  - {fileID: 21300000, guid: 4e91418f4a1938c42882ccad5d5e9c1c, type: 3}
+  - {fileID: 21300000, guid: 45c91cdb818b98b4ba8b92f1050cea13, type: 3}
+  - {fileID: 21300000, guid: 19ebf30d91fb17748b1d080d133c4a3a, type: 3}
+  - {fileID: 21300000, guid: 760e02c637f31fe4d9bdcdea1b488d47, type: 3}
+  - {fileID: 21300000, guid: 6b005d4f0f660e94497cc1aa9bee7cb4, type: 3}
+  - {fileID: 21300000, guid: 1759c3300b6070242bad4d7e76f99bcd, type: 3}
+  - {fileID: 21300000, guid: 0cc4314f608cf4e4a99d58f6cebf8944, type: 3}
+  - {fileID: 21300000, guid: 3d857d04ab4066f4e98c5ef80f280447, type: 3}
+  - {fileID: 21300000, guid: e2f5d86dc2642514b8c43cc6564dd1b0, type: 3}
+  - {fileID: 21300000, guid: e1ffd77c3b88e7d4f9f425151440c3f2, type: 3}
+  - {fileID: 21300000, guid: 69524bc55f2e92846b57495dad1b1206, type: 3}
+  - {fileID: 21300000, guid: d8fafe4814a38394e8387c0048ab0202, type: 3}
+  - {fileID: 21300000, guid: 5ba0f978c16ae01488373437706b5490, type: 3}
+  - {fileID: 21300000, guid: afe2b86681e6c7f44b2115ed862f9932, type: 3}
+  <Canopy>k__BackingField: {fileID: 21300000, guid: b66116c1df7593e4aadddcaa03a7e126, type: 3}
+  <Fence>k__BackingField:
+    Front: {fileID: 21300000, guid: a97c72095b0e2a54388259839976a730, type: 3}
+    Side: {fileID: 21300000, guid: 2c25bc40a41b3e84db1bea0ad273ed50, type: 3}
+    Post: {fileID: 21300000, guid: 003250042328ffc4097d7865805cd266, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 4b64e967e4a04d4e98883dab25a35b9d, type: 3}
   <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 373322cefc4f45e59f46a709c8b40477, type: 3}

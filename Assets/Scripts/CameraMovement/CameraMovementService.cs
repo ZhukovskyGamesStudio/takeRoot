@@ -1,4 +1,5 @@
 using System;
+using UniRx;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -17,6 +18,9 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
     private float _targetZoom;
     private Vector2 _zoomScreenPoint;
     private readonly IUpdateService _updateService;
+    private readonly ReactiveProperty<bool> _isFar = new(false);
+
+    public IReadOnlyReactiveProperty<bool> IsFar => _isFar;
 
     public CameraMovementService(IConfigsProvider configProvider, IUpdateService updateService) {
         _config = configProvider.CameraMovementConfig;
@@ -162,6 +166,8 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
         Vector3 movement = worldBefore - _main.ScreenToWorldPoint(_zoomScreenPoint);
         movement.z = 0;
         _cameraTransform.position += movement;
+        // Два порога, чтобы на границе дома не мигали
+        _isFar.Value = _main.orthographicSize > (_isFar.Value ? _config.NearZoom : _config.FarZoom);
     }
 
     private float GetMaxZoom() {

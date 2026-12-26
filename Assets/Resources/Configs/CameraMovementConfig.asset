@@ -19,11 +19,13 @@ MonoBehaviour:
   CameraBounds:
     serializedVersion: 2
     x: -30
-    y: -3
+    y: -9
     width: 185
-    height: 100
+    height: 106
   ZoomStep: 1.15
   ZoomSharpness: 14
   MinZoom: 5
-  MaxZoom: 20
+  MaxZoom: 34
+  FarZoom: 14
+  NearZoom: 12
   MouseButtonToUse: 2

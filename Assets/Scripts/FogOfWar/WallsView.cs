@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Tilemaps;
+using Object = UnityEngine.Object;
 
 // Стена целая, пока клетки за ней не открыты, и срезанная, когда за неё уже заглянули
 public class WallsView {
@@ -70,11 +72,11 @@ public class WallsView {
 
     public bool IsFull(Vector2Int cell) => _walls.TryGetValue(cell, out Wall wall) && !wall.IsCutted;
 
-    // Возвращает, поменялась ли хоть одна стена
-    public bool UpdateTiles(HashSet<Vector2Int> openedCells) {
+    // Возвращает, поменялась ли хоть одна стена. isKeptFull — какие стены целые, даже если за ними всё открыто
+    public bool UpdateTiles(HashSet<Vector2Int> openedCells, Func<Vector2Int, bool> isKeptFull) {
         bool isChanged = false;
         foreach ((Vector2Int cell, Wall wall) in _walls) {
-            bool isCutted = IsSeenBehind(cell, openedCells);
+            bool isCutted = !isKeptFull(cell) && IsSeenBehind(cell, openedCells);
             if (wall.IsCutted == isCutted) {
                 continue;
             }
