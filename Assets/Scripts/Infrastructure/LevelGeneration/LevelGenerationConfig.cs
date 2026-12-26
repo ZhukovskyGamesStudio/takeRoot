@@ -59,8 +59,8 @@ namespace LevelGeneration {
         public WallDecor ClosedCurtains { get; private set; }
 
         [field: SerializeField]
-        [field: Tooltip("Плитка в санузле: два тайла чётного ряда, затем два нечётного")]
-        public List<TileBase> BathroomTiles { get; private set; }
+        [field: Tooltip("Дома на улице берут стили по очереди, поэтому соседние не похожи")]
+        public List<HouseStyle> Styles { get; private set; }
 
         [field: SerializeField]
         public Material TileMaterial { get; private set; }

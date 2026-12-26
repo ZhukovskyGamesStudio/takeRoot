@@ -43,9 +43,17 @@ namespace LevelGeneration {
             AddPoles();
             AddLampposts();
             AddTrees();
+            ChooseStyles();
             Vector2Int center = Vector2Int.RoundToInt(Road.center);
             _plan.StartHouse = _plan.Houses.Where(h => !h.IsStreetOnNorth).OrderBy(h => Mathf.Abs(h.Area.center.x - center.x)).First();
             return _plan;
+        }
+
+        private void ChooseStyles() {
+            int first = _random.Next(1000);
+            for (int i = 0; i < _plan.Houses.Count; i++) {
+                _plan.Houses[i].StyleNumber = first + i;
+            }
         }
 
         private void BuildSide(bool isStreetOnNorth) {

@@ -10,7 +10,8 @@ namespace LevelGeneration {
     // поэтому остальная игра не отличает такой уровень от обычного
     public class StreetBuilder {
         private const string RoadTilemap = "CarRoad", PondTilemap = "Pond";
-        private const int BathroomFloorOrder = -95;
+        private const int HouseFloorOrder = -95;
+        private const float WallpaperShift = 0.1f;
         private const int ZombieDistance = 45;
 
         private readonly LevelGenerationConfig _config;
@@ -18,6 +19,7 @@ namespace LevelGeneration {
         private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
         private readonly Transform _grid;
         private readonly Transform _root;
+        private readonly Tilemap _houseFloors, _wallpapers;
 
         public StreetBuilder(LevelGenerationConfig config, StreetPlan plan) {
             _config = config;
@@ -27,6 +29,9 @@ namespace LevelGeneration {
                 .ToDictionary(t => t.Type, t => t.Tilemap != null ? t.Tilemap : t.GetComponent<Tilemap>());
             _grid = _tilemaps[TilemapType.Grass].transform.parent;
             _root = new GameObject("Street").transform;
+            _houseFloors = CreateTilemap("HouseFloors", TilemapType.Floor);
+            _houseFloors.GetComponent<TilemapRenderer>().sortingOrder = HouseFloorOrder;
+            _wallpapers = CreateWallpapers();
         }
 
         public void Build() {
@@ -77,9 +82,10 @@ namespace LevelGeneration {
         private void DrawHouse(PlacedHouse house) {
             HousePlan plan = house.Plan;
             // Под внутренними стенами тоже пол: у срезанной стены виден её низ
-            IEnumerable<Vector2Int> floor = plan.Rooms.SelectMany(r => r.Cells)
+            List<Vector2Int> floor = plan.Rooms.SelectMany(r => r.Cells)
                 .Concat(plan.Passages.SelectMany(p => p.Area.GetCells()))
-                .Concat(plan.Walls.Where(w => new RectInt(w - Vector2Int.one, Vector2Int.one * 3).GetCells().All(plan.IsInside)));
+                .Concat(plan.Walls.Where(w => new RectInt(w - Vector2Int.one, Vector2Int.one * 3).GetCells().All(plan.IsInside)))
+                .ToList();
             Fill(_tilemaps[TilemapType.Floor], floor.Select(c => c + house.Position), _config.Floor);
 
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + house.Position);
@@ -92,12 +98,9 @@ namespace LevelGeneration {
             Fill(_tilemaps[TilemapType.Other], lintels[true], _config.StreetLintel);
             Fill(_tilemaps[TilemapType.Other], lintels[false], _config.InnerLintel);
 
-            Tilemap bathroomFloor = GetBathroomFloor();
-            foreach (Vector2Int cell in plan.Rooms.Where(r => r.Type == RoomType.Bathroom).SelectMany(r => r.Cells)) {
-                Vector2Int position = cell + house.Position;
-                int tile = (position.y & 1) * 2 + (position.x & 1);
-                bathroomFloor.SetTile((Vector3Int)position, _config.BathroomTiles[tile]);
-            }
+            HouseStyle style = _config.Styles[house.StyleNumber % _config.Styles.Count];
+            LayFloors(house, style, floor);
+            HangWallpapers(house, style);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
                 Spawn(new FurniturePlan { Type = FurnitureType.Door, Position = door.Area.position }, house.Position);
@@ -105,28 +108,69 @@ namespace LevelGeneration {
             }
 
             foreach (WindowPlan window in plan.Windows) {
-                SpawnWindow(window, window.Position + house.Position);
+                SpawnWindow(window, window.Position + house.Position, style);
             }
 
             foreach (FurniturePlan item in plan.Furniture) {
-                Spawn(item, house.Position);
+                Spawn(item, house.Position, style);
             }
         }
 
-        // Общий пол рисует доски поверх любого тайла, поэтому у плитки свой слой
-        private Tilemap GetBathroomFloor() {
-            const string name = "BathroomFloor";
+        private void LayFloors(PlacedHouse house, HouseStyle style, IEnumerable<Vector2Int> cells) {
+            foreach (Vector2Int cell in cells) {
+                RoomPlan room = house.Plan.GetRoom(cell);
+                TileBase floor = room == null ? style.DefaultFloor : style.GetFloor(room.Type);
+                if (floor != null) {
+                    _houseFloors.SetTile((Vector3Int)(cell + house.Position), floor);
+                }
+            }
+        }
+
+        // Стена видна из комнаты, которая перед ней
+        private void HangWallpapers(PlacedHouse house, HouseStyle style) {
+            HousePlan plan = house.Plan;
+            HashSet<Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells()).ToHashSet();
+            foreach (Vector2Int cell in plan.Walls.Concat(lintels)) {
+                Vector2Int front = cell + Vector2Int.down;
+                if (!plan.IsFloor(front)) {
+                    continue;
+                }
+
+                // Перед стеной может быть проём, тогда обои те же, что рядом с ним
+                RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
+                Wallpaper wallpaper = room == null ? null : style.GetWallpaper(room.Type);
+                if (wallpaper != null) {
+                    _wallpapers.SetTile((Vector3Int)(cell + house.Position), lintels.Contains(cell) ? wallpaper.Lintel : wallpaper.Wall);
+                }
+            }
+        }
+
+        // Общий пол рисует доски поверх любого тайла, поэтому у полов в домах свой слой
+        private Tilemap CreateTilemap(string name, TilemapType like) {
             Transform existing = _grid.Find(name);
             if (existing != null) {
-                return existing.GetComponent<Tilemap>();
+                Object.DestroyImmediate(existing.gameObject);
             }
 
             Tilemap tilemap = new GameObject(name, typeof(Tilemap), typeof(TilemapRenderer)).GetComponent<Tilemap>();
             tilemap.transform.SetParent(_grid, false);
-            tilemap.tileAnchor = _tilemaps[TilemapType.Floor].tileAnchor;
+            tilemap.tileAnchor = _tilemaps[like].tileAnchor;
+            tilemap.GetComponent<TilemapRenderer>().sharedMaterial = _config.TileMaterial;
+            return tilemap;
+        }
+
+        private Tilemap CreateWallpapers() {
+            Tilemap tilemap = CreateTilemap("Wallpapers", TilemapType.Other);
+            tilemap.gameObject.AddComponent<WallCover>();
+            // Чуть ближе к камере, чем стена, но дальше, чем окна и двери
+            tilemap.transform.localPosition = Vector3.down * WallpaperShift;
+            TilemapRenderer walls = _tilemaps[TilemapType.Other].GetComponent<TilemapRenderer>();
             TilemapRenderer renderer = tilemap.GetComponent<TilemapRenderer>();
-            renderer.sharedMaterial = _config.TileMaterial;
-            renderer.sortingOrder = BathroomFloorOrder;
+            renderer.mode = walls.mode;
+            renderer.sortingLayerID = walls.sortingLayerID;
+            renderer.sortingOrder = walls.sortingOrder;
+            // Стёкла окон прозрачные: в этих местах стены нет
+            walls.maskInteraction = renderer.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
             return tilemap;
         }
 
@@ -137,7 +181,7 @@ namespace LevelGeneration {
             tilemap.SetTiles(positions, tiles);
         }
 
-        private void Spawn(FurniturePlan item, Vector2Int offset) {
+        private void Spawn(FurniturePlan item, Vector2Int offset, HouseStyle style = null) {
             GridObject prefab = _config.Prefabs[item.Type];
             Vector2Int position = item.Position + offset;
             GridObject spawned = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
@@ -151,24 +195,29 @@ namespace LevelGeneration {
                 networkObject.enabled = false;
             }
 
+            if (style != null) {
+                FurnitureView.SetSprite(spawned, style.GetFurniture(item.Type));
+            }
+
             FurnitureView.Align(spawned, item, shape.Width);
         }
 
-        private void SpawnWindow(WindowPlan window, Vector2Int position) {
+        private void SpawnWindow(WindowPlan window, Vector2Int position, HouseStyle style) {
             // Задёрнутые шторы закрывают окно целиком, поэтому стоят вместо него
             if (window.Curtains == CurtainsType.Closed) {
-                SpawnDecor(_config.ClosedCurtains, position);
+                SpawnDecor(_config.ClosedCurtains, position, style.ClosedCurtains);
                 return;
             }
 
             SpawnDecor(window.IsSeenFromOutside ? _config.StreetWindow : _config.InnerWindow, position);
             if (window.Curtains == CurtainsType.Open) {
-                SpawnDecor(_config.OpenCurtains, position);
+                SpawnDecor(_config.OpenCurtains, position, style.OpenCurtains);
             }
         }
 
-        private void SpawnDecor(WallDecor prefab, Vector2Int position) {
-            Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+        private void SpawnDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {
+            WallDecor decor = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            FurnitureView.SetSprite(decor, sprite);
         }
 
         private void MoveCreatures() {

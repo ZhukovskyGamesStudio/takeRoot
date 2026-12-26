@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99267fe7b5283a442baf3fade8e9bacf, type: 3}
+  m_Name: Country
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.HouseStyle
+  _wallpaper: {fileID: 11400000, guid: 9d56014493ff4e346ad1edd55631cb20, type: 2}
+  _roomWallpapers:
+    _serializedList:
+    - Key: 3
+      Value: {fileID: 11400000, guid: 485427ec77364b049882ec00c297f45e, type: 2}
+    - Key: 2
+      Value: {fileID: 11400000, guid: d57db4c21c35a02449758355143672ca, type: 2}
+    - Key: 5
+      Value: {fileID: 11400000, guid: 1e8e214bf80a07d4a8f1ae8e8db4335c, type: 2}
+    - Key: 6
+      Value: {fileID: 0}
+    - Key: 7
+      Value: {fileID: 0}
+  _floor: {fileID: 0}
+  _roomFloors:
+    _serializedList:
+    - Key: 2
+      Value: {fileID: 11400000, guid: 186f919409b08eb47b4aacfedd9d00a3, type: 2}
+    - Key: 5
+      Value: {fileID: 11400000, guid: 0b66a55876063564c8e1c0b66b74077d, type: 2}
+    - Key: 7
+      Value: {fileID: 0}
+  _furniture:
+    _serializedList:
+    - Key: 30
+      Value: {fileID: 21300000, guid: e80a1e3c992d4e538aaf2db80c822511, type: 3}
+    - Key: 31
+      Value: {fileID: 21300000, guid: 721f4933722c4086b6ee45d487b84ef6, type: 3}
+    - Key: 32
+      Value: {fileID: 21300000, guid: 792512e3439547499b7ee3d620b64534, type: 3}
+    - Key: 3
+      Value: {fileID: 21300000, guid: b685a8b170884576aa11c033b79b7be2, type: 3}
+    - Key: 33
+      Value: {fileID: 21300000, guid: b3b0c457945645838e7e76fcd919c1d3, type: 3}
+    - Key: 34
+      Value: {fileID: 21300000, guid: b3a0cde4c86d4bf98cd62a24b4703193, type: 3}
+    - Key: 8
+      Value: {fileID: 21300000, guid: 560f22ce6c0d46b0959b351b6834b94e, type: 3}
+    - Key: 14
+      Value: {fileID: 21300000, guid: 1592833de8f14c90b1d43f6a279f225d, type: 3}
+    - Key: 37
+      Value: {fileID: 21300000, guid: ac091ef340e0475cb54c583a90beed80, type: 3}
+    - Key: 1
+      Value: {fileID: 21300000, guid: f48c1d8a951e4345a8e8692c802f7d0d, type: 3}
+    - Key: 4
+      Value: {fileID: 21300000, guid: 2683c4f2249a4194bf6ba27c21f9d0ae, type: 3}
+    - Key: 5
+      Value: {fileID: 21300000, guid: 5e8d7af7c2a442c1ab7df6ef298534b0, type: 3}
+    - Key: 35
+      Value: {fileID: 21300000, guid: 0b96d77f1fe94cf8b6a55182840d6344, type: 3}
+    - Key: 36
+      Value: {fileID: 21300000, guid: 8f3c58c0e82f47c9b501eee3c306d94f, type: 3}
+    - Key: 15
+      Value: {fileID: 21300000, guid: 76264a8af39c44b69632e1adb1abe30c, type: 3}
+    - Key: 6
+      Value: {fileID: 21300000, guid: a996373b0e364613b12e63d063b38d1f, type: 3}
+    - Key: 40
+      Value: {fileID: 21300000, guid: 9cb01252594d4592a151426af5cf0021, type: 3}
+    - Key: 41
+      Value: {fileID: 21300000, guid: 8b9ce91c646341cda7bdeefa0d3f196f, type: 3}
+    - Key: 19
+      Value: {fileID: 21300000, guid: 3c8b7cdd153c4d2580742f62fc173af5, type: 3}
+    - Key: 20
+      Value: {fileID: 21300000, guid: fdec0e457745492db586c295c28b8da0, type: 3}
+    - Key: 21
+      Value: {fileID: 21300000, guid: f5238512f89645a78795b4e14c9184bc, type: 3}
+    - Key: 22
+      Value: {fileID: 21300000, guid: d26033d78977495a93d8023a8f263b5f, type: 3}
+    - Key: 23
+      Value: {fileID: 21300000, guid: aaec8b8b516e45da8ecf53aa30ecc174, type: 3}
+    - Key: 17
+      Value: {fileID: 21300000, guid: 48eca868958f4f02a3a132d0587d8e2f, type: 3}
+    - Key: 18
+      Value: {fileID: 21300000, guid: 92ae9d55a57d49099e53f3e27130f509, type: 3}
+  <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 4b64e967e4a04d4e98883dab25a35b9d, type: 3}
+  <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 373322cefc4f45e59f46a709c8b40477, type: 3}

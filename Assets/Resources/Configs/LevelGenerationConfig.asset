@@ -115,9 +115,11 @@ MonoBehaviour:
   <StreetWindow>k__BackingField: {fileID: 7759664520943668333, guid: ff3bf2578787ad34299a4529a86a2544, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 4039182666938362964, guid: 815d5877b458e0f4ebd85e44f20ce21b, type: 3}
   <ClosedCurtains>k__BackingField: {fileID: 5901768375818306042, guid: d3269dbef2b652346b6c97ef57ad23eb, type: 3}
-  <BathroomTiles>k__BackingField:
-  - {fileID: 11400000, guid: 1376ade01df12f44d936538981c670fb, type: 2}
-  - {fileID: 11400000, guid: a0c9af778d6a7d34e8cfd108382efb3a, type: 2}
-  - {fileID: 11400000, guid: af30234316bb3aa46ba74b3289593010, type: 2}
-  - {fileID: 11400000, guid: ffa47f3b0bbc3a34694dd90b19ab98eb, type: 2}
+  <Styles>k__BackingField:
+  - {fileID: 11400000, guid: ce6f0a9ccd3a6334dbaec242051f4633, type: 2}
+  - {fileID: 11400000, guid: 8dd850a587093fc45baa9b6b3114d5c0, type: 2}
+  - {fileID: 11400000, guid: 20c8fa72ac206ff4192e53401e8e4702, type: 2}
+  - {fileID: 11400000, guid: 90268a60f8215fc4baf5355d1a2c54ae, type: 2}
+  - {fileID: 11400000, guid: 5a3453e9aa49e5c418e7a719c6680999, type: 2}
+  - {fileID: 11400000, guid: 752da5d5cb4396247aca7416de3024b4, type: 2}
   <TileMaterial>k__BackingField: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}

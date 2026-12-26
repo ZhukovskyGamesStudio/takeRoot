@@ -15,8 +15,16 @@ public class WallsView {
         public bool IsCutted;
     }
 
+    // Обои и всё, что наклеено на стену
+    private class Cover {
+        public Tilemap Tilemap;
+        public Vector3Int TilePosition;
+        public TileBase Tile;
+    }
+
     private readonly List<WallTilePair> _tilePairs;
     private readonly Dictionary<Vector2Int, Wall> _walls = new();
+    private readonly Dictionary<Vector2Int, Cover> _covers = new();
 
     public WallsView(List<WallTilePair> tilePairs) {
         _tilePairs = tilePairs;
@@ -36,13 +44,29 @@ public class WallsView {
                     continue;
                 }
 
-                Vector3 center = tilemap.GetCellCenterWorld(tilePosition);
-                _walls[new Vector2Int(Mathf.RoundToInt(center.x), Mathf.RoundToInt(center.y))] = new Wall {
+                _walls[GetCell(tilemap, tilePosition)] = new Wall {
                     Tilemap = tilemap, TilePosition = tilePosition, Tiles = tiles, IsCutted = tile == tiles.Cutted
                 };
             }
         }
+
+        FindCovers();
     }
+
+    // У срезанной стены обоев на тайлмапе уже нет, поэтому найденное раньше не забываем
+    private void FindCovers() {
+        foreach (WallCover cover in Object.FindObjectsByType<WallCover>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+            Tilemap tilemap = cover.GetComponent<Tilemap>();
+            foreach (Vector3Int tilePosition in tilemap.cellBounds.allPositionsWithin) {
+                TileBase tile = tilemap.GetTile(tilePosition);
+                if (tile != null) {
+                    _covers[GetCell(tilemap, tilePosition)] = new Cover { Tilemap = tilemap, TilePosition = tilePosition, Tile = tile };
+                }
+            }
+        }
+    }
+
+    private static Vector2Int GetCell(Tilemap tilemap, Vector3Int tilePosition) => Vector2Int.RoundToInt(tilemap.GetCellCenterWorld(tilePosition));
 
     public bool IsFull(Vector2Int cell) => _walls.TryGetValue(cell, out Wall wall) && !wall.IsCutted;
 
@@ -58,6 +82,9 @@ public class WallsView {
             isChanged = true;
             wall.IsCutted = isCutted;
             wall.Tilemap.SetTile(wall.TilePosition, isCutted ? wall.Tiles.Cutted : wall.Tiles.Full);
+            if (_covers.TryGetValue(cell, out Cover cover)) {
+                cover.Tilemap.SetTile(cover.TilePosition, isCutted ? null : cover.Tile);
+            }
         }
 
         return isChanged;

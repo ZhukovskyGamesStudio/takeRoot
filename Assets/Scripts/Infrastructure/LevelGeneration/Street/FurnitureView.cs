@@ -6,6 +6,13 @@ namespace LevelGeneration {
     public static class FurnitureView {
         private const string ViewName = "View";
 
+        public static void SetSprite(Component spawned, Sprite sprite) {
+            Transform view = spawned.transform.Find(ViewName);
+            if (sprite != null && view != null && view.TryGetComponent(out SpriteRenderer renderer)) {
+                renderer.sprite = sprite;
+            }
+        }
+
         public static void Align(GridObject gridObject, FurniturePlan item, int width) {
             Transform view = gridObject.transform.Find(ViewName);
             if (view == null || !item.IsMirrored && item.Wall != Side.East && item.Wall != Side.West) {

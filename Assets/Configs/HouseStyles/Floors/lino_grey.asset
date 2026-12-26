@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: lino_grey
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 0302fc4bc796dac42b8c19384c4ca13b, type: 3}
+  - {fileID: 21300000, guid: 2812a5403f5c93343b5fb093af1ea14e, type: 3}
+  - {fileID: 21300000, guid: f5e9c9ae2ddad7e44bb6330efeb3d832, type: 3}
+  - {fileID: 21300000, guid: 58b5af2df31eab34288abef4b9a25d29, type: 3}
+  _width: 2

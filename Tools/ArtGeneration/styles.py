@@ -1,0 +1,287 @@
+"""Обои, полы и перекрашенная мебель для стилей домов. Запуск из корня: python Tools/ArtGeneration/styles.py
+
+Мебель не рисуется заново: у готового рисунка меняется только цвет дерева или ткани, форма и тени остаются.
+"""
+import colorsys
+import os
+import random
+import re
+import uuid
+from PIL import Image
+
+FURNITURE = "Assets/Sprites/Furniture"
+OUT = f"{FURNITURE}/Generated/Styles"
+WALLPAPERS = "Assets/Sprites/tiles/Wallpapers"
+FLOORS = "Assets/Sprites/tiles/HouseFloors"
+
+# Обои на готовой стене: 180 строк между карнизом и плинтусом, над дверью остаётся 62
+WALLPAPER_HEIGHT, LINTEL_HEIGHT = 180, 62
+
+
+def rgb(c):
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def save(im, folder, name):
+    os.makedirs(folder, exist_ok=True)
+    im.save(f"{folder}/{name}.png")
+
+
+# ---------- Обои ----------
+
+def wallpaper(name, pixel):
+    """pixel(x, y) — цвет; рисунок повторяется через клетку, 32 пикселя."""
+    im = Image.new("RGB", (32, WALLPAPER_HEIGHT))
+    for y in range(WALLPAPER_HEIGHT):
+        for x in range(32):
+            im.putpixel((x, y), rgb(pixel(x, y)))
+    save(im, WALLPAPERS, name)
+    save(im.crop((0, 0, 32, LINTEL_HEIGHT)), WALLPAPERS, f"{name}_lintel")
+
+
+def stripes(base, band, line):
+    return lambda x, y: line if x % 16 in (0, 9) else band if x % 16 < 9 else base
+
+
+def motif(base, rows, colors, step_y):
+    """Мелкий рисунок в шахматном порядке."""
+    h, w = len(rows), len(rows[0])
+
+    def pixel(x, y):
+        row, dy = divmod(y + 4, step_y)
+        dx = (x - 8 + (16 if row % 2 else 0) + w // 2) % 32
+        mark = rows[dy][dx] if dy < h and dx < w else "."
+        return colors.get(mark, base)
+
+    return pixel
+
+
+def rhombs(base, line, dot):
+    def pixel(x, y):
+        dx, dy = abs(x % 16 - 8), abs(y % 24 - 12)
+        if dx <= 1 and dy <= 1:
+            return dot
+        return line if round(dx * 1.5) + dy in (12, 13) else base
+
+    return pixel
+
+
+def wall_tiles(tile, light, seam, top, border):
+    """Кафель на две трети стены, выше крашеная стена."""
+    def pixel(x, y):
+        if y < 60:
+            return top
+        if y < 66:
+            return border if y != 60 else seam
+        dy = (y - 66) % 16
+        if dy == 15 or x % 16 == 15:
+            return seam
+        return light if dy == 0 or x % 16 == 0 else tile
+
+    return pixel
+
+
+FLOWER = (".aa.aa..", "aabbaa..", ".abba...", "aabbaa.g", ".aa.aagg", "...g.g..", "..gg....", "...g....")
+SPRIG = ("...g...", ".g.g.g.", "..ggg..", ".g.g.g.", "..ggg..", "...g...", "...g...")
+
+
+def wallpapers():
+    wallpaper("flowers_cream", motif("9c8d74", FLOWER, {"a": "99665a", "b": "b59a62", "g": "71765a"}, 28))
+    wallpaper("flowers_rose", motif("9a817b", FLOWER, {"a": "b39c95", "b": "8a5f5c", "g": "7b7a63"}, 28))
+    wallpaper("sprigs_green", motif("7d8a72", SPRIG, {"g": "95a187"}, 22))
+    wallpaper("stripes_sage", stripes("838d76", "8c967f", "77816b"))
+    wallpaper("stripes_blue", stripes("7b8a95", "8796a0", "8f9ea7"))
+    wallpaper("rhombs_ochre", rhombs("9b8159", "a88f67", "7f6643"))
+    wallpaper("rhombs_blue", rhombs("6f7f8c", "7d8d99", "95a3ab"))
+    wallpaper("plain_grey", lambda x, y: "8b8a88" if y < 118 else "6d6c6b" if y < 121 else "7b7a79")
+    wallpaper("plain_warm", lambda x, y: "9d8a77" if y < 118 else "6f5a4a" if y < 121 else "85705f")
+    # На кухне мелкая клетка, в ванной кафель
+    wallpaper("check_yellow", lambda x, y: ("a3946f", "ab9d7a", "b3a785")[(x % 16 < 8) + (y % 16 < 8)])
+    wallpaper("check_green", lambda x, y: ("85917c", "8e9a86", "98a391")[(x % 16 < 8) + (y % 16 < 8)])
+    wallpaper("tiles_white", wall_tiles("a7a5a2", "b5b3b0", "8d8b88", "8d8a83", "6e85a2"))
+    wallpaper("tiles_green", wall_tiles("86998a", "95a798", "6f8173", "8f8c80", "5f7767"))
+    wallpaper("tiles_beige", wall_tiles("a69781", "b3a591", "8b7d69", "938a7c", "8a6353"))
+
+
+# ---------- Полы ----------
+
+def slice_floor(im, name):
+    """Нарезает узор на клетки. Номера идут слева направо, снизу вверх, как координаты на карте."""
+    columns, rows = im.width // 32, im.height // 32
+    for row in range(rows):
+        for column in range(columns):
+            y = im.height - 32 * (row + 1)
+            save(im.crop((column * 32, y, column * 32 + 32, y + 32)), FLOORS, f"{name}_{row * columns + column}")
+
+
+def shade(c, k):
+    return tuple(max(0, min(255, round(v * k))) for v in rgb(c))
+
+
+def planks(name, base):
+    """Те же доски, что и на общем полу, но другой породы."""
+    source = Image.open("Assets/Sprites/tiles/Floors/WoodenPlanksTexture.png").convert("RGB")
+    im = Image.new("RGB", source.size)
+    light = sum(rgb("837260")) / 3
+    for y in range(source.height):
+        for x in range(source.width):
+            im.putpixel((x, y), shade(base, sum(source.getpixel((x, y))) / 3 / light))
+    slice_floor(im, name)
+
+
+def parquet(name, base):
+    """Квадраты из четырёх дощечек, направление чередуется."""
+    rnd = random.Random(3)
+    im = Image.new("RGB", (64, 64))
+    for qy in range(2):
+        for qx in range(2):
+            tones = [rnd.uniform(0.94, 1.07) for _ in range(4)]
+            for y in range(32):
+                for x in range(32):
+                    across, along = (y, x) if (qx + qy) % 2 else (x, y)
+                    k = 0.8 if across % 8 == 7 or along == 31 else tones[across // 8] * (1.06 if across % 8 == 0 else 1)
+                    im.putpixel((qx * 32 + x, qy * 32 + y), shade(base, k))
+    slice_floor(im, name)
+
+
+def checker(name, first, second, seam):
+    im = Image.new("RGB", (64, 64))
+    for y in range(64):
+        for x in range(64):
+            c = first if (x // 32 + y // 32) % 2 else second
+            is_seam = x % 32 == 31 or y % 32 == 31
+            im.putpixel((x, y), rgb(seam) if is_seam else shade(c, 1.06) if x % 32 == 0 or y % 32 == 0 else rgb(c))
+    slice_floor(im, name)
+
+
+def bathroom_floor(name, hue, saturation, value):
+    im = Image.new("RGB", (64, 64))
+    # Светлая плитка через одну, без треснувших
+    for i, number in enumerate((4, 3, 5, 4)):
+        tile = Image.open(f"Assets/Tilemap/BathFloor/blue_tiles_{number}.png").convert("RGB")
+        for y in range(32):
+            for x in range(32):
+                h, s, v = colorsys.rgb_to_hsv(*[c / 255 for c in tile.getpixel((x, y))])
+                c = colorsys.hsv_to_rgb(hue / 360, s * saturation, min(1, v * value))
+                im.putpixel((i % 2 * 32 + x, 32 - i // 2 * 32 + y), tuple(round(k * 255) for k in c))
+    slice_floor(im, name)
+
+
+def floors():
+    planks("planks_oak", "95795a")
+    planks("planks_walnut", "644c3e")
+    planks("planks_grey", "7d7a76")
+    parquet("parquet", "8b6847")
+    checker("lino_brown", "8f7f69", "776653", "5f5142")
+    checker("lino_green", "8b927d", "6f7a68", "586253")
+    checker("lino_grey", "9a9894", "73757a", "5d5f63")
+    bathroom_floor("bath_green", 145, 0.55, 0.92)
+    bathroom_floor("bath_beige", 33, 0.75, 0.98)
+
+
+# ---------- Мебель ----------
+
+def recolor(im, rules):
+    """rules: (оттенок от, до, насыщенность от, до, функция hsv -> hsv). Срабатывает первое подходящее."""
+    out = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = im.getpixel((x, y))
+            if a < 255:
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            degrees = h * 360 - (360 if h * 360 > 340 else 0)
+            for h0, h1, s0, s1, change in rules:
+                if h0 <= degrees <= h1 and s0 <= s <= s1:
+                    nh, ns, nv = change(degrees, s, v)
+                    c = colorsys.hsv_to_rgb(nh % 360 / 360, max(0, min(1, ns)), max(0, min(1, nv)))
+                    out.putpixel((x, y), tuple(round(k * 255) for k in c) + (a,))
+                    break
+    return out
+
+
+def tint(hue, saturation, value):
+    return lambda h, s, v: (hue, s * saturation, v * value)
+
+
+# Порода дерева: оттенок, насыщенность, яркость
+WOODS = {
+    "oak": tint(31, 1.25, 1.28),
+    "ash": tint(28, 0.5, 1.18),
+    "white": lambda h, s, v: (32, s * 0.32, 0.12 + v * 1.18),
+}
+WOODEN = {
+    "drawer": "", "shelves": "", "wardrobe": "", "bookshelf": "", "chair_1": "", "chair_2": "", "table_1": "", "table_2": "",
+    "tv_table": "", "tv_table_back": "", "kitchen": "", "clothes_hanger": "", "bed": "Generated/", "bed_double": "Generated/",
+}
+OFFICE = "office_table_1", "office_table_2", "office_table_3", "office_table_4", "office_table_5", "office_bookshelf_1", "office_bookshelf_2"
+
+
+def wood_rule(tone, is_office=False):
+    return (27, 46, 0.12, 0.45, tint(*{"oak": (33, 1.5, 1.2), "ash": (30, 0.45, 1.1), "white": (34, 0.4, 1.5)}[tone])) if is_office \
+        else (0, 27, 0.2, 0.47, WOODS[tone])
+
+
+# Ткань: оттенок, насыщенность, яркость для дивана, пледа, ковра, скатерти и штор
+FABRICS = {
+    "red": {"sofa": (355, 1.45, 0.98), "plaid": (4, 2.0, 1.0), "carpet": (-12, 0.95, 0.86), "cloth": (150, 0.33, 0.95), "curtain": (8, 0.75, 0.98)},
+    "green": {"sofa": (95, 0.95, 0.95), "plaid": (95, 1.3, 1.05), "carpet": (75, 0.55, 0.9), "cloth": (38, 0.75, 1.1), "curtain": (40, 0.42, 1.2)},
+    "blue": {"sofa": (212, 1.0, 1.15), "plaid": (208, 1.5, 1.2), "carpet": (190, 0.5, 0.95), "cloth": (208, 0.62, 1.05), "curtain": (208, 0.38, 1.12)},
+    "terracotta": {"sofa": (17, 1.65, 1.2), "plaid": (33, 1.9, 1.25), "carpet": (8, 0.9, 1.0), "cloth": (33, 0.95, 1.12), "curtain": (92, 0.5, 0.92)},
+    "grey": {"sofa": (225, 0.3, 1.1), "plaid": (30, 0.45, 1.15), "carpet": (0, 0.22, 0.95), "cloth": (215, 0.25, 0.95), "curtain": (225, 0.14, 1.05)},
+}
+
+
+def copy_meta(source, target):
+    """Настройки импорта и точка опоры как у исходного рисунка, идентификатор свой."""
+    if os.path.exists(target + ".meta"):
+        return
+    text = open(source + ".meta", encoding="utf-8").read()
+    open(target + ".meta", "w", encoding="utf-8", newline="\n").write(re.sub(r"guid: \w+", f"guid: {uuid.uuid4().hex}", text, count=1))
+
+
+def furniture(style, wood, fabric):
+    f = FABRICS[fabric]
+    folder = f"{OUT}/{style}"
+
+    def paint(path, rules):
+        source = f"{FURNITURE}/{path}.png"
+        name = os.path.basename(path)
+        save(recolor(Image.open(source).convert("RGBA"), rules), folder, name)
+        copy_meta(source, f"{folder}/{name}.png")
+
+    cloth = [(-20, 14, 0.505, 0.7, tint(*f["cloth"]))]
+    plaid = [(90, 230, 0.1, 0.35, tint(*f["plaid"]))]
+    for name, prefix in WOODEN.items():
+        rules = [wood_rule(wood)] if wood else []
+        if name.startswith("bed"):
+            rules = rules + plaid
+        elif name == "table_1":
+            rules = cloth + rules
+        if rules:
+            paint(prefix + name, rules)
+    if wood:
+        for name in OFFICE:
+            paint(name, [wood_rule(wood, True)])
+
+    paint("sofa_1", [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
+    # Боковые диваны жёлтые и насыщенные: приводим к тому же цвету, что и передний
+    hue, saturation, value = f["sofa"]
+    for name in ("sofa_2", "sofa_3"):
+        paint(name, [(28, 60, 0.6, 1, tint(hue, saturation * 0.42, value * 0.8))])
+    shift, saturation, value = f["carpet"]
+    paint("carpet", [(-20, 60, 0.3, 1, lambda h, s, v: (h + shift, s * saturation, v * value))])
+    hue, saturation, value = f["curtain"]
+    for name in ("curtains_open", "curtains_closed"):
+        rules = [(28, 60, 0.3, 1, tint(hue, saturation, value))] + ([wood_rule(wood)] if wood else [])
+        paint(f"Generated/{name}", rules)
+
+
+if __name__ == "__main__":
+    wallpapers()
+    floors()
+    furniture("Granny", None, "red")
+    furniture("Country", "oak", "green")
+    furniture("Seaside", "white", "blue")
+    furniture("Seventies", "oak", "terracotta")
+    furniture("Modern", "ash", "grey")

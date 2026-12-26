@@ -28,9 +28,9 @@ public class LightView {
     private const int GlowDistance = 11;
 
     // Сквозь стекло цвет лампы бледнее, а само стекло остаётся заметным
-    private const float GlowPaleness = 0.3f, MaxGlow = 0.85f;
+    private const float GlowPaleness = 0.05f, MaxGlow = 0.3f;
 
-    // Стекло светится от того, что за ним
+    // Стекло прозрачное: сквозь него видно освещённую клетку за стеной
     private readonly Dictionary<int, int> _pointsBehindGlass = new();
     private readonly Dictionary<SpriteRenderer, List<int>> _pointsBehindGlow = new();
 
@@ -201,7 +201,8 @@ public class LightView {
             for (int dx = 0; dx < PointsPerCell; dx++) {
                 int column = (wall.x - _cells.x) * PointsPerCell + dx;
                 for (int row = bottom; row < top; row++) {
-                    _pointsBehindGlass[row * _map.Width + column] = behindRow * _map.Width + column;
+                    bool isFloor = IsFloor(new Vector2Int(wall.x, _cells.y + row / PointsPerCell));
+                    _pointsBehindGlass[row * _map.Width + column] = (isFloor ? row : behindRow) * _map.Width + column;
                 }
             }
         }

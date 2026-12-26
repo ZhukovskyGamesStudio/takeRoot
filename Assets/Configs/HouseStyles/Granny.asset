@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99267fe7b5283a442baf3fade8e9bacf, type: 3}
+  m_Name: Granny
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.HouseStyle
+  _wallpaper: {fileID: 11400000, guid: a6805e48e8646a34c8e7cbdd798d2729, type: 2}
+  _roomWallpapers:
+    _serializedList:
+    - Key: 3
+      Value: {fileID: 11400000, guid: ed599e169a1c8544f9a1b6038ca433fd, type: 2}
+    - Key: 2
+      Value: {fileID: 11400000, guid: 9004a1c930c38e44f9d4633f914b4da0, type: 2}
+    - Key: 5
+      Value: {fileID: 11400000, guid: 666c947e03c664149af9c5fe58f2b63a, type: 2}
+    - Key: 6
+      Value: {fileID: 0}
+    - Key: 7
+      Value: {fileID: 0}
+  _floor: {fileID: 11400000, guid: 6345ea18d30752c408df5eaf39913fac, type: 2}
+  _roomFloors:
+    _serializedList:
+    - Key: 2
+      Value: {fileID: 11400000, guid: 7ac045d10f61f0f4fab16dc795a6130e, type: 2}
+    - Key: 5
+      Value: {fileID: 11400000, guid: 88b054b61d268064fa58d272b8ea7ddd, type: 2}
+    - Key: 7
+      Value: {fileID: 0}
+  _furniture:
+    _serializedList:
+    - Key: 30
+      Value: {fileID: 21300000, guid: 4d1531f994c54c2fa08ab58e2b15f3a2, type: 3}
+    - Key: 31
+      Value: {fileID: 21300000, guid: 5cbd71691f784f45b401027390c72c1b, type: 3}
+    - Key: 32
+      Value: {fileID: 21300000, guid: 5308014e39e144d8b8b3f2b5a3ba8a31, type: 3}
+    - Key: 3
+      Value: {fileID: 21300000, guid: 80ea75f74cd04f7ba6dbcc0628bfaf34, type: 3}
+    - Key: 33
+      Value: {fileID: 21300000, guid: 1af8e963b3b549da8340505b219a8427, type: 3}
+    - Key: 40
+      Value: {fileID: 21300000, guid: 4d824b73fcb146d9beffeed9126720c3, type: 3}
+    - Key: 41
+      Value: {fileID: 21300000, guid: 8529956f7a3a4ce19af959a437c402b3, type: 3}
+  <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 3461b37e39114fd39cc818c8f47b6906, type: 3}
+  <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 0868938f994140beaf84b5f726090236, type: 3}

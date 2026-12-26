@@ -192,6 +192,10 @@ def sash(c, x0, y0, x1, y1, glass, light, dark):
     c.rect(gx0, gy0, gx0, gy1, dark)
 
 
+def glass(c, alpha):
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) + (alpha,)
+
+
 def handle(c, x, y):
     c.rect(x, y, x, y + 6, WHITE_EDGE)
 
@@ -400,8 +404,8 @@ if __name__ == "__main__":
     bed("bed", 66, [9], GREEN_PLAID)
     bed("bed_double", 114, [9, 58], BLUE_PLAID)
     washing_machine()
-    window("window_inside", "8a979d", "a1abaf", "748187", False)
-    window("window_street", "475157", "5c676d", "353d42", True)
+    window("window_inside", glass("9fb2bd", 0x38), glass("d5dee2", 0x60), glass("4f5b61", 0x70), False)
+    window("window_street", glass("2c363c", 0x78), glass("8b999f", 0x80), glass("1f272b", 0xA8), True)
     curtains("curtains_open", True)
     curtains("curtains_closed", False)
 lintel("lintel_inside", "105")

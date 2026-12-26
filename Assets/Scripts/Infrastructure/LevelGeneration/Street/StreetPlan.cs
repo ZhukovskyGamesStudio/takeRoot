@@ -22,6 +22,9 @@ namespace LevelGeneration {
         public Vector2Int Position;
         public bool IsStreetOnNorth;
 
+        // Какой по счёту стиль из конфига, по кругу
+        public int StyleNumber;
+
         public RectInt Area => new(Position, Plan.Size);
     }
 }

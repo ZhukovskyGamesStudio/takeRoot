@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99267fe7b5283a442baf3fade8e9bacf, type: 3}
+  m_Name: Classic
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.HouseStyle
+  _wallpaper: {fileID: 0}
+  _roomWallpapers:
+    _serializedList:
+    - Key: 3
+      Value: {fileID: 0}
+    - Key: 2
+      Value: {fileID: 0}
+    - Key: 5
+      Value: {fileID: 11400000, guid: 9c86c85f0668b404a8cd74eca495d4f0, type: 2}
+    - Key: 6
+      Value: {fileID: 0}
+    - Key: 7
+      Value: {fileID: 0}
+  _floor: {fileID: 0}
+  _roomFloors:
+    _serializedList:
+    - Key: 2
+      Value: {fileID: 0}
+    - Key: 5
+      Value: {fileID: 11400000, guid: f747df3dd7ad3bc46b2c66b11ef2ae70, type: 2}
+    - Key: 7
+      Value: {fileID: 0}
+  _furniture:
+    _serializedList: []
+  <OpenCurtains>k__BackingField: {fileID: 0}
+  <ClosedCurtains>k__BackingField: {fileID: 0}

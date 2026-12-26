@@ -1,0 +1,40 @@
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+namespace LevelGeneration {
+    // Отделка дома и цвета его мебели. Основа для будущих хозяев: у каждого будет свой стиль.
+    // Чего в стиле нет, то выглядит как на исходном префабе или тайле
+    [CreateAssetMenu(fileName = "HouseStyle", menuName = "Scriptable Objects/HouseStyle", order = 0)]
+    public class HouseStyle : ScriptableObject {
+        [SerializeField]
+        [Tooltip("Обои во всех комнатах, для которых ниже нет своих")]
+        private Wallpaper _wallpaper;
+
+        [SerializeField]
+        private AYellowpaper.SerializedCollections.SerializedDictionary<RoomType, Wallpaper> _roomWallpapers = new();
+
+        [SerializeField]
+        private TileBase _floor;
+
+        [SerializeField]
+        private AYellowpaper.SerializedCollections.SerializedDictionary<RoomType, TileBase> _roomFloors = new();
+
+        [SerializeField]
+        [Tooltip("Рисунок вместо того, что стоит на префабе. Размер и точка опоры должны совпадать")]
+        private AYellowpaper.SerializedCollections.SerializedDictionary<FurnitureType, Sprite> _furniture = new();
+
+        [field: SerializeField]
+        public Sprite OpenCurtains { get; private set; }
+
+        [field: SerializeField]
+        public Sprite ClosedCurtains { get; private set; }
+
+        public TileBase DefaultFloor => _floor;
+
+        public Wallpaper GetWallpaper(RoomType room) => _roomWallpapers.TryGetValue(room, out Wallpaper wallpaper) ? wallpaper : _wallpaper;
+
+        public TileBase GetFloor(RoomType room) => _roomFloors.TryGetValue(room, out TileBase floor) ? floor : _floor;
+
+        public Sprite GetFurniture(FurnitureType type) => _furniture.TryGetValue(type, out Sprite sprite) ? sprite : null;
+    }
+}
