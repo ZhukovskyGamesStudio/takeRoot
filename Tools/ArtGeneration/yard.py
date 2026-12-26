@@ -9,6 +9,7 @@ import os
 import random
 from PIL import Image
 import draw
+import firewood
 from draw import SHADOW, Canvas, color, is_in_ellipse, solid, top_px
 from worn import NAIL, OAK, OAK_HI, OAK_LINE, OAK_LOW, OAK_MID, Paint, boards, plank, plank_down, shade
 
@@ -556,58 +557,6 @@ def barrel():
     c.save("barrel")
 
 
-def woodpile():
-    """Поленница между двух кольев: торцы разные, часть поленьев колотые, сверху дощатый навес глубиной 40 см."""
-    rnd = random.Random(14)
-    c = Canvas(3 * CELL, 74)
-    deep = top_px(40)
-    c.rect(4, 62, 93, 72, SHADOW)
-    c.rect(8, 10 + deep, 87, 68, "1f150d")
-    # Навес из досок: поленья под ним не видны сверху
-    y = 0
-    for size in (8, 7, 8):
-        plank(c, 1, y, 94, size, rnd)
-        y += size
-    plank(c, 0, y - 1, 95, 6, rnd, is_front=True)
-    darken(c, 8, y + 5, 87, y + 8)
-    y = 65
-    while y > 14 + deep:
-        x = rnd.randint(10, 13)
-        while x < 88:
-            r = rnd.choice((5, 5.5, 6, 6, 6.5))
-            if x + 2 * r > 89:
-                break
-            log_end(c, x + r - 1, y - rnd.randint(0, 2), r, rnd)
-            x += round(2 * r)
-        y -= 8
-    for sx in (3, 86):
-        plank_down(c, sx, deep + 5, 7, 67 - deep, rnd, is_front=True, nails=False)
-    fill_holes(c, "1f150d")
-    c.has_top = True
-    c.save("woodpile")
-
-
-def log_end(c, cx, cy, r, rnd):
-    face = shade("a87f50", rnd.choice((0.85, 0.95, 1, 1.08)))
-    ring, bark = shade(face, 0.78), OAK_LOW
-    if rnd.random() < 0.35:
-        # Колотое: клин корой вниз или вбок
-        turn = rnd.uniform(0, 2 * math.pi)
-        nx, ny = math.cos(turn), math.sin(turn)
-        solid(c, lambda x, y: is_in_ellipse(x, y, cx, cy, r + 1, r + 1) and (x + 0.5 - cx) * nx + (y + 0.5 - cy) * ny < r * 0.25, OAK_LINE,
-              lambda x, y: face)
-        return
-    solid(c, lambda x, y: is_in_ellipse(x, y, cx, cy, r, r), bark, lambda x, y: face)
-    if r >= 5:
-        for i in range(24):
-            a = i / 24 * 2 * math.pi
-            if rnd.random() < 0.7:
-                c.dot(int(cx + math.cos(a) * r * 0.5), int(cy + math.sin(a) * r * 0.5), ring)
-    a = rnd.uniform(0, 2 * math.pi)
-    for i in range(int(r) - 1):
-        c.dot(int(cx + math.cos(a) * i), int(cy + math.sin(a) * i), bark)
-
-
 def dog_house():
     """Конура глубиной 75 см: дощатая крыша с облезлой краской, под ней перед с лазом. Миска рядом на земле."""
     rnd = random.Random(31)
@@ -877,7 +826,7 @@ if __name__ == "__main__":
     mailbox()
     bench()
     barrel()
-    woodpile()
+    firewood.woodpile()
     dog_house()
     clothesline()
     vegetable_bed()

@@ -149,9 +149,8 @@ namespace LevelGeneration {
                     AddBushes(house, _random.Range(2, 3));
                     break;
                 case YardCharacter.Gardener:
-                    // Всё хозяйство в одном месте, а не вдоль всей стены
-                    TryAddNearWall(house, true, FurnitureType.Woodpile, FurnitureType.HumanCrate);
-                    TryAddNearWall(house, true, FurnitureType.Barrel);
+                    TryAddNearWall(house, FurnitureType.Woodpile);
+                    TryAddNearWall(house, GetBarrelGroup());
                     AddBushes(house, 1);
                     break;
                 case YardCharacter.Family:
@@ -257,15 +256,23 @@ namespace LevelGeneration {
             }
         }
 
-        // Ставит вещи вплотную друг к другу. Поленница и бочка не должны закрывать окна
-        private void TryAddNearWall(PlacedHouse house, bool isAwayFromWindows, params FurnitureType[] group) {
+        private FurnitureType[] GetBarrelGroup() {
+            return _random.Range(0, 2) switch {
+                0 => new[] { FurnitureType.Barrel },
+                1 => new[] { FurnitureType.Barrel, FurnitureType.HumanCrate },
+                _ => new[] { FurnitureType.HumanCrate, FurnitureType.Barrel }
+            };
+        }
+
+        // Ставит вещи вплотную друг к другу, но в клетке от крыльца и других вещей. Окна они не закрывают
+        private void TryAddNearWall(PlacedHouse house, params FurnitureType[] group) {
             int width = group.Sum(t => FurnitureShapes.Get(t).Width);
             for (int i = 0; i < Attempts; i++) {
                 int x = _random.Range(0, house.Plan.Size.x - width);
                 int wall = GetFacade(house, x);
                 bool isStraight = GetFacade(house, x + width - 1) == wall;
                 bool isUnderWindow = house.Plan.Windows.Any(w => w.Position.x < x + width && x < w.Position.x + WindowPlan.Width && w.Position.y + house.Position.y == wall);
-                if (!isStraight || isUnderWindow && isAwayFromWindows || !IsFree(new RectInt(house.Position.x + x, wall - 1, width, 1))) {
+                if (!isStraight || isUnderWindow || !IsFree(new RectInt(house.Position.x + x - 1, wall - 1, width + 2, 1))) {
                     continue;
                 }
 

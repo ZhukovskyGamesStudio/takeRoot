@@ -68,7 +68,7 @@ namespace LevelGeneration {
             { FurnitureType.WashingMachine, new FurnitureShape(2, 1, 2.69f) },
             { FurnitureType.Bench, new FurnitureShape(3, 1, 2.31f) },
             { FurnitureType.Barrel, new FurnitureShape(2, 1, 2.31f) },
-            { FurnitureType.Woodpile, new FurnitureShape(3, 1, 2.31f) },
+            { FurnitureType.Woodpile, new FurnitureShape(3, 1, 2.5f) },
             { FurnitureType.DogHouse, new FurnitureShape(3, 2, 2.88f) },
             { FurnitureType.Clothesline, new FurnitureShape(5, 1, 3.81f) },
             { FurnitureType.VegetableBed, new FurnitureShape(3, 2, 2.88f) },
