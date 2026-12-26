@@ -19,6 +19,7 @@ public class ConfigsProvider : IConfigsProvider {
     public OccurenceMainConfig OccurenceMainConfig { get; set; }
     public FogOfWarConfig FogOfWarConfig { get; set; }
     public LevelGenerationConfig LevelGenerationConfig { get; set; }
+    public LightingConfig LightingConfig { get; set; }
 
     public ConfigsProvider() {
         CacheConfigs();
@@ -37,6 +38,7 @@ public class ConfigsProvider : IConfigsProvider {
         IngameTimeConfig = Resources.LoadAll<IngameTimeConfig>("Configs").FirstOrDefault();
         FogOfWarConfig = Resources.LoadAll<FogOfWarConfig>("Configs").FirstOrDefault();
         LevelGenerationConfig = Resources.LoadAll<LevelGenerationConfig>("Configs").FirstOrDefault();
+        LightingConfig = Resources.LoadAll<LightingConfig>("Configs").FirstOrDefault();
 
         OccurenceMainConfig = Resources.LoadAll<OccurenceMainConfig>("Configs").FirstOrDefault();
         OccurenceConfigs = Resources.LoadAll<OccurenceConfig>("Configs/Occurencies").ToList();

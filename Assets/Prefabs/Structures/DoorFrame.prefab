@@ -46,6 +46,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WallDecor
   _width: 2
+  <IsWindow>k__BackingField: 0
 --- !u!1 &2796899227629664458
 GameObject:
   m_ObjectHideFlags: 0

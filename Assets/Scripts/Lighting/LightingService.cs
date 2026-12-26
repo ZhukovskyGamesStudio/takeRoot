@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UniRx;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+using Object = UnityEngine.Object;
+
+// На улице светло, в дом свет попадает через окна и открытые проёмы, приборы светят сами.
+// Только картинка: каждый игрок считает свет у себя, на игру он не влияет
+public class LightingService : ILightingService, IUpdatable {
+    private const float DayBrightnessStep = 0.05f;
+
+    private static readonly int DaylightColor = Shader.PropertyToID("_DaylightColor");
+
+    private readonly IUpdateService _updateService;
+    private readonly IGridService _grid;
+    private readonly IFogOfWarService _fogOfWar;
+    private readonly IngameTimeConfig _timeConfig;
+    private readonly LightingConfig _config;
+    private readonly InGameDaynightLightView _globalLight;
+    private readonly LightMap _map;
+    private readonly LightView _view;
+    private readonly IDisposable _timeSubscription;
+
+    private readonly List<(LightSource source, Vector2 origin)> _shownSources = new();
+    private readonly RectInt _cells;
+    private HashSet<Vector2Int> _walls = new();
+    private WallDecor[] _windows = Array.Empty<WallDecor>();
+    private bool _areObstaclesOutdated = true, _areWallsOutdated = true, _isPictureOutdated = true;
+    private float _dayBrightness = 1f, _shownDayBrightness;
+
+    public LightingService(IConfigsProvider configsProvider, IUpdateService updateService, IGridService grid, IFogOfWarService fogOfWar,
+        IIngameTimeService ingameTime, InGameDaynightLightView globalLight) {
+        _updateService = updateService;
+        _grid = grid;
+        _fogOfWar = fogOfWar;
+        _timeConfig = configsProvider.IngameTimeConfig;
+        _config = configsProvider.LightingConfig;
+        _globalLight = globalLight;
+        _cells = configsProvider.FogOfWarConfig.FogRect;
+        _map = new LightMap(_config, _cells);
+        _view = new LightView(_map, _config, _cells);
+
+        _grid.OnObstaclesChanged += OnObstaclesChanged;
+        _fogOfWar.OnWallsChanged += OnWallsChanged;
+        _timeSubscription = ingameTime.IngameTimeData.TimeOfDayInSeconds.Subscribe(SetTimeOfDay);
+        _updateService.Register(this);
+    }
+
+    public void Update() {
+        if (_areObstaclesOutdated) {
+            _areObstaclesOutdated = false;
+            UpdateWalls();
+        }
+
+        if (AreSourcesChanged()) {
+            _shownSources.Clear();
+            _shownSources.AddRange(ActiveObjects<LightSource>.All.Select(s => (s, s.Origin)));
+            _map.SpreadLamps(ActiveObjects<LightSource>.All);
+            _isPictureOutdated = true;
+        }
+
+        if (_areWallsOutdated) {
+            _areWallsOutdated = false;
+            _view.SetWalls(_fogOfWar.IsWallFull, _windows);
+            _isPictureOutdated = true;
+        }
+
+        if (_isPictureOutdated || Mathf.Abs(_dayBrightness - _shownDayBrightness) > DayBrightnessStep) {
+            _isPictureOutdated = false;
+            _shownDayBrightness = _dayBrightness;
+            _view.Draw(_dayBrightness);
+        }
+    }
+
+    public void Dispose() {
+        _timeSubscription.Dispose();
+        _grid.OnObstaclesChanged -= OnObstaclesChanged;
+        _fogOfWar.OnWallsChanged -= OnWallsChanged;
+        _updateService.Unregister(this);
+        _view.Dispose();
+    }
+
+    private void OnObstaclesChanged() {
+        _areObstaclesOutdated = true;
+    }
+
+    private void OnWallsChanged() {
+        _areWallsOutdated = true;
+    }
+
+    private void SetTimeOfDay(float seconds) {
+        Color sky = _timeConfig.DaynightLightColorGradient.Evaluate(seconds / (_timeConfig.IngameDayInMinutes * 60));
+        Color indoor = sky * _config.IndoorShare;
+        _dayBrightness = sky.maxColorComponent;
+        _globalLight.SetColor(indoor);
+        Color outdoor = sky - indoor;
+        // Прозрачность для источника света тоже множитель яркости
+        outdoor.a = 1f;
+        _view.SetDaylightColor(outdoor);
+        Shader.SetGlobalColor(DaylightColor, sky);
+    }
+
+    // Мебель свет не закрывает, поэтому пересчёт нужен, только когда изменились стены или двери
+    private void UpdateWalls() {
+        HashSet<Vector2Int> walls = new();
+        foreach (GridObject obstacle in _grid.Obstacles.Where(o => o.BlocksView)) {
+            for (int x = 0; x < obstacle.SizeX; x++) {
+                walls.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
+            }
+        }
+
+        if (walls.SetEquals(_walls)) {
+            return;
+        }
+
+        _walls = walls;
+        _windows = Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(d => d.IsWindow).ToArray();
+        _map.SetCells(walls, _windows.SelectMany(w => w.GetWallCells()).ToHashSet(), FindFloor());
+        _map.SpreadDaylight();
+        _shownSources.Clear();
+        _areWallsOutdated = true;
+    }
+
+    private HashSet<Vector2Int> FindFloor() {
+        HashSet<Vector2Int> floor = new();
+        foreach (TilemapTypeData data in Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+                     .Where(t => t.Type == TilemapType.Floor)) {
+            Tilemap tilemap = data.Tilemap != null ? data.Tilemap : data.GetComponent<Tilemap>();
+            foreach (Vector3Int position in tilemap.cellBounds.allPositionsWithin) {
+                if (tilemap.HasTile(position)) {
+                    floor.Add(Vector2Int.RoundToInt(tilemap.GetCellCenterWorld(position)));
+                }
+            }
+        }
+
+        return floor;
+    }
+
+    private bool AreSourcesChanged() {
+        IReadOnlyList<LightSource> sources = ActiveObjects<LightSource>.All;
+        if (sources.Count != _shownSources.Count) {
+            return true;
+        }
+
+        for (int i = 0; i < sources.Count; i++) {
+            if (sources[i] != _shownSources[i].source || sources[i].Origin != _shownSources[i].origin) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

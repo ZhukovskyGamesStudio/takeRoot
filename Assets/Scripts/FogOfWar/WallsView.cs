@@ -6,7 +6,7 @@ using UnityEngine.Tilemaps;
 // Стена целая, пока клетки за ней не открыты, и срезанная, когда за неё уже заглянули
 public class WallsView {
     // Столько клеток над собой закрывает спрайт целой стены
-    private const int FULL_WALL_HEIGHT = 6;
+    public const int FULL_WALL_HEIGHT = 6;
 
     private class Wall {
         public Tilemap Tilemap;
@@ -46,16 +46,21 @@ public class WallsView {
 
     public bool IsFull(Vector2Int cell) => _walls.TryGetValue(cell, out Wall wall) && !wall.IsCutted;
 
-    public void UpdateTiles(HashSet<Vector2Int> openedCells) {
+    // Возвращает, поменялась ли хоть одна стена
+    public bool UpdateTiles(HashSet<Vector2Int> openedCells) {
+        bool isChanged = false;
         foreach ((Vector2Int cell, Wall wall) in _walls) {
             bool isCutted = IsSeenBehind(cell, openedCells);
             if (wall.IsCutted == isCutted) {
                 continue;
             }
 
+            isChanged = true;
             wall.IsCutted = isCutted;
             wall.Tilemap.SetTile(wall.TilePosition, isCutted ? wall.Tiles.Cutted : wall.Tiles.Full);
         }
+
+        return isChanged;
     }
 
     // Клетки, поверх которых нарисованы целые стены: туман на них закрывал бы саму стену

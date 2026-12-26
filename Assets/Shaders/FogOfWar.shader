@@ -61,6 +61,9 @@ Shader "TakeRoot/FogOfWar"
             TEXTURE2D(_PreviousFogMask);
             SAMPLER(sampler_FogMask);
 
+            // Туман не темнеет вместе с домом под собой, только вместе со всем небом
+            half4 _DaylightColor;
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _FogColor;
                 half4 _PuffColor;
@@ -141,7 +144,8 @@ Shader "TakeRoot/FogOfWar"
                 }
 
                 clip(fog.a - 0.01);
-                return CommonLitFragment(input, fog * input.color);
+                fog.rgb *= _DaylightColor.rgb;
+                return fog * input.color;
             }
             ENDHLSL
         }

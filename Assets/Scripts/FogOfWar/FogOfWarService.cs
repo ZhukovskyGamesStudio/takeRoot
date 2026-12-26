@@ -62,6 +62,10 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         RedrawFog();
     }
 
+    public event Action OnWallsChanged;
+
+    public bool IsWallFull(Vector2Int cell) => _walls.IsFull(cell);
+
     public bool IsOpened(Vector2Int cell) {
         return _openedCells.Contains(cell);
     }
@@ -119,6 +123,9 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _visibleCells = visible;
         _openedCells.UnionWith(visible);
         RedrawFog();
+        if (isMapChanged) {
+            OnWallsChanged?.Invoke();
+        }
     }
 
     private HashSet<Vector2Int> GetCellsVisibleTo(Race race) {
@@ -146,7 +153,10 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     }
 
     private void RedrawFog() {
-        _walls.UpdateTiles(_openedCells);
+        if (_walls.UpdateTiles(_openedCells)) {
+            OnWallsChanged?.Invoke();
+        }
+
         _wallDecors.UpdateTransparency();
         _doors.UpdateTransparency(_openedCells, _blockingViews);
         _greyFog.Draw(GetClearTiles(_visibleCells));

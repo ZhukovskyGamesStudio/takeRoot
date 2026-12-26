@@ -1,22 +1,13 @@
-using UniRx;
 using UnityEngine;
-using UnityEngine.Rendering.Universal;
 
 public class IngameTimeService : IIngameTimeService, IUpdatable {
     private readonly IUpdateService _updateService;
-    private readonly InGameDaynightLightView _globalDaynightLight;
     private IngameTimeConfig _config;
 
-    public IngameTimeService(IConfigsProvider configsProvider, IUpdateService updateService, InGameDaynightLightView globalDaynightLight) {
+    public IngameTimeService(IConfigsProvider configsProvider, IUpdateService updateService) {
         _config = configsProvider.IngameTimeConfig;
         _updateService = updateService;
-        _globalDaynightLight = globalDaynightLight;
-       
-    
         InitTimeData();
-        
-        _globalDaynightLight.Init(_config, this);
-        
     }
 
     private void InitTimeData() {

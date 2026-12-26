@@ -41,6 +41,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2878442724230079687}
   - component: {fileID: 8134113448111571567}
+  - component: {fileID: 7000000000000001}
   m_Layer: 0
   m_Name: Light 2D
   m_TagString: Untagged
@@ -437,3 +438,17 @@ MonoBehaviour:
     Title: 
     InfoViewEnabled: 1
   _linkedSlider: {fileID: 0}
+--- !u!114 &7000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6715750985626090883}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 459b9969520345aea9aac49fd1306a26, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LightSource
+  <Color>k__BackingField: {r: 0.95, g: 0.8, b: 0.5, a: 1}
+  <Radius>k__BackingField: 6

@@ -1,0 +1,35 @@
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "LightingConfig", menuName = "Scriptable Objects/LightingConfig", order = 0)]
+public class LightingConfig : ScriptableObject {
+    [field: SerializeField]
+    [field: Tooltip("Доля уличного света, которая остаётся в доме без окон и ламп")]
+    public Color IndoorShare { get; private set; } = new(0.5f, 0.5f, 0.57f);
+
+    [field: Header("Свет из окон и дверей"), SerializeField]
+    [field: Min(1)]
+    public int OpeningRadius { get; private set; } = 12;
+
+    [field: SerializeField]
+    [field: Tooltip("Яркость у самого проёма от одной его клетки")]
+    public float OpeningStrength { get; private set; } = 0.5f;
+
+    [field: SerializeField]
+    [field: Min(1)]
+    [field: Tooltip("Во сколько раз открытая дверь ярче окна")]
+    public float DoorwayBonus { get; private set; } = 1.6f;
+
+    [field: SerializeField]
+    [field: Tooltip("На таком расстоянии в клетках свет слабеет вдвое")]
+    public float OpeningHalfDistance { get; private set; } = 4.5f;
+
+    [field: SerializeField]
+    [field: Range(0f, 1f)]
+    [field: Tooltip("Сколько света расходится по комнате, отражаясь от стен")]
+    public float Bounce { get; private set; } = 1f;
+
+    [field: Header("Лампы"), SerializeField]
+    [field: Range(0f, 1f)]
+    [field: Tooltip("Насколько дневной свет забивает лампу")]
+    public float LampFadeInDaylight { get; private set; } = 0.85f;
+}

@@ -72,7 +72,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<IOverlayService>(new OverlayService());
         _services.RegisterSingle<ITimeScaleService>(new TimeScaleService(_services.Single<IConfigsProvider>()));
         _services.RegisterSingle<IIngameTimeService>(new IngameTimeService(
-            _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(),_globalDaynightLight));
+            _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>()));
         
         StreetBuilder street = BuildStreet();
         _mapFromSceneObjects.CreateMap();
@@ -111,7 +111,9 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<ITacticalService>(new TacticalService(
             _services.Single<IGridService>(), _services.Single<ISelectionService>(), _services.Single<IUpdateService>(), _services.Single<IInputService>(), _services.Single<IPhysicsService>(),_services.Single<INetworkService>(), _services.Single<IJobCommandsInputHandlerService>()));
         _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(_services.Single<IConfigsProvider>(),_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>()));
-        
+        _services.RegisterSingle<ILightingService>(new LightingService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(),
+            _services.Single<IGridService>(), _services.Single<IFogOfWarService>(), _services.Single<IIngameTimeService>(), _globalDaynightLight));
+
         _services.RegisterSingle<IPlayerSwitchService>(new PlayerSwitchService(_services.Single<INetworkService>(), _services.Single<ISelectionService>(),
             _services.Single<IJobCommandsInputHandlerService>(), _services.Single<ICameraMovementService>(), _services.Single<ISettlersService>(),
             _services.Single<IInputService>(), _services.Single<IUpdateService>()));

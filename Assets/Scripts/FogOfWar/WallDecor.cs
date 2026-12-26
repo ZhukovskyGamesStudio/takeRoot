@@ -6,6 +6,10 @@ public class WallDecor : MonoBehaviour {
     [SerializeField]
     private int _width;
 
+    [field: SerializeField]
+    [field: Tooltip("Пропускает свет")]
+    public bool IsWindow { get; private set; }
+
     public IEnumerable<Vector2Int> GetWallCells() {
         Vector2Int left = Vector2Int.RoundToInt(transform.position);
         for (int x = 0; x < _width; x++) {

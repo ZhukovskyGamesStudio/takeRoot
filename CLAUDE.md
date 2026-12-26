@@ -54,7 +54,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 | `AI/`, `Settlers/` | деревья поведения, поселенцы, зомби, нужды | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
 | `Commands/` | `JobType`/`CommandTarget`/capabilities | живое; `BaseCommand`/`Worker` мёртвы | `takeroot-commands` |
 | `Building` `Crafting` `Farming` `Electricity` `GameResources` `Occurences` `Quests` `Tactical` | геймплей-контент | **смешанное** — см. карту в скилле | `takeroot-gameplay-content` |
-| `Grid` `Pathfinder` `GridHelpers` `FogOfWar` `Layers` | пространство, A* | живое + legacy-пасфайндеры | `takeroot-grid-pathfinding` |
+| `Grid` `Pathfinder` `GridHelpers` `FogOfWar` `Lighting` `Layers` | пространство, A*, туман, свет | живое + legacy-пасфайндеры | `takeroot-grid-pathfinding` |
 | `UI/`, `Menu/` | uGUI + MVP | живое | `takeroot-ui-mvp` |
 | `Managers/` `GameEvents/` `Power/` `WorldObjects/EcsSystem/` `Video/` | **LEGACY** — не расширять | мёртвое | `takeroot-project-context` |
 
