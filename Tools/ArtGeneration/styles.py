@@ -232,9 +232,14 @@ FABRICS = {
 }
 
 
+# Деревянное из того, что висит на стенах
+WALL_ITEMS = ("kitchen_cabinet", "kitchen_cabinet_narrow", "shelf_books", "shelf_plants", "shelf_dishes", "shelf_jars", "picture_landscape",
+              "picture_flowers", "picture_abstract", "photos", "wall_clock")
+
+
 def copy_meta(source, target):
     """Настройки импорта и точка опоры как у исходного рисунка, идентификатор свой."""
-    if os.path.exists(target + ".meta"):
+    if os.path.exists(target + ".meta") or not os.path.exists(source + ".meta"):
         return
     text = open(source + ".meta", encoding="utf-8").read()
     open(target + ".meta", "w", encoding="utf-8", newline="\n").write(re.sub(r"guid: \w+", f"guid: {uuid.uuid4().hex}", text, count=1))
@@ -263,6 +268,8 @@ def furniture(style, wood, fabric):
     if wood:
         for name in OFFICE:
             paint(name, [wood_rule(wood, True)])
+        for name in WALL_ITEMS:
+            paint(f"Generated/WallItems/{name}", [wood_rule(wood)])
 
     paint("sofa_1", [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
     # Боковые диваны жёлтые и насыщенные: приводим к тому же цвету, что и передний

@@ -1,0 +1,84 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace LevelGeneration {
+    // Что уже занято на стенах дома: окна, двери, высокая мебель перед стеной и то, что повесили раньше
+    public class WallSpace {
+        // Окно и шторы с карнизом, дверь с наличником
+        private static readonly Rect Window = Rect.MinMaxRect(0f, 1.6f, 3f, 4.65f);
+        private static readonly Rect Curtains = Rect.MinMaxRect(-0.4f, 0.4f, 3.4f, 4.95f);
+        private const float DoorHeight = 4.2f, DoorFrameWidth = 0.2f;
+
+        // Целая стена вместе с верхом закрывает столько клеток позади себя
+        private const int WallHeight = 7;
+
+        private readonly HousePlan _plan;
+
+        public WallSpace(HousePlan plan) {
+            _plan = plan;
+        }
+
+        // Стены, которые видно из комнаты: та её сторона, что дальше от камеры
+        public IEnumerable<Vector2Int> GetVisibleWalls(RoomPlan room) {
+            return _plan.Walls.Where(w => room.Cells.Contains(w + Vector2Int.down));
+        }
+
+        // cornerGap — сколько клеток оставить до угла комнаты, gap — просвет до соседних предметов
+        public bool IsFree(RoomPlan room, WallItemType type, Vector2Int position, int cornerGap = 1, float gap = 0.25f) {
+            WallItemShape shape = WallItemShapes.Get(type);
+            for (int x = position.x - cornerGap; x < position.x + shape.Width + cornerGap; x++) {
+                Vector2Int front = new(x, position.y - 1);
+                bool isWall = _plan.Walls.Contains(front + Vector2Int.up) || _plan.IsPassage(front + Vector2Int.up);
+                if (!isWall || !room.Cells.Contains(front)) {
+                    return false;
+                }
+            }
+
+            for (int x = position.x; x < position.x + shape.Width; x++) {
+                if (!_plan.Walls.Contains(new Vector2Int(x, position.y)) || IsHiddenByWall(new Vector2Int(x, position.y), shape.Bottom)) {
+                    return false;
+                }
+            }
+
+            Rect area = shape.GetArea(position.x);
+            return !GetFurniture(room, position.y).Any(f => f.Overlaps(area)) && !IsNearOther(position.y, area, gap);
+        }
+
+        // Наружная сторона передней стены
+        public bool IsFreeOutside(WallItemType type, Vector2Int position, float gap) {
+            WallItemShape shape = WallItemShapes.Get(type);
+            bool isFacade = Enumerable.Range(position.x, shape.Width)
+                .Select(x => new Vector2Int(x, position.y))
+                .All(c => _plan.Walls.Contains(c) && !_plan.IsInside(c + Vector2Int.down));
+            return isFacade && !IsNearOther(position.y, shape.GetArea(position.x), gap);
+        }
+
+        // Над проёмом с дверью стена тоже есть
+        private bool IsHiddenByWall(Vector2Int cell, float bottom) {
+            return Enumerable.Range(1, WallHeight - 1)
+                .Where(distance => WallHeight - distance > bottom)
+                .Select(distance => cell + Vector2Int.down * distance)
+                .Any(c => _plan.Walls.Contains(c) || _plan.Passages.Any(p => p.IsInHorizontalWall && p.Area.Contains(c)));
+        }
+
+        private IEnumerable<Rect> GetFurniture(RoomPlan room, int wallY) {
+            return _plan.Furniture.Where(f => room.Cells.Contains(f.Footprint.position))
+                .Select(f => new Rect(f.Footprint.xMin, 0f, f.Footprint.width, f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY))
+                .Where(f => f.height > 0f);
+        }
+
+        private bool IsNearOther(int wallY, Rect area, float gap) {
+            Rect withGap = new(area.x - gap, area.y, area.width + gap * 2, area.height);
+            IEnumerable<Rect> windows = _plan.Windows.Where(w => w.Position.y == wallY).Select(w => {
+                Rect window = w.Curtains == CurtainsType.None ? Window : Curtains;
+                window.x += w.Position.x;
+                return window;
+            });
+            IEnumerable<Rect> doors = _plan.Passages.Where(p => p.IsInHorizontalWall && p.Area.y == wallY)
+                .Select(p => new Rect(p.Area.x - DoorFrameWidth, 0f, p.Area.width + DoorFrameWidth * 2, DoorHeight));
+            IEnumerable<Rect> items = _plan.WallItems.Where(i => i.Position.y == wallY).Select(i => WallItemShapes.Get(i.Type).GetArea(i.Position.x));
+            return windows.Concat(doors).Concat(items).Any(r => r.Overlaps(withGap));
+        }
+    }
+}

@@ -59,6 +59,10 @@ namespace LevelGeneration {
         public WallDecor ClosedCurtains { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Всё, что висит на стенах")]
+        public AYellowpaper.SerializedCollections.SerializedDictionary<WallItemType, WallDecor> WallItems { get; private set; } = new();
+
+        [field: SerializeField]
         [field: Tooltip("Дома на улице берут стили по очереди, поэтому соседние не похожи")]
         public List<HouseStyle> Styles { get; private set; }
 

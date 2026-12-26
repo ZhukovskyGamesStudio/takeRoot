@@ -21,6 +21,7 @@ namespace LevelGeneration {
                 if (_furnisher.TryFurnish(plan)) {
                     new WindowPlacer(plan).PlaceAll();
                     new CurtainsPlacer(_random).HangAll(plan);
+                    new WallItemsPlacer(plan, _random).HangAll();
                     return plan;
                 }
             }

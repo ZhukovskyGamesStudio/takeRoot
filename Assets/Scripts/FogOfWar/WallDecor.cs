@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// То, что нарисовано на стене: окно или наличник двери. Когда стену срезает, остаётся полупрозрачным
+// То, что видно на стене: окно, наличник двери, картина. Когда стену срезает, окна и двери остаются полупрозрачными
 public class WallDecor : MonoBehaviour {
     [SerializeField]
     private int _width;
@@ -9,6 +9,10 @@ public class WallDecor : MonoBehaviour {
     [field: SerializeField]
     [field: Tooltip("Пропускает свет")]
     public bool IsWindow { get; private set; }
+
+    [field: SerializeField]
+    [field: Tooltip("Пропадает вместе со срезанной стеной: иначе картины и шкафчики лежат поверх соседней комнаты")]
+    public bool IsHiddenWithWall { get; private set; }
 
     [field: SerializeField]
     [field: Tooltip("Светящиеся стёкла окна, если их видно с улицы")]

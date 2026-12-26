@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// Окна и наличники просвечивают, когда стена под ними срезана
+// Окна и наличники просвечивают, когда стена под ними срезана, а навесная мебель и картины пропадают
 public class WallDecorsView {
     private readonly WallsView _walls;
     private readonly Dictionary<WallDecor, FadingRenderers> _decors = new();
@@ -18,7 +18,8 @@ public class WallDecorsView {
 
         foreach (WallDecor decor in Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
             if (!_decors.ContainsKey(decor)) {
-                _decors[decor] = new FadingRenderers(decor.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r != decor.Glow));
+                _decors[decor] = new FadingRenderers(decor.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r != decor.Glow),
+                    decor.IsHiddenWithWall ? 0f : FadingRenderers.GhostAlpha);
             }
         }
     }

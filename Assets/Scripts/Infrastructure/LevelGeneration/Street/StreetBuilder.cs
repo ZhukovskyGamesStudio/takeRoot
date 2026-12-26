@@ -111,6 +111,10 @@ namespace LevelGeneration {
                 SpawnWindow(window, window.Position + house.Position, style);
             }
 
+            foreach (WallItemPlan item in plan.WallItems) {
+                SpawnDecor(_config.WallItems[item.Type], item.Position + house.Position, style.GetWallItem(item.Type));
+            }
+
             foreach (FurniturePlan item in plan.Furniture) {
                 Spawn(item, house.Position, style);
             }

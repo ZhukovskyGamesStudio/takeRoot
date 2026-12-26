@@ -86,5 +86,29 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 48eca868958f4f02a3a132d0587d8e2f, type: 3}
     - Key: 18
       Value: {fileID: 21300000, guid: 92ae9d55a57d49099e53f3e27130f509, type: 3}
+  _wallItems:
+    _serializedList:
+    - Key: 0
+      Value: {fileID: 21300000, guid: 4f4b6e8320b22cf458ba9602a0c549d9, type: 3}
+    - Key: 1
+      Value: {fileID: 21300000, guid: f49ca5077cbe97e47b8ece55b3794a35, type: 3}
+    - Key: 3
+      Value: {fileID: 21300000, guid: fcf385379e3c7c8459d74c7be85807f2, type: 3}
+    - Key: 4
+      Value: {fileID: 21300000, guid: 48e9f0ba0dde286499362f7ecab04f17, type: 3}
+    - Key: 5
+      Value: {fileID: 21300000, guid: e210e3ee61a2b0a409a34cabd4760194, type: 3}
+    - Key: 6
+      Value: {fileID: 21300000, guid: 352f38e8f894c064282bbb305051e850, type: 3}
+    - Key: 7
+      Value: {fileID: 21300000, guid: 9055a7727d4fdd946b18ce73d31c46a3, type: 3}
+    - Key: 8
+      Value: {fileID: 21300000, guid: 669504d4271ac974c94017c56eb7f219, type: 3}
+    - Key: 9
+      Value: {fileID: 21300000, guid: 9bc844aaf6b47bc4eb41d815c71146b5, type: 3}
+    - Key: 10
+      Value: {fileID: 21300000, guid: 0ee21ddcafad0c74b95b3f25965459eb, type: 3}
+    - Key: 12
+      Value: {fileID: 21300000, guid: 72b36d6974414b34896d082ce7f636ed, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 4b64e967e4a04d4e98883dab25a35b9d, type: 3}
   <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 373322cefc4f45e59f46a709c8b40477, type: 3}

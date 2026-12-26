@@ -23,6 +23,9 @@ namespace LevelGeneration {
         [Tooltip("Рисунок вместо того, что стоит на префабе. Размер и точка опоры должны совпадать")]
         private AYellowpaper.SerializedCollections.SerializedDictionary<FurnitureType, Sprite> _furniture = new();
 
+        [SerializeField]
+        private AYellowpaper.SerializedCollections.SerializedDictionary<WallItemType, Sprite> _wallItems = new();
+
         [field: SerializeField]
         public Sprite OpenCurtains { get; private set; }
 
@@ -34,6 +37,8 @@ namespace LevelGeneration {
         public Wallpaper GetWallpaper(RoomType room) => _roomWallpapers.TryGetValue(room, out Wallpaper wallpaper) ? wallpaper : _wallpaper;
 
         public TileBase GetFloor(RoomType room) => _roomFloors.TryGetValue(room, out TileBase floor) ? floor : _floor;
+
+        public Sprite GetWallItem(WallItemType type) => _wallItems.TryGetValue(type, out Sprite sprite) ? sprite : null;
 
         public Sprite GetFurniture(FurnitureType type) => _furniture.TryGetValue(type, out Sprite sprite) ? sprite : null;
     }

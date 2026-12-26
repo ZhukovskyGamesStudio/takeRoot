@@ -115,6 +115,44 @@ MonoBehaviour:
   <StreetWindow>k__BackingField: {fileID: 7759664520943668333, guid: ff3bf2578787ad34299a4529a86a2544, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 4039182666938362964, guid: 815d5877b458e0f4ebd85e44f20ce21b, type: 3}
   <ClosedCurtains>k__BackingField: {fileID: 5901768375818306042, guid: d3269dbef2b652346b6c97ef57ad23eb, type: 3}
+  <WallItems>k__BackingField:
+    _serializedList:
+    - Key: 0
+      Value: {fileID: 7459207758109143744, guid: db16867e788add74fb3ec685866aaa16, type: 3}
+    - Key: 1
+      Value: {fileID: 3871211819169667117, guid: a4660eccc75947d478e9f3c23e7cf1f2, type: 3}
+    - Key: 2
+      Value: {fileID: 1994142050647086247, guid: 751aa3940ededd247aca2a623e0730c9, type: 3}
+    - Key: 3
+      Value: {fileID: 1037461107355956921, guid: 125f2cf9a51e69c41a6491cf9f438796, type: 3}
+    - Key: 4
+      Value: {fileID: 324382870958267536, guid: 4657c1af25bfdab4494cc3a09133f4a6, type: 3}
+    - Key: 5
+      Value: {fileID: 3716338137955770805, guid: 87ad144967fa21b41acc1417f8e05208, type: 3}
+    - Key: 6
+      Value: {fileID: 1927667049303799494, guid: ae091cd19dabd404490df5c79c27571d, type: 3}
+    - Key: 7
+      Value: {fileID: 8133089763202061434, guid: 2a5750fe13772e045a68174498665f08, type: 3}
+    - Key: 8
+      Value: {fileID: 4205938134618689462, guid: 68dca7caa9ddedb498a4ddb391eb8b31, type: 3}
+    - Key: 9
+      Value: {fileID: 5545638541397558910, guid: 371da6966e954d44b852ac3fabdc9bfa, type: 3}
+    - Key: 10
+      Value: {fileID: 7583273319302758934, guid: b9b3fea7977219745933f63b016e571b, type: 3}
+    - Key: 11
+      Value: {fileID: 8459029100385052394, guid: 0b9fb31ab7700f4488aa16175e33785a, type: 3}
+    - Key: 12
+      Value: {fileID: 4904022281247563331, guid: bdb22c894313a4f45b6b6134039bc547, type: 3}
+    - Key: 13
+      Value: {fileID: 4857979564099559128, guid: b00b035b63a1ea2448401c02815bb429, type: 3}
+    - Key: 14
+      Value: {fileID: 2192087138677335735, guid: f15b838f02b2c0d4daacfb8aa59c680c, type: 3}
+    - Key: 15
+      Value: {fileID: 6263819407060895523, guid: faedd01140fc71244ba31cb301af6ccf, type: 3}
+    - Key: 16
+      Value: {fileID: 3081704682305183826, guid: 4747051fbfca8f64db7d23b1b5987278, type: 3}
+    - Key: 17
+      Value: {fileID: 2440295810679321269, guid: 37fdf4f0b59df1f46ad6d341ff2a8cc7, type: 3}
   <Styles>k__BackingField:
   - {fileID: 11400000, guid: ce6f0a9ccd3a6334dbaec242051f4633, type: 2}
   - {fileID: 11400000, guid: 8dd850a587093fc45baa9b6b3114d5c0, type: 2}

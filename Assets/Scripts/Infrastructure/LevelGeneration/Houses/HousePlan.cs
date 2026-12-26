@@ -9,6 +9,7 @@ namespace LevelGeneration {
         public readonly List<PassagePlan> Passages = new();
         public readonly List<FurniturePlan> Furniture = new();
         public readonly List<WindowPlan> Windows = new();
+        public readonly List<WallItemPlan> WallItems = new();
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
 
@@ -62,6 +63,12 @@ namespace LevelGeneration {
         public Vector2Int Position;
         public bool IsSeenFromOutside;
         public CurtainsType Curtains;
+    }
+
+    // Предмет на стене. Position — левая из клеток стены под ним
+    public class WallItemPlan {
+        public WallItemType Type;
+        public Vector2Int Position;
     }
 
     public enum CurtainsType {
