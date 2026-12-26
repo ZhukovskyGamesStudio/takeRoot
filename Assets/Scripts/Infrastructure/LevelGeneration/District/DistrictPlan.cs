@@ -17,6 +17,7 @@ namespace LevelGeneration {
         public readonly List<FencePlan> Fences = new();
         public readonly List<PlacedHouse> Houses = new();
         public readonly List<FurniturePlan> Objects = new();
+        public readonly List<RectInt> Playgrounds = new();
         public PlacedHouse StartHouse;
 
         private readonly HashSet<Vector2Int> _built = new(), _occupied = new();
@@ -52,6 +53,9 @@ namespace LevelGeneration {
 
         // С бордюром и тротуарами, иначе по краям обочина
         public bool HasSidewalks;
+
+        // Асфальт у дома: бордюр есть, тротуаров нет
+        public bool IsDrive;
         public bool HasMarking;
         public string Name;
 
@@ -59,6 +63,8 @@ namespace LevelGeneration {
 
         // Газон между бордюром и тротуаром и сам тротуар
         public const float LawnWidth = 3f, SidewalkWidth = 4f;
+
+        public bool IsPaved => HasSidewalks || IsDrive;
 
         // От середины до внешнего края
         public float Reach => Width / 2f + (HasSidewalks ? LawnWidth + SidewalkWidth : ShoulderWidth);
@@ -79,6 +85,9 @@ namespace LevelGeneration {
     }
 
     public class PlacedHouse {
+        // Стены и крыша нарисованы поверх стольких клеток за домом
+        public const int RoofHeight = 8;
+
         public HousePlan Plan;
         public Vector2Int Position;
 
@@ -103,6 +112,9 @@ namespace LevelGeneration {
         public bool IsStreetOnNorth => Street == Side.North;
 
         public RectInt Area => new(Position, Plan.Size);
+
+        // Дом вместе с крышей, которая закрывает двор за ним
+        public RectInt Drawn => new(Position, Plan.Size + Vector2Int.up * (RoofHeight + Lift));
 
         // На сколько клеток крыша нарисована выше обычной
         public int Lift => (Plan.AllStoreys.Count() - 1) * Storeys.Height;

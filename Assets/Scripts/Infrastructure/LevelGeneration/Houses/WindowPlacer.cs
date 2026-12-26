@@ -53,6 +53,14 @@ namespace LevelGeneration {
             }
 
             float left = places.Min() - CornerDistance, width = places.Max() + WindowPlan.Width + CornerDistance - left;
+            // Балконная дверь и окно рядом с ней — одно целое
+            PassagePlan balcony = isSeenFromOutside ? _plan.Passages.Find(p => p.IsToBalcony && p.Area.y == wallY && places.Any(x => Mathf.Abs(x - p.Area.x) <= BalconyPlan.Width)) : null;
+            if (balcony != null) {
+                int nearest = places.OrderBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - balcony.Area.center.x)).First();
+                _plan.Windows.Add(new WindowPlan { Position = new Vector2Int(nearest, wallY), IsSeenFromOutside = true });
+                return;
+            }
+
             float[] centers = width >= TwoWindowsWidth && !isStairwell ? new[] { 0.25f, 0.75f } : new[] { 0.5f };
             foreach (float center in centers) {
                 int place = places.OrderBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - left - width * center)).First();

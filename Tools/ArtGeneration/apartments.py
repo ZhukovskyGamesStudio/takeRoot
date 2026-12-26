@@ -59,8 +59,7 @@ def facade():
         for i in range(WIDE):
             part = canvas.im.crop((i * CELL, 0, (i + 1) * CELL, HEIGHT)).convert("RGB")
             part.save(f"{WALLPAPERS}/facade_silicate{suffix}_{i}.png")
-            if not suffix:
-                part.crop((0, 0, CELL, 62)).save(f"{WALLPAPERS}/facade_silicate_lintel_{i}.png")
+            part.crop((0, 0, CELL, 62)).save(f"{WALLPAPERS}/facade_silicate{suffix}_lintel_{i}.png")
 
 
 # ---------- Крыша ----------

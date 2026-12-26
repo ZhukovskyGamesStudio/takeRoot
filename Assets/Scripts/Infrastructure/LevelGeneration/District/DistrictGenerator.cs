@@ -18,8 +18,6 @@ namespace LevelGeneration {
         private const int MaxShift = 8, PlansPerHouse = 4;
         private const int MapEdge = 3;
 
-        // Стены и крыша нарисованы поверх стольких клеток за домом
-        private const int RoofHeight = 8;
         private const int CrownOverRoof = 3, TrunkHeight = 8;
         private const int SideGap = 5, FrontGap = 7, ApartmentsFrontGap = 5;
 
@@ -58,14 +56,28 @@ namespace LevelGeneration {
 
             NumberHouses();
             ChooseStyles();
+            CourtyardPlanner courtyards = new(_random, _plan);
+            List<PlacedHouse> apartments = _plan.Houses.Where(h => h.Plan.IsApartments).ToList();
+            foreach (PlacedHouse house in apartments) {
+                foreach (RoadLine drive in courtyards.AddDrive(house)) {
+                    _plan.Roads.Add(drive);
+                    AddRoadCells(drive);
+                }
+            }
+
             foreach (PlacedHouse house in _plan.Houses) {
                 AddPaths(house);
             }
 
             new PlotPlanner(_plan).Divide();
             new YardPlanner(_random, _plan).PlanAll();
-            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, _ => true);
-            AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks);
+            foreach (PlacedHouse house in apartments) {
+                courtyards.AddCars(house);
+                courtyards.AddPlayground(house);
+            }
+
+            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => !r.IsDrive);
+            AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.IsPaved);
             AddGarbage();
             AddTrees();
             Vector2 center = _plan.Area.center;
@@ -135,6 +147,16 @@ namespace LevelGeneration {
         private void AddRoadCells(RoadLine road) {
             // Запас на то, что клетка больше точки
             float reach = road.Reach + 0.7f;
+            if (road.IsDrive) {
+                // У проезда прямые торцы, их углы дальше от середины
+                Vector2 corner = Vector2.one * (road.Width / 2f + 1f);
+                foreach (Vector2 end in new[] { road.Points[0], road.Points[^1] }) {
+                    RectInt square = new() { min = Vector2Int.CeilToInt(end - corner), max = Vector2Int.FloorToInt(end + corner) + Vector2Int.one };
+                    square.ClampToBounds(_plan.Area);
+                    _plan.RoadCells.UnionWith(square.GetCells());
+                }
+            }
+
             for (int i = 1; i < road.Points.Count; i++) {
                 Vector2 from = road.Points[i - 1], along = road.Points[i] - from;
                 Vector2 min = Vector2.Min(from, from + along) - Vector2.one * reach, max = Vector2.Max(from, from + along) + Vector2.one * reach;
@@ -221,13 +243,13 @@ namespace LevelGeneration {
         }
 
         private bool IsPlaceFree(PlacedHouse house) {
-            RectInt area = house.Area, drawn = GetDrawn(house);
+            RectInt area = house.Area, drawn = house.Drawn;
             if (area.xMin < MapEdge || area.xMax > _plan.Area.xMax - MapEdge || area.yMin < MapEdge || drawn.yMax > _plan.Area.yMax) {
                 return false;
             }
 
             RectInt wide = new(area.xMin - SideGap, area.yMin - FrontGap, area.width + 2 * SideGap, drawn.yMax - area.yMin + FrontGap);
-            if (_plan.Houses.Any(h => wide.Overlaps(h.Area) || new RectInt(area.xMin - SideGap, area.yMin - 2, area.width + 2 * SideGap, area.height).Overlaps(GetDrawn(h)))) {
+            if (_plan.Houses.Any(h => wide.Overlaps(h.Area) || new RectInt(area.xMin - SideGap, area.yMin - 2, area.width + 2 * SideGap, area.height).Overlaps(h.Drawn))) {
                 return false;
             }
 
@@ -236,9 +258,6 @@ namespace LevelGeneration {
             RectInt yard = new(area.xMin - 3, area.yMin - front, area.width + 6, top - area.yMin + front);
             return !yard.GetCells().Any(_plan.RoadCells.Contains);
         }
-
-        // Дом вместе с крышей, которая закрывает двор за ним
-        private static RectInt GetDrawn(PlacedHouse house) => new(house.Area.position, house.Area.size + Vector2Int.up * (RoofHeight + house.Lift));
 
         // По порядку вдоль улицы, на одной стороне нечётные, на другой чётные. Таблички есть только нечётные, поэтому они у домов, которые видно спереди
         private void NumberHouses() {
@@ -322,7 +341,7 @@ namespace LevelGeneration {
                 for (float along = 10f; along < length; along += 5f) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
                     Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (road.Reach + 2.5f));
-                    if (_plan.IsFree(new RectInt(cell.x - 1, cell.y - 1, 7, 4)) && _plan.Houses.All(h => !GetDrawn(h).Contains(cell) && !h.Plot.Contains(cell))) {
+                    if (_plan.IsFree(new RectInt(cell.x - 1, cell.y - 1, 7, 4)) && _plan.Houses.All(h => !h.Drawn.Contains(cell) && !h.Plot.Contains(cell))) {
                         TryAdd(FurnitureType.GarbageContainer, cell.x, cell.y);
                         TryAdd(FurnitureType.GarbageBin, cell.x + 3, cell.y);
                         return;
@@ -354,17 +373,17 @@ namespace LevelGeneration {
 
         private bool IsCovering(Vector2Int cell, RectInt crown) {
             RectInt trunk = new(cell.x - 1, cell.y - 1, 4, 4), behind = new(cell.x - 4, cell.y - 1, 10, TrunkHeight);
-            return !_plan.IsFree(trunk) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h))) ||
+            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h))) ||
                    _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind));
         }
 
         private static RectInt GetFacade(PlacedHouse house) {
             int front = house.Plan.IsApartments ? EntrancesDepth : 1;
-            return new RectInt(house.Area.xMin, house.Area.yMin - front, house.Area.width, RoofHeight + house.Lift + front);
+            return new RectInt(house.Area.xMin, house.Area.yMin - front, house.Area.width, PlacedHouse.RoofHeight + house.Lift + front);
         }
 
         private static RectInt GetRoof(PlacedHouse house) {
-            RectInt drawn = GetDrawn(house);
+            RectInt drawn = house.Drawn;
             return new RectInt(drawn.xMin + CrownOverRoof, drawn.yMin, drawn.width - 2 * CrownOverRoof, drawn.height);
         }
 

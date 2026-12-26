@@ -86,7 +86,9 @@ namespace LevelGeneration {
             IEnumerable<Rect> doors = _plan.Passages.Where(p => p.IsInHorizontalWall && p.Area.y == wallY)
                 .Select(p => new Rect(p.Area.x - DoorFrameWidth, 0f, p.Area.width + DoorFrameWidth * 2, DoorHeight));
             IEnumerable<Rect> items = _plan.WallItems.Where(i => i.Position.y == wallY).Select(i => WallItemShapes.Get(i.Type).GetArea(i.Position.x));
-            return windows.Concat(doors).Concat(items).Any(r => r.Overlaps(withGap));
+            // Всё, что ниже перил и над ними, с улицы закрывает балкон
+            IEnumerable<Rect> balconies = _plan.Balconies.Where(b => b.Position.y == wallY).Select(b => new Rect(b.Position.x, 0f, BalconyPlan.Width, DoorHeight));
+            return windows.Concat(doors).Concat(items).Concat(balconies).Any(r => r.Overlaps(withGap));
         }
     }
 }

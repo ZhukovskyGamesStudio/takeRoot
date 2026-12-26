@@ -55,10 +55,11 @@ class Scene:
     def __init__(self, width, height, ground):
         self.w, self.h, self.ground, self.parts = width, height, ground, []
 
-    def add(self, f, tones, tone=0.0, mark=None, seam=True, casts=True, line=None):
+    def add(self, f, tones, tone=0.0, mark=None, seam=True, casts=True, line=None, merge=None):
         """tones — от тёмного к светлому, первый — обводка. mark(x, h, d, n) — поправка тона или цвет.
-        seam=False — тело сливается с соседом того же цвета без линии."""
-        self.parts.append(dict(f=f, tones=tones, tone=tone, mark=mark, seam=seam, casts=casts, line=line))
+        seam=False — тело сливается с соседом того же цвета без линии.
+        merge — между телами с одним именем линии нет, даже если одно дальше другого."""
+        self.parts.append(dict(f=f, tones=tones, tone=tone, mark=mark, seam=seam, casts=casts, line=line, merge=merge))
         return self
 
     def board(self, x0, x1, h0, h1, d0, d1, tones, rnd, along="x", marks=1, wear=1.0, tone=None, **options):
@@ -177,7 +178,7 @@ class Scene:
                 j = ident[yy, xx] if 0 <= yy < hh and 0 <= xx < w else -1
                 if j < 0:
                     edge = True
-                elif j != i:
+                elif j != i and not (self.parts[i]["merge"] and self.parts[i]["merge"] == self.parts[j]["merge"]):
                     gap = depth[y0, x0] - depth[yy, xx]
                     if gap > 1.2 or abs(gap) <= 1.2 and i < j and self.parts[i]["seam"] and self.parts[j]["seam"]:
                         edge = True

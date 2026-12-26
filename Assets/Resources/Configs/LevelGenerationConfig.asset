@@ -116,6 +116,20 @@ MonoBehaviour:
       Value: {fileID: 8946681196051061652, guid: 4979000ea05d08542997b70bfe4b1386, type: 3}
     - Key: 50
       Value: {fileID: 433087615334011600, guid: 0f6a0cb892dce1840977812a87846f13, type: 3}
+    - Key: 51
+      Value: {fileID: 4328722215501271583, guid: 5feee6f72731f93419b03703d4fe0b62, type: 3}
+    - Key: 52
+      Value: {fileID: 4328722215501271583, guid: 37a0d6c6e2cbeb041b18c3d582279611, type: 3}
+    - Key: 53
+      Value: {fileID: 4328722215501271583, guid: 4a730f61fa7f8904fac86262f2c2f7d4, type: 3}
+    - Key: 54
+      Value: {fileID: 4328722215501271583, guid: a4f7501511312a94aac73ee09b6676ca, type: 3}
+    - Key: 55
+      Value: {fileID: 4328722215501271583, guid: 73e84a8be05696c439aad9fecd4eaa1b, type: 3}
+    - Key: 56
+      Value: {fileID: 4328722215501271583, guid: d1737ec7b3fbbc14ab6cb5db021678d1, type: 3}
+    - Key: 57
+      Value: {fileID: 4328722215501271583, guid: c72de861368b89d4d8ad2efccd9acd2c, type: 3}
   <Grass>k__BackingField: {fileID: 11400000, guid: 3f8e23d924899cd44ae24e2ca470671f, type: 2}
   <Floor>k__BackingField: {fileID: 11400000, guid: 59de3d83ee9c64446a4268bef892a07c, type: 2}
   <InnerWall>k__BackingField: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
@@ -211,4 +225,23 @@ MonoBehaviour:
   <ApartmentStairs>k__BackingField: {fileID: 2768912466084343582, guid: 38542505eb7e1dd44afc26e7f2fa8446, type: 3}
   <ApartmentStairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: a5fa1264c21377e40ba2187af18ce41c, type: 3}
   <ApartmentPorch>k__BackingField: {fileID: 6403613896147599788, guid: f63886dfa53e86146ab18bd2becf5f30, type: 3}
+  <BalconyDoor>k__BackingField: {fileID: 7759664520943668333, guid: 0ec0627b713c20c41b6037888cfbaac2, type: 3}
+  <Balconies>k__BackingField:
+  - {fileID: 1704371072833052368, guid: a553de63cd4b87c488133840047ec35f, type: 3}
+  - {fileID: 2010794851873467791, guid: 5da098eb184d0194791049cb267ee968, type: 3}
+  - {fileID: 1112244726166216047, guid: e792c04134ca11949ae8d943b1067e20, type: 3}
+  - {fileID: 5451935570139628983, guid: 675340d7953968f4ab48542ac5fb91b4, type: 3}
+  - {fileID: 5159158604567267706, guid: 8e112c50745705a4598881a3e15197d2, type: 3}
+  <Sedans>k__BackingField:
+  - {fileID: 21300000, guid: be9ddf05418c42a44b78bb1c322221e0, type: 3}
+  - {fileID: 21300000, guid: 601c556dc9e870b4c906a7c88b649c43, type: 3}
+  - {fileID: 21300000, guid: 1689c0a5a879e8c4a962a666b105c60a, type: 3}
+  - {fileID: 21300000, guid: ff10be1de637b1548a2259eb0735e90f, type: 3}
+  - {fileID: 21300000, guid: 776e0d711210d7a42b0de2a79fb7e410, type: 3}
+  <Hatchbacks>k__BackingField:
+  - {fileID: 21300000, guid: 1018fd81ba3e0234e93df1d7035f7b28, type: 3}
+  - {fileID: 21300000, guid: faa19f714773dee42acba17cd707fc25, type: 3}
+  - {fileID: 21300000, guid: af6792b895372ad409d7e6cba905110f, type: 3}
+  - {fileID: 21300000, guid: f12114e9ae067d145903fe9cff579fbf, type: 3}
+  - {fileID: 21300000, guid: 6f04a7518195df54da9ac7318c3fc28d, type: 3}
   <TileMaterial>k__BackingField: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}

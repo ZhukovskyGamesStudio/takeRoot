@@ -9,7 +9,10 @@ public class Roof : MonoBehaviour {
     // Свес чуть ниже верха передней стены и чуть дальше задней
     private const int EavesHeight = WallsView.FULL_WALL_HEIGHT - 1;
     // Стены верхнего этажа — под свесом, окна на них — над обоями
-    public const int WallOrder = -6, WallpaperOrder = -5, GlassOrder = -4, WindowOrder = -3;
+    public const int WallOrder = -7, WallpaperOrder = -6, GlassOrder = -5, WindowOrder = -4;
+
+    // Плита балкона с вещами, а над ней перила
+    public const int BalconyOrder = -3, RailingOrder = -2;
 
     private const float SideOverhang = 0.6f;
     private const float FadeTime = 0.35f;
@@ -27,8 +30,8 @@ public class Roof : MonoBehaviour {
     [field: SerializeField]
     public Tilemap Tilemap { get; private set; }
 
-    // Слоёв на этаж: стена, обои, стекло и рама
-    public const int OrdersPerStorey = 4;
+    // Слоёв на этаж: стена, обои, стекло, рама и балкон
+    public const int OrdersPerStorey = 6;
 
     // Сама крыша выше любого этажа
     private const int RoofStorey = int.MaxValue - 1, NothingHidden = int.MaxValue;

@@ -10,6 +10,7 @@ namespace LevelGeneration {
         public readonly List<FurniturePlan> Furniture = new();
         public readonly List<WindowPlan> Windows = new();
         public readonly List<WallItemPlan> WallItems = new();
+        public readonly List<BalconyPlan> Balconies = new();
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
         public HouseScheme Scheme;
@@ -102,6 +103,9 @@ namespace LevelGeneration {
         public bool HasDoor;
         public bool IsEntrance;
 
+        // Выход на балкон: стеклянная дверь, нарисованная вместе с окнами
+        public bool IsToBalcony;
+
         // Двери нарисованы только анфас, поэтому стоят только в горизонтальных стенах
         public bool IsInHorizontalWall => Area.height == 1 && Area.width > 1;
     }
@@ -124,7 +128,24 @@ namespace LevelGeneration {
         public bool IsMirrored;
         public Side Wall;
 
+        // Какой по счёту рисунок, если их несколько
+        public int View;
+
         public RectInt Footprint => FurnitureShapes.Get(Type).GetFootprint(Position);
+    }
+
+    // Балкон у передней стены. Position — левая из клеток стены за ним, стоят на ряду клеток перед ней
+    public class BalconyPlan {
+        public const int Width = 6;
+
+        public Vector2Int Position;
+
+        public bool IsDoorOnRight;
+
+        // Какой по счёту рисунок из конфига
+        public int View;
+
+        public RectInt Floor => new(Position + Vector2Int.down, new Vector2Int(Width, 1));
     }
 
     // Окно в наружной стене. Position — левая из клеток стены под ним

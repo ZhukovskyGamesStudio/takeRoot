@@ -130,6 +130,20 @@ namespace LevelGeneration {
         public SpriteRenderer ApartmentPorch { get; private set; }
 
         [field: SerializeField]
+        public WallDecor BalconyDoor { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Застеклённый последний")]
+        public List<Balcony> Balconies { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Машины одной модели разного цвета")]
+        public List<Sprite> Sedans { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> Hatchbacks { get; private set; }
+
+        [field: SerializeField]
         public Material TileMaterial { get; private set; }
     }
 }

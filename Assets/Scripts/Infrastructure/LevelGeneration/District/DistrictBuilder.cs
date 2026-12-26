@@ -10,7 +10,7 @@ namespace LevelGeneration {
     // поэтому остальная игра не отличает такой уровень от обычного
     public class DistrictBuilder {
         private const int HouseFloorOrder = -95, RoadOrder = -99, DecorOrder = -94;
-        private const float WallpaperShift = 0.1f;
+        private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f;
         private const int ZombieDistance = 45;
         private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
 
@@ -128,12 +128,13 @@ namespace LevelGeneration {
             for (int i = 1; i < storeys.Count; i++) {
                 Vector2Int position = GetPosition(house, i);
                 List<WallDecor> decors = DrawStorey(storeys[i], house, i);
+                List<Balcony> balconies = storeys[i].Balconies.Select(b => AddBalcony(b, position)).ToList();
                 AddWalkable("UpperGround", new RectInt(position, house.Plan.Size));
                 foreach (StairsPlan flight in storeys[i - 1].Stairs) {
                     AddStairs(flight, GetPosition(house, i - 1), stairs, opening);
                 }
 
-                ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors);
+                ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors, balconies);
             }
 
             for (int i = 1; i < storeys.Count; i++) {
@@ -147,6 +148,18 @@ namespace LevelGeneration {
             ground.transform.SetParent(_root, false);
             ground.transform.position = new Vector3(area.x, area.y);
             ground.MultiplyGridOffset = area.size - Vector2Int.one;
+        }
+
+        private Balcony AddBalcony(BalconyPlan plan, Vector2Int position) {
+            AddWalkable("BalconyFloor", new RectInt(plan.Floor.position + position, plan.Floor.size));
+            Vector2Int place = plan.Position + position;
+            Balcony balcony = Object.Instantiate(_config.Balconies[plan.View], new Vector3(place.x, place.y), Quaternion.identity, _root);
+            // Дверь с наличником целиком внутри перил
+            foreach (SpriteRenderer renderer in balcony.GetComponentsInChildren<SpriteRenderer>(true)) {
+                renderer.transform.position += Vector3.right * (plan.IsDoorOnRight ? BalconyShift : -BalconyShift);
+            }
+
+            return balcony;
         }
 
         private void AddStairs(StairsPlan plan, Vector2Int position, GridObject prefab, GridObject opening) {
@@ -168,7 +181,7 @@ namespace LevelGeneration {
         }
 
         // Переднюю стену верхнего этажа видно с улицы: её рисунок повторяется над предыдущим и пропадает вместе с крышей
-        private void ShowUpperFacade(Roof roof, int storey, int storeysAbove, List<WallDecor> decors) {
+        private void ShowUpperFacade(Roof roof, int storey, int storeysAbove, List<WallDecor> decors, List<Balcony> balconies) {
             Vector3 shift = -(Vector3)Storeys.GetViewShift(storey);
             int wallY = roof.House.yMin + storey * Storeys.MapOffset;
             // Этаж выше закрывает верх стены под ним
@@ -190,6 +203,13 @@ namespace LevelGeneration {
 
                 foreach (SpriteRenderer renderer in decor.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r != decor.Glow)) {
                     roof.AddPart(renderer.sprite, renderer.transform.position + shift, Roof.WindowOrder - below, Color.white, storey, renderer.flipX);
+                }
+            }
+
+            foreach (Balcony balcony in balconies) {
+                foreach (SpriteRenderer renderer in balcony.GetComponentsInChildren<SpriteRenderer>(true)) {
+                    int order = renderer == balcony.Back ? Roof.BalconyOrder : Roof.RailingOrder;
+                    roof.AddPart(renderer.sprite, renderer.transform.position + shift, order - below, Color.white, storey);
                 }
             }
         }
@@ -225,6 +245,10 @@ namespace LevelGeneration {
                 SpawnDecor(_config.DoorFrame, door.Area.position + position);
             }
 
+            foreach (PassagePlan door in plan.Passages.Where(p => p.IsToBalcony)) {
+                decors.Add(SpawnDecor(_config.BalconyDoor, door.Area.position + position));
+            }
+
             foreach (WindowPlan window in plan.Windows) {
                 decors.AddRange(SpawnWindow(window, window.Position + position, StyleAt(window.Position)));
             }
@@ -258,7 +282,7 @@ namespace LevelGeneration {
                 Vector2Int front = cell + Vector2Int.down;
                 if (!plan.IsInside(front)) {
                     if (isUpper && style.Facade != null && style.Facade.UpperWall != null) {
-                        _wallpapers.SetTile((Vector3Int)(cell + position), style.Facade.UpperWall);
+                        _wallpapers.SetTile((Vector3Int)(cell + position), lintels.Contains(cell) ? style.Facade.UpperLintel : style.Facade.UpperWall);
                     } else {
                         HangWallpaper(style.Facade, cell + position, lintels.Contains(cell));
                     }
@@ -338,6 +362,11 @@ namespace LevelGeneration {
 
             if (item.Type == FurnitureType.FlowerBed) {
                 FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
+            }
+
+            List<Sprite> cars = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, _ => null };
+            if (cars != null) {
+                FurnitureView.SetSprite(spawned, cars[item.View % cars.Count]);
             }
 
             FurnitureView.Align(spawned, item, shape.Width);

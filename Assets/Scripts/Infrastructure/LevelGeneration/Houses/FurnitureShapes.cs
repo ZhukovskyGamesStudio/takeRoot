@@ -73,7 +73,14 @@ namespace LevelGeneration {
             { FurnitureType.Clothesline, new FurnitureShape(5, 1, 3.81f) },
             { FurnitureType.VegetableBed, new FurnitureShape(3, 2, 2.88f) },
             { FurnitureType.FlowerBed, new FurnitureShape(3, 1, 1.75f) },
-            { FurnitureType.Mailbox, new FurnitureShape(1, 1, 2.25f) }
+            { FurnitureType.Mailbox, new FurnitureShape(1, 1, 2.25f) },
+            { FurnitureType.CarSedan, new FurnitureShape(9, 3, 6f) },
+            { FurnitureType.CarHatchback, new FurnitureShape(9, 3, 6f) },
+            { FurnitureType.Swing, new FurnitureShape(6, 3, 6.94f) },
+            { FurnitureType.Slide, new FurnitureShape(8, 2, 5.38f) },
+            { FurnitureType.Sandbox, new FurnitureShape(5, 4, 6.69f) },
+            { FurnitureType.ClimbingArch, new FurnitureShape(7, 2, 4.56f) },
+            { FurnitureType.CarpetRack, new FurnitureShape(6, 1, 3.88f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {
@@ -133,6 +140,13 @@ namespace LevelGeneration {
         Clothesline,
         VegetableBed,
         FlowerBed,
-        Mailbox
+        Mailbox,
+        CarSedan,
+        CarHatchback,
+        Swing,
+        Slide,
+        Sandbox,
+        ClimbingArch,
+        CarpetRack
     }
 }

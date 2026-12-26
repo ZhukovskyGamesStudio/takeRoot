@@ -5,11 +5,13 @@ using Random = System.Random;
 
 namespace LevelGeneration {
     // Пятиэтажка из одинаковых секций. В каждой подъезд с лестницей в два марша, а по сторонам от неё тамбуры на две квартиры:
-    // однокомнатная смотрит на нас, двухкомнатная — во двор. Стены на всех этажах одни и те же, мебель у каждого своя
+    // однокомнатная смотрит на нас, со второго этажа у неё балкон, двухкомнатная — во двор. Стены на всех этажах одни и те же, мебель у каждого своя
     public class ApartmentHouseGenerator {
         public const int SectionWidth = 50, Depth = 29;
         private const int DoorWidth = 2, ArchWidth = 3;
         private const int MaxAttempts = 400;
+        // Рисунки балконов стоят в конфиге по порядку, застеклённый последний
+        private const int BalconyViews = 5;
         private const float NurseryChance = 0.35f, ConditionersChance = 0.5f;
 
         // Марши стоят друг за другом: с одного этажа поднимаются по дальнему, со следующего — по ближнему
@@ -31,11 +33,21 @@ namespace LevelGeneration {
             HousePlan above = null;
             for (int storey = storeys - 1; storey >= 0; storey--) {
                 HousePlan plan = GenerateStorey(sections, storey, storey == storeys - 1);
+                MakeBalconiesDiffer(plan, above);
                 plan.Upper = above;
                 above = plan;
             }
 
             return above;
+        }
+
+        // Два одинаковых балкона друг над другом выглядят копией
+        private void MakeBalconiesDiffer(HousePlan plan, HousePlan above) {
+            foreach (BalconyPlan balcony in plan.Balconies) {
+                if (above != null && above.Balconies.Any(b => b.Position == balcony.Position && b.View == balcony.View)) {
+                    balcony.View = (balcony.View + _random.Range(1, BalconyViews - 1)) % BalconyViews;
+                }
+            }
         }
 
         private HousePlan GenerateStorey(int sections, int storey, bool isLast) {
@@ -44,7 +56,7 @@ namespace LevelGeneration {
                 int x = section * SectionWidth;
                 foreach (bool isMirrored in new[] { false, true }) {
                     int flat = (storey * sections + section) * 4 + (isMirrored ? 2 : 0) + 1;
-                    AddFlat(plan, () => CreateOneRoomFlat(new Frame(x, isMirrored)), flat);
+                    AddFlat(plan, () => CreateOneRoomFlat(new Frame(x, isMirrored), storey > 0), flat);
                     AddFlat(plan, () => CreateTwoRoomFlat(new Frame(x, isMirrored)), flat + 1);
                     AddTambour(plan, new Frame(x, isMirrored));
                 }
@@ -80,6 +92,7 @@ namespace LevelGeneration {
                 }
 
                 plan.Furniture.AddRange(flat.Furniture);
+                plan.Balconies.AddRange(flat.Balconies);
                 return;
             }
 
@@ -87,7 +100,7 @@ namespace LevelGeneration {
         }
 
         // Комната, кухня с входом из неё, прихожая и совмещённый санузел
-        private HousePlan CreateOneRoomFlat(Frame frame) {
+        private HousePlan CreateOneRoomFlat(Frame frame, bool hasBalcony) {
             HousePlan flat = new();
             frame.AddRoom(flat, RoomType.LivingRoom, 1, 1, 8, 10);
             frame.AddRoom(flat, RoomType.Kitchen, 10, 1, 9, 5);
@@ -97,6 +110,13 @@ namespace LevelGeneration {
             frame.AddPassage(flat, 9, 2, 1, ArchWidth);
             frame.AddPassage(flat, 11 + _random.Range(0, 1), 11, DoorWidth, 1);
             frame.AddPassage(flat, 17, 11, DoorWidth, 1, true);
+            if (hasBalcony) {
+                PassagePlan door = frame.AddPassage(flat, 2, 0, DoorWidth, 1);
+                door.HasDoor = false;
+                door.IsToBalcony = true;
+                frame.AddBalcony(flat, 2, _random.Range(0, BalconyViews - 1));
+            }
+
             return flat;
         }
 
@@ -163,6 +183,10 @@ namespace LevelGeneration {
                 PassagePlan passage = new() { Area = Reflect(new RectInt(x, y, width, height)), HasDoor = height == 1, IsEntrance = isEntrance };
                 plan.Passages.Add(passage);
                 return passage;
+            }
+
+            public void AddBalcony(HousePlan plan, int x, int view) {
+                plan.Balconies.Add(new BalconyPlan { Position = Reflect(new RectInt(x, 0, BalconyPlan.Width, 1)).position, IsDoorOnRight = _isMirrored, View = view });
             }
 
             private RectInt Reflect(RectInt area) => new(_x + (_isMirrored ? SectionWidth + 1 - area.xMax : area.x), area.y, area.width, area.height);
