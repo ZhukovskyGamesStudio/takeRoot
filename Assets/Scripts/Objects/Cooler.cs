@@ -9,6 +9,23 @@ public class Cooler : MonoBehaviour, IWorkplace {
     public float SatietyChange = 2;
     public bool HasWater => _waterLevel != null && _waterLevel.CurrentWater.Value > 0;
 
+    [Range(0, 1)]
+    public float LowWaterThreshold = 0.3f;
+
+    // Не ровно 1: пока кулер доливают, из него могут пить
+    [Range(0, 1)]
+    public float HighWaterThreshold = 0.95f;
+
+    public bool LowWater => WaterPercentage <= LowWaterThreshold;
+    public bool HighWater => WaterPercentage >= HighWaterThreshold;
+
+    [NonSerialized]
+    public AI.Settler Filler;
+
+    public bool IsFreeToFill => Filler == null;
+    public CommandTarget CommandTarget { get; private set; }
+
+    private float WaterPercentage => _waterLevel.CurrentWater.Value / _waterLevel.maxWater;
     private WaterLevel _waterLevel;
 
     public Transform InteractPos;
@@ -21,6 +38,7 @@ public class Cooler : MonoBehaviour, IWorkplace {
 
     private void Awake() {
         _waterLevel = GetComponent<WaterLevel>();
+        CommandTarget = GetComponent<CommandTarget>();
     }
 
     private void Update() {

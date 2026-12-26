@@ -12,6 +12,7 @@ namespace AI {
 		public DinamoMachine DinamoMachine;
 		public Bed Bed;
 		public Cooler Cooler;
+		public Cooler CoolerToFill;
 		public ElectricityLevel ElectricitySource;
 		public ResearchStation ResearchStation;
 	}

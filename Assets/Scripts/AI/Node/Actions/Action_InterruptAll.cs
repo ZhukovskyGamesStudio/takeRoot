@@ -47,6 +47,10 @@ namespace AI.Node.Jobs {
 				targets.DinamoMachine.DinamoCharger = null;
 			}
 
+			if (targets.CoolerToFill) {
+				targets.CoolerToFill.Filler = null;
+			}
+
 			if (targets.FarmingPlot) {
 				targets.FarmingPlot.Farmer = null;
 			}
@@ -57,6 +61,7 @@ namespace AI.Node.Jobs {
 
 			targets.CraftingStation = null;
 			targets.DinamoMachine = null;
+			targets.CoolerToFill = null;
 			targets.FarmingPlot = null;
 			targets.CareStation = null;
 		}

@@ -27,6 +27,7 @@ namespace AI {
                 
                 //зарядка станций
                 .AddChild(new Job_ChargeDinamoMachine(settler))
+                .AddChild(new Job_FillCooler(settler))
                 .AddChild(new Job_ChargeTimeMachine(settler, timeScale))
                 
                 .AddChild(new Job_Research(settler, researches))
