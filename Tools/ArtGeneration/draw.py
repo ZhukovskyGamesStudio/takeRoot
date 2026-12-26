@@ -3,6 +3,7 @@
 Камера смотрит спереди и сверху под наклоном: у каждого предмета виден верх, а любая горизонтальная окружность —
 эллипс примерно 2:1. Сколько верха видно, считает top_px по глубине предмета. Рисунок без верха save не сохранит.
 Правила целиком — в скилле takeroot-pixel-art."""
+import math
 import os
 import random
 from PIL import Image
@@ -95,24 +96,82 @@ def board(c, y0, y_front, y1, right):
         c.rect(x, y_front + 1, x, y1 - 1, WOOD_LINE)
 
 
-def pillow(c, x, y, w, h, fill, line):
-    insets = [5, 3, 2, 1, 1]
-
-    def is_inside(i, r):
-        k = min(r, h - 1 - r)
-        # Середина чуть уже углов, иначе подушка похожа на кирпич
-        inset = -1 if k < 0 else insets[k] if k < len(insets) else 1 if k > 9 else 0
-        return k >= 0 and inset <= i < w - inset
-
-    for r in range(h):
-        for i in range(w):
-            if is_inside(i, r):
-                is_edge = not all(is_inside(i + a, r + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-                c.dot(x + i, y + r, line if is_edge else fill)
-
-
 GREEN_PLAID = "50604f", "49584a", "425043", "3b483d", "2a332c"
 BLUE_PLAID = "59626e", "515a66", "49515d", "404752", "2d323b"
+
+
+def cushion(c, x, y, w, n):
+    """Набитая подушка: середина самая широкая, у каждой свой залом и вмятина."""
+    h = 28
+
+    def is_in(i, j):
+        k = min(j, h - 1 - j)
+        inset = (5, 3, 2, 1, 1, 1, 1, 1)[k] if 0 <= k < 8 else 0
+        return k >= 0 and inset <= i < w - inset
+
+    for j in range(h):
+        for i in range(w):
+            if not is_in(i, j):
+                continue
+            c.dot(x + i + 1, y + j + 4, WHITE_LOW)
+    for j in range(h):
+        for i in range(w):
+            if not is_in(i, j):
+                continue
+            is_edge = not all(is_in(i + a, j + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            low = j > h * 0.72 + 2 * abs((i + 0.5) / w * 2 - 1)
+            c.dot(x + i, y + j, "6b5f5b" if is_edge else WHITE_MID if low else WHITE_HI)
+    for side, start, length in ((0, h - 8, 5 + n), (1, h - 9 + n, 4)) if n else ((0, h - 9, 4), (1, h - 7, 6)):
+        a, d = (x + 4, 1) if side == 0 else (x + w - 5, -1)
+        c.path([(a, y + start), (a + length * d, y + start - 3)], WHITE_LOW)
+    # Мягкий залом от головы: дуга с тенью, у второй подушки короче и сдвинут
+    middle, reach = (w * 0.45, 6) if n else (w * 0.56, 10)
+    for i in range(-reach, reach + 1):
+        c.dot(x + round(middle) + i, y + 12 + n * 2 - round((i / reach) ** 2 * 3), WHITE_MID)
+        if abs(i) < reach - 2:
+            c.dot(x + round(middle) + i, y + 11 + n * 2 - round((i / reach) ** 2 * 3), WHITE)
+
+
+def blanket(c, r, plaid, folds):
+    """Шерстяной плед: клетка идёт через край и темнеет на свесе, складки расходятся от отворота."""
+    base, band, cross, shade, line = plaid
+    left, right, top, foot = 4, r - 3, 54, 138
+    rnd = random.Random(r)
+    creases = [(left + (right - left) * (k + 0.5 + rnd.uniform(-0.2, 0.2)) / folds, rnd.uniform(-0.16, 0.16), rnd.randint(30, 52)) for k in range(folds)]
+    start = (r - 64) // 2
+
+    def dim(tone, k):
+        return tuple(min(255, round(v * k)) for v in color(tone)[:3]) + (255,)
+
+    for y in range(top, foot + 1):
+        for x in range(left, right + 1):
+            if x in (left, right) or y == foot:
+                c.dot(x, y, line)
+                continue
+            # Полосы чуть гнутся: плед лежит на теле матраса, а не на листе
+            wx = x + round(1.2 * math.sin(y / 17 + x / 40))
+            wy = y + round(1.4 * math.sin(x / 13))
+            stripes = ((wx - 4 - start) % 29 in range(8, 21)) + ((wy - 62) % 29 in range(8, 21))
+            k = 1
+            if x < left + 3 or x > right - 3 or y > 122:
+                k = 0.8
+            for cx, slope, length in creases:
+                t = y - 64
+                if 0 <= t < length:
+                    off = x - round(cx + slope * t)
+                    k *= 0.86 if off == 0 or off == -1 and t < length * 0.5 else 1.09 if off == 1 else 1
+            c.dot(x, y, dim((base, band, cross)[stripes], k))
+    # Отворот с простынёй: край неровный, под ним тень
+    for x in range(left - 1, right + 2):
+        end = 61 + round(1.3 * math.sin(x / 8.0 + 1))
+        c.rect(x, 53, x, end, WHITE_HI)
+        c.rect(x, end - 2, x, end - 1, WHITE)
+        c.dot(x, 53, WHITE_EDGE)
+        c.dot(x, end, WHITE_EDGE)
+        if left < x < right:
+            c.rect(x, end + 1, x, end + 2, shade)
+        if x in (left - 1, right + 1):
+            c.rect(x, 53, x, end, WHITE_EDGE)
 
 
 def bed(name, width, pillows, plaid):
@@ -126,40 +185,20 @@ def bed(name, width, pillows, plaid):
     c.rect(7, 9, r - 6, 10, WOOD_DARK)
     c.has_top = True
 
-    # Матрас с простынёй
+    # Верх царги: узкая светлая полоса и тень одеяла на ней
+    for x, dx in ((2, 1), (r - 1, -1)):
+        c.rect(x, 26, x, 139, WOOD_TOP)
+        c.rect(x + dx, 26, x + dx, 139, WOOD_DARK)
+
+    # Матрас с простынёй; под высокой спинкой простыня в тени
     c.framed(4, 23, r - 3, 135, WHITE, WHITE_EDGE, 2)
-    c.rect(5, 25, r - 4, 26, WHITE_HI)
+    c.rect(5, 24, r - 4, 26, WHITE_LOW)
     c.rect(5, 48, r - 4, 55, WHITE_MID)
 
-    # Подушка: светлый верх, как у подушек дивана, и тень под ней
-    for x in pillows:
-        pillow(c, x + 1, 28, 47, 24, WHITE_LOW, WHITE_LOW)
-        pillow(c, x, 20, 47, 28, WHITE, "6b5f5b")
-        pillow(c, x + 2, 22, 43, 17, WHITE_HI, WHITE_HI)
-        c.rect(x + 4, 45, x + 42, 46, WHITE_MID)
-        c.rect(x + 2, 43, x + 3, 44, WHITE_MID)
-        c.rect(x + 43, 43, x + 44, 44, WHITE_MID)
-        for crease, d in ((x + 4, 1), (x + 42, -1)):
-            c.path([(crease, 41), (crease + 3 * d, 38)], WHITE_LOW)
+    for n, x in enumerate(pillows):
+        cushion(c, x, 20 + n % 2, 47 - 2 * (n % 2), n)
 
-    # Шерстяной плед в крупную клетку: полосы едва заметны, чтобы не спорить с гладкой мебелью
-    base, band, cross, shade, line = plaid
-    c.framed(3, 54, r - 2, 138, base, line, 1)
-    start = (r - 64) // 2
-    for y in range(62, 138):
-        for x in range(4, r - 2):
-            stripes = ((x - 4 - start) % 29 in range(8, 21)) + ((y - 62) % 29 in range(8, 21))
-            c.dot(x, y, (base, band, cross)[stripes])
-    # Отвёрнутый край с простынёй
-    c.framed(3, 53, r - 2, 63, WHITE_HI, WHITE_EDGE, 1)
-    c.rect(4, 60, r - 3, 62, WHITE)
-    c.rect(4, 64, r - 3, 65, shade)
-    # Плед свисает по бокам и у изножья
-    c.rect(4, 66, 5, 137, shade)
-    c.rect(r - 4, 66, r - 3, 137, shade)
-    c.rect(4, 123, r - 3, 137, shade)
-    c.rect(6, 121, 8, 122, shade)
-    c.rect(r - 7, 121, r - 5, 122, shade)
+    blanket(c, r, plaid, 3 if width > 90 else 2)
 
     # Изножье
     board(c, 128, 134, 156, r)
@@ -167,6 +206,8 @@ def bed(name, width, pillows, plaid):
     c.rect(11, 152, r - 9, 152, WOOD_TOP)
     c.rect(1, 157, r, 158, (0, 0, 0, 0))
     c.rect(1, 157, r, 159, SHADOW)
+    # Под кроватью темно
+    c.rect(7, 157, r - 6, 158, (0, 0, 0, 0x90))
     for x in (1, r - 5):
         c.framed(x, 155, x + 5, 159, WOOD, WOOD_LINE)
         c.rect(x + 1, 154, x + 4, 157, WOOD)
@@ -197,9 +238,9 @@ def washing_machine():
     c.rect(3, 2, 43, body(50), light)
     c.rect(4, 3, 42, 3, "ccc3bf")
     c.rect(3, body(49), 43, body(49), seam)
-    c.rect(2, body(51), 44, body(51), main)
-    c.rect(2, body(52), 44, body(52), light)
-    c.rect(2, body(53), 44, body(53), main)
+    # Ребро крышки, её торец и тень под ней
+    c.rect(2, body(51), 44, body(51), "ccc3bf")
+    c.rect(2, body(52), 44, body(53), main)
     c.rect(2, body(54), 44, body(54), dark)
     c.rect(3, body(55), 43, body(55), main)
     c.rect(1, body(52), 1, body(100), line)
@@ -213,6 +254,15 @@ def washing_machine():
     for x in (4, 37):
         c.rect(x, body(102), x + 5, body(103), "413734")
         c.rect(x + 1, body(102), x + 4, body(102), "625753")
+    # На стекле у динамо-машины россыпь точек: стекло ровное, на ободе справа углубление под пальцы
+    for y in range(body(72), body(82)):
+        for x in range(27, 33):
+            if is_in_ellipse(x, y, 23, body(77), 9.4, 9.4):
+                c.dot(x, y, "3f454d")
+    c.rect(33, body(74), 34, body(79), line)
+    c.rect(35, body(74), 35, body(79), "ccc3bf")
+    # Под корпусом между ножками самое тёмное место
+    c.rect(10, body(102), 36, body(102), (0, 0, 0, 0xB0))
     c.save("washing_machine")
 
 
@@ -240,7 +290,16 @@ def glass(c, alpha):
 
 
 def handle(c, x, y):
-    c.rect(x, y, x, y + 6, WHITE_EDGE)
+    """Ручка выступает из рамы: розетка, светлый рычаг, тень."""
+    c.rect(x, y, x + 2, y + 7, WHITE_EDGE)
+    c.rect(x, y, x + 1, y + 6, "8c8587")
+    c.rect(x, y, x, y + 5, WHITE_HI)
+    c.rect(x - 1, y, x + 2, y + 1, WHITE_LINE)
+    c.rect(x, y, x + 1, y, WHITE_HI)
+
+
+# Створки: слева форточка над узкой, справа широкая. Между ними бруски рамы, под ними нижний брус
+SASHES = (9, 9, 34, 31), (9, 35, 34, 81), (38, 9, 82, 81)
 
 
 def window(name, glass, light, dark, is_street):
@@ -253,24 +312,38 @@ def window(name, glass, light, dark, is_street):
         c.rect(5, 6, 86, 6, WHITE)
         c.framed(1, 0, 90, 6, WHITE, WHITE_EDGE)
         c.rect(2, 1, 89, 2, WHITE_HI)
-        c.rect(5, 7, 86, 8, WHITE_LOW)
+        c.rect(5, 7, 86, 7, WHITE_LINE)
+        c.rect(5, 8, 86, 8, WHITE_LOW)
     else:
         c.framed(5, 3, 86, 88, WHITE_MID, WHITE_EDGE)
         c.rect(6, 4, 85, 5, WHITE)
-    x0, y0, y1 = 9, 9, 86
-    # Слева форточка над узкой створкой, справа широкая
-    sash(c, x0, y0, 36, 32, glass, light, dark)
-    sash(c, x0, 33, 36, y1, glass, light, dark)
-    sash(c, 37, y0, 82, y1, glass, light, dark)
+    x0, y0, y1 = 9, 9, 84
+    c.rect(x0, y0, 82, y1, WHITE_MID)
+    c.rect(x0, 32, 34, 32, WHITE_HI)
+    c.rect(36, y0, 36, y1 - 4, WHITE_HI)
+    c.rect(x0, 82, 82, 82, WHITE_HI)
+    for left, top, right, bottom in SASHES:
+        sash(c, left, top, right, bottom, glass, light, dark)
     if not is_street:
-        handle(c, 34, 18)
-        handle(c, 34, 56)
-        handle(c, 39, 56)
+        handle(c, 32, 17)
+        handle(c, 32, 54)
+        handle(c, 39, 54)
     # Подоконник, снаружи — железный отлив
     top, front, line = ("8f939c", "6f737e", "3e4248") if is_street else (WHITE_HI, WHITE_MID, WHITE_EDGE)
     c.rect(4, height - 2, 87, height - 1, SHADOW)
     c.framed(1, 85, 90, height - 3, front, line)
-    c.rect(2, 86, 89, 85 + sill, top)
+    if is_street:
+        # Жесть: скат до самого низа, тонкая загнутая кромка, бортики по концам
+        c.rect(2, 86, 89, height - 5, top)
+        c.rect(2, 86, 89, 86, front)
+        c.rect(2, height - 5, 89, height - 5, "a9adb5")
+        c.rect(2, height - 4, 89, height - 4, "5b5f69")
+        for x in (2, 88):
+            c.rect(x, 86, x + 1, height - 4, front)
+            c.rect(x, 86, x, height - 4, "a9adb5")
+    else:
+        c.rect(2, 86, 89, 85 + sill, top)
+        c.rect(6, 86, 85, 87, WHITE_MID)
     c.has_top = True
     c.save(name)
 
@@ -278,8 +351,8 @@ def window(name, glass, light, dark, is_street):
 def window_glow():
     """Светящиеся стёкла уличного окна. Белые: цвет даёт лампа, которая горит в комнате."""
     c = Canvas(92, 96)
-    for x0, y0, x1, y1 in ((9, 9, 36, 32), (9, 33, 36, 86), (37, 9, 82, 86)):
-        for y in range(y0 + 4, min(y1 - 3, 85)):
+    for x0, y0, x1, y1 in SASHES:
+        for y in range(y0 + 4, y1 - 3):
             # Свет идёт из глубины комнаты: к краям створки темнее, под потолком чуть слабее
             for x in range(x0 + 4, x1 - 3):
                 edge = min(x - x0 - 4, x1 - 4 - x, y - y0 - 4)
@@ -350,25 +423,41 @@ def solid(c, inside, line, tone):
                 c.dot(x, y, line if is_edge else tone(x, y))
 
 
-def lampshade(c, tones, line, inner, inner_line, bulb):
-    """Усечённый конус, видимый сверху: сквозь верхнее кольцо видна дальняя стенка изнутри."""
-    cx, top, bottom, height = 15, (15 / 2, 4), (13.5, 6.5), 21
+def lampshade(c, tones, line, inner, inner_line, bulb, is_lit=False):
+    """Усечённый конус, видимый сверху: сквозь верхнее кольцо видна освещённая дальняя стенка и патрон на перекладине."""
+    cx, top, bottom, height = 15, (15 / 2, 4), (13.5, 6.5), 19
     rings = []
     for i in range(height + 1):
         t = i / height
         rings.append((5 + i, top[0] + (bottom[0] - top[0]) * t, top[1] + (bottom[1] - top[1]) * t))
 
-    def tone(x, y):
-        # Ткань круглая: светлее слева, темнее справа
-        front = [rx for cy, rx, ry in rings if is_in_ellipse(x, y, cx, cy, rx, ry)]
-        u = (x + 0.5 - cx) / max(front)
-        return tones[0] if u < -0.62 else tones[1] if u < 0.2 else tones[2] if u < 0.62 else tones[3]
+    def half(y):
+        t = min(1, max(0, (y + 0.5 - 5) / height))
+        return top[0] + (bottom[0] - top[0]) * t
 
-    solid(c, lambda x, y: any(is_in_ellipse(x, y, cx, cy, rx, ry) for cy, rx, ry in rings), line, tone)
-    solid(c, lambda x, y: is_in_ellipse(x, y, cx, rings[0][0], *top), inner_line, lambda x, y: inner)
+    def is_in(x, y):
+        if y + 0.5 < 5:
+            return is_in_ellipse(x, y, cx, 5, *top)
+        if y + 0.5 <= 5 + height:
+            return abs(x + 0.5 - cx) <= half(y)
+        return is_in_ellipse(x, y, cx, 5 + height, *bottom)
+
+    def tone(x, y):
+        # Свет сверху: у обода светлее, книзу темнее, бока уходят от нас
+        u = (x + 0.5 - cx) / half(min(y, 5 + height))
+        low = y - 5 - height > bottom[1] * (1 - min(1, u * u)) ** 0.5 - 3.5
+        k = (0 if -0.72 < u < -0.5 else 2 if u > 0.55 or u < -0.86 else 3 if u > 0.8 else 1) + (1 if low else 0)
+        return tones[min(3, k)]
+
+    solid(c, is_in, line, tone)
+    solid(c, lambda x, y: is_in_ellipse(x, y, cx, 5, *top), inner_line, lambda x, y: inner if y < 5 else inner_line if not is_lit else inner)
     c.has_top = True
-    c.rect(13, 5, 16, 6, bulb)
-    c.rect(14, 4, 15, 4, bulb)
+    c.rect(9, 5, 20, 5, line if not is_lit else inner)
+    c.rect(14, 4, 15, 6, bulb)
+    # Ближняя кромка отверстия светлая
+    for x in range(8, 22):
+        c.dot(x, 5 + round(4 * max(0, 1 - ((x + 0.5 - cx) / top[0]) ** 2) ** 0.5), tones[0])
+    c.rect(13, 5, 16, 5, bulb)
 
 
 def floor_lamp():
@@ -383,11 +472,13 @@ def floor_lamp():
     c.rect(14, 28, 14, 81, light)
     c.rect(15, 28, 15, 81, top)
     c.rect(14, 82, 15, 82, line)
-    lampshade(c, (WHITE_HI, "b3a595", "a39586", "8f8173"), WHITE_EDGE, "6f6359", WHITE_EDGE, WHITE_HI)
+    # Под абажуром стойка в тени
+    c.rect(14, 28, 15, 36, side)
+    lampshade(c, (WHITE_HI, "b3a595", "a39586", "8f8173"), WHITE_EDGE, "8f8173", "6f6359", WHITE_HI)
     c.save("floor_lamp")
 
     glow = Canvas(30, 92)
-    lampshade(glow, (BULB[1], BULB[0], BULB[1], BULB[2]), "d9a35c", BULB[1], "f3c877", "ffffff")
+    lampshade(glow, (BULB[1], BULB[0], BULB[1], BULB[2]), "d9a35c", BULB[1], "f3c877", "ffffff", True)
     glow.save("floor_lamp_glow")
 
 
@@ -406,55 +497,88 @@ def tv_screen():
     c.save("tv_screen", flat="экран готового телевизора")
 
 
-def cloth(c, x0, x1, y0, y1, folds, cap=None):
-    """Полотно со складками; folds — ширины складок слева направо."""
-    x = x0
-    for n, width in enumerate(folds):
-        for i in range(width):
-            if x > x1:
-                return
-            # Сверху видно, что полотно волнистое: складка, которая ближе к нам, на рисунке ниже
-            near = (i + 1) * (width - i) * 4 / (width + 1) ** 2
-            drop = round(near * (3, 4)[n % 2])
-            tone = "dark" if i == 0 else "low" if i < 3 else "hi" if width - 5 <= i < width - 1 else "mid"
-            for y in range(y0, y1 + drop + 1):
-                c.dot(x, y, CURTAIN[tone])
-            # Кромка внизу и сборка у карниза
-            c.dot(x, y1 + drop - 3, CURTAIN["low" if tone != "dark" else "dark"])
-            c.dot(x, y1 + drop + 1, CURTAIN["line"])
-            for y in range(y0, y0 + 3):
-                c.dot(x, y, CURTAIN["dark"])
-            x += 1
+def drape(c, x0, y0, y1, top_edges, low_edges, hem=4):
+    """Полотно со складками. top_edges и low_edges — границы складок у карниза и внизу: складки расходятся и сливаются."""
+    names = "line", "dark", "low", "mid", "hi"
+    left, right = min(top_edges[0], low_edges[0]), max(top_edges[-1], low_edges[-1])
+    for x in range(left, right + 1):
+        for y in range(y0, y1 + hem + 2):
+            t = min(1, (y - y0) / (y1 - y0))
+            # У каждой складки свой изгиб, иначе все они ломаются на одной строке
+            edges = [a + (b - a) * t ** (0.7 + i * 5 % 7 * 0.3) for i, (a, b) in enumerate(zip(top_edges, low_edges))]
+            p = x + 0.5
+            if not edges[0] <= p <= edges[-1]:
+                continue
+            n = max(i for i, e in enumerate(edges) if e <= p) if p < edges[-1] else len(edges) - 2
+            n = min(n, len(edges) - 2)
+            a, b = edges[n], edges[n + 1]
+            u = (p - a) / max(1, b - a)
+            near = math.sin(math.pi * u)
+            # Сверху видно, что полотно волнистое: ближняя к нам часть складки кончается ниже
+            end = y1 + round(near * min(hem, (b - a) / 2.4))
+            # Верхний край держится на кольцах, между ними провисает
+            rise = round((1 - near) * 2)
+            if y > end + 1 or y < y0 + rise:
+                continue
+            k = 1 if p - a < 1 else 2 if u < 0.3 else 4 if 0.55 < u < 0.8 else 3
+            # Тень карниза ложится по рельефу, у кромки подгибка идёт вдоль края
+            if y - y0 < 2 + round((1 - near) * 4) or y == end - 3:
+                k -= 1
+            is_side = p - edges[0] < 1 or edges[-1] - p < 1
+            c.dot(x, y, CURTAIN["line" if y == end + 1 or y == y0 + rise or is_side else names[max(1, k)]])
 
 
 def curtains(name, is_open):
     # Карниз отступает от стены: сверху видны держатели и просвет до стены
     gap = top_px(9)
     c = Canvas(120, 152 + gap)
-    top, bottom = 7 + gap, 143 + gap
-    left = [10, 8, 11] if is_open else [11, 9, 12, 10, 12]
-    widths = sum(left)
-    c.rect(6, 5, 113, 2 + gap, SHADOW)
-    for x in (16, 101):
+    top, bottom = 9 + gap, 143 + gap
+    # Карниз — круглая палка: свет сверху, тень снизу. Полотно висит под ним на кольцах
+    rod = 1 + gap
+    for x in (0, 116):
         c.framed(x, 0, x + 3, 3 + gap, WOOD_TOP, WOOD_LINE)
-    for x0, folds in ((6, left), (113 - widths + 1, left[::-1])):
-        x1 = x0 + widths - 1
-        c.rect(x0 - 1, top, x0 - 1, bottom + 1, CURTAIN["line"])
-        c.rect(x1 + 1, top, x1 + 1, bottom + 1, CURTAIN["line"])
-        cloth(c, x0, x1, top, bottom, folds)
     if is_open:
-        # Тюль: окно сквозь него видно
-        for x in range(6 + widths + 1, 113 - widths):
-            shade = 0x78 if (x - 6) % 7 in (0, 1) else 0x50
-            for y in range(top, bottom - 1):
-                c.dot(x, y, (0xCB, 0xC1, 0xBA, shade))
-            c.dot(x, bottom - 2 + (x - 6) % 7 // 4, (0xCB, 0xC1, 0xBA, 0xA0))
-    # Карниз — круглая палка: свет сверху, тень снизу
-    c.framed(3, 1 + gap, 116, 6 + gap, WOOD, WOOD_LINE)
-    c.rect(4, 2 + gap, 115, 3 + gap, WOOD_TOP)
+        halves = ((5, 11, 15, 21, 25, 31, 36), (5, 10, 16, 20, 26, 31, 37)), ((87, 91, 97, 101, 106, 110, 114), (85, 92, 96, 102, 105, 111, 114))
+        # Тюль собран на той же палке: складки разной ширины идут от карниза до подола, подол волнится вместе с ними
+        rnd = random.Random(4)
+        edges = [36]
+        while edges[-1] < 88:
+            edges.append(edges[-1] + rnd.choice((4, 5, 7, 8, 10)))
+        for x in range(36, 88):
+            for y in range(rod + 3, bottom + 2):
+                t = (y - rod) / (bottom - rod)
+                p = x + 0.5 - 1.6 * t * math.sin(x / 9)
+                n = max(i for i, e in enumerate(edges) if e <= max(36, p))
+                u = (p - edges[n]) / (edges[n + 1] - edges[n])
+                end = bottom - 2 + round(2.2 * math.sin(math.pi * min(1, max(0, u))))
+                if y > end:
+                    continue
+                tone, alpha = ((0x9C, 0x92, 0x8A), 0x8C) if u < 0.2 else ((0xD8, 0xCF, 0xC8), 0x84) if 0.45 < u < 0.75 else ((0xCB, 0xC1, 0xBA), 0x5A)
+                if y < top + 3:
+                    tone, alpha = (0x8E, 0x84, 0x7D), 0xA0
+                c.dot(x, y, tone + (0xB4 if y == end else alpha,))
+    else:
+        halves = ((5, 14, 23, 34, 43, 52, 60), (5, 16, 22, 36, 41, 53, 60)), ((60, 68, 79, 87, 98, 106, 114), (60, 70, 77, 90, 96, 108, 114))
+    for top_edges, low_edges in halves:
+        drape(c, 0, top, bottom, top_edges, low_edges)
+    c.framed(3, rod, 116, rod + 5, WOOD, WOOD_LINE)
+    c.rect(4, rod + 1, 115, rod + 2, WOOD_TOP)
+    c.rect(4, rod + 4, 115, rod + 4, WOOD_DARK)
     for x in (0, 114):
         c.framed(x, gap, x + 5, 7 + gap, WOOD, WOOD_LINE, 1)
         c.rect(x + 2, 1 + gap, x + 3, 3 + gap, WOOD_TOP)
+    if is_open:
+        # Тюль на мелких крючках
+        for x in range(40, 86, 6):
+            c.rect(x, rod + 5, x, rod + 8, "3a3330")
+            c.dot(x, rod + 6, "cbb48e")
+    # Кольца над гребнями складок
+    for top_edges, _ in halves:
+        for a, b in zip(top_edges, top_edges[1:]):
+            x = (a + b) // 2 - 1
+            c.rect(x, rod - 1, x + 2, top, "3a3330")
+            c.rect(x + 1, rod, x + 1, top - 1, "a08a6a")
+            c.dot(x + 1, rod, "cbb48e")
     c.has_top = True
     c.save(name)
 
