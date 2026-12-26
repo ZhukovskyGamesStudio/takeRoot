@@ -14,6 +14,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly INetworkService _networkService;
     private readonly IGridService _grid;
     private readonly WallsView _walls;
+    private readonly DoorsView _doors = new();
     private FogOfWarConfig _config;
 
     private readonly FogLayerView _blackFog, _greyFog;
@@ -44,8 +45,6 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private readonly HashSet<Vector2Int> _blockingViews = new();
 
-    // Сколько клеток закрывает по высоте спрайт двери, стоящей в клетке
-    private readonly Dictionary<Vector2Int, int> _doorHeights = new();
     private bool _areBlockingViewsOutdated = true;
 
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
@@ -76,7 +75,6 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private void FindAllBlockingViews() {
         _areBlockingViewsOutdated = false;
         _blockingViews.Clear();
-        _doorHeights.Clear();
         foreach (GridObject obstacle in _grid.Obstacles) {
             if (!obstacle.BlocksView) {
                 continue;
@@ -84,13 +82,11 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
             // Спрайт двери выше стены, но проём закрывает только нижний ряд клеток
             for (int x = 0; x < obstacle.SizeX; x++) {
-                Vector2Int cell = new(obstacle.X + x, obstacle.Y);
-                _blockingViews.Add(cell);
-                if (obstacle.SizeY > 1) {
-                    _doorHeights[cell] = obstacle.SizeY;
-                }
+                _blockingViews.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
             }
         }
+
+        _doors.SetObstacles(_grid.Obstacles);
     }
 
     // Видно всё, что видит хотя бы один свой поселенец
@@ -148,6 +144,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private void RedrawFog() {
         _walls.UpdateTiles(_openedCells);
+        _doors.UpdateTransparency(_openedCells, _blockingViews);
         _greyFog.Draw(GetClearTiles(_visibleCells));
         _blackFog.Draw(GetClearTiles(_openedCells));
     }
@@ -155,20 +152,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private HashSet<Vector2Int> GetClearTiles(HashSet<Vector2Int> seen) {
         HashSet<Vector2Int> clearCells = new(seen);
         clearCells.UnionWith(_walls.CellsCoveredByWalls(seen));
-        clearCells.UnionWith(CellsCoveredByDoors(seen));
+        clearCells.UnionWith(_doors.CellsCoveredByDoors(seen));
         return GetInnerTiles(clearCells);
-    }
-
-    private IEnumerable<Vector2Int> CellsCoveredByDoors(HashSet<Vector2Int> seen) {
-        foreach ((Vector2Int cell, int height) in _doorHeights) {
-            if (!seen.Contains(cell)) {
-                continue;
-            }
-
-            for (int i = 1; i < height; i++) {
-                yield return cell + Vector2Int.up * i;
-            }
-        }
     }
 
     // Край тумана размыт и колышется, поэтому на границе оставляем под него полклетки
@@ -234,6 +219,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     public void Update() {
         _greyFog.Animate();
         _blackFog.Animate();
+        _doors.Animate();
         _cooldown += Time.deltaTime;
 
         if (_cooldown >= _config.UpdateFogCooldown) {

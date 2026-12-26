@@ -22,7 +22,7 @@ public static class SpriteOpaqueBounds {
         result = default;
         bool isFound = false;
         foreach (SpriteRenderer renderer in renderers) {
-            if (renderer.sprite == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.color.a < 0.5f) {
+            if (renderer.sprite == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.color.a < 0.1f) {
                 continue;
             }
 
