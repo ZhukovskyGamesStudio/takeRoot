@@ -9,6 +9,9 @@ using Object = UnityEngine.Object;
 public class LightView {
     private const int PointsPerCell = LightMap.PointsPerCell;
 
+    // У боковой стены виден только верх, а лампа стоит ниже него
+    private const float LampsOnSideWall = 0.25f;
+
     private readonly LightMap _map;
     private readonly LightingConfig _config;
     private readonly RectInt _cells;
@@ -18,6 +21,7 @@ public class LightView {
 
     // Для каждой точки экрана точка пола, чей свет на ней виден, или -1
     private readonly int[] _shownPoints;
+    private readonly bool[] _isSideWall;
 
     // Стекло светится от того, что за ним
     private readonly Dictionary<int, int> _pointsBehindGlass = new();
@@ -27,6 +31,7 @@ public class LightView {
         _config = config;
         _cells = cells;
         _shownPoints = new int[map.Width * map.Height];
+        _isSideWall = new bool[_shownPoints.Length];
         _daylightPixels = new Color32[_shownPoints.Length];
         _lampsPixels = new Color32[_shownPoints.Length];
         _daylightTexture = CreateTexture();
@@ -45,12 +50,14 @@ public class LightView {
             for (int y = 0; y < _cells.height; y++) {
                 Vector2Int cell = _cells.min + new Vector2Int(x, y);
                 int wallY = GetCoveringWall(cell, isFullWall);
+                bool isSideWall = wallY != int.MaxValue && !IsFloor(new Vector2Int(cell.x, wallY - 1));
                 for (int dx = 0; dx < PointsPerCell; dx++) {
                     int column = x * PointsPerCell + dx;
                     int wallPoint = wallY == int.MaxValue ? -1 : GetPointNearWall(column, new Vector2Int(cell.x, wallY));
                     for (int dy = 0; dy < PointsPerCell; dy++) {
                         int point = (y * PointsPerCell + dy) * _map.Width + column;
                         _shownPoints[point] = wallY == int.MaxValue ? point : wallPoint;
+                        _isSideWall[point] = isSideWall;
                     }
                 }
             }
@@ -75,7 +82,7 @@ public class LightView {
 
             byte value = (byte)(daylight * byte.MaxValue);
             _daylightPixels[i] = new Color32(value, value, value, byte.MaxValue);
-            lamps *= 1f - daylight * dayBrightness * _config.LampFadeInDaylight;
+            lamps *= (1f - daylight * dayBrightness * _config.LampFadeInDaylight) * (_isSideWall[i] ? LampsOnSideWall : 1f);
             lamps.a = 1f;
             _lampsPixels[i] = lamps;
         }

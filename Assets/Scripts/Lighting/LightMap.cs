@@ -20,6 +20,9 @@ public class LightMap {
     private readonly RectInt _cells;
     private readonly bool[] _isOpaque, _isWall, _isIndoor;
 
+    // Лампы зажигаются и гаснут по одной, и пересчитывать остальные не нужно
+    private readonly Dictionary<LightSource, (Vector2 origin, List<(int point, Color color)> spot)> _spots = new();
+
     public readonly int Width, Height;
 
     // Доля дневного света: на улице 1
@@ -39,6 +42,7 @@ public class LightMap {
     }
 
     public void SetCells(HashSet<Vector2Int> walls, HashSet<Vector2Int> windows, HashSet<Vector2Int> floor) {
+        _spots.Clear();
         for (int i = 0; i < _isOpaque.Length; i++) {
             Vector2Int cell = _cells.min + new Vector2Int(i % _cells.width, i / _cells.width);
             _isWall[i] = walls.Contains(cell);
@@ -74,23 +78,37 @@ public class LightMap {
         System.Array.Clear(Lamps, 0, Lamps.Length);
         foreach (LightSource source in sources) {
             Vector2 origin = source.Origin;
-            float radius = source.Radius;
-            foreach (int point in GetPointsAround(origin, radius)) {
-                Vector2 position = GetPosition(point);
-                float distance = (position - origin).magnitude / radius;
-                if (distance >= 1f || _isOpaque[GetCellIndex(point)]) {
-                    continue;
-                }
+            if (!_spots.TryGetValue(source, out (Vector2 origin, List<(int point, Color color)> spot) known) || known.origin != origin) {
+                known = _spots[source] = (origin, GetSpot(source, origin));
+            }
 
-                int seen = 0;
-                foreach (Vector2 offset in LampPoints) {
-                    seen += IsLit(origin + offset, position) ? 1 : 0;
-                }
-
-                float falloff = 1f - distance * distance;
-                Lamps[point] += source.Color * (falloff * falloff * seen / LampPoints.Length);
+            foreach ((int point, Color color) in known.spot) {
+                Lamps[point] += color;
             }
         }
+    }
+
+    private List<(int point, Color color)> GetSpot(LightSource source, Vector2 origin) {
+        List<(int point, Color color)> spot = new();
+        foreach (int point in GetPointsAround(origin, source.Radius)) {
+            Vector2 position = GetPosition(point);
+            float distance = (position - origin).magnitude / source.Radius;
+            if (distance >= 1f || _isOpaque[GetCellIndex(point)]) {
+                continue;
+            }
+
+            int seen = 0;
+            foreach (Vector2 offset in LampPoints) {
+                seen += IsLit(origin + offset, position) ? 1 : 0;
+            }
+
+            if (seen > 0) {
+                float falloff = 1f - distance * distance;
+                spot.Add((point, source.Color * (falloff * falloff * seen / LampPoints.Length)));
+            }
+        }
+
+        return spot;
     }
 
     // Проём светит внутрь дома, сильнее всего прямо перед собой

@@ -72,7 +72,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<IOverlayService>(new OverlayService());
         _services.RegisterSingle<ITimeScaleService>(new TimeScaleService(_services.Single<IConfigsProvider>()));
         _services.RegisterSingle<IIngameTimeService>(new IngameTimeService(
-            _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>()));
+            _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<INetworkService>()));
         
         StreetBuilder street = BuildStreet();
         _mapFromSceneObjects.CreateMap();

@@ -12,7 +12,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            SpriteRenderer[] renderers = view.GetComponentsInChildren<SpriteRenderer>();
+            SpriteRenderer[] renderers = view.GetComponentsInChildren<SpriteRenderer>(true);
             if (item.IsMirrored) {
                 foreach (SpriteRenderer renderer in renderers) {
                     renderer.flipX = !renderer.flipX;

@@ -90,6 +90,10 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: 82074f0050469124a9b6ac7a1eb0df01, type: 3}
     - Key: 37
       Value: {fileID: 4041664775979916256, guid: bd4b1a56f7c38e94289ffdc67979da20, type: 3}
+    - Key: 38
+      Value: {fileID: 4041664775979916256, guid: 42880b3b08297e44d94455550fbf90ef, type: 3}
+    - Key: 39
+      Value: {fileID: 4041664775979916256, guid: 15f4e6bff41ddf4408076ad52a17bb93, type: 3}
   <Grass>k__BackingField: {fileID: 11400000, guid: 3f8e23d924899cd44ae24e2ca470671f, type: 2}
   <Sidewalk>k__BackingField: {fileID: 11400000, guid: df4732c3954b6ff4ca68020419987d88, type: 2}
   <Road>k__BackingField: {fileID: 11400000, guid: 40aaae12aaab9964282d8b5a50e3ec3d, type: 2}

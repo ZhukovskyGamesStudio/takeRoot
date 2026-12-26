@@ -254,6 +254,61 @@ def door_frame():
     c.save("door_frame")
 
 
+LANTERN = "Assets/Sprites/Outdoors/Lamppost/lantern_{}.png"
+BULB = "fff3cf", "ffe2a0", "f3c877"
+
+
+# Свечение рисуется поверх предмета на холсте того же размера
+def lamppost():
+    base, lit = (Image.open(LANTERN.format(i)).convert("RGBA") for i in (1, 2))
+    base.save(f"{OUT}/lamppost.png")
+    c = Canvas(*base.size)
+    for y in range(12, 28):
+        for x in range(base.width):
+            # У включённого фонаря по пикселю обводки с каждой стороны
+            r, g, b, a = lit.getpixel((x + 1, y))
+            if a and r + g + b > 600 and 3 < x < 14:
+                c.dot(x, y, BULB[0] if y < 22 else BULB[1])
+    c.save("lamppost_glow")
+
+
+def floor_lamp():
+    def shade(c, light, main, dark, line):
+        for y in range(0, 25):
+            half = 6 + y * 5 // 24
+            c.rect(12 - half, y, 11 + half, y, line)
+            if 0 < y < 24:
+                c.rect(13 - half, y, 10 + half, y, main)
+                c.rect(13 - half, y, 14 - half, y, light)
+                c.rect(8 + half, y, 10 + half, y, dark)
+
+    c = Canvas(24, 87)
+    c.rect(3, 81, 22, 86, SHADOW, 2)
+    c.framed(3, 78, 20, 84, "5b5652", "2f2b2a", 2)
+    c.rect(6, 79, 17, 80, "77706a")
+    c.rect(10, 24, 13, 79, "2f2b2a")
+    c.rect(11, 24, 11, 79, "77706a")
+    c.rect(12, 24, 12, 79, "5b5652")
+    shade(c, WHITE_HI, "b3a595", "95877a", WHITE_EDGE)
+    c.save("floor_lamp")
+    glow = Canvas(24, 87)
+    shade(glow, BULB[1], BULB[0], BULB[1], BULB[2])
+    glow.save("floor_lamp_glow")
+
+
+def tv_screen():
+    """Телевизор без сигнала: полосы помех на голубом экране."""
+    source = Image.open("Assets/Sprites/Furniture/tv_table.png").convert("RGBA")
+    c = Canvas(*source.size)
+    rows = "8fb4dc", "86abd6", "7da2cf", "86abd6"
+    for y in range(4, 49):
+        for x in range(21, 110):
+            if source.getpixel((x, y)) == color("212228"):
+                noise = (x // 3 * 37 + y * 91 + x // 3 * y * 13) % 17
+                c.dot(x, y, "b9d3ee" if noise == 0 else "6d92c0" if noise == 1 else rows[y // 3 % 4])
+    c.save("tv_screen")
+
+
 def cloth(c, x0, x1, y0, y1, folds, cap=None):
     """Полотно со складками; folds — ширины складок слева направо."""
     x = x0
@@ -308,3 +363,6 @@ if __name__ == "__main__":
 lintel("lintel_inside", "105")
 lintel("lintel_street", "NewWallsStreet/105")
 door_frame()
+lamppost()
+floor_lamp()
+tv_screen()

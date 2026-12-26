@@ -56,6 +56,16 @@ public class NetworkDataHolder : NetworkBehaviour {
     }
 
     [ClientRpc]
+    public void SetTimeOfDayClientRpc(int day, float timeOfDayInSeconds) {
+        if (IsHost) {
+            return;
+        }
+
+        // Клиент может ещё загружать сцену
+        ServiceLocator.Container.Single<IIngameTimeService>()?.SetTime(day, timeOfDayInSeconds);
+    }
+
+    [ClientRpc]
     public void SetSelectedTimeScaleClientRpc(GameSpeedType type, Race race) {
         ServiceLocator.Container.Single<ITimeScaleService>().SetTimeScaleOnly(type, race);
     }

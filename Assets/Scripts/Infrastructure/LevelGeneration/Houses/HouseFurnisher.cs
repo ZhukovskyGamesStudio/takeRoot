@@ -75,6 +75,7 @@ namespace LevelGeneration {
                 Chance(0.6f, room, SideSofa());
             }
 
+            Chance(0.85f, room, AtSideWall(FurnitureType.FloorLamp), NearSofa(room));
             TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.Bookshelf, 0, 0, Side.North).KeepClear(0, -1, 4));
             if (room.Cells.Count >= 90) {
                 Chance(0.35f, room, DiningTable(), CloseToCenter(room, 5, 3));
@@ -114,6 +115,7 @@ namespace LevelGeneration {
 
             bool isWardrobePlaced = _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.Wardrobe, 0, 0, Side.North).KeepClear(0, -1, 4)) ||
                                     _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            Chance(0.7f, room, AtSideWall(FurnitureType.FloorLamp), NearSofa(room));
             Chance(0.75f, room, SideDesk());
             Chance(0.7f, room, AtSideWall(FurnitureType.Drawer));
             Chance(0.4f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
@@ -133,6 +135,7 @@ namespace LevelGeneration {
                 _placer.TryPlace(room, new FurnitureGroup().Add(shelf, 0, 0, Side.North).KeepClear(0, -1, 3));
             }
 
+            Chance(0.7f, room, AtSideWall(FurnitureType.FloorLamp));
             Chance(0.6f, room, FrontDesk());
             Chance(0.5f, room, SideSofa());
             Chance(0.6f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
@@ -249,6 +252,15 @@ namespace LevelGeneration {
 
         private System.Func<Vector2Int, float> CloseToCenter(RoomPlan room, int width, int height) {
             return position => 3f * _placer.GetDistanceToWalls(room, new RectInt(position, new Vector2Int(width, height)));
+        }
+
+        // Торшер стоит там, где сидят
+        private System.Func<Vector2Int, float> NearSofa(RoomPlan room) {
+            List<Vector2> sofas = _plan.Furniture
+                .Where(f => f.Type is (FurnitureType.SofaFront or FurnitureType.SofaSide1 or FurnitureType.SofaSide2) && room.Cells.Contains(f.Footprint.position))
+                .Select(f => f.Footprint.center)
+                .ToList();
+            return position => sofas.Count == 0 ? 0f : -0.6f * sofas.Min(s => Vector2.Distance(s, position));
         }
 
         private bool Has(RoomPlan room, params FurnitureType[] types) {

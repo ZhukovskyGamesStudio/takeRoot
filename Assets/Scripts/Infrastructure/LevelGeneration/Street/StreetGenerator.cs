@@ -41,6 +41,7 @@ namespace LevelGeneration {
             }
 
             AddPoles();
+            AddLampposts();
             AddTrees();
             Vector2Int center = Vector2Int.RoundToInt(Road.center);
             _plan.StartHouse = _plan.Houses.Where(h => !h.IsStreetOnNorth).OrderBy(h => Mathf.Abs(h.Area.center.x - center.x)).First();
@@ -117,6 +118,14 @@ namespace LevelGeneration {
         private void AddPoles() {
             for (int x = Road.xMin + 6; x < Road.xMax; x += PolesDistance) {
                 TryAdd(FurnitureType.PowerPole, x, Road.yMin - 1, true);
+            }
+        }
+
+        // По обеим сторонам дороги в шахматном порядке, на южной стороне между столбами
+        private void AddLampposts() {
+            for (int x = Road.xMin + 6; x < Road.xMax; x += PolesDistance) {
+                TryAdd(FurnitureType.Lamppost, x, Road.yMax, true);
+                TryAdd(FurnitureType.Lamppost, x + PolesDistance / 2, Road.yMin - 1, true);
             }
         }
 

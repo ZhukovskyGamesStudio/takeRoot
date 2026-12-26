@@ -1,13 +1,25 @@
 using UnityEngine;
 
 public class IngameTimeService : IIngameTimeService, IUpdatable {
+    // Часы идут у каждого игрока сами, а хост время от времени их сверяет
+    private const float SyncInterval = 5f;
+
     private readonly IUpdateService _updateService;
+    private readonly INetworkService _networkService;
+    private float _timeToSync;
     private IngameTimeConfig _config;
 
-    public IngameTimeService(IConfigsProvider configsProvider, IUpdateService updateService) {
+    public IngameTimeService(IConfigsProvider configsProvider, IUpdateService updateService, INetworkService networkService) {
         _config = configsProvider.IngameTimeConfig;
         _updateService = updateService;
+        _networkService = networkService;
         InitTimeData();
+        _updateService.Register(this);
+    }
+
+    public void SetTime(int day, float timeOfDayInSeconds) {
+        IngameTimeData.Day.Value = day;
+        IngameTimeData.TimeOfDayInSeconds.Value = timeOfDayInSeconds;
     }
 
     private void InitTimeData() {
@@ -26,6 +38,18 @@ public class IngameTimeService : IIngameTimeService, IUpdatable {
         }
         IngameTimeData.CurrentDayPartType.Value = IsNowDaytime ? DayPartType.Daytime : DayPartType.Nighttime;
         IngameTimeData.TimeLeftToChange.Value = SecondsLeftToChangeDayPart();
+        SyncTime();
+    }
+
+    private void SyncTime() {
+        _timeToSync -= Time.unscaledDeltaTime;
+        NetworkDataHolder network = NetworkDataHolder.Instance;
+        if (_timeToSync > 0f || !_networkService.IsHost || network == null || !network.IsSpawned) {
+            return;
+        }
+
+        _timeToSync = SyncInterval;
+        network.SetTimeOfDayClientRpc(IngameTimeData.Day.Value, IngameTimeData.TimeOfDayInSeconds.Value);
     }
 
     private bool IsNowDaytime => IngameTimeData.TimeOfDayInSeconds.Value >= DaytimeStartInSeconds &&

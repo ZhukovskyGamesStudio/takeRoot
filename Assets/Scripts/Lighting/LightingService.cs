@@ -28,7 +28,10 @@ public class LightingService : ILightingService, IUpdatable {
     private HashSet<Vector2Int> _walls = new();
     private WallDecor[] _windows = Array.Empty<WallDecor>();
     private bool _areObstaclesOutdated = true, _areWallsOutdated = true, _isPictureOutdated = true;
-    private float _dayBrightness = 1f, _shownDayBrightness;
+    private readonly ReactiveProperty<float> _dayBrightness = new(1f);
+    private float _shownDayBrightness;
+
+    public IReadOnlyReactiveProperty<float> SkyBrightness => _dayBrightness;
 
     public LightingService(IConfigsProvider configsProvider, IUpdateService updateService, IGridService grid, IFogOfWarService fogOfWar,
         IIngameTimeService ingameTime, InGameDaynightLightView globalLight) {
@@ -67,10 +70,10 @@ public class LightingService : ILightingService, IUpdatable {
             _isPictureOutdated = true;
         }
 
-        if (_isPictureOutdated || Mathf.Abs(_dayBrightness - _shownDayBrightness) > DayBrightnessStep) {
+        if (_isPictureOutdated || Mathf.Abs(_dayBrightness.Value - _shownDayBrightness) > DayBrightnessStep) {
             _isPictureOutdated = false;
-            _shownDayBrightness = _dayBrightness;
-            _view.Draw(_dayBrightness);
+            _shownDayBrightness = _dayBrightness.Value;
+            _view.Draw(_shownDayBrightness);
         }
     }
 
@@ -93,7 +96,7 @@ public class LightingService : ILightingService, IUpdatable {
     private void SetTimeOfDay(float seconds) {
         Color sky = _timeConfig.DaynightLightColorGradient.Evaluate(seconds / (_timeConfig.IngameDayInMinutes * 60));
         Color indoor = sky * _config.IndoorShare;
-        _dayBrightness = sky.maxColorComponent;
+        _dayBrightness.Value = sky.maxColorComponent;
         _globalLight.SetColor(indoor);
         Color outdoor = sky - indoor;
         // Прозрачность для источника света тоже множитель яркости
