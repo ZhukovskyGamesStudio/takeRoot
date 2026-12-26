@@ -230,7 +230,7 @@ def facade(name, base, draw_wall, dirt):
     w = CELL * WIDE
     c = Canvas(w, 180)
     c.rect(0, 0, w - 1, 179, base)
-    draw_wall(c, rnd, w)
+    draw_wall(c, rnd, w, 158)
     level = [0] * w
     height = 9
     for x in range(w):
@@ -264,11 +264,21 @@ def facade(name, base, draw_wall, dirt):
         part.crop((0, 0, CELL, 62)).save(f"{WALLPAPERS}/{name}_lintel_{i}.png")
 
 
+def upper_facade(name, base, draw_wall):
+    """Стена второго этажа: отделка до самого низа, ни цоколя, ни грязи от земли. Рисунок свой, чтобы не повторял нижний."""
+    w = CELL * WIDE
+    c = Canvas(w, 180)
+    c.rect(0, 0, w - 1, 179, base)
+    draw_wall(c, random.Random(name + "_upper"), w, 180)
+    for i in range(WIDE):
+        c.im.crop((i * CELL, 0, (i + 1) * CELL, 180)).convert("RGB").save(f"{WALLPAPERS}/{name}_upper_{i}.png")
+
+
 def plaster(light, dark):
     """Штукатурка спокойная: короткие следы тёрки кучками, без пятен и трещин — они выдают повтор."""
-    def draw_wall(c, rnd, w):
+    def draw_wall(c, rnd, w, bottom):
         for _ in range(16):
-            cx, cy, tone = rnd.randrange(w), rnd.randrange(8, 148), rnd.choice((light, dark))
+            cx, cy, tone = rnd.randrange(w), rnd.randrange(8, bottom - 10), rnd.choice((light, dark))
             for _ in range(rnd.randint(4, 9)):
                 x, y = cx + rnd.randint(-14, 14), cy + rnd.randint(-6, 6)
                 for i in range(rnd.randint(2, 6)):
@@ -279,10 +289,10 @@ def plaster(light, dark):
 
 def siding(light, low, line):
     """Обшивка: доски по 10 px со стыками вразбежку, одна потемнела, одна отошла."""
-    def draw_wall(c, rnd, w):
+    def draw_wall(c, rnd, w, bottom):
         base = c.im.getpixel((0, 0))[:3]
         joint = 0
-        for row, y in enumerate(range(0, 158, 10)):
+        for row, y in enumerate(range(0, bottom, 10)):
             tone = rnd.choice((1, 1, 0.97, 1.02, 0.93))
             c.rect(0, y, w - 1, y + 8, shade("%02x%02x%02x" % base, tone))
             c.rect(0, y, w - 1, y, light)
@@ -302,12 +312,12 @@ def siding(light, low, line):
 
 
 def vertical_boards(tones, line):
-    def draw_wall(c, rnd, w):
+    def draw_wall(c, rnd, w, bottom):
         x = 0
         for width in (13, 16, 15, 17, 14, 18, 12, 23, 16, 14, 19, 13, 15, 17, 12, 22):
             tone = rnd.choice(tones)
             joint = rnd.randrange(30, 130)
-            for part, (y0, y1) in enumerate(((0, joint), (joint + 1, 157))):
+            for part, (y0, y1) in enumerate(((0, joint), (joint + 1, bottom - 1))):
                 k = shade(tone, 1 if part == 0 else rnd.choice((0.95, 1.04)))
                 c.rect(x, y0, x + width - 1, y1, k)
                 c.rect(x, y0, x, y1, shade(k, 1.09))
@@ -318,7 +328,7 @@ def vertical_boards(tones, line):
                     gx = x + rnd.randrange(4, width - 4)
                     c.rect(gx, gy, gx, gy + rnd.randint(10, 22), shade(k, 0.88))
             c.rect(x, joint, x + width - 1, joint, line)
-            c.rect(x + width - 1, 0, x + width - 1, 157, line)
+            c.rect(x + width - 1, 0, x + width - 1, bottom - 1, line)
             if rnd.random() < 0.4:
                 ky = rnd.randrange(20, 140)
                 c.rect(x + 5, ky - 1, x + 7, ky + 2, shade(tone, 0.84), 1)
@@ -329,11 +339,14 @@ def vertical_boards(tones, line):
 
 
 def facades():
-    facade("facade_cream", "a39379", plaster("aa9a7f", "9b8b72"), 0.93)
-    facade("facade_white", "aeaaa3", siding("bbb7b0", "a19d96", "87837d"), 0.93)
-    facade("facade_ochre", "988058", plaster("9f875f", "907953"), 0.93)
-    facade("facade_wood", "735546", vertical_boards(("775a48", "735546", "7a5c49", "6f5344"), "4c392d"), 0.92)
-    facade("facade_grey", "828079", plaster("8a8881", "7a7872"), 0.93)
+    for name, base, draw_wall, dirt in (
+            ("facade_cream", "a39379", plaster("aa9a7f", "9b8b72"), 0.93),
+            ("facade_white", "aeaaa3", siding("bbb7b0", "a19d96", "87837d"), 0.93),
+            ("facade_ochre", "988058", plaster("9f875f", "907953"), 0.93),
+            ("facade_wood", "735546", vertical_boards(("775a48", "735546", "7a5c49", "6f5344"), "4c392d"), 0.92),
+            ("facade_grey", "828079", plaster("8a8881", "7a7872"), 0.93)):
+        facade(name, base, draw_wall, dirt)
+        upper_facade(name, base, draw_wall)
 
 
 # ---------- Крыльцо ----------

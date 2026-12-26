@@ -65,7 +65,16 @@ Mock `IPathfindService` → затем `AStar` (после `CreateMap`/`CreateSi
 
 `LightingService` (`Assets/Scripts/Lighting`), клиент-локальный, на геймплей не влияет. `LightMap` считает свет на полу: улица это клетки без тайла `TilemapType.Floor`, стены и двери (`BlocksView`) свет не пускают, окна (`WallDecor.IsWindow`) и пустые проёмы пускают внутрь. `LightView` переводит его на экран двумя `Light2D` типа Sprite (день и лампы): целая стена освещена как пол перед ней, стекло как то, что за ним. Прибор светит, пока включён объект с компонентом `LightSource` (его же включает анимация работы). Числа в `Resources/Configs/LightingConfig`. `AutoLamp` на корне предмета включает его `Glow` (рисунок свечения неосвещаемым материалом плюс `LightSource`) в сумерках или на весь день; работает ли лампа, решает её клетка, а не `Random`, чтобы у игроков горели одни и те же. Цвет неба берётся из `IngameTimeConfig.DaynightLightColorGradient`. Темнее `LightingConfig.Darkest` не бывает нигде. Стёкла прозрачные: `SpriteMask` в префабе окна вырезает под ними стену (`VisibleOutsideMask` у тайлмапов стен и обоев), поэтому видно настоящую комнату или улицу. Ночью стёкла уличных окон (`WallDecor.Glow`) светятся цветом самой яркой лампы, которую видно из окна. Часы (`IngameTimeService`) тикают у каждого игрока сами, хост раз в 5 секунд сверяет их через `NetworkDataHolder.SetTimeOfDayClientRpc`. Новый предмет со светом, скопированный из другого префаба, должен получить свой `GlobalObjectIdHash` и попасть в `DefaultNetworkPrefabs`. Туман освещается только цветом неба (`_DaylightColor`).
 
-## Слои-этажи
+## Этажи домов (живое, `Scripts/Storeys/`)
+
+- **Второй этаж лежит на той же карте**, но на `Storeys.MapOffset` клеток выше улицы. Поэтому сетка, стены, свет, туман, мебель и клики работают без правок, `z` по-прежнему 0. Этаж клетки — `Storeys.IsUpper(y)`. На экране он на `Storeys.Height` (высота стены) выше первого, сдвиг — `Storeys.ViewShift`.
+- **План:** `HousePlan.Upper` и `HousePlan.Stairs`, схема `HouseScheme.TwoStoreys`. Такие дома стоят только на стороне улицы, что смотрит на нас, один есть всегда, в нём и начинают игру. Узлы карты даёт трава, под вторым этажом её заменяет `StreetBuilder.AddUpperGround`.
+- **Путь:** `Stairs` связывает клетки `Foot` и `Top` ребром графа (`MapFromSceneObjects.ConnectStorey`). Эвристика `AStar` считает по `Storeys.GetGroundY`. Ход по лестнице рисует `StairsClimber` (в `Mover` и `ZombieMover`). Где поселенец на самом деле — `Mover.Cell`, а не округлённая позиция.
+- **Снаружи** фасад второго этажа — копия его передней стены внутри `Roof` первого этажа (`StreetBuilder.ShowUpperFacade`), пропадает вместе с крышей.
+- **Камера:** `ICameraMovementService.ShowStorey`, клавиша F и кнопка в верхней панели (`StoreySwitchService`). Первый этаж под вторым снимает вторая камера (`LowerStoreyView`).
+- Карта тумана и света улицы — `FogOfWarConfig.StreetRect`: она должна накрывать и вторые этажи.
+
+## Слои-этажи (legacy, не для домов)
 
 `WorldLayer`/`HasLayer`/`LayerRenderer`/`LayerManager` + варпы. ⚠️ Только `AStarPathfindingVertical` учитывает ось z/слой; `GridService` хардкодит `z=0`. Формула `sortingOrder` хрупкая для слоя 0/отрицательных.
 

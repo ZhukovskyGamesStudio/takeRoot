@@ -31,6 +31,10 @@ namespace LevelGeneration {
         public HousePlan Generate(HouseScheme scheme, bool isStreetOnNorth) {
             _rooms.Clear();
             _passages.Clear();
+            if (scheme == HouseScheme.TwoStoreys) {
+                return BuildTwoStoreys();
+            }
+
             switch (scheme) {
                 case HouseScheme.OneBedroom:
                     BuildOneBedroom(isStreetOnNorth);
@@ -156,6 +160,49 @@ namespace LevelGeneration {
             AddDoor(secondX + _random.Range(0, 1), northY - 1);
         }
 
+        // Внизу гостиная, кухня и прихожая с лестницей у дальней стены, наверху холл и две спальни, у хозяйской своя ванная.
+        // Такие дома стоят только на той стороне улицы, что смотрит на нас: иначе они закрыли бы свой двор и дорожку
+        private HousePlan BuildTwoStoreys() {
+            const int south = 7, hall = StairsPlan.Width + 3;
+            bool isMirrored = _random.Chance(0.5f);
+            int living = _random.Range(9, 10), north = _random.Range(7, 8), bath = _random.Range(5, 6);
+            int width = living + 1 + hall, hallX = living + 2, northY = south + 2;
+            int kitchen = width - bath - 1;
+            const int pantry = 3;
+            bool hasPantry = _random.Chance(PantryChance);
+
+            AddRoom(RoomType.LivingRoom, new RectInt(1, 1, living, south));
+            AddRoom(RoomType.Hall, new RectInt(hallX, 1, hall, south));
+            AddRoom(RoomType.Kitchen, new RectInt(1, northY, hasPantry ? kitchen - pantry - 1 : kitchen, north));
+            AddRoom(RoomType.Bathroom, new RectInt(width - bath + 1, northY, bath, north));
+            if (hasPantry) {
+                AddRoom(RoomType.Pantry, new RectInt(kitchen - pantry + 1, northY, pantry, north));
+                AddArch(new RectInt(kitchen - pantry, northY + _random.Range(1, 2), 1, 2));
+            }
+
+            AddDoor(hallX + _random.Range(1, hall - DoorWidth - 1), 0, true);
+            AddSideArch(living + 1, 1);
+            // Дверь — в том конце стены, который лестница оставила свободным
+            AddDoor(width - DoorWidth + 1, northY - 1);
+            AddKitchenPassage(living, northY - 1, false);
+            RectInt stairs = new(hallX, south + 1 - StairsPlan.Depth, StairsPlan.Width, StairsPlan.Depth);
+            HousePlan plan = CreatePlan(isMirrored, false, stairs);
+
+            _rooms.Clear();
+            _passages.Clear();
+            const int ensuite = 6, landingX = ensuite + 2;
+            int main = _random.Range(10, 11);
+            AddRoom(RoomType.Bathroom, new RectInt(1, 1, ensuite, south));
+            AddRoom(RoomType.Landing, new RectInt(landingX, 1, width - landingX + 1, south));
+            AddRoom(RoomType.Bedroom, new RectInt(1, northY, main, north));
+            AddRoom(PickSecondBedroom(), new RectInt(main + 2, northY, width - main - 1, north));
+            AddDoor(_random.Range(1, ensuite - DoorWidth), northY - 1);
+            AddDoor(landingX, northY - 1);
+            AddDoor(width - DoorWidth + 1, northY - 1);
+            plan.Upper = CreatePlan(isMirrored, false, stairs);
+            return plan;
+        }
+
         // Пристройка со своим входом с улицы
         private void AddWorkshop() {
             int x = _rooms.SelectMany(r => r.parts).Max(p => p.xMax) + 1;
@@ -186,7 +233,7 @@ namespace LevelGeneration {
             _passages.Add(new PassagePlan { Area = new RectInt(x, y, DoorWidth, 1), HasDoor = true, IsEntrance = isEntrance });
         }
 
-        private HousePlan CreatePlan(bool isMirrored, bool isStreetOnNorth) {
+        private HousePlan CreatePlan(bool isMirrored, bool isStreetOnNorth, RectInt? stairs = null) {
             Vector2Int size = new(_rooms.SelectMany(r => r.parts).Max(p => p.xMax) + 1, _rooms.SelectMany(r => r.parts).Max(p => p.yMax) + 1);
             RectInt Reflect(RectInt rect) => new(isMirrored ? size.x - rect.xMax : rect.x, isStreetOnNorth ? size.y - rect.yMax : rect.y,
                 rect.width, rect.height);
@@ -196,6 +243,11 @@ namespace LevelGeneration {
             foreach (PassagePlan passage in _passages) {
                 passage.Area = Reflect(passage.Area);
                 plan.Passages.Add(passage);
+            }
+
+            if (stairs != null) {
+                // Внизу заходят с того конца, где дверь
+                plan.Stairs = new StairsPlan { Area = Reflect(stairs.Value), IsRisingRight = isMirrored };
             }
 
             // Стены — всё, что вплотную окружает комнаты
@@ -217,6 +269,7 @@ namespace LevelGeneration {
     public enum HouseScheme {
         OneBedroom,
         TwoBedrooms,
-        CentralCorridor
+        CentralCorridor,
+        TwoStoreys
     }
 }

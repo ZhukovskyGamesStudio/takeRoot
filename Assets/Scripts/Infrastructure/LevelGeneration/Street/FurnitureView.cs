@@ -13,6 +13,17 @@ namespace LevelGeneration {
             }
         }
 
+        // Рисунок шириной width клеток отражается на месте
+        public static void Mirror(GridObject gridObject, int width) {
+            float center = gridObject.transform.position.x + (width - 1) / 2f;
+            foreach (SpriteRenderer renderer in gridObject.GetComponentsInChildren<SpriteRenderer>(true)) {
+                renderer.flipX = !renderer.flipX;
+                Vector3 position = renderer.transform.position;
+                position.x = 2f * center - position.x;
+                renderer.transform.position = position;
+            }
+        }
+
         public static void Align(GridObject gridObject, FurniturePlan item, int width) {
             Transform view = gridObject.transform.Find(ViewName);
             if (view == null || !item.IsMirrored && item.Wall != Side.East && item.Wall != Side.West) {

@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.Serialization;
 
 public class SmoothMover : MonoBehaviour, IMovable, IPathfinderUser {
+    public Vector2Int Cell => Vector2Int.RoundToInt(transform.position);
+
     [FormerlySerializedAs("moveSpeed"), Header("Movement Settings")] 
     public float moveTime = 1f;
 

@@ -12,6 +12,8 @@ public class MapFromSceneObjects : MonoBehaviour {
 
     private readonly HashSet<GridObject> _obstacles = new();
     private readonly Dictionary<int3, (GridObject plan, bool blocksWay)> _plannedCells = new();
+    // Лестницы: единственный путь между этажами
+    private readonly List<(int3 foot, int3 top)> _stairs = new();
     public IEnumerable<GridObject> Obstacles => _obstacles;
 
     public void CreateMap() {
@@ -32,6 +34,16 @@ public class MapFromSceneObjects : MonoBehaviour {
                     }
                 }
             }
+        }
+
+        foreach (Stairs stairs in FindObjectsByType<Stairs>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+            _stairs.Add((new int3(stairs.Foot.x, stairs.Foot.y, 0), new int3(stairs.Top.x, stairs.Top.y, 0)));
+        }
+    }
+
+    private void ConnectStorey(SimpleGraph graph, (int3 foot, int3 top) stairs) {
+        if (graph.NodesMap.ContainsKey(stairs.foot) && graph.NodesMap.ContainsKey(stairs.top)) {
+            graph.SetEdge(stairs.foot, stairs.top, Stairs.PathCost, true);
         }
     }
 
@@ -113,6 +125,10 @@ public class MapFromSceneObjects : MonoBehaviour {
                 Graph.SetEdge(pos, neighbour, 1, true);
             }
         }
+
+        foreach ((int3 foot, int3 top) stairs in _stairs.Where(s => s.foot.Equals(pos) || s.top.Equals(pos))) {
+            ConnectStorey(Graph, stairs);
+        }
     }
 
     public SimpleGraph CreateSimpleGraph() {
@@ -134,6 +150,10 @@ public class MapFromSceneObjects : MonoBehaviour {
                     graph.SetEdge(pos, neighbour, 1, true);
                 }
             }
+        }
+
+        foreach ((int3 foot, int3 top) stairs in _stairs) {
+            ConnectStorey(graph, stairs);
         }
 
         Graph = graph;

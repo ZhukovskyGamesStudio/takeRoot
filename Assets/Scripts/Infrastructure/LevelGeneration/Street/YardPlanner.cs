@@ -191,7 +191,7 @@ namespace LevelGeneration {
         }
 
         private RectInt GetBackYard(PlacedHouse house, int xMin, int xMax) {
-            int bottom = house.IsStreetOnNorth ? _southEdge + 1 : house.Area.yMax + HiddenBehindHouse;
+            int bottom = house.IsStreetOnNorth ? _southEdge + 1 : house.Area.yMax + HiddenBehindHouse + house.Lift;
             int top = house.IsStreetOnNorth ? house.Area.yMin - 2 : _northEdge;
             return new RectInt(xMin, bottom, xMax - xMin + 1, top - bottom);
         }

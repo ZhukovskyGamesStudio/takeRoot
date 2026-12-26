@@ -65,7 +65,15 @@ namespace LevelGeneration {
         private IEnumerable<Rect> GetFurniture(RoomPlan room, int wallY) {
             return _plan.Furniture.Where(f => room.Cells.Contains(f.Footprint.position))
                 .Select(f => new Rect(f.Footprint.xMin, 0f, f.Footprint.width, f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY))
-                .Where(f => f.height > 0f);
+                .Where(f => f.height > 0f)
+                .Concat(GetStairs(wallY));
+        }
+
+        // Лестница закрывает стену за собой целиком
+        private IEnumerable<Rect> GetStairs(int wallY) {
+            if (_plan.Stairs != null && _plan.Stairs.Area.yMax == wallY) {
+                yield return new Rect(_plan.Stairs.Area.xMin, 0f, _plan.Stairs.Area.width, WallHeight);
+            }
         }
 
         private bool IsNearOther(int wallY, Rect area, float gap) {

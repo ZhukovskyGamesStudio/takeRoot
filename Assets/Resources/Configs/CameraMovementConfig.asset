@@ -28,4 +28,5 @@ MonoBehaviour:
   MaxZoom: 30
   FarZoom: 14
   NearZoom: 12
+  <LowerStoreyMaterial>k__BackingField: {fileID: 2100000, guid: c47731b2df6517a4b92743e00d7ea2d3, type: 2}
   MouseButtonToUse: 2

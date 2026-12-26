@@ -21,16 +21,28 @@ namespace LevelGeneration {
             _root = root;
         }
 
-        public void AddRoofs(PlacedHouse house, HouseStyle style) {
+        // Первая крыша — над самим домом
+        public List<Roof> AddRoofs(PlacedHouse house, HouseStyle style) {
+            List<Roof> roofs = new();
             List<RectInt> blocks = house.Plan.GetBlocks();
             foreach (RectInt block in blocks) {
                 Roof roof = Object.Instantiate(_config.Roof, _root);
-                roof.Init(new RectInt(block.position + house.Position, block.size));
+                roofs.Add(roof);
+                roof.Init(new RectInt(block.position + house.Position, block.size), house.Lift);
                 RoofTiler.Lay(roof.Tilemap, roof.Cells, style.Roof);
                 if (block.Equals(blocks[0])) {
                     AddRoofDetails(roof, house);
                 }
             }
+
+            return roofs;
+        }
+
+        public void AddUpperRoof(Roof seenFromStreet) {
+            Roof roof = Object.Instantiate(_config.Roof, _root);
+            RectInt house = seenFromStreet.House;
+            roof.Init(new RectInt(house.position + Vector2Int.up * Storeys.MapOffset, house.size));
+            roof.CopyLookOf(seenFromStreet);
         }
 
         // Труба у конька, антенна на коньке с другой стороны, мансардные окна — над окнами фасада

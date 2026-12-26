@@ -149,7 +149,8 @@ public class AStar : IPathfindService {
     }
 
     private float Heuristic(int3 a, int3 b) {
-        return math.abs(a.x - b.x) + math.abs(a.y - b.y);
+        // Этажи на карте далеко друг от друга, а в доме — один над другим
+        return math.abs(a.x - b.x) + math.abs(Storeys.GetGroundY(a.y) - Storeys.GetGroundY(b.y));
     }
 
     private class NodeComparer : IComparer<(float f, int insertOrder, SimpleNode node)> {

@@ -30,3 +30,8 @@ MonoBehaviour:
     y: -10
     width: 261
     height: 121
+  <StreetRect>k__BackingField:
+    x: -36
+    y: -10
+    width: 198
+    height: 236

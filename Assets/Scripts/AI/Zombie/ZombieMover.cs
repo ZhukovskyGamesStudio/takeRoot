@@ -24,11 +24,13 @@ namespace AI {
 		public bool IsMoving { get; private set; }
 		private Vector2 _targetPos;
 		private ZombieAnimator _animator;
+		private StairsClimber _climber;
 
 		public void Init(ZombieAnimator animator) {
 			_pathfinder = ServiceLocator.Container.Single<IPathfindService>();
 			_grid = ServiceLocator.Container.Single<IGridService>();
 			_animator = animator;
+			_climber = new StairsClimber(transform);
 		}
 
 		public bool IsAtPosition(Vector2 target) {
@@ -75,13 +77,18 @@ namespace AI {
 			Vector3 diff = target3 - transform.localPosition;
 			RotateToMoveDirection(diff);
 			var elapsedTime = 0f;
-			while (!token.IsCancellationRequested && elapsedTime < moveTime) {
-				float t = elapsedTime / moveTime;
-				t = Mathf.SmoothStep(0f, 1f, t);
-				transform.position = Vector3.Lerp(position, next, t);
+			float duration = StairsClimber.GetDuration(position, next, moveTime);
+			_climber.Begin(position, next);
+			while (!token.IsCancellationRequested && elapsedTime < duration) {
+				float t = elapsedTime / duration;
+				if (!_climber.TryMove(t)) {
+					transform.position = Vector3.Lerp(position, next, Mathf.SmoothStep(0f, 1f, t));
+				}
+
 				elapsedTime += Time.deltaTime;
 				await UniTask.Yield();
 			}
+			_climber.End();
 			transform.position = next;
 			_animator.ResetToIdle();
 			IsMoving = false;

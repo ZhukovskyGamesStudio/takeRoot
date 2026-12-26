@@ -18,6 +18,7 @@ namespace LevelGeneration {
         // Между домами то просто изгородь, то место для большого дерева
         private static readonly Vector2Int NarrowGap = new(8, 11), WideGap = new(13, 15);
         private const int CrossingWidth = 5;
+        private const int LastChanceDistance = 20;
 
         // Пока не прошли все стили, ни один не повторяется
         private const int StylesInTurn = 6;
@@ -65,7 +66,7 @@ namespace LevelGeneration {
             AddTrees();
             ChooseStyles();
             Vector2Int center = Vector2Int.RoundToInt(Road.center);
-            _plan.StartHouse = _plan.Houses.Where(h => !h.IsStreetOnNorth).OrderBy(h => Mathf.Abs(h.Area.center.x - center.x)).First();
+            _plan.StartHouse = _plan.Houses.Where(h => h.Plan.Upper != null).OrderBy(h => Mathf.Abs(h.Area.center.x - center.x)).First();
             return _plan;
         }
 
@@ -96,6 +97,10 @@ namespace LevelGeneration {
         private void BuildSide(bool isStreetOnNorth) {
             // Соседние дома не повторяют схему друг друга
             List<HouseScheme> schemes = new() { HouseScheme.OneBedroom, HouseScheme.TwoBedrooms, HouseScheme.CentralCorridor };
+            if (!isStreetOnNorth) {
+                schemes.Add(HouseScheme.TwoStoreys);
+            }
+
             HouseScheme? previous = null;
             int x = StreetStart + _random.Range(0, 5);
             bool isWideGap = _random.Chance(0.5f);
@@ -103,6 +108,11 @@ namespace LevelGeneration {
             bool hasCanopy = _random.Chance(0.5f);
             while (true) {
                 HouseScheme scheme = _random.Pick(schemes.Where(s => s != previous).ToList());
+                // Хотя бы один двухэтажный дом на улице есть всегда, и недалеко от её середины
+                if (!isStreetOnNorth && x > Road.center.x - LastChanceDistance && _plan.Houses.All(h => h.Plan.Upper == null)) {
+                    scheme = HouseScheme.TwoStoreys;
+                }
+
                 HousePlan house = _houses.Generate(scheme, isStreetOnNorth);
                 if (x + house.Size.x > StreetEnd) {
                     return;
@@ -201,7 +211,7 @@ namespace LevelGeneration {
                 Vector2Int cell = new(_random.Range(Area.xMin + 5, Area.xMax - 7), _random.Range(Area.yMin + 2, Area.yMax - 8));
                 RectInt crown = new(cell.x - 4, cell.y, 10, 14);
                 RectInt behind = new(cell.x - 4, cell.y - 1, 10, TrunkHeight);
-                bool isCovering = crown.Overlaps(Road) || _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h.Area)) || crown.Overlaps(GetRoof(h.Area))) ||
+                bool isCovering = crown.Overlaps(Road) || _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h))) ||
                                   _plan.Sidewalks.Any(s => s.Contains(cell) || s.Contains(cell + Vector2Int.one)) ||
                                   _plan.Fences.Any(f => f.Area.Overlaps(new RectInt(cell.x, cell.y - 1, 2, 4)));
                 if (isCovering || trees.Any(t => (t - cell).sqrMagnitude < distance * distance)) {
@@ -214,9 +224,11 @@ namespace LevelGeneration {
             }
         }
 
-        private static RectInt GetFacade(RectInt house) => new(house.xMin, house.yMin - 1, house.width, RoofHeight);
+        private static RectInt GetFacade(PlacedHouse house) => new(house.Area.xMin, house.Area.yMin - 1, house.Area.width, RoofHeight + house.Lift);
 
-        private static RectInt GetRoof(RectInt house) => new(house.xMin + CrownOverRoof, house.yMin, house.width - 2 * CrownOverRoof, house.height + RoofHeight);
+        private static RectInt GetRoof(PlacedHouse house) {
+            return new RectInt(house.Area.xMin + CrownOverRoof, house.Area.yMin, house.Area.width - 2 * CrownOverRoof, house.Area.height + RoofHeight + house.Lift);
+        }
 
         private bool TryAdd(FurnitureType type, int x, int y, bool isOnSidewalk = false) {
             FurniturePlan item = new() { Type = type, Position = new Vector2Int(x, y) };

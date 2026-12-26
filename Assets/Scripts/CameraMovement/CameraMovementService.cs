@@ -20,7 +20,11 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
     private readonly IUpdateService _updateService;
     private readonly ReactiveProperty<bool> _isFar = new(false);
 
+    private readonly ReactiveProperty<bool> _isUpperStorey = new(false);
+    private LowerStoreyView _lowerStorey;
+
     public IReadOnlyReactiveProperty<bool> IsFar => _isFar;
+    public IReadOnlyReactiveProperty<bool> IsUpperStorey => _isUpperStorey;
 
     public CameraMovementService(IConfigsProvider configProvider, IUpdateService updateService) {
         _config = configProvider.CameraMovementConfig;
@@ -49,8 +53,35 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
             FindMainCamera();
         }
 
+        SetStorey(Storeys.IsUpper(position.y));
         _cameraTransform.position = new Vector3(position.x, position.y, _cameraTransform.position.z);
         ClampCameraPosition();
+    }
+
+    // Дом при этом остаётся на том же месте экрана
+    public void ShowStorey(bool isUpper) {
+        if (_main == null) {
+            FindMainCamera();
+        }
+
+        if (_isUpperStorey.Value == isUpper) {
+            return;
+        }
+
+        SetStorey(isUpper);
+        _cameraTransform.position += (Vector3)Storeys.ViewShift * (isUpper ? 1f : -1f);
+        ClampCameraPosition();
+    }
+
+    private void SetStorey(bool isUpper) {
+        _isUpperStorey.Value = isUpper;
+        if (isUpper && _lowerStorey == null) {
+            _lowerStorey = LowerStoreyView.Create(_main, _config.LowerStoreyMaterial);
+        }
+
+        if (_lowerStorey != null) {
+            _lowerStorey.gameObject.SetActive(isUpper);
+        }
     }
 
     public void Update() {
@@ -138,6 +169,10 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
 
     private void ClampCameraPosition() {
         Rect bounds = _config.CameraBounds;
+        if (_isUpperStorey.Value) {
+            bounds.position += Storeys.ViewShift;
+        }
+
         float halfHeight = _main.orthographicSize;
         float halfWidth = halfHeight * _main.aspect;
 

@@ -346,7 +346,7 @@ namespace AI {
         }
 
         //TODO refactor this
-        public Vector2Int PosOnGrid => new(Mathf.RoundToInt(transform.position.x), Mathf.RoundToInt(transform.position.y));
+        public Vector2Int PosOnGrid => Mover.Cell;
 
         [ClientRpc]
         public void UpdateNamesDataClientRpc(string settlerName) {

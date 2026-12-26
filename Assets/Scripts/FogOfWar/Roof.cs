@@ -7,6 +7,9 @@ using UnityEngine.Tilemaps;
 public class Roof : MonoBehaviour {
     // Свес чуть ниже верха передней стены и чуть дальше задней
     private const int EavesHeight = WallsView.FULL_WALL_HEIGHT - 1;
+    // Стены верхнего этажа — под свесом, окна на них — над обоями
+    public const int WallOrder = -6, WallpaperOrder = -5, GlassOrder = -4, WindowOrder = -3;
+
     private const float SideOverhang = 0.6f;
     private const float FadeTime = 0.35f;
 
@@ -29,32 +32,63 @@ public class Roof : MonoBehaviour {
 
     public RectInt House { get; private set; }
 
-    // Клетки под рисунком крыши, крайние закрыты наполовину
-    public RectInt Cells => GetCells(House);
+    // На столько клеток крыша поднята верхним этажом, который нарисован вместе с ней
+    private int _lift;
 
+    // Клетки под рисунком крыши, крайние закрыты наполовину
+    public RectInt Cells => new(House.xMin - 1, House.yMin + EavesHeight + _lift, House.width + 2, House.height + 2);
+
+    // Клетки, поверх которых нарисованы крыша и передние стены
+    public RectInt CellsWithWalls => new(House.xMin - 1, House.yMin, House.width + 2, Cells.yMax - House.yMin);
+
+    // Комнаты и задняя стена, без свеса крыши
+    public RectInt CellsUnderWalls => new(House.position, House.size + Vector2Int.up * WallsView.FULL_WALL_HEIGHT);
+
+    // Освещено небом: крыша и стена верхнего этажа
     public Rect Cover => Rect.MinMaxRect(House.xMin - 0.5f - SideOverhang, House.yMin + EavesHeight, House.xMax - 0.5f + SideOverhang,
-        House.yMax + WallsView.FULL_WALL_HEIGHT);
+        House.yMax + WallsView.FULL_WALL_HEIGHT + _lift);
 
     public bool IsTransparent { get; set; }
 
-    public static RectInt GetCells(RectInt house) => new(house.xMin - 1, house.yMin + EavesHeight, house.width + 2, house.height + 2);
-
-    public void Init(RectInt house) {
+    public void Init(RectInt house, int lift = 0) {
         House = house;
+        _lift = lift;
         // Крыша большей части дома перекрывает край крыши пристройки
         transform.position = new Vector3(house.xMin, house.yMin - SortingShift - house.height * DepthShift);
         Tilemap.transform.position = Vector3.zero;
         _eavesShadow.size = new Vector2(house.width, _eavesShadow.size.y);
-        _eavesShadow.transform.position = new Vector3(house.xMin + (house.width - 1) / 2f, Cover.yMin);
+        _eavesShadow.transform.position = new Vector3(house.xMin + (house.width - 1) / 2f, Cells.yMin);
         _shadowAlpha = _eavesShadow.color.a;
         _detail.gameObject.SetActive(false);
     }
 
     public void AddDetail(Sprite sprite, Vector2Int position) {
-        SpriteRenderer detail = Instantiate(_detail, new Vector3(position.x, position.y), Quaternion.identity, transform);
-        detail.sprite = sprite;
-        detail.gameObject.SetActive(true);
-        _details.Add(detail);
+        AddPart(sprite, new Vector3(position.x, position.y), _detail.sortingOrder, Color.white);
+    }
+
+    // Кусок верхнего этажа: пропадает вместе с крышей
+    public void AddPart(Sprite sprite, Vector3 position, int order, Color color, bool isFlipped = false) {
+        SpriteRenderer part = Instantiate(_detail, position, Quaternion.identity, transform);
+        part.sprite = sprite;
+        part.sortingOrder = order;
+        part.color = color;
+        part.flipX = isFlipped;
+        part.gameObject.SetActive(true);
+        _details.Add(part);
+    }
+
+    // Крыша, которую видно с улицы, и та, под которую заглядывают со второго этажа, — одна и та же
+    public void CopyLookOf(Roof other) {
+        Vector3Int shift = (Vector3Int)(Cells.position - other.Cells.position);
+        foreach (Vector2Int cell in other.Cells.allPositionsWithin) {
+            Vector3Int from = (Vector3Int)cell;
+            Tilemap.SetTile(from + shift, other.Tilemap.GetTile(from));
+            Tilemap.SetColor(from + shift, other.Tilemap.GetColor(from));
+        }
+
+        foreach (SpriteRenderer detail in other._details) {
+            AddPart(detail.sprite, detail.transform.position + shift, detail.sortingOrder, detail.color, detail.flipX);
+        }
     }
 
     public void Animate() {

@@ -41,7 +41,7 @@ public class LightingService : ILightingService, IUpdatable {
         _timeConfig = configsProvider.IngameTimeConfig;
         _config = configsProvider.LightingConfig;
         _globalLight = globalLight;
-        _cells = configsProvider.FogOfWarConfig.FogRect;
+        _cells = configsProvider.FogOfWarConfig.MapRect;
         _map = new LightMap(_config, _cells);
         _view = new LightView(_map, _config, _cells);
 

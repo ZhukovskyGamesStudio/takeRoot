@@ -24,6 +24,9 @@ public class TimeStatusUI : NetworkBehaviour {
     [SerializeField]
     private TextMeshProUGUI _switchPlayerText;
 
+    [SerializeField]
+    private StoreyView _storeyView;
+
     private Action<GameSpeedType, Race> _onChangeSpeed;
     private IPlayerSwitchService _playerSwitch;
 
@@ -36,6 +39,7 @@ public class TimeStatusUI : NetworkBehaviour {
         _playerSwitch = ServiceLocator.Container.Single<IPlayerSwitchService>();
         _friendButton.onClick.AddListener(JumpToFriend);
         _switchPlayerText.gameObject.SetActive(_playerSwitch.CanSwitch);
+        _storeyView.Init(ServiceLocator.Container.Single<IStoreySwitchService>());
         ServiceLocator.Container.Single<INetworkService>().MyRace.Subscribe(OnRaceChanged).AddTo(this);
     }
 

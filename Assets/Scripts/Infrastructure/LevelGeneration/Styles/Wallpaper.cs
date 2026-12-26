@@ -11,5 +11,9 @@ namespace LevelGeneration {
         [field: SerializeField]
         [field: Tooltip("Короткий кусок над дверью или аркой")]
         public TileBase Lintel { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Наружная стена второго этажа, без цоколя. Только у фасадов")]
+        public TileBase UpperWall { get; private set; }
     }
 }

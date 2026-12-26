@@ -13,6 +13,10 @@ namespace LevelGeneration {
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
 
+        // Второй этаж над этим и лестница туда. У плана второго этажа — та же лестница, но как проём в полу
+        public HousePlan Upper;
+        public StairsPlan Stairs;
+
         public RoomPlan GetRoom(Vector2Int cell) => Rooms.Find(r => r.Cells.Contains(cell));
 
         public bool IsInside(Vector2Int cell) => Walls.Contains(cell) || IsFloor(cell);
@@ -69,6 +73,18 @@ namespace LevelGeneration {
         public bool IsInHorizontalWall => Area.height == 1 && Area.width > 1;
     }
 
+    // Лестница вдоль дальней стены: поднимается боком к нам
+    public class StairsPlan {
+        public const int Width = 7, Depth = 3;
+
+        public RectInt Area;
+        public bool IsRisingRight;
+
+        // На лестницу заходят сбоку, посередине её ширины
+        public Vector2Int Foot => new(IsRisingRight ? Area.xMin - 1 : Area.xMax, Area.yMin + 1);
+        public Vector2Int Top => new(IsRisingRight ? Area.xMax : Area.xMin - 1, Area.yMin + 1);
+    }
+
     public class FurniturePlan {
         public FurnitureType Type;
         public Vector2Int Position;
@@ -107,7 +123,8 @@ namespace LevelGeneration {
         Study,
         Bathroom,
         Pantry,
-        Workshop
+        Workshop,
+        Landing
     }
 
     public enum Side {

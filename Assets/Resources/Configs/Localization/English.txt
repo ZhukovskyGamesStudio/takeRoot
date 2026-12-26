@@ -304,6 +304,8 @@
 новая улица	new street
 играть за роботов (tab)	play as robots (tab)
 играть за растения (tab)	play as plants (tab)
+второй этаж (f)	upper floor (f)
+первый этаж (f)	ground floor (f)
 открыть исследования	open research
 ничего не посажено	nothing planted
 ждёт посадки	waiting to be planted

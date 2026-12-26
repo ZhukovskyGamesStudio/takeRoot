@@ -169,6 +169,8 @@ MonoBehaviour:
       Value: {fileID: 3081704682305183826, guid: 4747051fbfca8f64db7d23b1b5987278, type: 3}
     - Key: 17
       Value: {fileID: 2440295810679321269, guid: 37fdf4f0b59df1f46ad6d341ff2a8cc7, type: 3}
+  <Stairs>k__BackingField: {fileID: 2768912466084343582, guid: ec514f4a97d18b24284acec682fe8fc2, type: 3}
+  <StairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: ca0ae81862a0aa14591c6b861bc11895, type: 3}
   <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}
   <Chimney>k__BackingField: {fileID: 21300000, guid: de27ba2322d43e94ba229075bb2ba839, type: 3}
   <Antenna>k__BackingField: {fileID: 21300000, guid: addf64610bb4c304394ec5df74eafd8d, type: 3}
@@ -189,20 +191,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: bb9e2449288833641be52becf7fe5083, type: 3}
   - {fileID: 21300000, guid: 54b006c2da7883e4d913d9163accc121, type: 3}
   - {fileID: 21300000, guid: be5f8a6b4c29c904aa36b64ccae764ba, type: 3}
-  <Driveway>k__BackingField: {fileID: 11400000, guid: b81ea69ea25a8b7438dbcb7e4f2fef4e, type: 2}
   <Fence>k__BackingField: {fileID: 2331727920793395796, guid: 1368e52a753083241baf581f33581288, type: 3}
   <FencePart>k__BackingField: {fileID: 4598218294202041812, guid: b302508b32adfd8428b7b548ae0fe2ac, type: 3}
-  <Hedge>k__BackingField:
-  - {fileID: 21300000, guid: 146033d265534754dbb2e6cf57a60ae6, type: 3}
-  - {fileID: 21300000, guid: ddeb9c70c498123489434c9280d28f13, type: 3}
-  - {fileID: 21300000, guid: 8e42dcc31f2874b44bdad8bf5f1369df, type: 3}
-  - {fileID: 21300000, guid: ef58349488bcdbb44be6b5b251374c73, type: 3}
-  - {fileID: 21300000, guid: c9976aea9e37dc14daa9127b90c359a8, type: 3}
-  - {fileID: 21300000, guid: 44574f5749726954986bb6686b1ee6b0, type: 3}
-  - {fileID: 21300000, guid: d0f3ac217c7c4f443b8c208cafdd8648, type: 3}
-  - {fileID: 21300000, guid: 6273bcb4fb5a7904092c579bb93d61b2, type: 3}
-  <HedgeFront>k__BackingField: {fileID: 21300000, guid: 3c8419133c1dc0f46a9f1ab1a4f6471a, type: 3}
-  <HedgeBack>k__BackingField: {fileID: 21300000, guid: a50753e663cfbb14796bf7aa311ffc68, type: 3}
   <GrassTufts>k__BackingField:
   - {fileID: 21300000, guid: 88c91c323d277264690706b4358a04fd, type: 3}
   - {fileID: 21300000, guid: aeeb23905eed3cb409633832bab22b5a, type: 3}

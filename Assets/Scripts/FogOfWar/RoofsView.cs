@@ -43,12 +43,14 @@ public class RoofsView {
                 continue;
             }
 
-            RectInt cells = roof.Cells;
-            foreach (Vector2Int cell in new RectInt(cells.xMin, roof.House.yMin, cells.width, cells.yMax - roof.House.yMin).allPositionsWithin) {
+            foreach (Vector2Int cell in roof.CellsWithWalls.allPositionsWithin) {
                 yield return cell;
             }
         }
     }
+
+    // Вторые этажи, в которые заглянули. Вокруг них на карте пусто, и туман там не нужен
+    public IEnumerable<RectInt> OpenedUpperStoreys => _roofs.Where(r => r.IsTransparent && Storeys.IsUpper(r.House.yMin)).Select(r => r.CellsUnderWalls);
 
     public void Animate() {
         foreach (Roof roof in _roofs) {

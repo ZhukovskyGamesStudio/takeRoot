@@ -8,4 +8,7 @@ public interface IMovable : IPerformerComponent {
     void SetMoveTime(float time);
     void SwitchPathLine(bool isOn);
     void Stop();
+
+    // Клетка, где стоит существо, а на лестнице — откуда оно по ней пошло
+    Vector2Int Cell { get; }
 }

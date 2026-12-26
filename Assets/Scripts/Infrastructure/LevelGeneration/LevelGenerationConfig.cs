@@ -62,6 +62,13 @@ namespace LevelGeneration {
         [field: Tooltip("Всё, что висит на стенах")]
         public AYellowpaper.SerializedCollections.SerializedDictionary<WallItemType, WallDecor> WallItems { get; private set; } = new();
 
+        [field: SerializeField]
+        [field: Tooltip("Лестница поднимается вправо. Наверху на её месте проём с перилами")]
+        public GridObject Stairs { get; private set; }
+
+        [field: SerializeField]
+        public GridObject StairsOpening { get; private set; }
+
         [field: Header("Снаружи дома")]
         [field: SerializeField]
         public Roof Roof { get; private set; }

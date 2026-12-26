@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LevelGeneration;
 using UniRx;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -36,8 +37,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _camera = camera;
         _config = configsProvider.FogOfWarConfig;
         var tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        _blackFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap, _config.FogMaterial, _config.FogRect);
-        _greyFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap, _config.FogMaterial, _config.FogRect);
+        _blackFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarBlack).Tilemap, _config.FogMaterial, _config.MapRect);
+        _greyFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap, _config.FogMaterial, _config.MapRect);
         _walls = new WallsView(_config.WallTiles);
         _wallDecors = new WallDecorsView(_walls);
         _updateService.Register(this);
@@ -57,7 +58,11 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
 
+    private static readonly Vector2Int ClimberArea = new(5, 6);
     private HashSet<Vector2Int> _visibleCells = new();
+
+    // Поднимающийся по лестнице нарисован поверх соседней комнаты: туман с этого места убираем, но комнату не открываем
+    private HashSet<Vector2Int> _climberCells = new();
 
     private HashSet<Vector2Int> _openedCells => _openedCellsD[_networkService.MyRace.Value];
 
@@ -125,11 +130,13 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         HashSet<Vector2Int> visible = GetCellsVisibleTo(_networkService.MyRace.Value);
 
-        if (!isMapChanged && visible.SetEquals(_visibleCells)) {
+        HashSet<Vector2Int> climbers = GetCellsOfClimbers();
+        if (!isMapChanged && visible.SetEquals(_visibleCells) && climbers.SetEquals(_climberCells)) {
             return;
         }
 
         _visibleCells = visible;
+        _climberCells = climbers;
         _openedCells.UnionWith(visible);
         RedrawFog();
         if (isMapChanged) {
@@ -145,6 +152,18 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         AddWallsNearSeenFloor(visible);
         return visible;
+    }
+
+    private HashSet<Vector2Int> GetCellsOfClimbers() {
+        HashSet<Vector2Int> cells = new();
+        foreach (AI.Settler settler in _settlersService.MySettlers(_networkService.MyRace.Value)) {
+            Vector2Int drawn = Vector2Int.RoundToInt(settler.transform.position);
+            if ((drawn - settler.PosOnGrid).sqrMagnitude > 2) {
+                cells.UnionWith(new RectInt(drawn - ClimberArea / 2, ClimberArea).GetCells());
+            }
+        }
+
+        return cells;
     }
 
     // Луч вдоль стены упирается в неё раньше дальних клеток, и туман ложился бы на стену рваными кусками
@@ -172,8 +191,15 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         _wallDecors.UpdateTransparency();
         _doors.UpdateTransparency(isFar ? NoCells : _openedCells, _blockingViews);
-        _greyFog.Draw(GetClearTiles(_visibleCells));
-        _blackFog.Draw(GetClearTiles(_openedCells));
+        List<RectInt> upperStoreys = _roofs.OpenedUpperStoreys.ToList();
+        HashSet<Vector2Int> climberTiles = GetInnerTiles(_climberCells);
+        _greyFog.Draw(Join(GetClearTiles(_visibleCells), climberTiles), upperStoreys);
+        _blackFog.Draw(Join(GetClearTiles(_openedCells), climberTiles), upperStoreys);
+    }
+
+    private static HashSet<Vector2Int> Join(HashSet<Vector2Int> tiles, HashSet<Vector2Int> added) {
+        tiles.UnionWith(added);
+        return tiles;
     }
 
     private HashSet<Vector2Int> GetClearTiles(HashSet<Vector2Int> seen) {

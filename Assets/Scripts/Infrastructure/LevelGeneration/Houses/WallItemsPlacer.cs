@@ -73,6 +73,7 @@ namespace LevelGeneration {
                     Chance(0.75f, room, WallItemType.BathroomShelf);
                     break;
                 case RoomType.Hall:
+                case RoomType.Landing:
                     Chance(0.6f, room, WallItemType.Mirror);
                     Chance(0.8f, room, PickNew(SmallPictures));
                     Chance(0.4f, room, PickNew(Pictures));

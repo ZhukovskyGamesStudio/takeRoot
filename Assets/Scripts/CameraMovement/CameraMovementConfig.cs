@@ -22,5 +22,9 @@ public class CameraMovementConfig : ScriptableObject {
     [Tooltip("С какого отдаления дома снова закрываются стенами и крышами и с какого приближения открываются")]
     public float FarZoom = 14f, NearZoom = 12f;
 
+    [field: SerializeField]
+    [field: Tooltip("Чем рисуется первый этаж, когда смотрят на второй")]
+    public Material LowerStoreyMaterial { get; private set; }
+
     public MouseButton MouseButtonToUse = MouseButton.Middle;
 }

@@ -7,5 +7,11 @@ public interface ICameraMovementService : IService {
     // Камера отдалена настолько, что смотрят уже на улицу, а не на поселенцев
     IReadOnlyReactiveProperty<bool> IsFar { get; }
 
+    // Камера смотрит на второй этаж, первый виден под ним
+    IReadOnlyReactiveProperty<bool> IsUpperStorey { get; }
+
+    void ShowStorey(bool isUpper);
+
+    // Этаж выбирается сам: по тому, где эта точка
     void CenterOn(Vector2 position);
 }

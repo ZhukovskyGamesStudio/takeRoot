@@ -42,11 +42,15 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     private bool RotateWhileMove = true;
 
     private WorkerAnimator _workerAnimator;
+    private StairsClimber _climber;
+
+    public Vector2Int Cell => _climber?.Cell ?? Vector2Int.RoundToInt(transform.position);
 
     protected override void OnNetworkPostSpawn() {
         base.OnNetworkPostSpawn();
         _pathfindService = ServiceLocator.Container.Single<IPathfindService>();
         _grid = ServiceLocator.Container.Single<IGridService>();
+        _climber = new StairsClimber(transform);
         _targetIconInstance = Instantiate(_targetIcon);
         _targetIconInstance.SetActive(false);
         _line = Instantiate(_linePrefab);
@@ -160,6 +164,11 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         _linePoints.Clear();
         _linePoints.Add(position);
         for (int i = _nextStep; i < _path.Count; i++) {
+            // Другой этаж далеко на карте: линия доходит до лестницы
+            if (Storeys.IsStairsStep(_linePoints[^1], _path[i])) {
+                break;
+            }
+
             _linePoints.Add(_path[i]);
         }
 
@@ -173,7 +182,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
 
         RotateToMoveDirection(diff);
         workerAnimator?.PlayMove();
-        yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, moveTime, workerAnimator));
+        yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, StairsClimber.GetDuration(transform.localPosition, target3, moveTime), workerAnimator));
         workerAnimator?.ResetToIdle();
         if (!_isHurrying) {
             yield return new WaitForSeconds(0.1f);
@@ -185,9 +194,16 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     private IEnumerator LerpFromTo(Vector3 from, Vector3 to, float time, WorkerAnimator workerAnimator = null) {
         float elapsedTime = 0f;
         _isMoving = true;
+        _climber.Begin(from, to);
 
         while (elapsedTime < time) {
             float t = elapsedTime / time;
+            if (_climber.TryMove(t)) {
+                elapsedTime += Time.deltaTime * (_isHurrying ? HurryMultiplier : 1f);
+                yield return null;
+                continue;
+            }
+
             t = Mathf.SmoothStep(0f, 1f, t);
             if (workerAnimator == null) {
                 transform.localPosition = Vector3.Lerp(from, to, t);
@@ -200,6 +216,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
             yield return null;
         }
 
+        _climber.End();
         transform.localPosition = to;
         _nextStep++;
         _isMoving = false;
@@ -229,6 +246,12 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
 
     [ClientRpc]
     private void StopClientRpc() {
+        // Посреди лестницы остановиться негде
+        if (_climber.Cell != null) {
+            _path = null;
+            return;
+        }
+
         _isMoving = false;
         if (_moveCoroutine != null) {
             StopCoroutine(_moveCoroutine);

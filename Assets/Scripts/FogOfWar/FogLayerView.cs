@@ -51,13 +51,27 @@ public class FogLayerView {
         _renderer.sortingOrder = tilemapRenderer.sortingOrder;
         _material.SetVector(MaskRect, new Vector4(min.x, min.y, size.x, size.y));
 
-        Draw(new HashSet<Vector2Int>());
+        Draw(new HashSet<Vector2Int>(), System.Array.Empty<RectInt>());
         _fade = 1f;
     }
 
-    public void Draw(HashSet<Vector2Int> clearTiles) {
+    // Там, где лежат вторые этажи, туман закрывает только foggedAreas в клетках: между домами видно улицу внизу
+    public void Draw(HashSet<Vector2Int> clearTiles, IEnumerable<RectInt> foggedAreas) {
         KeepShownFog();
-        System.Array.Fill(_pixels, byte.MaxValue);
+        int groundRows = 0;
+        while (groundRows < _tiles.height && !Storeys.IsUpper((groundRows + _tiles.y) / (float)TilesPerCell)) {
+            groundRows++;
+        }
+
+        int groundSize = groundRows * _tiles.width;
+        System.Array.Fill(_pixels, byte.MaxValue, 0, groundSize);
+        System.Array.Clear(_pixels, groundSize, _pixels.Length - groundSize);
+        foreach (RectInt area in foggedAreas) {
+            for (int y = area.yMin * TilesPerCell; y < area.yMax * TilesPerCell; y++) {
+                System.Array.Fill(_pixels, byte.MaxValue, (y - _tiles.y) * _tiles.width + area.xMin * TilesPerCell - _tiles.x, area.width * TilesPerCell);
+            }
+        }
+
         foreach (Vector2Int tile in clearTiles) {
             if (_tiles.Contains(tile)) {
                 _pixels[(tile.y - _tiles.y) * _tiles.width + tile.x - _tiles.x] = 0;

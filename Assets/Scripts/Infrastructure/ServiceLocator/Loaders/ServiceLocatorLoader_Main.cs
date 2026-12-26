@@ -118,6 +118,9 @@ public class ServiceLocatorLoader_Main {
             _services.Single<IJobCommandsInputHandlerService>(), _services.Single<ICameraMovementService>(), _services.Single<ISettlersService>(),
             _services.Single<IInputService>(), _services.Single<IUpdateService>()));
 
+        _services.RegisterSingle<IStoreySwitchService>(new StoreySwitchService(_services.Single<ICameraMovementService>(), _services.Single<IInputService>(),
+            _services.Single<IUpdateService>()));
+
         _services.RegisterSingle<ICursorService>(new CursorService(_services.Single<IInputService>(), _cursorIcon));
 
     }

@@ -31,6 +31,14 @@ namespace LevelGeneration {
             foreach (PassagePlan passage in plan.Passages) {
                 _clear.UnionWith(GetCellsNearPassage(passage).Where(c => plan.GetRoom(c) != null));
             }
+
+            if (plan.Stairs != null) {
+                RectInt stairs = plan.Stairs.Area;
+                _occupied.UnionWith(stairs.GetCells());
+                // Вокруг лестницы ходят
+                RectInt around = new(stairs.xMin - PassageClearDepth, stairs.yMin - 1, stairs.width + 2 * PassageClearDepth, stairs.height + 1);
+                _clear.UnionWith(around.GetCells().Where(c => plan.GetRoom(c) != null));
+            }
         }
 
         // Предпочтение NegativeInfinity запрещает место

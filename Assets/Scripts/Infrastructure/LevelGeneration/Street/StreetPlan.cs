@@ -53,5 +53,8 @@ namespace LevelGeneration {
         public bool HasCanopy;
 
         public RectInt Area => new(Position, Plan.Size);
+
+        // На сколько клеток крыша двухэтажного дома нарисована выше обычной
+        public int Lift => Plan.Upper == null ? 0 : Storeys.Height;
     }
 }

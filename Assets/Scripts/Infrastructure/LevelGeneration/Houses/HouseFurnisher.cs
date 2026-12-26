@@ -51,6 +51,7 @@ namespace LevelGeneration {
                 RoomType.Study => TryFurnishStudy(room),
                 RoomType.Bathroom => TryFurnishBathroom(room),
                 RoomType.Pantry => TryFurnishPantry(room),
+                RoomType.Landing => TryFurnishLanding(room),
                 _ => TryFurnishWorkshop(room)
             };
         }
@@ -172,6 +173,16 @@ namespace LevelGeneration {
             }
 
             return isShelfPlaced || isCratePlaced;
+        }
+
+        // Холл у лестницы: уголок для чтения и место, куда складывают то, что не влезло в спальни
+        private bool TryFurnishLanding(RoomPlan room) {
+            TryPlaceAnySide(room, SideSofa());
+            Chance(0.9f, room, AtSideWall(FurnitureType.FloorLamp), NearSofaOrBed(room));
+            Chance(0.7f, room, new FurnitureGroup().Add(FurnitureType.Carpet), CloseToCenter(room, 2, 3));
+            Chance(0.6f, room, AtSideWall(FurnitureType.Drawer));
+            Chance(0.5f, room, SideDesk());
+            return true;
         }
 
         private bool TryFurnishWorkshop(RoomPlan room) {

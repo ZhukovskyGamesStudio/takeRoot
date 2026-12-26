@@ -18,15 +18,23 @@ namespace LevelGeneration {
         public HousePlan Generate(HouseScheme scheme, bool isStreetOnNorth) {
             for (int i = 0; i < MaxAttempts; i++) {
                 HousePlan plan = _layout.Generate(scheme, isStreetOnNorth);
-                if (_furnisher.TryFurnish(plan)) {
-                    new WindowPlacer(plan).PlaceAll();
-                    new CurtainsPlacer(_random).HangAll(plan);
-                    new WallItemsPlacer(plan, _random).HangAll();
+                if (_furnisher.TryFurnish(plan) && (plan.Upper == null || _furnisher.TryFurnish(plan.Upper))) {
+                    Decorate(plan);
+                    if (plan.Upper != null) {
+                        Decorate(plan.Upper);
+                    }
+
                     return plan;
                 }
             }
 
             throw new System.InvalidOperationException($"No furnished house for scheme {scheme}");
+        }
+
+        private void Decorate(HousePlan plan) {
+            new WindowPlacer(plan).PlaceAll();
+            new CurtainsPlacer(_random).HangAll(plan);
+            new WallItemsPlacer(plan, _random).HangAll();
         }
     }
 }
