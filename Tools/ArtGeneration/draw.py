@@ -45,13 +45,12 @@ class Canvas:
         self.im.save(f"{OUT}/{name}.png")
 
 
-def board(c, y0, y_front, y1):
+def board(c, y0, y_front, y1, right):
     """Спинка кровати: светлая верхняя грань и передняя с филёнкой."""
-    c.framed(1, y0, 64, y1, WOOD, WOOD_LINE)
-    c.rect(2, y0 + 1, 63, y_front - 2, WOOD_TOP)
-    c.rect(2, y_front - 1, 63, y_front - 1, WOOD)
-    c.rect(1, y_front, 64, y_front, WOOD_LINE)
-    for x in (6, 59):
+    c.framed(1, y0, right, y1, WOOD, WOOD_LINE)
+    c.rect(2, y0 + 1, right - 1, y_front - 2, WOOD_TOP)
+    c.rect(1, y_front, right, y_front, WOOD_LINE)
+    for x in (6, right - 5):
         c.rect(x, y_front + 1, x, y1 - 1, WOOD_LINE)
 
 
@@ -71,57 +70,104 @@ def pillow(c, x, y, w, h, fill, line):
                 c.dot(x + i, y + r, line if is_edge else fill)
 
 
-def bed():
-    c = Canvas(66, 162)
-    c.rect(0, 60, 65, 161, SHADOW)
+GREEN_PLAID = "50604f", "49584a", "425043", "3b483d", "2a332c"
+BLUE_PLAID = "59626e", "515a66", "49515d", "404752", "2d323b"
+
+
+def bed(name, width, pillows, plaid):
+    """width — ширина с тенью, pillows — левые края подушек."""
+    c = Canvas(width, 162)
+    r = width - 2
+    c.rect(0, 60, width - 1, 161, SHADOW)
     # Царги видны узкой полосой по бокам матраса
-    c.framed(1, 20, 64, 140, WOOD, WOOD_LINE)
-    board(c, 0, 8, 44)
-    c.rect(7, 9, 58, 10, WOOD_DARK)
+    c.framed(1, 20, r, 140, WOOD, WOOD_LINE)
+    board(c, 0, 8, 44, r)
+    c.rect(7, 9, r - 6, 10, WOOD_DARK)
 
     # Матрас с простынёй
-    c.framed(4, 23, 61, 135, WHITE, WHITE_EDGE, 2)
-    c.rect(5, 25, 60, 26, WHITE_HI)
-    c.rect(5, 48, 60, 55, WHITE_MID)
+    c.framed(4, 23, r - 3, 135, WHITE, WHITE_EDGE, 2)
+    c.rect(5, 25, r - 4, 26, WHITE_HI)
+    c.rect(5, 48, r - 4, 55, WHITE_MID)
 
     # Подушка: светлый верх, как у подушек дивана, и тень под ней
-    pillow(c, 10, 28, 47, 24, WHITE_LOW, WHITE_LOW)
-    pillow(c, 9, 20, 47, 28, WHITE, "6b5f5b")
-    pillow(c, 11, 22, 43, 17, WHITE_HI, WHITE_HI)
-    c.rect(13, 45, 51, 46, WHITE_MID)
-    c.rect(11, 43, 12, 44, WHITE_MID)
-    c.rect(52, 43, 53, 44, WHITE_MID)
-    for x, d in ((13, 1), (51, -1)):
-        c.path([(x, 41), (x + 3 * d, 38)], WHITE_LOW)
+    for x in pillows:
+        pillow(c, x + 1, 28, 47, 24, WHITE_LOW, WHITE_LOW)
+        pillow(c, x, 20, 47, 28, WHITE, "6b5f5b")
+        pillow(c, x + 2, 22, 43, 17, WHITE_HI, WHITE_HI)
+        c.rect(x + 4, 45, x + 42, 46, WHITE_MID)
+        c.rect(x + 2, 43, x + 3, 44, WHITE_MID)
+        c.rect(x + 43, 43, x + 44, 44, WHITE_MID)
+        for crease, d in ((x + 4, 1), (x + 42, -1)):
+            c.path([(crease, 41), (crease + 3 * d, 38)], WHITE_LOW)
 
     # Шерстяной плед в крупную клетку: полосы едва заметны, чтобы не спорить с гладкой мебелью
-    base, band, cross, shade, line = "50604f", "49584a", "425043", "3b483d", "2a332c"
-    c.framed(3, 54, 62, 138, base, line, 1)
+    base, band, cross, shade, line = plaid
+    c.framed(3, 54, r - 2, 138, base, line, 1)
+    start = (r - 64) // 2
     for y in range(62, 138):
-        for x in range(4, 62):
-            stripes = ((x - 4) % 29 in range(8, 21)) + ((y - 62) % 29 in range(8, 21))
+        for x in range(4, r - 2):
+            stripes = ((x - 4 - start) % 29 in range(8, 21)) + ((y - 62) % 29 in range(8, 21))
             c.dot(x, y, (base, band, cross)[stripes])
     # Отвёрнутый край с простынёй
-    c.framed(3, 53, 62, 63, WHITE_HI, WHITE_EDGE, 1)
-    c.rect(4, 60, 61, 62, WHITE)
-    c.rect(4, 64, 61, 65, shade)
+    c.framed(3, 53, r - 2, 63, WHITE_HI, WHITE_EDGE, 1)
+    c.rect(4, 60, r - 3, 62, WHITE)
+    c.rect(4, 64, r - 3, 65, shade)
     # Плед свисает по бокам и у изножья
     c.rect(4, 66, 5, 137, shade)
-    c.rect(60, 66, 61, 137, shade)
-    c.rect(4, 123, 61, 137, shade)
+    c.rect(r - 4, 66, r - 3, 137, shade)
+    c.rect(4, 123, r - 3, 137, shade)
     c.rect(6, 121, 8, 122, shade)
-    c.rect(57, 121, 59, 122, shade)
+    c.rect(r - 7, 121, r - 5, 122, shade)
 
     # Изножье
-    board(c, 128, 134, 156)
-    c.framed(10, 139, 55, 152, WOOD, WOOD_DARK)
-    c.rect(11, 152, 55, 152, WOOD_TOP)
-    c.rect(1, 157, 64, 158, (0, 0, 0, 0))
-    c.rect(1, 157, 64, 159, SHADOW)
-    for x in (1, 59):
+    board(c, 128, 134, 156, r)
+    c.framed(10, 139, r - 9, 152, WOOD, WOOD_DARK)
+    c.rect(11, 152, r - 9, 152, WOOD_TOP)
+    c.rect(1, 157, r, 158, (0, 0, 0, 0))
+    c.rect(1, 157, r, 159, SHADOW)
+    for x in (1, r - 5):
         c.framed(x, 155, x + 5, 159, WOOD, WOOD_LINE)
         c.rect(x + 1, 154, x + 4, 157, WOOD)
-    c.save("bed")
+    c.save(name)
+
+
+DINAMO = "Assets/Sprites/NEW ART TO BE ORGANIZED/MechanicsAndDevices/Dinamomachine/dinamo_mashine 1.png"
+
+
+def washing_machine():
+    """Та самая стиралка, из которой собрана динамо-машина, но целая: без таза, проводов и ручки."""
+    source = Image.open(DINAMO).convert("RGBA").crop((25, 33, 70, 104))
+    c = Canvas(47, 74)
+    c.rect(0, 40, 46, 73, SHADOW)
+    c.im.paste(source, (1, 0))
+
+    def body(y):
+        return y - 33
+
+    line, light, main, dark, seam = "544946", "bbb0aa", "998e8a", "817672", "8c847f"
+    # Крышка, которую у динамо-машины закрывают таз и провода
+    c.framed(1, 0, 45, body(52), light, line)
+    c.rect(2, 1, 44, body(50), main)
+    c.rect(3, 2, 43, body(50), light)
+    c.rect(4, 3, 42, 3, "ccc3bf")
+    c.rect(3, body(49), 43, body(49), seam)
+    c.rect(2, body(51), 44, body(51), main)
+    c.rect(2, body(52), 44, body(52), light)
+    c.rect(2, body(53), 44, body(53), main)
+    c.rect(2, body(54), 44, body(54), dark)
+    c.rect(3, body(55), 43, body(55), main)
+    c.rect(1, body(52), 1, body(100), line)
+    c.rect(45, body(52), 45, body(100), line)
+    c.dot(17, body(55), dark)
+    c.rect(22, body(55), 24, body(55), "4d4d55")
+    # Под машиной коврик динамо-машины заменяет тень
+    c.rect(1, body(101), 45, body(101), "413734")
+    c.rect(1, body(102), 45, 73, (0, 0, 0, 0))
+    c.rect(0, body(102), 46, 73, SHADOW)
+    for x in (4, 37):
+        c.rect(x, body(102), x + 5, body(103), "413734")
+        c.rect(x + 1, body(102), x + 4, body(102), "625753")
+    c.save("washing_machine")
 
 
 def sash(c, x0, y0, x1, y1, glass, light, dark):
@@ -176,7 +222,90 @@ def window(name, glass, light, dark, is_street):
     c.save(name)
 
 
+CURTAIN = {"line": "46382a", "dark": "705c3a", "low": "7f6a43", "mid": "8b7549", "hi": "968050"}
+
+
+def cloth(c, x0, x1, y0, y1, folds, cap=None):
+    """Полотно со складками; folds — ширины складок слева направо."""
+    x = x0
+    for n, width in enumerate(folds):
+        drop = (0, 1, 0, 2)[n % 4]
+        for i in range(width):
+            if x > x1:
+                return
+            tone = "dark" if i == 0 else "low" if i < 3 else "hi" if width - 5 <= i < width - 1 else "mid"
+            for y in range(y0, y1 + drop + 1):
+                c.dot(x, y, CURTAIN[tone])
+            # Кромка внизу и сборка у карниза
+            c.dot(x, y1 + drop - 3, CURTAIN["low" if tone != "dark" else "dark"])
+            c.dot(x, y1 + drop + 1, CURTAIN["line"])
+            for y in range(y0, y0 + 3):
+                c.dot(x, y, CURTAIN["dark"])
+            x += 1
+
+
+def curtains(name, is_open):
+    c = Canvas(120, 150)
+    left = [10, 8, 11] if is_open else [11, 9, 12, 10, 12]
+    widths = sum(left)
+    for x0, folds in ((6, left), (113 - widths + 1, left[::-1])):
+        x1 = x0 + widths - 1
+        c.rect(x0 - 1, 7, x1 + 1, 145, CURTAIN["line"])
+        cloth(c, x0, x1, 7, 143, folds)
+    if is_open:
+        # Тюль: окно сквозь него видно
+        for x in range(6 + widths + 1, 113 - widths):
+            shade = 0x78 if (x - 6) % 7 in (0, 1) else 0x50
+            for y in range(7, 142):
+                c.dot(x, y, (0xCB, 0xC1, 0xBA, shade))
+            c.dot(x, 141, (0xCB, 0xC1, 0xBA, 0xA0))
+    # Карниз
+    c.framed(3, 2, 116, 6, WOOD, WOOD_LINE)
+    c.rect(4, 3, 115, 3, WOOD_TOP)
+    for x in (0, 114):
+        c.framed(x, 1, x + 5, 7, WOOD, WOOD_LINE, 1)
+        c.rect(x + 2, 2, x + 3, 3, WOOD_TOP)
+    c.save(name)
+
+
+def window_side():
+    """Окно в боковой стене сверху: слева комната, справа улица. Для другой стены спрайт отражают."""
+    c = Canvas(40, 100)
+    c.rect(1, 92, 4, 94, SHADOW)
+    c.framed(4, 0, 35, 95, WHITE_LOW, WHITE_EDGE)
+    # Подоконник и отлив выступают за стену
+    c.framed(0, 14, 16, 92, WHITE_MID, WHITE_EDGE)
+    c.rect(1, 15, 3, 91, WHITE_HI)
+    c.rect(1, 88, 15, 91, WHITE_LOW)
+    c.rect(1, 88, 3, 91, WHITE)
+    c.framed(23, 14, 39, 92, "7d818c", "3e4248")
+    c.rect(36, 15, 38, 91, "8f939c")
+    c.rect(24, 88, 38, 91, "6f737e")
+    # Дальний откос
+    c.rect(5, 1, 34, 13, WHITE)
+    c.rect(5, 1, 34, 2, WHITE_MID)
+    c.rect(4, 14, 15, 14, WHITE_EDGE)
+    c.rect(4, 15, 15, 17, WHITE_LOW)
+    c.rect(24, 14, 34, 15, "6f737e")
+    c.rect(24, 1, 34, 13, WHITE_LOW)
+    # Рама со стеклом с торца: узкая створка и широкая
+    c.framed(14, 1, 25, 94, WHITE, WHITE_EDGE)
+    c.rect(15, 2, 15, 93, WHITE_HI)
+    for y0, y1 in ((5, 32), (37, 90)):
+        c.framed(17, y0, 22, y1, "8a979d", WHITE_LINE)
+        c.rect(18, y0 + 1, 21, y0 + 2, "748187")
+        for i in range(4):
+            c.rect(18 + i, y0 + 14 - i, 18 + i, y0 + 18 - i, "a1abaf")
+    c.rect(15, 34, 24, 34, WHITE_EDGE)
+    c.save("window_side")
+
+
 if __name__ == "__main__":
-    bed()
+    bed("bed", 66, [9], GREEN_PLAID)
+    bed("bed_double", 114, [9, 58], BLUE_PLAID)
+    washing_machine()
     window("window_inside", "8a979d", "a1abaf", "748187", False)
     window("window_street", "475157", "5c676d", "353d42", True)
+    window_side()
+    curtains("curtains_open", True)
+    curtains("curtains_closed", False)
