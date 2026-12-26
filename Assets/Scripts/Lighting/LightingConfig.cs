@@ -6,6 +6,10 @@ public class LightingConfig : ScriptableObject {
     [field: Tooltip("Доля уличного света, которая остаётся в доме без окон и ламп")]
     public Color IndoorShare { get; private set; } = new(0.5f, 0.5f, 0.57f);
 
+    [field: SerializeField]
+    [field: Tooltip("Темнее не бывает даже ночью в комнате без окон: игроку нужно видеть поселенцев")]
+    public Color Darkest { get; private set; } = new(0.23f, 0.26f, 0.38f);
+
     [field: Header("Свет из окон и дверей"), SerializeField]
     [field: Min(1)]
     public int OpeningRadius { get; private set; } = 12;

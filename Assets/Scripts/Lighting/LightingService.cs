@@ -95,7 +95,9 @@ public class LightingService : ILightingService, IUpdatable {
 
     private void SetTimeOfDay(float seconds) {
         Color sky = _timeConfig.DaynightLightColorGradient.Evaluate(seconds / (_timeConfig.IngameDayInMinutes * 60));
-        Color indoor = sky * _config.IndoorShare;
+        Color darkest = _config.Darkest, indoor = sky * _config.IndoorShare;
+        indoor = new Color(Mathf.Max(indoor.r, darkest.r), Mathf.Max(indoor.g, darkest.g), Mathf.Max(indoor.b, darkest.b));
+        sky = new Color(Mathf.Max(sky.r, indoor.r), Mathf.Max(sky.g, indoor.g), Mathf.Max(sky.b, indoor.b));
         _dayBrightness.Value = sky.maxColorComponent;
         _globalLight.SetColor(indoor);
         Color outdoor = sky - indoor;
