@@ -37,11 +37,11 @@ public class ResourcesView : MonoBehaviour {
         bool isTooLong = dictionary.Count >= _maxVisibleResources;
         _upButton.gameObject.SetActive(isTooLong);
         _downButton.gameObject.SetActive(isTooLong);
-        foreach (ResourceLineView line in _resourceLines!) {
-            line.gameObject.SetActive(false);
-        }
-
         int curShown = Mathf.Min(dictionary.Count, _maxVisibleResources);
+        // Выключать и включать строки каждый кадр нельзя: канвас перестраивался бы целиком
+        for (int i = curShown; i < _resourceLines!.Count; i++) {
+            _resourceLines[i].gameObject.SetActive(false);
+        }
 
         for (int i = 0; i < curShown; i++) {
             ResourceLineView line = _resourceLines[i];

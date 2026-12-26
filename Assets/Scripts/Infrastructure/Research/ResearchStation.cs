@@ -77,4 +77,12 @@ public class ResearchStation : NetworkBehaviour, IWorkplace {
         _progressData.ProgressData.Needed = saveData.Price;
         _progressData.ProgressData.Progress.Value = data.ResearchProgress[CurrentResearch];
     }
+
+    private void OnEnable() {
+        ActiveObjects<ResearchStation>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<ResearchStation>.Remove(this);
+    }
 }

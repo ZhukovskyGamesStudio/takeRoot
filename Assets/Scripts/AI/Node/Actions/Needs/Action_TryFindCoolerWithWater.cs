@@ -20,7 +20,7 @@ public class Action_TryFindCoolerWithWater : BTNode {
     }
 
     public static bool TryFind(AI.Settler settler, out Cooler cooler, out Vector3 position) {
-        foreach (Cooler candidate in Object.FindObjectsByType<Cooler>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+        foreach (Cooler candidate in ActiveObjects<Cooler>.All) {
             if (candidate.HasWater && settler.TryGetReachablePlace(candidate, candidate.GetComponent<CommandTarget>().InteractPosition.position, out position)) {
                 cooler = candidate;
                 return true;

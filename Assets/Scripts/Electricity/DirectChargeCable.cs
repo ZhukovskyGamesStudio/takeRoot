@@ -36,7 +36,7 @@ public class DirectChargeCable : NetworkBehaviour {
 
     [ClientRpc]
     private void ConnectClientRpc(Vector2Int pos, string settlerName) {
-        AI.Settler s = FindObjectsByType<AI.Settler>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+        AI.Settler s = ActiveObjects<AI.Settler>.All
             .First(s => s.PosOnGrid == pos && s.Data.names.Name == settlerName);
         ConnectCable(s);
     }

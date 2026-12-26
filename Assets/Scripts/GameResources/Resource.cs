@@ -61,5 +61,13 @@ namespace GameResources {
                 UpdateCountClientRpc(Amount);
             }
         }
+
+        private void OnEnable() {
+            ActiveObjects<Resource>.Add(this);
+        }
+
+        private void OnDisable() {
+            ActiveObjects<Resource>.Remove(this);
+        }
     }
 }

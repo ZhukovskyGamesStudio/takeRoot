@@ -28,4 +28,12 @@ public class Bed : MonoBehaviour, IWorkplace {
         _settler.Data.targets.Bed = null;
         _settler = null;
     }
+
+    private void OnEnable() {
+        ActiveObjects<Bed>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<Bed>.Remove(this);
+    }
 }

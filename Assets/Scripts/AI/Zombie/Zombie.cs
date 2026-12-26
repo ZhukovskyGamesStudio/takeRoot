@@ -69,5 +69,13 @@ namespace AI {
             UnityEditor.Handles.DrawSolidRectangleWithOutline(Data.DetectArea, Color.black, Color.white);
         }
 #endif
+
+        private void OnEnable() {
+            ActiveObjects<Zombie>.Add(this);
+        }
+
+        private void OnDisable() {
+            ActiveObjects<Zombie>.Remove(this);
+        }
     }
 }

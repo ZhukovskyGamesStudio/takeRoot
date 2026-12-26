@@ -27,7 +27,7 @@ public class Action_TryFindElectricitySource : BTNode {
     }
 
     public static bool TryFind(AI.Settler settler, out ElectricityLevel source, out Vector3 position) {
-        foreach (ElectricityLevel level in Object.FindObjectsByType<ElectricityLevel>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+        foreach (ElectricityLevel level in ActiveObjects<ElectricityLevel>.All) {
             bool isFree = level.ConnectedSettler == null || level.ConnectedSettler == settler;
             if (level.CanDirectlyCharge && level.EnoughToDirectCharge && isFree &&
                 settler.TryGetReachablePlace(level, level.DirectChargePos.position, out position)) {

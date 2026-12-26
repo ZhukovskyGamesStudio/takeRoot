@@ -3,7 +3,7 @@ using System.Collections.Generic;
 public interface IFarmingService : IService {
     public List<FarmingPlantConfig> AvailableFarmingPlantConfigs { get;  }
     
-    public List<FarmingPlot> FarmingPlots { get; set; }
+    public IReadOnlyList<FarmingPlot> FarmingPlots { get; }
 
     public void SelectPlantToPlant(FarmingPlantConfig config);
 

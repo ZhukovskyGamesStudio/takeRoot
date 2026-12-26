@@ -12,8 +12,7 @@ public class SettlersService : ISettlersService {
     }
 
     public List<AI.Settler> MySettlers(Race myRace) {
-        //TODO refator withor find
-        IEnumerable<AI.Settler> res = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+        IEnumerable<AI.Settler> res = ActiveObjects<AI.Settler>.All
             .Where(s => s.Data.names.Race == myRace);
         return res.ToList();
     }

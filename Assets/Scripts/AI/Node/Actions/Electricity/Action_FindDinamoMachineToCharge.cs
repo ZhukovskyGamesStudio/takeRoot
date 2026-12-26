@@ -15,7 +15,7 @@ namespace AI.Node.Jobs {
 
         public override BTNodeState Evaluate() {
             DinamoMachine dichargedDinamoMachine =
-                Object.FindObjectsByType<DinamoMachine>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).FirstOrDefault(_condition);
+                ActiveObjects<DinamoMachine>.All.FirstOrDefault(_condition);
             if (dichargedDinamoMachine == null) {
                 return _state = BTNodeState.Failure;
             }

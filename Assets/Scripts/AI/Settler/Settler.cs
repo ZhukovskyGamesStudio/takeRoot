@@ -242,7 +242,7 @@ namespace AI {
         }
 
         private void SetClosestZombieAsTarget(Vector3 pos) {
-            var zombie = FindObjectsByType<Zombie>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+            var zombie = ActiveObjects<Zombie>.All
                 .OrderBy(z => Vector3.SqrMagnitude(z.Position - pos)).FirstOrDefault();
             if (zombie != null) {
                 Data.tactical.Target = zombie;
@@ -361,6 +361,14 @@ namespace AI {
             Data.needs.Value.SatietyData = satiety;
             Data.needs.Value.CareData = care;
             Data.needs.Value.StressData = stress;
+        }
+
+        private void OnEnable() {
+            ActiveObjects<Settler>.Add(this);
+        }
+
+        private void OnDisable() {
+            ActiveObjects<Settler>.Remove(this);
         }
     }
 

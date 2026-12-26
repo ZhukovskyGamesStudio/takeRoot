@@ -138,7 +138,7 @@ public class WarningsService : IWarningsService, IUpdatable {
     }
 
     private string GetNoResearch(List<AI.Settler> settlers) {
-        if (_researches.GetResearchData().CurrentResearch != Research.None || FindAll<ResearchStation>().Length == 0) {
+        if (_researches.GetResearchData().CurrentResearch != Research.None || FindAll<ResearchStation>().Count == 0) {
             return null;
         }
 
@@ -153,8 +153,8 @@ public class WarningsService : IWarningsService, IUpdatable {
         return names.Count > 0 ? $"{Localization.Get(title)}: {string.Join(", ", names.Select(Localization.Get))}" : null;
     }
 
-    private static T[] FindAll<T>() where T : Object {
-        return Object.FindObjectsByType<T>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+    private static IReadOnlyList<T> FindAll<T>() where T : Object {
+        return ActiveObjects<T>.All;
     }
 
     public void Dispose() {

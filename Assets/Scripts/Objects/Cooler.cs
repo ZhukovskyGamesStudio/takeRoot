@@ -38,4 +38,12 @@ public class Cooler : MonoBehaviour, IWorkplace {
     public void DecreaseWater() {
         _waterLevel.ChangeWaterServerRpc(-WaterLevelChange * Time.deltaTime);
     }
+
+    private void OnEnable() {
+        ActiveObjects<Cooler>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<Cooler>.Remove(this);
+    }
 }

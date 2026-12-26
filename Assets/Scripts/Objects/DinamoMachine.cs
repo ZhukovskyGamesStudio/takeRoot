@@ -60,4 +60,12 @@ public class DinamoMachine : MonoBehaviour, IWorkplace {
     public void PlayIdleAnimation() {
         _commandTarget.SetPerform(false);
     }
+
+    private void OnEnable() {
+        ActiveObjects<DinamoMachine>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<DinamoMachine>.Remove(this);
+    }
 }

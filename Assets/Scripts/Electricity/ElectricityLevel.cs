@@ -63,4 +63,12 @@ public class ElectricityLevel : NetworkBehaviour, IWorkplace {
     public void DecreaseElectricity(float amount) {
         ChangeElecticity(-amount);
     }
+
+    private void OnEnable() {
+        ActiveObjects<ElectricityLevel>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<ElectricityLevel>.Remove(this);
+    }
 }

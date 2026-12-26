@@ -53,4 +53,12 @@ public class CareStation : MonoBehaviour, IWorkplace {
 
         _caregiver = null;
     }
+
+    private void OnEnable() {
+        ActiveObjects<CareStation>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<CareStation>.Remove(this);
+    }
 }

@@ -11,7 +11,7 @@ namespace AI.Node.Jobs {
 
         public override BTNodeState Evaluate() {
             var race = _settler.Data.names.Race;
-            CareStation stationWithSettler = Object.FindObjectsByType<CareStation>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+            CareStation stationWithSettler = ActiveObjects<CareStation>.All
                 .FirstOrDefault(b => b.CareSettlerReady&& !b.IsFree && b.IsFreeCaregiver && b.SettlerRace != race );
 
             if (stationWithSettler == null) {

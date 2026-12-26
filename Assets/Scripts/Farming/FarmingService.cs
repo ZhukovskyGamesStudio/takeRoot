@@ -21,7 +21,7 @@ public class FarmingService : IFarmingService, IUpdatable, IDisposable {
 
     private List<FarmingPlantConfig> _farmingPlantConfigs;
     public List<FarmingPlantConfig> AvailableFarmingPlantConfigs => _farmingPlantConfigs;
-    public List<FarmingPlot> FarmingPlots { get; set; }= new List<FarmingPlot>();
+    public IReadOnlyList<FarmingPlot> FarmingPlots => ActiveObjects<FarmingPlot>.All;
 
     private bool _isCutting;
     private FarmingPlantConfig _selectedPlantToPlant;
@@ -33,7 +33,6 @@ public class FarmingService : IFarmingService, IUpdatable, IDisposable {
 
         _farmingPlantConfigs = configsProvider.FarmingConfigs;
         inputService.OnSelectionEnd += OnSelectionEnd;
-        FarmingPlots = GetAllPlots();
 
         _updateService.Register(this);
         
@@ -61,8 +60,6 @@ public class FarmingService : IFarmingService, IUpdatable, IDisposable {
     }
 
     public void Update() {
-        //todo optimize
-        FarmingPlots = GetAllPlots();
         if (_isCutting) {
             if (_inputService.GetKeyDown(KeyCode.Escape) || _inputService.GetMouseButtonDown(MouseButton.Right)) {
                 _isCutting = false;
@@ -97,8 +94,6 @@ public class FarmingService : IFarmingService, IUpdatable, IDisposable {
         _isCutting = false;
         _selectedPlantToPlant = null;
     }
-
-    private static List<FarmingPlot> GetAllPlots() => Object.FindObjectsByType<FarmingPlot>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).ToList();
 
     public void Dispose() {
         _updateService.Unregister(this);

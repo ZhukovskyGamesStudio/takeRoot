@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -71,8 +72,8 @@ namespace AI {
                                                 _settler.Mover.HasPath(s.CaregiverPos.position));
         }
 
-        private static T[] Find<T>() where T : Object {
-            return Object.FindObjectsByType<T>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        private static IReadOnlyList<T> Find<T>() where T : Object {
+            return ActiveObjects<T>.All;
         }
     }
 }

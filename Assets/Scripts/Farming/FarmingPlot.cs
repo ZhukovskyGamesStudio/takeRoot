@@ -172,4 +172,12 @@ public class FarmingPlot : NetworkBehaviour {
 
     public bool NeedsPlanting() => PlantState == FarmingPlantState.WaitingForPlanting;
     public bool CanBeHarvested() => PlantState == FarmingPlantState.ReadyToHarvest;
+
+    private void OnEnable() {
+        ActiveObjects<FarmingPlot>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<FarmingPlot>.Remove(this);
+    }
 }
