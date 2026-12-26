@@ -6,50 +6,50 @@ namespace LevelGeneration {
     // План всего города. Размеры в метрах, в одном метре две клетки игры
     public class CityPlan {
         public RectInt Area;
-        public Vector2Int Center;
+        public Vector2 Center;
 
-        // Середина русла по высоте карты: x для каждого метра y
-        public int[] RiverCenters;
-        public const int RiverWidth = 44;
-
-        public RectInt Railway;
+        public readonly List<CityWater> Water = new();
+        public readonly List<CityTrack> Tracks = new();
         public readonly List<CityStreet> Streets = new();
-        public readonly List<CityBlock> Blocks = new();
         public readonly List<CityBuilding> Buildings = new();
+        public readonly List<CityPlace> Places = new();
+        public CityGround Ground;
 
         public int Population => Buildings.Sum(b => b.Residents);
+    }
 
-        // Ближайшее место в эту сторону, где нет ни улиц, ни кварталов. У края карты остаётся там, где стояло
-        public RectInt FindFree(RectInt area, Vector2Int direction) {
-            const int step = 10;
-            RectInt place = area;
-            while (Streets.Any(s => s.Area.Overlaps(place)) || Blocks.Any(b => b.Area.Overlaps(place))) {
-                place.position += direction * step;
-                if (place.xMin < Area.xMin || place.yMin < Area.yMin || place.xMax > Area.xMax || place.yMax > Area.yMax) {
-                    return area;
-                }
-            }
+    // Русло — ломаная с шириной, пруд — контур
+    public class CityWater {
+        public List<Vector2> Points;
+        public float Width;
+        public bool IsPond;
+    }
 
-            return place;
-        }
+    public class CityTrack {
+        public List<Vector2> Points;
 
-        public bool IsRiver(int x, int y) => y >= 0 && y < RiverCenters.Length && Mathf.Abs(x - RiverCenters[y]) * 2 <= RiverWidth;
+        // Станционный путь или подъездной к заводу. По остальным ходят поезда и электрички
+        public bool IsSiding;
     }
 
     public class CityStreet {
-        public RectInt Area;
+        public List<Vector2> Points;
         public StreetKind Kind;
         public string Name;
 
-        public bool IsHorizontal => Area.width >= Area.height;
+        public float Width => Widths[(int)Kind];
+
+        // От забора до забора: проезжая часть, обочины и тротуары
+        private static readonly float[] Widths = { 28f, 20f, 14f, 8f };
     }
 
-    public class CityBlock {
-        public RectInt Area;
+    public class CityPlace {
+        public Vector2 Position;
         public BlockKind Kind;
         public string Name;
     }
 
+    // Здания стоят ровно по сторонам карты даже на косой улице: в игре они видны только спереди
     public class CityBuilding {
         public RectInt Area;
         public BuildingKind Kind;
@@ -69,9 +69,10 @@ namespace LevelGeneration {
         Driveway
     }
 
-    public enum BlockKind {
+    public enum BlockKind : byte {
         Field,
         Private,
+        LowRise,
         Khrushchevka,
         Panel,
         OldCenter,
@@ -91,9 +92,9 @@ namespace LevelGeneration {
     public enum BuildingKind {
         PrivateHouse,
         Shed,
+        LowRise,
         Khrushchevka,
         PanelHouse,
-        OldHouse,
         Administration,
         CultureHouse,
         Monument,
@@ -103,6 +104,7 @@ namespace LevelGeneration {
         Market,
         Kiosk,
         BusStop,
+        Parking,
         School,
         Kindergarten,
         Hospital,
@@ -112,6 +114,7 @@ namespace LevelGeneration {
         FireStation,
         Church,
         RailwayStation,
+        Platform,
         BusStation,
         GasStation,
         Workshop,

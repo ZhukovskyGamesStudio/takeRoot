@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace LevelGeneration {
+    public static class CityCurve {
+        public static float GetLength(IReadOnlyList<Vector2> points) {
+            float length = 0f;
+            for (int i = 1; i < points.Count; i++) {
+                length += Vector2.Distance(points[i - 1], points[i]);
+            }
+
+            return length;
+        }
+
+        // Точка и направление на расстоянии along от начала
+        public static (Vector2 point, Vector2 direction) GetPoint(IReadOnlyList<Vector2> points, float along) {
+            for (int i = 1; i < points.Count; i++) {
+                float length = Vector2.Distance(points[i - 1], points[i]);
+                if (along <= length || i == points.Count - 1) {
+                    Vector2 direction = (points[i] - points[i - 1]).normalized;
+                    return (points[i - 1] + direction * Mathf.Min(along, length), direction);
+                }
+
+                along -= length;
+            }
+
+            return (points[0], Vector2.right);
+        }
+
+        public static (float distance, float along) GetNearest(IReadOnlyList<Vector2> points, Vector2 to) {
+            float best = float.MaxValue, bestAlong = 0f, along = 0f;
+            for (int i = 1; i < points.Count; i++) {
+                Vector2 segment = points[i] - points[i - 1];
+                float part = Mathf.Clamp01(Vector2.Dot(to - points[i - 1], segment) / Mathf.Max(segment.sqrMagnitude, 0.01f));
+                float distance = Vector2.Distance(points[i - 1] + segment * part, to), length = segment.magnitude;
+                if (distance < best) {
+                    best = distance;
+                    bestAlong = along + length * part;
+                }
+
+                along += length;
+            }
+
+            return (best, bestAlong);
+        }
+
+        public static List<Vector2> Cut(IReadOnlyList<Vector2> points, float from, float to) {
+            List<Vector2> result = new() { GetPoint(points, from).point };
+            float along = 0f;
+            for (int i = 1; i < points.Count; i++) {
+                along += Vector2.Distance(points[i - 1], points[i]);
+                if (along > from && along < to) {
+                    result.Add(points[i]);
+                }
+            }
+
+            result.Add(GetPoint(points, to).point);
+            return result;
+        }
+
+        public static List<Vector2> Shift(IReadOnlyList<Vector2> points, float aside) {
+            List<Vector2> result = new();
+            for (int i = 0; i < points.Count; i++) {
+                Vector2 direction = (points[Mathf.Min(i + 1, points.Count - 1)] - points[Mathf.Max(i - 1, 0)]).normalized;
+                result.Add(points[i] + Vector2.Perpendicular(direction) * aside);
+            }
+
+            return result;
+        }
+
+        public static List<Vector2> Bend(Vector2 from, Vector2 through, Vector2 to) {
+            const int steps = 16;
+            List<Vector2> result = new();
+            for (int i = 0; i <= steps; i++) {
+                float t = i / (float)steps;
+                result.Add(Vector2.Lerp(Vector2.Lerp(from, through, t), Vector2.Lerp(through, to, t), t));
+            }
+
+            return result;
+        }
+
+        public static bool IsInside(IReadOnlyList<Vector2> polygon, Vector2 point) {
+            bool isInside = false;
+            for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++) {
+                if (polygon[i].y > point.y != polygon[j].y > point.y && point.x < (polygon[j].x - polygon[i].x) * (point.y - polygon[i].y) / (polygon[j].y - polygon[i].y) + polygon[i].x) {
+                    isInside = !isInside;
+                }
+            }
+
+            return isInside;
+        }
+
+        public static (Vector2 min, Vector2 max) GetBounds(IReadOnlyList<Vector2> points) {
+            Vector2 min = points[0], max = points[0];
+            foreach (Vector2 point in points) {
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
+            }
+
+            return (min, max);
+        }
+    }
+}

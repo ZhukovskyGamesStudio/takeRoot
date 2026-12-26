@@ -1,0 +1,295 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Random = System.Random;
+
+namespace LevelGeneration {
+    // Прокладывает улицы по направлениям местности. Большие ищут переезд или мост, маленькие заканчиваются внутри своего куска
+    public class CityStreetTracer {
+        private const float Step = 8f;
+        private const float DistrictSpacing = 540f, CrossingDistance = 420f, MaxCrossing = 330f, MaxMainCrossing = 1500f;
+        private const int MaxLevelCrossings = 6, MaxBridges = 3;
+
+        private readonly Random _random;
+        private readonly CityPlan _plan;
+        private readonly CityDirections _directions;
+        private readonly List<Vector2> _levelCrossings = new(), _bridges = new();
+
+        public CityStreetTracer(Random random, CityPlan plan, CityDirections directions) {
+            _random = random;
+            _plan = plan;
+            _directions = directions;
+        }
+
+        public void AddMainStreets() {
+            foreach (bool isAcross in new[] { false, true }) {
+                List<Vector2> points = TraceBig(_plan.Center, isAcross, true, _ => true, null);
+                AddStreet(points, StreetKind.Main);
+            }
+        }
+
+        public void AddDistrictStreets(System.Func<Vector2, bool> isInTown) {
+            foreach (bool isAcross in new[] { false, true }) {
+                PointIndex index = new(80f);
+                index.Add(_plan.Streets[isAcross ? 1 : 0].Points);
+                Queue<List<Vector2>> queue = new();
+                queue.Enqueue(_plan.Streets[isAcross ? 1 : 0].Points);
+                List<List<Vector2>> found = new();
+                while (queue.Count > 0) {
+                    List<Vector2> line = queue.Dequeue();
+                    for (float along = 0f; along < CityCurve.GetLength(line); along += 160f) {
+                        (Vector2 point, Vector2 direction) = CityCurve.GetPoint(line, along);
+                        foreach (int side in new[] { -1, 1 }) {
+                            Vector2 seed = point + Vector2.Perpendicular(direction) * side * DistrictSpacing * _random.Range(0.72f, 1.2f);
+                            if (!isInTown(seed) || _plan.Ground.Has(seed, GroundFlags.Shore | GroundFlags.Water | GroundFlags.Track) || index.IsNear(seed, DistrictSpacing * 0.7f)) {
+                                continue;
+                            }
+
+                            List<Vector2> street = TraceBig(seed, isAcross, false, isInTown, index);
+                            if (CityCurve.GetLength(street) < 260f) {
+                                continue;
+                            }
+
+                            index.Add(street);
+                            queue.Enqueue(street);
+                            found.Add(street);
+                        }
+                    }
+                }
+
+                found.ForEach(s => AddStreet(s, StreetKind.District));
+            }
+        }
+
+        private List<Vector2> TraceBig(Vector2 start, bool isAcross, bool isMain, System.Func<Vector2, bool> isInTown, PointIndex others) {
+            List<Vector2> back = TraceBigHalf(start, isAcross, -1f, isMain, isInTown, others);
+            back.Reverse();
+            back.AddRange(TraceBigHalf(start, isAcross, 1f, isMain, isInTown, others).Skip(1));
+            return back;
+        }
+
+        private List<Vector2> TraceBigHalf(Vector2 start, bool isAcross, float sign, bool isMain, System.Func<Vector2, bool> isInTown, PointIndex others) {
+            const GroundFlags barriers = GroundFlags.Water | GroundFlags.Track;
+            List<Vector2> points = new() { start };
+            while (true) {
+                Vector2 point = points[^1], direction = _directions.Get(point, isAcross) * sign, next = point + direction * Step;
+                if (!_plan.Ground.Contains(next)) {
+                    return points;
+                }
+
+                if (!isMain && (!isInTown(next) || others.IsNear(next, DistrictSpacing * 0.45f))) {
+                    return points;
+                }
+
+                if (!_plan.Ground.Has(next, barriers)) {
+                    points.Add(next);
+                    continue;
+                }
+
+                // Через воду и пути — напрямик, до другого края
+                bool isTrack = _plan.Ground.Has(next, GroundFlags.Track);
+                Vector2 end = next;
+                float length = 0f, max = isMain ? MaxMainCrossing : MaxCrossing;
+                while (_plan.Ground.Has(end, barriers) && _plan.Ground.Contains(end) && length < max) {
+                    end += direction * Step;
+                    length += Step;
+                }
+
+                if (!_plan.Ground.Contains(end)) {
+                    return points;
+                }
+
+                List<Vector2> crossings = isTrack ? _levelCrossings : _bridges;
+                bool isAllowed = isMain || length < max && crossings.Count < (isTrack ? MaxLevelCrossings : MaxBridges) && crossings.All(c => Vector2.Distance(c, next) > CrossingDistance);
+                if (!isAllowed) {
+                    // Тупик у насыпи или у воды никому не нужен: улица кончается чуть раньше
+                    int extra = Mathf.Min(3, points.Count - 1);
+                    points.RemoveRange(points.Count - extra, extra);
+                    return points;
+                }
+
+                crossings.Add((next + end) / 2f);
+                points.Add(end);
+            }
+        }
+
+        // Параллельные улицы куска города, потом переулки между ними вразбежку
+        public List<CityStreet> AddLocalStreets(CityRegion region, float spacing, Vector2 lanesDistance, StreetKind kind, bool isAcross) {
+            List<List<Vector2>> rows = CreateRows(region, spacing, isAcross);
+            List<CityStreet> streets = rows.Select(r => AddStreet(r, kind)).ToList();
+            PointIndex lanes = new(40f);
+            foreach (List<Vector2> row in rows) {
+                foreach (int side in _random.Chance(0.5f) ? new[] { 1, -1 } : new[] { -1, 1 }) {
+                    float length = CityCurve.GetLength(row);
+                    for (float along = _random.Range(lanesDistance.x * 0.4f, lanesDistance.y * 0.6f); along < length - 40f; along += _random.Range(lanesDistance.x, lanesDistance.y)) {
+                        Vector2 start = CityCurve.GetPoint(row, along).point;
+                        // Переулок часто идёт дальше через следующую улицу
+                        for (int i = 0; i < 6 && !lanes.IsNear(start, lanesDistance.x * 0.6f); i++) {
+                            List<Vector2> lane = TraceLane(start, region, !isAcross, side, spacing * 2.4f);
+                            if (lane == null) {
+                                break;
+                            }
+
+                            lanes.Add(lane);
+                            streets.Add(AddStreet(lane, kind));
+                            start = lane[^1];
+                            if (_random.Chance(0.45f)) {
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return streets;
+        }
+
+        private List<List<Vector2>> CreateRows(CityRegion region, float spacing, bool isAcross) {
+            List<List<Vector2>> rows = new();
+            PointIndex index = new(40f);
+            Queue<Vector2> seeds = new();
+            seeds.Enqueue(region.Center);
+            // Кусок может быть кривым, а до его углов соседние ряды не доведут
+            for (int i = 0; i < 40; i++) {
+                seeds.Enqueue(new Vector2(_random.Range(region.Min.x, region.Max.x), _random.Range(region.Min.y, region.Max.y)));
+            }
+
+            Stack<Vector2> neighbours = new();
+            while (seeds.Count > 0 || neighbours.Count > 0) {
+                Vector2 seed = neighbours.Count > 0 ? neighbours.Pop() : seeds.Dequeue();
+                Vector2 side = _directions.Get(seed, !isAcross) * spacing * 0.42f;
+                if (!IsInside(seed, region) || !IsInside(seed + side, region) || !IsInside(seed - side, region) || index.IsNear(seed, spacing * 0.88f)) {
+                    continue;
+                }
+
+                List<Vector2> row = TraceRow(seed, region, isAcross, -1f, spacing, index);
+                row.Reverse();
+                row.AddRange(TraceRow(seed, region, isAcross, 1f, spacing, index).Skip(1));
+                if (CityCurve.GetLength(row) < 90f) {
+                    continue;
+                }
+
+                index.Add(row);
+                rows.Add(row);
+                for (int i = 0; i < row.Count; i += 8) {
+                    Vector2 normal = _directions.Get(row[i], !isAcross) * spacing * _random.Range(0.95f, 1.08f);
+                    neighbours.Push(row[i] + normal);
+                    neighbours.Push(row[i] - normal);
+                }
+            }
+
+            return rows;
+        }
+
+        private List<Vector2> TraceRow(Vector2 start, CityRegion region, bool isAcross, float sign, float spacing, PointIndex others) {
+            List<Vector2> points = new() { start };
+            while (true) {
+                Vector2 point = points[^1], direction = _directions.Get(point, isAcross) * sign, next = point + direction * Step;
+                if (others.TryGetNear(next, spacing * 0.5f, out Vector2 near)) {
+                    points.Add(near);
+                    return points;
+                }
+
+                if (IsInside(next, region)) {
+                    points.Add(next);
+                    continue;
+                }
+
+                // Вышли к большой улице — дотягиваем до её середины, иначе это тупик
+                for (float ahead = Step; ahead <= Step * 3f; ahead += 2f) {
+                    if (_plan.Ground.Has(point + direction * ahead, GroundFlags.Street)) {
+                        points.Add(point + direction * (ahead + Step));
+                        return points;
+                    }
+                }
+
+                if (points.Count > 2) {
+                    points.RemoveAt(points.Count - 1);
+                }
+
+                return points;
+            }
+        }
+
+        private List<Vector2> TraceLane(Vector2 start, CityRegion region, bool isAcross, float sign, float maxLength) {
+            const float ownStreet = 18f, joint = 6f;
+            List<Vector2> points = new() { start };
+            for (float length = Step; length < maxLength; length += Step) {
+                Vector2 direction = _directions.Get(points[^1], isAcross) * sign, next = points[^1] + direction * Step;
+                Vector2 side = Vector2.Perpendicular(direction) * ownStreet / 2f;
+                if (_plan.Ground.Has(next, GroundFlags.Reserved) || _plan.Ground.Has(next + side, GroundFlags.Reserved) || _plan.Ground.Has(next - side, GroundFlags.Reserved)) {
+                    return null;
+                }
+
+                if (length > ownStreet && _plan.Ground.Has(next, GroundFlags.Street)) {
+                    points.Add(next + direction * joint);
+                    return length > 40f ? points : null;
+                }
+
+                if (length > ownStreet && !IsInside(next, region)) {
+                    return null;
+                }
+
+                points.Add(next);
+            }
+
+            return null;
+        }
+
+        private bool IsInside(Vector2 point, CityRegion region) => _plan.Ground.GetRegion(point) == region.Id && !_plan.Ground.Has(point, GroundFlags.Reserved | GroundFlags.Track);
+
+        private CityStreet AddStreet(List<Vector2> points, StreetKind kind) {
+            CityStreet street = new() { Points = points, Kind = kind };
+            _plan.Streets.Add(street);
+            _plan.Ground.DrawLine(points, street.Width, GroundFlags.Street);
+            return street;
+        }
+
+        // Точки линий, разложенные по клеткам, чтобы быстро искать соседнюю улицу
+        private class PointIndex {
+            private readonly Dictionary<Vector2Int, List<Vector2>> _cells = new();
+            private readonly float _size;
+
+            public PointIndex(float size) {
+                _size = size;
+            }
+
+            public void Add(IEnumerable<Vector2> points) {
+                foreach (Vector2 point in points) {
+                    Vector2Int cell = Vector2Int.FloorToInt(point / _size);
+                    if (!_cells.TryGetValue(cell, out List<Vector2> list)) {
+                        _cells[cell] = list = new List<Vector2>();
+                    }
+
+                    list.Add(point);
+                }
+            }
+
+            public bool IsNear(Vector2 point, float distance) => TryGetNear(point, distance, out _);
+
+            public bool TryGetNear(Vector2 point, float distance, out Vector2 near) {
+                near = default;
+                float best = distance;
+                Vector2Int cell = Vector2Int.FloorToInt(point / _size);
+                int reach = Mathf.CeilToInt(distance / _size);
+                for (int x = -reach; x <= reach; x++) {
+                    for (int y = -reach; y <= reach; y++) {
+                        if (!_cells.TryGetValue(cell + new Vector2Int(x, y), out List<Vector2> list)) {
+                            continue;
+                        }
+
+                        foreach (Vector2 other in list) {
+                            float current = Vector2.Distance(other, point);
+                            if (current < best) {
+                                best = current;
+                                near = other;
+                            }
+                        }
+                    }
+                }
+
+                return best < distance;
+            }
+        }
+    }
+}
