@@ -1,8 +1,13 @@
+using System;
+using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MenuEntryPoint : EntryPointBase {
+    private const string SoloArgument = "-solo";
+    private static bool _isSoloArgumentUsed;
+
     public static MenuEntryPoint Instance;
 
     [SerializeField]
@@ -17,6 +22,16 @@ public class MenuEntryPoint : EntryPointBase {
         }
 
         Instance = this;
+    }
+
+    // Запуск билда с аргументом -solo сразу открывает игру: так сборку можно проверить без мыши
+    private void Start() {
+        if (Instance != this || _isSoloArgumentUsed || !Environment.GetCommandLineArgs().Contains(SoloArgument)) {
+            return;
+        }
+
+        _isSoloArgumentUsed = true;
+        PlaySolo();
     }
 
     public void Play() {

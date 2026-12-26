@@ -63,6 +63,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 ## Сборка / запуск / тесты
 
 - Открывать проект в **Unity 6** из корня репозитория.
+- **Билд под Windows:** `Unity.exe -batchmode -quit -projectPath . -buildTarget Win64 -executeMethod BuildScript.BuildWindows [-buildOutput папка]`, по умолчанию в `Builds/Windows`. После каждой пачки правок собирать билд: Гоша играет в нём, а не в редакторе. `TakeRoot.exe -solo` сразу открывает соло-игру.
 - Боевые сцены: `Scenes/MenuScene` → `Scenes/LoadingScene` → `Scenes/CoreScene` (вход через `MenuScene`).
 - **Соло-игра:** кнопка «играть одному» в меню (`MenuEntryPoint.PlaySolo` → `NetworkBootstrap.StartSolo`) поднимает хост и ставит `AdminManager.IsFakeOnline`. Tab или кнопка в верхней панели переключает между растениями и роботами (`IPlayerSwitchService`): меняется `INetworkService.MyRace`, на него подписан весь зависящий от расы UI и туман.
 - **Тест сети на двоих:** клоны через **ParrelSync** (хост входит по кнопке Play; клиент подключается по IP и едет за хостом через сетевую загрузку сцены).
