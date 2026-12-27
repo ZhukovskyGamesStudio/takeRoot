@@ -28,10 +28,10 @@ namespace LevelGeneration {
             return new FurnitureGroup().Add(type, 0, 0, Side.West).KeepClear(shape.Width, 0, 1, shape.Depth);
         }
 
-        // Куча ящиков на поддонах: ряды разной длины, дальние выглядывают из-за ближних. Спереди проходит тележка, с боков человек
+        // Ящики на поддонах: длинный ряд или два коротких, чтобы в середине не остался недоступный. Спереди проходит тележка, с боков человек
         public static FurnitureGroup Pallet(Random random) {
             FurnitureGroup group = new();
-            int rows = random.Range(1, 2), columns = random.Range(2, 3);
+            int rows = random.Range(1, 2), columns = rows == 2 ? 2 : random.Range(2, 4);
             for (int row = 0; row < rows; row++) {
                 int first = row == 0 ? random.Range(0, 1) : 0, last = row == 0 ? columns - random.Range(0, 1) : columns;
                 for (int column = first; column < Mathf.Max(first + 1, last); column++) {
