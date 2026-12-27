@@ -285,12 +285,42 @@ namespace LevelGeneration {
                 street.Points.Reverse();
             }
 
+            JoinEnds();
             CityReach reach = _plan.Ground.FindReach(_plan.Center);
             _plan.Streets.RemoveAll(s => !s.Points.Any(reach.Contains));
             _plan.Buildings.RemoveAll(b => b.Kind is BuildingKind.PrivateHouse or BuildingKind.Shed && !HasRoad(b, reach));
             Dictionary<int, int> houses = _plan.Buildings.Where(b => b.Kind == BuildingKind.PrivateHouse).GroupBy(b => _plan.Ground.GetRegion(b.Area.center)).ToDictionary(g => g.Key, g => g.Count());
             foreach (CityRegion region in _private.Where(r => houses.GetValueOrDefault(r.Id) < r.Hectares)) {
                 _plan.Ground.SetBlock(region, BlockKind.Field);
+            }
+        }
+
+        // Дорога, не дошедшая до соседней нескольких метров, доходит до неё
+        private void JoinEnds() {
+            const float maxGap = 12f, driveWidth = 6f, touch = 0.5f;
+            List<(List<Vector2> points, float width)> roads = _plan.Streets.Select(s => (s.Points, s.Width)).Concat(_plan.Drives.Select(d => (d.Points, driveWidth))).ToList();
+            foreach ((List<Vector2> points, float width) in roads.Where(r => r.points.Count > 1)) {
+                foreach (bool isStart in new[] { true, false }) {
+                    Vector2 end = isStart ? points[0] : points[^1], way = (end - (isStart ? points[1] : points[^2])).normalized;
+                    if (roads.Any(r => r.points != points && CityCurve.IsNear(r.points, end, touch))) {
+                        continue;
+                    }
+
+                    for (float along = 1f; along <= maxGap; along++) {
+                        Vector2 next = end + way * along;
+                        if (_plan.Ground.Has(next, GroundFlags.Building | GroundFlags.Water)) {
+                            break;
+                        }
+
+                        List<Vector2> met = roads.Where(r => r.points != points && CityCurve.IsNear(r.points, next, r.width / 2f)).Select(r => r.points).FirstOrDefault();
+                        if (met != null) {
+                            Vector2 joint = CityCurve.GetPoint(met, CityCurve.GetNearest(met, next).along).point;
+                            points.Insert(isStart ? 0 : points.Count, joint);
+                            _plan.Ground.DrawLine(new List<Vector2> { end, joint }, width, GroundFlags.Street);
+                            break;
+                        }
+                    }
+                }
             }
         }
 
