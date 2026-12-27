@@ -8,7 +8,7 @@ namespace LevelGeneration {
     public class CityCourtPlanner {
         // От домов до края свободной земли. Обочина улицы в неё не входит
         private const int Margin = 2;
-        private const int RowGap = 5, MaxRowGap = 9;
+        private const int RowGap = 5, MaxRowGap = 9, TightGap = 2;
 
         // Пятиэтажки часто сходятся углами почти вплотную: между ними только тропа
         private const int CornerGap = 2;
@@ -44,6 +44,9 @@ namespace LevelGeneration {
         private readonly List<CourtHouse> _houses = new();
         private int _style;
 
+        // Дома двора стоят почти сплошной стеной или с просветами
+        private int _gap = RowGap;
+
         private bool IsOld => _block is BlockKind.OldCenter or BlockKind.LowRise;
 
         public CityCourtPlanner(Random random, CityPlan plan, CityRegion region, BlockKind block, System.Func<int> chooseStoreys) {
@@ -70,6 +73,7 @@ namespace LevelGeneration {
         }
 
         public List<CourtHouse> Plan() {
+            AddComb();
             // Двор, для которого места уже нет, становится меньше, а в тесном месте остаётся угол из ряда и одного бокового дома
             for (int fails = 0; fails < 3;) {
                 CourtSize size = GetSize(fails == 0 ? _chooseStoreys() : GetSpareStoreys());
@@ -81,6 +85,7 @@ namespace LevelGeneration {
                 }
 
                 _style = _random.Range(0, Styles - 1);
+                _gap = size.Storeys > 3 && _random.Chance(0.65f) ? TightGap : RowGap;
                 if (FindPlace(size.Min, size.Max, size.Storeys) is { } place) {
                     AddCourt(place, size);
                 } else {
@@ -88,9 +93,42 @@ namespace LevelGeneration {
                 }
             }
 
+            _gap = RowGap;
             FillRest();
             JoinDrives();
             return _houses;
+        }
+
+        // Гребёнка: одинаковые пятиэтажки стоят торцом к улице через тридцать метров, у каждой свой проезд
+        private void AddComb() {
+            const int storeys = 5, minCount = 4, maxCount = 6, minGap = 25, maxGap = 30;
+            const float chance = 0.45f;
+            if (IsOld || !_random.Chance(chance)) {
+                return;
+            }
+
+            CourtSize size = GetSize(storeys);
+            int length = CourtSize.EndOnUnit * _random.Range(2, 3) + 1, step = size.Depth + _random.Range(minGap, maxGap);
+            for (int count = maxCount; count >= minCount; count--) {
+                Vector2Int area = new((count - 1) * step + size.Depth + Mathf.CeilToInt(SideDriveDistance), length);
+                if (FindPlace(area, area, storeys) is not { } place) {
+                    continue;
+                }
+
+                _style = _random.Range(0, Styles - 1);
+                for (int x = place.xMin; x + size.Depth <= place.xMax; x += step) {
+                    Vector2 top = new(x + size.Depth / 2f + SideDriveDistance, place.yMax), bottom = new(top.x, place.yMin);
+                    if (IsAtEdge(x) || !TryAddExit(new[] { (top, bottom, Vector2.down), (bottom, top, Vector2.up) })) {
+                        continue;
+                    }
+
+                    _houses.Add(new CourtHouse { Area = new RectInt(x, place.yMin, size.Depth, length), Storeys = storeys, Style = _style, Yard = Side.East });
+                    _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
+                }
+
+                Take(place, size.Overhang);
+                return;
+            }
         }
 
         // Конец проезда, рядом с которым позже провели другой, дотягивается до него: тупиков в паре метров от дороги не бывает
@@ -248,10 +286,10 @@ namespace LevelGeneration {
             // Лишняя ширина двору не нужна: торцы в ряду стоят почти вплотную
             (int length, int count) = FitRow(place.width - westFlank - eastFlank, size);
             if (count > 0) {
-                int spare = place.width - westFlank - eastFlank - count * length - (count - 1) * RowGap;
+                int spare = place.width - westFlank - eastFlank - count * length - (count - 1) * _gap;
                 RectInt first = new(place.xMin, place.yMin, place.width - spare, place.height), second = new(place.xMin + spare, place.yMin, first.width, place.height);
                 place = _random.Chance(0.5f) ? CountAtEdge(first) <= CountAtEdge(second) ? first : second : CountAtEdge(second) <= CountAtEdge(first) ? second : first;
-                AddHouses(place.xMin + westFlank, north, length, count, RowGap, size, false);
+                AddHouses(place.xMin + westFlank, north, length, count, _gap, size, false);
             }
 
             int sideTop = isUnder ? below : place.yMax;
@@ -287,7 +325,7 @@ namespace LevelGeneration {
                 return false;
             }
 
-            int spare = to - from - count * length, gap = count > 1 ? Mathf.Min(spare / (count - 1), MaxRowGap) : 0;
+            int spare = to - from - count * length, gap = count > 1 ? Mathf.Min(spare / (count - 1), _gap == TightGap ? TightGap : MaxRowGap) : 0;
             AddHouses(from + (spare - gap * (count - 1)) / 2, y, length, count, gap, size, isAtStreet);
             return true;
         }
@@ -296,7 +334,7 @@ namespace LevelGeneration {
             int length = 0, count = 0;
             float best = 0f;
             for (int units = size.MinUnits; units <= size.MaxUnits; units++) {
-                int current = units * size.Unit + 1, fits = (width + RowGap) / (current + RowGap);
+                int current = units * size.Unit + 1, fits = (width + _gap) / (current + _gap);
                 float fill = fits * current * _random.Range(0.9f, 1f);
                 if (fits > 0 && fill > best) {
                     (length, count, best) = (current, fits, fill);
@@ -381,14 +419,17 @@ namespace LevelGeneration {
 
         // Улица или чужой проезд идёт вдоль всего дома
         private bool IsStreetBeside(Vector2 from, Vector2 to, Vector2 outside) {
-            const float step = 8f, near = 3f, far = 8f;
+            const float step = 8f;
+            const int near = 3, far = 16;
             int count = Mathf.Max(1, Mathf.RoundToInt((to - from).magnitude / step));
-            return Enumerable.Range(0, count).Select(i => Vector2.Lerp(from, to, (i + 0.5f) / count)).All(p => _plan.Ground.Has(p + outside * near, GroundFlags.Street) || _plan.Ground.Has(p + outside * ((near + far) / 2f), GroundFlags.Street) || _plan.Ground.Has(p + outside * far, GroundFlags.Street));
+            return Enumerable.Range(0, count).Select(i => Vector2.Lerp(from, to, (i + 0.5f) / count)).All(p => Enumerable.Range(near, far - near + 1).Any(d => _plan.Ground.Has(p + outside * d, GroundFlags.Street)));
         }
 
         // Самый короткий выезд: вдоль дома от начала до конца и дальше в указанную сторону
         private bool TryAddExit((Vector2 from, Vector2 to, Vector2 way)[] variants) {
+            const float crowded = 50f;
             List<Vector2> best = null;
+            float bestLength = float.MaxValue;
             foreach ((Vector2 from, Vector2 to, Vector2 way) in variants) {
                 Vector2 along = (to - from).normalized;
                 if (!IsPassable(from, to) || FindStreet(to, way) is not { } exit) {
@@ -405,8 +446,9 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                if (best == null || CityCurve.GetLength(points) < CityCurve.GetLength(best)) {
-                    best = points;
+                float length = CityCurve.GetLength(points) + (_plan.IsNearJunction(exit) ? crowded : 0f);
+                if (length < bestLength) {
+                    (best, bestLength) = (points, length);
                 }
             }
 

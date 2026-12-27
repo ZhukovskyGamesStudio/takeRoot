@@ -11,6 +11,9 @@ namespace LevelGeneration {
         public RectInt Area;
         public readonly List<RoadLine> Roads = new();
 
+        // Где вдоль улицы лежат зебры
+        public readonly Dictionary<RoadLine, List<float>> Zebras = new();
+
         // Клетки, которых касается дорога вместе с обочиной и своими тротуарами
         public readonly HashSet<Vector2Int> RoadCells = new();
 
@@ -30,6 +33,9 @@ namespace LevelGeneration {
 
         // Мягкое цветное покрытие детских площадок
         public readonly List<RectInt> Surfaces = new();
+
+        // Пустые места между домами: гуща деревьев и скверы с дорожками
+        public readonly List<RectInt> Groves = new(), Gardens = new();
 
         // Асфальт автостоянок
         public readonly List<RectInt> Lots = new();

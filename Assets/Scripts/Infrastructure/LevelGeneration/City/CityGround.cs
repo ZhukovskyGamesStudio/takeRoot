@@ -95,6 +95,17 @@ namespace LevelGeneration {
             return true;
         }
 
+        public bool IsFreeLine(Vector2 from, Vector2 to, GroundFlags blockers) {
+            int steps = Mathf.CeilToInt(Vector2.Distance(from, to) / CellSize);
+            for (int i = 0; i <= steps; i++) {
+                if (Has(Vector2.Lerp(from, to, i / (float)Mathf.Max(1, steps)), blockers)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         // Ни воды, ни путей, а из отведённых участков только школы, детские сады и супермаркеты
         public bool IsBuildable(RectInt area) {
             for (int y = area.yMin; y < area.yMax; y += CellSize) {

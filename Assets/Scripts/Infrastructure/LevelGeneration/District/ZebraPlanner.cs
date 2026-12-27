@@ -1,0 +1,114 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace LevelGeneration {
+    // Переходы на перекрёстках. Зебра ложится только там, где с обеих сторон есть тротуар, а через газон до него ведёт мощёная дорожка
+    public class ZebraPlanner {
+        public const float Width = 5f;
+
+        private const float Step = 0.5f;
+
+        private readonly DistrictPlan _plan;
+
+        public ZebraPlanner(DistrictPlan plan) => _plan = plan;
+
+        public void PlanAll() {
+            foreach (RoadLine road in _plan.Roads.Where(IsWide).ToList()) {
+                List<float> places = new();
+                foreach (RoadLine other in _plan.Roads.Where(r => r != road && (IsWide(r) || road.HasMarking && r.HasSidewalks)).ToList()) {
+                    AddAtCrossing(road, other, places);
+                }
+
+                if (places.Count > 0) {
+                    _plan.Zebras[road] = places;
+                }
+            }
+        }
+
+        // Во дворах и на узких проездах переходов не рисуют
+        private static bool IsWide(RoadLine road) => road.HasSidewalks && road.Width > 10f;
+
+        // Тротуар одной улицы переходит через другую
+        private void AddAtCrossing(RoadLine road, RoadLine other, List<float> places) {
+            const float meeting = 1.5f, apart = 2f * Width, maxShift = 8f;
+            float target = other.Width / 2f + other.Lawn + other.Sidewalk / 2f, length = CityCurve.GetLength(road.Points);
+            Vector2[] samples = Enumerable.Range(0, Mathf.FloorToInt(length / Step) + 1).Select(i => CityCurve.GetPoint(road.Points, i * Step).point).ToArray();
+            (Vector2 min, Vector2 max) = CityCurve.GetBounds(other.Points);
+            float[] distances = samples.Select(p => p.x > min.x - target && p.x < max.x + target && p.y > min.y - target && p.y < max.y + target ? CityCurve.GetNearest(other.Points, p).distance : float.MaxValue).ToArray();
+            if (!distances.Any(d => d < meeting)) {
+                return;
+            }
+
+            int reach = Mathf.CeilToInt(target * 1.6f / Step);
+            for (int i = 1; i < distances.Length; i++) {
+                bool isLeaving = distances[i] >= target;
+                if (distances[i - 1] < target != isLeaving || !distances.Skip(i - reach).Take(2 * reach).Any(d => d < meeting)) {
+                    continue;
+                }
+
+                // Напротив выходит чужой проезд: переход чуть дальше от перекрёстка
+                for (float shift = 0f; shift <= maxShift; shift++) {
+                    float along = i * Step + (isLeaving ? shift : -shift);
+                    if (along > 0f && along < length && places.All(p => Mathf.Abs(p - along) > apart) && TryAdd(road, along)) {
+                        places.Add(along);
+                        break;
+                    }
+                }
+            }
+        }
+
+        private bool TryAdd(RoadLine road, float along) {
+            (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+            if (!_plan.Area.Contains(Vector2Int.RoundToInt(point))) {
+                return true;
+            }
+
+            Vector2 normal = Vector2.Perpendicular(direction);
+            if (!IsReachable(road, point, normal, direction) || !IsReachable(road, point, -normal, direction)) {
+                return false;
+            }
+
+            AddRamp(road, point, normal, direction);
+            AddRamp(road, point, -normal, direction);
+            return true;
+        }
+
+        // От бордюра до тротуара нет чужого асфальта, и сам тротуар здесь есть
+        private bool IsReachable(RoadLine road, Vector2 point, Vector2 aside, Vector2 direction) {
+            const float half = Width / 2f + 0.5f, gap = 0.5f;
+            for (float across = road.Width / 2f; across <= road.Reach - road.Sidewalk / 2f; across += 1f) {
+                foreach (float shift in new[] { -half, 0f, half }) {
+                    Vector2 place = point + aside * across + direction * shift;
+                    if (_plan.Roads.Any(r => r != road && (r.IsPaved || r.IsYard) && CityCurve.IsNear(r.Points, place, r.Width / 2f + gap)) || _plan.Lots.Any(l => l.Contains(Vector2Int.RoundToInt(place)))) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        // Там, где через газон уже идёт тротуар поперечной улицы, мостить нечего
+        private void AddRamp(RoadLine road, Vector2 point, Vector2 aside, Vector2 direction) {
+            const float half = Width / 2f, narrow = 1f;
+            float from = road.Width / 2f, to = road.Width / 2f + road.Lawn;
+            if (road.Lawn < narrow || new[] { -half + narrow, 0f, half - narrow }.All(s => new[] { from + 0.5f, from + 0.35f * road.Lawn, from + 0.65f * road.Lawn, to }.All(a => IsOnSidewalk(road, point + aside * a + direction * s)))) {
+                return;
+            }
+
+            // Середина дорожки у самого бордюра: скруглённый конец прячется под асфальт
+            _plan.AddTrail(new List<Vector2> { point + aside * from, point + aside * (to + road.Sidewalk / 2f) }, half, true);
+        }
+
+        // За концом улицы её тротуаров нет
+        private bool IsOnSidewalk(RoadLine road, Vector2 place) => _plan.Roads.Any(r => {
+            if (r == road || !r.HasSidewalks || !CityCurve.IsNear(r.Points, place, r.Reach)) {
+                return false;
+            }
+
+            (float distance, float along) = CityCurve.GetNearest(r.Points, place);
+            return distance > r.Width / 2f + r.Lawn && along > Step && along < CityCurve.GetLength(r.Points) - Step;
+        });
+    }
+}

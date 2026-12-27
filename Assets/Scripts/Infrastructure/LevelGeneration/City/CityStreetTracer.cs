@@ -118,8 +118,11 @@ namespace LevelGeneration {
         // Параллельные улицы куска города, потом переулки между ними вразбежку
         public List<CityStreet> AddLocalStreets(CityRegion region, float spacing, Vector2 lanesDistance, StreetKind kind, bool isAcross, bool isStraight = false) {
             _isStraight = isStraight;
-            List<List<Vector2>> rows = CreateRows(region, spacing, isAcross);
-            List<CityStreet> streets = rows.Select(r => AddStreet(r, kind)).ToList();
+            PointIndex index = new(40f);
+            List<CityStreet> streets = AddAroundPlots(region, kind);
+            streets.ForEach(s => index.Add(s.Points));
+            List<List<Vector2>> rows = CreateRows(region, spacing, isAcross, index);
+            streets.AddRange(rows.Select(r => AddStreet(r, kind)));
             PointIndex lanes = new(40f);
             foreach (List<Vector2> row in rows) {
                 foreach (int side in _random.Chance(0.5f) ? new[] { 1, -1 } : new[] { -1, 1 }) {
@@ -150,9 +153,63 @@ namespace LevelGeneration {
 
         private Vector2 GetDirection(Vector2 point, bool isAcross) => _isStraight ? isAcross ? Vector2.up : Vector2.right : _directions.Get(point, isAcross);
 
-        private List<List<Vector2>> CreateRows(CityRegion region, float spacing, bool isAcross) {
+        // Парк, больница и школа в частном секторе обойдены улицей: соседние упираются в неё, а не в забор
+        private List<CityStreet> AddAroundPlots(CityRegion region, StreetKind kind) {
+            const float minLength = 50f, toStreet = 34f;
+            float aside = kind == StreetKind.Local ? 9f : 6f;
+            List<CityStreet> streets = new();
+            foreach (RectInt plot in _plan.Plots.Where(p => _plan.Ground.GetRegion(p.center) == region.Id).ToList()) {
+                List<Vector2> around = GetRing(plot, aside);
+                // Где рядом уже идёт улица, вторая не нужна
+                List<bool> isNeeded = around.Select(p => IsInside(p, region) && !_plan.Streets.Any(s => CityCurve.IsNear(s.Points, p, toStreet))).ToList();
+                int gap = isNeeded.IndexOf(false);
+                if (gap < 0) {
+                    streets.Add(AddStreet(around.Append(around[0]).ToList(), kind));
+                    continue;
+                }
+
+                List<Vector2> run = new();
+                for (int i = 1; i <= around.Count; i++) {
+                    int index = (gap + i) % around.Count;
+                    if (isNeeded[index]) {
+                        run.Add(around[index]);
+                        continue;
+                    }
+
+                    if (CityCurve.GetLength(run) > minLength) {
+                        JoinStreet(run, toStreet * 1.5f);
+                        run.Reverse();
+                        JoinStreet(run, toStreet * 1.5f);
+                        streets.Add(AddStreet(run, kind));
+                    }
+
+                    run = new List<Vector2>();
+                }
+            }
+
+            return streets;
+        }
+
+        private static List<Vector2> GetRing(RectInt plot, float aside) {
+            Vector2 min = plot.min - Vector2.one * aside, max = plot.max + Vector2.one * aside;
+            Vector2[] corners = { min, new(max.x, min.y), max, new(min.x, max.y) };
+            return Enumerable.Range(0, 4).SelectMany(i => {
+                Vector2 from = corners[i], to = corners[(i + 1) % 4];
+                int parts = Mathf.CeilToInt(Vector2.Distance(from, to) / Step);
+                return Enumerable.Range(0, parts).Select(j => Vector2.Lerp(from, to, j / (float)parts));
+            }).ToList();
+        }
+
+        private void JoinStreet(List<Vector2> points, float reach) {
+            Vector2 end = points[^1];
+            (float distance, Vector2 point) = _plan.Streets.Select(s => (s.Points, nearest: CityCurve.GetNearest(s.Points, end))).Select(s => (s.nearest.distance, CityCurve.GetPoint(s.Points, s.nearest.along).point)).OrderBy(s => s.distance).First();
+            if (distance < reach && !IsThroughReserved(end, point) && _plan.Ground.IsFreeLine(end, point, GroundFlags.Water | GroundFlags.Track)) {
+                points.Add(point);
+            }
+        }
+
+        private List<List<Vector2>> CreateRows(CityRegion region, float spacing, bool isAcross, PointIndex index) {
             List<List<Vector2>> rows = new();
-            PointIndex index = new(40f);
             Queue<Vector2> seeds = new();
             seeds.Enqueue(region.Center);
             // Кусок может быть кривым, а до его углов соседние ряды не доведут

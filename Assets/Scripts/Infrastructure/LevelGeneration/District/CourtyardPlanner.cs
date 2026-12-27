@@ -20,7 +20,7 @@ namespace LevelGeneration {
 
         // У дома торцом к нам проезд идёт вглубь, а машины стоят поперёк него
         private const float SidePocketWidth = 13f;
-        private const int SidePocketShift = 8, SideCarPlace = 7, MaxSideCars = 5;
+        private const int SidePocketShift = 10, SideCarPlace = 7, MaxSideCars = 5;
 
         private const int PlaygroundGap = 3, BenchGap = 5, FrontRowDepth = 8, MaxPlaygroundDistance = 34;
         private static readonly Vector2Int BigPlayground = new(30, 16), SmallPlayground = new(20, 16);
@@ -134,6 +134,16 @@ namespace LevelGeneration {
             return roads;
         }
 
+        // Сквозь карман на стоянку проложили въезд: мест на нём больше нет
+        public void ClearPockets(RectInt lane) {
+            Vector2Int car = new(CarPlace - 1, SideCarPlace - 2);
+            foreach (List<Vector2Int> places in _pockets.Values) {
+                places.RemoveAll(p => new RectInt(p, car).Overlaps(lane));
+            }
+
+            _plan.Markings.RemoveAll(m => m.xMax > lane.xMin && m.xMin < lane.xMax && m.yMax > lane.yMin && m.yMin < lane.yMax && !_plan.Lots.Any(l => l.Contains(Vector2Int.FloorToInt(m.center))));
+        }
+
         // Стоят не вплотную и не все места заняты
         public void AddCars(PlacedHouse house) {
             if (!_pockets.TryGetValue(house, out List<Vector2Int> places)) {
@@ -154,7 +164,9 @@ namespace LevelGeneration {
                 if (i == always || _random.Chance(CarChance)) {
                     (FurnitureType type, int color) = _random.Pick(left);
                     left.Remove((type, color));
-                    _plan.AddObject(new FurniturePlan { Type = type, Position = places[i] + Vector2Int.right * _random.Range(0, 1), IsMirrored = _random.Chance(0.4f), View = color });
+                    // Слева от проезда вправо не сдвигаются: нос торчал бы на проезжей части
+                    int shift = house.Plan.Entrances == Side.West ? 0 : _random.Range(0, 1);
+                    _plan.AddObject(new FurniturePlan { Type = type, Position = places[i] + Vector2Int.right * shift, IsMirrored = _random.Chance(0.4f), View = color });
                 }
             }
         }
