@@ -122,8 +122,23 @@ namespace LevelGeneration {
             { FurnitureType.Crib, new FurnitureShape(3, 2, 3.03f) },
             { FurnitureType.Hallway, new FurnitureShape(3, 1, 4.72f) },
             { FurnitureType.ShoeBench, new FurnitureShape(2, 1, 1.75f) },
-            { FurnitureType.WardrobeSide, new FurnitureShape(1, 3, 6.69f) }
+            { FurnitureType.WardrobeSide, new FurnitureShape(1, 3, 6.69f) },
+            { FurnitureType.WallUnit, new FurnitureShape(5, 1, 3.44f) },
+            { FurnitureType.CommodeSide, new FurnitureShape(1, 2, 3.47f) },
+            { FurnitureType.CarpetClassic, new FurnitureShape(4, 3, 3f) },
+            { FurnitureType.CarpetModern, new FurnitureShape(4, 3, 2.97f) },
+            { FurnitureType.BathMat, new FurnitureShape(2, 1, 0.97f) },
+            { FurnitureType.Bicycle, new FurnitureShape(3, 1, 2.38f) },
+            { FurnitureType.CoffeeTable, new FurnitureShape(2, 1, 1.84f) },
+            { FurnitureType.Ficus, new FurnitureShape(1, 1, 2.53f) },
+            { FurnitureType.Sansevieria, new FurnitureShape(1, 1, 2.22f) },
+            { FurnitureType.Boxes, new FurnitureShape(2, 1, 2.28f) }
         };
+
+        // Лежит на полу: по нему ходят
+        public static bool IsFlat(FurnitureType type) {
+            return type is FurnitureType.Carpet or FurnitureType.CarpetClassic or FurnitureType.CarpetModern or FurnitureType.BathMat;
+        }
 
         // По номеру: спрашивают миллионы раз за одну клетку города
         private static readonly FurnitureShape[] ByNumber = GetByNumber();
@@ -244,6 +259,16 @@ namespace LevelGeneration {
         Crib,
         Hallway,
         ShoeBench,
-        WardrobeSide
+        WardrobeSide,
+        WallUnit,
+        CommodeSide,
+        CarpetClassic,
+        CarpetModern,
+        BathMat,
+        Bicycle,
+        CoffeeTable,
+        Ficus,
+        Sansevieria,
+        Boxes
     }
 }
