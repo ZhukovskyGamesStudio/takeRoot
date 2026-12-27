@@ -3,6 +3,7 @@
 Мебель не рисуется заново: у готового рисунка меняется только цвет дерева или ткани, форма и тени остаются.
 """
 import colorsys
+import math
 import os
 import random
 import re
@@ -92,7 +93,7 @@ PLASTER_CELLS = 5
 
 
 def plaster():
-    """Голая стена: пологие следы шпателя и редкие остатки бумаги. Узор в пять клеток, чтобы пятна не вставали столбиками."""
+    """Голая стена: пологие следы шпателя и заделанные выбоины. Узор в пять клеток, чтобы пятна не вставали столбиками."""
     rnd, width = random.Random(5), 32 * PLASTER_CELLS
     im = Image.new("RGB", (width, WALLPAPER_HEIGHT), rgb("85827d"))
     for row in range(6, WALLPAPER_HEIGHT - 6, 7):
@@ -101,15 +102,15 @@ def plaster():
             for i in range(length):
                 for dy in range(2 if 3 <= i < length - 3 else 1):
                     im.putpixel(((x + i) % width, max(0, min(WALLPAPER_HEIGHT - 1, y + slope * (i // 7) + dy))), rgb(color))
-    # Клочки, которые не отошли: края рваные, снизу тень отставшей бумаги
-    for x, y, w, h in ((14, 30, 13, 8), (71, 84, 9, 6), (118, 140, 15, 9), (96, 22, 8, 5), (38, 118, 10, 7)):
-        left, right = 0, w
-        for dy in range(h):
-            left, right = max(0, min(w // 3, left + rnd.randint(-1, 1))), max(w * 2 // 3, min(w, right + rnd.randint(-2, 1)))
-            for dx in range(left, right):
-                im.putpixel(((x + dx) % width, y + dy), rgb("979288"))
-        for dx in range(left, right):
-            im.putpixel(((x + dx) % width, y + h), rgb("716e69"))
+    # Зашпаклёванные выбоины: пологие пятна без тени, края у каждого свои
+    for x, y, w, h in ((26, 34, 21, 11), (78, 96, 15, 17), (126, 142, 26, 9)):
+        phases = [rnd.uniform(0, math.tau) for _ in range(3)]
+        for dy in range(-h, h + 1):
+            for dx in range(-w, w + 1):
+                angle = math.atan2(dy, dx)
+                edge = 0.5 * (1 + 0.16 * math.sin(2 * angle + phases[0]) + 0.13 * math.sin(3 * angle + phases[1]) + 0.08 * math.sin(7 * angle + phases[2]))
+                if math.hypot(dx / w, dy / h) < edge:
+                    im.putpixel(((x + dx) % width, y + dy), rgb("8f8b84"))
     for i in range(PLASTER_CELLS):
         cell = im.crop((i * 32, 0, i * 32 + 32, WALLPAPER_HEIGHT))
         save(cell, WALLPAPERS, f"plaster_{i}")
@@ -319,14 +320,14 @@ def paste_areas(im, other, areas):
     return out
 
 
-def open_drawer(im, source):
-    """У почти чёрного дерева открытый ящик не отличить от закрытого: внутри темнее, кромка светлее."""
-    for y in range(41, 50):
-        for x in range(3, 35):
+def deepen_shadows(im, source):
+    """Тени под столешницей и в открытом ящике общие для всех пород, а почти чёрное дерево темнее их. Кромку ящика, наоборот, видно."""
+    for y in range(im.height):
+        for x in range(im.width):
             color = source.getpixel((x, y))
-            if color[3] == 255 and 5 <= x <= 32 and y <= 47:
+            if color in (rgb("2b2927") + (255,), rgb("2f2c2a") + (255,)):
                 im.putpixel((x, y), rgb("161413") + (255,))
-            elif color[:3] == source.getpixel((40, 20))[:3]:
+            elif 41 <= y < 50 and 3 <= x < 35 and color == source.getpixel((40, 20)):
                 im.putpixel((x, y), rgb("5b504b") + (255,))
     return im
 
@@ -339,8 +340,9 @@ def fix_details(folder, wood):
     photos = Image.open(f"{FURNITURE}/../Generated/Furniture/WallItems/photos.png").convert("RGBA")
     save(paste_areas(Image.open(f"{folder}/photos.png"), photos, PHOTOS), folder, "photos")
     if wood == "wenge":
-        source = Image.open(f"{FURNITURE}/office_table_3.png").convert("RGBA")
-        save(open_drawer(Image.open(f"{folder}/office_table_3.png"), source), folder, "office_table_3")
+        for name in ("office_table_2", "office_table_3"):
+            source = Image.open(f"{FURNITURE}/{name}.png").convert("RGBA")
+            save(deepen_shadows(Image.open(f"{folder}/{name}.png"), source), folder, name)
 
 
 def furniture(style, wood, fabric, kitchen=None):
