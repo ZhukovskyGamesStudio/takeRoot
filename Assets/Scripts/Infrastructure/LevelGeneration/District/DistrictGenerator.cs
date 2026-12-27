@@ -95,7 +95,7 @@ namespace LevelGeneration {
             }
 
             foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Parking && Contains(_cityArea, b.Area))) {
-                AddParking(building);
+                AddParking(building, courtyards);
             }
 
             foreach (PlacedHouse house in _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop)) {
@@ -342,8 +342,8 @@ namespace LevelGeneration {
         private static bool Contains(RectInt area, RectInt inner) => inner.xMin >= area.xMin && inner.xMax <= area.xMax && inner.yMin >= area.yMin && inner.yMax <= area.yMax;
 
         // Машины по обе стороны от проезда, выезд вверх или вниз до ближайшей дороги
-        private void AddParking(CityBuilding building) {
-            const int maxLane = 60, stall = 6, aside = 4, columnWidth = 34;
+        private void AddParking(CityBuilding building, CourtyardPlanner courtyards) {
+            const int maxLane = 60, stall = 6, aside = 4, columnWidth = 34, laneMargin = 1, throughPocket = 8;
             const float carChance = 0.75f;
             RectInt lot = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
             RectInt wide = new(lot.position - Vector2Int.one * 2, lot.size + Vector2Int.one * 4);
@@ -377,6 +377,10 @@ namespace LevelGeneration {
             _plan.Lots.Add(lot);
             _plan.RoadCells.UnionWith(lot.GetCells());
             AddRoad(new RoadLine { Points = new List<Vector2> { from, to }, Width = CourtyardPlanner.DriveWidth, IsDrive = true, IsPocket = true });
+            // Въезд может упереться в карман у дома, до проезда ещё его ширина
+            Vector2 way = (to - from).normalized, end = to + way * throughPocket;
+            int half = aside + laneMargin, bottom = Mathf.FloorToInt(Mathf.Min(from.y, end.y)), top = Mathf.CeilToInt(Mathf.Max(from.y, end.y));
+            courtyards.ClearPockets(new RectInt(Mathf.RoundToInt(from.x) - half, bottom, 2 * half + 1, top - bottom + 1));
             (FurnitureType type, int color) previous = default;
             foreach (int left in Enumerable.Range(0, columns).Select(i => lot.xMin + margin + i * columnWidth).SelectMany(c => new[] { c + 1, c + columnWidth - 11 })) {
                 for (int row = lot.yMin + 2 + connection; row + stall <= lot.yMax; row += stall) {
