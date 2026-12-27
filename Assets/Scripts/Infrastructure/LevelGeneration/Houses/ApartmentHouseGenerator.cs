@@ -76,6 +76,7 @@ namespace LevelGeneration {
             new WindowPlacer(plan).PlaceAll();
             new CurtainsPlacer(_random).HangAll(plan);
             new WallItemsPlacer(plan, _random).HangAll(ConditionersChance);
+            new CeilingLampsPlacer(plan, _random).PlaceAll();
             return plan;
         }
 

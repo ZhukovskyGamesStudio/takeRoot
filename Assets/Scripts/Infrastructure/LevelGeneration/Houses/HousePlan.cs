@@ -13,6 +13,9 @@ namespace LevelGeneration {
         // Боковых стен не видно, окна в них не нарисованы, но свет через них проходит
         public readonly List<RectInt> SideWindows = new();
 
+        // Лампы под потолком там, куда не доходит дневной свет
+        public readonly List<Vector2Int> CeilingLamps = new();
+
         // Левые клетки окон фасада, если они на всех этажах друг под другом
         public IReadOnlyList<int> FrontWindows;
         public readonly List<WallItemPlan> WallItems = new();
