@@ -537,8 +537,11 @@ namespace LevelGeneration {
             }
 
             int side = house.Plan.IsApartments ? ApartmentsSideGap : SideGap;
-            RectInt wide = new(area.xMin - side, area.yMin - FrontGap, area.width + 2 * side, drawn.yMax - area.yMin + FrontGap);
-            if (_plan.Houses.Any(h => wide.Overlaps(h.Area) || new RectInt(area.xMin - side, area.yMin - 2, area.width + 2 * side, area.height).Overlaps(h.Drawn))) {
+            RectInt wide = new(area.xMin - side, area.yMin - FrontGap, area.width + 2 * side, area.height + FrontGap);
+            // Верхние этажи нарисованы выше дома, а крыльцо сбоку остаётся внизу
+            int porch = house.Plan.IsEndOn ? EndOnApartmentSection.PorchDepth : 0, west = house.Plan.Entrances == Side.West ? porch : 0;
+            RectInt roof = new(area.xMin + west - side, area.yMax, area.width - porch + 2 * side, drawn.yMax - area.yMax);
+            if (_plan.Houses.Any(h => wide.Overlaps(h.Area) || roof.Overlaps(h.Area) || new RectInt(area.xMin - side, area.yMin - 2, area.width + 2 * side, area.height).Overlaps(h.Drawn))) {
                 return false;
             }
 
