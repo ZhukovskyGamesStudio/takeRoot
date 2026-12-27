@@ -189,7 +189,7 @@ namespace LevelGeneration {
                 }
 
                 _plan.Playgrounds.Add(place);
-                _plan.Surfaces.Add(new RectInt(place.xMin - 1, place.yMin - 1, place.width + 2, place.height + 1));
+                _plan.Surfaces.Add(GetSurface(place));
                 bool isBig = size == BigPlayground, isMirrored = _random.Chance(0.5f);
                 int x = 0, back = FrontRowDepth, entrance = 0;
                 List<Vector2> walked = new();
@@ -330,6 +330,8 @@ namespace LevelGeneration {
             return null;
         }
 
+        private static RectInt GetSurface(RectInt playground) => new(playground.xMin - 1, playground.yMin - 1, playground.width + 2, playground.height + 1);
+
         private bool IsPlaygroundFree(RectInt area) {
             RectInt wide = new(area.position - Vector2Int.one, area.size + Vector2Int.one * 2);
             bool isInside = _court.width == 0 || _court.Contains(area.min) && _court.Contains(area.max - Vector2Int.one);
@@ -341,7 +343,7 @@ namespace LevelGeneration {
                 return false;
             }
 
-            return isInside && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && _plan.IsFree(wide);
+            return isInside && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide);
         }
 
         private bool IsClear(RectInt area) {
