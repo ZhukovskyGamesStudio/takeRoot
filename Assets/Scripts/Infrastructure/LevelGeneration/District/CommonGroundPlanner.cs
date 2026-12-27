@@ -57,7 +57,7 @@ namespace LevelGeneration {
 
         // Площадки с воротами и турниками на пустых газонах. Ворота нарисованы только анфас, поэтому поле всегда длинной стороной вглубь
         private void AddSportsGrounds() {
-            const int step = 3, housesPerGround = 5, toHouse = 80, apart = 150, toWall = 6, toWindows = 20, tries = 20, nearest = 6;
+            const int step = 3, housesPerGround = 5, toHouse = 80, apart = 150, toWall = 6, toWindows = 20, tries = 20, nearest = 6, besideGround = 8, open = 20;
             Vector2Int size = new(24, 42);
             for (int left = Mathf.CeilToInt(_houses.Count / (float)housesPerGround); left > 0; left--) {
                 // Мяч не долетает до окон и дверей
@@ -67,7 +67,7 @@ namespace LevelGeneration {
                     for (int y = _plan.Area.yMin + step; y + size.y < _plan.Area.yMax; y += step) {
                         RectInt place = new(x, y, size.x, size.y);
                         bool isSuitable = !drawn.Any(place.Overlaps) && !_plan.Houses.Any(h => h.Plot.Overlaps(place) || h.Grounds.Overlaps(place)) && _sportsGrounds.All(g => (g.center - place.center).magnitude > apart) && _houses.Any(h => (h.Area.center - place.center).magnitude < toHouse);
-                        if (isSuitable && !_plan.Playgrounds.Any(place.Overlaps) && !_plan.IsNearRoad(place) && _plan.IsFree(place) && !_plan.IsNearTrail(place)) {
+                        if (isSuitable && !_plan.Playgrounds.Any(g => new RectInt(g.xMin - besideGround, g.yMin - besideGround, g.width + 2 * besideGround, g.height + 2 * besideGround).Overlaps(place)) && !_plan.IsNearRoad(place) && _plan.IsFree(place) && !_plan.IsNearTrail(place)) {
                             places.Add(place);
                         }
                     }
@@ -75,7 +75,9 @@ namespace LevelGeneration {
 
                 // Без подхода площадку не ставят
                 List<Vector2> starts = _houses.SelectMany(GetDoorsteps).Concat(_houses.SelectMany(GetStreetEnds)).Concat(_plan.Trails.Where(t => t.IsPaved).Select(t => CityCurve.GetPoint(t.Points, CityCurve.GetLength(t.Points) / 2f).point)).Distinct().ToList();
-                foreach (RectInt place in places.OrderBy(p => _houses.Min(h => (h.Area.center - p.center).magnitude) + _random.Range(0f, 6f)).Take(tries)) {
+                // Сначала места, где и до глухой стены далеко
+                List<RectInt> walls = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - open, h.Drawn.yMin, h.Drawn.width + 2 * open, h.Drawn.height)).ToList();
+                foreach (RectInt place in places.OrderBy(p => walls.Any(p.Overlaps)).ThenBy(p => _houses.Min(h => (h.Area.center - p.center).magnitude) + _random.Range(0f, 6f)).Take(tries)) {
                     List<Vector2> way = starts.OrderBy(d => (d - GetNearestEdge(place, d)).sqrMagnitude).Take(nearest).Select(d => FindWay(d, GetNearestEdge(place, d))).FirstOrDefault(w => w != null);
                     if (way != null) {
                         AddSportsGround(place);
