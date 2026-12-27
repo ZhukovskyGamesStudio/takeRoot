@@ -76,7 +76,7 @@ namespace LevelGeneration {
             }
 
             List<PlacedHouse> apartments = _plan.Houses.Where(h => h.Plan.IsApartments).ToList();
-            foreach (PlacedHouse house in apartments) {
+            foreach (PlacedHouse house in apartments.Where(h => !IsAtStreet(h))) {
                 foreach (RoadLine drive in courtyards.AddDrive(house)) {
                     _plan.Roads.Add(drive);
                     AddRoadCells(drive);
@@ -99,7 +99,12 @@ namespace LevelGeneration {
                 }
             }
 
+            foreach (PlacedHouse market in _plan.Houses.Where(h => h.Plan.IsSupermarket)) {
+                AddMarketWay(market);
+            }
+
             AddRoadside();
+            AddGreens();
             new PlotPlanner(_plan).Divide();
             // Сарай ставят, когда участки уже поделены: на границе ему не место
             foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Shed && b.Area.Overlaps(_cityArea))) {
@@ -150,10 +155,8 @@ namespace LevelGeneration {
                     Points = CutToArea(street.Points.Select(ToTiles).ToList()), Name = street.Name, HasSidewalks = !street.IsRural, IsRough = street.IsRural && !street.IsDirt, HasMarking = street.Kind <= StreetKind.District,
                     Width = street.Kind switch { StreetKind.Main => 18f, StreetKind.District => 14f, StreetKind.Local => 11f, _ => 8f }
                 };
-                // Между дворами места мало: тротуар сразу за бордюром
-                if (street.Kind == StreetKind.Driveway) {
-                    (road.Lawn, road.Sidewalk) = (0.5f, 3f);
-                }
+                // Между бордюром и тротуаром газон под ряд деревьев, а между дворами места мало: тротуар сразу за бордюром
+                (road.Lawn, road.Sidewalk) = street.Kind switch { StreetKind.Main => (8f, 4f), StreetKind.District => (6.5f, 4f), StreetKind.Local => (4f, 4f), _ => (0.5f, 3f) };
 
                 _plan.Roads.Add(road);
             }
@@ -263,6 +266,26 @@ namespace LevelGeneration {
             }
 
             return (best, bestPoint);
+        }
+
+        // Улица или общий проезд у самых подъездов: второй рядом с ней не нужен, хватает дорожек
+        private bool IsAtStreet(PlacedHouse house) {
+            const int near = 24, far = 34;
+            int distance = house.Plan.Passages.Count(p => p.IsEntrance && !p.IsToShop) > 1 ? near : far;
+            Vector2 from, to;
+            if (house.Plan.IsEndOn) {
+                int x = house.Plan.Entrances == Side.West ? house.Area.xMin - distance : house.Area.xMax + distance;
+                (from, to) = (new Vector2(x, house.Area.yMin), new Vector2(x, house.Area.yMax));
+            } else {
+                (from, to) = (new Vector2(house.Area.xMin, house.Area.yMin - distance), new Vector2(house.Area.xMax, house.Area.yMin - distance));
+            }
+
+            Vector2 wall = house.Plan.IsEndOn ? new Vector2(house.Plan.Entrances == Side.West ? house.Area.xMin : house.Area.xMax, house.Area.center.y) : new Vector2(house.Area.center.x, house.Area.yMin);
+            return _plan.Roads.Any(r => r.IsPaved && !r.IsPocket && new[] { from, (from + to) / 2f, to }.All(p => {
+                (float toStreet, float along) = CityCurve.GetNearest(r.Points, p);
+                Vector2 point = CityCurve.GetPoint(r.Points, along).point, outside = (from + to) / 2f - wall;
+                return toStreet < distance && Vector2.Dot(point - wall, outside) > 0f && Mathf.Abs(Vector2.Dot(point - wall, outside.normalized)) < distance;
+            }));
         }
 
         private void AddHouse(CityBuilding building) {
@@ -694,6 +717,44 @@ namespace LevelGeneration {
                 float y = house.Area.yMin - depth - 0.5f;
                 _plan.AddTrail(new List<Vector2> { new(house.Area.xMin + depth, y), new(house.Area.xMax - 1 - depth, y) }, depth, true);
                 _plan.Paths.UnionWith(new RectInt(house.Area.xMin, house.Area.yMin - 5, house.Area.width, 5).GetCells().Where(_plan.IsFree).ToList());
+            }
+        }
+
+        // Мимо стоянки от тротуара до мощёной полосы у входа
+        private void AddMarketWay(PlacedHouse market) {
+            const int gap = 4, under = 2;
+            RectInt lot = _plan.Lots.Where(l => l.yMax <= market.Area.yMin && l.xMin < market.Area.xMax && l.xMax > market.Area.xMin).OrderByDescending(l => l.yMax).FirstOrDefault();
+            if (lot.width == 0) {
+                return;
+            }
+
+            int front = market.Area.yMin - gap + 1;
+            foreach (int x in new[] { lot.xMin - gap, lot.xMax + gap - 1 }.OrderBy(_ => _random.Next())) {
+                int bottom = Enumerable.Range(1, MaxPathLength + lot.height).Select(i => front - i).FirstOrDefault(y => y < lot.yMin && _plan.RoadCells.Contains(new Vector2Int(x, y)));
+                int near = Mathf.Clamp(x, market.Area.xMin + 1, market.Area.xMax - 2);
+                List<Vector2Int> cells = new RectInt(x - 1, bottom, 3, front - bottom + 2).GetCells().Concat(new RectInt(Mathf.Min(x, near), front - 1, Mathf.Abs(x - near) + 1, 3).GetCells()).ToList();
+                if (bottom <= 0 || !cells.All(c => _plan.IsWalkable(c) && !_plan.Lots.Any(l => l.Contains(c)))) {
+                    continue;
+                }
+
+                _plan.AddTrail(new List<Vector2> { new(near, front), new(x, front), new(x, bottom - under) }, PavedPath, true);
+                _plan.Paths.UnionWith(cells.Where(c => !_plan.RoadCells.Contains(c)));
+                return;
+            }
+        }
+
+        // Большой кусок на границе клеток виден в обеих
+        private void AddGreens() {
+            GardenPlanner gardens = new(_plan);
+            foreach (CityGreen green in _city.Greens.Where(g => g.Area.Overlaps(_cityArea))) {
+                RectInt area = new(Vector2Int.RoundToInt(ToTiles(green.Area.min)), green.Area.size * Tiles);
+                if (green.IsGarden) {
+                    gardens.Plan(area);
+                    continue;
+                }
+
+                area.ClampToBounds(_plan.Area);
+                _plan.Groves.Add(area);
             }
         }
 

@@ -1,0 +1,339 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Random = System.Random;
+
+namespace LevelGeneration {
+    // Что стоит в квартале между домами: проезды замыкаются в кольца или кончаются стоянкой, стоянки стоят у домов, пустоты заняты магазинами, скверами и гущей деревьев
+    public class CityLotPlanner {
+        private const GroundFlags Solid = GroundFlags.Building | GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Reserved;
+        private const GroundFlags Blockers = Solid | GroundFlags.Street;
+        private const float DriveWidth = 6f;
+
+        // Ближе этого конец проезда уже на другой дороге
+        private const float Joined = 2.5f;
+
+        // Проезд посередине, по сторонам от него машины
+        private static readonly Vector2Int Lot = new(17, 17);
+
+        // Под нижним краем проезда у подъездов уже стоят машины кармана
+        private const int LotGapBelow = 8, LotGapAbove = 5, ToHouse = 3;
+        private const float LotsPerHectare = 0.8f, LotDistance = 34f, MaxToHouse = 40f;
+
+        private static readonly Vector2Int ShopSize = new(12, 10);
+        private const float ShopDistance = 210f, GardenDistance = 260f;
+
+        private readonly Random _random;
+        private readonly CityPlan _plan;
+        private readonly CityRegion _region;
+        private readonly List<CityDrive> _drives;
+        private readonly List<List<Vector2>> _roads;
+        private readonly List<RectInt> _houses, _lots = new();
+
+        public CityLotPlanner(Random random, CityPlan plan, CityRegion region, List<CityDrive> drives) {
+            const float reach = 60f;
+            _random = random;
+            _plan = plan;
+            _region = region;
+            _drives = drives;
+            _roads = plan.Streets.Select(s => s.Points).Concat(plan.Drives.Select(d => d.Points)).Where(p => IsNear(p, reach)).ToList();
+            // Верхние этажи нарисованы поверх земли за домом: там ничего не видно
+            _houses = plan.Buildings.Where(b => b.Kind != BuildingKind.Parking && IsNear(b.Area)).Select(b => new RectInt(b.Area.position, b.Area.size + Vector2Int.up * (CityCells.IsApartments(b) ? CityCells.GetOverhang(b.Storeys) : 0))).ToList();
+        }
+
+        private bool IsNear(List<Vector2> points, float reach) {
+            (Vector2 min, Vector2 max) = CityCurve.GetBounds(points);
+            return min.x < _region.Max.x + reach && max.x > _region.Min.x - reach && min.y < _region.Max.y + reach && max.y > _region.Min.y - reach;
+        }
+
+        private bool IsNear(RectInt area) => area.xMin < _region.Max.x && area.xMax > _region.Min.x && area.yMin < _region.Max.y && area.yMax > _region.Min.y;
+
+        public void Fill() {
+            ConnectLoose();
+            foreach (CityDrive drive in _drives) {
+                FinishDrive(drive);
+                drive.Points.Reverse();
+                FinishDrive(drive);
+            }
+
+            AddLots();
+            AddGreens();
+        }
+
+        // Двор, из которого проезду не хватило прямого выезда, соединяется с ближайшей улицей вбок
+        private void ConnectLoose() {
+            const float maxLength = 130f, step = 4f;
+            HashSet<List<Vector2>> reached = _roads.Where(r => _drives.All(d => d.Points != r)).ToHashSet();
+            for (bool isFound = true; isFound;) {
+                isFound = false;
+                foreach (List<Vector2> drive in _drives.Select(d => d.Points).Where(d => !reached.Contains(d))) {
+                    if (reached.Any(r => IsJoined(drive, r) || IsJoined(r, drive))) {
+                        isFound |= reached.Add(drive);
+                    }
+                }
+            }
+
+            foreach (List<Vector2> drive in _drives.Select(d => d.Points).Where(d => !reached.Contains(d)).ToList()) {
+                (Vector2 from, Vector2 to)? best = null;
+                float length = CityCurve.GetLength(drive), bestLength = maxLength;
+                for (float along = 0f; along <= length; along += step) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(drive, along);
+                    if (Mathf.Min(Mathf.Abs(direction.x), Mathf.Abs(direction.y)) > 0.05f) {
+                        continue;
+                    }
+
+                    foreach (Vector2 way in new[] { Vector2.Perpendicular(direction), -Vector2.Perpendicular(direction), direction, -direction }) {
+                        if (FindRoad(point, way, drive, bestLength, reached) is { } found) {
+                            best = (point, found);
+                            bestLength = (found - point).magnitude;
+                        }
+                    }
+                }
+
+                reached.Add(drive);
+                if (best is { } exit) {
+                    CityDrive lane = new() { Points = new List<Vector2> { exit.from, exit.to } };
+                    _plan.Drives.Add(lane);
+                    _roads.Add(lane.Points);
+                    reached.Add(lane.Points);
+                    _plan.Ground.DrawLine(lane.Points, DriveWidth, GroundFlags.Street);
+                }
+            }
+        }
+
+        private static bool IsJoined(List<Vector2> line, List<Vector2> to) => CityCurve.IsNear(to, line[0], Joined) || CityCurve.IsNear(to, line[^1], Joined);
+
+        // Проезд идёт дальше до ближайшей дороги, иначе кончается стоянкой, а в тесном месте площадкой для разворота
+        private void FinishDrive(CityDrive drive) {
+            const float maxLoop = 75f, turnaround = 6f, withMargin = 1.9f;
+            const int atLot = 10;
+            List<Vector2> points = drive.Points;
+            Vector2 end = points[^1], way = (end - points[^2]).normalized;
+            if (!_plan.Ground.Contains(end) || _roads.Any(r => r != points && CityCurve.IsNear(r, end, Joined))) {
+                return;
+            }
+
+            way = Mathf.Abs(way.x) > Mathf.Abs(way.y) ? new Vector2(Mathf.Sign(way.x), 0f) : new Vector2(0f, Mathf.Sign(way.y));
+            if (FindLoop(end, way, points, maxLoop) is { } loop) {
+                points.AddRange(loop);
+                _plan.Ground.DrawLine(loop.Prepend(end).ToList(), DriveWidth, GroundFlags.Street);
+                return;
+            }
+
+            if (_lots.Any(l => Expand(l, atLot).Contains(Vector2Int.FloorToInt(end))) || TryAddLotAtEnd(end, way)) {
+                return;
+            }
+
+            Vector2 aside = Vector2.Perpendicular(way) * turnaround;
+            // Площадка не упирается торцом в стену
+            if (IsPassable(end - aside * withMargin, end + aside * withMargin)) {
+                CityDrive turn = new() { Points = new List<Vector2> { end - aside, end + aside } };
+                _plan.Drives.Add(turn);
+                _plan.Ground.DrawLine(turn.Points, DriveWidth, GroundFlags.Street);
+            }
+        }
+
+        // Самый короткий путь до другой дороги: прямо или свернув один раз
+        private List<Vector2> FindLoop(Vector2 end, Vector2 way, List<Vector2> own, float maxLength) {
+            const int maxAhead = 20, step = 4;
+            List<Vector2> best = null;
+            float bestLength = maxLength;
+            if (FindRoad(end, way, own, maxLength) is { } straight) {
+                (best, bestLength) = (new List<Vector2> { straight }, (straight - end).magnitude);
+            }
+
+            for (int ahead = 0; ahead <= maxAhead; ahead += step) {
+                Vector2 corner = end + way * ahead;
+                if (ahead > 0 && !IsPassable(end, corner)) {
+                    break;
+                }
+
+                foreach (Vector2 turn in new[] { Vector2.Perpendicular(way), -Vector2.Perpendicular(way) }) {
+                    if (ahead < bestLength && FindRoad(corner, turn, own, bestLength - ahead) is { } found && ahead + (found - corner).magnitude < bestLength) {
+                        best = ahead > 0 ? new List<Vector2> { corner, found } : new List<Vector2> { found };
+                        bestLength = ahead + (found - corner).magnitude;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        private Vector2? FindRoad(Vector2 from, Vector2 step, List<Vector2> own, float maxLength, HashSet<List<Vector2>> targets = null) {
+            const float near = 0.8f, alongside = 9f, minLength = 6f, parallel = 0.8f, maxJog = 4f, jogLength = 6f;
+            List<List<Vector2>> others = _roads.Where(r => r != own).ToList();
+            for (float i = 1f; i <= maxLength; i++) {
+                Vector2 point = from + step * i;
+                // Свой же проезд рядом: вышла бы петля вокруг пустого места
+                if (!IsPassable(point - step, point) || i > minLength && CityCurve.IsNear(own, point, 1f)) {
+                    return null;
+                }
+
+                foreach (List<Vector2> road in others.Where(r => CityCurve.IsNear(r, point, alongside))) {
+                    (float distance, float along) = CityCurve.GetNearest(road, point);
+                    bool isAlong = Mathf.Abs(Vector2.Dot(CityCurve.GetPoint(road, along).direction, step)) > parallel;
+                    Vector2 nearest = CityCurve.GetPoint(road, along).point;
+                    float aside = Mathf.Abs(Vector2.Dot(nearest - point, Vector2.Perpendicular(step)));
+                    if (isAlong && aside < maxJog && Vector2.Dot(nearest - point, step) > 0f) {
+                        // Чужой проезд начинается впереди и идёт туда же: до его конца доходят чуть наискосок
+                        if (distance < jogLength && targets?.Contains(road) != false && IsPassable(point, nearest)) {
+                            return nearest;
+                        }
+
+                        continue;
+                    }
+
+                    if (distance < near) {
+                        return isAlong || targets?.Contains(road) == false ? null : point;
+                    }
+
+                    // Бок о бок с другой дорогой не строят
+                    if (isAlong && i > minLength) {
+                        return null;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private bool IsPassable(Vector2 from, Vector2 to) {
+            const float toFacade = 5.2f;
+            Vector2 aside = Vector2.Perpendicular((to - from).normalized) * toFacade;
+            int steps = Mathf.CeilToInt((to - from).magnitude);
+            for (int i = 0; i <= steps; i++) {
+                Vector2 point = Vector2.Lerp(from, to, i / (float)Mathf.Max(1, steps));
+                if (_plan.Ground.Has(point, Solid) || _plan.Ground.Has(point + aside, Solid) || _plan.Ground.Has(point - aside, Solid)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Въезд на стоянку нарисован только сверху или снизу
+        private bool TryAddLotAtEnd(Vector2 end, Vector2 way) {
+            const int maxBack = 20, step = 4, before = 5;
+            List<RectInt> places = new();
+            if (way.x == 0f) {
+                places.Add(GetLot(end.x, way.y > 0f ? end.y + before : end.y - before - Lot.y));
+            } else {
+                for (int back = 0; back <= maxBack; back += step) {
+                    places.Add(GetLot(end.x - way.x * back, end.y + LotGapAbove));
+                    places.Add(GetLot(end.x - way.x * back, end.y - LotGapBelow - Lot.y));
+                }
+            }
+
+            foreach (RectInt place in places.Where(IsLotFree)) {
+                AddLot(place);
+                return true;
+            }
+
+            return false;
+        }
+
+        private static RectInt GetLot(float x, float yMin) => new(Mathf.RoundToInt(x - Lot.x / 2f), Mathf.RoundToInt(yMin), Lot.x, Lot.y);
+
+        // Край самой стоянки может касаться клеток проезда, к которому она примыкает
+        private bool IsLotFree(RectInt place) {
+            const int joint = 2;
+            RectInt inner = new(place.xMin, place.yMin + joint, place.width, place.height - 2 * joint);
+            return CityCells.IsInOneCell(Expand(place, joint)) && _plan.Ground.IsFree(inner, Blockers, _region.Id) && _plan.Ground.IsFree(Expand(place, ToHouse), Solid) && !_houses.Any(h => h.Overlaps(Expand(place, 1)));
+        }
+
+        private void AddLot(RectInt place) {
+            _lots.Add(place);
+            _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Parking, Area = place });
+            _plan.Ground.DrawRect(place, GroundFlags.Building);
+        }
+
+        // Рядом с проездами у домов, а не посреди газона
+        private void AddLots() {
+            const float step = 5f, flat = 0.99f, scatter = 25f, probe = 12f;
+            List<RectInt> places = new();
+            foreach ((List<Vector2> road, float width) street in _plan.Streets.Select(s => (s.Points, s.Width)).Where(s => _roads.Contains(s.Points)).Concat(_plan.Drives.Select(d => (d.Points, 0f)).Where(d => _roads.Contains(d.Points)))) {
+                List<Vector2> road = street.road;
+                float length = CityCurve.GetLength(road);
+                for (float along = step; along < length; along += step) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road, along);
+                    if (Mathf.Abs(direction.x) < flat || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
+                        continue;
+                    }
+
+                    int verge = Mathf.CeilToInt(street.width / 2f);
+                    places.Add(GetLot(point.x, point.y + Mathf.Max(LotGapAbove, verge + 1) + 1));
+                    places.Add(GetLot(point.x, point.y - Mathf.Max(LotGapBelow, verge + 1) - 1 - Lot.y));
+                }
+            }
+
+            int left = Mathf.RoundToInt(_region.Hectares * LotsPerHectare) - _lots.Count;
+            foreach ((RectInt place, float distance) in places.Select(p => (place: p, distance: GetDistanceToHouse(p))).Where(p => p.distance < MaxToHouse).OrderBy(p => p.distance + _random.Range(0f, scatter))) {
+                if (left <= 0) {
+                    return;
+                }
+
+                if (_lots.All(l => Vector2.Distance(l.center, place.center) > LotDistance) && IsLotFree(place)) {
+                    AddLot(place);
+                    left--;
+                }
+            }
+        }
+
+        private float GetDistanceToHouse(RectInt place) {
+            float best = float.MaxValue;
+            foreach (RectInt house in _houses) {
+                float x = Mathf.Max(0f, Mathf.Max(house.xMin - place.xMax, place.xMin - house.xMax)), y = Mathf.Max(0f, Mathf.Max(house.yMin - place.yMax, place.yMin - house.yMax));
+                best = Mathf.Min(best, x + y);
+            }
+
+            return best;
+        }
+
+        // От больших пустот к маленьким
+        private void AddGreens() {
+            const int step = 6, gap = 2;
+            Vector2Int[] sizes = { new(56, 40), new(40, 56), new(40, 30), new(30, 40), new(30, 22), new(20, 30), new(20, 16) };
+            foreach (Vector2Int size in sizes) {
+                for (int y = Mathf.FloorToInt(_region.Min.y); y + size.y < _region.Max.y; y += step) {
+                    for (int x = Mathf.FloorToInt(_region.Min.x); x + size.x < _region.Max.x; x += step) {
+                        RectInt place = new(x, y, size.x, size.y);
+                        if (_plan.Ground.IsFree(Expand(place, gap), Blockers, _region.Id) && !_plan.Greens.Any(g => g.Area.Overlaps(place)) && !_houses.Any(h => h.Overlaps(place))) {
+                            AddGreen(place);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void AddGreen(RectInt place) {
+            const int shopSpace = 22, gardenSpace = 30;
+            if (Mathf.Min(place.width, place.height) >= shopSpace && _random.Chance(0.5f) && TryAddShop(place)) {
+                return;
+            }
+
+            bool isGarden = Mathf.Min(place.width, place.height) >= gardenSpace && CityCells.IsInOneCell(place) && _plan.Greens.All(g => !g.IsGarden || Vector2.Distance(g.Area.center, place.center) > GardenDistance);
+            _plan.Greens.Add(new CityGreen { Area = place, IsGarden = isGarden });
+        }
+
+        // Магазин стоит лицом к улице, поэтому только над ней
+        private bool TryAddShop(RectInt place) {
+            const int toStreet = 16, front = 6;
+            RectInt shop = new(place.xMin + (place.width - ShopSize.x) / 2, place.yMin + front, ShopSize.x, ShopSize.y);
+            bool isAtStreet = Enumerable.Range(1, toStreet).Any(i => _plan.Ground.Has(new Vector2(shop.center.x, place.yMin - i), GroundFlags.Street));
+            if (!isAtStreet || !CityCells.IsInOneCell(Expand(shop, front)) || _plan.Buildings.Any(b => b.Kind is BuildingKind.Shop or BuildingKind.Supermarket && Vector2.Distance(b.Area.center, shop.center) < ShopDistance)) {
+                return false;
+            }
+
+            _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Shop, Area = shop, Name = "Продукты" });
+            _plan.Ground.DrawRect(shop, GroundFlags.Building);
+            int behind = shop.yMax + ToHouse;
+            if (place.yMax - behind > ShopSize.y) {
+                _plan.Greens.Add(new CityGreen { Area = new RectInt(place.xMin, behind, place.width, place.yMax - behind) });
+            }
+
+            return true;
+        }
+
+        private static RectInt Expand(RectInt area, int by) => new(area.position - Vector2Int.one * by, area.size + Vector2Int.one * (2 * by));
+    }
+}

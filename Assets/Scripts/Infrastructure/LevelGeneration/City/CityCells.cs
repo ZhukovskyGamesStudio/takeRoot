@@ -71,6 +71,7 @@ namespace LevelGeneration {
         public static Dictionary<Vector2Int, int> FindOpen(CityPlan city) {
             Dictionary<Vector2Int, int> houses = new();
             Dictionary<Vector2Int, int> apartments = new();
+            HashSet<Vector2Int> whole = new();
             HashSet<Vector2Int> closed = new();
             foreach (CityBuilding building in city.Buildings) {
                 if (building.Kind == BuildingKind.PrivateHouse) {
@@ -81,8 +82,11 @@ namespace LevelGeneration {
 
                 foreach (Vector2Int cell in GetCells(building.Area)) {
                     bool isApartments = IsApartments(building);
-                    if (isApartments && GetApartments(building, cell).HasValue) {
+                    if (isApartments && GetApartments(building, cell) is { } part) {
                         apartments[cell] = apartments.GetValueOrDefault(cell) + 1;
+                        if (part.size == building.Area.size) {
+                            whole.Add(cell);
+                        }
                     } else if (isApartments ? !IsSmallCut(building, cell) : !Supported.Contains(building.Kind) || building.Kind == BuildingKind.Supermarket && !IsSupermarket(building)) {
                         closed.Add(cell);
                     }
@@ -90,12 +94,12 @@ namespace LevelGeneration {
             }
 
             foreach ((Vector2Int cell, int count) in apartments) {
-                // Одного дома с подъездами хватает на целый двор
-                houses[cell] = houses.GetValueOrDefault(cell) + count + MinHouses;
+                // Одного дома с подъездами хватает на целый двор, если это не обрезок на краю: тот может и не встать
+                houses[cell] = houses.GetValueOrDefault(cell) + count + (whole.Contains(cell) || count > 1 ? MinHouses : 0);
             }
 
             return houses.Where(h => h.Value >= MinHouses && !closed.Contains(h.Key) && city.Ground.IsBuildable(GetArea(h.Key)))
-                .ToDictionary(h => h.Key, h => apartments.ContainsKey(h.Key) ? h.Value - MinHouses : h.Value);
+                .ToDictionary(h => h.Key, h => apartments.ContainsKey(h.Key) && h.Value > MinHouses ? h.Value - MinHouses : h.Value);
         }
 
         private static bool IsSmallCut(CityBuilding building, Vector2Int cell) {

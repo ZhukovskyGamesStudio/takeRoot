@@ -15,6 +15,9 @@ namespace LevelGeneration {
         public readonly List<CityBuilding> Buildings = new();
         public readonly List<CityPlace> Places = new();
 
+        // Пустые места внутри кварталов
+        public readonly List<CityGreen> Greens = new();
+
         // Отведённые участки: парк, больница, школа. Улицы их обходят
         public readonly List<RectInt> Plots = new();
         public CityGround Ground;
@@ -53,6 +56,12 @@ namespace LevelGeneration {
     // Проезд внутри двора мимо подъездов
     public class CityDrive {
         public List<Vector2> Points;
+    }
+
+    // Гуща деревьев или сквер с дорожками и лавками
+    public class CityGreen {
+        public RectInt Area;
+        public bool IsGarden;
     }
 
     public class CityPlace {

@@ -797,7 +797,7 @@ namespace LevelGeneration {
                 float length = CityCurve.GetLength(line.Points);
                 List<float> places = new();
                 Vector2[] samples = Enumerable.Range(0, Mathf.FloorToInt(length / step) + 1).Select(i => CityCurve.GetPoint(line.Points, i * step).point).ToArray();
-                foreach (RoadLine other in _plan.Roads.Where(r => r != line && IsForZebra(r))) {
+                foreach (RoadLine other in _plan.Roads.Where(r => r != line && (IsForZebra(r) || line.HasMarking && r.HasSidewalks))) {
                     float target = other.Width / 2f + other.Lawn + other.Sidewalk / 2f;
                     if (!samples.Any(p => IsInBounds(other, p, meeting))) {
                         continue;

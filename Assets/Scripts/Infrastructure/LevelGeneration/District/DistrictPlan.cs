@@ -28,6 +28,9 @@ namespace LevelGeneration {
         // Мягкое цветное покрытие детских площадок
         public readonly List<RectInt> Surfaces = new();
 
+        // Пустые места между домами: гуща деревьев и скверы с дорожками
+        public readonly List<RectInt> Groves = new(), Gardens = new();
+
         // Асфальт автостоянок
         public readonly List<RectInt> Lots = new();
 

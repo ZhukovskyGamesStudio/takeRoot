@@ -14,7 +14,7 @@ namespace LevelGeneration {
         private const int TownStep = 40;
         private const float TownRadius = 2350f;
         // В городах у Москвы и Питера без асфальта осталась одна улица из пяти
-        private const float DirtChance = 0.2f;
+        private const float DirtChance = 0.35f;
         private const float PeoplePerHectare = 200f, MaxInFlats = 29500f;
         private const float PeoplePerPrivateHectare = 14f;
         private const int SparePopulation = 250, MinInPrivate = 600;
@@ -223,8 +223,24 @@ namespace LevelGeneration {
                     street.IsDirt = _random.Chance(DirtChance);
                 }
 
+                PaveThroughStreets(streets);
+
                 _private.Add(region);
                 _filler.FillPrivate(region, streets);
+            }
+        }
+
+        // Асфальт не кончается посреди грунтовки: улица, в которую упирается асфальтовая, тоже заасфальтирована
+        private static void PaveThroughStreets(List<CityStreet> streets) {
+            const float joint = 5f;
+            for (bool isPaved = true; isPaved;) {
+                isPaved = false;
+                foreach (CityStreet dirt in streets.Where(s => s.IsDirt)) {
+                    if (streets.Any(s => !s.IsDirt && (CityCurve.IsNear(dirt.Points, s.Points[0], joint) || CityCurve.IsNear(dirt.Points, s.Points[^1], joint)))) {
+                        dirt.IsDirt = false;
+                        isPaved = true;
+                    }
+                }
             }
         }
 
