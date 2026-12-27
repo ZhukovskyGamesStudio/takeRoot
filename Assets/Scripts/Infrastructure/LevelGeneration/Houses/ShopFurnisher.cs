@@ -103,7 +103,7 @@ namespace LevelGeneration {
             }
 
             for (int i = Random.Range(2, 4) + room.Cells.Count / cellsPerCrate; i > 0; i--) {
-                TryPlaceAnySide(room, FurnitureSets.InCorner(FurnitureType.HumanCrate));
+                TryPlaceAnySide(room, FurnitureSets.InCorner(Random.Chance(0.4f) ? FurnitureType.Boxes : FurnitureType.HumanCrate));
             }
 
             return true;

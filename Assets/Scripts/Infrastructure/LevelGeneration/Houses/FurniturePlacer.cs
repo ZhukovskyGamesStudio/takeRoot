@@ -12,7 +12,7 @@ namespace LevelGeneration {
 
         // Рисунок, который закрывает меньше половины клетки, на вид её не занимает
         private const float VisibleOverlap = 0.45f;
-        private const int PassageClearDepth = 2;
+        private const int PassageClearDepth = 2, EntranceClearDepth = 3;
 
         // Выше человека: шкафы, холодильник
         private const float TallHeight = 4f;
@@ -123,6 +123,10 @@ namespace LevelGeneration {
 
         private bool IsVisibleAbove(RoomPlan room, FurniturePlan item, Vector2Int position) {
             float top = position.y + item.Position.y + FurnitureShapes.Get(item.Type).Height;
+            if (!HasSolidWallBeside(item, position, top)) {
+                return false;
+            }
+
             foreach (Vector2Int cell in GetHiddenCells(item, position)) {
                 // Проём за высоким шкафом не видно, и кажется, что в него не пройти
                 bool isPassageHidden = _passages.Contains(cell) && !FitsUnderPassage(item, cell, top);
@@ -132,6 +136,23 @@ namespace LevelGeneration {
 
                 bool isBehindWall = !room.Cells.Contains(cell) && !_plan.Walls.Contains(cell) && _plan.IsInside(cell);
                 if (isBehindWall && top - room.Bounds.yMax - 1 > MaxHeightOverWall) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Рисунок высокого шкафа боком поднимается над его местом. Будь там проём в боковой стене, казалось бы, что шкаф его загородил
+        private bool HasSolidWallBeside(FurniturePlan item, Vector2Int position, float top) {
+            if (item.Wall is not (Side.East or Side.West) || FurnitureShapes.Get(item.Type).Height < TallHeight) {
+                return true;
+            }
+
+            RectInt footprint = GetFootprint(item, position);
+            int x = item.Wall == Side.East ? footprint.xMax : footprint.xMin - 1;
+            for (int y = footprint.yMax; top - y >= VisibleOverlap; y++) {
+                if (!_plan.Walls.Contains(new Vector2Int(x, y))) {
                     return false;
                 }
             }
@@ -222,7 +243,8 @@ namespace LevelGeneration {
 
         private static IEnumerable<Vector2Int> GetCellsNearPassage(PassagePlan passage) {
             RectInt area = passage.Area;
-            Vector2Int extension = passage.IsInHorizontalWall ? new Vector2Int(0, PassageClearDepth) : new Vector2Int(PassageClearDepth, 0);
+            int depth = passage.IsEntrance ? EntranceClearDepth : PassageClearDepth;
+            Vector2Int extension = passage.IsInHorizontalWall ? new Vector2Int(0, depth) : new Vector2Int(depth, 0);
             area.min -= extension;
             area.max += extension;
             return area.GetCells();

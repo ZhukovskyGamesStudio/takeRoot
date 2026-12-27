@@ -22,6 +22,11 @@ namespace LevelGeneration {
             return new FurnitureGroup().Add(type, 1, 0, Side.East).KeepClear(0, 0, 1, FurnitureShapes.Get(type).Depth);
         }
 
+        // Шкаф боком: дверцы распахиваются, и мимо него ещё надо пройти
+        public static FurnitureGroup SideWardrobe() {
+            return new FurnitureGroup().Add(FurnitureType.WardrobeSide, 2, 0, Side.East).KeepClear(0, 0, 2, 3);
+        }
+
         // Ящики и коробки ставят к боковой стене вплотную друг к другу, подойти можно со стороны комнаты
         public static FurnitureGroup InCorner(FurnitureType type) {
             FurnitureShape shape = FurnitureShapes.Get(type);

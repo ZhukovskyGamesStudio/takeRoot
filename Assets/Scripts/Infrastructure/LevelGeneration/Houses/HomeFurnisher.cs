@@ -6,7 +6,7 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Обставляет жилые комнаты так, как это делают их хозяева: сначала то, без чего комната не комната, потом остальное, если влезет
     public class HomeFurnisher : RoomFurnisher {
-        private const int BigLivingRoom = 66;
+        private const int BigLivingRoom = 66, BigKitchen = 80;
 
         private static readonly FurnitureType[] Plants = { FurnitureType.Ficus, FurnitureType.Sansevieria };
 
@@ -79,7 +79,7 @@ namespace LevelGeneration {
             float NearDoor(Vector2Int position) => -0.6f * Vector2.Distance(position, door);
 
             // Куртки висят у самой двери: в шкафу или на вешалке, рядом обувь
-            bool hasWardrobe = Random.Chance(_household switch { Household.Tenants or Household.Students => 0.15f, _ => 0.55f }) && TryPlaceAnySide(room, FurnitureSets.AtSideWall(FurnitureType.WardrobeSide), NearDoor);
+            bool hasWardrobe = Random.Chance(_household switch { Household.Tenants or Household.Students => 0.15f, _ => 0.55f }) && TryPlaceAnySide(room, FurnitureSets.SideWardrobe(), NearDoor);
             if (!hasWardrobe && !TryPlaceAnySide(room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger), NearDoor)) {
                 return false;
             }
@@ -98,7 +98,7 @@ namespace LevelGeneration {
             Chance(_household == Household.Pensioners ? 0.6f : 0.25f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer), NearDoor);
             Chance(_household is Household.Couple or Household.Family ? 0.5f : 0.25f, room, Commode());
             // Проходной угол в глубине коридора занимают тем, что не влезло в комнаты
-            Chance(_household is Household.Pensioners or Household.Tenants ? 0.45f : 0.15f, room, FurnitureSets.AtBackWall(FurnitureType.HumanShelfes));
+            Chance(_household is Household.Pensioners or Household.Tenants ? 0.2f : 0.05f, room, FurnitureSets.AtBackWall(FurnitureType.HumanShelfes));
             Chance(0.15f, room, FurnitureSets.AtBackWall(FurnitureType.Bicycle));
             FurnitureType matType = Random.Chance(0.6f) ? FurnitureType.BathMat : FurnitureType.Carpet;
             Vector2Int mat = new(entrance.Area.xMin, room.Cells.Contains(entrance.Area.position + Vector2Int.up) ? entrance.Area.y + 1 : entrance.Area.y - FurnitureShapes.Get(matType).Depth);
@@ -157,7 +157,7 @@ namespace LevelGeneration {
 
         private bool TryPlaceSofaAndTv(RoomPlan room) {
             bool hasCarpet = Random.Chance(_household switch { Household.Pensioners => 1f, Household.Couple => 0.5f, Household.Tenants => 0.4f, _ => 0.75f });
-            FurnitureType? rug = hasCarpet ? Random.Chance(0.8f) ? _rug : FurnitureType.Carpet : null;
+            FurnitureType? rug = hasCarpet ? _rug : null;
             bool hasTable = Random.Chance(_household switch { Household.Couple => 0.75f, Household.Pensioners => 0.35f, _ => 0.5f });
             // Стенка с посудой и книгами занимает полстены. Телевизор тогда у окна
             float wallUnitChance = _household switch { Household.Pensioners => 0.75f, Household.Family => 0.5f, Household.Tenants => 0.4f, _ => 0.15f };
@@ -207,7 +207,7 @@ namespace LevelGeneration {
             FurnitureGroup middle = FurnitureSets.DiningTable(chairs), atWall = FurnitureSets.DiningTableAtWall(chairs), small = FurnitureSets.SmallTable(chairs);
             // Между спинкой стула и плитой надо открыть духовку
             float AwayFromStove(Vector2Int position) => -1.5f * Mathf.Max(0, position.y + 6 - room.Bounds.yMax);
-            bool isInMiddle = Random.Chance(_household switch { Household.Family => 0.6f, Household.Couple => 0.4f, _ => 0.2f });
+            bool isInMiddle = room.Cells.Count >= BigKitchen || Random.Chance(_household switch { Household.Family => 0.6f, Household.Couple => 0.4f, _ => 0.2f });
             bool isTablePlaced = isInMiddle && Placer.TryPlace(room, middle, CloseToCenter(room, 5, 3))
                 || (_household is Household.Students or Household.Tenants || Random.Chance(0.4f) ? new[] { small, atWall } : new[] { atWall, small }).Any(t => TryPlaceAnySide(room, t, AwayFromStove))
                 || Placer.TryPlace(room, middle, CloseToCenter(room, 5, 3));
@@ -374,8 +374,8 @@ namespace LevelGeneration {
         }
 
         private void PlaceStorage(RoomPlan room) {
-            if (!Has(room, FurnitureType.Wardrobe, FurnitureType.WardrobeSide)) {
-                TryPlaceStorage(room);
+            if (!Has(room, FurnitureType.Wardrobe, FurnitureType.WardrobeSide) && !TryPlaceStorage(room)) {
+                TryPlaceAnySide(room, Commode());
             }
         }
 
@@ -383,7 +383,7 @@ namespace LevelGeneration {
 
         // Во что убирают одежду, от лучшего к тому, что хоть как-то влезет
         private FurnitureGroup[] GetStorages() {
-            FurnitureGroup front = FurnitureSets.AtBackWall(FurnitureType.Wardrobe), side = FurnitureSets.AtSideWall(FurnitureType.WardrobeSide);
+            FurnitureGroup front = FurnitureSets.AtBackWall(FurnitureType.Wardrobe), side = FurnitureSets.SideWardrobe();
             return Random.Chance(0.4f) ? new[] { front, side } : new[] { side, front };
         }
 
