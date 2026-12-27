@@ -15,7 +15,7 @@ namespace LevelGeneration {
         private const float TownRadius = 2350f;
         // В городах у Москвы и Питера без асфальта осталась одна улица из пяти
         private const float DirtChance = 0.35f;
-        private const float PeoplePerHectare = 200f, MaxInFlats = 30300f;
+        private const float PeoplePerHectare = 200f, MaxInFlats = 29800f;
         private const float PeoplePerPrivateHectare = 14f;
         private const int SparePopulation = 250, MinInPrivate = 600;
         private const float IndustryHectares = 130f, MaxBuiltUpHectares = 48f;
