@@ -7,9 +7,9 @@ namespace LevelGeneration {
     // Деревья клетки города. Взрослые выше пятиэтажки по грудь и стоят рощами, кроны внахлёст: за домами, у глухих сторон, вдоль улиц и на пустырях.
     // Нигде не закрывают подъезды, окна, проезды и площадки
     public class TreePlanner {
-        // Рисунки большого дерева идут подряд: невысокие липы, яблони, старые деревья, сосны. Берёз столько же
+        // Рисунки большого дерева идут подряд: невысокие липы, яблони, старые деревья, сосны, раскидистые кусты. Берёз столько же
         public const int BigTreeViews = 3;
-        private const int BirchViews = 3, OldTrees = 6, Pines = 9;
+        private const int BirchViews = 3, OldTrees = 6, Pines = 9, Shrubs = 12;
 
         private const int CrownOverRoof = 3;
 
@@ -46,6 +46,7 @@ namespace LevelGeneration {
             }
 
             AddGroves();
+            AddShrubs();
             AddPlotTrees();
         }
 
@@ -161,6 +162,20 @@ namespace LevelGeneration {
             }
         }
 
+        // Второй ярус: сирень кучками у торцов домов, вдоль дорожек и по краю рощ
+        private void AddShrubs() {
+            const int attempts = 2500;
+            const float step = 4.5f, patch = 0.52f;
+            float noise = _random.Range(0f, 1000f);
+            List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).ToList();
+            for (int i = 0; i < attempts; i++) {
+                Vector2Int cell = new(_random.Range(_plan.Area.xMin + 4, _plan.Area.xMax - 6), _random.Range(_plan.Area.yMin + 3, _plan.Area.yMax - 8));
+                if (Mathf.PerlinNoise(noise + cell.x / 14f, noise + cell.y / 14f) > patch && CanRoot(cell) && !plots.Any(p => p.Contains(cell))) {
+                    TryAdd(FurnitureType.RegularTree, ChooseView(FurnitureType.RegularTree, Shrubs, cell), cell, step);
+                }
+            }
+        }
+
         // На участках яблони, изредка сосна или липа, которая старше дома
         private void AddPlotTrees() {
             const int attempts = 25, twins = 14;
@@ -216,7 +231,7 @@ namespace LevelGeneration {
         // Белят только там, где ходят: у домов и вдоль улиц
         private bool IsWhitewashed(FurniturePlan tree) {
             const int toStreet = 12, toHouse = 14;
-            return tree.Type == FurnitureType.RegularTree && (_plan.Roads.Any(r => r.HasSidewalks && CityCurve.GetNearest(r.Points, tree.Position).distance < r.Reach + toStreet) ||
+            return tree.Type == FurnitureType.RegularTree && tree.View < Pines && (_plan.Roads.Any(r => r.HasSidewalks && CityCurve.GetNearest(r.Points, tree.Position).distance < r.Reach + toStreet) ||
                                                               _plan.Houses.Any(h => (h.Plan.IsApartments || h.Plan.IsPublic) && new RectInt(h.Area.min - Vector2Int.one * toHouse, h.Area.size + Vector2Int.one * (2 * toHouse)).Contains(tree.Position)));
         }
 
@@ -256,7 +271,7 @@ namespace LevelGeneration {
         private static int GetTrunkHeight(FurnitureType type, int view) => type switch {
             FurnitureType.Birch => 3,
             FurnitureType.YoungTree => 2,
-            _ => view switch { >= Pines => 11, OldTrees + 2 => 5, >= OldTrees => 4, _ => 3 }
+            _ => view switch { >= Shrubs => 1, >= Pines => 11, OldTrees + 2 => 5, >= OldTrees => 4, _ => 3 }
         };
 
         // Вместе со стволом
@@ -264,6 +279,7 @@ namespace LevelGeneration {
             FurnitureType.Birch => new RectInt(cell.x - 3, cell.y, 7, 18),
             FurnitureType.YoungTree => new RectInt(cell.x - 2, cell.y, 5, 9),
             _ => view switch {
+                >= Shrubs => new RectInt(cell.x - 2, cell.y, 6, 5),
                 Pines => new RectInt(cell.x - 5, cell.y, 12, 26),
                 Pines + 1 => new RectInt(cell.x - 5, cell.y, 12, 23),
                 Pines + 2 => new RectInt(cell.x - 6, cell.y, 14, 28),

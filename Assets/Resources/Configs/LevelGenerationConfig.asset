@@ -374,6 +374,12 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d7e3b4bb5f50415593df75841ad4234d, type: 3}
   - {fileID: 21300000, guid: 19b66991e56b4051831ad3ebbe7725fd, type: 3}
   - {fileID: 21300000, guid: 19b66991e56b4051831ad3ebbe7725fd, type: 3}
+  - {fileID: 21300000, guid: 584748822dcc464e816026b306474909, type: 3}
+  - {fileID: 21300000, guid: 584748822dcc464e816026b306474909, type: 3}
+  - {fileID: 21300000, guid: 45893350e85b49bcbf629bbed572ab25, type: 3}
+  - {fileID: 21300000, guid: 45893350e85b49bcbf629bbed572ab25, type: 3}
+  - {fileID: 21300000, guid: 503465f3d1494f33aec6f0a6a045166d, type: 3}
+  - {fileID: 21300000, guid: 503465f3d1494f33aec6f0a6a045166d, type: 3}
   <Bushes>k__BackingField:
   - {fileID: 21300000, guid: 5297c2f342cc47b3bf2b56a3e98a26d3, type: 3}
   - {fileID: 21300000, guid: 01f57b667fe640a8af4f7484bbe27282, type: 3}
