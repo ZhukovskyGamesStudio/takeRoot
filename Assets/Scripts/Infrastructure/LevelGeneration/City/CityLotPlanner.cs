@@ -304,29 +304,30 @@ namespace LevelGeneration {
         // Рядом с проездами у домов, а не посреди газона
         private void AddLots() {
             const float step = 5f, flat = 0.99f, scatter = 25f, probe = 12f;
-            List<RectInt> places = new();
+            List<(RectInt area, Vector2? exit)> places = new();
             foreach ((List<Vector2> road, float width) street in _plan.Streets.Select(s => (s.Points, s.Width)).Where(s => _roads.Contains(s.Points)).Concat(_plan.Drives.Select(d => (d.Points, 0f)).Where(d => _roads.Contains(d.Points)))) {
                 List<Vector2> road = street.road;
                 float length = CityCurve.GetLength(road);
                 for (float along = step; along < length; along += step) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road, along);
-                    if (Mathf.Abs(direction.x) < flat || street.width > 0f && _plan.IsNearJunction(point) || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
+                    if (Mathf.Abs(direction.x) < flat || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
                         continue;
                     }
 
                     int verge = Mathf.CeilToInt(street.width / 2f);
-                    places.Add(GetLot(point.x, point.y + Mathf.Max(LotGapAbove, verge + 1) + 1));
-                    places.Add(GetLot(point.x, point.y - Mathf.Max(LotGapBelow, verge + 1) - 1 - Lot.y));
+                    Vector2? exit = street.width > 0f ? point : null;
+                    places.Add((GetLot(point.x, point.y + Mathf.Max(LotGapAbove, verge + 1) + 1), exit));
+                    places.Add((GetLot(point.x, point.y - Mathf.Max(LotGapBelow, verge + 1) - 1 - Lot.y), exit));
                 }
             }
 
             int left = Mathf.RoundToInt(_region.Hectares * LotsPerHectare) - _lots.Count;
-            foreach ((RectInt place, float distance) in places.Select(p => (place: p, distance: GetDistanceToHouse(p))).Where(p => p.distance < MaxToHouse).OrderBy(p => p.distance + _random.Range(0f, scatter))) {
+            foreach ((RectInt place, Vector2? exit, float distance) in places.Select(p => (place: p.area, p.exit, distance: GetDistanceToHouse(p.area))).Where(p => p.distance < MaxToHouse).OrderBy(p => p.distance + _random.Range(0f, scatter))) {
                 if (left <= 0) {
                     return;
                 }
 
-                if (_lots.All(l => Vector2.Distance(l.center, place.center) > LotDistance) && IsLotFree(place)) {
+                if (_lots.All(l => Vector2.Distance(l.center, place.center) > LotDistance) && IsLotFree(place) && (exit is not { } point || !_plan.IsNearJunction(point))) {
                     AddLot(place);
                     left--;
                 }
