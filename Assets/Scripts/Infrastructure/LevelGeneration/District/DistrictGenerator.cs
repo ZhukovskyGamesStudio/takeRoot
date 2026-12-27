@@ -678,9 +678,9 @@ namespace LevelGeneration {
                 List<Vector2Int> cells = start.GetCells().ToList();
                 for (int i = 1; i < MaxPathLength; i++) {
                     List<Vector2Int> row = new RectInt(start.position + step * i, start.size).GetCells().Where(c => !cells.Contains(c)).ToList();
-                    if (!house.Plan.IsPrivate && row.All(c => !_plan.Area.Contains(c))) {
+                    if (row.All(c => !_plan.Area.Contains(c))) {
                         Vector2 first = start.center - Vector2.one / 2f;
-                        _plan.AddTrail(new List<Vector2> { new(first.x, start.yMax - 1), first, first + (Vector2)step * (i + PathWidth) }, PavedPath, true);
+                        _plan.AddTrail(new List<Vector2> { new(first.x, house.IsStreetOnNorth ? start.yMin : start.yMax - 1), first, first + (Vector2)step * (i + PathWidth) }, house.Plan.IsPrivate ? TrailLine.Narrow : PavedPath, true);
                         break;
                     }
 
@@ -702,7 +702,12 @@ namespace LevelGeneration {
                 }
 
                 _plan.Paths.UnionWith(cells);
-                if (cells.Count > 0 || !entrance.IsToShop && !house.Plan.IsApartments) {
+                if (cells.Count > 0) {
+                    continue;
+                }
+
+                if (!entrance.IsToShop && !house.Plan.IsApartments) {
+                    _plan.Paths.UnionWith(start.GetCells().Where(_plan.IsFree).ToList());
                     continue;
                 }
 
