@@ -98,7 +98,7 @@ def lay_edges():
     for side in (0, 1):
         rnd = random.Random(900 + side)
         turns = [(rnd.randint(3, 6), rnd.uniform(0, 6.3)) for _ in range(2)]
-        edges.append([max(1, 6 - r - round(0.8 * sum(math.sin(2 * math.pi * k * y / LONG + s) for k, s in turns))) for y, r in enumerate(lay_teeth(rnd, LONG, 4, 9, (2, 4)))])
+        edges.append([max(1, 8 - r - round(1.7 * sum(math.sin(2 * math.pi * k * y / LONG + s) for k, s in turns))) for y, r in enumerate(lay_teeth(rnd, LONG, 4, 9, (2, 4)))])
     return edges
 
 
@@ -215,6 +215,17 @@ def hedge(numbers, variant=0, phase=0):
         yield im
 
 
+def fade(im):
+    """Стриженый куст темнее и серее деревьев: иначе изгороди частного сектора видны издали ярко-зелёными полосами."""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a == 255 and g >= r:
+                px[x, y] = round(r * 0.87), round(g * 0.89), round(b * 0.86), a
+    return im
+
+
 ACROSS, ALONG = range(4), range(4, 16)
 
 
@@ -225,7 +236,7 @@ def main():
     # Порядок в конфиге: одиночные и поперёк экрана, затем все, что тянутся вдоль экрана, по клеткам ленты
     pieces = [im for v in range(VARIANTS) for im in hedge(ACROSS, v)] + [im for phase in range(PHASES) for im in hedge(ALONG, phase, phase)]
     for i, im in enumerate(pieces):
-        im.save(os.path.join(OUT, f"bush_{i}.png"))
+        fade(im).save(os.path.join(OUT, f"bush_{i}.png"))
 
 
 if __name__ == "__main__":
