@@ -152,7 +152,7 @@ namespace LevelGeneration {
 
         // Проезд идёт дальше до ближайшей дороги, иначе кончается стоянкой, а в тесном месте площадкой для разворота
         private void FinishDrive(CityDrive drive) {
-            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 16f, backStep = 4f;
+            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f;
             const int atLot = 10;
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
@@ -174,11 +174,20 @@ namespace LevelGeneration {
             // Площадка не упирается торцом в стену. Вплотную к дому она только с одной стороны
             Vector2 aside = Vector2.Perpendicular(way) * turnaround;
             // Впереди тесно — разворот чуть раньше конца
-            for (float back = 0f; back <= Mathf.Min(maxTurnBack, (end - points[^2]).magnitude / 2f); back += backStep) {
+            for (float back = 0f; back <= Mathf.Min(maxTurnBack, (end - points[^2]).magnitude * 0.7f); back += backStep) {
                 Vector2 center = end - way * back;
+                if (IsBehindHouse(center)) {
+                    continue;
+                }
+
                 foreach ((Vector2 from, Vector2 to) in new[] { (-aside, aside), (Vector2.zero, aside * oneSided), (Vector2.zero, -aside * oneSided) }) {
                     Vector2 margin = (to - from).normalized * wall, start = from == Vector2.zero ? margin : from - margin;
-                    if (IsPassable(center + start, center + to + margin)) {
+                    if (!IsBehindHouse(center + to) && IsPassable(center + start, center + to + margin)) {
+                        // За разворотом проезду делать нечего, если там нет подъездов
+                        if (back > 0f && !HasHouseBeside(center, end)) {
+                            points[^1] = center;
+                        }
+
                         CityDrive turn = new() { Points = new List<Vector2> { center + from, center + to } };
                         _plan.Drives.Add(turn);
                         _plan.Ground.DrawLine(turn.Points, DriveWidth, GroundFlags.Street);
@@ -186,6 +195,12 @@ namespace LevelGeneration {
                     }
                 }
             }
+        }
+
+        // Верхние этажи нарисованы выше дома и закрывают землю за ним
+        private bool IsBehindHouse(Vector2 point) {
+            const float edge = 2f;
+            return _plan.Buildings.Any(b => point.x > b.Area.xMin - edge && point.x < b.Area.xMax + edge && point.y > b.Area.yMin && point.y < b.Area.yMax + CityCells.GetOverhang(b.Storeys) + edge);
         }
 
         // Самый короткий путь до другой дороги: прямо или свернув один раз
