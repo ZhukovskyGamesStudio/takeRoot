@@ -678,7 +678,7 @@ def chute(s, x0, x1, deck, near, far, side):
 
 
 # Стойки, перекладины, щит, зацепы
-CLIMB_COLORS = {"red": ("84403a", "a38642", "587349", "b08f3e"), "blue": ("456280", "a38642", "8f6434", "c3b27a")}
+CLIMB_COLORS = {"red": ("84403a", "a38642", "4c6680", "b08f3e"), "blue": ("456280", "a38642", "7d4038", "b9a873")}
 
 
 def climber():
@@ -694,18 +694,18 @@ def climber():
             for d in (near, far):
                 if d == far and x0 == 188:
                     continue
-                # Задние стойки чуть сдвинуты, иначе передние закрывают их целиком
-                x = x0 if d == near else x0 + (-9 if x0 == 240 else 9)
+                # Крайние задние стойки расставлены наружу, средняя прямая и видна только у земли
+                x = x0 if d == near else x0 + {14: -5, 240: 5}.get(x0, 0)
                 s.add(rod((x, 0, d), (x0, top, d), 3.4), posts, 0 if d == near else -0.6)
                 feet.append((x - 3, ground - round(solids.DEPTH * d)))
         for d in (near, far):
             s.add(rod((14, top, d), (240, top, d), 3.2), posts, 0.2)
-        for x in range(112, 184, 18):
+        for x in range(112, 226, 18):
             s.add(rod((x, top, near), (x, top, far), 1.8), rungs, 0.2)
         for x in (14, 92, 240):
             s.add(rod((x, top, near), (x, top, far), 3), posts, 0)
         # Щит скалодрома между первыми стойками
-        s.add(box(17, 89, 7, top - 8, near - 2, near + 2), panel, 0)
+        s.add(box(17, 89, 7, top - 3, near - 2, near + 2), panel, 0, picker(climb_wall(panel, holds, top)))
         for x, h, r in holds:
             s.add(lambda x1, h1, d, x=x, h=h, r=r: (np.sqrt(((x1 - x) / 1.3) ** 2 + (h1 - h) ** 2 + ((d - near + 2) / 0.8) ** 2) - r), hold, 0.1)
         for h in range(18, top - 10, 19):
@@ -716,10 +716,26 @@ def climber():
         c.save(f"climber_{name}")
 
 
+def climb_wall(panel, holds, top):
+    """Щит из двух листов фанеры: стык, болты у стоек, тень от трубы и от зацепов, снизу затёрто ногами."""
+    def marks(x, h, d, n):
+        front = n[1] < 0.6
+        x, h = np.floor(x), np.floor(h)
+        out = [(front & (h < 26 + 2 * (x > 38) + 2 * (x > 66)), panel[2]), (front & (h > top - 14), panel[2]), (front & (h == 69), panel[1]), (front & (h == 68), panel[4])]
+        for a, b in ((21, 14), (84, 14), (21, 62), (84, 62), (21, 76), (84, 76), (21, 118), (84, 118)):
+            out.append((front & (np.abs(x - a) < 1) & (np.abs(h - b) < 1), panel[1]))
+        for a, b, size in holds:
+            out.append((front & (np.abs(x - a - 1) <= size) & (h < b) & (h >= b - size - 3), panel[1]))
+        for a, b, long in ((44, 20, 7), (62, 14, 5), (27, 44, 6)):
+            out.append((front & (h == b) & (x >= a) & (x < a + long), panel[4]))
+        return out
+    return marks
+
+
 def climb_shadow(size, ground):
     """Полосы тени от щита, верхних труб и лесенки."""
     im = Image.new("RGBA", size)
-    for x0, y0, x1, y1 in ((14, ground - 18, 100, ground - 3), (100, ground - 14, 186, ground - 9), (186, ground - 15, 248, ground - 4), (24, ground - 66, 238, ground - 61)):
+    for x0, y0, x1, y1 in ((14, ground - 18, 100, ground - 3), (100, ground - 9, 186, ground - 3), (186, ground - 15, 248, ground - 4), (24, ground - 58, 238, ground - 52)):
         for x in range(x0, x1):
             for y in range(y0, y1):
                 if min(x - x0, x1 - 1 - x) // 2 + min(y - y0, y1 - 1 - y) >= 2:
