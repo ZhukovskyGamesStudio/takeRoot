@@ -446,6 +446,12 @@ def radiator():
             c.rect(x, low - 2, x, low - 1, WHITE_LINE)
     c.rect(right, 1, right, low, WHITE_EDGE)
     c.rect(left, 0, right, 0, WHITE_EDGE)
+    # Верх батареи ниже подоконника: шесть ровных строк под краном лишние
+    cut_from, extra = 28, 6
+    short = Image.new("RGBA", (c.im.width, c.im.height - extra))
+    short.paste(c.im.crop((0, 0, c.im.width, cut_from)), (0, 0))
+    short.paste(c.im.crop((0, cut_from + extra, c.im.width, c.im.height)), (0, cut_from))
+    c.im = short
     c.has_top = True
     save_wall(c, "radiator")
 
@@ -579,7 +585,7 @@ def coat_wall():
 
 
 def wardrobe_side():
-    """Платяной шкаф вдоль левой стены, дверцами вправо: виден верх 150 см вглубь и глухой бок высотой 200 см."""
+    """Платяной шкаф вдоль правой стены, дверцами влево, как боковые диваны: виден верх 150 см вглубь и глухой бок высотой 200 см."""
     w, depth = 32, 84
     front, floor = depth + 5, depth + 5 + 122
     c = Canvas(w, floor + 3)
@@ -589,16 +595,18 @@ def wardrobe_side():
     for x in (0, w - 1):
         c.rect(x, front - 5, x, front - 1, WOOD_LINE)
     c.rect(0, front - 1, w - 1, front - 1, WOOD_LINE)
-    # Бок: рама из двух стоек, в ней филёнка, дверца видна торцом у правого края
-    c.framed(1, front - 1, w - 5, floor - 1, WOOD, WOOD_LINE)
-    c.rect(2, front, w - 6, front + 1, WOOD_LOW)
-    c.framed(w - 5, front - 1, w - 2, floor - 8, WOOD_LOW, WOOD_LINE)
+    # Бок: рама из двух стоек, в ней филёнка, дверца видна торцом у края
+    c.framed(1, front - 1, w - 6, floor - 1, WOOD, WOOD_LINE)
+    c.rect(2, front, w - 7, front + 1, WOOD_LOW)
+    c.framed(w - 6, front - 1, w - 2, floor - 8, WOOD_TOP, WOOD_LINE)
+    c.rect(w - 5, front, w - 3, front + 1, WOOD_LOW)
     c.framed(5, front + 7, w - 10, floor - 18, WOOD, WOOD_LINE)
     c.rect(6, front + 8, w - 11, front + 9, WOOD_LOW)
     c.rect(5, floor - 17, w - 10, floor - 17, WOOD_TOP)
-    c.rect(2, floor - 8, w - 6, floor - 8, WOOD_LINE)
+    c.rect(2, floor - 8, w - 7, floor - 8, WOOD_LINE)
     # Ручка дверцы выступает вбок
-    c.rect(w - 1, front + 52, w - 1, front + 62, WOOD_LINE)
+    c.rect(w - 1, front + 48, w - 1, front + 62, METAL_LOW)
+    c.rect(w - 1, front + 48, w - 1, front + 50, METAL_HI)
     # Коробка на шкафу
     c.rect(6, 51, 27, 53, "675850")
     c.framed(5, 22, 26, 51, "9a7f5f", "4a3828")
@@ -606,6 +614,7 @@ def wardrobe_side():
     c.rect(6, 40, 25, 40, "5f4b36")
     c.rect(14, 23, 17, 39, "ab9170")
     c.rect(14, 41, 17, 45, "8d7455")
+    c.im = c.im.transpose(Image.FLIP_LEFT_RIGHT)
     c.has_top = True
     c.save("wardrobe_side")
 
