@@ -10,6 +10,12 @@ public class WallsView {
     // Столько клеток над собой закрывает спрайт целой стены
     public const int FULL_WALL_HEIGHT = 6;
 
+    // С такого расстояния целая стена закрывает дверь, и над ней торчал бы только край наличника
+    private const int DoorCoveringDistance = 3;
+
+    // Прорез у́же этого посреди комнаты выглядел бы щелью в стене
+    private const int MinCutWidth = 3;
+
     private class Wall {
         public Tilemap Tilemap;
         public Vector3Int TilePosition;
@@ -28,11 +34,19 @@ public class WallsView {
     private readonly Dictionary<Vector2Int, Wall> _walls = new();
     private readonly Dictionary<Vector2Int, Cover> _covers = new();
 
+    // Проёмы, вместо которых нарисована сплошная стена
+    private readonly HashSet<Vector2Int> _filledOpenings = new();
+
     public WallsView(List<WallTilePair> tilePairs) {
         _tilePairs = tilePairs;
     }
 
     public void FindWalls() {
+        foreach (Vector2Int cell in _filledOpenings) {
+            Draw(cell, cell);
+        }
+
+        _filledOpenings.Clear();
         _walls.Clear();
         foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
             if (!_tilePairs.Any(p => tilemap.ContainsTile(p.Full) || tilemap.ContainsTile(p.Cutted))) {
@@ -68,24 +82,90 @@ public class WallsView {
 
     public bool IsFull(Vector2Int cell) => _walls.TryGetValue(cell, out Wall wall) && !wall.IsCutted;
 
+    public bool IsDoorCovered(IEnumerable<Vector2Int> doorCells) {
+        return Enumerable.Range(1, DoorCoveringDistance).Any(i => doorCells.All(c => IsFull(c + Vector2Int.down * i)));
+    }
+
     // Возвращает, поменялась ли хоть одна стена. isKeptFull — какие стены целые, даже если за ними всё открыто
     public bool UpdateTiles(HashSet<Vector2Int> openedCells, Func<Vector2Int, bool> isKeptFull) {
         bool isChanged = false;
+        HashSet<Vector2Int> cutted = _walls.Where(w => !isKeptFull(w.Key) && IsSeenBehindOpening(w.Key, w.Value, openedCells)).Select(w => w.Key).ToHashSet();
+        KeepNarrowCutsFull(cutted);
         foreach ((Vector2Int cell, Wall wall) in _walls) {
-            bool isCutted = !isKeptFull(cell) && IsSeenBehind(cell, openedCells);
+            bool isCutted = cutted.Contains(cell);
             if (wall.IsCutted == isCutted) {
                 continue;
             }
 
             isChanged = true;
             wall.IsCutted = isCutted;
-            wall.Tilemap.SetTile(wall.TilePosition, isCutted ? wall.Tiles.Cutted : wall.Tiles.Full);
-            if (_covers.TryGetValue(cell, out Cover cover)) {
-                cover.Tilemap.SetTile(cover.TilePosition, isCutted ? null : cover.Tile);
-            }
+            _filledOpenings.Remove(cell);
+            Draw(cell, cell);
+        }
+
+        if (isChanged) {
+            FillCoveredOpenings();
         }
 
         return isChanged;
+    }
+
+    // В комнату заглянули через дверь и увидели только узкую полосу пола
+    private void KeepNarrowCutsFull(HashSet<Vector2Int> cutted) {
+        List<Vector2Int> narrow = new();
+        foreach (Vector2Int start in cutted.Where(c => !cutted.Contains(c + Vector2Int.left))) {
+            int width = 1;
+            while (width < MinCutWidth && cutted.Contains(start + Vector2Int.right * width)) {
+                width++;
+            }
+
+            List<Vector2Int> cut = Enumerable.Range(0, width).Select(x => start + Vector2Int.right * x).ToList();
+            bool isInsideRoom = IsRoomWall(start + Vector2Int.left) || IsRoomWall(start + Vector2Int.right * width);
+            if (width < MinCutWidth && isInsideRoom && cut.All(IsRoomWall) && !cut.Any(c => _walls[c].Tiles.Full is LintelTile)) {
+                narrow.AddRange(cut);
+            }
+        }
+
+        cutted.ExceptWith(narrow);
+    }
+
+    // Стена, за которой сразу пол, а не другая стена
+    private bool IsRoomWall(Vector2Int cell) => _walls.ContainsKey(cell) && !_walls.ContainsKey(cell + Vector2Int.up);
+
+    // Рисует в клетке такую же стену, как в другой
+    private void Draw(Vector2Int cell, Vector2Int like) {
+        Wall wall = _walls[cell];
+        wall.Tilemap.SetTile(wall.TilePosition, wall.IsCutted ? wall.Tiles.Cutted : _walls[like].Tiles.Full);
+        if (_covers.TryGetValue(cell, out Cover cover)) {
+            cover.Tilemap.SetTile(cover.TilePosition, wall.IsCutted || !_covers.TryGetValue(like, out Cover sample) ? null : sample.Tile);
+        }
+    }
+
+    // Проём, который закрыла стена впереди, рисуется сплошным: иначе над ней торчит его верхний край
+    private void FillCoveredOpenings() {
+        foreach ((Vector2Int cell, Wall wall) in _walls.Where(w => w.Value.Tiles.Full is LintelTile)) {
+            List<Vector2Int> opening = GetOpening(cell).ToList();
+            Vector2Int beside = new(opening.Min(c => c.x) - 1, cell.y);
+            bool isFilled = !wall.IsCutted && _walls.ContainsKey(beside) && IsDoorCovered(opening);
+            if (isFilled ? _filledOpenings.Add(cell) : _filledOpenings.Remove(cell)) {
+                Draw(cell, isFilled ? beside : cell);
+            }
+        }
+    }
+
+    // Стена над проёмом режется целиком: иначе она обрывалась бы посреди двери
+    private bool IsSeenBehindOpening(Vector2Int cell, Wall wall, HashSet<Vector2Int> openedCells) {
+        return wall.Tiles.Full is LintelTile ? GetOpening(cell).Any(c => IsSeenBehind(c, openedCells)) : IsSeenBehind(cell, openedCells);
+    }
+
+    // Соседние клетки одного проёма
+    private IEnumerable<Vector2Int> GetOpening(Vector2Int cell) {
+        yield return cell;
+        foreach (Vector2Int side in new[] { Vector2Int.left, Vector2Int.right }) {
+            for (Vector2Int next = cell + side; _walls.TryGetValue(next, out Wall neighbour) && neighbour.Tiles.Full is LintelTile; next += side) {
+                yield return next;
+            }
+        }
     }
 
     // Клетки, поверх которых нарисованы целые стены: туман на них закрывал бы саму стену

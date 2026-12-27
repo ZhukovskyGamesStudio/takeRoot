@@ -1,0 +1,88 @@
+using UnityEngine;
+using Random = System.Random;
+
+namespace LevelGeneration {
+    // Дом торцом к нам, подъезды в длинной стене. Двери нарисованы только анфас, поэтому вход через пристроенный тамбур, дверью к нам.
+    // Комнаты и кухни стоят вдоль длинных стен, санузлы и коридоры в середине. Дальняя половина секции — отражение ближней
+    public class EndOnApartmentSection : ApartmentSection {
+        // На столько клеток входной тамбур выступает из стены
+        public const int PorchDepth = 6;
+
+        private readonly bool _isOnRight;
+
+        public EndOnApartmentSection(Random random, bool isOnRight) : base(random) {
+            _isOnRight = isOnRight;
+        }
+
+        public override Vector2Int GetSize(int sections) => new(Depth + PorchDepth, GetLength(sections));
+
+        public override System.Func<HousePlan>[] GetFlats(int section, int storey) {
+            Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
+            return new System.Func<HousePlan>[] { () => CreateFlatByEntrance(near), () => CreateFlatBehind(near), () => CreateFlatByEntrance(far), () => CreateFlatBehind(far) };
+        }
+
+        public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
+            Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
+            foreach (Frame frame in new[] { near, far }) {
+                AddRoom(plan, RoomType.Tambour, frame.At(10, 15, 6, 4));
+                AddPassage(plan, frame.At(10, 19, DoorWidth, 1));
+            }
+
+            AddRoom(plan, RoomType.Stairwell, near.At(1, 20, 11, 11));
+            AddFlights(plan, near.At(3, 25, StairsPlan.Width, StairsPlan.Depth).position, storey, isLast);
+            if (storey > 0) {
+                return;
+            }
+
+            AddRoom(plan, RoomType.Porch, near.At(-5, 20, 5, 4));
+            AddPassage(plan, near.At(0, 21, 1, ArchWidth));
+            AddPassage(plan, near.At(-4, 19, DoorWidth, 1), true);
+        }
+
+        // Однокомнатная у той же стены, что и подъезд
+        private HousePlan CreateFlatByEntrance(Frame frame) {
+            HousePlan flat = new();
+            // Плита и мойка стоят у задней стены, поэтому проём в кухню всегда у передней
+            AddRoom(flat, frame.IsFar ? RoomType.Kitchen : RoomType.LivingRoom, frame.At(1, 1, 8, 9));
+            AddRoom(flat, frame.IsFar ? RoomType.LivingRoom : RoomType.Kitchen, frame.At(1, 11, 8, 8));
+            AddRoom(flat, RoomType.Hall, frame.At(10, 6, 2, 6), frame.At(10, 12, 6, 2));
+            AddRoom(flat, RoomType.Bathroom, frame.At(10, 1, 9, 4));
+            AddPassage(flat, frame.At(9, 7, 1, ArchWidth));
+            AddPassage(flat, frame.At(9, 11, 1, ArchWidth));
+            AddPassage(flat, frame.At(10, 5, DoorWidth, 1));
+            AddPassage(flat, frame.At(12, 14, DoorWidth, 1), true);
+            return flat;
+        }
+
+        // Двухкомнатная с проходной комнатой у дальней от подъезда стены
+        private HousePlan CreateFlatBehind(Frame frame) {
+            HousePlan flat = new();
+            AddRoom(flat, RoomType.Hall, frame.At(13, 20, 6, 5), frame.At(17, 12, 2, 8));
+            AddRoom(flat, RoomType.Bathroom, frame.At(13, 6, 6, 5));
+            AddRoom(flat, RoomType.Kitchen, frame.At(20, 18, 8, 7));
+            AddRoom(flat, RoomType.LivingRoom, frame.At(20, 10, 8, 7));
+            AddRoom(flat, PickSecondRoom(), frame.At(20, 1, 8, 8));
+            AddPassage(flat, frame.At(17, 11, DoorWidth, 1));
+            AddPassage(flat, frame.At(19, 20, 1, ArchWidth));
+            AddPassage(flat, frame.At(19, 12, 1, ArchWidth));
+            AddPassage(flat, frame.At(20 + Random.Range(0, 6), 9, DoorWidth, 1));
+            AddPassage(flat, frame.At(13, 19, DoorWidth, 1), true);
+            return flat;
+        }
+
+        private readonly struct Frame {
+            private readonly int _y;
+            private readonly bool _isOnRight;
+            public readonly bool IsFar;
+
+            public Frame(int y, bool isOnRight, bool isFar) {
+                _y = y;
+                _isOnRight = isOnRight;
+                IsFar = isFar;
+            }
+
+            // x считается от длинной стены с подъездами внутрь дома
+            public RectInt At(int x, int y, int width, int height) => new(_isOnRight ? Depth - x - width : PorchDepth + x, _y + (IsFar ? Length + 1 - y - height : y), width, height);
+        }
+    }
+}

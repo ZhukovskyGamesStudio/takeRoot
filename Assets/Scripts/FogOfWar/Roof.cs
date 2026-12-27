@@ -84,6 +84,10 @@ public class Roof : MonoBehaviour {
         AddPart(sprite, new Vector3(position.x, position.y), _detail.sortingOrder, Color.white, RoofStorey);
     }
 
+    public void AddShadow(Sprite sprite, Vector2 position) {
+        AddPart(sprite, position, _detail.sortingOrder, Color.white, RoofStorey);
+    }
+
     // Кусок верхнего этажа: пропадает вместе с крышей
     public void AddPart(Sprite sprite, Vector3 position, int order, Color color, int storey, bool isFlipped = false) {
         SpriteRenderer part = Instantiate(_detail, position, Quaternion.identity, transform);

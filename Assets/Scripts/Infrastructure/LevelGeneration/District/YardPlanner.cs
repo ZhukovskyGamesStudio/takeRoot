@@ -41,6 +41,11 @@ namespace LevelGeneration {
         // У каждого подъезда лавочки, под окнами палисадник
         private void AddEntrances(PlacedHouse house) {
             const int distance = 4, benchWidth = 3;
+            if (house.Plan.IsEndOn) {
+                AddSideEntrances(house);
+                return;
+            }
+
             foreach (RectInt door in house.Plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area)) {
                 int left = house.Position.x + door.xMin, y = house.Area.yMin - distance;
                 TryAdd(FurnitureType.Bench, left - benchWidth - 2, y);
@@ -51,6 +56,31 @@ namespace LevelGeneration {
 
             for (int x = house.Area.xMin + 1; x < house.Area.xMax - 3; x += _random.Range(3, 7)) {
                 TryAdd(_random.Chance(0.6f) ? FurnitureType.Bush : FurnitureType.FlowerBed, x, house.Area.yMin - 3);
+            }
+        }
+
+        // Лавочка сбоку от тамбура, лицом к дорожке. Кусты вдоль длинных стен и под торцом
+        private void AddSideEntrances(PlacedHouse house) {
+            const int benchDistance = 4, wallDistance = 3;
+            List<RectInt> blocks = house.Plan.GetBlocks();
+            foreach (RectInt porch in blocks.Skip(1)) {
+                int x = house.Plan.Entrances == Side.West ? porch.xMin - benchDistance : porch.xMax + benchDistance - 3;
+                TryAdd(FurnitureType.Bench, x + house.Position.x, porch.yMin + house.Position.y);
+            }
+
+            RectInt main = new(blocks[0].position + house.Position, blocks[0].size);
+            foreach (int x in new[] { main.xMin - wallDistance - 1, main.xMax + 1 }) {
+                // Свес крыши их не закрывает
+                for (int y = main.yMin + 2; y < main.yMax - 3; y += _random.Range(4, 9)) {
+                    // За тамбуром куст закрыла бы его крыша
+                    if (!blocks.Skip(1).Any(b => y >= b.yMin + house.Position.y && y < b.yMax + house.Position.y + PlacedHouse.RoofHeight && (x < main.xMin) == (b.xMin < blocks[0].xMin))) {
+                        TryAdd(_random.Chance(0.7f) ? FurnitureType.Bush : FurnitureType.FlowerBed, x, y);
+                    }
+                }
+            }
+
+            for (int x = main.xMin + 1; x < main.xMax - 3; x += _random.Range(3, 7)) {
+                TryAdd(_random.Chance(0.6f) ? FurnitureType.Bush : FurnitureType.FlowerBed, x, main.yMin - wallDistance);
             }
         }
 

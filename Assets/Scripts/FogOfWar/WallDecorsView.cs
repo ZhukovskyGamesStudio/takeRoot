@@ -27,6 +27,9 @@ public class WallDecorsView {
     public void UpdateTransparency() {
         foreach ((WallDecor decor, FadingRenderers renderers) in _decors) {
             renderers.IsTransparent = decor.GetWallCells().Any(c => !_walls.IsFull(c));
+            if (!decor.IsWindow && !decor.IsHiddenWithWall) {
+                renderers.SetVisible(!_walls.IsDoorCovered(decor.GetWallCells()));
+            }
         }
     }
 

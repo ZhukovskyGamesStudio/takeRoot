@@ -22,14 +22,21 @@ namespace LevelGeneration {
 
         public static RectInt GetArea(Vector2Int cell) => new(cell * Size, Vector2Int.one * Size);
 
-        // Все здания смотрят на нас, поэтому пятиэтажку, стоящую к нам торцом, пока не построить. Дом, попавший в клетку
-        // частично, короче на целые секции. null — в клетке его нет
+        // Дом, попавший в клетку частично, короче на целые секции. null — в клетке его нет
         public static RectInt? GetApartments(CityBuilding building, Vector2Int cell) {
             RectInt area = GetArea(cell), part = Intersect(building.Area, area);
-            int sections = part.width * TilesPerMeter / ApartmentHouseGenerator.SectionWidth;
+            if (IsEndOn(building)) {
+                part.yMax = Mathf.Min(part.yMax, area.yMax - ApartmentsOverhang);
+                return part.width == building.Area.width && part.height * TilesPerMeter >= ApartmentSection.Length ? part : null;
+            }
+
+            int sections = part.width * TilesPerMeter / ApartmentSection.Length;
             bool isWhole = part.yMin == building.Area.yMin && part.height == building.Area.height;
-            return building.Area.width > building.Area.height && isWhole && sections > 0 && part.yMax + ApartmentsOverhang < area.yMax ? part : null;
+            return isWhole && sections > 0 && part.yMax + ApartmentsOverhang < area.yMax ? part : null;
         }
+
+        // Дом стоит к нам торцом, длинной стороной вглубь
+        public static bool IsEndOn(CityBuilding building) => building.Area.height > building.Area.width;
 
         // Клетки, в которые уже можно войти, и сколько в каждой домов
         public static Dictionary<Vector2Int, int> FindOpen(CityPlan city) {

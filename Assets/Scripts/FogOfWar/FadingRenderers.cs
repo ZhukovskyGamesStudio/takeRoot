@@ -18,6 +18,12 @@ public class FadingRenderers {
         _renderers = renderers.ToArray();
     }
 
+    public void SetVisible(bool isVisible) {
+        foreach (SpriteRenderer renderer in _renderers.Where(r => r != null)) {
+            renderer.forceRenderingOff = !isVisible;
+        }
+    }
+
     public void Animate() {
         float target = IsTransparent ? _transparentAlpha : 1f;
         if (Mathf.Approximately(_alpha, target)) {

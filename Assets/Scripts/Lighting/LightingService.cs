@@ -122,7 +122,8 @@ public class LightingService : ILightingService, IUpdatable {
 
         _walls = walls;
         _windows = Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(d => d.IsWindow).ToArray();
-        _map.SetCells(walls, _windows.SelectMany(w => w.GetWallCells()).ToHashSet(), FindFloor());
+        IEnumerable<Vector2Int> sideWindows = Object.FindObjectsByType<SideWindow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).SelectMany(w => w.Cells);
+        _map.SetCells(walls, _windows.SelectMany(w => w.GetWallCells()).Concat(sideWindows).ToHashSet(), FindFloor());
         _shownSources.Clear();
         _areWallsOutdated = true;
     }

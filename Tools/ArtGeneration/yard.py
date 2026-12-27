@@ -1116,6 +1116,18 @@ def house_shadow():
     c.save("house_shadow_front", flat="тень")
 
 
+def porch_shadows():
+    """Входной тамбур приткнут к длинной стене пятиэтажки. Слева от дома угол между ними темнеет, справа на тамбур падает тень дома."""
+    height = 400  # ровно до дальнего края крыши тамбура
+    c = Canvas(12, height)
+    for x, alpha in enumerate((0x0E, 0x0E, 0x0E, 0x0E, 0x1E, 0x1E, 0x1E, 0x1E, 0x34, 0x34, 0x34, 0x50)):
+        c.rect(x, 0, x, height - 1, (0, 0, 0, alpha))
+    c.save("porch_shadow_corner", flat="тень")
+    c = Canvas(34, height)
+    c.rect(0, 0, 33, height - 1, SHADOW)
+    c.save("porch_shadow_cast", flat="тень")
+
+
 def eaves_shadow():
     c = Canvas(CELL, 12)
     for y in range(12):
@@ -1143,3 +1155,4 @@ if __name__ == "__main__":
     greenery()
     house_shadow()
     eaves_shadow()
+    porch_shadows()

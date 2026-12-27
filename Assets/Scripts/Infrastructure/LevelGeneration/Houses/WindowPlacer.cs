@@ -25,6 +25,10 @@ namespace LevelGeneration {
             foreach (RoomPlan room in _plan.Rooms) {
                 PlaceFront(room);
                 PlaceBack(room);
+                if (_plan.IsEndOn) {
+                    PlaceSide(room, room.Bounds.xMin - 1, Vector2Int.left);
+                    PlaceSide(room, room.Bounds.xMax, Vector2Int.right);
+                }
             }
         }
 
@@ -45,6 +49,22 @@ namespace LevelGeneration {
 
         private void PlaceBack(RoomPlan room) {
             Place(FindBackPlaces(room, new FurniturePlan[0]), room.Bounds.yMax, false);
+        }
+
+        // Ближе к середине наружного куска боковой стены
+        private void PlaceSide(RoomPlan room, int wallX, Vector2Int outside) {
+            if (!RoomsWithWindows.Contains(room.Type)) {
+                return;
+            }
+
+            float middle = room.Bounds.center.y - WindowPlan.Width * 0.5f;
+            foreach (int y in Enumerable.Range(room.Bounds.yMin, room.Bounds.height - WindowPlan.Width + 1).OrderBy(y => Mathf.Abs(y - middle))) {
+                RectInt window = new(wallX, y, 1, WindowPlan.Width);
+                if (window.GetCells().All(c => IsOuterWall(room, c, outside))) {
+                    _plan.SideWindows.Add(window);
+                    return;
+                }
+            }
         }
 
         private void Place(List<int> places, int wallY, bool isSeenFromOutside, bool isStairwell = false) {

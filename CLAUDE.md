@@ -106,7 +106,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - ⚠️ `IGameFactory` потребляется (`ResourceSpawnPoint`, `TacticalMergable`), но **не зарегистрирован** — недописанный/заброшенный путь (`TacticalMergable` — legacy ECS), а не активный краш. См. `takeroot-bootstrap-and-di`.
 - `ServiceLocator` — статический и **никогда не сбрасывается** между сессиями/перезагрузкой сцены: стейл-сервисы переживают возврат в меню. См. `takeroot-bootstrap-and-di`.
 - `IPathfindService` регистрируется дважды (`MockPathfindService`, затем int3 `AStar` — актуальный). См. `takeroot-grid-pathfinding`.
-- Сгенерированный город открыт **только в соло и не весь**: войти можно в клетки, где лишь частные дома и пятиэтажки, развёрнутые к нам фасадом (`CityCells.FindOpen`). Клиенту по сети район не передаётся, вылазок между клетками ещё нет. См. `takeroot-grid-pathfinding`.
+- Сгенерированный город открыт **только в соло и не весь**: войти можно в клетки, где лишь частные дома и пятиэтажки, фасадом или торцом к нам (`CityCells.FindOpen`). Клиенту по сети район не передаётся, вылазок между клетками ещё нет. См. `takeroot-grid-pathfinding`.
 - ⚠️ `WorldState.GlobalEnergyChangeMultiplier` всегда 0 (строка-потребитель закомментирована) — проверить. См. `takeroot-gameplay-content`.
 
 ## Память

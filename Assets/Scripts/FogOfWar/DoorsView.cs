@@ -10,7 +10,12 @@ public class DoorsView {
         public FadingRenderers Renderers;
     }
 
+    private readonly WallsView _walls;
     private readonly Dictionary<GridObject, Door> _doors = new();
+
+    public DoorsView(WallsView walls) {
+        _walls = walls;
+    }
 
     // Дверь среди преград узнаём по спрайту выше клетки, которую она закрывает
     public void SetObstacles(IEnumerable<GridObject> obstacles) {
@@ -31,6 +36,7 @@ public class DoorsView {
     public void UpdateTransparency(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> blockingViews) {
         foreach (Door door in _doors.Values) {
             door.Renderers.IsTransparent = GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !blockingViews.Contains(c));
+            door.Renderers.SetVisible(!_walls.IsDoorCovered(Enumerable.Range(0, door.Object.SizeX).Select(x => new Vector2Int(door.Object.X + x, door.Object.Y))));
         }
     }
 

@@ -16,7 +16,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly IGridService _grid;
     private readonly WallsView _walls;
     private readonly WallDecorsView _wallDecors;
-    private readonly DoorsView _doors = new();
+    private readonly DoorsView _doors;
     private readonly RoofsView _roofs = new();
     private readonly ICameraMovementService _camera;
     private FogOfWarConfig _config;
@@ -43,6 +43,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _clearMask = new CellMask(_config.MapRect);
         _climberMask = new CellMask(_config.MapRect);
         _walls = new WallsView(_config.WallTiles);
+        _doors = new DoorsView(_walls);
         _wallDecors = new WallDecorsView(_walls);
         _updateService.Register(this);
 

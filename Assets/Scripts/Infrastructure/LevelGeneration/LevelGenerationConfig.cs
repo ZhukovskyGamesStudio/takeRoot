@@ -112,6 +112,13 @@ namespace LevelGeneration {
         public SpriteRenderer FrontShadow { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("На входном тамбуре у боковой стены пятиэтажки: угол слева от дома и тень дома справа")]
+        public Sprite PorchCornerShadow { get; private set; }
+
+        [field: SerializeField]
+        public Sprite PorchCastShadow { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Дома на улице берут стили по очереди, поэтому соседние не похожи")]
         public List<HouseStyle> Styles { get; private set; }
 

@@ -43,6 +43,9 @@ namespace LevelGeneration {
         // Номера штрихов разметки, которые не попали на перекрёсток
         private readonly HashSet<(int road, int dash)> _dashes = new();
 
+        // Заплатки, которые целиком лежат на прямом куске своей дороги. Середина считается вдоль и поперёк дороги
+        private readonly Dictionary<(int road, int part), Rect> _patches = new();
+
         // Бордюрные камни, на месте которых к асфальту подходит грунтовка
         private readonly HashSet<(int road, int stone, float side)> _missingStones = new();
 
@@ -83,6 +86,7 @@ namespace LevelGeneration {
         public void Paint(Tilemap tilemap) {
             FindSegments();
             FindDashes();
+            FindPatches();
             FindMissingStones();
             FindMissingDriveStones();
             HashSet<Vector2Int> touched = new(_plan.RoadCells);
@@ -120,6 +124,46 @@ namespace LevelGeneration {
                     }
                 }
             }
+        }
+
+        private void FindPatches() {
+            for (int road = 0; road < _plan.Roads.Count; road++) {
+                RoadLine line = _plan.Roads[road];
+                int count = line.IsPaved ? Mathf.CeilToInt(CityCurve.GetLength(line.Points) / PatchStep) : 0;
+                for (int part = 0; part < count; part++) {
+                    if (GetHash(part, road, 0) >= PatchChance) {
+                        continue;
+                    }
+
+                    float length = 1.5f + 3f * GetHash(part, road, 1), width = 1f + 1.5f * GetHash(part, road, 2);
+                    float middle = (GetHash(part, road, 3) - 0.5f) * (line.Width - width - 1f), start = (part + GetHash(part, road, 4)) * PatchStep - GetHash(part, road, 4) * length;
+                    Rect patch = new(start, middle - width / 2f, length, width);
+                    if (IsOnStraightRoad(road, patch)) {
+                        _patches.Add((road, part), patch);
+                    }
+                }
+            }
+        }
+
+        // На повороте, у торца и на стыке с другой дорогой прямоугольник вышел бы изогнутым или обрезанным
+        private bool IsOnStraightRoad(int road, Rect patch) {
+            const float margin = 0.5f, tolerance = 0.12f;
+            const int steps = 6;
+            RoadLine line = _plan.Roads[road];
+            List<Segment> paved = _segments.Where(s => s.Line is { IsPaved: true }).ToList();
+            List<Nearest> found = new();
+            for (int i = 0; i <= steps; i++) {
+                float along = Mathf.Lerp(patch.xMin - margin, patch.xMax + margin, i / (float)steps);
+                (Vector2 point, Vector2 direction) = CityCurve.GetPoint(line.Points, along);
+                foreach (float side in new[] { patch.yMin - margin, patch.center.y, patch.yMax + margin }) {
+                    FindRoads(point + Vector2.Perpendicular(direction) * side, paved, found);
+                    if (FindClosest(found, true) is not { } nearest || nearest.Road != road || Mathf.Abs(nearest.Along - along) > tolerance || Mathf.Abs(nearest.Side * nearest.Aside - side) > tolerance) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         // Камень либо лежит целиком, либо его нет
@@ -289,7 +333,7 @@ namespace LevelGeneration {
                 bool isOpening = _missingStones.Contains((street.Road, Mathf.FloorToInt(street.Stone), street.Side));
                 if (street.Edge < 0f) {
                     bool isDriveEnd = street.Line.IsDrive && dirt is { Edge: < RoadLine.ShoulderWidth + FlareWidth };
-                    return dirt != null && (isOpening || isDriveEnd) && GetDirtOnAsphalt(snapped, dirt.Value, -toAsphalt, ground, street.Line.IsDrive ? isOpening ? Mathf.Clamp01(GetTongueWidth(snapped, street) * 2f) : 1f : null) is { a: > 0 } spread ? spread : GetAsphalt(point, street);
+                    return dirt != null && (isOpening || isDriveEnd) && GetDirtOnAsphalt(snapped, dirt.Value, -toAsphalt, ground, street.Line.IsDrive ? isOpening ? Mathf.Clamp01(GetTongueWidth(snapped, street) * 2f) : 1f : null) is { a: > 0 } spread ? spread : GetAsphalt(street);
                 }
 
                 Color32 kerb = GetKerb(point, street, near);
@@ -338,9 +382,9 @@ namespace LevelGeneration {
             return best;
         }
 
-        private Color32 GetAsphalt(Vector2 point, Nearest road) {
+        private Color32 GetAsphalt(Nearest road) {
             bool isDash = road.Aside < DashWidth && Mathf.Repeat(road.Along, DashStep) < DashLength && _dashes.Contains((road.Road, Mathf.FloorToInt(road.Along / DashStep)));
-            return isDash ? Marking : GetWornAsphalt(point, road);
+            return isDash ? Marking : GetWornAsphalt(road);
         }
 
         // Край асфальта у съезда обкрошен, а колёса выносят на него землю
@@ -357,14 +401,13 @@ namespace LevelGeneration {
         }
 
         // Прямоугольные заплатки вдоль дороги
-        private static Color32 GetWornAsphalt(Vector2 point, Nearest road) {
-            int part = Mathf.FloorToInt(road.Along / PatchStep);
-            float inside = road.Along - part * PatchStep, side = road.Side * road.Aside;
-            float chance = GetHash(part, road.Road, 0), length = 1.5f + 3f * GetHash(part, road.Road, 1), width = 1f + 1.5f * GetHash(part, road.Road, 2);
-            float left = (GetHash(part, road.Road, 3) - 0.5f) * (road.Line.Width - width - 1f), start = GetHash(part, road.Road, 4) * (PatchStep - length);
-            float toEdge = Mathf.Min(Mathf.Min(inside - start, start + length - inside), width / 2f - Mathf.Abs(side - left));
-            if (chance < PatchChance && toEdge > 0f) {
-                return toEdge < Pixel * 1.5f ? PatchEdge : Patch;
+        private Color32 GetWornAsphalt(Nearest road) {
+            if (_patches.TryGetValue((road.Road, Mathf.FloorToInt(road.Along / PatchStep)), out Rect patch)) {
+                float side = road.Side * road.Aside;
+                float toEdge = Mathf.Min(Mathf.Min(road.Along - patch.xMin, patch.xMax - road.Along), Mathf.Min(side - patch.yMin, patch.yMax - side));
+                if (toEdge > 0f) {
+                    return toEdge < Pixel * 1.5f ? PatchEdge : Patch;
+                }
             }
 
             return IsAsphaltCrack(road) ? PatchEdge : Asphalt;

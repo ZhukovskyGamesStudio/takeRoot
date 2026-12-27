@@ -17,13 +17,18 @@ namespace LevelGeneration {
         private const int CarPlace = 11, MaxCars = 4, CarColors = 5;
         private const float CarChance = 0.65f;
 
+        // У дома торцом к нам проезд идёт вглубь, а машины стоят поперёк него
+        private const float SidePocketWidth = 13f;
+        private const int SidePocketShift = 8, SideCarPlace = 7, MaxSideCars = 5;
+
         private const int PlaygroundGap = 3, BenchGap = 5, FrontRowDepth = 8, MaxPlaygroundDistance = 34;
         private static readonly Vector2Int BigPlayground = new(30, 16), SmallPlayground = new(20, 16);
         private static readonly FurnitureType[] Cars = { FurnitureType.CarSedan, FurnitureType.CarHatchback };
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
-        private readonly Dictionary<PlacedHouse, RoadLine> _pockets = new();
+        // Места в кармане: левые клетки под машинами
+        private readonly Dictionary<PlacedHouse, List<Vector2Int>> _pockets = new();
 
         public CourtyardPlanner(Random random, DistrictPlan plan) {
             _random = random;
@@ -32,10 +37,14 @@ namespace LevelGeneration {
 
         // Пусто, если улица проходит у самых подъездов или выехать некуда
         public List<RoadLine> AddDrive(PlacedHouse house) {
+            if (house.Plan.IsEndOn) {
+                return AddSideDrive(house);
+            }
+
             RectInt area = house.Area;
             int y = area.yMin - DriveDistance;
             List<RoadLine> roads = new();
-            if (!IsClear(new RectInt(area.xMin, y - HalfDrive, area.width, HalfDrive * 2)) || FindDrive(area, y) is not { } points) {
+            if (!IsClear(new RectInt(area.xMin, y - HalfDrive, area.width, HalfDrive * 2)) || FindDrive(area.xMin, area.xMax, y, false) is not { } points) {
                 return roads;
             }
 
@@ -44,8 +53,36 @@ namespace LevelGeneration {
             int start = area.xMin + _random.Range(7, area.width - 7 - count * CarPlace), pocketY = y - PocketShift;
             if (IsClear(new RectInt(start - 3, pocketY - 5, count * CarPlace + 6, 5))) {
                 RoadLine pocket = new() { Points = new List<Vector2> { new(start, pocketY), new(start + count * CarPlace, pocketY) }, Width = PocketWidth, IsDrive = true, Name = house.StreetName };
-                _pockets[house] = pocket;
+                _pockets[house] = Enumerable.Range(0, count).Select(i => new Vector2Int(start + i * CarPlace, pocketY - 3)).ToList();
                 roads.Add(pocket);
+            }
+
+            return roads;
+        }
+
+        private static int GetOutside(PlacedHouse house) => house.Plan.Entrances == Side.West ? -1 : 1;
+
+        // Середина проезда вдоль боковых подъездов
+        private static int GetSideDriveX(PlacedHouse house) => GetOutside(house) < 0 ? house.Area.xMin - DriveDistance : house.Area.xMax - 1 + DriveDistance;
+
+        private List<RoadLine> AddSideDrive(PlacedHouse house) {
+            // Карман не кончается вровень с проездом: иначе у бордюра ступенька
+            const int margin = 14;
+            RectInt area = house.Area;
+            int x = GetSideDriveX(house);
+            List<RoadLine> roads = new();
+            if (!IsClear(new RectInt(x - HalfDrive, area.yMin, HalfDrive * 2, area.height)) || FindDrive(area.yMin, area.yMax, x, true) is not { } points) {
+                return roads;
+            }
+
+            roads.Add(new RoadLine { Points = points, Width = DriveWidth, IsDrive = true, Name = house.StreetName });
+            int count = Mathf.Min(MaxSideCars, (area.height - margin * 2) / SideCarPlace), length = count * SideCarPlace;
+            int start = area.yMin + _random.Range(margin, area.height - margin - length), pocketX = x + GetOutside(house) * SidePocketShift;
+            int half = Mathf.CeilToInt(SidePocketWidth / 2f) + 1;
+            int inner = x + GetOutside(house) * HalfDrive, outer = pocketX + GetOutside(house) * half;
+            if (IsClear(new RectInt(Mathf.Min(inner, outer), start - 3, Mathf.Abs(outer - inner), length + 6))) {
+                roads.Add(new RoadLine { Points = new List<Vector2> { new(pocketX, start), new(pocketX, start + length) }, Width = SidePocketWidth, IsDrive = true, Name = house.StreetName });
+                _pockets[house] = Enumerable.Range(0, count).Select(i => new Vector2Int(pocketX - 4, start + i * SideCarPlace + 1)).ToList();
             }
 
             return roads;
@@ -53,19 +90,18 @@ namespace LevelGeneration {
 
         // Стоят не вплотную и не все места заняты
         public void AddCars(PlacedHouse house) {
-            if (!_pockets.TryGetValue(house, out RoadLine pocket)) {
+            if (!_pockets.TryGetValue(house, out List<Vector2Int> places)) {
                 return;
             }
 
-            Vector2Int start = Vector2Int.RoundToInt(pocket.Points[0]);
-            int places = Mathf.RoundToInt((pocket.Points[1].x - start.x) / CarPlace), always = _random.Next(places);
+            int always = _random.Next(places.Count);
             // Одинаковых машин рядом нет
             List<(FurnitureType type, int color)> left = Cars.SelectMany(type => Enumerable.Range(0, CarColors).Select(color => (type, color))).ToList();
-            for (int i = 0; i < places; i++) {
+            for (int i = 0; i < places.Count; i++) {
                 if (i == always || _random.Chance(CarChance)) {
                     (FurnitureType type, int color) = _random.Pick(left);
                     left.Remove((type, color));
-                    _plan.AddObject(new FurniturePlan { Type = type, Position = new Vector2Int(start.x + i * CarPlace + _random.Range(0, 1), start.y - 3), IsMirrored = _random.Chance(0.4f), View = color });
+                    _plan.AddObject(new FurniturePlan { Type = type, Position = places[i] + Vector2Int.right * _random.Range(0, 1), IsMirrored = _random.Chance(0.4f), View = color });
                 }
             }
         }
@@ -121,6 +157,11 @@ namespace LevelGeneration {
 
                 walked = walked.OrderBy(p => p.x).ToList();
                 AddTrail(walked);
+                if (house.Plan.IsEndOn) {
+                    AddSideEntrance(place, GetOutside(house), walked);
+                    return;
+                }
+
                 // На маленькой площадке входят с краю
                 AddEntrance(place, Mathf.RoundToInt(GetX(place, isBig ? entrance : -1, isMirrored)), walked);
                 return;
@@ -166,6 +207,25 @@ namespace LevelGeneration {
             AddTrail(new List<Vector2> { new(end, top + 0.5f), new(Mathf.Lerp(end, x, 0.6f), Mathf.Lerp(top, middle, 0.5f)), new(x, middle), new(x + 0.3f, inside.y + 1.2f), inside });
         }
 
+        // От проезда сбоку, между стоящими машинами
+        private void AddSideEntrance(RectInt place, int outside, List<Vector2> walked) {
+            Vector2 inside = outside < 0 ? walked[^1] : walked[0];
+            int edge = outside < 0 ? place.xMax : place.xMin - 1;
+            List<FurniturePlan> cars = _plan.Objects.Where(o => Cars.Contains(o.Type)).ToList();
+            foreach (int y in Enumerable.Range(place.yMin - 6, place.height + 14).OrderBy(y => Mathf.Abs(y - inside.y))) {
+                int x = edge;
+                while (Mathf.Abs(x - edge) < MaxPlaygroundDistance && _plan.IsFree(new RectInt(x, y - 1, 1, 3))) {
+                    x -= outside;
+                }
+
+                bool isDrive = Enumerable.Range(y - 2, 5).All(n => _plan.RoadCells.Contains(new Vector2Int(x, n)));
+                if (isDrive && !cars.Any(c => Mathf.Abs(c.Footprint.center.x - x) < CarPlace && y > c.Footprint.yMin - 2 && y < c.Footprint.yMax + 1)) {
+                    AddTrail(new List<Vector2> { new(x - outside * 0.5f, y), new(Mathf.Lerp(x, edge, 0.6f), Mathf.Lerp(y, inside.y, 0.3f)), new(edge, Mathf.Lerp(y, inside.y, 0.8f)), inside });
+                    return;
+                }
+            }
+        }
+
         private void AddTrail(List<Vector2> points) {
             _plan.Trails.Add(points);
             for (int i = 1; i < points.Count; i++) {
@@ -178,11 +238,28 @@ namespace LevelGeneration {
         }
 
         private RectInt? FindPlayground(PlacedHouse house, Vector2Int size) {
+            if (house.Plan.IsEndOn) {
+                return FindSidePlayground(house, size);
+            }
+
             int top = house.Area.yMin - DriveDistance - (_pockets.ContainsKey(house) ? PocketShift + 5 : HalfDrive) - size.y;
             for (int y = top; y > top - MaxPlaygroundDistance; y -= 2) {
                 List<int> places = Enumerable.Range(house.Area.xMin, house.Area.width - size.x + 1).Where(x => IsPlaygroundFree(new RectInt(x, y, size.x, size.y))).ToList();
                 if (places.Count > 0) {
                     return new RectInt(_random.Pick(places), y, size.x, size.y);
+                }
+            }
+
+            return null;
+        }
+
+        private RectInt? FindSidePlayground(PlacedHouse house, Vector2Int size) {
+            int outside = GetOutside(house), near = GetSideDriveX(house) + outside * (_pockets.ContainsKey(house) ? SidePocketShift + 9 : HalfDrive + 1);
+            for (int distance = 0; distance < MaxPlaygroundDistance; distance += 2) {
+                int x = outside < 0 ? near - distance - size.x : near + distance;
+                List<int> places = Enumerable.Range(house.Area.yMin, house.Area.height - size.y + 1).Where(y => IsPlaygroundFree(new RectInt(x, y, size.x, size.y))).ToList();
+                if (places.Count > 0) {
+                    return new RectInt(x, _random.Pick(places), size.x, size.y);
                 }
             }
 
@@ -199,19 +276,20 @@ namespace LevelGeneration {
                    !area.GetCells().Any(_plan.RoadCells.Contains);
         }
 
-        // Вдоль дома и дальше самым коротким путём: прямо, вниз или вверх мимо угла дома
-        private List<Vector2> FindDrive(RectInt area, int y) {
+        // Вдоль дома и дальше самым коротким путём: прямо или за угол дома. У дома торцом к нам «вдоль» — это вглубь
+        private List<Vector2> FindDrive(int min, int max, int across, bool isVertical) {
+            Vector2 At(Vector2 point) => isVertical ? new Vector2(point.y, point.x) : point;
             List<List<Vector2>> found = new();
             foreach (int side in new[] { -1, 1 }) {
-                Vector2 far = new(side < 0 ? area.xMax - 5 : area.xMin + 4, y);
-                Vector2Int corner = new(side < 0 ? area.xMin - 8 : area.xMax + 7, y);
-                if (FindExit(corner, new Vector2Int(side, 0)) is { } straight) {
+                Vector2 far = At(new Vector2(side < 0 ? max - 5 : min + 4, across)), along = new(side < 0 ? min - 8 : max + 7, across);
+                Vector2Int corner = Vector2Int.RoundToInt(At(along));
+                if (FindExit(corner, Vector2Int.RoundToInt(At(new Vector2(side, 0)))) is { } straight) {
                     found.Add(new List<Vector2> { far, straight });
                 }
 
                 foreach (int turn in new[] { -1, 1 }) {
-                    if (_plan.Area.Contains(corner) && FindExit(corner, new Vector2Int(0, turn)) is { } end) {
-                        found.Add(new List<Vector2> { far }.Concat(GetTurn(corner, side, turn)).Append(end).ToList());
+                    if (_plan.Area.Contains(corner) && FindExit(corner, Vector2Int.RoundToInt(At(new Vector2(0, turn)))) is { } end) {
+                        found.Add(new List<Vector2> { far }.Concat(GetTurn(along, side, turn).Select(At)).Append(end).ToList());
                     }
                 }
             }

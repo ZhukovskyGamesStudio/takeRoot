@@ -87,6 +87,11 @@ namespace LevelGeneration {
             foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                 tilemap.ClearAllTiles();
             }
+
+            // Трава остаётся и под домами: сквозь тонкий зазор между полом и стеной иначе видно пустоту
+            foreach (TilemapUnderCleaner cleaner in Object.FindObjectsByType<TilemapUnderCleaner>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                Object.DestroyImmediate(cleaner);
+            }
         }
 
         private void DrawGround() {
@@ -224,6 +229,8 @@ namespace LevelGeneration {
                 .Concat(plan.Passages.SelectMany(p => p.Area.GetCells()))
                 .Concat(plan.Walls.Where(w => new RectInt(w - Vector2Int.one, Vector2Int.one * 3).GetCells().All(plan.IsInside)))
                 .ToList();
+            // И под дальней наружной стеной: иначе в зазоре между ней и полом видно траву
+            floor.AddRange(plan.Walls.Where(w => plan.IsFloor(w + Vector2Int.down)).Except(floor).ToList());
             Fill(_tilemaps[TilemapType.Floor], floor.Select(c => c + position), _config.Floor);
 
             Walls.UnionWith(plan.Walls.Select(c => c + position));
@@ -251,6 +258,12 @@ namespace LevelGeneration {
 
             foreach (WindowPlan window in plan.Windows) {
                 decors.AddRange(SpawnWindow(window, window.Position + position, StyleAt(window.Position)));
+            }
+
+            foreach (RectInt window in plan.SideWindows) {
+                SideWindow opening = new GameObject("SideWindow").AddComponent<SideWindow>();
+                opening.transform.SetParent(_root, false);
+                opening.Init(new RectInt(window.position + position, window.size));
             }
 
             foreach (WallItemPlan item in plan.WallItems) {

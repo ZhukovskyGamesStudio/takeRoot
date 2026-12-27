@@ -9,6 +9,8 @@ namespace LevelGeneration {
         public readonly List<PassagePlan> Passages = new();
         public readonly List<FurniturePlan> Furniture = new();
         public readonly List<WindowPlan> Windows = new();
+        // Боковых стен не видно, окна в них не нарисованы, но свет через них проходит
+        public readonly List<RectInt> SideWindows = new();
         public readonly List<WallItemPlan> WallItems = new();
         public readonly List<BalconyPlan> Balconies = new();
         public readonly HashSet<Vector2Int> Walls = new();
@@ -21,6 +23,10 @@ namespace LevelGeneration {
 
         // У отдельной квартиры: весь дом вокруг неё, чтобы стена к соседям не считалась наружной
         public RectInt? Surroundings;
+
+        // Стена, в которой подъезды: у дома торцом к нам это длинная боковая
+        public Side Entrances = Side.South;
+        public bool IsEndOn => Entrances is Side.West or Side.East;
 
         public bool IsApartments => Scheme == HouseScheme.Apartments;
         public IEnumerable<StairsPlan> AllStairs => Stairs.Concat(StairsBelow);
@@ -54,16 +60,16 @@ namespace LevelGeneration {
 
         public bool IsFloor(Vector2Int cell) => Rooms.Any(r => r.Cells.Contains(cell)) || IsPassage(cell);
 
-        // Прямоугольные части дома вместе со стенами: у каждой своя крыша. Стена между домом и пристройкой принадлежит дому
+        // Прямоугольные части дома вместе со стенами: у каждой своя крыша. Стена между домом и пристройкой принадлежит дому. Первая часть — сам дом
         public List<RectInt> GetBlocks() {
-            RoomPlan annex = Rooms.Find(r => r.Type == RoomType.Workshop);
-            List<RoomPlan> main = Rooms.Where(r => r != annex).ToList();
+            ILookup<bool, RoomPlan> rooms = Rooms.ToLookup(r => r.Type is RoomType.Workshop or RoomType.Porch);
+            List<RoomPlan> main = rooms[false].ToList();
             RectInt house = new() {
                 min = new Vector2Int(main.Min(r => r.Bounds.xMin), main.Min(r => r.Bounds.yMin)) - Vector2Int.one,
                 max = new Vector2Int(main.Max(r => r.Bounds.xMax), main.Max(r => r.Bounds.yMax)) + Vector2Int.one
             };
             List<RectInt> blocks = new() { house };
-            if (annex != null) {
+            foreach (RoomPlan annex in rooms[true]) {
                 bool isOnRight = annex.Bounds.xMin >= house.xMax;
                 blocks.Add(new RectInt(annex.Bounds.xMin - (isOnRight ? 0 : 1), annex.Bounds.yMin - 1, annex.Bounds.width + 1, annex.Bounds.height + 2));
             }
@@ -180,7 +186,8 @@ namespace LevelGeneration {
         Workshop,
         Landing,
         Stairwell,
-        Tambour
+        Tambour,
+        Porch
     }
 
     public enum Side {
