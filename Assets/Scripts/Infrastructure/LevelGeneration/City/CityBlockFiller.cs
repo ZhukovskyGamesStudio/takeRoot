@@ -210,7 +210,7 @@ namespace LevelGeneration {
             BlockKind.OldCenter => PickStoreys((2, 25), (3, 25), (4, 20), (5, 15), (9, 15)),
             BlockKind.LowRise => PickStoreys((2, 50), (3, 20), (4, 10), (5, 20)),
             BlockKind.Panel => PickStoreys((9, 90), (5, 10)),
-            _ => PickStoreys((9, 91), (5, 6), (4, 3))
+            _ => PickStoreys((9, 95), (5, 2), (4, 3))
         };
 
         private int PickStoreys(params (int storeys, int weight)[] variants) {
