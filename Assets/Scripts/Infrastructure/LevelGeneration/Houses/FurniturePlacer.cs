@@ -12,7 +12,7 @@ namespace LevelGeneration {
 
         // Рисунок, который закрывает меньше половины клетки, на вид её не занимает
         private const float VisibleOverlap = 0.45f;
-        private const int PassageClearDepth = 2, EntranceClearDepth = 3;
+        private const int PassageClearDepth = 2, EntranceClearDepth = 3, BalconyClearDepth = 4;
 
         // Выше человека: шкафы, холодильник
         private const float TallHeight = 4f;
@@ -243,7 +243,7 @@ namespace LevelGeneration {
 
         private static IEnumerable<Vector2Int> GetCellsNearPassage(PassagePlan passage) {
             RectInt area = passage.Area;
-            int depth = passage.IsEntrance ? EntranceClearDepth : PassageClearDepth;
+            int depth = passage.IsToBalcony ? BalconyClearDepth : passage.IsEntrance ? EntranceClearDepth : PassageClearDepth;
             Vector2Int extension = passage.IsInHorizontalWall ? new Vector2Int(0, depth) : new Vector2Int(depth, 0);
             area.min -= extension;
             area.max += extension;

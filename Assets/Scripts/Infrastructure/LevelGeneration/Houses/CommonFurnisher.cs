@@ -5,7 +5,7 @@ namespace LevelGeneration {
     // Подъезд: в тамбур на две квартиры выставляют то, что дома мешает, а на лестнице стоит разве что ничейное
     public class CommonFurnisher : RoomFurnisher {
         private const float TambourChance = 0.75f, SecondThingChance = 0.45f;
-        private const float ChairChance = 0.3f, BicycleChance = 0.3f, PlantChance = 0.35f;
+        private const float ChairChance = 0.3f, BicycleChance = 0.3f, PlantChance = 0.6f;
 
         private static readonly FurnitureType[] Stored = { FurnitureType.ShoeBench, FurnitureType.HumanShelfes, FurnitureType.Bicycle, FurnitureType.Bicycle, FurnitureType.Boxes, FurnitureType.Drawer };
 
