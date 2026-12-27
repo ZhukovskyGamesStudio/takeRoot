@@ -5,6 +5,9 @@ using UnityEngine;
 namespace LevelGeneration {
     // План клетки города: улицы, дома с участками и всё, что стоит снаружи. Одна клетка плана — полметра
     public class DistrictPlan {
+        // Клеток газона вокруг любой площадки: два метра
+        private const int PlaygroundLawn = 4;
+
         public RectInt Area;
         public readonly List<RoadLine> Roads = new();
 
@@ -92,6 +95,13 @@ namespace LevelGeneration {
         public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
 
         public bool IsFree(RectInt area) => area.GetCells().All(IsFree);
+
+        // Между площадкой и проездом, стоянкой или тротуаром полоса газона. Дорога шире этой полосы, поэтому хватает рамки вокруг
+        public bool IsNearRoad(RectInt area, int gap = PlaygroundLawn) {
+            RectInt wide = new(area.xMin - gap, area.yMin - gap, area.width + 2 * gap, area.height + 2 * gap);
+            return Enumerable.Range(wide.xMin, wide.width).Any(x => RoadCells.Contains(new Vector2Int(x, wide.yMin)) || RoadCells.Contains(new Vector2Int(x, wide.yMax - 1))) ||
+                   Enumerable.Range(wide.yMin, wide.height).Any(y => RoadCells.Contains(new Vector2Int(wide.xMin, y)) || RoadCells.Contains(new Vector2Int(wide.xMax - 1, y)));
+        }
 
         // Кусты либо смыкаются в ровную изгородь, либо стоят порознь: вплотную со сдвигом они читаются ступенями. Две изгороди рядом не сажают: между ними хотя бы gap клеток
         public bool IsBreakingHedge(Vector2Int position, int gap = 0) {

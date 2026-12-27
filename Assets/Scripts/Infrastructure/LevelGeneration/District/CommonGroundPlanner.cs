@@ -58,7 +58,7 @@ namespace LevelGeneration {
                     for (int y = _plan.Area.yMin + step; y + size.y < _plan.Area.yMax; y += step) {
                         RectInt place = new(x, y, size.x, size.y);
                         bool isSuitable = !drawn.Any(place.Overlaps) && !_plan.Houses.Any(h => h.Plot.Overlaps(place) || h.Grounds.Overlaps(place)) && _sportsGrounds.All(g => (g.center - place.center).magnitude > apart) && _houses.Any(h => (h.Area.center - place.center).magnitude < toHouse);
-                        if (isSuitable && !_plan.Playgrounds.Any(place.Overlaps) && _plan.IsFree(place)) {
+                        if (isSuitable && !_plan.Playgrounds.Any(place.Overlaps) && !_plan.IsNearRoad(place) && _plan.IsFree(place)) {
                             places.Add(place);
                         }
                     }
