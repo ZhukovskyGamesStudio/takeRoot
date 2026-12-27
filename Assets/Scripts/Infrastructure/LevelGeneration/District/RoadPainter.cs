@@ -947,8 +947,8 @@ namespace LevelGeneration {
             }
 
             float rough = 0.25f * (GetNoise(point, 4.7f) - 0.5f);
-            // Где ходят меньше, тропа сужается, а местами зарастает
-            float grown = GetNoise(point, 0.11f), width = RaggedShoulder * (GetNoise(point, 0.7f) - 0.5f) * 1.6f + rough - 0.9f * Mathf.Clamp01(grown * 2.2f - 0.9f) - 1.2f * Mathf.Clamp01((grown - 0.8f) * 8f);
+            // Где ходят меньше, тропа сужается, но до конца не зарастает
+            float grown = GetNoise(point, 0.11f), width = RaggedShoulder * (GetNoise(point, 0.7f) - 0.5f) * 1.6f + rough - 0.6f * Mathf.Clamp01(grown * 2.2f - 0.9f);
             if (edge > width || edge > width - grassy && GetNoise(point, 4.1f) > 0.6f) {
                 return default;
             }

@@ -62,7 +62,7 @@ namespace LevelGeneration {
 
         // У каждого подъезда лавочки, под окнами палисадник
         private void AddEntrances(PlacedHouse house) {
-            const int distance = 4, benchWidth = 3;
+            const int distance = 3, benchWidth = 3;
             if (house.Plan.IsEndOn) {
                 AddSideEntrances(house);
                 return;
@@ -98,8 +98,8 @@ namespace LevelGeneration {
                 return;
             }
 
-            // У одного подъезда сплошная изгородь, у другого цветы, редко вперемешку: через один куски читаются узором
-            float flowers = fence >= 0 ? 1f : _random.Pick(new[] { 0f, 0f, 1f, 1f, 0.5f });
+            // У одного подъезда сплошная изгородь, у другого цветы: вперемешку куски выглядят склеенными
+            bool isFlowers = fence >= 0 || _random.Chance(0.5f);
             if (fence >= 0) {
                 // Цветник ровно за оградкой
                 (from, to) = AddLowFence(from, to, house.Area.yMin - 3, fence);
@@ -108,7 +108,7 @@ namespace LevelGeneration {
             int count = (to - from) / strip, left = from + (to - from - count * strip) / 2, last = -1;
             for (int i = 0; i < count; i++) {
                 int x = left + i * strip;
-                if (_random.Chance(flowers)) {
+                if (isFlowers) {
                     int view = Enumerable.Range(0, FlowerStrips).Where(v => v != last).OrderBy(_ => _random.Next()).First();
                     FurniturePlan item = new() { Type = FurnitureType.FlowerStrip, Position = new Vector2Int(x, house.Area.yMin - 2), View = last = view, IsMirrored = _random.Chance(0.5f) };
                     if (IsFree(item.Footprint) && !_plan.IsTouchingPavilion(item.Drawn)) {
@@ -125,7 +125,10 @@ namespace LevelGeneration {
 
         // Звенья и столбик, который закрывает ряд справа
         private (int from, int to) AddLowFence(int from, int to, int y, int color) {
-            int link = FurnitureShapes.Get(LowFences[color]).Width, count = (to - from - 1) / link, left = from + (to - from - count * link - 1) / 2;
+            int link = FurnitureShapes.Get(LowFences[color]).Width, count = (to - from - 1) / link;
+            // Клумбы по три клетки, звенья по четыре: при таком остатке цветник вышел бы сдвинутым вбок
+            count -= count % 3 == 1 ? 1 : 0;
+            int left = from + (to - from - count * link - 1) / 2;
             RectInt area = new(left, y, count * link + 1, 1);
             if (count == 0 || !_plan.IsFree(area) || _plan.IsTouchingPavilion(area)) {
                 return (from, to);
@@ -136,12 +139,12 @@ namespace LevelGeneration {
             }
 
             _plan.AddObject(new FurniturePlan { Type = FurnitureType.LowFenceEnd, Position = new Vector2Int(left + count * link, y), View = color });
-            return (area.xMin, area.xMax);
+            return (area.xMin, area.xMax - 1);
         }
 
         // Лавочка сбоку от тамбура, лицом к дорожке. Изгородь только со стороны подъездов: у глухой стены её никто не стрижёт
         private void AddSideEntrances(PlacedHouse house) {
-            const int benchDistance = 4, wallDistance = 3;
+            const int benchDistance = 3, wallDistance = 3;
             List<RectInt> blocks = house.Plan.GetBlocks();
             foreach (RectInt porch in blocks.Skip(1)) {
                 int x = house.Plan.Entrances == Side.West ? porch.xMin - benchDistance : porch.xMax + benchDistance - 3;

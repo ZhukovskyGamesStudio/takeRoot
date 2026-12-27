@@ -844,7 +844,7 @@ namespace LevelGeneration {
                     Vector2 normal = Mathf.Abs(direction.y) > Mathf.Abs(direction.x) ? new Vector2(Mathf.Abs(direction.y), -direction.x * Mathf.Sign(direction.y)) : new Vector2(-direction.y * Mathf.Sign(direction.x), Mathf.Abs(direction.x));
                     foreach (float gap in new[] { atKerb, behindFootway }) {
                         Vector2Int cell = Vector2Int.RoundToInt(point + normal * (side * (drive.Reach + gap)));
-                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && !IsBelowDoor(cell) && IsClearForLamp(cell) && TryAdd(FurnitureType.TallLamp, cell.x, cell.y)) {
+                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && !IsBelowDoor(cell) && !IsBelowBench(cell) && IsClearForLamp(cell) && TryAdd(FurnitureType.TallLamp, cell.x, cell.y)) {
                             return;
                         }
                     }
@@ -859,9 +859,14 @@ namespace LevelGeneration {
                 .Any(b => cell.x >= b.xMin - distance && cell.x < b.xMax + distance && cell.y >= b.yMin - front && cell.y < b.yMax + distance);
         }
 
+        private bool IsBelowBench(Vector2Int cell) {
+            const int height = 17;
+            return _plan.Objects.Any(o => o.Type == FurnitureType.Bench && cell.x >= o.Footprint.xMin - 1 && cell.x <= o.Footprint.xMax && o.Position.y - cell.y is >= 0 and < height);
+        }
+
         // Не на дорожке, не в палисаднике, не перед баками и не рядом с другим фонарём
         private bool IsClearForLamp(Vector2Int cell) {
-            const int apart = 20, toPlants = 2, height = 17;
+            const int apart = 20, toPlants = 2, height = 17, behind = 5;
             const float toWay = 1.3f;
             return !_plan.Trails.Any(t => CityCurve.IsNear(t.Points, cell, t.HalfWidth + toWay)) && !_plan.Objects.Any(o => {
                 RectInt area = o.Footprint;
@@ -873,7 +878,7 @@ namespace LevelGeneration {
                     default:
                         return false;
                 }
-            }) && !_plan.Objects.Any(o => o.Type == FurnitureType.TrashSite && new RectInt(o.Footprint.xMin - 4, o.Footprint.yMin - height, o.Footprint.width + 6, height + o.Footprint.height).Contains(cell));
+            }) && !_plan.Objects.Any(o => o.Type == FurnitureType.TrashSite && new RectInt(o.Footprint.xMin - 4, o.Footprint.yMin - height, o.Footprint.width + 7, height + o.Drawn.height + behind).Contains(cell));
         }
 
         // Высокий столб ниже подъезда по экрану закрыл бы дверь, а плафон — вывеску над ней
@@ -893,7 +898,7 @@ namespace LevelGeneration {
         // Открытая сторона смотрит вниз: над проездом стоят вплотную или сразу за тротуаром, а сбоку перед ними мощёная площадка
         private void AddGarbage() {
             const float toCrossing = 14f, apart = 110f, housesPerSite = 2.5f, step = 3f, maxSlope = 0.2f, atKerb = 1f, behindFootway = 3f;
-            const int toPlayground = 16, yard = 4;
+            const int toPlayground = 30, yard = 4;
             Vector2Int size = new(FurnitureShapes.Get(FurnitureType.TrashSite).Width, FurnitureShapes.Get(FurnitureType.TrashSite).Depth);
             int left = Mathf.Max(1, Mathf.RoundToInt(_plan.Houses.Count(h => h.Plan.IsApartments) / housesPerSite));
             List<Vector2> sites = new();
