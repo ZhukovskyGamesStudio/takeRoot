@@ -42,6 +42,7 @@ namespace LevelGeneration {
                 AddShortcuts(house);
             }
 
+            AddWastelandTrails();
             ParkAlongStreets();
             RemoveDoubles();
             RemoveScraps();
@@ -208,21 +209,61 @@ namespace LevelGeneration {
             }
         }
 
-        // Кое-где через газон всё-таки ходят напрямик
+        // Через газон протоптано напрямик: к ближней площадке, к магазину, ларьку и остановке
         private void AddShortcuts(PlacedHouse house) {
-            const int minLength = 16, maxLength = 80;
-            const float chance = 0.25f;
-            if (!_random.Chance(chance)) {
+            const int minLength = 16, maxLength = 110;
+            const float chance = 0.65f;
+            Vector2 start = _random.Pick(GetDoorsteps(house).ToList());
+            foreach (IEnumerable<Vector2> targets in new[] { _plan.Playgrounds.Select(p => GetNearestEdge(p, start)), GetErrands() }) {
+                if (!_random.Chance(chance)) {
+                    continue;
+                }
+
+                foreach (Vector2 target in targets.Where(t => Vector2.Distance(t, start) is > minLength and < maxLength).OrderBy(t => (t - start).sqrMagnitude)) {
+                    if (TryAddShortcut(start, target, false)) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Пустырь пересекают наискось, от улицы до улицы
+        private void AddWastelandTrails() {
+            const int attempts = 250, most = 4;
+            const float step = 11f, minLength = 45f, maxLength = 150f, minSlope = 0.3f, apart = 20f;
+            List<Vector2> ends = new();
+            foreach (RoadLine road in _plan.Roads.Where(r => !r.IsYard && !r.IsTrack && !r.IsPocket)) {
+                float length = CityCurve.GetLength(road.Points);
+                for (float along = step; along < length; along += step) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+                    foreach (int side in new[] { -1, 1 }) {
+                        ends.Add(point + Vector2.Perpendicular(direction) * (side * (road.Reach - 1f)));
+                    }
+                }
+            }
+
+            ends.RemoveAll(e => !_plan.Area.Contains(Vector2Int.RoundToInt(e)));
+            if (ends.Count == 0) {
                 return;
             }
 
-            Vector2 start = _random.Pick(GetDoorsteps(house).ToList());
-            foreach (Vector2 target in GetTargets(house).Concat(_plan.Playgrounds.Select(p => GetNearestEdge(p, start))).OrderBy(t => (t - start).sqrMagnitude)) {
-                float length = Vector2.Distance(start, target);
-                if (length > maxLength || length > minLength && TryAddShortcut(start, target, false)) {
-                    return;
+            List<List<Vector2>> trails = _plan.Trails.Where(t => CityCurve.GetLength(t.Points) > apart).Select(t => t.Points).ToList();
+            for (int i = 0, added = 0; i < attempts && added < most; i++) {
+                Vector2 from = _random.Pick(ends), to = _random.Pick(ends), way = (to - from).normalized, middle = (from + to) / 2f;
+                bool isSuitable = Vector2.Distance(from, to) is > minLength and < maxLength && Mathf.Min(Mathf.Abs(way.x), Mathf.Abs(way.y)) > minSlope;
+                if (!isSuitable || !_plan.IsFree(Vector2Int.RoundToInt(middle)) || trails.Any(t => CityCurve.GetNearest(t, middle).distance < apart) || FindWay(from, to) is not { } trail) {
+                    continue;
                 }
+
+                AddWay(trail, TrailLine.Narrow, false);
+                trails.Add(trail);
+                added++;
             }
+        }
+
+        // Магазины, остановки и ларьки
+        private IEnumerable<Vector2> GetErrands() {
+            return _plan.Houses.Where(h => h.Plan.IsShop || h.Plan.IsSupermarket).SelectMany(h => GetDoorsteps(h).Take(1)).Concat(_plan.Pavilions.Select(p => new Vector2(p.Footprint.center.x, p.Footprint.yMin - 2)));
         }
 
         private IEnumerable<Vector2> GetTargets(PlacedHouse house) {

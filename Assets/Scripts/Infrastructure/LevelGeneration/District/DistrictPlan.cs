@@ -22,6 +22,9 @@ namespace LevelGeneration {
         public readonly List<FurniturePlan> Objects = new();
         public readonly List<RectInt> Playgrounds = new();
 
+        // Большие деревья с побелённым стволом
+        public readonly HashSet<Vector2Int> Whitewashed = new();
+
         // Остановки и ларьки, они есть и в Objects
         public readonly List<FurniturePlan> Pavilions = new();
 
