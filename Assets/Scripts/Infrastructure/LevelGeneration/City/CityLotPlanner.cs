@@ -8,7 +8,7 @@ namespace LevelGeneration {
     public class CityLotPlanner {
         private const GroundFlags Solid = GroundFlags.Building | GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Reserved;
         private const GroundFlags Blockers = Solid | GroundFlags.Street;
-        private const float DriveWidth = 6f;
+        private const float DriveWidth = 6f, ToFacade = 6f;
 
         // Ближе этого конец проезда уже на другой дороге
         private const float Joined = 2.5f;
@@ -49,6 +49,12 @@ namespace LevelGeneration {
         private bool IsNear(RectInt area) => area.xMin < _region.Max.x && area.xMax > _region.Min.x && area.yMin < _region.Max.y && area.yMax > _region.Min.y;
 
         public void Fill() {
+            foreach (CityDrive drive in _drives) {
+                MergeExit(drive);
+                drive.Points.Reverse();
+                MergeExit(drive);
+            }
+
             ConnectLoose();
             foreach (CityDrive drive in _drives) {
                 FinishDrive(drive);
@@ -58,6 +64,47 @@ namespace LevelGeneration {
 
             AddLots();
             AddGreens();
+        }
+
+        // Выезд у самого перекрёстка или бок о бок с чужим не нужен, если проезд без последнего поворота сразу попадает на другую дорогу
+        private void MergeExit(CityDrive drive) {
+            const float reach = 40f, minLeg = 5f, arc = 3.5f, atFacade = 4f;
+            List<Vector2> points = drive.Points;
+            Vector2 end = points[^1], way = (end - points[^2]).normalized;
+            float leg = (end - points[^2]).magnitude;
+            if (points.Count < 3 || leg < minLeg || !_plan.Streets.Any(s => CityCurve.IsNear(s.Points, end, Joined)) || !_plan.IsNearJunction(end) || HasHouseBeside(points[^2], end)) {
+                return;
+            }
+
+            // Поворот нарисован короткими отрезками: ищем, где он начался
+            int corner = points.Count - 2;
+            while (corner > 1 && Vector2.Distance(points[corner], points[corner - 1]) < arc) {
+                corner--;
+            }
+
+            Vector2 along = (points[corner] - points[corner - 1]).normalized;
+            if (Mathf.Abs(Vector2.Dot(along, way)) > 0.1f || FindRoad(points[corner], along, points, reach, null, atFacade) is not { } found || _plan.Streets.Any(s => CityCurve.IsNear(s.Points, found, Joined)) && _plan.IsNearJunction(found)) {
+                return;
+            }
+
+            points.RemoveRange(corner + 1, points.Count - corner - 1);
+            points.Add(found);
+            _plan.Ground.DrawLine(new List<Vector2> { points[corner], found }, DriveWidth, GroundFlags.Street);
+        }
+
+        // Проезд нужен подъездам этого дома
+        private bool HasHouseBeside(Vector2 from, Vector2 to) {
+            const int near = 5, far = 11, step = 3;
+            Vector2 way = (to - from).normalized, aside = Vector2.Perpendicular(way);
+            for (float along = 0f; along < (to - from).magnitude; along += step) {
+                for (int i = near; i <= far; i += step) {
+                    if (_plan.Ground.Has(from + way * along + aside * i, GroundFlags.Building) || _plan.Ground.Has(from + way * along - aside * i, GroundFlags.Building)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         // Двор, из которого проезду не хватило прямого выезда, соединяется с ближайшей улицей вбок
@@ -167,13 +214,13 @@ namespace LevelGeneration {
             return best;
         }
 
-        private Vector2? FindRoad(Vector2 from, Vector2 step, List<Vector2> own, float maxLength, HashSet<List<Vector2>> targets = null) {
+        private Vector2? FindRoad(Vector2 from, Vector2 step, List<Vector2> own, float maxLength, HashSet<List<Vector2>> targets = null, float toFacade = ToFacade) {
             const float near = 0.8f, alongside = 9f, minLength = 6f, parallel = 0.8f, maxJog = 4f, jogLength = 6f;
             List<List<Vector2>> others = _roads.Where(r => r != own).ToList();
             for (float i = 1f; i <= maxLength; i++) {
                 Vector2 point = from + step * i;
                 // Свой же проезд рядом: вышла бы петля вокруг пустого места
-                if (!IsPassable(point - step, point) || i > minLength && CityCurve.IsNear(own, point, 1f)) {
+                if (!IsPassable(point - step, point, toFacade) || i > minLength && CityCurve.IsNear(own, point, 1f)) {
                     return null;
                 }
 
@@ -205,8 +252,7 @@ namespace LevelGeneration {
             return null;
         }
 
-        private bool IsPassable(Vector2 from, Vector2 to) {
-            const float toFacade = 6f;
+        private bool IsPassable(Vector2 from, Vector2 to, float toFacade = ToFacade) {
             Vector2 aside = Vector2.Perpendicular((to - from).normalized) * toFacade;
             int steps = Mathf.CeilToInt((to - from).magnitude);
             for (int i = 0; i <= steps; i++) {
