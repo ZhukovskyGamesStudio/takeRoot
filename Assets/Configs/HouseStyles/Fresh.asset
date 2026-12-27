@@ -104,6 +104,8 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 5e5e9c11092e408ebc9302c0cf22bc4b, type: 3}
     - Key: 215
       Value: {fileID: 21300000, guid: 4e98dd3d5f104eb2acd661b006941a17, type: 3}
+    - Key: 221
+      Value: {fileID: 21300000, guid: 77543d433ad248dd93754ae339000957, type: 3}
   _wallItems:
     _serializedList:
     - Key: 0
