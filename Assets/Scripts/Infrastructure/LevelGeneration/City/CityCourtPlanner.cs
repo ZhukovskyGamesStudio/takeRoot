@@ -10,6 +10,9 @@ namespace LevelGeneration {
         private const int Margin = 2;
         private const int RowGap = 5, MaxRowGap = 9;
 
+        // Пятиэтажки часто сходятся углами почти вплотную: между ними только тропа
+        private const int CornerGap = 2;
+
         // Перед подъездами проходит проезд, даже если впереди стоит другой дом
         private const int FrontZone = 11;
 
@@ -69,7 +72,7 @@ namespace LevelGeneration {
             for (int fails = 0; fails < 3;) {
                 CourtSize size = GetSize(fails == 0 ? _chooseStoreys() : IsOld ? 2 : 5);
                 if (fails == 2) {
-                    int side = size.Depth + RowGap;
+                    int side = size.Depth + size.CornerGap;
                     size.IsCorner = true;
                     size.Min = new Vector2Int(size.Unit * size.MinUnits + 1 + side, CourtSize.EndOnUnit * 2 + 1);
                     size.Max = new Vector2Int(size.Unit * size.MaxUnits + 1 + side, CourtSize.EndOnUnit * 3 + 1);
@@ -187,7 +190,7 @@ namespace LevelGeneration {
             // Боковые дома помещаются под задним рядом, тогда угол двора закрыт, иначе стоят с ним вровень
             int below = north - size.Overhang - RowGap;
             bool isUnder = !size.IsCorner && below - place.yMin >= CourtSize.EndOnUnit * (size.Storeys > 3 ? 2 : 1) + 1;
-            int flank = size.Depth + RowGap, westFlank = hasWest && !isUnder ? flank : 0, eastFlank = hasEast && !isUnder ? flank : 0;
+            int flank = size.Depth + size.CornerGap, westFlank = hasWest && !isUnder ? flank : 0, eastFlank = hasEast && !isUnder ? flank : 0;
             // Лишняя ширина двору не нужна: торцы в ряду стоят почти вплотную
             (int length, int count) = FitRow(place.width - westFlank - eastFlank, size);
             if (count > 0) {
@@ -381,6 +384,7 @@ namespace LevelGeneration {
             public int Storeys, Unit, MinUnits, MaxUnits, Depth, MaxColumn;
             public Vector2Int Min, Max;
             public int Overhang => GetOverhang(Storeys);
+            public int CornerGap => Storeys > 3 ? CityCourtPlanner.CornerGap : RowGap;
 
             public static int GetOverhang(int storeys) => CityCells.GetOverhang(storeys);
         }

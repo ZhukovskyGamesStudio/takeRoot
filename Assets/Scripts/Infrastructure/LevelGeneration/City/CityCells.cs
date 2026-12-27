@@ -67,8 +67,9 @@ namespace LevelGeneration {
             HashSet<Vector2Int> closed = new();
             foreach (CityBuilding building in city.Buildings) {
                 if (building.Kind == BuildingKind.PrivateHouse) {
+                    // Дом на границе клеток может не встать ни в одну, поэтому он не в счёт
                     Vector2Int cell = GetCell(building.Area.center);
-                    houses[cell] = houses.GetValueOrDefault(cell) + 1;
+                    houses[cell] = houses.GetValueOrDefault(cell) + (Intersect(building.Area, GetArea(cell)).size == building.Area.size ? 1 : 0);
                 }
 
                 foreach (Vector2Int cell in GetCells(building.Area)) {

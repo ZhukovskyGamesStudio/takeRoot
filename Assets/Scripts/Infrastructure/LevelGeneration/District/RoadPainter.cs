@@ -24,8 +24,6 @@ namespace LevelGeneration {
         private const float DashStep = 6f, DashLength = 3.2f, DashWidth = 0.18f;
         private const float RaggedShoulder = 0.45f;
 
-        // Половина ширины дорожки к дому
-        private const float TrailWidth = 1.1f;
         private const float PatchStep = 9f, PatchChance = 0.3f;
 
         // Одна трещина на столько клеток дороги и тротуара, один скол кромки
@@ -57,6 +55,9 @@ namespace LevelGeneration {
             public RoadLine Line;
             public Vector2 From, Along;
             public float Length, Start;
+
+            // У тропы половина ширины, у дороги ноль
+            public float TrailWidth;
 
             // Проезд у дома здесь кончается прямым краем, а не полукругом
             public bool IsStraightStart, IsStraightEnd;
@@ -341,11 +342,12 @@ namespace LevelGeneration {
                 }
             }
 
-            foreach (List<Vector2> trail in _plan.Trails) {
+            foreach (TrailLine line in _plan.Trails) {
+                List<Vector2> trail = line.Points;
                 float start = 0f;
                 for (int i = 1; i < trail.Count; i++) {
                     Vector2 along = trail[i] - trail[i - 1];
-                    _segments.Add(new Segment { From = trail[i - 1], Along = along.normalized, Length = along.magnitude, Start = start });
+                    _segments.Add(new Segment { From = trail[i - 1], Along = along.normalized, Length = along.magnitude, Start = start, TrailWidth = line.HalfWidth });
                     start += along.magnitude;
                 }
             }
@@ -357,13 +359,14 @@ namespace LevelGeneration {
             List<Segment> near = new(), trails = new();
             foreach (Segment segment in _segments) {
                 bool isTrail = segment.Line == null;
-                if (GetDistance(segment, cell) < (isTrail ? TrailWidth : segment.Line.Reach + FlareWidth) + half + RaggedShoulder) {
+                if (GetDistance(segment, cell) < (isTrail ? segment.TrailWidth : segment.Line.Reach + FlareWidth) + half + RaggedShoulder) {
                     (isTrail ? trails : near).Add(segment);
                 }
             }
 
             // Без асфальта рядом вся клетка нарисована крупными пикселями земли
             Color32[] ragged = PaintWorn(cell);
+            List<WornGround> trodden = _plan.Worn.Where(w => w.IsTrodden && w.GetDepth(cell) > -0.3f).ToList();
             int size = near.Any(s => s.Line.IsPaved) ? Pixels : WornPixels, step = Pixels / size;
             if (near.Count == 0 && trails.Count == 0) {
                 return ragged;
@@ -377,8 +380,13 @@ namespace LevelGeneration {
                 for (int x = 0; x < size; x++) {
                     Vector2 point = cell + new Vector2((x + 0.5f) * pixel - 0.5f, (y + 0.5f) * pixel - 0.5f);
                     Color32 color = near.Count > 0 ? GetColor(point, near, roads, ground) : default;
+                    // На площадке у подъездов колея теряется
+                    if ((color.Equals(Rut) || color.Equals(RutLight)) && GetTrodden(Snap(point), trodden) > 0f) {
+                        color = GetDirt(point.x * 0.7f, point.y * 0.5f);
+                    }
+
                     if (color.a == 0) {
-                        color = GetTrail(Snap(point), trails);
+                        color = GetTrail(Snap(point), trails, GetTrodden(Snap(point), trodden));
                     }
 
                     if (color.a == 0 && ragged != null) {
@@ -640,20 +648,23 @@ namespace LevelGeneration {
         }
 
         // Протоптанная земля к крыльцу: посередине светлее, а на край наползает трава
-        private static Color32 GetTrail(Vector2 point, List<Segment> trails) {
-            const float grassy = 0.3f;
-            float distance = float.MaxValue;
+        private static Color32 GetTrail(Vector2 point, List<Segment> trails, float trodden) {
+            const float grassy = 0.3f, merge = 5f;
+            // От края тропы, внутри меньше нуля
+            float edge = float.MaxValue;
             foreach (Segment trail in trails) {
-                distance = Mathf.Min(distance, GetDistance(trail, point));
+                edge = Mathf.Min(edge, GetDistance(trail, point) - trail.TrailWidth);
             }
 
             float rough = 0.25f * (GetNoise(point, 4.7f) - 0.5f);
-            float width = TrailWidth + RaggedShoulder * (GetNoise(point, 0.7f) - 0.5f) * 1.6f + rough;
-            if (distance > width || distance > width - grassy && GetNoise(point, 4.1f) > 0.6f) {
+            float width = RaggedShoulder * (GetNoise(point, 0.7f) - 0.5f) * 1.6f + rough;
+            if (edge > width || edge > width - grassy && GetNoise(point, 4.1f) > 0.6f) {
                 return default;
             }
 
-            if (distance + rough * 1.6f < TreadWidth + 0.3f * (GetNoise(point, 1.1f) - 0.5f)) {
+            // На утоптанной площадке тропа сходит на нет
+            float lost = Mathf.Max(0f, trodden + 0.15f) * merge * (0.6f + GetNoise(point, 0.8f));
+            if (edge + lost + rough * 1.6f < TreadWidth - TrailLine.Narrow + 0.3f * (GetNoise(point, 1.1f) - 0.5f)) {
                 return GetNoise(point, 2.1f) > 0.6f ? RutLight : Rut;
             }
 
@@ -661,19 +672,30 @@ namespace LevelGeneration {
             return GetDirt(point.x, point.y);
         }
 
+        // Меньше нуля за краем площадки, край неровный
+        private static float GetTrodden(Vector2 point, List<WornGround> trodden) {
+            float depth = float.MinValue;
+            foreach (WornGround ground in trodden) {
+                depth = Mathf.Max(depth, ground.GetDepth(point));
+            }
+
+            // Край плавный: частый рвал бы в клочья колею, которая идёт вдоль него
+            return depth + (GetNoise(point, 0.09f) - 0.5f) * 0.5f;
+        }
+
         // Проплешины: в середине голая земля, к краю она распадается на пятна в траве
         private static Color32 GetWorn(Vector2 point, List<WornGround> worn) {
             const float bare = 0.62f, patchy = 0.3f;
             float depth = 0f;
             foreach (WornGround ground in worn) {
-                depth = Mathf.Max(depth, ground.GetDepth(point));
+                depth = Mathf.Max(depth, ground.GetDepth(point) * (ground.IsTrodden ? 2f : 1f));
             }
 
             if (depth <= 0f) {
                 return default;
             }
 
-            float value = Mathf.Min(depth * 1.3f, 0.85f) + (GetNoise(point, 0.23f) - 0.5f) * 0.9f + (GetNoise(point, 0.9f) - 0.5f) * 0.45f + (GetNoise(point, 4.7f) - 0.5f) * 0.12f;
+            float value = Mathf.Min(depth * 1.3f, depth > 1f ? 1.2f : 0.85f) + (GetNoise(point, 0.23f) - 0.5f) * 0.9f + (GetNoise(point, 0.9f) - 0.5f) * 0.45f + (GetNoise(point, 4.7f) - 0.5f) * 0.12f;
             if (value > bare) {
                 return GetNoise(point, 0.6f) + (GetNoise(point, 4.7f) - 0.5f) * 0.25f > 0.8f ? Dirt[1] : GetDirt(point.x * 0.7f, point.y * 0.5f);
             }

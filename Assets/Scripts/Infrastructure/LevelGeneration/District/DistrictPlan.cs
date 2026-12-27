@@ -13,7 +13,7 @@ namespace LevelGeneration {
 
         // Протоптанные дорожки к домам: занятые клетки и середины
         public readonly HashSet<Vector2Int> Paths = new();
-        public readonly List<List<Vector2>> Trails = new();
+        public readonly List<TrailLine> Trails = new();
         public readonly List<FencePlan> Fences = new();
         public readonly List<PlacedHouse> Houses = new();
         public readonly List<FurniturePlan> Objects = new();
@@ -46,7 +46,9 @@ namespace LevelGeneration {
             _occupied.UnionWith(item.Footprint.GetCells());
         }
 
-        public void AddWorn(Vector2 from, Vector2 to, float radius) => Worn.Add(new WornGround { From = from, To = to, Radius = radius });
+        public void AddWorn(Vector2 from, Vector2 to, float radius, bool isTrodden = false) => Worn.Add(new WornGround { From = from, To = to, Radius = radius, IsTrodden = isTrodden });
+
+        public void AddTrail(List<Vector2> points, float halfWidth = TrailLine.Narrow) => Trails.Add(new TrailLine { Points = points, HalfWidth = halfWidth });
 
         // Ни стены, ни забора, ни вещи: здесь ходят и ездят
         public bool IsWalkable(Vector2Int cell) => Area.Contains(cell) && !_built.Contains(cell) && !_occupied.Contains(cell);
@@ -61,10 +63,21 @@ namespace LevelGeneration {
         public bool IsTouchingPavilion(RectInt drawn) => Pavilions.Any(p => new RectInt(p.Drawn.xMin - 1, p.Drawn.yMin, p.Drawn.width + 2, p.Drawn.height).Overlaps(drawn));
     }
 
+    // Протоптанная дорожка: к крыльцу узкая, через двор её натоптали шире
+    public class TrailLine {
+        public const float Narrow = 1.1f, Wide = 1.75f;
+
+        public List<Vector2> Points;
+        public float HalfWidth;
+    }
+
     // Полоса земли, которая гуще всего посередине
     public struct WornGround {
         public Vector2 From, To;
         public float Radius;
+
+        // Голая площадка перед подъездами: трава только по краям, и колеи на ней не видно
+        public bool IsTrodden;
 
         // Единица на середине, ноль на краю
         public float GetDepth(Vector2 point) {
@@ -102,6 +115,9 @@ namespace LevelGeneration {
             }
         }
 
+        // Стоянка сбоку от проезда
+        public bool IsPocket;
+
         // Подъезд к гаражам: столбов вдоль него нет
         public bool IsLane;
         public string Name;
@@ -112,6 +128,9 @@ namespace LevelGeneration {
         public const float LawnWidth = 3f, SidewalkWidth = 4f;
 
         public bool IsPaved => HasSidewalks || IsDrive;
+
+        // Настоящая улица, а не проезд во дворе
+        public bool IsStreet => !IsDrive && !IsLane && !IsYard;
 
         // От середины до внешнего края
         public float Reach => Width / 2f + (HasSidewalks ? LawnWidth + SidewalkWidth : ShoulderWidth);

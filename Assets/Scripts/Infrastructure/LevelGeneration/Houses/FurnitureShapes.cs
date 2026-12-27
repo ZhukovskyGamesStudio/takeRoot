@@ -93,7 +93,14 @@ namespace LevelGeneration {
             { FurnitureType.ShopCounter, new FurnitureShape(4, 1, 3.82f) },
             { FurnitureType.ShopFridge, new FurnitureShape(4, 2, 4.13f) },
             { FurnitureType.ShopCooler, new FurnitureShape(2, 1, 5.19f) },
-            { FurnitureType.ShedDoor, new FurnitureShape(2, 1, 4f) }
+            { FurnitureType.ShedDoor, new FurnitureShape(2, 1, 4f) },
+            { FurnitureType.Birch, new FurnitureShape(1, 1, 17.6f) },
+            { FurnitureType.YoungTree, new FurnitureShape(1, 1, 8.6f) },
+            { FurnitureType.FlowerStrip, new FurnitureShape(3, 1, 2.5f) },
+            { FurnitureType.Tyres, new FurnitureShape(6, 1, 1.6f) },
+            { FurnitureType.TyreBed, new FurnitureShape(2, 1, 2.2f) },
+            { FurnitureType.Boards, new FurnitureShape(4, 1, 1.7f) },
+            { FurnitureType.Stump, new FurnitureShape(1, 1, 1.2f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {
@@ -173,6 +180,13 @@ namespace LevelGeneration {
         ShopCounter,
         ShopFridge,
         ShopCooler,
-        ShedDoor
+        ShedDoor,
+        Birch,
+        YoungTree,
+        FlowerStrip,
+        Tyres,
+        TyreBed,
+        Boards,
+        Stump
     }
 }

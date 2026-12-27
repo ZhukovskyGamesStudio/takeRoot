@@ -156,6 +156,20 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: ed21082ae7aef6140b81b686e2fbf60c, type: 3}
     - Key: 70
       Value: {fileID: 4041664775979916256, guid: f2598c57e1d70e744b6e19408f2abe9b, type: 3}
+    - Key: 71
+      Value: {fileID: 4478227749660997321, guid: 597e9dff297c08f4cbab2b7846f94d3f, type: 3}
+    - Key: 72
+      Value: {fileID: 4478227749660997321, guid: ecf8143a74ef6d94f9e65746f29b8e29, type: 3}
+    - Key: 73
+      Value: {fileID: 8946681196051061652, guid: 60ca00b9e5aac294197695c7a333aafe, type: 3}
+    - Key: 74
+      Value: {fileID: 4328722215501271583, guid: 30d9ec4d962b7664dab94c3435248d48, type: 3}
+    - Key: 75
+      Value: {fileID: 4328722215501271583, guid: 8954f22098d50aa4fa1bd5a623ffd98e, type: 3}
+    - Key: 76
+      Value: {fileID: 4328722215501271583, guid: fc21e6c57f2a99a4895df861c77faed7, type: 3}
+    - Key: 77
+      Value: {fileID: 4328722215501271583, guid: 035cf4609974e0a49abb750e2ba5a3df, type: 3}
   <Grass>k__BackingField: {fileID: 11400000, guid: 3f8e23d924899cd44ae24e2ca470671f, type: 2}
   <Floor>k__BackingField: {fileID: 11400000, guid: 59de3d83ee9c64446a4268bef892a07c, type: 2}
   <InnerWall>k__BackingField: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
@@ -238,6 +252,15 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 6dc8aa831f1e84642a8a6806aa1fd214, type: 3}
   - {fileID: 21300000, guid: 3d10d5d979f83644283e59d0b0df33d4, type: 3}
   - {fileID: 21300000, guid: 5fb1595747b007e41ab85b56166a7dbe, type: 3}
+  <FlowerStrips>k__BackingField:
+  - {fileID: 21300000, guid: ceb81fd8dad3e9a41b4e58695edbca32, type: 3}
+  - {fileID: 21300000, guid: 9b20f5a6ae7a56f4396c7fc10ffbf359, type: 3}
+  - {fileID: 21300000, guid: 20287ff09afc37d48a718473f10684dc, type: 3}
+  - {fileID: 21300000, guid: 5fdeb8a839155e943ac9897c5edfcdf1, type: 3}
+  <Birches>k__BackingField:
+  - {fileID: 21300000, guid: a91e5944df418f043941f78fa59e26f1, type: 3}
+  - {fileID: 21300000, guid: 14f50c6dac7a2b441b3889266ade74b4, type: 3}
+  - {fileID: 21300000, guid: e34c9b2d08954a64ca297faa10edf6d5, type: 3}
   <SideShadow>k__BackingField: {fileID: 1399368595998553537, guid: 09eb4fad87092dd49b9cf738c2749f47, type: 3}
   <FrontShadow>k__BackingField: {fileID: 6442249634905354540, guid: ad08e4bb45a0a274bb57126b8dc57cf7, type: 3}
   <PorchCornerShadow>k__BackingField: {fileID: 21300000, guid: be410e2665e3711469bce14022536eae, type: 3}

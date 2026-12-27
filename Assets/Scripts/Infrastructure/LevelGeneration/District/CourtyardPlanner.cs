@@ -74,7 +74,7 @@ namespace LevelGeneration {
 
                 int start = _random.Pick(starts);
                 _pockets[house] = Enumerable.Range(0, count).Select(i => new Vector2Int(start + i * CarPlace, pocketY - 3)).ToList();
-                roads.Add(new RoadLine { Points = new List<Vector2> { new(start, pocketY), new(start + length, pocketY) }, Width = isDirt ? DirtPocketWidth : PocketWidth, IsDrive = !isDirt, IsYard = isDirt, Name = house.StreetName });
+                roads.Add(new RoadLine { Points = new List<Vector2> { new(start, pocketY), new(start + length, pocketY) }, Width = isDirt ? DirtPocketWidth : PocketWidth, IsPocket = true, IsDrive = !isDirt, IsYard = isDirt, Name = house.StreetName });
                 break;
             }
 
@@ -121,7 +121,7 @@ namespace LevelGeneration {
             int half = Mathf.CeilToInt(SidePocketWidth / 2f) + 1;
             int inner = x + GetOutside(house) * (HalfDrive + 1), outer = pocketX + GetOutside(house) * half;
             if (IsClear(new RectInt(Mathf.Min(inner, outer), start - 3, Mathf.Abs(outer - inner), length + 6))) {
-                roads.Add(new RoadLine { Points = new List<Vector2> { new(pocketX, start), new(pocketX, start + length) }, Width = SidePocketWidth, IsDrive = !isDirt, IsYard = isDirt, Name = house.StreetName });
+                roads.Add(new RoadLine { Points = new List<Vector2> { new(pocketX, start), new(pocketX, start + length) }, Width = SidePocketWidth, IsPocket = true, IsDrive = !isDirt, IsYard = isDirt, Name = house.StreetName });
                 _pockets[house] = Enumerable.Range(0, count).Select(i => new Vector2Int(pocketX - 4, start + i * SideCarPlace + 1)).ToList();
             }
 
@@ -276,7 +276,7 @@ namespace LevelGeneration {
         }
 
         private void AddTrail(List<Vector2> points) {
-            _plan.Trails.Add(points);
+            _plan.AddTrail(points);
             for (int i = 1; i < points.Count; i++) {
                 int steps = Mathf.CeilToInt(Vector2.Distance(points[i - 1], points[i]) * 2f);
                 for (int step = 0; step <= steps; step++) {
@@ -318,6 +318,14 @@ namespace LevelGeneration {
         private bool IsPlaygroundFree(RectInt area) {
             RectInt wide = new(area.position - Vector2Int.one, area.size + Vector2Int.one * 2);
             bool isInside = _court.width == 0 || _court.Contains(area.min) && _court.Contains(area.max - Vector2Int.one);
+            // Дети не играют у самой улицы и под стеной гаражей
+            const float toStreet = 12f;
+            const int toSheds = 6;
+            RectInt around = new(area.position - Vector2Int.one * toSheds, area.size + Vector2Int.one * (2 * toSheds));
+            if (_plan.Houses.Any(h => h.Plan.IsUtility && h.Drawn.Overlaps(around)) || _plan.Roads.Any(r => r.IsStreet && new[] { area.min, area.max, new Vector2(area.xMin, area.yMax), new Vector2(area.xMax, area.yMin), area.center }.Any(p => CityCurve.GetNearest(r.Points, p).distance < r.Reach + toStreet))) {
+                return false;
+            }
+
             return isInside && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && _plan.IsFree(wide);
         }
 
@@ -378,6 +386,8 @@ namespace LevelGeneration {
         }
 
         private Vector2? FindExit(Vector2Int from, Vector2Int step, int maxExit) {
+            const float overlap = 1.5f, toPocket = 6f;
+            bool isLane = maxExit == MaxLane;
             for (int i = 0; i < maxExit; i++) {
                 Vector2Int cell = from + step * i;
                 if (!_plan.Area.Contains(cell)) {
@@ -393,10 +403,10 @@ namespace LevelGeneration {
                 }
 
                 foreach (RoadLine road in _plan.Roads) {
-                    // На улицу выезжают до её середины, а грунтовку асфальт только касается
-                    float reach = road.IsPaved ? 1f : DirtRutsWidth + DriveWidth / 2f;
+                    // На улицу выезжают до её середины, а грунтовку асфальт только касается. И грунтовка кончается у ближнего края проезда
+                    float reach = !road.IsPaved ? DirtRutsWidth + DriveWidth / 2f : isLane && road.IsDrive ? road.Width / 2f - overlap : 1f;
                     if (CityCurve.GetNearest(road.Points, cell).distance <= reach) {
-                        return i > HalfDrive ? cell : null;
+                        return i > HalfDrive && !(isLane && _plan.Roads.Any(r => r.IsPocket && CityCurve.GetNearest(r.Points, cell).distance < r.Width / 2f + toPocket)) ? cell : null;
                     }
                 }
             }

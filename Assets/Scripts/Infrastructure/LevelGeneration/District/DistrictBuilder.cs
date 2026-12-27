@@ -387,7 +387,7 @@ namespace LevelGeneration {
                 FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
             }
 
-            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, _ => null };
+            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.Birch => _config.Birches, FurnitureType.FlowerStrip => _config.FlowerStrips, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, _ => null };
             if (views != null) {
                 FurnitureView.SetSprite(spawned, views[item.View % views.Count]);
             }

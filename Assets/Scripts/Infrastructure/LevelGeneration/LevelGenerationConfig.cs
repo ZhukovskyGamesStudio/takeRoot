@@ -105,6 +105,14 @@ namespace LevelGeneration {
         public List<Sprite> FlowerBeds { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Полосы цветника под окнами домов с подъездами")]
+        public List<Sprite> FlowerStrips { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Берёзы разной высоты")]
+        public List<Sprite> Birches { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Тень дома на земле: справа и под передней стеной")]
         public SpriteRenderer SideShadow { get; private set; }
 

@@ -12,6 +12,9 @@ namespace LevelGeneration {
         private const float DenseChance = 0.5f;
         private const int Attempts = 40;
 
+        // Столько рисунков цветника в конфиге
+        private const int FlowerStrips = 4;
+
         // Крыша нарисована поверх стольких клеток за домом, там ничего не ставим
         private const int HiddenBehindHouse = 8;
 
@@ -54,8 +57,56 @@ namespace LevelGeneration {
                 }
             }
 
-            for (int x = house.Area.xMin + 1; x < house.Area.xMax - 3; x += _random.Range(3, 7)) {
-                TryAddPlant(_random.Chance(0.6f) ? FurnitureType.Bush : FurnitureType.FlowerBed, x, house.Area.yMin - 3);
+            const int doorGap = 6;
+            int start = house.Area.xMin + 1;
+            foreach (int door in house.Plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area.xMin + house.Position.x).OrderBy(x => x).Append(house.Area.xMax - 1 + doorGap)) {
+                AddFrontGarden(house, start, door - doorGap);
+                start = door + doorGap + 2;
+            }
+        }
+
+        // Палисадник от подъезда до подъезда: у стены кусты, перед ними сплошной цветник, спереди низкий забор
+        private void AddFrontGarden(PlacedHouse house, int from, int to) {
+            const int minWidth = 4, fenceDistance = 4;
+            const float keptChance = 0.85f;
+            int strip = FurnitureShapes.Get(FurnitureType.FlowerStrip).Width, bush = FurnitureShapes.Get(FurnitureType.Bush).Width;
+            if (to - from < minWidth || !_random.Chance(keptChance)) {
+                return;
+            }
+
+            // Хозяйка одного окна сажает цветы, другого — кусты
+            int count = (to - from) / strip, left = from + (to - from - count * strip) / 2, last = -1;
+            for (int i = 0; i < count; i++) {
+                int x = left + i * strip;
+                if (_random.Chance(0.72f)) {
+                    int view = Enumerable.Range(0, FlowerStrips).Where(v => v != last).OrderBy(_ => _random.Next()).First();
+                    FurniturePlan item = new() { Type = FurnitureType.FlowerStrip, Position = new Vector2Int(x, house.Area.yMin - 2), View = last = view, IsMirrored = _random.Chance(0.5f) };
+                    if (IsFree(item.Footprint)) {
+                        _plan.AddObject(item);
+                    }
+                } else if (x + bush <= to) {
+                    TryAdd(FurnitureType.Bush, x, house.Area.yMin - 3);
+                }
+            }
+
+            if (_random.Chance(house.Plan.IsLowRise ? 0.8f : 0.55f)) {
+                AddFenceRow(house, from, to, house.Area.yMin - fenceDistance);
+            }
+        }
+
+        private void AddFenceRow(PlacedHouse house, int from, int to, int y) {
+            const int minWidth = 2;
+            int start = from;
+            for (int x = from; x <= to; x++) {
+                if (x < to && IsFree(new RectInt(x, y, 1, 1))) {
+                    continue;
+                }
+
+                if (x - start >= minWidth) {
+                    AddFence(house, new RectInt(start, y, x - start, 1));
+                }
+
+                start = x + 1;
             }
         }
 
@@ -70,18 +121,21 @@ namespace LevelGeneration {
 
             RectInt main = new(blocks[0].position + house.Position, blocks[0].size);
             foreach (int x in new[] { main.xMin - wallDistance - 1, main.xMax + 1 }) {
-                // Свес крыши их не закрывает
-                for (int y = main.yMin + 2; y < main.yMax - 3; y += _random.Range(4, 9)) {
-                    // За тамбуром куст закрыла бы его крыша
-                    if (!blocks.Skip(1).Any(b => y >= b.yMin + house.Position.y && y < b.yMax + house.Position.y + PlacedHouse.RoofHeight && (x < main.xMin) == (b.xMin < blocks[0].xMin))) {
-                        TryAddPlant(_random.Chance(0.7f) ? FurnitureType.Bush : FurnitureType.FlowerBed, x, y);
+                // Живая изгородь кусками: где-то разрослась, где-то давно вырублена
+                int bush = FurnitureShapes.Get(FurnitureType.Bush).Depth, away = x < main.xMin ? -1 : 1;
+                for (int start = main.yMin + _random.Range(2, 12); start < main.yMax - 3; start += _random.Range(9, 22)) {
+                    int shift = away * _random.Range(0, 1), end = Mathf.Min(start + bush * _random.Range(3, 5), main.yMax - 3);
+                    for (; start < end; start += bush) {
+                        int y = start;
+                        // За тамбуром куст закрыла бы его крыша
+                        if (!blocks.Skip(1).Any(b => y >= b.yMin + house.Position.y && y < b.yMax + house.Position.y + PlacedHouse.RoofHeight && (x < main.xMin) == (b.xMin < blocks[0].xMin))) {
+                            TryAddPlant(FurnitureType.Bush, x + shift, y);
+                        }
                     }
                 }
             }
 
-            for (int x = main.xMin + 1; x < main.xMax - 3; x += _random.Range(3, 7)) {
-                TryAddPlant(_random.Chance(0.6f) ? FurnitureType.Bush : FurnitureType.FlowerBed, x, main.yMin - wallDistance);
-            }
+            AddFrontGarden(house, main.xMin + 1, main.xMax - 1);
         }
 
         // Лавочка не заслоняет клумбу, а куст не растёт у неё перед сиденьем
