@@ -231,7 +231,7 @@ WOODS = {
 WOODEN = {
     "drawer": "", "shelves": "", "wardrobe": "", "bookshelf": "", "chair_1": "", "chair_2": "", "table_1": "", "table_2": "",
     "tv_table": "", "tv_table_back": "", "kitchen": "", "clothes_hanger": "", "bed": "../Generated/Furniture/", "bed_double": "../Generated/Furniture/",
-    **{name: "../Generated/Furniture/" for name in ("commode", "microwave_cabinet", "crib", "hallway", "shoe_bench", "wardrobe_side")},
+    **{name: "../Generated/Furniture/" for name in ("commode", "microwave_cabinet", "crib", "hallway", "shoe_bench", "wardrobe_side", "wall_unit", "commode_side", "coffee_table")},
 }
 OFFICE = "office_table_1", "office_table_2", "office_table_3", "office_table_4", "office_table_5", "office_bookshelf_1", "office_bookshelf_2"
 

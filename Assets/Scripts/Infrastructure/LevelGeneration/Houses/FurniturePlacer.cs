@@ -94,7 +94,7 @@ namespace LevelGeneration {
 
         private bool CanPlace(RoomPlan room, FurnitureGroup group, Vector2Int position) {
             foreach (FurniturePlan item in group.Items) {
-                bool isFlat = item.Type == FurnitureType.Carpet;
+                bool isFlat = FurnitureShapes.IsFlat(item.Type);
                 RectInt footprint = GetFootprint(item, position);
                 foreach (Vector2Int cell in footprint.GetCells()) {
                     if (!room.Cells.Contains(cell) || _occupied.Contains(cell) || _hidden.Contains(cell) || !isFlat && _clear.Contains(cell)) {
@@ -178,7 +178,7 @@ namespace LevelGeneration {
         private bool IsRoomWalkable(RoomPlan room, FurnitureGroup group, Vector2Int position) {
             HashSet<Vector2Int> free = new(room.Cells);
             free.ExceptWith(_occupied);
-            free.ExceptWith(group.Items.Where(i => i.Type != FurnitureType.Carpet).SelectMany(i => GetFootprint(i, position).GetCells()));
+            free.ExceptWith(group.Items.Where(i => !FurnitureShapes.IsFlat(i.Type)).SelectMany(i => GetFootprint(i, position).GetCells()));
             if (free.Count == 0) {
                 return false;
             }
@@ -200,7 +200,7 @@ namespace LevelGeneration {
 
         private void Place(FurnitureGroup group, Vector2Int position) {
             foreach (FurniturePlan item in group.Items) {
-                if (item.Type != FurnitureType.Carpet) {
+                if (!FurnitureShapes.IsFlat(item.Type)) {
                     _occupied.UnionWith(GetFootprint(item, position).GetCells());
                     _hidden.UnionWith(GetHiddenCells(item, position));
                 } else {
