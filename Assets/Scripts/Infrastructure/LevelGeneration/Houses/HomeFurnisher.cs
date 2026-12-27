@@ -36,14 +36,19 @@ namespace LevelGeneration {
             return isPlaced;
         }
 
-        // Стиралка стоит в ванной, а если там тесно, то на кухне или в прихожей
+        // Стиралка стоит в ванной, а если там тесно, то на кухне или в кладовке
         public void PlaceWashingMachine() {
             if (_household == Household.Renovation || _household == Household.Vacant && Random.Chance(0.6f)) {
                 return;
             }
 
-            RoomType[] places = { RoomType.Bathroom, RoomType.Kitchen, RoomType.Pantry, RoomType.Hall };
+            // В частных домах и просторных ванных она уже стоит, см. TryFurnishBathroom
             FurnitureGroup machine = FurnitureSets.AtBackWall(FurnitureType.WashingMachine);
+            if (Plan.Furniture.Any(f => f.Type == FurnitureType.WashingMachine)) {
+                return;
+            }
+
+            RoomType[] places = { RoomType.Bathroom, RoomType.Kitchen, RoomType.Pantry };
             places.SelectMany(type => Plan.Rooms.Where(r => r.Type == type)).Any(room => Placer.TryPlace(room, machine));
         }
 
@@ -53,13 +58,8 @@ namespace LevelGeneration {
                 return;
             }
 
-            bool isRepairs = _household == Household.Renovation;
-            for (int i = Random.Range(isRepairs ? 1 : 0, 2); i > 0; i--) {
+            for (int i = Random.Range(_household == Household.Renovation ? 1 : 0, 2); i > 0; i--) {
                 TryPlaceAnySide(room, FurnitureSets.InCorner(FurnitureType.HumanCrate));
-            }
-
-            if (isRepairs && room.Type != RoomType.Hall) {
-                Chance(0.6f, room, FurnitureSets.AtBackWall(FurnitureType.Boards));
             }
         }
 
@@ -78,14 +78,18 @@ namespace LevelGeneration {
                 return false;
             }
 
+            // Больше одной вешалки в квартире не держат
+            if (hasWardrobe) {
+                Chance(0.6f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger), NearDoor);
+            }
+
             // Высокая прихожая встаёт только у наружной стены: у внутренней она закрыла бы комнату за ней
             if (!hasWardrobe && _household is not (Household.Students or Household.Tenants)) {
                 Chance(0.8f, room, FurnitureSets.AtBackWall(FurnitureType.Hallway), NearDoor);
             }
 
-            Chance(_household == Household.Family ? 0.8f : 0.4f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger), NearDoor);
             Chance(0.75f, room, FurnitureSets.AtBackWall(FurnitureType.ShoeBench), NearDoor);
-            Chance(_household == Household.Pensioners ? 0.9f : 0.45f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer), NearDoor);
+            Chance(_household == Household.Pensioners ? 0.6f : 0.25f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer), NearDoor);
             Chance(_household is Household.Couple or Household.Family ? 0.5f : 0.25f, room, FurnitureSets.AtBackWall(FurnitureType.Commode));
             // Проходной угол в глубине коридора занимают тем, что не влезло в комнаты
             Chance(_household is Household.Pensioners or Household.Tenants ? 0.45f : 0.15f, room, FurnitureSets.AtBackWall(FurnitureType.HumanShelfes));
@@ -135,7 +139,6 @@ namespace LevelGeneration {
             }
 
             Chance(_household switch { Household.Students => 0.2f, Household.Pensioners => 0.7f, _ => 0.5f }, room, FurnitureSets.AtBackWall(FurnitureType.Commode));
-            Chance(_household == Household.Pensioners ? 0.6f : 0.25f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer));
             if (_household == Household.Family) {
                 Chance(IsOneRoom ? 0.8f : 0.25f, room, FurnitureSets.AtBackWall(FurnitureType.ToyShelf));
             }
@@ -162,7 +165,10 @@ namespace LevelGeneration {
 
             if (!TryPlaceAnySide(room, FurnitureSets.SofaByTv(Random, Random.Chance(0.6f)))) {
                 Chance(0.9f, room, FurnitureSets.AtBackWall(FurnitureType.TvTable));
-                Chance(isDouble ? 0.4f : 0.7f, room, SideSofa());
+                // Гостям нужно на что-то сесть
+                if (!TryPlaceAnySide(room, SideSofa())) {
+                    TryPlaceFirst(room, FurnitureSets.SideArmchair(), FurnitureSets.FrontArmchair());
+                }
             }
 
             return true;
@@ -186,7 +192,6 @@ namespace LevelGeneration {
                 || (_household is Household.Students or Household.Tenants || Random.Chance(0.4f) ? TryPlaceFirst(room, small, atWall) : TryPlaceFirst(room, atWall, small))
                 || Placer.TryPlace(room, middle, CloseToCenter(room, 5, 3));
             Chance(_household == Household.Pensioners ? 0.35f : 0.7f, room, FurnitureSets.AtBackWall(FurnitureType.MicrowaveCabinet));
-            Chance(_household == Household.Pensioners ? 0.6f : 0.25f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer));
             return isTablePlaced;
         }
 
@@ -231,7 +236,6 @@ namespace LevelGeneration {
             }
 
             Chance(_household == Household.Pensioners ? 0.5f : 0.15f, room, Armchair());
-            Chance(_household == Household.Pensioners ? 0.6f : 0.25f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer));
             Chance(_household switch { Household.Pensioners => 0.9f, Household.Tenants => 0.3f, _ => 0.6f }, room, FurnitureSets.Flat(FurnitureType.Carpet), CloseToCenter(room, 2, 3));
             return true;
         }
@@ -247,11 +251,10 @@ namespace LevelGeneration {
             Chance(0.85f, room, FurnitureSets.AtBackWall(FurnitureType.ToyShelf));
             Chance(0.8f, room, FurnitureSets.Flat(FurnitureType.Carpet), CloseToCenter(room, 2, 3));
             PlaceStorage(room);
-            Chance(0.4f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer));
             return true;
         }
 
-        // Две кровати, два стола и одежда на вешалке
+        // Две кровати, стол и общий шкаф
         private bool TryFurnishSharedRoom(RoomPlan room) {
             if (!TryPlaceFirst(room, FurnitureSets.SingleBed(true), FurnitureSets.SingleBed(false))) {
                 return false;
@@ -259,8 +262,7 @@ namespace LevelGeneration {
 
             Chance(0.8f, room, FurnitureSets.SingleBed(false));
             TryPlaceFirst(room, FurnitureSets.SideDesk(Random), FurnitureSets.FrontDesk(Random));
-            Chance(0.8f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger));
-            Chance(0.4f, room, FurnitureSets.InCorner(FurnitureType.HumanCrate));
+            PlaceStorage(room);
             return true;
         }
 
@@ -299,10 +301,23 @@ namespace LevelGeneration {
             FurnitureGroup bathByDoor = new FurnitureGroup().Add(FurnitureType.Bath, 0, 0, Side.South).KeepClear(0, 2, 3);
             float showerChance = _household switch { Household.Couple => 0.6f, Household.Pensioners => 0.05f, _ => 0.25f };
             bool isWashPlaced = Random.Chance(showerChance) && Placer.TryPlace(room, shower) || TryPlaceFirst(room, bath) || TryPlaceFirst(room, bathByDoor);
+            // Место под стиралку занимают раньше раковины: иначе она оказалась бы в коридоре
+            if (isWashPlaced && _household != Household.Renovation && Random.Chance(_household == Household.Vacant ? 0.4f : 0.9f)) {
+                FurnitureGroup machine = FurnitureSets.AtBackWall(FurnitureType.WashingMachine);
+                bool isComplete = Placer.TryPlaceTogether(() => Placer.TryPlace(room, machine), () => TryPlaceSinkAndToilet(room));
+                if (isComplete) {
+                    return true;
+                }
+            }
+
+            return isWashPlaced && TryPlaceSinkAndToilet(room);
+        }
+
+        private bool TryPlaceSinkAndToilet(RoomPlan room) {
             FurnitureGroup sink = new FurnitureGroup().Add(FurnitureType.Sink, 0, 0, Side.West).KeepClear(1, 0).KeepClear(0, 1);
             // В раздельном санузле унитаз за другой дверью
             bool isSeparate = Plan.Rooms.Any(r => r.Type == RoomType.Toilet);
-            return isWashPlaced && (isSeparate || TryPlaceAnySide(room, Toilet())) && TryPlaceAnySide(room, sink);
+            return (isSeparate || TryPlaceAnySide(room, Toilet())) && TryPlaceAnySide(room, sink);
         }
 
         private bool TryFurnishPantry(RoomPlan room) {
@@ -312,8 +327,7 @@ namespace LevelGeneration {
             }
 
             bool isShelfPlaced = Placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North));
-            bool isCratePlaced = TryPlaceAnySide(room, FurnitureSets.InCorner(FurnitureType.HumanCrate));
-            return isShelfPlaced || isCratePlaced;
+            return isShelfPlaced || TryPlaceAnySide(room, FurnitureSets.InCorner(FurnitureType.HumanCrate));
         }
 
         // Холл у лестницы: уголок для чтения и место, куда складывают то, что не влезло в спальни
@@ -336,11 +350,7 @@ namespace LevelGeneration {
 
         // Во что убирают одежду, от лучшего к тому, что хоть как-то влезет
         private FurnitureGroup[] GetStorages() {
-            FurnitureGroup front = FurnitureSets.AtBackWall(FurnitureType.Wardrobe), side = FurnitureSets.AtSideWall(FurnitureType.WardrobeSide), hanger = FurnitureSets.AtSideWall(FurnitureType.ClothesHanger);
-            if (_household == Household.Tenants && Random.Chance(0.4f)) {
-                return new[] { hanger };
-            }
-
+            FurnitureGroup front = FurnitureSets.AtBackWall(FurnitureType.Wardrobe), side = FurnitureSets.AtSideWall(FurnitureType.WardrobeSide);
             return Random.Chance(0.4f) ? new[] { front, side } : new[] { side, front };
         }
 

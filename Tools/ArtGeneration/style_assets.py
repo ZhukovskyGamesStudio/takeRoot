@@ -91,6 +91,18 @@ def add_missing(name, like="Seaside"):
     open(f"{STYLES}/{name}.asset", "w", encoding="utf-8", newline="\n").write(target)
 
 
+def set_furniture(asset, folder, entries):
+    """entries: номер FurnitureType -> файл из папки стиля."""
+    path = f"{STYLES}/{asset}.asset"
+    text = open(path, encoding="utf-8").read()
+    for key, file in entries.items():
+        value = f"    - Key: {key}\n      Value: {{fileID: 21300000, guid: {guid(f'{OUT}/{folder}/{file}.png')}, type: 3}}\n"
+        block = re.search(r"  _furniture:\n    _serializedList:.*?\n(?=  \S)", text, flags=re.S).group(0)
+        old = re.search(rf"    - Key: {key}\n      Value: .*\n", block)
+        text = text.replace(block, block.replace(old.group(0), value) if old else block.replace("_serializedList: []\n", "_serializedList:\n") + value)
+    open(path, "w", encoding="utf-8", newline="\n").write(text)
+
+
 if __name__ == "__main__":
     for new in ("twigs_white", "plain_white", "leaves_beige", "stripes_yellow", "plain_mint", "check_blue", "tiles_blue", "tiles_sand", "plaster"):
         wallpaper(new)

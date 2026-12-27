@@ -14,6 +14,9 @@ namespace LevelGeneration {
         private const float VisibleOverlap = 0.45f;
         private const int PassageClearDepth = 2;
 
+        // Выше человека: шкафы, холодильник
+        private const float TallHeight = 4f;
+
         private static readonly Vector2Int[] Neighbours = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
 
         private readonly HousePlan _plan;
@@ -23,6 +26,7 @@ namespace LevelGeneration {
         private readonly HashSet<Vector2Int> _hidden = new();
         private readonly HashSet<Vector2Int> _clear = new();
         private readonly HashSet<Vector2Int> _carpets = new();
+        private readonly HashSet<Vector2Int> _passages = new();
 
         public FurniturePlacer(HousePlan plan, Random random) {
             _plan = plan;
@@ -30,6 +34,7 @@ namespace LevelGeneration {
             _windows = new WindowPlacer(plan);
             foreach (PassagePlan passage in plan.Passages) {
                 _clear.UnionWith(GetCellsNearPassage(passage).Where(c => plan.GetRoom(c) != null));
+                _passages.UnionWith(passage.Area.GetCells());
             }
 
             foreach (StairsPlan flight in plan.AllStairs) {
@@ -119,7 +124,9 @@ namespace LevelGeneration {
         private bool IsVisibleAbove(RoomPlan room, FurniturePlan item, Vector2Int position) {
             float top = position.y + item.Position.y + FurnitureShapes.Get(item.Type).Height;
             foreach (Vector2Int cell in GetHiddenCells(item, position)) {
-                if (_occupied.Contains(cell) || _carpets.Contains(cell)) {
+                // Проём за высоким шкафом не видно, и кажется, что в него не пройти
+                bool isPassageHidden = _passages.Contains(cell) && !FitsUnderPassage(item, cell, top);
+                if (_occupied.Contains(cell) || _carpets.Contains(cell) || isPassageHidden) {
                     return false;
                 }
 
@@ -131,6 +138,9 @@ namespace LevelGeneration {
 
             return true;
         }
+
+        // Проём в задней стене и так закрыт дверью, а низкая вещь перед ним его не прячет
+        private static bool FitsUnderPassage(FurniturePlan item, Vector2Int cell, float top) => FurnitureShapes.Get(item.Type).Height < TallHeight || top - cell.y < 1f;
 
         private static IEnumerable<Vector2Int> GetHiddenCells(FurniturePlan item, Vector2Int position) {
             RectInt footprint = GetFootprint(item, position);

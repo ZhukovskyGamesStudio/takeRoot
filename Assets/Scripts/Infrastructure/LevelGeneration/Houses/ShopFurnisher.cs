@@ -89,12 +89,12 @@ namespace LevelGeneration {
             }
         }
 
-        // Стеллажи и ящики вдоль стен, в большом складе посередине ряды поддонов с товаром
+        // Стеллажи и ящики вдоль стен, в большом складе кучи товара на поддонах
         private bool TryFurnishStoreroom(RoomPlan room) {
             const int cellsPerShelf = 45, cellsPerCrate = 25, cellsForPallets = 120, cellsPerPallet = 45;
             if (room.Cells.Count >= cellsForPallets) {
                 for (int i = room.Cells.Count / cellsPerPallet; i > 0; i--) {
-                    Placer.TryPlace(room, FurnitureSets.Pallet(Random), CloseToCenter(room, 4, 2));
+                    Placer.TryPlace(room, FurnitureSets.Pallet(Random));
                 }
             }
 
@@ -118,7 +118,6 @@ namespace LevelGeneration {
             Chance(0.8f, room, FurnitureSets.AtSideWall(FurnitureType.Fridge));
             TryPlaceFirst(room, FurnitureSets.DiningTableAtWall(2), FurnitureSets.SmallTable(2), FurnitureSets.SmallTable(1));
             Chance(0.5f, room, new FurnitureGroup().Add(Random.Pick(FurnitureSets.SideSofas), 1, 0, Side.East).KeepClear(0, 0, 1, 4));
-            Chance(0.5f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger));
             Chance(0.6f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer));
             return true;
         }

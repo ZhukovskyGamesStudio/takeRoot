@@ -25,11 +25,18 @@ namespace LevelGeneration {
         // Ящики и коробки ставят в угол, не думая о подходе
         public static FurnitureGroup InCorner(FurnitureType type) => new FurnitureGroup().Add(type, 0, 0, Side.West);
 
-        // Ящики на поддоне, дальний ряд выглядывает из-за ближнего. Вокруг проходит тележка
+        // Куча ящиков на поддонах: ряды разной длины, дальние выглядывают из-за ближних. Вдоль ближней стороны проходит тележка
         public static FurnitureGroup Pallet(Random random) {
-            FurnitureGroup group = new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 1).Add(FurnitureType.HumanCrate, 2, 1).KeepClear(-1, -1, 6).KeepClear(-1, 0, 1, 2).KeepClear(4, 0, 1, 2);
-            group.Add(FurnitureType.HumanCrate, random.Range(0, 2), 0);
-            return group;
+            FurnitureGroup group = new();
+            int rows = random.Range(1, 3), columns = random.Range(2, 3);
+            for (int row = 0; row < rows; row++) {
+                int first = row == 0 ? random.Range(0, 1) : 0, last = row == 0 ? columns - random.Range(0, 1) : columns;
+                for (int column = first; column < Mathf.Max(first + 1, last); column++) {
+                    group.Add(FurnitureType.HumanCrate, column * 2, row);
+                }
+            }
+
+            return group.KeepClear(0, -2, columns * 2, 2);
         }
 
         public static FurnitureGroup Flat(FurnitureType type) => new FurnitureGroup().Add(type);
