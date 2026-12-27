@@ -11,7 +11,7 @@ namespace LevelGeneration {
         private const int CornerDistance = 1;
 
         // Это к окну не ставят, даже если оно ниже подоконника: закроет батарею и часть стекла
-        private static readonly FurnitureType[] KeptFromWindows = { FurnitureType.ToyShelf, FurnitureType.WashingMachine, FurnitureType.MicrowaveCabinet, FurnitureType.Commode };
+        private static readonly FurnitureType[] KeptFromWindows = { FurnitureType.ToyShelf, FurnitureType.WashingMachine, FurnitureType.MicrowaveCabinet, FurnitureType.Commode, FurnitureType.Boxes };
 
         // С такой шириной наружной стены одно окно смотрелось бы одиноко
         private const int TwoWindowsWidth = 9;

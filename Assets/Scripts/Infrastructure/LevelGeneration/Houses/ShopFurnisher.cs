@@ -133,6 +133,7 @@ namespace LevelGeneration {
             }
 
             Chance(0.7f, room, FurnitureSets.FrontDesk(Random));
+            Chance(0.6f, room, FurnitureSets.AtBackWall(Random.Chance(0.5f) ? FurnitureType.Ficus : FurnitureType.Sansevieria));
             Chance(0.6f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger));
             return true;
         }

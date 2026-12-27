@@ -327,6 +327,10 @@ def straighten_kitchen(folder, source=None):
             out.putpixel((154 + i, y), im.getpixel((column, y)))
     for y in range(34, 86):
         out.putpixel((186, y), im.getpixel((116, 60)))
+    # Кромка столешницы раньше обрывалась у плеча
+    for x in range(150, 154):
+        for y in range(32, 38):
+            out.putpixel((x, y), im.getpixel((100, y)))
     save(out, folder, "kitchen_straight")
     copy_meta(source or f"{folder}/kitchen.png", f"{folder}/kitchen_straight.png")
 

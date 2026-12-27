@@ -115,3 +115,9 @@ if __name__ == "__main__":
     style("Bare", "plaster", {KITCHEN: "plaster", BATHROOM: "plaster"}, "concrete", {KITCHEN: "concrete", BATHROOM: "concrete"}, furniture=False)
     for painted in ("Fresh", "Beige", "Rental", "Mint"):
         add_missing(painted)
+    # Кухня с холодильником рядом, диваны и кресло одного цвета
+    for home in ("Classic", "Granny", "Seaside", "Seventies", "Country", "Modern", "Fresh", "Beige", "Rental", "Mint"):
+        set_furniture(home, home, {15: "kitchen_straight"})
+    set_furniture("Bare", "Classic", {15: "kitchen_straight"})
+    for plain in ("Classic", "Bare", "Shop", "Supermarket", "Utility"):
+        set_furniture(plain, "Classic", {31: "sofa_2", 32: "sofa_3", 201: "armchair_side"})
