@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -206,11 +207,12 @@ namespace LevelGeneration {
             int chairs = _household switch { Household.Family => 3, Household.Couple => 2, Household.Tenants => 1, _ => 2 };
             FurnitureGroup middle = FurnitureSets.DiningTable(chairs), atWall = FurnitureSets.DiningTableAtWall(chairs), small = FurnitureSets.SmallTable(chairs);
             // Между спинкой стула и плитой надо открыть духовку
-            float AwayFromStove(Vector2Int position) => -1.5f * Mathf.Max(0, position.y + 6 - room.Bounds.yMax);
+            float AwayFromStove(Vector2Int position) => -4f * Mathf.Max(0, position.y + 6 - room.Bounds.yMax);
+            Func<Vector2Int, float> center = CloseToCenter(room, 5, 3);
             bool isInMiddle = room.Cells.Count >= BigKitchen || Random.Chance(_household switch { Household.Family => 0.6f, Household.Couple => 0.4f, _ => 0.2f });
-            bool isTablePlaced = isInMiddle && Placer.TryPlace(room, middle, CloseToCenter(room, 5, 3))
+            bool isTablePlaced = isInMiddle && Placer.TryPlace(room, middle, p => center(p) + AwayFromStove(p))
                 || (_household is Household.Students or Household.Tenants || Random.Chance(0.4f) ? new[] { small, atWall } : new[] { atWall, small }).Any(t => TryPlaceAnySide(room, t, AwayFromStove))
-                || Placer.TryPlace(room, middle, CloseToCenter(room, 5, 3));
+                || Placer.TryPlace(room, middle, p => center(p) + AwayFromStove(p));
             Chance(_household == Household.Pensioners ? 0.35f : 0.7f, room, FurnitureSets.AtBackWall(FurnitureType.MicrowaveCabinet));
             return isTablePlaced;
         }
