@@ -3,7 +3,6 @@
 Мебель не рисуется заново: у готового рисунка меняется только цвет дерева или ткани, форма и тени остаются.
 """
 import colorsys
-import math
 import os
 import random
 import re
@@ -93,24 +92,26 @@ PLASTER_CELLS = 5
 
 
 def plaster():
-    """Голая стена: пологие следы шпателя и заделанные выбоины. Узор в пять клеток, чтобы пятна не вставали столбиками."""
+    """Голая стена: шпатель вели длинными пологими дугами в несколько проходов, на краю прохода остался тонкий наплыв."""
     rnd, width = random.Random(5), 32 * PLASTER_CELLS
     im = Image.new("RGB", (width, WALLPAPER_HEIGHT), rgb("85827d"))
-    for row in range(6, WALLPAPER_HEIGHT - 6, 7):
-        for _ in range(2):
-            x, y, length, slope, color = rnd.randrange(width), row + rnd.randint(-3, 3), rnd.randint(9, 24), rnd.choice((-1, 1)), rnd.choice(("7e7b76", "8b8882", "8b8882"))
-            for i in range(length):
-                for dy in range(2 if 3 <= i < length - 3 else 1):
-                    im.putpixel(((x + i) % width, max(0, min(WALLPAPER_HEIGHT - 1, y + slope * (i // 7) + dy))), rgb(color))
-    # Зашпаклёванные выбоины: пологие пятна без тени, края у каждого свои
-    for x, y, w, h in ((26, 34, 21, 11), (78, 96, 15, 17), (126, 142, 26, 9)):
-        phases = [rnd.uniform(0, math.tau) for _ in range(3)]
-        for dy in range(-h, h + 1):
-            for dx in range(-w, w + 1):
-                angle = math.atan2(dy, dx)
-                edge = 0.5 * (1 + 0.16 * math.sin(2 * angle + phases[0]) + 0.13 * math.sin(3 * angle + phases[1]) + 0.08 * math.sin(7 * angle + phases[2]))
-                if math.hypot(dx / w, dy / h) < edge:
-                    im.putpixel(((x + dx) % width, y + dy), rgb("8f8b84"))
+    # Начало первого прохода, длина, подъём и сколько проходов рядом
+    passes = ((8, 24, 78, 9, 2), (104, 16, 62, -8, 2), (52, 62, 88, -11, 3), (2, 74, 44, 7, 1), (118, 48, 70, 10, 2), (20, 118, 84, -10, 2), (98, 104, 66, 8, 2), (76, 150, 90, -9, 2), (4, 158, 58, 7, 1))
+    for x0, y0, length, rise, count in passes:
+        for number in range(count):
+            start, y1, size = x0 + rnd.randint(-9, 9) * number, y0 + number * rnd.randint(9, 13), length - rnd.randint(0, 14) * number
+            gap = rnd.randint(size // 3, size * 2 // 3)
+            for i in range(size):
+                if gap <= i < gap + 5:
+                    continue
+                k = i / size
+                y = round(y1 - rise * (k * 1.6 - k * k * 0.6))
+                x = (start + i) % width
+                im.putpixel((x, y), rgb("8b8882"))
+                if 0.15 < k < 0.85:
+                    im.putpixel((x, y + 1), rgb("7f7c77"))
+                if 0.35 < k < 0.6:
+                    im.putpixel((x, y - 1), rgb("8b8882"))
     for i in range(PLASTER_CELLS):
         cell = im.crop((i * 32, 0, i * 32 + 32, WALLPAPER_HEIGHT))
         save(cell, WALLPAPERS, f"plaster_{i}")
