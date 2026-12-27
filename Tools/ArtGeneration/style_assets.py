@@ -77,6 +77,20 @@ def style(name, wall, walls, base_floor, floors, furniture=True, like="Seaside")
     open(CONFIG, "w", encoding="utf-8", newline="\n").write(config)
 
 
+def add_missing(name, like="Seaside"):
+    """Мебель, которую нарисовали позже: у образца она уже перекрашена и записана, у этого стиля ещё нет."""
+    files = {guid(f"{OUT}/{like}/{f}"): f for f in os.listdir(f"{OUT}/{like}") if f.endswith(".png")}
+    sample, target = (open(f"{STYLES}/{s}.asset", encoding="utf-8").read() for s in (like, name))
+    for field in ("_furniture", "_wallItems"):
+        def entries(text):
+            block = re.search(rf"  {field}:\n    _serializedList:.*?\n(?=  \S)", text, flags=re.S).group(0)
+            return block, dict(re.findall(r"    - Key: (\d+)\n      Value: {fileID: \d+, guid: (\w+)", block))
+        block, own = entries(target)
+        extra = "".join(f"    - Key: {key}\n      Value: {{fileID: 21300000, guid: {guid(f'{OUT}/{name}/{files[g]}')}, type: 3}}\n" for key, g in entries(sample)[1].items() if key not in own and g in files)
+        target = target.replace(block, block.replace("_serializedList: []\n", "_serializedList:\n") + extra if extra else block)
+    open(f"{STYLES}/{name}.asset", "w", encoding="utf-8", newline="\n").write(target)
+
+
 if __name__ == "__main__":
     for new in ("twigs_white", "plain_white", "leaves_beige", "stripes_yellow", "plain_mint", "check_blue", "tiles_blue", "tiles_sand", "plaster"):
         wallpaper(new)
@@ -87,3 +101,5 @@ if __name__ == "__main__":
     style("Rental", "stripes_yellow", {KITCHEN: "check_blue", BATHROOM: "tiles_blue", BEDROOM: "flowers_cream"}, "planks_walnut", {KITCHEN: "lino_green", BATHROOM: "lino_brown"})
     style("Mint", "plain_mint", {KITCHEN: "check_green", BATHROOM: "tiles_green", BEDROOM: "stripes_sage"}, "parquet", {KITCHEN: "lino_brown", BATHROOM: "bath_green"})
     style("Bare", "plaster", {KITCHEN: "plaster", BATHROOM: "plaster"}, "concrete", {KITCHEN: "concrete", BATHROOM: "concrete"}, furniture=False)
+    for painted in ("Fresh", "Beige", "Rental", "Mint"):
+        add_missing(painted)

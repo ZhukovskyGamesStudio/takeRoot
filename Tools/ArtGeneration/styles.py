@@ -233,6 +233,7 @@ WOODS = {
 WOODEN = {
     "drawer": "", "shelves": "", "wardrobe": "", "bookshelf": "", "chair_1": "", "chair_2": "", "table_1": "", "table_2": "",
     "tv_table": "", "tv_table_back": "", "kitchen": "", "clothes_hanger": "", "bed": "../Generated/Furniture/", "bed_double": "../Generated/Furniture/",
+    **{name: "../Generated/Furniture/" for name in ("commode", "microwave_cabinet", "crib", "hallway", "shoe_bench", "wardrobe_side")},
 }
 OFFICE = "office_table_1", "office_table_2", "office_table_3", "office_table_4", "office_table_5", "office_bookshelf_1", "office_bookshelf_2"
 
@@ -274,7 +275,7 @@ def kitchen_rule(kitchen):
 
 # Деревянное из того, что висит на стенах
 WALL_ITEMS = ("kitchen_cabinet", "kitchen_cabinet_narrow", "shelf_books", "shelf_plants", "shelf_dishes", "shelf_jars", "picture_landscape",
-              "picture_flowers", "photos", "wall_clock")
+              "picture_flowers", "photos", "wall_clock", "coat_wall")
 
 
 def copy_meta(source, target):
@@ -308,6 +309,7 @@ def furniture(style, wood, fabric, kitchen=None):
     if wood:
         for name in OFFICE:
             paint(name, [wood_rule(wood, True)])
+        paint("../Generated/Furniture/computer_desk", [wood_rule(wood, True)])
         for name in WALL_ITEMS:
             paint(f"../Generated/Furniture/WallItems/{name}", [wood_rule(wood)])
         shift, saturation, value = f["carpet"]
@@ -317,10 +319,11 @@ def furniture(style, wood, fabric, kitchen=None):
         for path in ("kitchen", "../Generated/Furniture/WallItems/kitchen_cabinet", "../Generated/Furniture/WallItems/kitchen_cabinet_narrow"):
             paint(path, [kitchen_rule(kitchen)])
 
-    paint("sofa_1", [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
+    for name in ("sofa_1", "../Generated/Furniture/armchair"):
+        paint(name, [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
     # Боковые диваны жёлтые и насыщенные: приводим к тому же цвету, что и передний
     hue, saturation, value = f["sofa"]
-    for name in ("sofa_2", "sofa_3"):
+    for name in ("sofa_2", "sofa_3", "../Generated/Furniture/armchair_side"):
         paint(name, [(28, 60, 0.6, 1, tint(hue, saturation * 0.42, value * 0.8))])
     shift, saturation, value = f["carpet"]
     paint("carpet", [(-20, 60, 0.3, 1, lambda h, s, v: (h + shift, s * saturation, v * value))])
