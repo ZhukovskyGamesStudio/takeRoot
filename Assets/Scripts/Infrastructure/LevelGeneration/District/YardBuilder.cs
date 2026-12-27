@@ -276,7 +276,7 @@ namespace LevelGeneration {
                 // На торце между окнами: у входного тамбура табличке нет места
                 RectInt main = house.Plan.GetBlocks()[0];
                 bool hasShop = house.Plan.Passages.Any(p => p.IsToShop);
-                AddDecor(_config.HouseNumber, house.Position + new Vector2Int(main.xMin + (hasShop ? 1 : main.width / 2), main.yMin), _config.HouseNumbers[number]);
+                AddDecor(_config.HouseNumber, house.Position + new Vector2Int(main.xMin + (hasShop ? 2 : main.width / 2), main.yMin), _config.HouseNumbers[number]);
             } else if (isFirst && number < _config.HouseNumbers.Count) {
                 // Рядом с крыльцом, а если там окно — между столбом и дверью
                 int beside = entrance.Area.xMin - 2;

@@ -474,6 +474,8 @@ namespace LevelGeneration {
             Color32[] pixels = new Color32[size * size];
             List<Nearest> roads = new(), ground = new();
             List<Segment> streets = near.Where(s => s.Line.HasSidewalks).ToList();
+            // У косой дорожки просвет сужается клином, его не заливают
+            List<Segment> evenPaths = paths.Where(s => Mathf.Min(Mathf.Abs(s.Along.x), Mathf.Abs(s.Along.y)) < straight).ToList();
             bool isEmpty = true, hasGround = near.Any(s => !s.Line.IsPaved || s.Line.IsRough), isSlanted = size == Pixels && near.Any(s => s.Line.IsPaved && Mathf.Min(Mathf.Abs(s.Along.x), Mathf.Abs(s.Along.y)) > straight);
             for (int y = 0; y < size; y++) {
                 for (int x = 0; x < size; x++) {
@@ -524,8 +526,8 @@ namespace LevelGeneration {
                     color = GetTrail(Snap(point), trails);
                 }
 
-                // Линии только на асфальте и на траве поля
-                if ((color.a == 0 || IsAsphalt(color)) && IsOnMarking(point, markings)) {
+                // Линии только на асфальте и на траве поля, за бордюр стоянки они не заходят
+                if ((color.a == 0 && lots.Count == 0 || IsAsphalt(color)) && IsOnMarking(point, markings)) {
                     color = Marking;
                 }
 
@@ -543,7 +545,7 @@ namespace LevelGeneration {
 
             bool IsPaved(Vector2 point) {
                 Color32 color = streets.Count > 0 ? GetColor(point, streets, false, roads, ground) : default;
-                return color.a > 0 || AddPath(point, GetSurface(point, surfaces), paths).a > 0;
+                return color.a > 0 || AddPath(point, GetSurface(point, surfaces), evenPaths).a > 0;
             }
         }
 

@@ -262,13 +262,13 @@ namespace LevelGeneration {
 
         // Под отливами и под парапетом некрашеная стена темнеет, но не везде
         private void AddDrips(Roof roof, int storey, bool isLast, float wallY, List<WallDecor> decors, Sprite pane, Vector3 shift, int order) {
-            const float chance = 0.4f, sill = 1.02f, underRoof = 5.1f;
+            const float chance = 0.4f, sill = 1.15f, underRoof = 5.1f;
             const int step = 9;
-            Random random = new(roof.House.xMin * 397 ^ roof.House.yMin ^ storey * 7919);
+            Random random = GetStoreyRandom(roof, storey);
             foreach (WallDecor window in decors.Where(d => Mathf.RoundToInt(d.transform.position.y) == Mathf.RoundToInt(wallY))) {
                 SpriteMask glass = window.GetComponentInChildren<SpriteMask>(true);
                 if (glass != null && glass.sprite == pane && random.Chance(chance)) {
-                    roof.AddPart(random.Pick(_config.WindowDrips), new Vector3(glass.transform.position.x, wallY + sill) + shift, order, Color.white, storey, random.Chance(0.5f));
+                    roof.AddPart(random.Pick(_config.WindowDrips), new Vector3(glass.transform.TransformPoint(glass.sprite.bounds.center).x, wallY + sill) + shift, order, Color.white, storey, random.Chance(0.5f));
                 }
             }
 
@@ -281,11 +281,14 @@ namespace LevelGeneration {
             }
         }
 
+        // У близких зёрен первые числа почти равны, и на всех этажах выпадало бы одно и то же
+        private static Random GetStoreyRandom(Roof roof, int storey) => new(unchecked(roof.House.xMin * 397 ^ roof.House.yMin ^ storey * 1300000011));
+
         // Идёт от угла до угла над окнами первого этажа, у левого угла спускается к земле
         private void AddGasPipe(Roof roof, int wallY, Vector3 shift, int order) {
             const int length = 8;
-            const float height = -0.1f;
-            float y = wallY + height, left = roof.House.xMin + 0.5f, right = roof.House.xMax - 1f;
+            const float height = -3f / 32f;
+            float y = wallY + height, left = roof.House.xMin + 0.5f, right = roof.House.xMax - 0.5f;
             for (float x = left; x < right; x += length) {
                 Sprite pipe = _config.GasPipe;
                 float part = Mathf.Min(length, right - x);
@@ -304,7 +307,7 @@ namespace LevelGeneration {
             const float chance = 0.14f;
             int width = WallItemShapes.Get(WallItemType.ConditionerOutdoor).Width;
             SpriteRenderer view = _config.WallItems[WallItemType.ConditionerOutdoor].GetComponentInChildren<SpriteRenderer>(true);
-            Random random = new(roof.House.xMin * 7919 ^ roof.House.yMin ^ storey * 104729);
+            Random random = GetStoreyRandom(roof, storey);
             foreach (WallDecor window in decors.Where(d => d.IsWindow)) {
                 float left = window.transform.position.x + WindowPlan.Width;
                 bool isFree = left + width < roof.House.xMax && decors.All(d => d == window || Mathf.Abs(d.transform.position.x - left) > WindowPlan.Width)

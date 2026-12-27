@@ -154,7 +154,7 @@ def gas_pipe():
             for y in range(0, 7):
                 run.putpixel((x, y), color("3b3a38" if y in (0, 6) or x in (start, start + 3) else "6b6966"))
     run.save(f"{OUT}/gas_pipe.png")
-    tall = 206
+    tall = 217
     riser = Image.new("RGBA", (16, tall))
     for y in range(tall):
         # Верхний конец закруглён в горизонтальную трубу

@@ -134,6 +134,22 @@ namespace LevelGeneration {
             return roads;
         }
 
+        // Въезд с кармана на стоянку свободен: ни машин, ни линий поперёк него нет
+        private void FreeEntrances(List<Vector2Int> places, Vector2Int car) {
+            const float half = DriveWidth / 2f + 2f;
+            foreach (RoadLine lane in _plan.Roads.Where(r => r.IsPocket && r.Width == DriveWidth)) {
+                float x = lane.Points[0].x, top = lane.Points.Max(p => p.y), bottom = lane.Points.Min(p => p.y);
+                List<Vector2Int> closed = places.Where(p => p.x < x + half && p.x + car.x > x - half && p.y > bottom && p.y < top).ToList();
+                places.RemoveAll(closed.Contains);
+                foreach (Vector2Int place in closed) {
+                    // Линия остаётся там, где с другой её стороны стоят
+                    _plan.Markings.RemoveAll(m => m.height > m.width && m.yMin < place.y + car.y && m.yMax > place.y && (IsLine(m, place.x) && !places.Contains(place + Vector2Int.left * CarPlace) || IsLine(m, place.x + CarPlace) && !places.Contains(place + Vector2Int.right * CarPlace)));
+                }
+            }
+        }
+
+        private static bool IsLine(Rect marking, int placeX) => Mathf.Abs(marking.xMin - (placeX - 1.5f)) < 0.5f;
+
         // Стоят не вплотную и не все места заняты
         public void AddCars(PlacedHouse house) {
             if (!_pockets.TryGetValue(house, out List<Vector2Int> places)) {
@@ -142,6 +158,7 @@ namespace LevelGeneration {
 
             // За крышей остановки или ларька место пустует: машина торчала бы из неё
             Vector2Int car = new(FurnitureShapes.Get(FurnitureType.CarSedan).Width + 1, Mathf.CeilToInt(FurnitureShapes.Get(FurnitureType.CarSedan).Height));
+            FreeEntrances(places, car);
             places = places.Where(p => !_plan.IsTouchingPavilion(new RectInt(p, car))).ToList();
             if (places.Count == 0) {
                 return;
