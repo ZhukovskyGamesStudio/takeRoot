@@ -148,4 +148,4 @@ if __name__ == "__main__":
     for number, options in enumerate(TREES):
         tree = old(leaves=leaves, drawn=drawn, **options)
         tree.save(os.path.join(out, f"tree_big_{FIRST + 2 * number}.png"))
-        greens.whitewash(tree, 66).save(os.path.join(out, f"tree_big_{FIRST + 2 * number + 1}.png"))
+        greens.whitewash(tree, 94).save(os.path.join(out, f"tree_big_{FIRST + 2 * number + 1}.png"))

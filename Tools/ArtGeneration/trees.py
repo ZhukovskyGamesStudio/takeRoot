@@ -430,4 +430,4 @@ if __name__ == "__main__":
     for i, options in enumerate(APPLES):
         apple = big(**options)
         apple.save(os.path.join(out, f"tree_big_{6 + 2 * i}.png"))
-        greens.whitewash(apple, 24 if i == 0 else 18).save(os.path.join(out, f"tree_big_{7 + 2 * i}.png"))
+        greens.whitewash(apple, 18).save(os.path.join(out, f"tree_big_{7 + 2 * i}.png"))
