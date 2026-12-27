@@ -23,6 +23,7 @@ MonoBehaviour:
   _wallItems:
     _serializedList: []
   <Facade>k__BackingField: {fileID: 11400000, guid: 4423348f225b3c44798f5f1b9be08b89, type: 2}
+  <EndFacade>k__BackingField: {fileID: 0}
   <Roof>k__BackingField:
   - {fileID: 21300000, guid: 46ebd682e9f538745b0d7d856d27704e, type: 3}
   - {fileID: 21300000, guid: 095b9bf81d059e0459945265f93e1667, type: 3}
@@ -52,6 +53,10 @@ MonoBehaviour:
     Dormer: {fileID: 0}
   <Balconies>k__BackingField:
   - {fileID: 5159158604567267706, guid: be9d848dc8394744d88111afe23ee053, type: 3}
+  - {fileID: 5159158604567267706, guid: da1a49628321ce74bb0bde33fc2ccd10, type: 3}
+  - {fileID: 5159158604567267706, guid: b9eaed3c4adba44438cf8c85ad6a92d7, type: 3}
+  - {fileID: 5159158604567267706, guid: be9d848dc8394744d88111afe23ee053, type: 3}
+  - {fileID: 5451935570139628983, guid: 310a2fa0c72e60e49aee9913102252e4, type: 3}
   <Canopy>k__BackingField: {fileID: 21300000, guid: c192ae22dab396f43baef84b776616d2, type: 3}
   <Fence>k__BackingField:
     Front:
@@ -98,3 +103,6 @@ MonoBehaviour:
     Post: {fileID: 21300000, guid: e72ecb7fc14606f4fb53cb401c3c5b46, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 85b7d9852fb9489ab6219d71084e5e76, type: 3}
   <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 24cd0e32356648bcaca13c30c80bc325, type: 3}
+  <FlatRoof>k__BackingField: {fileID: 2800000, guid: b1ed966630f3a5440a8b6429803d7b46, type: 3}
+  <OldWindows>k__BackingField: 0.25
+  <IsWeathered>k__BackingField: 0

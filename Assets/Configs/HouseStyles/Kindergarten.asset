@@ -84,6 +84,7 @@ MonoBehaviour:
     Front: {fileID: 2800000, guid: d2af57a3f4f846a4b675d6eb053176d9, type: 3}
     EndOn: {fileID: 2800000, guid: af9c5374a7054b708e506be4e025c0b9, type: 3}
     Dormer: {fileID: 21300000, guid: 24e95675a1d2487aaf7fc5eff377fe5d, type: 3}
+  <Balconies>k__BackingField: []
   <Canopy>k__BackingField: {fileID: 21300000, guid: c192ae22dab396f43baef84b776616d2, type: 3}
   <Fence>k__BackingField:
     Front:
@@ -96,3 +97,4 @@ MonoBehaviour:
     Post: {fileID: 21300000, guid: 42bfd21232d099445becddf8eaef9c63, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 85b7d9852fb9489ab6219d71084e5e76, type: 3}
   <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 24cd0e32356648bcaca13c30c80bc325, type: 3}
+  <FlatRoof>k__BackingField: {fileID: 2800000, guid: a906d69d00b8e0047ae992a658fb2781, type: 3}

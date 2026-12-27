@@ -203,6 +203,10 @@ namespace LevelGeneration {
         public List<Sprite> ShopSigns { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Цветной фриз вдоль всего магазина, в том же порядке, что и вывески")]
+        public List<Sprite> ShopBands { get; private set; }
+
+        [field: SerializeField]
         public HouseStyle SupermarketBuilding { get; private set; }
 
         [field: SerializeField]
@@ -249,5 +253,47 @@ namespace LevelGeneration {
 
         [field: SerializeField]
         public Material TileMaterial { get; private set; }
+
+        [field: Header("Плоские крыши")]
+        [field: SerializeField]
+        public List<Sprite> RoofPatches { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Вентшахта под бетонной плитой, труба стояка, люк на крышу и наружный блок магазина")]
+        public Sprite RoofVent { get; private set; }
+
+        [field: SerializeField]
+        public Sprite RoofPipe { get; private set; }
+
+        [field: SerializeField]
+        public Sprite RoofHatch { get; private set; }
+
+        [field: SerializeField]
+        public Sprite RoofUnit { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Толстая кирпичная труба на шатровых крышах")]
+        public Sprite WideChimney { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Что видно с улицы за стеклом на верхних этажах: тюль, шторы, жалюзи. Рисунок ровно по стёклам окна")]
+        public List<Sprite> BehindWindows { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Уличное окно с деревянной рамой, той же величины, что обычное")]
+        public Sprite OldWindow { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> WindowDrips { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> RoofDrips { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Восемь клеток трубы вдоль фасада и стояк от земли")]
+        public Sprite GasPipe { get; private set; }
+
+        [field: SerializeField]
+        public Sprite GasRiser { get; private set; }
     }
 }
