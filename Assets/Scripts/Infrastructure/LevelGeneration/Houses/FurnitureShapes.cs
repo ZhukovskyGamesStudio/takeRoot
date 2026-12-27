@@ -132,7 +132,19 @@ namespace LevelGeneration {
             { FurnitureType.CoffeeTable, new FurnitureShape(2, 1, 1.84f) },
             { FurnitureType.Ficus, new FurnitureShape(1, 1, 2.53f) },
             { FurnitureType.Sansevieria, new FurnitureShape(1, 1, 2.22f) },
-            { FurnitureType.Boxes, new FurnitureShape(2, 1, 2.28f) }
+            { FurnitureType.Boxes, new FurnitureShape(2, 1, 2.28f) },
+            { FurnitureType.Stroller, new FurnitureShape(2, 1, 2.38f) },
+            { FurnitureType.MailboxesFloor, new FurnitureShape(3, 1, 3.22f) },
+            { FurnitureType.BunkBed, new FurnitureShape(2, 4, 7.31f) },
+            { FurnitureType.DryingRack, new FurnitureShape(3, 1, 3.09f) },
+            { FurnitureType.IroningBoard, new FurnitureShape(3, 1, 2.31f) },
+            { FurnitureType.Vacuum, new FurnitureShape(2, 1, 2.41f) },
+            { FurnitureType.Stepladder, new FurnitureShape(2, 1, 3.34f) },
+            { FurnitureType.Mattress, new FurnitureShape(2, 4, 3.91f) },
+            { FurnitureType.ShopCheckout, new FurnitureShape(4, 1, 3.31f) },
+            { FurnitureType.VegetableStand, new FurnitureShape(3, 2, 3.16f) },
+            { FurnitureType.FreezerChest, new FurnitureShape(4, 2, 3.31f) },
+            { FurnitureType.ShoppingBaskets, new FurnitureShape(1, 1, 1.75f) }
         };
 
         // Лежит на полу: по нему ходят
@@ -269,6 +281,18 @@ namespace LevelGeneration {
         CoffeeTable,
         Ficus,
         Sansevieria,
-        Boxes
+        Boxes,
+        Stroller,
+        MailboxesFloor,
+        BunkBed,
+        DryingRack,
+        IroningBoard,
+        Vacuum,
+        Stepladder,
+        Mattress,
+        ShopCheckout,
+        VegetableStand,
+        FreezerChest,
+        ShoppingBaskets
     }
 }

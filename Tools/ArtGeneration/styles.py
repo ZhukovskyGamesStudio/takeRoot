@@ -231,7 +231,7 @@ WOODS = {
 WOODEN = {
     "drawer": "", "shelves": "", "wardrobe": "", "bookshelf": "", "chair_1": "", "chair_2": "", "table_1": "", "table_2": "",
     "tv_table": "", "tv_table_back": "", "kitchen": "", "clothes_hanger": "", "bed": "../Generated/Furniture/", "bed_double": "../Generated/Furniture/",
-    **{name: "../Generated/Furniture/" for name in ("commode", "microwave_cabinet", "crib", "hallway", "shoe_bench", "wardrobe_side", "wall_unit", "commode_side", "coffee_table")},
+    **{name: "../Generated/Furniture/" for name in ("commode", "microwave_cabinet", "crib", "hallway", "shoe_bench", "wardrobe_side", "wall_unit", "commode_side", "coffee_table", "bunk_bed")},
 }
 OFFICE = "office_table_1", "office_table_2", "office_table_3", "office_table_4", "office_table_5", "office_bookshelf_1", "office_bookshelf_2"
 
@@ -330,7 +330,7 @@ def furniture(style, wood, fabric, kitchen=None):
     plaid = [(90, 230, 0.1, 0.35, tint(*f["plaid"]))]
     for name, prefix in WOODEN.items():
         rules = [wood_rule(wood)] if wood else []
-        if name.startswith("bed"):
+        if name.startswith("bed") or name == "bunk_bed":
             rules = rules + plaid
         elif name == "table_1":
             rules = cloth + rules

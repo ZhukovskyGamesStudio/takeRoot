@@ -241,7 +241,67 @@ def bicycle():
     c.save("bicycle")
 
 
-ALL = carpet_classic, carpet_modern, bath_mat, bicycle
+def stroller():
+    """Детская коляска-люлька боком, 100 × 55 см: сверху видно одеяло, капюшон поднят слева."""
+    c = Canvas(66, 82)
+    cloth, hi, low_tone, line = "46566a", "586a80", "38465a", "1f2833"
+    low = 77
+    # Колея 55 см, поэтому дальние колёса целиком за люлькой, под днищем видны только оси и тень до них
+    c.rect(4, low - 28, 60, low + 2, SHADOW)
+    c.rect(8, low + 3, 57, low + 3, SHADOW)
+    tube(c, (54, low - 54), (58, low - 74), (METAL, METAL_LOW, METAL_LOW, METAL_LINE))
+    for x in (15, 47):
+        c.framed(x - 1, low - 28, x + 2, low - 8, METAL_LOW, METAL_LINE)
+    # Корзина для вещей висит между осями
+    c.framed(18, low - 19, 45, low - 9, "3a3436", "221e1f", 1)
+    c.rect(19, low - 18, 44, low - 15, "2b2728")
+    c.rect(19, low - 14, 44, low - 14, "4d4648")
+    for (x0, y0), (x1, y1) in (((15, low - 8), (43, low - 27)), ((47, low - 8), (19, low - 27))):
+        tube(c, (x0, y0), (x1, y1), (METAL_HI, METAL, METAL_LOW, METAL_LINE))
+    for x in (15, 47):
+        wheel(c, x, low - 8, 8, spokes=0)
+        # Щиток колеса закрывает концы труб: втулка и четыре ровные спицы
+        for j in range(-4, 5):
+            for i in range(-4, 5):
+                if math.hypot(i, j) <= 4.4:
+                    c.dot(x + i, low - 8 + j, "8c8587" if i * j == 0 else "413734")
+        c.rect(x - 1, low - 9, x + 1, low - 7, METAL_LOW)
+        c.dot(x, low - 9, "a9a39f")
+    # Люлька: борт спереди, сверху нутро с одеялом
+    c.framed(6, low - 52, 56, low - 26, cloth, line, 3)
+    c.rect(7, low - 33, 55, low - 29, low_tone)
+    c.rect(9, low - 28, 53, low - 27, low_tone)
+    c.rect(8, low - 28, 54, low - 28, low_tone)
+    solid(c, lambda x, y: 6 <= x <= 56 and low - 58 <= y <= low - 41 and min(x - 6, 56 - x) + min(y - low + 58, low - 41 - y) >= 4, line, lambda x, y: hi)
+    solid(c, lambda x, y: 9 <= x <= 53 and low - 56 <= y <= low - 43 and min(x - 9, 53 - x) + min(y - low + 56, low - 43 - y) >= 3, line, lambda x, y: "857a72" if y < low - 53 else "a1948a")
+    # Отворот пододеяльника и складки одеяла
+    c.rect(33, low - 55, 36, low - 44, "cbc1ba")
+    c.rect(37, low - 55, 37, low - 44, "85796f")
+    for x0, y0, x1, y1 in ((41, 54, 43, 47), (47, 53, 48, 48)):
+        c.path([(x0, low - y0), (x1, low - y1)], "8d8076")
+    c.rect(38, low - 44, 51, low - 44, "8d8076")
+    # Капюшон: дуги ткани сходятся к шарниру на борту
+    hinge = (18, low - 41)
+
+    def is_hood(x, y):
+        return is_in_ellipse(x, y, 18.5, low - 47, 14, 25) and y <= low - 41
+
+    solid(c, is_hood, line, lambda x, y: hi if y < low - 63 + abs(x - 18) // 4 else cloth if y < low - 46 else low_tone)
+    for tip in ((9, low - 65), (18, low - 70), (26, low - 66)):
+        c.path([hinge, tip], low_tone)
+    c.framed(16, low - 43, 20, low - 39, METAL_LOW, METAL_LINE, 1)
+    # Ближняя труба ручки, перекладина уходит вглубь и на экране почти отвесна
+    tube(c, (54, low - 35), (59, low - 57), (METAL_HI, METAL, METAL_LOW, METAL_LINE))
+    c.framed(52, low - 37, 56, low - 33, METAL_LOW, METAL_LINE, 1)
+    c.rect(58, low - 59, 60, low - 54, METAL_LINE)
+    c.rect(59, low - 58, 59, low - 55, METAL_HI)
+    c.framed(57, low - 75, 60, low - 58, "4f3d38", "2a2020", 1)
+    c.rect(58, low - 74, 58, low - 60, "7e6c60")
+    c.has_top = True
+    c.save("stroller")
+
+
+ALL = carpet_classic, carpet_modern, bath_mat, bicycle, stroller
 
 if __name__ == "__main__":
     draw.OUT = OUT
