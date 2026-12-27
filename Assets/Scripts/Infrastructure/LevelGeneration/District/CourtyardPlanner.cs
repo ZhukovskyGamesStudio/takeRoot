@@ -181,8 +181,9 @@ namespace LevelGeneration {
             RoadLine court = FindCourt(house.Plan.IsEndOn ? new Vector2(GetSideDriveX(house), house.Area.center.y) : new Vector2(house.Area.center.x, house.Area.yMin - DriveDistance))?.road;
             _court = court?.CourtGround ?? default;
             FurnitureType[] tall = { FurnitureType.Swing, FurnitureType.Slide, FurnitureType.ClimbingArch };
-            // На половине больших площадок городок вместо горки, на остальных рукоход вместо дуги
-            bool isTown = _random.Chance(0.5f);
+            // Соседние большие площадки разные: на одной городок вместо горки, на другой рукоход вместо дуги
+            FurnitureType? last = _plan.Objects.Where(o => o.Type is FurnitureType.PlayTown or FurnitureType.Climber).OrderBy(o => (o.Position - house.Area.center).sqrMagnitude).Select(o => (FurnitureType?)o.Type).FirstOrDefault();
+            bool isTown = last == null ? _random.Chance(0.5f) : last == FurnitureType.Climber;
             foreach (Vector2Int size in new[] { BigPlayground, SmallPlayground }) {
                 if (FindPlayground(house, size) is not { } place || _plan.Playgrounds.Any(p => (p.center - place.center).magnitude < sharedDistance)) {
                     continue;

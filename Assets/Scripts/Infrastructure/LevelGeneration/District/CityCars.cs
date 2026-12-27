@@ -13,7 +13,7 @@ namespace LevelGeneration {
         private const int Repeated = 4, RepeatedEnd = 6;
         private static readonly FurnitureType[] Old = { FurnitureType.CarSedan, FurnitureType.CarHatchback };
         private static readonly FurnitureType[] Modern = { FurnitureType.CityHatch, FurnitureType.CitySedan, FurnitureType.Crossover };
-        private static readonly FurnitureType[] Rear = { FurnitureType.CitySedanRear, FurnitureType.CrossoverRear };
+        private static readonly FurnitureType[] Rear = { FurnitureType.CityHatchRear, FurnitureType.CitySedanRear, FurnitureType.CrossoverRear };
         private static readonly FurnitureType[] Front = { FurnitureType.CityHatchFront, FurnitureType.CitySedanFront, FurnitureType.CrossoverFront };
         private static readonly HashSet<FurnitureType> All = Old.Concat(Modern).Concat(Rear).Concat(Front).ToHashSet();
 
