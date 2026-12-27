@@ -8,7 +8,7 @@ namespace LevelGeneration {
     public class CityLotPlanner {
         private const GroundFlags Solid = GroundFlags.Building | GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Reserved;
         private const GroundFlags Blockers = Solid | GroundFlags.Street;
-        private const float DriveWidth = 6f;
+        private const float DriveWidth = 6f, ToFacade = 6f;
 
         // Ближе этого конец проезда уже на другой дороге
         private const float Joined = 2.5f;
@@ -49,6 +49,12 @@ namespace LevelGeneration {
         private bool IsNear(RectInt area) => area.xMin < _region.Max.x && area.xMax > _region.Min.x && area.yMin < _region.Max.y && area.yMax > _region.Min.y;
 
         public void Fill() {
+            foreach (CityDrive drive in _drives) {
+                MergeExit(drive);
+                drive.Points.Reverse();
+                MergeExit(drive);
+            }
+
             ConnectLoose();
             foreach (CityDrive drive in _drives) {
                 FinishDrive(drive);
@@ -58,6 +64,47 @@ namespace LevelGeneration {
 
             AddLots();
             AddGreens();
+        }
+
+        // Выезд у самого перекрёстка или бок о бок с чужим не нужен, если проезд без последнего поворота сразу попадает на другую дорогу
+        private void MergeExit(CityDrive drive) {
+            const float reach = 40f, minLeg = 5f, arc = 3.5f, atFacade = 4f;
+            List<Vector2> points = drive.Points;
+            Vector2 end = points[^1], way = (end - points[^2]).normalized;
+            float leg = (end - points[^2]).magnitude;
+            if (points.Count < 3 || leg < minLeg || !_plan.Streets.Any(s => CityCurve.IsNear(s.Points, end, Joined)) || !_plan.IsNearJunction(end) || HasHouseBeside(points[^2], end)) {
+                return;
+            }
+
+            // Поворот нарисован короткими отрезками: ищем, где он начался
+            int corner = points.Count - 2;
+            while (corner > 1 && Vector2.Distance(points[corner], points[corner - 1]) < arc) {
+                corner--;
+            }
+
+            Vector2 along = (points[corner] - points[corner - 1]).normalized;
+            if (Mathf.Abs(Vector2.Dot(along, way)) > 0.1f || FindRoad(points[corner], along, points, reach, null, atFacade) is not { } found || _plan.Streets.Any(s => CityCurve.IsNear(s.Points, found, Joined)) && _plan.IsNearJunction(found)) {
+                return;
+            }
+
+            points.RemoveRange(corner + 1, points.Count - corner - 1);
+            points.Add(found);
+            _plan.Ground.DrawLine(new List<Vector2> { points[corner], found }, DriveWidth, GroundFlags.Street);
+        }
+
+        // Проезд нужен подъездам этого дома
+        private bool HasHouseBeside(Vector2 from, Vector2 to) {
+            const int near = 5, far = 11, step = 3;
+            Vector2 way = (to - from).normalized, aside = Vector2.Perpendicular(way);
+            for (float along = 0f; along < (to - from).magnitude; along += step) {
+                for (int i = near; i <= far; i += step) {
+                    if (_plan.Ground.Has(from + way * along + aside * i, GroundFlags.Building) || _plan.Ground.Has(from + way * along - aside * i, GroundFlags.Building)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         // Двор, из которого проезду не хватило прямого выезда, соединяется с ближайшей улицей вбок
@@ -105,7 +152,7 @@ namespace LevelGeneration {
 
         // Проезд идёт дальше до ближайшей дороги, иначе кончается стоянкой, а в тесном месте площадкой для разворота
         private void FinishDrive(CityDrive drive) {
-            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 16f, backStep = 4f;
+            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f;
             const int atLot = 10;
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
@@ -127,11 +174,20 @@ namespace LevelGeneration {
             // Площадка не упирается торцом в стену. Вплотную к дому она только с одной стороны
             Vector2 aside = Vector2.Perpendicular(way) * turnaround;
             // Впереди тесно — разворот чуть раньше конца
-            for (float back = 0f; back <= Mathf.Min(maxTurnBack, (end - points[^2]).magnitude / 2f); back += backStep) {
+            for (float back = 0f; back <= Mathf.Min(maxTurnBack, (end - points[^2]).magnitude * 0.7f); back += backStep) {
                 Vector2 center = end - way * back;
+                if (IsBehindHouse(center)) {
+                    continue;
+                }
+
                 foreach ((Vector2 from, Vector2 to) in new[] { (-aside, aside), (Vector2.zero, aside * oneSided), (Vector2.zero, -aside * oneSided) }) {
                     Vector2 margin = (to - from).normalized * wall, start = from == Vector2.zero ? margin : from - margin;
-                    if (IsPassable(center + start, center + to + margin)) {
+                    if (!IsBehindHouse(center + to) && IsPassable(center + start, center + to + margin)) {
+                        // За разворотом проезду делать нечего, если там нет подъездов
+                        if (back > 0f && !HasHouseBeside(center, end)) {
+                            points[^1] = center;
+                        }
+
                         CityDrive turn = new() { Points = new List<Vector2> { center + from, center + to } };
                         _plan.Drives.Add(turn);
                         _plan.Ground.DrawLine(turn.Points, DriveWidth, GroundFlags.Street);
@@ -139,6 +195,12 @@ namespace LevelGeneration {
                     }
                 }
             }
+        }
+
+        // Верхние этажи нарисованы выше дома и закрывают землю за ним
+        private bool IsBehindHouse(Vector2 point) {
+            const float edge = 2f;
+            return _plan.Buildings.Any(b => point.x > b.Area.xMin - edge && point.x < b.Area.xMax + edge && point.y > b.Area.yMin && point.y < b.Area.yMax + CityCells.GetOverhang(b.Storeys) + edge);
         }
 
         // Самый короткий путь до другой дороги: прямо или свернув один раз
@@ -167,13 +229,13 @@ namespace LevelGeneration {
             return best;
         }
 
-        private Vector2? FindRoad(Vector2 from, Vector2 step, List<Vector2> own, float maxLength, HashSet<List<Vector2>> targets = null) {
+        private Vector2? FindRoad(Vector2 from, Vector2 step, List<Vector2> own, float maxLength, HashSet<List<Vector2>> targets = null, float toFacade = ToFacade) {
             const float near = 0.8f, alongside = 9f, minLength = 6f, parallel = 0.8f, maxJog = 4f, jogLength = 6f;
             List<List<Vector2>> others = _roads.Where(r => r != own).ToList();
             for (float i = 1f; i <= maxLength; i++) {
                 Vector2 point = from + step * i;
                 // Свой же проезд рядом: вышла бы петля вокруг пустого места
-                if (!IsPassable(point - step, point) || i > minLength && CityCurve.IsNear(own, point, 1f)) {
+                if (!IsPassable(point - step, point, toFacade) || i > minLength && CityCurve.IsNear(own, point, 1f)) {
                     return null;
                 }
 
@@ -205,8 +267,7 @@ namespace LevelGeneration {
             return null;
         }
 
-        private bool IsPassable(Vector2 from, Vector2 to) {
-            const float toFacade = 6f;
+        private bool IsPassable(Vector2 from, Vector2 to, float toFacade = ToFacade) {
             Vector2 aside = Vector2.Perpendicular((to - from).normalized) * toFacade;
             int steps = Mathf.CeilToInt((to - from).magnitude);
             for (int i = 0; i <= steps; i++) {
@@ -258,29 +319,30 @@ namespace LevelGeneration {
         // Рядом с проездами у домов, а не посреди газона
         private void AddLots() {
             const float step = 5f, flat = 0.99f, scatter = 25f, probe = 12f;
-            List<RectInt> places = new();
+            List<(RectInt area, Vector2? exit)> places = new();
             foreach ((List<Vector2> road, float width) street in _plan.Streets.Select(s => (s.Points, s.Width)).Where(s => _roads.Contains(s.Points)).Concat(_plan.Drives.Select(d => (d.Points, 0f)).Where(d => _roads.Contains(d.Points)))) {
                 List<Vector2> road = street.road;
                 float length = CityCurve.GetLength(road);
                 for (float along = step; along < length; along += step) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road, along);
-                    if (Mathf.Abs(direction.x) < flat || street.width > 0f && _plan.IsNearJunction(point) || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
+                    if (Mathf.Abs(direction.x) < flat || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
                         continue;
                     }
 
                     int verge = Mathf.CeilToInt(street.width / 2f);
-                    places.Add(GetLot(point.x, point.y + Mathf.Max(LotGapAbove, verge + 1) + 1));
-                    places.Add(GetLot(point.x, point.y - Mathf.Max(LotGapBelow, verge + 1) - 1 - Lot.y));
+                    Vector2? exit = street.width > 0f ? point : null;
+                    places.Add((GetLot(point.x, point.y + Mathf.Max(LotGapAbove, verge + 1) + 1), exit));
+                    places.Add((GetLot(point.x, point.y - Mathf.Max(LotGapBelow, verge + 1) - 1 - Lot.y), exit));
                 }
             }
 
             int left = Mathf.RoundToInt(_region.Hectares * LotsPerHectare) - _lots.Count;
-            foreach ((RectInt place, float distance) in places.Select(p => (place: p, distance: GetDistanceToHouse(p))).Where(p => p.distance < MaxToHouse).OrderBy(p => p.distance + _random.Range(0f, scatter))) {
+            foreach ((RectInt place, Vector2? exit, float distance) in places.Select(p => (place: p.area, p.exit, distance: GetDistanceToHouse(p.area))).Where(p => p.distance < MaxToHouse).OrderBy(p => p.distance + _random.Range(0f, scatter))) {
                 if (left <= 0) {
                     return;
                 }
 
-                if (_lots.All(l => Vector2.Distance(l.center, place.center) > LotDistance) && IsLotFree(place)) {
+                if (_lots.All(l => Vector2.Distance(l.center, place.center) > LotDistance) && IsLotFree(place) && (exit is not { } point || !_plan.IsNearJunction(point))) {
                     AddLot(place);
                     left--;
                 }

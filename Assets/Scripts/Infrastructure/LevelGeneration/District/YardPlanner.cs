@@ -111,7 +111,7 @@ namespace LevelGeneration {
                 if (_random.Chance(flowers)) {
                     int view = Enumerable.Range(0, FlowerStrips).Where(v => v != last).OrderBy(_ => _random.Next()).First();
                     FurniturePlan item = new() { Type = FurnitureType.FlowerStrip, Position = new Vector2Int(x, house.Area.yMin - 2), View = last = view, IsMirrored = _random.Chance(0.5f) };
-                    if (IsFree(item.Footprint)) {
+                    if (IsFree(item.Footprint) && !_plan.IsTouchingPavilion(item.Drawn)) {
                         _plan.AddObject(item);
                     }
                 } else if (x + bush <= to) {
