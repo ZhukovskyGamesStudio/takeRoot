@@ -4,10 +4,13 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Пятиэтажка из одинаковых секций. Стены на всех этажах одни и те же, мебель в каждой квартире своя
+    // Дом из одинаковых секций с подъездами. Стены на всех этажах одни и те же, мебель в каждой квартире своя
     public class ApartmentHouseGenerator {
         private const int MaxAttempts = 400;
         private const float ConditionersChance = 0.5f;
+
+        // Больше квартир на этаже секции не бывает
+        private const int MaxFlats = 4;
 
         private readonly Random _random;
         private readonly HouseFurnisher _furnisher;
@@ -18,11 +21,20 @@ namespace LevelGeneration {
         }
 
         // План первого этажа, остальные в его Upper. Entrances — с какой стороны подъезды
-        public HousePlan Generate(int sections, int storeys, Side entrances = Side.South) {
-            ApartmentSection section = entrances == Side.South ? new FrontApartmentSection(_random) : new EndOnApartmentSection(_random, entrances == Side.East);
+        public HousePlan Generate(int sections, int storeys, Side entrances = Side.South, bool isLowRise = false, bool hasShop = false) {
+            ApartmentSection section;
+            if (entrances != Side.South) {
+                section = new EndOnApartmentSection(_random, entrances == Side.East, hasShop);
+            } else if (isLowRise) {
+                section = new LowRiseSection(_random, hasShop && sections > 1 ? _random.Range(0, sections - 2) : null);
+            } else {
+                section = new FrontApartmentSection(_random);
+            }
+
             HousePlan above = null;
             for (int storey = storeys - 1; storey >= 0; storey--) {
                 HousePlan plan = GenerateStorey(section, entrances, sections, storey, storey == storeys - 1);
+                plan.IsLowRise = isLowRise;
                 MakeBalconiesDiffer(plan, above);
                 plan.Upper = above;
                 above = plan;
@@ -41,11 +53,11 @@ namespace LevelGeneration {
         }
 
         private HousePlan GenerateStorey(ApartmentSection layout, Side entrances, int sections, int storey, bool isLast) {
-            HousePlan plan = new() { Size = layout.GetSize(sections), Scheme = HouseScheme.Apartments, Entrances = entrances };
+            HousePlan plan = new() { Size = layout.GetSize(sections), Scheme = HouseScheme.Apartments, Entrances = entrances, SectionLength = layout.SectionLength };
             for (int section = 0; section < sections; section++) {
                 System.Func<HousePlan>[] flats = layout.GetFlats(section, storey);
                 for (int i = 0; i < flats.Length; i++) {
-                    AddFlat(plan, flats[i], (storey * sections + section) * flats.Length + i + 1);
+                    AddFlat(plan, flats[i], (storey * sections + section) * MaxFlats + i + 1);
                 }
 
                 layout.AddCommon(plan, section, storey, isLast);
@@ -68,13 +80,14 @@ namespace LevelGeneration {
                 }
 
                 foreach (RoomPlan room in flat.Rooms) {
-                    room.Flat = number;
+                    room.Flat = flat.IsShop ? 0 : number;
+                    room.IsInShop = flat.IsShop;
                     plan.Rooms.Add(room);
                 }
 
                 foreach (PassagePlan passage in flat.Passages) {
-                    // На улицу ведёт только дверь подъезда
-                    passage.IsEntrance = false;
+                    // На улицу ведут только двери подъезда и магазина
+                    passage.IsEntrance &= passage.IsToShop;
                     plan.Passages.Add(passage);
                 }
 

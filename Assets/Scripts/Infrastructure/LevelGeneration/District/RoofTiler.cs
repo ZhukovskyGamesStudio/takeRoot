@@ -15,6 +15,7 @@ namespace LevelGeneration {
         // После двадцати основных кусков идут поношенные: сначала ближний скат, потом дальний
         private const int FirstWorn = 20, WornLevels = 6;
         private const float WearScale = 0.13f;
+        private const int PixelsPerCell = 32;
 
         // Номера кусков: левый край, середина, правый край и середина со мхом
         private static readonly int[] Top = { 1, 2, 4, 3 }, Far = { 5, 6, 8, 7 }, Ridge = { 9, 10, 12, 11 }, Near = { 13, 14, 16, 15 }, Eaves = { 17, 18, 20, 19 };
@@ -66,6 +67,26 @@ namespace LevelGeneration {
                     tilemap.SetTile(new Vector3Int(cells.xMin + x, cells.yMin + y), tiles[piece]);
                 }
             }
+        }
+
+        // Шатровая крыша нарисована одним листом на каждую ориентацию дома: углы и повторяемая середина. Размеры те же, что в lowrise.py
+        public static void LayHip(Tilemap tilemap, RectInt cells, HipRoof roof, bool isEndOn) {
+            const int left = 16, middleColumns = 16, right = 15, near = 24, middleRows = 10, far = 9;
+            Texture2D sheet = isEndOn ? roof.EndOn : roof.Front;
+            Dictionary<Vector2Int, TileBase> tiles = new();
+            foreach (Vector2Int cell in cells.allPositionsWithin) {
+                Vector2Int place = cell - cells.min;
+                Vector2Int piece = isEndOn ? new Vector2Int(place.x, GetPiece(place.y, cells.height, near, middleRows, far)) : new Vector2Int(GetPiece(place.x, cells.width, left, middleColumns, right), place.y);
+                if (!tiles.TryGetValue(piece, out TileBase tile)) {
+                    tiles[piece] = tile = CreateTile(Sprite.Create(sheet, new Rect(piece * PixelsPerCell, Vector2.one * PixelsPerCell), Vector2.one / 2f, PixelsPerCell, 0, SpriteMeshType.FullRect));
+                }
+
+                tilemap.SetTile((Vector3Int)cell, tile);
+            }
+        }
+
+        private static int GetPiece(int place, int length, int start, int middle, int end) {
+            return place < start ? place : place >= length - end ? start + middle + end - (length - place) : start + (place - start) % middle;
         }
 
         private static float GetShade(Vector2Int cell, RectInt cells, int ridge) {

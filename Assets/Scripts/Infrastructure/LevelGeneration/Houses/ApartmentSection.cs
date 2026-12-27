@@ -2,7 +2,7 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Как устроена секция пятиэтажки: где подъезд, лестница и квартиры. Секции стоят вплотную, стена между ними общая
+    // Как устроена секция дома с подъездами: где подъезд, лестница и квартиры. Секции стоят вплотную, стена между ними общая
     public abstract class ApartmentSection {
         public const int Length = 50, Depth = 29;
         protected const int DoorWidth = 2, ArchWidth = 3;
@@ -15,6 +15,8 @@ namespace LevelGeneration {
         }
 
         public static int GetLength(int sections) => sections * Length + 1;
+
+        public virtual int SectionLength => Length;
 
         public abstract Vector2Int GetSize(int sections);
 
@@ -44,6 +46,10 @@ namespace LevelGeneration {
         }
 
         protected static void AddRoom(HousePlan plan, RoomType type, params RectInt[] parts) => plan.Rooms.Add(new RoomPlan(type, parts));
+
+        protected static void AddShopDoor(HousePlan shop, int x) {
+            shop.Passages.Add(new PassagePlan { Area = new RectInt(x, 0, DoorWidth, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.ShopDoor });
+        }
 
         protected static PassagePlan AddPassage(HousePlan plan, RectInt area, bool isEntrance = false) {
             PassagePlan passage = new() { Area = area, HasDoor = area.height == 1, IsEntrance = isEntrance };

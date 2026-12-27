@@ -54,20 +54,20 @@ namespace LevelGeneration {
                     break;
                 case RoomType.LivingRoom:
                     HangOver(0.9f, room, Pictures, FurnitureType.SofaFront, FurnitureType.TvTable);
-                    Chance(0.7f, room, PickNew(Pictures));
+                    Chance(0.7f, room, PickNew(room, Pictures));
                     Chance(0.6f, room, _random.Pick(Shelves));
                     Chance(0.5f, room, WallItemType.Clock);
                     break;
                 case RoomType.Bedroom:
                     HangOver(0.8f, room, Pictures.Append(WallItemType.ShelfBooks).ToArray(), Beds);
                     Chance(0.5f, room, _random.Pick(Shelves));
-                    Chance(0.5f, room, PickNew(SmallPictures));
+                    Chance(0.5f, room, PickNew(room, SmallPictures));
                     break;
                 case RoomType.Study:
                     HangOver(0.85f, room, new[] { WallItemType.ShelfBooks, WallItemType.Map }, FrontDesks);
                     Chance(0.6f, room, WallItemType.Map);
                     Chance(0.5f, room, WallItemType.Clock);
-                    Chance(0.4f, room, PickNew(Pictures));
+                    Chance(0.4f, room, PickNew(room, Pictures));
                     break;
                 case RoomType.Bathroom:
                     TryHang(room, WallItemType.Mirror, NearSink(room));
@@ -76,8 +76,8 @@ namespace LevelGeneration {
                 case RoomType.Hall:
                 case RoomType.Landing:
                     Chance(0.6f, room, WallItemType.Mirror);
-                    Chance(0.8f, room, PickNew(SmallPictures));
-                    Chance(0.4f, room, PickNew(Pictures));
+                    Chance(0.8f, room, PickNew(room, SmallPictures));
+                    Chance(0.4f, room, PickNew(room, Pictures));
                     Chance(0.3f, room, WallItemType.Clock);
                     break;
                 case RoomType.Pantry:
@@ -85,7 +85,7 @@ namespace LevelGeneration {
                     break;
                 case RoomType.StaffRoom:
                     Chance(0.7f, room, WallItemType.Clock);
-                    Chance(0.5f, room, PickNew(SmallPictures));
+                    Chance(0.5f, room, PickNew(room, SmallPictures));
                     break;
                 case RoomType.Garage:
                     Chance(0.35f, room, WallItemType.ToolBoard);
@@ -142,7 +142,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            WallItemType type = PickNew(types);
+            WallItemType type = PickNew(room, types);
             float half = WallItemShapes.Get(type).Width * 0.5f;
             foreach (FurniturePlan item in Find(room, furniture)) {
                 Vector2Int place = new(Mathf.RoundToInt(item.Footprint.center.x - half), item.Footprint.yMax);
@@ -196,9 +196,10 @@ namespace LevelGeneration {
             return sink == null ? null : position => -Mathf.Abs(position.x - sink.Footprint.xMin);
         }
 
-        // Одинаковые картины в одном доме не повторяются, пока есть другие
-        private WallItemType PickNew(WallItemType[] types) {
-            WallItemType[] unused = types.Where(t => _plan.IsApartments || _plan.WallItems.All(i => i.Type != t)).ToArray();
+        // Одинаковые картины в одном доме, а в многоквартирном в одной комнате, не повторяются, пока есть другие
+        private WallItemType PickNew(RoomPlan room, WallItemType[] types) {
+            IEnumerable<WallItemPlan> seen = _plan.WallItems.Where(i => !_plan.IsApartments || room.Cells.Contains(i.Position + Vector2Int.down));
+            WallItemType[] unused = types.Where(t => seen.All(i => i.Type != t)).ToArray();
             return _random.Pick(unused.Length > 0 ? unused : types);
         }
 

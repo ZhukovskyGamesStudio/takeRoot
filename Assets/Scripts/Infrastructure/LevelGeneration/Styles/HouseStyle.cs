@@ -37,6 +37,10 @@ namespace LevelGeneration {
         public List<Sprite> Roof { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Только у двух-трёхэтажных домов")]
+        public HipRoof HipRoof { get; private set; }
+
+        [field: SerializeField]
         public Sprite Canopy { get; private set; }
 
         [field: SerializeField]
@@ -57,6 +61,15 @@ namespace LevelGeneration {
         public Sprite GetWallItem(WallItemType type) => _wallItems.TryGetValue(type, out Sprite sprite) ? sprite : null;
 
         public Sprite GetFurniture(FurnitureType type) => _furniture.TryGetValue(type, out Sprite sprite) ? sprite : null;
+    }
+
+    [Serializable]
+    public class HipRoof {
+        [Tooltip("Лист на дом длинной стороной к нам и на дом торцом")]
+        public Texture2D Front, EndOn;
+
+        [Tooltip("Слуховое окно")]
+        public Sprite Dormer;
     }
 
     [Serializable]

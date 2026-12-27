@@ -150,6 +150,10 @@ namespace LevelGeneration {
         [field: SerializeField]
         public List<Sprite> Hatchbacks { get; private set; }
 
+        [field: SerializeField]
+        [field: Tooltip("Двух-трёхэтажные дома: фасад и шатровая крыша")]
+        public List<HouseStyle> LowRiseHouses { get; private set; }
+
         [field: Header("У улиц")]
         [field: SerializeField]
         public List<Sprite> Kiosks { get; private set; }

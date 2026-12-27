@@ -214,9 +214,10 @@ namespace LevelGeneration {
 
         // Продавец за прилавком, товар у него за спиной. Двери в задние комнаты остаются свободны
         private bool TryFurnishShop(RoomPlan room) {
-            const int counterRow = 3, shelfViews = 5, fridgeViews = 3;
+            const int counterRow = 3, shelfViews = 5, fridgeViews = 3, passage = 3;
             RectInt area = room.Bounds;
-            Queue<int> shelves = new(Shuffled(shelfViews)), fridges = new(Shuffled(fridgeViews));
+            // В большом зале полки идут по второму кругу, рядом одинаковых всё равно нет
+            Queue<int> shelves = new(Repeat(Shuffled(shelfViews))), fridges = new(Repeat(Shuffled(fridgeViews)));
             List<RectInt> doors = _plan.Passages.Where(p => p.Area.y == area.yMax).Select(p => p.Area).OrderBy(d => d.x).ToList();
             int[] edges = doors.SelectMany(d => new[] { d.xMin, d.xMax }).Prepend(area.xMin).Append(area.xMax).ToArray();
             List<RangeInt> gaps = Enumerable.Range(0, edges.Length / 2).Select(i => new RangeInt(edges[i * 2], edges[i * 2 + 1] - edges[i * 2])).ToList();
@@ -239,8 +240,8 @@ namespace LevelGeneration {
 
             // Витрины и касса в ряд до самой стены, с другого края проход для продавца
             bool isPassageOnRight = _random.Chance(0.5f);
-            int counter = _random.Range(0, fridgeViews);
-            for (int i = 0; i <= fridgeViews; i++) {
+            int units = (area.width - passage) / FurnitureShapes.Get(FurnitureType.ShopCounter).Width, counter = _random.Range(0, units - 1);
+            for (int i = 0; i < units; i++) {
                 bool isCounter = i == counter;
                 FurnitureType type = isCounter ? FurnitureType.ShopCounter : FurnitureType.ShopFridge;
                 int width = FurnitureShapes.Get(type).Width, x = isPassageOnRight ? area.xMin + i * width : area.xMax - (i + 1) * width;
@@ -250,14 +251,17 @@ namespace LevelGeneration {
             return true;
         }
 
+        private static IEnumerable<int> Repeat(IEnumerable<int> views) => Enumerable.Repeat(views, 3).SelectMany(v => v);
+
         private IEnumerable<int> Shuffled(int count) => Enumerable.Range(0, count).OrderBy(_ => _random.Next()).ToList();
 
         private bool TryFurnishStoreroom(RoomPlan room) {
-            for (int i = _random.Range(2, 3); i > 0; i--) {
+            const int cellsPerShelf = 60, cellsPerCrate = 25;
+            for (int i = _random.Range(1, 2) + room.Cells.Count / cellsPerShelf; i > 0; i--) {
                 _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
             }
 
-            for (int i = _random.Range(4, 6); i > 0; i--) {
+            for (int i = _random.Range(2, 4) + room.Cells.Count / cellsPerCrate; i > 0; i--) {
                 TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 0, Side.West));
             }
 

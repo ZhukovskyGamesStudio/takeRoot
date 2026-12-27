@@ -8,22 +8,27 @@ namespace LevelGeneration {
         // На столько клеток входной тамбур выступает из стены
         public const int PorchDepth = 6;
 
-        private readonly bool _isOnRight;
+        private readonly bool _isOnRight, _hasShop;
 
-        public EndOnApartmentSection(Random random, bool isOnRight) : base(random) {
+        public EndOnApartmentSection(Random random, bool isOnRight, bool hasShop = false) : base(random) {
             _isOnRight = isOnRight;
+            _hasShop = hasShop;
         }
 
         public override Vector2Int GetSize(int sections) => new(Depth + PorchDepth, GetLength(sections));
 
         public override System.Func<HousePlan>[] GetFlats(int section, int storey) {
             Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
+            if (IsShop(section, storey)) {
+                return new System.Func<HousePlan>[] { () => CreateShop(near), () => CreateFlatByEntrance(far), () => CreateFlatBehind(far) };
+            }
+
             return new System.Func<HousePlan>[] { () => CreateFlatByEntrance(near), () => CreateFlatBehind(near), () => CreateFlatByEntrance(far), () => CreateFlatBehind(far) };
         }
 
         public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
             Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
-            foreach (Frame frame in new[] { near, far }) {
+            foreach (Frame frame in IsShop(section, storey) ? new[] { far } : new[] { near, far }) {
                 AddRoom(plan, RoomType.Tambour, frame.At(10, 15, 6, 4));
                 AddPassage(plan, frame.At(10, 19, DoorWidth, 1));
             }
@@ -37,6 +42,23 @@ namespace LevelGeneration {
             AddRoom(plan, RoomType.Porch, near.At(-5, 20, 5, 4));
             AddPassage(plan, near.At(0, 21, 1, ArchWidth));
             AddPassage(plan, near.At(-4, 19, DoorWidth, 1), true);
+        }
+
+        private bool IsShop(int section, int storey) => _hasShop && section == 0 && storey == 0;
+
+        // Вместо обеих ближних квартир: зал во всю ширину торца, за ним склад и комнаты персонала
+        private HousePlan CreateShop(Frame frame) {
+            HousePlan shop = new() { Scheme = HouseScheme.Shop };
+            RectInt hall = frame.At(1, 1, 27, 9);
+            AddRoom(shop, RoomType.Shop, hall);
+            AddRoom(shop, RoomType.Storeroom, frame.At(1, 11, 15, 8));
+            AddRoom(shop, RoomType.StaffRoom, frame.At(17, 11, 11, 8));
+            AddRoom(shop, RoomType.Study, frame.At(13, 20, 15, 5));
+            AddPassage(shop, frame.At(Random.Range(5, 10), 10, DoorWidth, 1));
+            AddPassage(shop, frame.At(Random.Range(19, 24), 10, DoorWidth, 1));
+            AddPassage(shop, frame.At(Random.Range(18, 25), 19, DoorWidth, 1));
+            AddShopDoor(shop, hall.xMin + hall.width / 2);
+            return shop;
         }
 
         // Однокомнатная у той же стены, что и подъезд

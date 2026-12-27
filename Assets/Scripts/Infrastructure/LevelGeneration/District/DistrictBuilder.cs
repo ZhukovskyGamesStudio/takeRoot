@@ -110,14 +110,14 @@ namespace LevelGeneration {
 
         // У каждой квартиры свои хозяева. Общее, фасад и крыша — как у всего дома
         private HouseStyle GetStyle(PlacedHouse house, RoomPlan room) {
-            return room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[(room.Flat * 5 + house.Position.x) % _config.Styles.Count];
+            return room is { IsInShop: true } ? _config.ShopBuilding : room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[(room.Flat * 5 + house.Position.x) % _config.Styles.Count];
         }
 
         private static RoomPlan FindRoomNear(HousePlan plan, Vector2Int cell) {
             return plan.GetRoom(cell) ?? plan.GetRoom(cell + Vector2Int.down) ?? plan.GetRoom(cell + Vector2Int.up) ?? plan.GetRoom(cell + Vector2Int.left) ?? plan.GetRoom(cell + Vector2Int.right);
         }
 
-        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
+        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsLowRise ? _config.LowRiseHouses[house.StyleNumber % _config.LowRiseHouses.Count] : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
 
         private void DrawHouse(PlacedHouse house) {
             HouseStyle style = GetStyle(house);

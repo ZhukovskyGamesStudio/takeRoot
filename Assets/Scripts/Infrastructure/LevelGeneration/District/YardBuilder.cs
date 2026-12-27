@@ -34,10 +34,18 @@ namespace LevelGeneration {
                 bool isMain = block.Equals(blocks[0]);
                 roof.Init(new RectInt(block.position + house.Position, block.size), isMain || !house.Plan.IsApartments ? house.Lift : 0);
                 if (!house.Plan.IsPrivate) {
-                    RoofTiler.LayFlat(roof.Tilemap, roof.Cells, style.Roof);
+                    bool isHip = isMain && house.Plan.IsLowRise;
+                    if (isHip) {
+                        RoofTiler.LayHip(roof.Tilemap, roof.Cells, style.HipRoof, house.Plan.IsEndOn);
+                    } else {
+                        RoofTiler.LayFlat(roof.Tilemap, roof.Cells, style.Roof);
+                    }
+
                     roof.LowerShadow(FasciaHeight);
                     if (isMain) {
-                        if (house.Plan.IsApartments) {
+                        if (isHip) {
+                            AddHipDetails(roof, house, style.HipRoof.Dormer);
+                        } else if (house.Plan.IsApartments) {
                             AddVents(roof, house);
                         }
                     } else {
@@ -77,6 +85,31 @@ namespace LevelGeneration {
                 roof.AddDetail(_config.Chimney, new Vector2Int(x - fromMiddle, y - 1));
                 roof.AddDetail(_config.Chimney, new Vector2Int(x + fromMiddle, y - 1));
                 roof.AddDetail(_config.Antenna, new Vector2Int(x + _random.Range(-5, 5), y + _random.Range(1, 4)));
+            }
+        }
+
+        // Слуховое окно над каждым подъездом, трубы у конька
+        private void AddHipDetails(Roof roof, PlacedHouse house, Sprite dormer) {
+            const int dormerHeight = 6, ridgeFromTop = 8, ridgeEnd = 17, nearRidge = 2;
+            RectInt cells = roof.Cells;
+            if (house.Plan.IsEndOn) {
+                // Труба нарисована спереди и ровно стоит только на скате, обращённом к нам
+                const int chimneyHeight = 17;
+                int middle = (cells.xMin + cells.xMax) / 2;
+                roof.AddDetail(dormer, new Vector2Int(middle, cells.yMin + dormerHeight));
+                roof.AddDetail(_config.Chimney, new Vector2Int(middle, cells.yMin + chimneyHeight));
+                return;
+            }
+
+            int ridge = cells.yMax - ridgeFromTop;
+            for (int x = house.Area.xMin + house.Plan.SectionLength / 2; x < house.Area.xMax; x += house.Plan.SectionLength) {
+                roof.AddDetail(dormer, new Vector2Int(x, cells.yMin + dormerHeight));
+                int chimney = Mathf.Clamp(x + _random.Range(-6, 6), cells.xMin + ridgeEnd, cells.xMax - ridgeEnd);
+                roof.AddDetail(_config.Chimney, new Vector2Int(chimney, ridge - nearRidge));
+            }
+
+            if (_random.Chance(0.7f)) {
+                roof.AddDetail(_config.Antenna, new Vector2Int((cells.xMin + cells.xMax) / 2 + _random.Range(-1, 1), ridge));
             }
         }
 
@@ -173,10 +206,11 @@ namespace LevelGeneration {
 
         public void AddPorch(PlacedHouse house, PassagePlan entrance, HouseStyle style) {
             Vector2Int door = entrance.Area.position + house.Position;
-            if (house.Plan.IsShop) {
+            if (entrance.IsToShop) {
                 Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root);
                 AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
                 AddDecor(_config.ShopSign, door);
+                return;
             }
 
             if (house.Plan.IsUtility) {
@@ -205,11 +239,12 @@ namespace LevelGeneration {
 
             AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
             int number = house.Number / 2;
-            bool isFirst = entrance == house.Plan.Passages.Find(p => p.IsEntrance);
+            bool isFirst = entrance == house.Plan.Passages.Find(p => p.IsEntrance && !p.IsToShop);
             if (isFirst && number < _config.HouseNumbers.Count && house.Plan.IsEndOn) {
                 // На торце между окнами: у входного тамбура табличке нет места
                 RectInt main = house.Plan.GetBlocks()[0];
-                AddDecor(_config.HouseNumber, house.Position + new Vector2Int(main.xMin + main.width / 2, main.yMin), _config.HouseNumbers[number]);
+                bool hasShop = house.Plan.Passages.Any(p => p.IsToShop);
+                AddDecor(_config.HouseNumber, house.Position + new Vector2Int(main.xMin + (hasShop ? 1 : main.width / 2), main.yMin), _config.HouseNumbers[number]);
             } else if (isFirst && number < _config.HouseNumbers.Count) {
                 // Рядом с крыльцом, а если там окно — между столбом и дверью
                 int beside = entrance.Area.xMin - 2;

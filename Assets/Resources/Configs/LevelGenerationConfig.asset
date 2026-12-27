@@ -270,6 +270,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: af6792b895372ad409d7e6cba905110f, type: 3}
   - {fileID: 21300000, guid: f12114e9ae067d145903fe9cff579fbf, type: 3}
   - {fileID: 21300000, guid: 6f04a7518195df54da9ac7318c3fc28d, type: 3}
+  <LowRiseHouses>k__BackingField:
+  - {fileID: 11400000, guid: 889133ed3d7e42d9b2a92691cc6f18a5, type: 2}
+  - {fileID: 11400000, guid: f96fd8c5ec214bc39324d666f75b106c, type: 2}
+  - {fileID: 11400000, guid: a04e3bf9f3c741bfa0d4fe75c5e45c11, type: 2}
   <Kiosks>k__BackingField:
   - {fileID: 21300000, guid: 8d14c2022a1e4cc4a9145f15bd9395b6, type: 3}
   - {fileID: 21300000, guid: 7775a0147b26425c90a28deded627dfb, type: 3}

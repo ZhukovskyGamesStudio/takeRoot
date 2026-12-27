@@ -28,6 +28,10 @@ namespace LevelGeneration {
         public Side Entrances = Side.South;
         public bool IsEndOn => Entrances is Side.West or Side.East;
 
+        // Два-три этажа под шатровой крышей, остальные дома с подъездами — пятиэтажки
+        public bool IsLowRise;
+        public int SectionLength;
+
         public bool IsApartments => Scheme == HouseScheme.Apartments;
 
         public bool IsShop => Scheme == HouseScheme.Shop;
@@ -103,6 +107,9 @@ namespace LevelGeneration {
         // Номер квартиры, 0 — общее место или отдельный дом
         public int Flat;
 
+        // Магазин на первом этаже жилого дома
+        public bool IsInShop;
+
         public RoomPlan(RoomType type, IReadOnlyCollection<RectInt> parts) {
             Type = type;
             Cells = parts.SelectMany(p => p.GetCells()).ToHashSet();
@@ -122,6 +129,7 @@ namespace LevelGeneration {
         public FurnitureType Door = FurnitureType.Door;
         public int DoorView;
         public bool IsEntrance;
+        public bool IsToShop => Door == FurnitureType.ShopDoor;
 
         // Выход на балкон: стеклянная дверь, нарисованная вместе с окнами
         public bool IsToBalcony;

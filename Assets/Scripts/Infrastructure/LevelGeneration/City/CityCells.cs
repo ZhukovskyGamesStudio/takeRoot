@@ -9,13 +9,16 @@ namespace LevelGeneration {
         public const int TilesPerMeter = 2;
         private const int MinHouses = 4;
 
-        // Верхние этажи и крыша нарисованы поверх стольких метров за домом
-        private const int ApartmentsOverhang = 19;
+        // За дальним краем дома с крышей остаётся ещё столько метров
+        private const int OverhangGap = 3;
+
+        // Выше этого дом уже строят как пятиэтажку
+        private const int MaxLowRiseStoreys = 3;
 
         // Что умеем строить. Остановки, гаражи и прочую мелочь пропускаем: без них двор остаётся двором
-        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Khrushchevka, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk };
+        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk };
 
-        // Больше такого куска пятиэтажки на краю клетки заметно, что её не хватает
+        // Больше такого куска дома с подъездами на краю клетки заметно, что её не хватает
         private const int MaxCutLength = 25;
 
         public static Vector2Int GetCell(Vector2 point) => new(Mathf.FloorToInt(point.x / Size), Mathf.FloorToInt(point.y / Size));
@@ -25,14 +28,31 @@ namespace LevelGeneration {
         // Дом, попавший в клетку частично, короче на целые секции. null — в клетке его нет
         public static RectInt? GetApartments(CityBuilding building, Vector2Int cell) {
             RectInt area = GetArea(cell), part = Intersect(building.Area, area);
+            int overhang = GetOverhang(building);
             if (IsEndOn(building)) {
-                part.yMax = Mathf.Min(part.yMax, area.yMax - ApartmentsOverhang);
+                part.yMax = Mathf.Min(part.yMax, area.yMax - overhang);
                 return part.width == building.Area.width && part.height * TilesPerMeter >= ApartmentSection.Length ? part : null;
             }
 
-            int sections = part.width * TilesPerMeter / ApartmentSection.Length;
             bool isWhole = part.yMin == building.Area.yMin && part.height == building.Area.height;
-            return isWhole && sections > 0 && part.yMax + ApartmentsOverhang < area.yMax ? part : null;
+            return isWhole && CountSections(building, part) > 0 && part.yMax + overhang < area.yMax ? part : null;
+        }
+
+        public static bool IsApartments(CityBuilding building) => building.Kind is BuildingKind.Khrushchevka or BuildingKind.LowRise;
+
+        public static bool IsLowRise(CityBuilding building) => building.Kind == BuildingKind.LowRise && building.Storeys <= MaxLowRiseStoreys;
+
+        // Верхние этажи и крыша нарисованы поверх стольких метров за домом
+        private static int GetOverhang(CityBuilding building) => (PlacedHouse.RoofHeight + (building.Storeys - 1) * Storeys.Height) / TilesPerMeter + OverhangGap;
+
+        // Сколько секций дома длинной стороной к нам помещается в кусок. Целая малоэтажка чуть длиннее или короче, чем на карте
+        public static int CountSections(CityBuilding building, RectInt part) {
+            int length = part.width * TilesPerMeter;
+            if (!IsLowRise(building)) {
+                return length / ApartmentSection.Length;
+            }
+
+            return part.width == building.Area.width ? Mathf.Max(1, Mathf.RoundToInt(length / (float)LowRiseSection.Length)) : length / LowRiseSection.Length;
         }
 
         // Дом стоит к нам торцом, длинной стороной вглубь
@@ -50,16 +70,17 @@ namespace LevelGeneration {
                 }
 
                 foreach (Vector2Int cell in GetCells(building.Area)) {
-                    if (building.Kind == BuildingKind.Khrushchevka && GetApartments(building, cell).HasValue) {
+                    bool isApartments = IsApartments(building);
+                    if (isApartments && GetApartments(building, cell).HasValue) {
                         apartments[cell] = apartments.GetValueOrDefault(cell) + 1;
-                    } else if (!Supported.Contains(building.Kind) || building.Kind == BuildingKind.Khrushchevka && !IsSmallCut(building, cell)) {
+                    } else if (isApartments ? !IsSmallCut(building, cell) : !Supported.Contains(building.Kind)) {
                         closed.Add(cell);
                     }
                 }
             }
 
             foreach ((Vector2Int cell, int count) in apartments) {
-                // Одной пятиэтажки хватает на целый двор
+                // Одного дома с подъездами хватает на целый двор
                 houses[cell] = houses.GetValueOrDefault(cell) + count + MinHouses;
             }
 
