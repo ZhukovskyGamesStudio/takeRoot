@@ -20,8 +20,8 @@ namespace LevelGeneration {
             _rug = random.Chance(classicChance) ? FurnitureType.CarpetClassic : FurnitureType.CarpetModern;
         }
 
-        // Спальни нет: спят там же, где смотрят телевизор. В своём доме она есть всегда, хотя бы наверху
-        private bool IsOneRoom => Plan.IsApartments && Plan.Rooms.All(r => r.Type != RoomType.Bedroom);
+        // Спальни нет: спят там же, где смотрят телевизор. В двухэтажном доме спальни наверху
+        private bool IsOneRoom => Plan.Upper == null && Plan.Rooms.All(r => r.Type != RoomType.Bedroom);
 
         public override bool TryFurnish(RoomPlan room) {
             bool isPlaced = room.Type switch {
@@ -218,7 +218,7 @@ namespace LevelGeneration {
         private bool TryFurnishBedroom(RoomPlan room) {
             // Хозяйская спальня самая большая, остальные детские, если в доме есть дети. Единственную спальню часто отдают ребёнку
             List<RoomPlan> bedrooms = Plan.Rooms.Where(r => r.Type == RoomType.Bedroom).OrderByDescending(r => r.Cells.Count).ToList();
-            bool isMain = bedrooms[0] == room, isForChild = !isMain || Plan.IsApartments && bedrooms.Count == 1 && Random.Chance(0.5f);
+            bool isMain = bedrooms[0] == room, isForChild = !isMain || bedrooms.Count == 1 && Random.Chance(0.5f);
             switch (_household) {
                 case Household.Renovation:
                     return true;
