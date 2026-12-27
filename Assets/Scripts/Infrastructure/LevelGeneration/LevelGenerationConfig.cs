@@ -10,7 +10,8 @@ namespace LevelGeneration {
         public AYellowpaper.SerializedCollections.SerializedDictionary<FurnitureType, GridObject> Prefabs { get; private set; } = new();
 
         [field: SerializeField]
-        public TileBase Grass { get; private set; }
+        [field: Tooltip("Рисунки травинок по видам. Саму землю под ними рисует GrassPainter")]
+        public List<GrassSprites> GrassTiles { get; private set; }
 
         [field: SerializeField]
         public TileBase Floor { get; private set; }
@@ -107,6 +108,13 @@ namespace LevelGeneration {
         [field: SerializeField]
         [field: Tooltip("Полосы цветника под окнами домов с подъездами")]
         public List<Sprite> FlowerStrips { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Большое дерево: без побелки и с побелённым стволом")]
+        public List<Sprite> BigTrees { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> Bushes { get; private set; }
 
         [field: SerializeField]
         [field: Tooltip("Берёзы разной высоты")]

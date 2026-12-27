@@ -13,9 +13,6 @@ namespace LevelGeneration {
         // Остановка напротив не ровно через дорогу, а чуть дальше по ходу
         private const float OppositeShift = 26f;
 
-        // За столько клеток от улицы ларёк ещё стоит у неё, а не во дворе
-        private const float KioskReach = 24f;
-
         // На самом перекрёстке не останавливаются
         private const float CrossingDistance = 14f;
 
@@ -37,21 +34,16 @@ namespace LevelGeneration {
             TryAddAlong(street.road, street.along + OppositeShift, -1, GetStop);
         }
 
+        // Ларёк бывает только у тротуара: посреди травы к нему никто не подойдёт
         public void AddKiosk(Vector2 place) {
             FurniturePlan GetKiosk(Side side) => side == Side.South ? null : new FurniturePlan { Type = FurnitureType.Kiosk, View = _random.Next(100) };
-            if (FindStreet(place) is { } street && street.distance < street.road.Reach + KioskReach) {
-                int side = _random.Chance(0.5f) ? 1 : -1;
-                if (!TryAddAlong(street.road, street.along, side, GetKiosk)) {
-                    TryAddAlong(street.road, street.along, -side, GetKiosk);
-                }
-
+            if (FindStreet(place) is not { } street) {
                 return;
             }
 
-            FurniturePlan kiosk = GetKiosk(Side.North);
-            kiosk.Position = Vector2Int.RoundToInt(place);
-            if (IsFree(kiosk)) {
-                Add(kiosk);
+            int side = _random.Chance(0.5f) ? 1 : -1;
+            if (!TryAddAlong(street.road, street.along, side, GetKiosk)) {
+                TryAddAlong(street.road, street.along, -side, GetKiosk);
             }
         }
 
@@ -62,9 +54,9 @@ namespace LevelGeneration {
             _ => new FurniturePlan { Type = FurnitureType.BusStopSide, IsMirrored = side == Side.East }
         };
 
-        private (RoadLine road, float along, float distance)? FindStreet(Vector2 place) {
+        private (RoadLine road, float along)? FindStreet(Vector2 place) {
             return _plan.Roads.Where(r => r.HasMarking).Select(r => (road: r, nearest: CityCurve.GetNearest(r.Points, place))).OrderBy(r => r.nearest.distance)
-                .Select(r => ((RoadLine, float, float)?)(r.road, r.nearest.along, r.nearest.distance)).FirstOrDefault();
+                .Select(r => ((RoadLine, float)?)(r.road, r.nearest.along)).FirstOrDefault();
         }
 
         private bool TryAddAlong(RoadLine road, float along, int side, System.Func<Side, FurniturePlan> create) {

@@ -4,64 +4,35 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 namespace LevelGeneration {
-    // Трава и цветы целой клетки города: только тайлы. Объект на каждую клетку травы загружался бы минуту
+    // Выкладывает на сцену посчитанную траву: земля одной картинкой, травинки тайлами. Объект на каждую клетку загружался бы минуту
     public class GroundTiler {
-        // Готовая россыпь травы и камней: лужи и валуны на участках лишние, высокой травы посреди газона мало
-        private static readonly string[] UnwantedDecor = { "puddle", "stone_big" };
-        private const string TallGrass = "grass_big";
-        private const float TallGrassChance = 0.35f, PerlinOffset = 100000f;
+        private const float PixelsPerCell = 32f;
 
-        // На стриженом газоне цветов и камней почти нет
-        private const float MownChance = 0.2f;
-        private const int DecorShift = 12, MaxDecorSeed = 1000;
+        private readonly Dictionary<GrassKind, TileBase[]> _tiles;
 
-        private readonly System.Random _random;
-        private readonly RuleTile _grass;
-
-        public GroundTiler(TileBase grass, int seed) {
-            _grass = (RuleTile)grass;
-            _random = new System.Random(seed);
+        public GroundTiler(LevelGenerationConfig config) {
+            _tiles = config.GrassTiles.ToDictionary(g => g.Kind, g => g.Sprites.Select(CreateTile).ToArray());
         }
 
-        public void DrawGrass(Tilemap tilemap, RectInt area) {
-            RuleTile.TilingRule rule = _grass.m_TilingRules[0];
-            TileBase[] variants = rule.m_Sprites.Select(CreateTile).ToArray();
-            TileBase[] tiles = new TileBase[area.width * area.height];
-            for (int i = 0; i < tiles.Length; i++) {
-                Vector3Int cell = new(area.x + i % area.width, area.y + i / area.width);
-                float value = RuleTile.GetPerlinValue(cell, rule.m_PerlinScale, PerlinOffset);
-                tiles[i] = variants[Mathf.Clamp(Mathf.FloorToInt(value * variants.Length), 0, variants.Length - 1)];
-            }
-
-            tilemap.SetTilesBlock(new BoundsInt((Vector3Int)area.position, new Vector3Int(area.width, area.height, 1)), tiles);
+        public void DrawGrass(SpriteRenderer renderer, GrassPainter grass, RectInt area) {
+            Texture2D texture = new(grass.Width, grass.Height, TextureFormat.RGB565, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "GrassGround" };
+            texture.SetPixelData(grass.Pixels, 0);
+            texture.Apply(false, true);
+            renderer.sprite = Sprite.Create(texture, new Rect(0f, 0f, grass.Width, grass.Height), Vector2.zero, GrassPainter.PixelsPerCell, 0, SpriteMeshType.FullRect);
+            // Центр клетки в целой точке
+            renderer.transform.position = new Vector3(area.xMin - 0.5f, area.yMin - 0.5f);
         }
 
-        // Цветы и камни мимо всего построенного
-        public void ScatterDecor(Tilemap tilemap, RectInt area, HashSet<Vector2Int> built, List<RectInt> mown) {
-            RandomDecorObject decor = _grass.m_DefaultGameObject.GetComponentInChildren<RandomDecorObject>(true);
-            float seed = _random.Next(MaxDecorSeed);
-            Dictionary<Sprite, TileBase> tiles = new();
-            List<TileChangeData> changes = new();
-            foreach (Vector2Int cell in area.GetCells()) {
-                Sprite sprite = built.Contains(cell) ? null : decor.PickSprite(cell, seed, _random);
-                if (sprite != null && mown.Any(m => m.Contains(cell)) && (sprite.name.StartsWith(TallGrass) || !_random.Chance(MownChance))) {
-                    continue;
-                }
-
-                if (sprite == null || UnwantedDecor.Any(sprite.name.StartsWith) || sprite.name.StartsWith(TallGrass) && !_random.Chance(TallGrassChance)) {
-                    continue;
-                }
-
-                if (!tiles.TryGetValue(sprite, out TileBase tile)) {
-                    tiles[sprite] = tile = CreateTile(sprite);
-                }
-
-                Vector3 shift = new Vector3(_random.Range(-DecorShift, DecorShift), _random.Range(-DecorShift, DecorShift)) / 32f;
-                Vector3 scale = new(_random.Chance(0.5f) ? -1f : 1f, 1f, 1f);
-                changes.Add(new TileChangeData((Vector3Int)cell, tile, Color.white, Matrix4x4.TRS(shift, Quaternion.identity, scale)));
+        public void ScatterTufts(Tilemap tilemap, List<GrassTuft> tufts) {
+            TileChangeData[] changes = new TileChangeData[tufts.Count];
+            for (int i = 0; i < tufts.Count; i++) {
+                GrassTuft tuft = tufts[i];
+                TileBase[] variants = _tiles[tuft.Kind];
+                Matrix4x4 place = Matrix4x4.TRS((Vector2)tuft.Shift / PixelsPerCell, Quaternion.identity, new Vector3(tuft.IsFlipped ? -1f : 1f, 1f, 1f));
+                changes[i] = new TileChangeData((Vector3Int)tuft.Cell, variants[tuft.Number % variants.Length], Color.white, place);
             }
 
-            tilemap.SetTiles(changes.ToArray(), true);
+            tilemap.SetTiles(changes, true);
         }
 
         private static TileBase CreateTile(Sprite sprite) {

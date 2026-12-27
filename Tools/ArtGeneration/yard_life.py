@@ -76,12 +76,64 @@ SMALLER = {BALL: (".l.", "lmd", ".d."), DOME: (".ll.", "lmmd", ".md."), SMALL: (
 BUD = ("l", "d")
 
 
-def plant(im, x, ground, wide, tall, tones, heads, shape, flower, rnd, stems=False):
+class Bush(Tree):
+    """Мелкий куст: лист мельче, чем у дерева, а тень по краю зубчатая."""
+
+    def patch(self, mask, tone, only=None, spacing=3):
+        """Пятно одного тона с краем из листьев."""
+        ys, xs = np.where(mask)
+        self.leaf[ys, xs] = tone
+        inner = mask & np.roll(mask, 1, 0) & np.roll(mask, -1, 0) & np.roll(mask, 1, 1) & np.roll(mask, -1, 1)
+        edge = list(zip(*np.where(mask & ~inner)))
+        self.rnd.shuffle(edge)
+        taken = np.zeros(mask.shape, bool)
+        for y, x in edge:
+            if not taken[max(0, y - spacing):y + spacing, max(0, x - spacing):x + spacing].any():
+                taken[y, x] = True
+                self.stamp(x, y, tone, only)
+
+    def clump(self, cx, cy, rx, ry, bright=0.0, top=4):
+        """Ярус кроны: светлый верх, тёмный низ. Под ним тень на том, что ниже."""
+        yy, xx = np.mgrid[0:self.h, 0:self.w] + 0.5
+        phase, wave = self.rnd.uniform(0, 6), self.rnd.uniform(0.05, 0.09)
+        angle = np.arctan2(yy - cy, xx - cx)
+        bump = 1 + wave * np.sin(angle * 5 + phase) + wave * 0.6 * np.sin(angle * 9 + phase * 2)
+        u, v = (xx - cx) / rx / bump, (yy - cy) / ry / bump
+        body = u * u + v * v < 1
+        # Граница тени и света зубчатая, из листьев по четыре-пять пикселей, а не дуга
+        columns = np.repeat([self.rnd.uniform(-1, 1) for _ in range(self.w // 4 + 1)], 4)[:self.w]
+        rows = np.repeat([self.rnd.uniform(-1, 1) for _ in range(self.h // 5 + 1)], 5)[:self.h]
+        leaf = (np.arange(self.w) % 4)[None, :] * 1.3 - 2 + columns[None, :] * 4
+        a, b = u + (rows[:, None] * self.side + (np.arange(self.h) % 5)[:, None] - 2) / rx, v + leaf / ry
+        under = (a * a + (b - 0.36) ** 2 < 1.0) & ~body & (self.leaf > 1)
+        self.leaf[under] -= 1
+        self.patch(body, 1)
+        body = body | (self.leaf > 0) & (u * u + v * v < 1.15)
+        slope = v + 0.28 * u + 0.05 * np.sin(xx / 7 + phase) - bright
+        for tone, limit in ((2, 0.5), (3, 0.05), (4, -0.4)):
+            if tone > top:
+                continue
+            spot = (slope < limit) & (a * a + b * b < 0.9)
+            self.patch(spot & body if self.side > 5 else spot, tone, body, 4)
+        # Одинокие листья на границе света: по два-три рядом
+        for tone, low, high in ((2, 0.55, 0.85), (3, 0.12, 0.45), (4, -0.33, 0.0)):
+            if tone > top:
+                continue
+            for _ in range(max(1, int(rx * ry / 330))):
+                side, down = self.rnd.uniform(-0.75, 0.75), self.rnd.uniform(low, high)
+                y, x = int(cy + ry * (down - 0.28 * side + bright)), int(cx + rx * side)
+                if side * side + ((y - cy) / ry) ** 2 < 0.8:
+                    self.stamp(x, y, tone, body)
+                    for k in range(self.rnd.randint(1, 3)):
+                        self.stamp(x + 5 * (k + 1), y + (2, -1, 2)[k], tone, body)
+
+
+def grow(im, x, ground, wide, tall, tones, heads, shape, flower, rnd, stems=False):
     """Куст: масса листьев из того же листа, что у деревьев. Цветы разбросаны по верхней половине, часть за листьями."""
-    t = Tree(im.width, im.height, rnd.randint(0, 9999), tones, tones)
+    t = Bush(im.width, im.height, rnd.randint(0, 9999), tones, tones)
     t.clump(x, ground - tall * 0.45, wide / 2, tall * 0.47, 0.05)
     if tall < 20:
-        low = Tree(im.width, im.height, rnd.randint(0, 9999), tones, tones)
+        low = Bush(im.width, im.height, rnd.randint(0, 9999), tones, tones)
         low.clump(x, ground - 5, wide * 0.42, 6, -0.2)
         im.alpha_composite(low.render())
     im.alpha_composite(t.render())
@@ -94,7 +146,7 @@ def plant(im, x, ground, wide, tall, tones, heads, shape, flower, rnd, stems=Fal
                 y = round(ground - tall * 0.08) - j + 2
                 if 0 <= sx < im.width:
                     px[sx, y] = color("33251a")
-    leaf = Tree(im.width, im.height, rnd.randint(0, 9999), tones, tones)
+    leaf = Bush(im.width, im.height, rnd.randint(0, 9999), tones, tones)
     places = []
     for i in range(heads * 40):
         if len(places) == heads:
@@ -124,11 +176,33 @@ LEAFY = "2f3f17", "41561f", "55702c", "69863a", "7f9b4c"
 COLD = "2b3d22", "3c5530", "4f6d3f", "648350", "7c9a66"
 
 
-def flower_strip(number):
+def round_end(im, ground, deep, side, rnd):
+    """Конец клумбы: край земли уступами, углы скруглены, поверх заходит трава."""
+    px, y, jag = im.load(), ground - deep, []
+    while len(jag) < deep + 1:
+        jag += [rnd.choice((1, 2, 2, 3, 4))] * rnd.randint(3, 6)
+    for i in range(deep + 1):
+        corner = (7, 5, 3, 2, 1, 1)[min(i, deep - i)] if min(i, deep - i) < 6 else 0
+        for x in range(jag[i] + corner):
+            px[im.width - 1 - x if side else x, y + i] = (0, 0, 0, 0)
+    for at in (9, 20, 29):
+        x = rnd.randint(2, 4)
+        tuft(px, im.width - 8 - x if side else x, y + at + rnd.randint(-1, 1), rnd)
+
+
+def flower_strip(number, ends=0):
+    """ends: 1 — клумба кончается слева, 2 — справа. Там кусты отступают от края, а земля сходит на нет."""
     width, height, ground = 3 * CELL, 84, 78
     rnd = random.Random(40 + number)
     im = Image.new("RGBA", (width, height))
     soil(im, ground, 34, rnd)
+    for side in (0, 1):
+        if ends >> side & 1:
+            round_end(im, ground, 34, side, random.Random(70 + number * 2 + side))
+    from_left, from_right = 6 * (ends & 1), 6 * (ends >> 1)
+
+    def plant(target, x, *rest):
+        grow(target, round(from_left + x * (width - from_left - from_right) / width), *rest)
     back, middle, front = ground - 24, ground - 13, ground - 3
     if number == 0:     # золотые шары
         plant(im, 24, back, 42, 40, LEAFY, 6, BALL, GOLD, rnd, True)
@@ -243,8 +317,8 @@ def tyre_bed():
     im = s.render(back=60, skirt=9)
     rnd = random.Random(8)
     low = ground - round(12 + 0.87 * cd)
-    plant(im, 28, low + 3, 17, 21, LEAFY, 5, SMALL, GOLD, rnd)
-    plant(im, 38, low + 4, 9, 10, LEAFY, 1, SMALL, ORANGE, rnd)
+    grow(im, 28, low + 3, 17, 21, LEAFY, 5, SMALL, GOLD, rnd)
+    grow(im, 38, low + 4, 9, 10, LEAFY, 1, SMALL, ORANGE, rnd)
     # Два листа свисают через борт
     hang = Tree(width, height, 3, LEAFY, LEAFY)
     for x, y, tone in ((21, low + 4, 2), (20, low + 8, 3)):
@@ -330,7 +404,7 @@ def stump():
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else OUT
-    images = {f"flower_strip_{i}": flower_strip(i) for i in range(4)}
+    images = {f"flower_strip_{i + 4 * ends}": flower_strip(i, ends) for ends in range(4) for i in range(4)}
     images |= {"tyres": tyres(), "tyre_bed": tyre_bed(), "boards": boards(), "stump": stump()}
     for name, im in images.items():
         im.save(os.path.join(out, name + ".png"))

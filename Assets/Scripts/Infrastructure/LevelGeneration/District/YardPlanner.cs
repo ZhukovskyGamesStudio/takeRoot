@@ -7,9 +7,6 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Участок вокруг дома: забор с калиткой, кусты между соседями и вещи. Что стоит во дворе, зависит от того, чем живут хозяева
     public class YardPlanner {
-        // Кусты на границе с соседом: где-то почти стеной, где-то редко
-        private static readonly Vector2Int DenseBushes = new(2, 3), SparseBushes = new(5, 10);
-        private const float DenseChance = 0.5f;
         private const int Attempts = 40;
 
         // Столько рисунков цветника в конфиге
@@ -18,8 +15,12 @@ namespace LevelGeneration {
         // Крыша нарисована поверх стольких клеток за домом, там ничего не ставим
         private const int HiddenBehindHouse = 8;
 
+        // Ближе друг к другу изгороди соседей не стоят, а забор до них дотягивается
+        private const int HedgeReach = 6;
+
         private readonly Random _random;
         private readonly DistrictPlan _plan;
+        private readonly List<RectInt> _shortFences = new(), _hedges = new();
 
         public YardPlanner(Random random, DistrictPlan plan) {
             _random = random;
@@ -37,11 +38,23 @@ namespace LevelGeneration {
                 AddFrontGardens(house);
             }
 
+            // Сначала все изгороди, чтобы заборы упирались в них, а не разрывали
+            foreach (PlacedHouse house in houses) {
+                AddBorder(house, house.Plot.xMin, 1, new List<PlacedHouse>());
+                // Справа — только там, где нет соседа со своей изгородью: две рядом срослись бы в толстую или оставили щель
+                AddBorder(house, house.Plot.xMax - 1, -1, _plan.Houses.Where(h => h != house && !h.Plan.IsApartments && h.Plot.xMin - house.Plot.xMax is >= 0 and <= HedgeReach).ToList());
+            }
+
             foreach (PlacedHouse house in houses) {
                 AddFences(house);
                 AddFrontYard(house);
                 AddNearWall(house);
                 AddBackYard(house, GetBackYard(house));
+            }
+
+            // Короткому куску не к кому примкнуть — значит, его и нет
+            foreach (RectInt area in _shortFences) {
+                TryJoinFence(area);
             }
         }
 
@@ -111,16 +124,20 @@ namespace LevelGeneration {
             RectInt main = new(blocks[0].position + house.Position, blocks[0].size);
             foreach (int x in new[] { main.xMin - wallDistance - 1, main.xMax + 1 }) {
                 // Живая изгородь кусками: где-то разрослась, где-то давно вырублена
+                const int hedgeGap = 5;
                 int bush = FurnitureShapes.Get(FurnitureType.Bush).Depth, away = x < main.xMin ? -1 : 1;
                 for (int start = main.yMin + _random.Range(2, 12); start < main.yMax - 3; start += _random.Range(9, 22)) {
+                    List<int> rows = new();
                     int shift = away * _random.Range(0, 1), end = Mathf.Min(start + bush * _random.Range(3, 5), main.yMax - 3);
                     for (; start < end; start += bush) {
                         int y = start;
                         // За тамбуром куст закрыла бы его крыша
                         if (!blocks.Skip(1).Any(b => y >= b.yMin + house.Position.y && y < b.yMax + house.Position.y + PlacedHouse.RoofHeight && (x < main.xMin) == (b.xMin < blocks[0].xMin))) {
-                            TryAddPlant(FurnitureType.Bush, x + shift, y);
+                            rows.Add(y);
                         }
                     }
+
+                    _plan.AddHedge(x + shift, rows.Where(y => !IsNearBench(x + shift, y)), hedgeGap);
                 }
             }
 
@@ -128,14 +145,11 @@ namespace LevelGeneration {
         }
 
         // Лавочка не заслоняет клумбу, а куст не растёт у неё перед сиденьем
-        private void TryAddPlant(FurnitureType type, int x, int y) {
+        private bool IsNearBench(int x, int y) {
             const int gap = 1, distance = 4;
-            int width = FurnitureShapes.Get(type).Width;
-            bool isNearBench = _plan.Objects.Where(o => o.Type is FurnitureType.Bench or FurnitureType.GarbageBin).Select(o => o.Footprint)
+            int width = FurnitureShapes.Get(FurnitureType.Bush).Width;
+            return _plan.Objects.Where(o => o.Type is FurnitureType.Bench or FurnitureType.GarbageBin).Select(o => o.Footprint)
                 .Any(b => x < b.xMax + gap && x + width > b.xMin - gap && Mathf.Abs(b.yMin - y) <= distance);
-            if (!isNearBench) {
-                TryAdd(type, x, y);
-            }
         }
 
         // Соседи не похожи друг на друга
@@ -157,25 +171,24 @@ namespace LevelGeneration {
         private void AddFences(PlacedHouse house) {
             RectInt plot = house.Plot;
             AddFenceRow(house, house.Street == Side.North ? plot.yMin : plot.yMax - 1);
-
-            // У заброшенного дома забор на улицу не сохранился
-            if (house.Yard != YardCharacter.Neglected) {
-                AddFenceRow(house, GetFenceRow(house));
-            }
-
-            AddBorder(plot.xMin, plot);
-            // Справа — только если там нет соседа со своей изгородью
-            if (_plan.Houses.All(h => h.Plot.xMin != plot.xMax || h.Plot.yMax <= plot.yMin || h.Plot.yMin >= plot.yMax)) {
-                AddBorder(plot.xMax - 1, plot);
-            }
+            AddFenceRow(house, GetFenceRow(house));
         }
 
         // Сосед сзади уже поставил свой забор — второй вплотную не нужен. Калитка и въезд — там, где забор пересекает дорожки
         private void AddFenceRow(PlacedHouse house, int y) {
             int start = house.Plot.xMin + 1, end = house.Plot.xMax - 1;
+            const int reach = 12, inside = 6;
+            // Угол закрыт: забор кончается вровень с крайней изгородью, своей или соседской, даже если она чуть дальше или ближе межи
+            List<RectInt> bushes = _hedges.Where(b => b.yMax >= y - 1 && b.yMin <= y + 2).ToList();
+            List<int> left = bushes.Select(b => b.xMin).Where(x => x - house.Plot.xMin is >= -reach and <= inside).ToList();
+            List<int> right = bushes.Select(b => b.xMax).Where(x => house.Plot.xMax - x is >= -reach and <= inside).ToList();
+            start = left.Count > 0 ? left.Min() : start;
+            end = right.Count > 0 ? right.Max() : end;
+
+            HashSet<Vector2Int> hedges = _plan.Objects.Where(o => o.Type == FurnitureType.Bush).SelectMany(o => o.Footprint.GetCells()).ToHashSet();
             for (int x = start; x <= end; x++) {
-                // За ларьком и остановкой забор целый, если сам на них не попал
-                bool isBroken = x == end || Enumerable.Range(y - 1, 3).Any(row => !_plan.IsFree(new Vector2Int(x, row)) && (row == y || !_plan.Pavilions.Any(p => p.Footprint.Contains(new Vector2Int(x, row)))));
+                // Вплотную к обочине, за ларьком и остановкой забор целый, если сам на них не попал. В изгородь он упирается
+                bool isBroken = x == end || Enumerable.Range(y - 1, 3).Select(row => new Vector2Int(x, row)).Any(c => !_plan.IsFree(c) && (c.y == y || !hedges.Contains(c) && !_plan.RoadCells.Contains(c) && !_plan.Pavilions.Any(p => p.Footprint.Contains(c))));
                 if (isBroken) {
                     AddFence(house, new RectInt(start, y, x - start, 1));
                     start = x + 1;
@@ -183,17 +196,90 @@ namespace LevelGeneration {
             }
         }
 
-        private void AddBorder(int x, RectInt plot) {
-            Vector2Int distance = _random.Chance(DenseChance) ? DenseBushes : SparseBushes;
-            for (int y = plot.yMin + _random.Range(1, 3); y < plot.yMax - 3; y += _random.Range(distance.x, distance.y)) {
-                TryAdd(FurnitureType.Bush, x - 1 + _random.Range(-1, 1), y);
+        // Сплошная от забора до забора, разрыв только у дорожек. У запущенного двора один пролом
+        private void AddBorder(PlacedHouse house, int x, int inward, List<PlacedHouse> neighbours) {
+            const float breakChance = 0.5f;
+            // Обочина местами заходит на край участка: тогда вся изгородь на клетку ближе к дому, а не с дырой
+            const int maxShift = 4, toEnd = 3;
+            FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
+            // Межа соседа снизу или сверху уже стоит почти на этой линии — продолжаем её
+            List<int> columns = _hedges.Where(h => Mathf.Abs(h.xMin - x + 1) <= maxShift && h.yMax >= house.Plot.yMin - 1 && h.yMin <= house.Plot.yMax + 1).Select(h => h.xMin)
+                .Concat(new[] { x - 1, x - 1 + inward }).Distinct().ToList();
+            (int column, List<int> rows) = columns.Select(c => (c, GetBorderRows(c, house.Plot, neighbours))).OrderByDescending(r => r.Item2.Count).First();
+            if (house.Yard == YardCharacter.Neglected && _random.Chance(breakChance)) {
+                List<int> middle = rows.Where(y => Enumerable.Range(1, toEnd).All(i => rows.Contains(y - i * bush.Depth) && rows.Contains(y + i * bush.Depth))).ToList();
+                if (middle.Count > 0) {
+                    rows.Remove(_random.Pick(middle));
+                }
+            }
+
+            _plan.AddBorder(column, rows);
+            _hedges.AddRange(rows.Select(y => new RectInt(column, y, bush.Width, bush.Depth)));
+        }
+
+        // Каждый свободный кусок закрыт целиком: при нечётной длине последний куст заходит на соседний
+        private List<int> GetBorderRows(int x, RectInt plot, List<PlacedHouse> neighbours) {
+            FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
+            List<int> rows = new();
+            // Верхняя строка участка остаётся забору: он идёт над изгородью сплошным
+            int start = plot.yMin, end = plot.yMax - 1;
+            for (int y = plot.yMin; y <= end; y++) {
+                int row = y;
+                if (y < end && _plan.IsFree(new RectInt(x, y, bush.Width, 1)) && !neighbours.Any(h => row >= h.Plot.yMin && row < h.Plot.yMax)) {
+                    continue;
+                }
+
+                for (int at = start; y - start >= bush.Depth && at < y; at += bush.Depth) {
+                    rows.Add(Mathf.Min(at, y - bush.Depth));
+                }
+
+                start = y + 1;
+            }
+
+            return rows;
+        }
+
+        // Сплошная изгородь снизу вверх, изредка с проходом
+        public static IEnumerable<int> GetHedge(Random random, int from, int to) {
+            const int gap = 3;
+            const float gapChance = 0.07f;
+            int bush = FurnitureShapes.Get(FurnitureType.Bush).Depth;
+            for (int y = from; y + bush <= to; y += bush) {
+                if (random.Chance(gapChance)) {
+                    y += gap;
+                }
+
+                if (y + bush <= to) {
+                    yield return y;
+                }
             }
         }
 
         private void AddFence(PlacedHouse house, RectInt area) {
-            if (area.width > 0) {
-                _plan.AddFence(new FencePlan { Area = area, Owner = house });
+            const int minWidth = 6, maxStep = 20;
+            if (area.width <= 0 || area.width < maxStep && TryJoinFence(area)) {
+                return;
             }
+
+            if (area.width < minWidth) {
+                _shortFences.Add(area);
+                return;
+            }
+
+            _plan.AddFence(new FencePlan { Area = area, Owner = house });
+        }
+
+        // Граница соседей разошлась на клетку: вместо обрывка со ступенькой продолжается забор соседа
+        private bool TryJoinFence(RectInt area) {
+            const int reach = 2;
+            foreach (FencePlan fence in _plan.Fences.Where(f => f.Owner.Plan.IsPrivate && Mathf.Abs(f.Area.y - area.y) <= 1)) {
+                int fromLeft = area.xMin - fence.Area.xMax, fromRight = fence.Area.xMin - area.xMax;
+                if ((fromLeft is >= 0 and <= reach || fromRight is >= 0 and <= reach) && _plan.TryExtendFence(fence, Mathf.Min(area.xMin, fence.Area.xMin), Mathf.Max(area.xMax, fence.Area.xMax))) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Забор со стороны улицы, а у дома на поперечной улице — перед входом
@@ -406,7 +492,7 @@ namespace LevelGeneration {
 
         private bool TryAdd(FurnitureType type, int x, int y) {
             FurniturePlan item = new() { Type = type, Position = new Vector2Int(x, y) };
-            if (!IsFree(item.Footprint) || _plan.IsTouchingPavilion(item.Drawn)) {
+            if (!IsFree(item.Footprint) || _plan.IsTouchingPavilion(item.Drawn) || type == FurnitureType.Bush && _plan.IsBreakingHedge(item.Position)) {
                 return false;
             }
 

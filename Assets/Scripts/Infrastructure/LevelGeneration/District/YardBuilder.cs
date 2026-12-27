@@ -17,6 +17,9 @@ namespace LevelGeneration {
 
         private readonly LevelGenerationConfig _config;
         private readonly Transform _root;
+        // Штакетник: столько рисунков секций в списке, сначала целые, потом повреждённые и концевые клетки целых
+        private const int SectionWidth = 4, WholeSections = 4, DamagedSections = 2;
+
         private readonly Random _random = new(0);
         private int _sign;
 
@@ -143,7 +146,7 @@ namespace LevelGeneration {
                 porch.Tilemap.SetTile(new Vector3Int(isOnLeft ? porch.Cells.xMax - 1 : porch.Cells.xMin, y), null);
             }
 
-            if (porch.CellsWithWalls.height * PixelsPerCell > _config.PorchCastShadow.rect.height) {
+            if (!isOnLeft && porch.CellsWithWalls.height * PixelsPerCell > _config.PorchCastShadow.rect.height) {
                 CastShadow(porch, house, main);
                 return;
             }
@@ -205,9 +208,9 @@ namespace LevelGeneration {
 
         // Тень на земле и трава у цоколя: без них дом похож на наклейку
         public void SetOnGround(PlacedHouse house) {
+            AddSideShadows(house);
             foreach (RectInt block in house.Plan.GetBlocks()) {
                 RectInt area = new(block.position + house.Position, block.size);
-                AddSideShadow(house, area);
                 AddShadow(_config.FrontShadow, new Vector2(area.xMin - 0.5f, area.yMin - 0.5f), new Vector2(area.width, 0f));
                 float density = house.Yard == YardCharacter.Neglected ? 0.8f : 0.3f;
                 for (int x = area.xMin; x < area.xMax; x++) {
@@ -219,21 +222,23 @@ namespace LevelGeneration {
             }
         }
 
-        // На пол тамбура или спортзала, пристроенного справа, и на пол дома тень не заходит
-        private void AddSideShadow(PlacedHouse house, RectInt area) {
-            List<RectInt> attached = house.Plan.IsEndOn || house.Plan.IsSchool ? house.Plan.GetBlocks().Select(b => new RectInt(b.position + house.Position, b.size)).Where(b => b.xMin == area.xMax).ToList() : new List<RectInt>();
-            int start = area.yMin;
-            foreach (int y in Enumerable.Range(area.yMin, area.height + 1)) {
-                bool isFree = y < area.yMax && !attached.Any(b => y >= b.yMin && y < b.yMax);
-                if (isFree) {
-                    continue;
-                }
+        // На соседние части дома тень не заходит и дважды в одном месте не ложится
+        private void AddSideShadows(PlacedHouse house) {
+            List<RectInt> blocks = house.Plan.GetBlocks().Select(b => new RectInt(b.position + house.Position, b.size)).ToList();
+            foreach (IGrouping<int, RectInt> group in blocks.GroupBy(b => b.xMax)) {
+                int x = group.Key, end = group.Max(b => b.yMax), start = group.Min(b => b.yMin);
+                for (int y = start; y <= end; y++) {
+                    Vector2Int cell = new(x, y);
+                    if (y < end && group.Any(b => y >= b.yMin && y < b.yMax) && !blocks.Any(b => b.Contains(cell))) {
+                        continue;
+                    }
 
-                if (y > start) {
-                    AddShadow(_config.SideShadow, new Vector2(area.xMax - 0.5f, start - 0.5f), new Vector2(0f, y - start));
-                }
+                    if (y > start) {
+                        AddShadow(_config.SideShadow, new Vector2(x - 0.5f, start - 0.5f), new Vector2(0f, y - start));
+                    }
 
-                start = y + 1;
+                    start = y + 1;
+                }
             }
         }
 
@@ -318,14 +323,50 @@ namespace LevelGeneration {
             RectInt area = fence.Area;
             GridObject spawned = Object.Instantiate(_config.Fence, new Vector3(area.xMin, area.yMin), Quaternion.identity, _root);
             spawned.SetFootprint(new RectInt(0, 0, area.width, area.height));
+            List<Sprite> front = GetFenceFront(area, sprites.Front);
             foreach (Vector2Int cell in area.GetCells()) {
-                AddPart(spawned.transform, cell, GetRepeated(sprites.Front, cell.x));
+                AddPart(spawned.transform, cell, front[cell.x - area.xMin]);
             }
 
-            AddPart(spawned.transform, area.min, sprites.Post);
+            // Столб на самом краю, поверх досок: он закрывает срез последней
+            const float pixel = 1f / 32f;
+            bool isSectioned = IsSectioned(sprites.Front);
+            AddPart(spawned.transform, area.min + (isSectioned ? new Vector2(-10f, -1f) * pixel : Vector2.zero), sprites.Post);
             if (area.size != Vector2Int.one) {
-                AddPart(spawned.transform, area.max - Vector2Int.one, sprites.Post);
+                AddPart(spawned.transform, area.max - Vector2.one + (isSectioned ? new Vector2(11f, -1f) * pixel : Vector2.zero), sprites.Post);
             }
+        }
+
+        // Штакетник собран из секций вразнобой, одинаковых подряд нет. Дыра или обломок встречается изредка и не в каждом заборе.
+        // У решётки секций нет, она вся одинаковая
+        private static List<Sprite> GetFenceFront(RectInt area, List<Sprite> sprites) {
+            const int minIntact = 3;
+            const float damageChance = 0.2f;
+            if (!IsSectioned(sprites)) {
+                return Enumerable.Range(area.xMin, area.width).Select(x => GetRepeated(sprites, x)).ToList();
+            }
+
+            Random random = new(area.xMin * 397 ^ area.yMin);
+            List<Sprite> front = new();
+            int previous = -1, intact = random.Next(minIntact);
+            while (front.Count < area.width) {
+                bool isDamaged = intact >= minIntact && random.Chance(damageChance);
+                int view = isDamaged ? WholeSections + random.Next(DamagedSections) : random.Pick(Enumerable.Range(0, WholeSections).Where(v => v != previous).ToList());
+                intact = isDamaged ? 0 : intact + 1;
+                previous = view;
+                // Последняя клетка без доски, которую разрезал бы столб
+                int left = area.width - front.Count;
+                if (left <= SectionWidth) {
+                    view = isDamaged ? (view - WholeSections + 1) % WholeSections : view;
+                    front.AddRange(sprites.GetRange(view * SectionWidth, left - 1));
+                    front.Add(sprites[(WholeSections + DamagedSections + view) * SectionWidth + left - 1]);
+                    break;
+                }
+
+                front.AddRange(sprites.GetRange(view * SectionWidth, SectionWidth));
+            }
+
+            return front;
         }
 
         // Участки уходят и ниже нуля, поэтому обычного остатка мало
@@ -333,7 +374,9 @@ namespace LevelGeneration {
             return sprites[(cell % sprites.Count + sprites.Count) % sprites.Count];
         }
 
-        private void AddPart(Transform parent, Vector2Int cell, Sprite sprite) {
+        private static bool IsSectioned(List<Sprite> front) => front.Count == SectionWidth * (2 * WholeSections + DamagedSections);
+
+        private void AddPart(Transform parent, Vector2 cell, Sprite sprite) {
             Object.Instantiate(_config.FencePart, new Vector3(cell.x, cell.y), Quaternion.identity, parent).sprite = sprite;
         }
 

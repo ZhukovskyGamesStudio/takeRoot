@@ -10,6 +10,7 @@ import random
 import numpy as np
 from PIL import Image
 import draw
+import grass
 import firewood
 import solids
 from draw import SHADOW, Canvas, color, is_in_ellipse, solid, top_px
@@ -498,49 +499,26 @@ def numbers():
 
 # Светлый и основной тон краски, волокна, контур. Облезлая краска открывает серое дерево
 FENCES = {"white": Paint("b8b0a6", "a69e95", "8d857d", "5a534e"), "wood": Paint(OAK_HI, "7a5633", OAK_MID, OAK_LINE), "green": Paint("6b7a58", "596a4a", "49573d", "2b3423")}
+# Доски в заборе одной формы: их пилили разом
+CUTS = {"white": "point", "wood": "round", "green": "slant"}
 BARE = {"white": "85766a", "wood": "8a735a", "green": "7a6248"}
 
 
+# Концевые клетки целых секций идут после всех шести
+SECTION, ENDS = 4, 6
+
+
 def fences():
-    """Штакетник высотой 90 см, рисунок на WIDE клеток: доски разной ширины и высоты, одной нет, одна сломана.
+    """Штакетник высотой 90 см секциями по SECTION клетки: четыре целых, в одной нет доски, в одной доска сломана.
+    Секции стыкуются в любом порядке: одна дыра на весь рисунок повторялась бы вдоль всего забора.
     Вглубь участка вместо забора растут кусты: с торца штакетник похож на верёвку."""
-    height, w = 52, CELL * WIDE
-    grass = [find(n) for n in ("grass_big_4", "grass_big_6")]
+    height, w, missing, broken = 52, CELL * SECTION, 4, 5
     for name, paint in FENCES.items():
-        rnd = random.Random(name + "1")
-        c = Canvas(w, height + 3)
-        c.rect(0, height - 1, w - 1, height + 2, SHADOW)
-        for y in (15, 35):
-            c.rect(0, y, w - 1, y + 5, paint.line)
-            c.rect(0, y + 1, w - 1, y + 4, paint.grain)
-            c.rect(0, y + 1, w - 1, y + 1, paint.base)
-        x, missing, broken = 2, rnd.randrange(3, 8), rnd.randrange(10, 16)
-        widths = [12, 10, 11, 12, 11, 10, 12, 11, 11] * 2
-        rnd.shuffle(widths)
-        for i, width in enumerate(widths):
-            if i == missing:
-                c.rect(x + 2, 17, x + 3, 18, NAIL)
-                c.rect(x + 7, 37, x + 8, 38, NAIL)
-            else:
-                picket(c, x, rnd.randint(0, 3) + (14 if i == broken else 0), width, height, rnd, paint, BARE[name], i == broken)
-                # Доска стоит перед прожилинами и бросает на них тень
-                for rail in (15, 35):
-                    c.rect(x + width, rail + 1, x + width, rail + 4, shade(paint.grain, 0.72))
-            x += width + 3
-        # Пучки травы у досок: в середине выше, края сходят на нет
-        x = 0
-        while x < w:
-            size, tall = rnd.randint(4, 9), rnd.randint(4, 8)
-            for i in range(size):
-                blade = max(1, round(tall * math.sin(math.pi * (i + 0.5) / size)) - (i * 7 + x) % 3)
-                c.rect((x + i) % w, height - blade, (x + i) % w, height, ("5b6f34", "4d6129", "68832e")[(i * 2 + x) % 3])
-            x += size + rnd.randint(2, 12)
-        c.has_top = True
-        for i in range(WIDE):
-            part = Canvas(CELL, height + 3)
-            part.im.paste(c.im.crop((i * CELL, 0, (i + 1) * CELL, height + 3)), (0, 0))
-            part.has_top = True
-            part.save(f"fence_{name}_{i}")
+        for section in range(6):
+            fence_section(name, paint, section, random.Random(f"{name}{section}"), height, w, section == missing, section == broken)
+        for section in range(missing):
+            for last in range(SECTION):
+                fence_section(name, paint, section, random.Random(f"{name}{section}"), height, w, False, False, last)
 
         # Столб: прямой брус, на нём дощечка-крышка со свесом, под ней тень
         tones = paint.line, shade(paint.grain, 0.8), paint.grain, paint.base, paint.light, shade(paint.light, 1.08)
@@ -560,10 +538,61 @@ def fences():
         finish(c, s, f"fence_{name}_post", back=14, skirt=5)
 
 
-def picket(c, x, y, w, end, rnd, paint, bare, is_broken):
+def fence_section(name, paint, section, rnd, height, w, is_missing, is_broken, last=None):
+    """last — клетка, где забор кончается: доски, которую разрезал бы столб, в ней нет, рисуется только эта клетка."""
+    c = Canvas(w, height + 3)
+    c.rect(0, height - 1, w - 1, height + 2, SHADOW)
+    for y in (15, 35):
+        c.rect(0, y, w - 1, y + 5, paint.line)
+        c.rect(0, y + 1, w - 1, y + 4, paint.grain)
+        c.rect(0, y + 1, w - 1, y + 1, paint.base)
+    # Доски с зазором в 3 px занимают ровно секцию
+    x, damaged, widths = 1, rnd.randrange(3, 6), [12, 10, 11, 12, 11, 10, 12, 12, 11]
+    rnd.shuffle(widths)
+    odd = rnd.randrange(len(widths))
+    for i, width in enumerate(widths):
+        # У столба такой же просвет, как между досками: последняя доска шире или рядом встаёт узкая
+        edge = SECTION * CELL if last is None else (last + 1) * CELL - 11
+        if last is not None and x + width + 1 > edge:
+            if edge - x >= 9 and x < edge:
+                picket(c, x, 1, edge - x - 2, height, rnd, paint, BARE[name], CUTS[name], False)
+            x += width + 3
+            continue
+        room = edge - x - width
+        if last is not None and x >= last * CELL and 6 < room < 12:
+            x, width = x + (room - 4) // 3, width + (room - 4) // 2
+        if is_missing and i == damaged:
+            c.rect(x + 2, 17, x + 3, 18, NAIL)
+            c.rect(x + 7, 37, x + 8, 38, NAIL)
+        else:
+            is_stump = is_broken and i == damaged
+            low = 14 if is_stump else 2 if i == odd else rnd.randint(0, 1)
+            picket(c, x, low, width, height, rnd, paint, BARE[name], CUTS[name], is_stump)
+            # Доска стоит перед прожилинами и бросает на них тень. От обломка на верхнюю тени нет, на ней остался гвоздь
+            for rail in (35,) if is_stump else (15, 35):
+                c.rect(x + width, rail + 1, min(x + width, w - 1), rail + 4, shade(paint.grain, 0.72))
+            if is_stump:
+                c.rect(x + 7, 17, x + 8, 18, NAIL)
+        x += width + 3
+    # Пучки травы у досок: в середине выше, края сходят на нет
+    x = rnd.randint(0, 8)
+    while x < w - 4:
+        size, tall = min(rnd.randint(4, 9), w - x), rnd.randint(4, 8)
+        for i in range(size):
+            blade = max(1, round(tall * math.sin(math.pi * (i + 0.5) / size)) - (i * 7 + x) % 3)
+            c.rect(x + i, height - blade, x + i, height, ("5b6f34", "4d6129", "68832e")[(i * 2 + x) % 3])
+        x += size + rnd.randint(2, 12)
+    c.has_top = True
+    for i in range(SECTION) if last is None else (last,):
+        part = Canvas(CELL, height + 3)
+        part.im.paste(c.im.crop((i * CELL, 0, (i + 1) * CELL, height + 3)), (0, 0))
+        part.has_top = True
+        part.save(f"fence_{name}_{(section if last is None else section + ENDS) * SECTION + i}")
+
+
+def picket(c, x, y, w, end, rnd, paint, bare, cut, is_broken):
     tone = rnd.choice((1, 0.95, 1.04))
     light, base, grain, line = (shade(k, tone) for k in (paint.light, paint.base, paint.grain, paint.line))
-    cut = rnd.choice(("round", "point", "slant"))
     damp, level = shade(base, 0.74), rnd.randint(4, 7)
     for i in range(w):
         d = min(i, w - 1 - i)
@@ -1095,7 +1124,7 @@ def roof_details():
 def greenery():
     """Готовая трава, но с опорой у земли: растёт у цоколя."""
     for i, source in enumerate(("grass_big_3", "grass_big_4", "grass_big_6", "grass_big_1")):
-        im = find(source)
+        im = grass.mute(source)
         im.crop(im.getbbox()).save(f"{draw.OUT}/tuft_{i}.png")
 
 

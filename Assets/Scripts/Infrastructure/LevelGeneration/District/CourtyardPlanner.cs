@@ -140,6 +140,13 @@ namespace LevelGeneration {
                 return;
             }
 
+            // За крышей остановки или ларька место пустует: машина торчала бы из неё
+            Vector2Int car = new(FurnitureShapes.Get(FurnitureType.CarSedan).Width + 1, Mathf.CeilToInt(FurnitureShapes.Get(FurnitureType.CarSedan).Height));
+            places = places.Where(p => !_plan.IsTouchingPavilion(new RectInt(p, car))).ToList();
+            if (places.Count == 0) {
+                return;
+            }
+
             int always = _random.Next(places.Count);
             // Одинаковых машин рядом нет
             List<(FurnitureType type, int color)> left = Cars.SelectMany(type => Enumerable.Range(0, CarColors).Select(color => (type, color))).ToList();
@@ -217,7 +224,7 @@ namespace LevelGeneration {
                 }
 
                 // На маленькой площадке входят с краю
-                AddEntrance(place, Mathf.RoundToInt(GetX(place, isBig ? entrance : -1, isMirrored)), walked);
+                AddEntrance(place, Mathf.RoundToInt(GetX(place, isBig ? entrance : -1, isMirrored)));
                 return;
             }
         }
@@ -232,7 +239,10 @@ namespace LevelGeneration {
         }
 
         // От проезда или дорожки сверху до площадки, в обход стоящих машин
-        private void AddEntrance(RectInt place, int x, List<Vector2> walked) {
+        private void AddEntrance(RectInt place, int x) {
+            // Дорожка упирается в дальний бортик, а не идёт вдоль края площадки
+            const int toCorner = 3;
+            x = Mathf.Clamp(x, place.xMin + toCorner, place.xMax - 1 - toCorner);
             int top = place.yMin + FrontRowDepth;
             while ((top < place.yMax || _plan.IsFree(new Vector2Int(x, top))) && top < place.yMax + MaxPlaygroundDistance) {
                 top++;
@@ -246,9 +256,7 @@ namespace LevelGeneration {
             int end = Enumerable.Range(x - 8, 17).OrderBy(c => Mathf.Abs(c - x))
                 .Where(c => !cars.Any(o => c > o.Footprint.xMin - 2 && c < o.Footprint.xMax + 1) && Enumerable.Range(c - 2, 5).All(n => _plan.RoadCells.Contains(new Vector2Int(n, top))))
                 .Append(x).First();
-            Vector2 inside = walked.OrderBy(p => Mathf.Abs(p.x - x)).First();
-            float middle = place.yMin + FrontRowDepth + 3f;
-            AddTrail(new List<Vector2> { new(end, top + 0.5f), new(Mathf.Lerp(end, x, 0.6f), Mathf.Lerp(top, middle, 0.5f)), new(x, middle), new(x + 0.3f, inside.y + 1.2f), inside });
+            AddTrail(new List<Vector2> { new(end, top + 0.5f), new(x, place.yMax + 0.5f), new(x, place.yMax - 2f) });
         }
 
         // От проезда сбоку, между стоящими машинами

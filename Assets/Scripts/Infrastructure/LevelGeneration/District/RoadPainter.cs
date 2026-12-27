@@ -30,7 +30,7 @@ namespace LevelGeneration {
         private const float PatchStep = 9f, PatchChance = 0.3f;
 
         // Одна трещина на столько клеток дороги и тротуара, один скол кромки
-        private const float CrackStep = 10f, PavementCrackStep = 8f, ChipStep = 11f, CrackKink = 0.3f;
+        private const float CrackStep = 10f, PavementCrackStep = 8f, CrackKink = 0.3f;
 
         // Протоптанная середина дорожки, половина ширины
         private const float TreadWidth = 0.5f;
@@ -434,6 +434,7 @@ namespace LevelGeneration {
             float pixel = 1f / size;
             Color32[] pixels = new Color32[size * size];
             List<Nearest> roads = new(), ground = new();
+            List<Segment> streets = near.Where(s => s.Line.HasSidewalks).ToList();
             bool isEmpty = true, hasGround = near.Any(s => !s.Line.IsPaved || s.Line.IsRough);
             for (int y = 0; y < size; y++) {
                 for (int x = 0; x < size; x++) {
@@ -445,6 +446,11 @@ namespace LevelGeneration {
                     }
 
                     color = AddPath(point, color, paths);
+
+                    // Травы уже ладони между двумя бордюрами не бывает
+                    if (color.a == 0 && surfaces.Count + paths.Count > 0 && IsNarrowGap(point)) {
+                        color = Kerb;
+                    }
 
                     if (color.a == 0) {
                         color = GetTrail(Snap(point), trails);
@@ -465,6 +471,16 @@ namespace LevelGeneration {
             }
 
             return isEmpty ? null : pixels;
+
+            bool IsNarrowGap(Vector2 point) {
+                const float reach = 7f * Pixel;
+                return IsPaved(point + Vector2.up * reach) && IsPaved(point + Vector2.down * reach) || IsPaved(point + Vector2.left * reach) && IsPaved(point + Vector2.right * reach);
+            }
+
+            bool IsPaved(Vector2 point) {
+                Color32 color = streets.Count > 0 ? GetColor(point, streets, false, roads, ground) : default;
+                return color.a > 0 || AddPath(point, GetSurface(point, surfaces), paths).a > 0;
+            }
         }
 
         private static IEnumerable<Vector2Int> GetCells(Rect area) {
@@ -1054,11 +1070,6 @@ namespace LevelGeneration {
                 return default;
             }
 
-            inside -= GetChip(closest, inside);
-            if (inside <= 0f) {
-                return default;
-            }
-
             return inside < Pixel || IsPavementCrack(closest) ? PavementLine : inside < 5f * Pixel ? Kerb : Pavement;
         }
 
@@ -1076,25 +1087,6 @@ namespace LevelGeneration {
             }
 
             return false;
-        }
-
-        // Насколько в этом месте сколота кромка тротуара
-        private static float GetChip(in Nearest road, float inside) {
-            const int salt = 40;
-            if (inside > 6f * Pixel) {
-                return 0f;
-            }
-
-            bool isOuter = road.Edge - road.Line.Lawn > road.Line.Sidewalk / 2f;
-            int part = Mathf.FloorToInt(road.Along / ChipStep), edge = road.Road * 4 + (road.Side > 0f ? 2 : 0) + (isOuter ? 1 : 0);
-            float length = Mathf.Lerp(6f, 12f, GetHash(part, edge, salt)) * Pixel, depth = Mathf.Lerp(3f, 5f, GetHash(part, edge, salt + 1)) * Pixel;
-            float along = road.Along - (part + 0.1f + 0.7f * GetHash(part, edge, salt + 2)) * ChipStep;
-            if (along < 0f || along > length) {
-                return 0f;
-            }
-
-            // Скол глубже к середине
-            return Mathf.Ceil(depth / Pixel * Mathf.Min(1f, 3f * Mathf.Min(along, length - along) / length)) * Pixel;
         }
 
         // Крупный пиксель, как на остальной земле

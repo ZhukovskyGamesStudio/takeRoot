@@ -52,9 +52,28 @@ namespace LevelGeneration {
             _built.UnionWith(fence.Area.GetCells());
         }
 
+        // Продлить готовый забор до нового края на его же строке
+        public bool TryExtendFence(FencePlan fence, int xMin, int xMax) {
+            List<Vector2Int> cells = new RectInt(xMin, fence.Area.y, xMax - xMin, 1).GetCells().Where(c => !fence.Area.Contains(c)).ToList();
+            if (!cells.All(IsFree)) {
+                return false;
+            }
+
+            fence.Area.SetMinMax(new Vector2Int(xMin, fence.Area.yMin), new Vector2Int(xMax, fence.Area.yMax));
+            _built.UnionWith(cells);
+            return true;
+        }
+
         public void AddObject(FurniturePlan item) {
             Objects.Add(item);
             _occupied.UnionWith(item.Footprint.GetCells());
+        }
+
+        public void RemoveObjects(System.Func<FurniturePlan, bool> isExtra) {
+            foreach (FurniturePlan item in Objects.Where(isExtra).ToList()) {
+                Objects.Remove(item);
+                _occupied.ExceptWith(item.Footprint.GetCells());
+            }
         }
 
         // Через ограду школы и детского сада соседи не ходят: там вытоптано только своё (isBehindHedge)
@@ -73,6 +92,60 @@ namespace LevelGeneration {
         public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
 
         public bool IsFree(RectInt area) => area.GetCells().All(IsFree);
+
+        // Кусты либо смыкаются в ровную изгородь, либо стоят порознь: вплотную со сдвигом они читаются ступенями. Две изгороди рядом не сажают: между ними хотя бы gap клеток
+        public bool IsBreakingHedge(Vector2Int position, int gap = 0) {
+            FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
+            return Objects.Any(o => {
+                if (o.Type != FurnitureType.Bush) {
+                    return false;
+                }
+
+                Vector2Int offset = o.Position - position;
+                int across = Mathf.Abs(offset.x), along = Mathf.Abs(offset.y);
+                bool isJoined = across == bush.Width && along == 0 || across == 0 && along == bush.Depth || across == bush.Width && along == bush.Depth;
+                bool isDoubled = across > bush.Width && across <= bush.Width + gap && along <= bush.Depth;
+                return isDoubled || !isJoined && across <= bush.Width && along <= bush.Depth;
+            });
+        }
+
+        // Изгородь дома не срастается боком с чужой
+        private bool IsBesideHedge(Vector2Int position, int gap) {
+            FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
+            return Objects.Any(o => o.Type == FurnitureType.Bush && o.Position.x != position.x && Mathf.Abs(o.Position.x - position.x) <= bush.Width + gap && Mathf.Abs(o.Position.y - position.y) <= bush.Depth);
+        }
+
+        // Изгородь вдоль экрана. Обрубки короче двух кустов не ставятся
+        public void AddHedge(int x, IEnumerable<int> rows, int gap = 0) {
+            const int minBushes = 2;
+            int depth = FurnitureShapes.Get(FurnitureType.Bush).Depth;
+            List<FurniturePlan> run = new();
+            List<List<FurniturePlan>> runs = new() { run };
+            foreach (FurniturePlan bush in rows.Select(y => new FurniturePlan { Type = FurnitureType.Bush, Position = new Vector2Int(x, y) })) {
+                if (!IsFree(bush.Footprint) || IsTouchingPavilion(bush.Drawn) || IsBreakingHedge(bush.Position, gap) || gap > 0 && IsBesideHedge(bush.Position, gap)) {
+                    continue;
+                }
+
+                if (run.Count > 0 && run[^1].Position.y + depth != bush.Position.y) {
+                    runs.Add(run = new List<FurniturePlan>());
+                }
+
+                run.Add(bush);
+            }
+
+            foreach (FurniturePlan bush in runs.Where(r => r.Count >= minBushes).SelectMany(r => r)) {
+                AddObject(bush);
+            }
+        }
+
+        // Граница участка: сплошная, даже если это один куст. С изгородью соседа она может сойтись уступом
+        public void AddBorder(int x, IEnumerable<int> rows) {
+            foreach (FurniturePlan bush in rows.Select(y => new FurniturePlan { Type = FurnitureType.Bush, Position = new Vector2Int(x, y) })) {
+                if (!IsTouchingPavilion(bush.Drawn)) {
+                    AddObject(bush);
+                }
+            }
+        }
 
         // Заслоняет остановку с ларьком или торчит из-за них
         public bool IsTouchingPavilion(RectInt drawn) => Pavilions.Any(p => new RectInt(p.Drawn.xMin - 1, p.Drawn.yMin, p.Drawn.width + 2, p.Drawn.height).Overlaps(drawn));

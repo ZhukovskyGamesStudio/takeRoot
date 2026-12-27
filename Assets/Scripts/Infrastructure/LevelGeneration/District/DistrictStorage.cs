@@ -34,7 +34,9 @@ namespace LevelGeneration {
             DistrictPlan plan = new DistrictGenerator(CityStorage.Get(seed), cell, seed * 397 ^ cell.x * 1009 ^ cell.y).Generate();
             RoadPainter roads = new(plan);
             roads.Prepare();
-            return new PreparedDistrict { Plan = plan, Roads = roads };
+            GrassPainter grass = new(plan, seed);
+            grass.Prepare();
+            return new PreparedDistrict { Plan = plan, Roads = roads, Grass = grass };
         }
 
         private class Request {
@@ -49,5 +51,6 @@ namespace LevelGeneration {
     public class PreparedDistrict {
         public DistrictPlan Plan;
         public RoadPainter Roads;
+        public GrassPainter Grass;
     }
 }

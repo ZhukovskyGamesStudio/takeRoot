@@ -33,6 +33,34 @@ namespace LevelGeneration {
                     }
                 }
             }
+
+            foreach (PlacedHouse house in growing) {
+                CloseGap(house, Side.South);
+                CloseGap(house, Side.North);
+                CloseGap(house, Side.West);
+                CloseGap(house, Side.East);
+            }
+        }
+
+        // Ничья полоса между двумя участками узка для прохода: её забирает сосед, и забор между ними один
+        private void CloseGap(PlacedHouse house, Side side) {
+            const int maxGap = 11;
+            RectInt plot = house.Plot;
+            for (int depth = 0; depth <= maxGap; depth++) {
+                RectInt strip = GetStrip(plot, side);
+                bool isBlocked = strip.GetCells().Any(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c) || _taken.Contains(c));
+                if (!isBlocked) {
+                    plot.SetMinMax(Vector2Int.Min(plot.min, strip.min), Vector2Int.Max(plot.max, strip.max));
+                    continue;
+                }
+
+                if (depth > 0 && _plan.Houses.Any(h => h != house && h.Plan.IsPrivate && h.Plot.Overlaps(strip))) {
+                    house.Plot = plot;
+                    _taken.UnionWith(plot.GetCells());
+                }
+
+                return;
+            }
         }
 
         private bool TryGrow(PlacedHouse house, Side side) {

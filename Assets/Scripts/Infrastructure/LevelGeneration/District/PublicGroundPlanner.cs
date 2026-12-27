@@ -17,6 +17,8 @@ namespace LevelGeneration {
         // Калитка напротив входа в школу
         private const int GateHalfWidth = 2;
 
+        private const int HedgeGap = 5;
+
         private readonly Random _random;
         private readonly DistrictPlan _plan;
         private readonly List<int> _gates = new();
@@ -59,11 +61,10 @@ namespace LevelGeneration {
                 }
             }
 
-            // Заборы нарисованы только анфас, по бокам живая изгородь
+            // Заборы нарисованы только анфас, по бокам живая изгородь: сплошная, от забора до забора, с проёмом только на проезде
+            int bush = FurnitureShapes.Get(FurnitureType.Bush).Depth, first = plot.yMin + 1 + plot.height % bush;
             foreach (int x in new[] { plot.xMin, plot.xMax - FurnitureShapes.Get(FurnitureType.Bush).Width }) {
-                for (int y = plot.yMin + 2; y < plot.yMax - 3; y += _random.Range(3, 4)) {
-                    TryAdd(FurnitureType.Bush, x, y);
-                }
+                _plan.AddHedge(x, Enumerable.Range(0, (plot.yMax - 1 - first) / bush).Select(i => first + i * bush), HedgeGap);
             }
         }
 
@@ -88,7 +89,7 @@ namespace LevelGeneration {
                 }
 
                 if (_plan.RoadCells.Contains(cell)) {
-                    AddTrail(new List<Vector2> { from, (from + cell) / 2f + (Vector2)Vector2Int.RoundToInt(Vector2.Perpendicular(step)) * 0.7f, cell });
+                    AddTrail(new List<Vector2> { from, step.x == 0 ? new Vector2(from.x, cell.y) : new Vector2(cell.x, from.y) });
                     return;
                 }
             }
@@ -195,8 +196,7 @@ namespace LevelGeneration {
 
         // Навес в глубине площадки, перед ним песочница и горка, между группами кусты
         private void AddGroupGrounds(PlacedHouse house) {
-            const int toyRow = 9, path = 14, toBorder = 8;
-            const float wornRow = 10.5f;
+            const int toyRow = 9, toBorder = 8;
             int withoutTyres = _random.Next(Groups);
             bool isFirstMirrored = _random.Chance(0.5f);
             for (int i = 0; i < Groups; i++) {
@@ -215,7 +215,8 @@ namespace LevelGeneration {
                 Vector2Int toy = new(At(17 + _random.Range(0, 1), Toys[i]), ground.yMax - (isBeside ? 6 : 9 + _random.Range(0, 2)));
                 TryAdd(Toys[i], toy.x, toy.y, _random.Chance(0.5f));
                 int toyWidth = FurnitureShapes.Get(Toys[i]).Width;
-                _plan.Surfaces.Add(new RectInt(toy.x - 1, toy.y - 3, toyWidth + 2, 7));
+                RectInt surface = new(toy.x - 1, toy.y - 3, toyWidth + 2, 7);
+                _plan.Surfaces.Add(surface);
 
                 // Воспитатель сидит лицом к песочнице, за ней сбоку: с той или с другой стороны
                 int sandboxY = ground.yMax - pavilion.Depth - toyRow - 3 - _random.Range(0, 2);
@@ -226,16 +227,15 @@ namespace LevelGeneration {
                     TryAdd(FurnitureType.Tyres, At(_random.Range(18, 20), FurnitureType.Tyres), ground.yMin + _random.Range(2, 7), _random.Chance(0.5f));
                 }
 
-                AddTrailToDrive(house, new Vector2(isMirrored ? ground.xMax - path - 1 : ground.xMin + path, ground.yMax - wornRow));
+                // Дорожка начинается под покрытием и выходит из-под бортика. Вход у каждой группы чуть сбоку от середины
+                AddTrailToDrive(house, new Vector2(surface.xMin + surface.width / 2 + _random.Range(-1, 1), surface.yMax - 3));
                 foreach (int x in new[] { ground.xMin - 1, ground.xMax - 2 }) {
                     // У ограды своя изгородь
                     if (x - house.Grounds.xMin < toBorder || house.Grounds.xMax - x < toBorder) {
                         continue;
                     }
 
-                    for (int y = ground.yMin + 1; y < ground.yMax - 2; y += _random.Range(3, 5)) {
-                        TryAdd(FurnitureType.Bush, x, y);
-                    }
+                    _plan.AddHedge(x, YardPlanner.GetHedge(_random, ground.yMin + 1, ground.yMax - 1), HedgeGap);
                 }
             }
         }

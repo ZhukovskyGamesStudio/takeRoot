@@ -21,6 +21,9 @@ namespace LevelGeneration {
 
         // Столько рисунков берёзы в конфиге
         private const int BirchViews = 3;
+
+        // Столько же и яблонь: их рисунки идут следом
+        private const int BigTreeViews = 3, NoView = -1;
         private const int CrownOverRoof = 3, TrunkHeight = 8;
         private const int SideGap = 5, ApartmentsSideGap = 4, FrontGap = 7, ApartmentsFrontGap = 5;
 
@@ -135,6 +138,7 @@ namespace LevelGeneration {
             AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks || r.IsDrive && !r.IsPocket);
             AddGarbage();
             AddTrees();
+            _plan.RemoveObjects(IsCutByEdge);
             Vector2 center = _plan.Area.center;
             _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;
@@ -716,7 +720,7 @@ namespace LevelGeneration {
                     for (float shift = 0f; shift < distance / 2f; shift += 2f) {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along + shift);
                         Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * side * (road.Reach + gap));
-                        if (!IsNearBench(cell) && TryAdd(type, cell.x, cell.y)) {
+                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && TryAdd(type, cell.x, cell.y)) {
                             break;
                         }
                     }
@@ -729,6 +733,13 @@ namespace LevelGeneration {
             const int distance = 3, front = 10;
             return _plan.Objects.Where(o => o.Type == FurnitureType.Bench).Select(o => o.Footprint)
                 .Any(b => cell.x >= b.xMin - distance && cell.x < b.xMax + distance && cell.y >= b.yMin - front && cell.y < b.yMax + distance);
+        }
+
+        // Столб не стоит на бортике площадки и не торчит из крыши веранды
+        private bool IsAtPlayground(Vector2Int cell) {
+            const int distance = 2, behind = 3;
+            return _plan.Surfaces.Any(s => new RectInt(s.xMin - distance, s.yMin - distance, s.width + 2 * distance, s.height + 2 * distance).Contains(cell)) ||
+                   _plan.Objects.Any(o => o.Type == FurnitureType.ShadePavilion && new RectInt(o.Drawn.xMin - 1, o.Drawn.yMin, o.Drawn.width + 2, o.Drawn.height + behind).Contains(cell));
         }
 
         // Одна площадка с баком на весь район
@@ -794,17 +805,21 @@ namespace LevelGeneration {
 
         // Полосой за домом, у торцов и через проезд от подъездов. В каждой полосе чаще всего одна порода
         private void AddHouseTrees(List<Vector2Int> trees, PlacedHouse house) {
-            const int step = 8, behind = 2, aside = 7, chanceToSkip = 3;
+            const int step = 10, behind = 2, aside = 7, chanceToSkip = 3;
             RectInt area = house.Area, drawn = house.Drawn;
             int front = area.yMin - (house.Plan.IsEndOn ? 17 : 32);
             foreach ((Vector2Int from, Vector2Int to) in new[] { (new Vector2Int(area.xMin, drawn.yMax + behind), new Vector2Int(area.xMax, drawn.yMax + behind)), (new Vector2Int(area.xMin, front), new Vector2Int(area.xMax, front)),
                          (new Vector2Int(area.xMin - aside, area.yMin), new Vector2Int(area.xMin - aside, drawn.yMax)), (new Vector2Int(area.xMax + aside, area.yMin), new Vector2Int(area.xMax + aside, drawn.yMax)) }) {
                 FurnitureType main = ChooseTree();
                 float length = Vector2.Distance(from, to);
-                for (float along = _random.Range(0f, step); along <= length; along += step + _random.Range(-1f, 3f)) {
+                for (float along = _random.Range(0f, step); along <= length; along += step + _random.Range(-3f, 5f)) {
                     Vector2Int cell = Vector2Int.RoundToInt(Vector2.Lerp(from, to, along / length)) + new Vector2Int(_random.Range(-1, 1), _random.Range(-2, 2));
                     if (_random.Range(0, chanceToSkip) > 0) {
-                        TryAddTree(trees, _random.Chance(0.7f) ? main : ChooseTree(), cell, step - 1);
+                        FurnitureType type = _random.Chance(0.7f) ? main : ChooseTree();
+                        // Широкой кроне между домами тесно, там растёт берёза или молодое деревце
+                        if (!TryAddTree(trees, type, cell, step - 1) && !TryAddTree(trees, FurnitureType.Birch, cell, step - 1)) {
+                            TryAddTree(trees, FurnitureType.YoungTree, cell, step - 1);
+                        }
                     }
                 }
             }
@@ -824,22 +839,89 @@ namespace LevelGeneration {
             }
         }
 
-        private void TryAddTree(List<Vector2Int> trees, FurnitureType type, Vector2Int cell, float distance) {
-            if (trees.Any(t => (t - cell).sqrMagnitude < distance * distance) || IsCovering(cell, GetCrown(type, cell))) {
-                return;
+        private bool TryAddTree(List<Vector2Int> trees, FurnitureType type, Vector2Int cell, float distance) {
+            if (trees.Any(t => (t - cell).sqrMagnitude < distance * distance)) {
+                return false;
             }
 
-            FurniturePlan tree = new() { Type = type, Position = cell, View = type == FurnitureType.Birch ? _random.Range(0, BirchViews - 1) : 0, IsMirrored = type != FurnitureType.RegularTree && _random.Chance(0.5f) };
-            if (_plan.IsFree(tree.Footprint)) {
-                _plan.AddObject(tree);
-                trees.Add(cell);
+            int view = ChooseTreeView(type, cell);
+            if (view == NoView || IsCovering(cell, GetCrown(type, view, cell)) || IsNearBorder(type, view, cell) || IsNearRoof(type, view, cell)) {
+                return false;
             }
+
+            FurniturePlan twin = _plan.Objects.Where(o => o.Type == type && o.View == view).OrderBy(o => (o.Position - cell).sqrMagnitude).FirstOrDefault();
+
+            FurniturePlan tree = new() { Type = type, Position = cell, View = view, IsMirrored = twin != null ? !twin.IsMirrored : _random.Chance(0.5f) };
+            if (!_plan.IsFree(tree.Footprint)) {
+                return false;
+            }
+
+            _plan.AddObject(tree);
+            trees.Add(cell);
+            return true;
         }
 
-        private static RectInt GetCrown(FurnitureType type, Vector2Int cell) => type switch {
+        // Рядом одинаковых рисунков нет. На частных участках больше всего яблонь
+        private int ChooseTreeView(FurnitureType type, Vector2Int cell) {
+            const int sameDistance = 20, bigDistance = 48, appleDistance = 14;
+            if (type == FurnitureType.YoungTree) {
+                return 0;
+            }
+
+            PlacedHouse owner = type == FurnitureType.RegularTree ? _plan.Houses.FirstOrDefault(h => h.Plot.Contains(cell)) : null;
+            bool isPlot = owner?.Plan.IsPrivate ?? false, isApple = owner != null && _random.Chance(0.65f);
+            List<int> views = Enumerable.Range(isApple ? BigTreeViews : 0, type == FurnitureType.Birch ? BirchViews : BigTreeViews).OrderBy(_ => _random.Next()).ToList();
+            int best = views.OrderByDescending(v => GetTwinDistance(type, v, cell, sameDistance)).First();
+            if (!isPlot || !isApple && GetTwinDistance(type, best, cell, bigDistance) >= bigDistance) {
+                return best;
+            }
+
+            // Рядом с домом двойники заметнее всего: лучше без дерева, чем второе такое же
+            int apple = Enumerable.Range(BigTreeViews, BigTreeViews).OrderByDescending(v => GetTwinDistance(type, v, cell, bigDistance)).First();
+            return GetTwinDistance(type, apple, cell, bigDistance) >= appleDistance ? apple : NoView;
+        }
+
+        private float GetTwinDistance(FurnitureType type, int view, Vector2Int cell, int limit) {
+            return _plan.Objects.Where(o => o.Type == type && o.View == view).Select(o => Mathf.Min((o.Position - cell).magnitude, limit)).DefaultIfEmpty(limit).Min();
+        }
+
+        // Край крыши не режет ни корни, ни вытоптанный круг
+        private bool IsNearRoof(FurnitureType type, int view, Vector2Int cell) {
+            int aside = type == FurnitureType.RegularTree && view < BigTreeViews ? 5 : 3, width = FurnitureShapes.Get(type).Width;
+            return _plan.Houses.Any(h => new RectInt(h.Drawn.xMin - aside - width + 1, h.Drawn.yMin, h.Drawn.width + 2 * aside + width - 1, h.Drawn.height).Contains(cell));
+        }
+
+        // Ствол не врастает в изгородь и забор, вытоптанное под ним не выходит за них, а крона не закрывает изгородь
+        private bool IsNearBorder(FurnitureType type, int view, Vector2Int cell) {
+            bool isWide = type == FurnitureType.RegularTree && view < BigTreeViews;
+            int aside = isWide ? 4 : 3, up = isWide ? 3 : 2;
+            int width = FurnitureShapes.Get(type).Width;
+            RectInt ground = new(cell.x - aside, cell.y - up, width + 2 * aside, 2 * up + 2);
+            const int crownBottom = 5;
+            RectInt crown = GetCrown(type, view, cell);
+            crown = new RectInt(crown.xMin + 1, cell.y + crownBottom, crown.width - 2, crown.height - crownBottom);
+            return _plan.Fences.Any(f => f.Area.Overlaps(ground)) || _plan.Objects.Any(o => o.Type == FurnitureType.Bush && (o.Footprint.Overlaps(ground) || o.Footprint.Overlaps(crown)));
+        }
+
+        // Деревья и фонари помещаются на карту целиком, вместе с кроной и землёй под ними: за её краем рисовать не на чем
+        private bool IsCutByEdge(FurniturePlan item) {
+            const int aside = 4, front = 3;
+            Vector2Int cell = item.Position;
+            bool isTree = item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree;
+            if (!isTree) {
+                return item.Type == FurnitureType.Lamppost && item.Drawn.yMax > _plan.Area.yMax;
+            }
+
+            RectInt crown = GetCrown(item.Type, item.View, cell);
+            bool isWide = item.Type == FurnitureType.RegularTree && item.View < BigTreeViews;
+            int left = Mathf.Min(crown.xMin, isWide ? cell.x - aside : cell.x), right = Mathf.Max(crown.xMax, isWide ? cell.x + aside + 2 : cell.x);
+            return left < _plan.Area.xMin || right > _plan.Area.xMax || cell.y - front < _plan.Area.yMin || crown.yMax + 1 > _plan.Area.yMax;
+        }
+
+        private static RectInt GetCrown(FurnitureType type, int view, Vector2Int cell) => type switch {
             FurnitureType.Birch => new RectInt(cell.x - 3, cell.y, 7, 18),
             FurnitureType.YoungTree => new RectInt(cell.x - 2, cell.y, 5, 9),
-            _ => new RectInt(cell.x - 4, cell.y, 10, 14)
+            _ => view < BigTreeViews ? new RectInt(cell.x - 5, cell.y, 12, 14) : new RectInt(cell.x - 3, cell.y, 8, 9)
         };
 
         private bool IsCovering(Vector2Int cell, RectInt crown) {
@@ -851,7 +933,7 @@ namespace LevelGeneration {
             }
 
             RectInt trunk = new(cell.x - 1, cell.y - 1, 4, 4), behind = new(crown.xMin, cell.y - 1, crown.width, TrunkHeight);
-            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Grounds.Any(crown.Overlaps) || _plan.Objects.Any(o => o.Type is FurnitureType.CarSedan or FurnitureType.CarHatchback or FurnitureType.Clothesline or FurnitureType.Tyres && crown.Overlaps(o.Footprint)) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
+            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Grounds.Any(crown.Overlaps) || _plan.Objects.Any(o => o.Type is FurnitureType.CarSedan or FurnitureType.CarHatchback or FurnitureType.Clothesline or FurnitureType.Tyres or FurnitureType.VegetableBed or FurnitureType.Mailbox && crown.Overlaps(o.Footprint)) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
                    _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind));
         }
 

@@ -9,7 +9,7 @@ namespace LevelGeneration {
     // Заменяет нарисованный город сгенерированным районом. Работает до построения карты проходимости,
     // поэтому остальная игра не отличает такой уровень от обычного
     public class DistrictBuilder {
-        private const int HouseFloorOrder = -95, RoadOrder = -99, DecorOrder = -94;
+        private const int HouseFloorOrder = -95, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
         private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f;
         private const int ZombieDistance = 45;
         private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
@@ -20,7 +20,11 @@ namespace LevelGeneration {
         public HashSet<Vector2Int> Walls { get; } = new();
 
         private readonly DistrictPlan _plan;
+        // Рисунков изгороди по одному на каждое соседство, и таких наборов несколько
+
+        private HashSet<Vector2Int> _bushes, _flowers;
         private readonly RoadPainter _roadPainter;
+        private readonly GrassPainter _grassPainter;
         private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
         private readonly Transform _grid;
         private readonly Transform _root;
@@ -31,6 +35,7 @@ namespace LevelGeneration {
             _config = config;
             _plan = district.Plan;
             _roadPainter = district.Roads;
+            _grassPainter = district.Grass;
             _tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(t => t.IsMain)
                 .ToDictionary(t => t.Type, t => t.Tilemap != null ? t.Tilemap : t.GetComponent<Tilemap>());
@@ -73,32 +78,6 @@ namespace LevelGeneration {
             network.LogLevel = logLevel;
         }
 
-        // Газоны вокруг многоэтажек, школ и садов стригут
-        private List<RectInt> GetMown() {
-            const int reach = 90;
-            return _plan.Houses.Where(h => h.Plan.IsApartments).Select(h => new RectInt(h.Area.position - Vector2Int.one * reach, h.Area.size + Vector2Int.one * (2 * reach)))
-                .Concat(_plan.Houses.Where(h => h.Plan.IsPublic).Select(h => h.Grounds)).ToList();
-        }
-
-        // Всё построенное и по клетке вокруг
-        private HashSet<Vector2Int> GetBuiltCells() {
-            IEnumerable<RectInt> areas = _plan.Fences.Select(f => f.Area).Concat(_plan.Houses.Select(h => h.Area)).Concat(_plan.Objects.Select(o => o.Footprint));
-            // На голой земле цветы не растут
-            const float bare = 0.45f;
-            HashSet<Vector2Int> cells = new(_plan.RoadCells.Concat(_plan.Paths).Concat(_plan.Trails.Where(t => t.IsPaved).SelectMany(t => t.GetCells())).Concat(_plan.Surfaces.SelectMany(s => s.GetCells())));
-            foreach (WornGround worn in _plan.Worn) {
-                Vector2 reach = Vector2.one * worn.Radius;
-                RectInt near = new() { min = Vector2Int.FloorToInt(Vector2.Min(worn.From, worn.To) - reach), max = Vector2Int.CeilToInt(Vector2.Max(worn.From, worn.To) + reach) };
-                cells.UnionWith(near.GetCells().Where(c => worn.GetDepth(c) > bare));
-            }
-
-            foreach (RectInt area in areas) {
-                cells.UnionWith(new RectInt(area.position - Vector2Int.one, area.size + Vector2Int.one * 2).GetCells());
-            }
-
-            return cells;
-        }
-
         private void ClearCity() {
             // DestroyImmediate: карта проходимости строится в этом же кадре
             foreach (GridObject cityObject in Object.FindObjectsByType<GridObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
@@ -118,11 +97,17 @@ namespace LevelGeneration {
         }
 
         private void DrawGround() {
-            GroundTiler tiler = new(_config.Grass, _plan.StartHouse.Position.x);
-            tiler.DrawGrass(_tilemaps[TilemapType.Grass], _plan.Area);
-            Tilemap decor = CreateTilemap("GroundDecor", TilemapType.Grass);
-            decor.GetComponent<TilemapRenderer>().sortingOrder = DecorOrder;
-            tiler.ScatterDecor(decor, _plan.Area, GetBuiltCells(), GetMown());
+            GroundTiler tiler = new(_config);
+            SpriteRenderer grass = new GameObject("GrassGround").AddComponent<SpriteRenderer>();
+            grass.transform.SetParent(_root, false);
+            grass.sharedMaterial = _config.TileMaterial;
+            grass.sortingOrder = GrassOrder;
+            tiler.DrawGrass(grass, _grassPainter, _plan.Area);
+            // Травинки ниже дорог: бордюр и вытоптанная земля их закрывают
+            Tilemap tufts = CreateTilemap("GrassTufts", TilemapType.Grass);
+            tufts.GetComponent<TilemapRenderer>().sortingOrder = TuftsOrder;
+            tiler.ScatterTufts(tufts, _grassPainter.Tufts);
+            _grassPainter.Clear();
             AddWalkable("Ground", _plan.Area);
             Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
             roads.GetComponent<TilemapRenderer>().sortingOrder = RoadOrder;
@@ -449,12 +434,67 @@ namespace LevelGeneration {
                 FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
             }
 
-            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.Birch => _config.Birches, FurnitureType.FlowerStrip => _config.FlowerStrips, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, FurnitureType.KidsLockers => _config.KidsLockers, _ => null };
+            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.Birch => _config.Birches, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, FurnitureType.KidsLockers => _config.KidsLockers, _ => null };
+            if (item.Type == FurnitureType.RegularTree) {
+                // Рисунки парами: простой ствол и побелённый. Белят не все деревья подряд
+                FurnitureView.SetSprite(spawned, _config.BigTrees[item.View * 2 + (((position.x * 7 + position.y * 3) & int.MaxValue) % 5 < 2 ? 0 : 1)]);
+            }
+
+            if (item.Type == FurnitureType.Bush) {
+                FurnitureView.SetSprite(spawned, _config.Bushes[GetHedgeView(position)]);
+            }
+
+            if (item.Type == FurnitureType.FlowerStrip) {
+                FurnitureView.SetSprite(spawned, _config.FlowerStrips[GetFlowerStripView(item)]);
+            }
+
             if (views != null) {
                 FurnitureView.SetSprite(spawned, views[item.View % views.Count]);
             }
 
+            if (item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree or FurnitureType.FlowerStrip) {
+                // Крона шире ствола, поэтому дерево отражается вокруг него. Клумба отражается на своём месте: сдвинь её на пиксель, и между кусками видна трава
+                if (item.IsMirrored) {
+                    FurnitureView.Mirror(spawned, shape.Width);
+                }
+
+                return;
+            }
+
             FurnitureView.Align(spawned, item, shape.Width);
+        }
+
+        // Сначала середины клумб, потом кончающиеся слева, справа и с обеих сторон. У отражённого рисунка стороны меняются местами
+        private int GetFlowerStripView(FurniturePlan item) {
+            const int count = 4;
+            _flowers ??= _plan.Objects.Where(o => o.Type == FurnitureType.FlowerStrip).Select(o => o.Position).ToHashSet();
+            Vector2Int next = new(item.Footprint.width, 0);
+            int left = _flowers.Contains(item.Position - next) ? 0 : 1, right = _flowers.Contains(item.Position + next) ? 0 : 1;
+            return item.View % count + count * (item.IsMirrored ? right + 2 * left : left + 2 * right);
+        }
+
+        // Номер рисунка куста в конфиге
+        private int GetHedgeView(Vector2Int position) {
+            // Рисунки лежат в конфиге в том порядке, в каком их сохраняет Tools/ArtGeneration/greens.py
+            const int variants = 3, phases = 16, across = 4, along = 12;
+            int part = GetHedgePart(position);
+            if (part < across) {
+                return across * GetRemainder(Mathf.FloorToInt(position.y / (float)FurnitureShapes.Get(FurnitureType.Bush).Depth) * 2 + position.x, variants) + part;
+            }
+
+            // Вдоль экрана верх изгороди — одна длинная лента, и куст берёт из неё своё место. Соседние изгороди начинают её в разных местах
+            return across * variants + along * GetRemainder(position.x * 5 - position.y, phases) + part - across;
+        }
+
+        private static int GetRemainder(int value, int count) => (value % count + count) % count;
+
+        // Рисунок куска изгороди зависит от того, с каких сторон она продолжается. Последний куст границы заходит на соседний на клетку, если длина нечётная
+        private int GetHedgePart(Vector2Int position) {
+            _bushes ??= _plan.Objects.Where(o => o.Type == FurnitureType.Bush).Select(o => o.Position).ToHashSet();
+            FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
+            return (IsBush(0, bush.Depth) || IsBush(0, bush.Depth - 1) ? 8 : 0) + (IsBush(0, -bush.Depth) || IsBush(0, 1 - bush.Depth) ? 4 : 0) + (IsBush(-bush.Width, 0) ? 2 : 0) + (IsBush(bush.Width, 0) ? 1 : 0);
+
+            bool IsBush(int x, int y) => _bushes.Contains(position + new Vector2Int(x, y));
         }
 
         private IEnumerable<WallDecor> SpawnWindow(WindowPlan window, Vector2Int position, HouseStyle style) {
