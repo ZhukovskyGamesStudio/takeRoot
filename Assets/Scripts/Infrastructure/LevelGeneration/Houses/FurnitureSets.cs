@@ -22,8 +22,11 @@ namespace LevelGeneration {
             return new FurnitureGroup().Add(type, 1, 0, Side.East).KeepClear(0, 0, 1, FurnitureShapes.Get(type).Depth);
         }
 
-        // Ящики и коробки ставят в угол, не думая о подходе
-        public static FurnitureGroup InCorner(FurnitureType type) => new FurnitureGroup().Add(type, 0, 0, Side.West);
+        // Ящики и коробки ставят к боковой стене вплотную друг к другу, подойти можно со стороны комнаты
+        public static FurnitureGroup InCorner(FurnitureType type) {
+            FurnitureShape shape = FurnitureShapes.Get(type);
+            return new FurnitureGroup().Add(type, 0, 0, Side.West).KeepClear(shape.Width, 0, 1, shape.Depth);
+        }
 
         // Куча ящиков на поддонах: ряды разной длины, дальние выглядывают из-за ближних. Спереди проходит тележка, с боков человек
         public static FurnitureGroup Pallet(Random random) {
