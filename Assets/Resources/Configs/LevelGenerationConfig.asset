@@ -582,6 +582,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 90268a60f8215fc4baf5355d1a2c54ae, type: 2}
   - {fileID: 11400000, guid: 5a3453e9aa49e5c418e7a719c6680999, type: 2}
   - {fileID: 11400000, guid: 752da5d5cb4396247aca7416de3024b4, type: 2}
+  - {fileID: 11400000, guid: 6e114eecae74408a928e4623f29179d5, type: 2}
+  - {fileID: 11400000, guid: e5daeb645f7944649f36b2b021ac871a, type: 2}
+  - {fileID: 11400000, guid: bc06bd0976544ccea5c8f0816566c6c4, type: 2}
+  - {fileID: 11400000, guid: 7a37682636674fc6a9f9bc3fd046a16e, type: 2}
+  - {fileID: 11400000, guid: 80fc0fc80536425bb841bc77b94938c8, type: 2}
   <ApartmentHouses>k__BackingField:
   - {fileID: 11400000, guid: 1fc239b5833483b41ad097fa62ac1f97, type: 2}
   - {fileID: 11400000, guid: 26a20461c2be03a4db91ea182d1e295c, type: 2}

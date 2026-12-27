@@ -118,7 +118,7 @@ namespace LevelGeneration {
 
         // У каждой квартиры свои хозяева. Общее, фасад и крыша — как у всего дома
         private HouseStyle GetStyle(PlacedHouse house, RoomPlan room) {
-            return room is { IsInShop: true } ? _config.ShopBuilding : room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[(room.Flat * 5 + house.Position.x) % _config.Styles.Count];
+            return room is { IsInShop: true } ? _config.ShopBuilding : room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[room.Style % _config.Styles.Count];
         }
 
         private static RoomPlan FindRoomNear(HousePlan plan, Vector2Int cell) {

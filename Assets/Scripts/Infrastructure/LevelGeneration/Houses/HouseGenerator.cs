@@ -16,8 +16,10 @@ namespace LevelGeneration {
         }
 
         public HousePlan Generate(HouseScheme scheme, bool isStreetOnNorth) {
+            Household household = Households.PickForHouse(_random);
             for (int i = 0; i < MaxAttempts; i++) {
                 HousePlan plan = _layout.Generate(scheme, isStreetOnNorth);
+                SetHousehold(plan, household);
                 if (_furnisher.TryFurnish(plan) && (plan.Upper == null || _furnisher.TryFurnish(plan.Upper))) {
                     plan.Scheme = scheme;
                     Decorate(plan);
@@ -30,6 +32,13 @@ namespace LevelGeneration {
             }
 
             throw new System.InvalidOperationException($"No furnished house for scheme {scheme}");
+        }
+
+        private static void SetHousehold(HousePlan house, Household household) {
+            foreach (HousePlan plan in house.AllStoreys) {
+                plan.Household = household;
+                plan.Rooms.ForEach(r => r.Household = household);
+            }
         }
 
         private void Decorate(HousePlan plan) {

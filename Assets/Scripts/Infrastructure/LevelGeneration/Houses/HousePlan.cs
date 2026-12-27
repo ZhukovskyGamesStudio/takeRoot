@@ -25,6 +25,9 @@ namespace LevelGeneration {
         public HousePlan Upper;
         public readonly List<StairsPlan> Stairs = new(), StairsBelow = new();
 
+        // Кто живёт в этой квартире или доме. У дома с квартирами у каждой свои хозяева, они записаны в комнатах
+        public Household Household;
+
         // У отдельной квартиры: весь дом вокруг неё, чтобы стена к соседям не считалась наружной
         public RectInt? Surroundings;
 
@@ -141,6 +144,10 @@ namespace LevelGeneration {
 
         // Номер квартиры, 0 — общее место или отдельный дом
         public int Flat;
+
+        // Чья это комната и какая у квартиры отделка: номер стиля в конфиге. Имеют смысл, если Flat не ноль
+        public Household Household;
+        public int Style;
 
         // Магазин на первом этаже жилого дома
         public bool IsInShop;
@@ -272,7 +279,8 @@ namespace LevelGeneration {
         MusicHall,
         MedicalRoom,
         Laundry,
-        LiftShaft
+        LiftShaft,
+        Toilet = 250
     }
 
     public enum Side {

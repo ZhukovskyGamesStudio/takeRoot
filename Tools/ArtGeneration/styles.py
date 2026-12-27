@@ -82,6 +82,8 @@ def wall_tiles(tile, light, seam, top, border):
     return pixel
 
 
+TWIGS = ("....g....", ".g..g..g.", "..g.g.g..", "...gg..g.", "g...g.g..", ".g..gg...", "..g.g....", "...gg....", "....g....", "....g....")
+LEAVES = ("..l..l..", ".ll..ll.", ".l.ll.l.", "...ll...", ".l.ll.l.", ".ll..ll.", "..l..l..")
 FLOWER = (".aa.aa..", "aabbaa..", ".abba...", "aabbaa.g", ".aa.aagg", "...g.g..", "..gg....", "...g....")
 SPRIG = ("...g...", ".g.g.g.", "..ggg..", ".g.g.g.", "..ggg..", "...g...", "...g...")
 
@@ -102,6 +104,20 @@ def wallpapers():
     wallpaper("tiles_white", wall_tiles("a7a5a2", "b5b3b0", "8d8b88", "8d8a83", "6e85a2"))
     wallpaper("tiles_green", wall_tiles("86998a", "95a798", "6f8173", "8f8c80", "5f7767"))
     wallpaper("tiles_beige", wall_tiles("a69781", "b3a591", "8b7d69", "938a7c", "8a6353"))
+
+    # Свежий ремонт, ремонт десятилетней давности, съёмная и просторная с крашеными стенами
+    wallpaper("twigs_white", motif("a09d96", TWIGS, {"g": "7f7b75"}, 30))
+    wallpaper("plain_white", lambda x, y: "a3a099")
+    wallpaper("leaves_beige", motif("a2937b", LEAVES, {"l": "ad9f88"}, 18))
+    wallpaper("stripes_yellow", stripes("a59872", "ada17d", "978963"))
+    wallpaper("plain_mint", lambda x, y: "8b9b90" if y < 118 else "6b7a70" if y < 121 else "77877c")
+    wallpaper("check_blue", lambda x, y: ("8493a0", "8e9ca8", "99a6b1")[(x % 16 < 8) + (y % 16 < 8)])
+    wallpaper("tiles_blue", wall_tiles("7f93a3", "8fa2b1", "687b8b", "8e8d86", "55697c"))
+    wallpaper("tiles_sand", wall_tiles("a89f90", "b4ab9d", "8f8678", "97928a", "6d5c4f"))
+    # Во время ремонта обои содраны до штукатурки
+    rnd = random.Random(8)
+    grain = {(x, y): rnd.choice(("85827d", "85827d", "88857f", "827f7a")) for x in range(32) for y in range(WALLPAPER_HEIGHT)}
+    wallpaper("plaster", lambda x, y: grain[x, y])
 
 
 # ---------- Полы ----------
@@ -172,6 +188,7 @@ def floors():
     planks("planks_oak", "95795a")
     planks("planks_walnut", "644c3e")
     planks("planks_grey", "7d7a76")
+    planks("planks_light", "a08f78")
     parquet("parquet", "8b6847")
     checker("lino_brown", "8f7f69", "776653", "5f5142")
     checker("lino_green", "8b927d", "6f7a68", "586253")
@@ -210,6 +227,8 @@ WOODS = {
     "oak": tint(31, 1.25, 1.28),
     "ash": tint(28, 0.5, 1.18),
     "white": lambda h, s, v: (32, s * 0.32, 0.12 + v * 1.18),
+    "wenge": tint(20, 0.75, 0.72),
+    "cherry": tint(14, 1.35, 1.08),
 }
 WOODEN = {
     "drawer": "", "shelves": "", "wardrobe": "", "bookshelf": "", "chair_1": "", "chair_2": "", "table_1": "", "table_2": "",
@@ -219,7 +238,7 @@ OFFICE = "office_table_1", "office_table_2", "office_table_3", "office_table_4",
 
 
 def wood_rule(tone, is_office=False):
-    return (27, 46, 0.12, 0.45, tint(*{"oak": (33, 1.5, 1.2), "ash": (30, 0.45, 1.1), "white": (34, 0.4, 1.5)}[tone])) if is_office \
+    return (27, 46, 0.12, 0.45, tint(*{"oak": (33, 1.5, 1.2), "ash": (30, 0.45, 1.1), "white": (34, 0.4, 1.5), "wenge": (24, 0.9, 0.62), "cherry": (18, 1.6, 1.0)}[tone])) if is_office \
         else (0, 27, 0.2, 0.47, WOODS[tone])
 
 
@@ -229,8 +248,28 @@ FABRICS = {
     "green": {"sofa": (95, 0.95, 0.95), "plaid": (95, 1.3, 1.05), "carpet": (75, 0.55, 0.9), "cloth": (38, 0.75, 1.1), "curtain": (40, 0.42, 1.2)},
     "blue": {"sofa": (212, 1.0, 1.15), "plaid": (208, 1.5, 1.2), "carpet": (190, 0.5, 0.95), "cloth": (208, 0.62, 1.05), "curtain": (208, 0.38, 1.12)},
     "terracotta": {"sofa": (17, 1.65, 1.2), "plaid": (33, 1.9, 1.25), "carpet": (8, 0.9, 1.0), "cloth": (33, 0.95, 1.12), "curtain": (92, 0.5, 0.92)},
+    "mint": {"sofa": (172, 0.6, 1.2), "plaid": (165, 0.9, 1.3), "carpet": (150, 0.35, 1.02), "cloth": (165, 0.3, 1.15), "curtain": (45, 0.12, 1.25)},
+    "beige": {"sofa": (30, 0.75, 1.35), "plaid": (24, 1.1, 1.05), "carpet": (12, 0.4, 0.98), "cloth": (32, 0.5, 1.2), "curtain": (22, 0.55, 0.88)},
+    "brown": {"sofa": (22, 1.2, 0.85), "plaid": (12, 1.5, 0.95), "carpet": (0, 0.75, 0.78), "cloth": (205, 0.4, 1.0), "curtain": (32, 0.7, 0.98)},
+    "wine": {"sofa": (335, 0.8, 0.95), "plaid": (340, 1.2, 1.0), "carpet": (-20, 0.7, 0.85), "cloth": (45, 0.45, 1.15), "curtain": (345, 0.45, 0.95)},
     "grey": {"sofa": (225, 0.3, 1.1), "plaid": (30, 0.45, 1.15), "carpet": (0, 0.22, 0.95), "cloth": (215, 0.25, 0.95), "curtain": (225, 0.14, 1.05)},
 }
+
+
+# Кухня другого цвета, чем остальная мебель: фасады и столешница
+KITCHENS = {
+    "blue": (tint(208, 1.15, 1.35), tint(30, 0.5, 1.1)),
+    "white": (lambda h, s, v: (36, s * 0.3, 0.16 + v * 1.35), tint(30, 1.3, 1.02)),
+    "green": (tint(105, 0.75, 1.3), tint(32, 0.9, 1.2)),
+    "wine": (tint(352, 1.75, 1.05), lambda h, s, v: (36, s * 0.4, v * 1.12)),
+}
+# Фасады на рисунке темнее столешницы
+KITCHEN_FRONT = 0.45
+
+
+def kitchen_rule(kitchen):
+    front, top = KITCHENS[kitchen]
+    return 0, 30, 0.12, 0.5, lambda h, s, v: front(h, s, v) if v < KITCHEN_FRONT else top(h, s, v)
 
 
 # Деревянное из того, что висит на стенах
@@ -246,7 +285,7 @@ def copy_meta(source, target):
     open(target + ".meta", "w", encoding="utf-8", newline="\n").write(re.sub(r"guid: \w+", f"guid: {uuid.uuid4().hex}", text, count=1))
 
 
-def furniture(style, wood, fabric):
+def furniture(style, wood, fabric, kitchen=None):
     f = FABRICS[fabric]
     folder = f"{OUT}/{style}"
 
@@ -274,6 +313,10 @@ def furniture(style, wood, fabric):
         shift, saturation, value = f["carpet"]
         paint("../Generated/Furniture/WallItems/wall_rug", [(-20, 60, 0.3, 1, lambda h, s, v: (h + shift, s * saturation, v * value))])
 
+    if kitchen:
+        for path in ("kitchen", "../Generated/Furniture/WallItems/kitchen_cabinet", "../Generated/Furniture/WallItems/kitchen_cabinet_narrow"):
+            paint(path, [kitchen_rule(kitchen)])
+
     paint("sofa_1", [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
     # Боковые диваны жёлтые и насыщенные: приводим к тому же цвету, что и передний
     hue, saturation, value = f["sofa"]
@@ -295,3 +338,7 @@ if __name__ == "__main__":
     furniture("Seaside", "white", "blue")
     furniture("Seventies", "oak", "terracotta")
     furniture("Modern", "ash", "grey")
+    furniture("Fresh", "white", "mint", "white")
+    furniture("Beige", "wenge", "beige", "wine")
+    furniture("Rental", "cherry", "brown", "blue")
+    furniture("Mint", "ash", "wine", "green")

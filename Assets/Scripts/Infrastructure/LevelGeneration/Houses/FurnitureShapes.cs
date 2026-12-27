@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -112,14 +113,24 @@ namespace LevelGeneration {
             { FurnitureType.ShadePavilion, new FurnitureShape(10, 4, 8.06f) },
             { FurnitureType.GoalFar, new FurnitureShape(7, 2, 5.56f) },
             { FurnitureType.GoalNear, new FurnitureShape(7, 2, 5.56f) },
-            { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) }
+            { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) },
+            { FurnitureType.Armchair, new FurnitureShape(2, 2, 2.75f) },
+            { FurnitureType.ArmchairSide, new FurnitureShape(2, 2, 2.91f) },
+            { FurnitureType.Commode, new FurnitureShape(2, 1, 3f) },
+            { FurnitureType.ComputerDesk, new FurnitureShape(3, 1, 2.69f) },
+            { FurnitureType.MicrowaveCabinet, new FurnitureShape(2, 1, 3f) },
+            { FurnitureType.Crib, new FurnitureShape(3, 2, 3.03f) },
+            { FurnitureType.Hallway, new FurnitureShape(3, 1, 4.72f) },
+            { FurnitureType.ShoeBench, new FurnitureShape(2, 1, 1.75f) },
+            { FurnitureType.WardrobeSide, new FurnitureShape(1, 3, 6.69f) }
         };
 
         // По номеру: спрашивают миллионы раз за одну клетку города
         private static readonly FurnitureShape[] ByNumber = GetByNumber();
 
         private static FurnitureShape[] GetByNumber() {
-            FurnitureShape[] shapes = new FurnitureShape[Enum.GetValues(typeof(FurnitureType)).Length];
+            // Номера идут с пропусками, поэтому длина по наибольшему, а не по количеству
+            FurnitureShape[] shapes = new FurnitureShape[(int)Shapes.Keys.Max() + 1];
             foreach ((FurnitureType type, FurnitureShape shape) in Shapes) {
                 shapes[(int)type] = shape;
             }
@@ -223,6 +234,16 @@ namespace LevelGeneration {
         ShadePavilion,
         GoalFar,
         GoalNear,
-        ChinUpBars
+        ChinUpBars,
+        // Обстановка квартир: номера заданы явно
+        Armchair = 200,
+        ArmchairSide,
+        Commode,
+        ComputerDesk,
+        MicrowaveCabinet,
+        Crib,
+        Hallway,
+        ShoeBench,
+        WardrobeSide
     }
 }

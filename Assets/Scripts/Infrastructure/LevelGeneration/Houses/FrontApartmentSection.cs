@@ -9,6 +9,9 @@ namespace LevelGeneration {
         // Рисунки балконов стоят в конфиге по порядку, застеклённый последний
         public const int BalconyViews = 5;
 
+        private const float PantryChance = 0.55f, SeparateChance = 0.7f;
+        private const int PantryWidth = 4;
+
         private readonly bool _hasLift;
         private readonly HashSet<int> _shops;
 
@@ -19,9 +22,9 @@ namespace LevelGeneration {
 
         public override Vector2Int GetSize(int sections) => new(GetLength(sections), Depth);
 
-        public override System.Func<HousePlan>[] GetFlats(int section, int storey) {
+        public override System.Func<Household, HousePlan>[] GetFlats(int section, int storey) {
             Frame left = new(section * Length, false), right = new(section * Length, true);
-            return new System.Func<HousePlan>[] { () => CreateFrontFlat(left, section * 2, storey), () => CreateTwoRoomFlat(left), () => CreateFrontFlat(right, section * 2 + 1, storey), () => CreateTwoRoomFlat(right) };
+            return new System.Func<Household, HousePlan>[] { _ => CreateFrontFlat(left, section * 2, storey), h => CreateTwoRoomFlat(left, h), _ => CreateFrontFlat(right, section * 2 + 1, storey), h => CreateTwoRoomFlat(right, h) };
         }
 
         public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
@@ -77,16 +80,32 @@ namespace LevelGeneration {
             return flat;
         }
 
-        // Коридор вдоль всей квартиры, из него все комнаты, окна во двор
-        private HousePlan CreateTwoRoomFlat(Frame frame) {
+        // Коридор вдоль комнат, из него все двери, окна во двор. Его дальний конец обычно отгорожен под кладовку, а санузел чаще раздельный
+        private HousePlan CreateTwoRoomFlat(Frame frame, Household household) {
             HousePlan flat = new();
-            AddRoom(flat, RoomType.Hall, frame.At(1, 17, 24, 3));
-            AddRoom(flat, RoomType.Bathroom, frame.At(1, 12, 8, 4));
+            bool hasPantry = Random.Chance(PantryChance), isSeparate = !hasPantry && Random.Chance(household == Household.Couple ? 0.3f : SeparateChance);
+            if (hasPantry) {
+                AddRoom(flat, RoomType.Pantry, frame.At(1, 17, PantryWidth, 3));
+                AddRoom(flat, RoomType.Hall, frame.At(PantryWidth + 2, 17, 23 - PantryWidth, 3));
+                AddPassage(flat, frame.At(PantryWidth + 1, 17, 1, 2));
+            } else {
+                AddRoom(flat, RoomType.Hall, frame.At(1, 17, 24, 3));
+            }
+
+            if (isSeparate) {
+                AddRoom(flat, RoomType.Toilet, frame.At(1, 12, 3, 4));
+                AddRoom(flat, RoomType.Bathroom, frame.At(5, 12, 4, 4));
+                AddPassage(flat, frame.At(Random.Range(1, 2), 16, DoorWidth, 1));
+                AddPassage(flat, frame.At(Random.Range(5, 7), 16, DoorWidth, 1));
+            } else {
+                AddRoom(flat, RoomType.Bathroom, frame.At(1, 12, 8, 4));
+                AddPassage(flat, frame.At(hasPantry ? Random.Range(PantryWidth + 2, 7) : Random.Range(2, 4), 16, DoorWidth, 1));
+            }
+
             AddRoom(flat, RoomType.Kitchen, frame.At(1, 21, 8, 7));
             AddRoom(flat, RoomType.LivingRoom, frame.At(10, 21, 7, 7));
-            AddRoom(flat, PickSecondRoom(), frame.At(18, 21, 7, 7));
-            AddPassage(flat, frame.At(Random.Range(2, 4), 16, DoorWidth, 1));
-            AddPassage(flat, frame.At(Random.Range(2, 6), 20, DoorWidth, 1));
+            AddRoom(flat, PickSecondRoom(household), frame.At(18, 21, 7, 7));
+            AddPassage(flat, frame.At(hasPantry ? Random.Range(PantryWidth + 2, 7) : Random.Range(2, 6), 20, DoorWidth, 1));
             AddPassage(flat, frame.At(Random.Chance(0.5f) ? 10 : 15, 20, DoorWidth, 1));
             AddPassage(flat, frame.At(Random.Chance(0.5f) ? 18 : 23, 20, DoorWidth, 1));
             AddPassage(flat, frame.At(_hasLift ? 20 : 21, 16, DoorWidth, 1), true);
