@@ -56,7 +56,7 @@ namespace LevelGeneration {
 
         // Площадки с воротами и турниками на пустых газонах. Ворота нарисованы только анфас, поэтому поле всегда длинной стороной вглубь
         private void AddSportsGrounds() {
-            const int step = 3, housesPerGround = 5, toHouse = 80, apart = 150, toWall = 6, toWindows = 20, tries = 40, nearest = 8;
+            const int step = 3, housesPerGround = 5, toHouse = 80, apart = 150, toWall = 6, toWindows = 20, tries = 20, nearest = 6;
             Vector2Int size = new(24, 42);
             for (int left = Mathf.CeilToInt(_houses.Count / (float)housesPerGround); left > 0; left--) {
                 // Мяч не долетает до окон и дверей
@@ -336,32 +336,30 @@ namespace LevelGeneration {
             foreach (float bend in new[] { 0.06f, -0.06f, 0.18f, -0.18f, 0.32f, -0.32f }) {
                 Vector2 middle = (from + to) / 2f + aside * (bend * Vector2.Distance(from, to));
                 List<Vector2> points = Enumerable.Range(0, bends + 1).Select(i => i / (float)bends).Select(t => Vector2.Lerp(Vector2.Lerp(from, middle, t), Vector2.Lerp(middle, to, t), t)).ToList();
-                HashSet<Vector2Int> cells = GetWayCells(points);
                 float length = CityCurve.GetLength(points);
-                if (!cells.All(c => _plan.IsWalkable(c) && !_plan.Houses.Any(h => (h.Plan.IsPrivate || h.Plan.IsPublic) && h.Plot.Contains(c)))) {
+                List<Vector2> way = Enumerable.Range(0, Mathf.CeilToInt(length)).Select(i => CityCurve.GetPoint(points, i).point).ToList();
+                // Тропа, уходящая под нарисованную крышу, выглядит путём сквозь дом
+                if (way.Any(p => !IsAtEnd(p) && drawn.Any(r => r.Contains(Vector2Int.RoundToInt(p))))) {
                     continue;
                 }
 
-                // Тропа, уходящая под нарисованную крышу, выглядит путём сквозь дом
-                if (cells.Any(c => Vector2.Distance(c, from) > doorstep && Vector2.Distance(c, to) > doorstep && drawn.Any(r => r.Contains(c)))) {
+                if (!GetWayCells(points).All(c => _plan.IsWalkable(c) && !_plan.Houses.Any(h => (h.Plan.IsPrivate || h.Plan.IsPublic) && h.Plot.Contains(c)))) {
                     continue;
                 }
 
                 // Через улицу и по проезду тропу не топчут: от неё остались бы обрывки
-                List<Vector2> way = Enumerable.Range(0, Mathf.CeilToInt(length)).Select(i => CityCurve.GetPoint(points, i).point).ToList();
-                bool isAtEnd(Vector2 p) => Vector2.Distance(p, from) < doorstep || Vector2.Distance(p, to) < doorstep;
-                if (way.Count(p => _plan.RoadCells.Contains(Vector2Int.RoundToInt(p))) > way.Count * maxOnRoad || way.Any(p => !isAtEnd(p) && _plan.Roads.Any(r => r.IsStreet && CityCurve.GetNearest(r.Points, p).distance < r.Reach)) ||
+                if (way.Count(p => _plan.RoadCells.Contains(Vector2Int.RoundToInt(p))) > way.Count * maxOnRoad || way.Any(p => !IsAtEnd(p) && _plan.Roads.Any(r => r.IsStreet && CityCurve.GetNearest(r.Points, p).distance < r.Reach)) ||
                     way.Any(p => Vector2.Distance(p, to) > doorstep && grounds.Any(area => area.Contains(Vector2Int.RoundToInt(p))) || Vector2.Distance(p, to) > 1.5f && _plan.Playgrounds.Any(area => area.Contains(Vector2Int.RoundToInt(p))))) {
                     continue;
                 }
 
                 // Вдоль дороги идут по самой дороге
-                if (way.Count(p => !isAtEnd(p) && _plan.Roads.Any(r => IsAlong(r, p, (to - from).normalized, alongRoad, parallel))) > way.Count * maxAlongRoad) {
+                if (way.Count(p => !IsAtEnd(p) && _plan.Roads.Any(r => IsAlong(r, p, (to - from).normalized, alongRoad, parallel))) > way.Count * maxAlongRoad) {
                     continue;
                 }
 
                 // Рядом с тропой другую такую же не протаптывают
-                if (way.Count(p => !isAtEnd(p) && _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, p).distance < beside)) > way.Count / 3) {
+                if (way.Count(p => !IsAtEnd(p) && _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, p).distance < beside)) > way.Count / 3) {
                     continue;
                 }
 
@@ -369,6 +367,8 @@ namespace LevelGeneration {
             }
 
             return null;
+
+            bool IsAtEnd(Vector2 p) => Vector2.Distance(p, from) < doorstep || Vector2.Distance(p, to) < doorstep;
         }
 
         private static bool IsAlong(RoadLine road, Vector2 point, Vector2 way, float distance, float parallel) {
