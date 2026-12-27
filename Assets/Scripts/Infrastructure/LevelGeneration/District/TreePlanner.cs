@@ -19,7 +19,7 @@ namespace LevelGeneration {
         private const int EntrancesDepth = 9, UtilityFront = 5;
 
         // Клеток между стволами в роще, в ряду вдоль улицы, на участке и на поляне
-        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 18f;
+        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f;
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
@@ -57,7 +57,7 @@ namespace LevelGeneration {
         }
 
         private void CountCells() {
-            const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12;
+            const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12, toLamp = 10, inLine = 3;
             RectInt area = _plan.Area;
             _open = new CellCounter(area);
             _rooted = new CellCounter(area);
@@ -90,6 +90,11 @@ namespace LevelGeneration {
                 if (isTrash) {
                     // К бакам подходят и подъезжают спереди
                     _rooted.Add(new RectInt(item.Footprint.xMin - 2, item.Footprint.yMin - toTrash, item.Footprint.width + 4, toTrash));
+                }
+
+                if (item.Type is FurnitureType.Lamppost or FurnitureType.TallLamp) {
+                    // Ствол и столб друг за другом срослись бы в один предмет
+                    _rooted.Add(new RectInt(item.Position.x - inLine - 1, item.Position.y - toLamp, 2 * inLine + 2, 2 * toLamp + 1));
                 }
 
                 // Стволом не жмутся к изгороди, лавке и сушилке
@@ -147,7 +152,7 @@ namespace LevelGeneration {
         // Между бордюром и тротуаром растут берёзы, и только вдоль улицы, идущей вглубь: широкая крона или дерево перед дорогой скрыли бы идущих
         private bool TryAddOnLawn(RoadLine road, Vector2 point, Vector2 away) {
             const int trunkHeight = 3;
-            const float minLawn = 4f, maxSlope = 0.35f, toCrossing = 5f;
+            const float minLawn = 4f, maxSlope = 0.35f, toCrossing = 9f;
             Vector2Int cell = Vector2Int.RoundToInt(point + away * (road.Width / 2f + road.Lawn / 2f));
             RectInt trunk = new(cell, Vector2Int.one);
             int view = ChooseView(FurnitureType.Birch, 0, cell);
@@ -364,7 +369,7 @@ namespace LevelGeneration {
         private static RectInt GetRoof(PlacedHouse house) {
             RectInt drawn = house.Drawn;
             // У стены в несколько этажей дерево росло бы прямо из неё
-            if (house.Plan.IsApartments || house.Plan.IsPublic) {
+            if (house.Plan.IsApartments || house.Plan.IsPublic || house.Plan.IsSupermarket) {
                 return drawn;
             }
 

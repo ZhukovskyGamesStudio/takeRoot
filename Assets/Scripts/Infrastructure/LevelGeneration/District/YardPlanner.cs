@@ -100,6 +100,11 @@ namespace LevelGeneration {
 
             // У одного подъезда сплошная изгородь, у другого цветы, редко вперемешку: через один куски читаются узором
             float flowers = fence >= 0 ? 1f : _random.Pick(new[] { 0f, 0f, 1f, 1f, 0.5f });
+            if (fence >= 0) {
+                // Цветник ровно за оградкой
+                (from, to) = AddLowFence(from, to, house.Area.yMin - 3, fence);
+            }
+
             int count = (to - from) / strip, left = from + (to - from - count * strip) / 2, last = -1;
             for (int i = 0; i < count; i++) {
                 int x = left + i * strip;
@@ -113,21 +118,17 @@ namespace LevelGeneration {
                     TryAdd(FurnitureType.Bush, x, house.Area.yMin - 3);
                 }
             }
-
-            if (fence >= 0) {
-                AddLowFence(from, to, house.Area.yMin - 3, fence);
-            }
         }
 
         // У половины домов цветник огорожен, цвет оградки на весь дом один. Меньше нуля — без неё
         private int ChooseFence(PlacedHouse house) => house.Plan.IsApartments && _random.Chance(0.5f) ? _random.Next(LowFences.Length) : -1;
 
         // Звенья и столбик, который закрывает ряд справа
-        private void AddLowFence(int from, int to, int y, int color) {
+        private (int from, int to) AddLowFence(int from, int to, int y, int color) {
             int link = FurnitureShapes.Get(LowFences[color]).Width, count = (to - from - 1) / link, left = from + (to - from - count * link - 1) / 2;
             RectInt area = new(left, y, count * link + 1, 1);
             if (count == 0 || !_plan.IsFree(area) || _plan.IsTouchingPavilion(area)) {
-                return;
+                return (from, to);
             }
 
             for (int i = 0; i < count; i++) {
@@ -135,6 +136,7 @@ namespace LevelGeneration {
             }
 
             _plan.AddObject(new FurniturePlan { Type = FurnitureType.LowFenceEnd, Position = new Vector2Int(left + count * link, y), View = color });
+            return (area.xMin, area.xMax);
         }
 
         // Лавочка сбоку от тамбура, лицом к дорожке. Изгородь только со стороны подъездов: у глухой стены её никто не стрижёт
