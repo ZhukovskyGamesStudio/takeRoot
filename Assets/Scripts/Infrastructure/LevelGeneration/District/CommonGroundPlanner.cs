@@ -15,8 +15,8 @@ namespace LevelGeneration {
         // Полоса газона вокруг площадки
         private const int ToGround = 4;
 
-        private const int CarWidth = 9, CarDepth = 3, CarColors = 5;
-        private static readonly FurnitureType[] Cars = { FurnitureType.CarSedan, FurnitureType.CarHatchback };
+        // Машина боком к нам и вдоль экрана
+        private static readonly Vector2Int CarAcross = new(9, 3), CarAlong = new(4, 8);
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
@@ -192,7 +192,7 @@ namespace LevelGeneration {
                 }
             }
 
-            _plan.RemoveObjects(o => Cars.Contains(o.Type) && open.Any(o.Footprint.Contains));
+            _plan.RemoveObjects(o => CityCars.IsCar(o.Type) && open.Any(o.Footprint.Contains));
         }
 
         // Главная тропа дома: наискосок через двор к другому дому, магазину, остановке, прямо на улицу или к проходу между домами
@@ -419,33 +419,34 @@ namespace LevelGeneration {
             return aside < road.Reach + distance && Mathf.Abs(Vector2.Dot(CityCurve.GetPoint(road.Points, along).direction, way)) > parallel;
         }
 
-        // Вдоль бордюра там, где улица идёт почти ровно: машины нарисованы только сбоку. С одной стороны, иначе между рядами не проехать
+        // Вдоль бордюра там, где улица идёт почти ровно или почти прямо вглубь: наискось машины не нарисованы. С одной стороны, иначе между рядами не проехать
         private void ParkAlongStreets() {
-            const float step = 13f, chance = 0.4f, maxSlope = 0.12f, toKerb = 2.4f, minWidth = 10f, toCrossing = 10f;
+            const float step = 13f, chance = 0.55f, maxSlope = 0.12f, toKerb = 2.4f, minWidth = 10f, toCrossing = 10f;
             foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks && r.Width > minWidth)) {
                 float length = CityCurve.GetLength(road.Points);
                 int side = _random.Chance(0.5f) ? 1 : -1;
+                FurniturePlan previous = null;
                 for (float along = step; along < length - step; along += step) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
-                    if (Mathf.Abs(direction.y) > maxSlope || !_random.Chance(chance)) {
+                    bool isAlong = Mathf.Abs(direction.x) <= maxSlope;
+                    if (!isAlong && Mathf.Abs(direction.y) > maxSlope || !_random.Chance(chance)) {
                         continue;
                     }
 
+                    Vector2Int size = isAlong ? CarAlong : CarAcross;
                     Vector2 place = point + Vector2.Perpendicular(direction) * (side * (road.Width / 2f - toKerb));
-                    Vector2Int position = Vector2Int.RoundToInt(place - new Vector2(CarWidth / 2f, CarDepth / 2f));
-                    RectInt wide = new(position.x - 1, position.y - 1, CarWidth + 2, CarDepth + 3);
+                    Vector2Int position = Vector2Int.RoundToInt(place - (Vector2)size / 2f);
+                    RectInt wide = new(position.x - 1, position.y - 1, size.x + 2, size.y + 3);
                     bool isAtHouses = _plan.Houses.Any(h => (h.Area.center - place).magnitude < 60f), isAtStop = _plan.Pavilions.Any(p => (p.Footprint.center - place).magnitude < 26f);
-                    bool isAtCrossing = _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, place).distance < r.Reach + CarWidth / 2f + toCrossing);
+                    bool isAtCrossing = _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, place).distance < r.Reach + CarAcross.x / 2f + toCrossing);
                     if (isAtHouses && !isAtStop && !isAtCrossing && wide.GetCells().All(_plan.IsWalkable)) {
-                        // Движение правостороннее: у верхнего бордюра машина стоит капотом влево
-                        AddCar(position, place.y > point.y);
+                        // Движение правостороннее: у верхнего бордюра машина стоит капотом влево, у левого — носом к нам
+                        previous = isAlong ? CityCars.CreateAlong(_random, position, place.x < point.x, previous) : CityCars.CreateAcross(_random, position, previous);
+                        previous.IsMirrored = !isAlong && place.y > point.y;
+                        _plan.AddObject(previous);
                     }
                 }
             }
-        }
-
-        private void AddCar(Vector2Int position, bool isMirrored) {
-            _plan.AddObject(new FurniturePlan { Type = _random.Pick(Cars), Position = position, IsMirrored = isMirrored, View = _random.Next(CarColors) });
         }
     }
 }

@@ -22,6 +22,8 @@ namespace LevelGeneration {
         private readonly DistrictPlan _plan;
         private readonly List<RectInt> _shortFences = new(), _hedges = new();
 
+        private static readonly FurnitureType[] LowFences = { FurnitureType.LowFenceGreen, FurnitureType.LowFenceBlue, FurnitureType.LowFenceYellow };
+
         public YardPlanner(Random random, DistrictPlan plan) {
             _random = random;
             _plan = plan;
@@ -79,15 +81,16 @@ namespace LevelGeneration {
 
         private void AddFrontGardens(PlacedHouse house) {
             const int doorGap = 6;
+            int fence = ChooseFence(house);
             int start = house.Area.xMin + 1;
             foreach (int door in house.Plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area.xMin + house.Position.x).OrderBy(x => x).Append(house.Area.xMax - 1 + doorGap)) {
-                AddFrontGarden(house, start, door - doorGap);
+                AddFrontGarden(house, start, door - doorGap, fence);
                 start = door + doorGap + 2;
             }
         }
 
         // Палисадник от подъезда до подъезда: у стены кусты, перед ними цветник
-        private void AddFrontGarden(PlacedHouse house, int from, int to) {
+        private void AddFrontGarden(PlacedHouse house, int from, int to, int fence) {
             const int minWidth = 4;
             const float keptChance = 0.85f;
             int strip = FurnitureShapes.Get(FurnitureType.FlowerStrip).Width, bush = FurnitureShapes.Get(FurnitureType.Bush).Width;
@@ -96,7 +99,7 @@ namespace LevelGeneration {
             }
 
             // У одного подъезда сплошная изгородь, у другого цветы, редко вперемешку: через один куски читаются узором
-            float flowers = _random.Pick(new[] { 0f, 0f, 1f, 1f, 0.5f });
+            float flowers = fence >= 0 ? 1f : _random.Pick(new[] { 0f, 0f, 1f, 1f, 0.5f });
             int count = (to - from) / strip, left = from + (to - from - count * strip) / 2, last = -1;
             for (int i = 0; i < count; i++) {
                 int x = left + i * strip;
@@ -111,6 +114,27 @@ namespace LevelGeneration {
                 }
             }
 
+            if (fence >= 0) {
+                AddLowFence(from, to, house.Area.yMin - 3, fence);
+            }
+        }
+
+        // У половины домов цветник огорожен, цвет оградки на весь дом один. Меньше нуля — без неё
+        private int ChooseFence(PlacedHouse house) => house.Plan.IsApartments && _random.Chance(0.5f) ? _random.Next(LowFences.Length) : -1;
+
+        // Звенья и столбик, который закрывает ряд справа
+        private void AddLowFence(int from, int to, int y, int color) {
+            int link = FurnitureShapes.Get(LowFences[color]).Width, count = (to - from - 1) / link, left = from + (to - from - count * link - 1) / 2;
+            RectInt area = new(left, y, count * link + 1, 1);
+            if (count == 0 || !_plan.IsFree(area) || _plan.IsTouchingPavilion(area)) {
+                return;
+            }
+
+            for (int i = 0; i < count; i++) {
+                _plan.AddObject(new FurniturePlan { Type = LowFences[color], Position = new Vector2Int(left + i * link, y), View = i });
+            }
+
+            _plan.AddObject(new FurniturePlan { Type = FurnitureType.LowFenceEnd, Position = new Vector2Int(left + count * link, y), View = color });
         }
 
         // Лавочка сбоку от тамбура, лицом к дорожке. Изгородь только со стороны подъездов: у глухой стены её никто не стрижёт
@@ -142,7 +166,7 @@ namespace LevelGeneration {
                 }
             }
 
-            AddFrontGarden(house, main.xMin + 1, main.xMax - 1);
+            AddFrontGarden(house, main.xMin + 1, main.xMax - 1, ChooseFence(house));
         }
 
         // Лавочка не заслоняет клумбу, а куст не растёт у неё перед сиденьем

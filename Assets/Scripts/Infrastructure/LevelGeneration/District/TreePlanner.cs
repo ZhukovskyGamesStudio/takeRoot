@@ -47,13 +47,17 @@ namespace LevelGeneration {
                 AddRow(road, road.Reach + 3f, 10f, 0.6f);
             }
 
+            foreach (RectInt garden in _plan.Gardens) {
+                AddGardenTrees(garden);
+            }
+
             AddGroves();
             AddShrubs();
             AddPlotTrees();
         }
 
         private void CountCells() {
-            const int toRoad = 3, toFence = 3, toGround = 3;
+            const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12;
             RectInt area = _plan.Area;
             _open = new CellCounter(area);
             _rooted = new CellCounter(area);
@@ -81,7 +85,13 @@ namespace LevelGeneration {
             }
 
             foreach (FurniturePlan item in _plan.Objects) {
-                _open.Add(item.Footprint);
+                bool isTrash = item.Type == FurnitureType.TrashSite;
+                _open.Add(isTrash ? item.Drawn : item.Footprint);
+                if (isTrash) {
+                    // К бакам подходят и подъезжают спереди
+                    _rooted.Add(new RectInt(item.Footprint.xMin - 2, item.Footprint.yMin - toTrash, item.Footprint.width + 4, toTrash));
+                }
+
                 // Стволом не жмутся к изгороди, лавке и сушилке
                 _rooted.Add(new RectInt(item.Footprint.xMin - 2, item.Footprint.yMin - 2, item.Footprint.width + 4, item.Footprint.height + 4));
             }
@@ -137,7 +147,7 @@ namespace LevelGeneration {
         // Между бордюром и тротуаром растут берёзы, и только вдоль улицы, идущей вглубь: широкая крона или дерево перед дорогой скрыли бы идущих
         private bool TryAddOnLawn(RoadLine road, Vector2 point, Vector2 away) {
             const int trunkHeight = 3;
-            const float minLawn = 5f, maxSlope = 0.35f, toCrossing = 5f;
+            const float minLawn = 4f, maxSlope = 0.35f, toCrossing = 5f;
             Vector2Int cell = Vector2Int.RoundToInt(point + away * (road.Width / 2f + road.Lawn / 2f));
             RectInt trunk = new(cell, Vector2Int.one);
             int view = ChooseView(FurnitureType.Birch, 0, cell);
@@ -168,19 +178,39 @@ namespace LevelGeneration {
             }
         }
 
+        // Сквер обсажен по краю: сверху старые липы, по бокам берёзы, снизу сирень, чтобы дорожки и лавки были видны. Середина открыта
+        private void AddGardenTrees(RectInt garden) {
+            const int bigStep = 11, birchStep = 9, bushStep = 6;
+            for (int x = garden.xMin + 2; x < garden.xMax - 2; x += bigStep + _random.Range(-1, 1)) {
+                TryAddFirst(new Vector2Int(x, garden.yMax - 3), GroveStep, OldTrees, true);
+            }
+
+            for (int y = garden.yMin + 3; y < garden.yMax - 6; y += birchStep) {
+                foreach (int x in new[] { garden.xMin + 1, garden.xMax - 2 }) {
+                    Vector2Int cell = new(x, y + _random.Range(-1, 1));
+                    TryAdd(FurnitureType.Birch, ChooseView(FurnitureType.Birch, 0, cell), cell, GroveStep);
+                }
+            }
+
+            for (int x = garden.xMin + 3; x < garden.xMax - 4; x += bushStep + _random.Range(0, 2)) {
+                Vector2Int cell = new(x, garden.yMin + 1);
+                TryAdd(FurnitureType.RegularTree, ChooseView(FurnitureType.RegularTree, Shrubs, cell), cell, bushStep - 1);
+            }
+        }
+
         // Пятна по двадцать-шестьдесят метров, в каждом своя порода. Между пятнами одиночные деревья и поляны
         private void AddGroves() {
             const int attempts = 5000;
-            const float grove = 0.47f, size = 42f, lawnDistance = 30f;
+            const float grove = 0.47f, marked = 0.3f, size = 42f, lawnDistance = 30f;
             float noise = _random.Range(0f, 1000f);
-            List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).ToList();
+            List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).Concat(_plan.Gardens).ToList();
             for (int i = 0; i < attempts; i++) {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 4, _plan.Area.xMax - 6), _random.Range(_plan.Area.yMin + 3, _plan.Area.yMax - 10));
                 if (!CanRoot(cell) || plots.Any(p => p.Contains(cell))) {
                     continue;
                 }
 
-                float distance = IsSchoolLawn(cell) ? lawnDistance : Mathf.PerlinNoise(noise + cell.x / size, noise + cell.y / size) > grove ? GroveStep : OpenStep;
+                float distance = IsSchoolLawn(cell) ? lawnDistance : Mathf.PerlinNoise(noise + cell.x / size, noise + cell.y / size) > (_plan.Groves.Any(g => g.Contains(cell)) ? marked : grove) ? GroveStep : OpenStep;
                 int main = Mathf.PerlinNoise(noise + 77f + cell.x / 60f, noise + cell.y / 60f) > 0.5f ? Pines : OldTrees;
                 TryAddFirst(cell, distance, main, true);
             }
@@ -197,7 +227,7 @@ namespace LevelGeneration {
             const int attempts = 2500;
             const float step = 4.5f, patch = 0.54f;
             float noise = _random.Range(0f, 1000f);
-            List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).ToList();
+            List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).Concat(_plan.Gardens).ToList();
             for (int i = 0; i < attempts; i++) {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 4, _plan.Area.xMax - 6), _random.Range(_plan.Area.yMin + 3, _plan.Area.yMax - 8));
                 if (Mathf.PerlinNoise(noise + cell.x / 14f, noise + cell.y / 14f) > patch && CanRoot(cell) && !IsSchoolLawn(cell) && !plots.Any(p => p.Contains(cell))) {

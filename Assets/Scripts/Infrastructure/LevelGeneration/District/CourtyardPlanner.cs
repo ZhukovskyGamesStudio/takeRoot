@@ -15,16 +15,15 @@ namespace LevelGeneration {
         private const int MaxOrders = 5;
         private readonly HashSet<string> _orders = new();
         private const int MaxExit = 90, MaxLane = 180, OutsideMap = 8;
-        private const int CarPlace = 11, MaxCars = 6, CarColors = 5;
+        private const int CarPlace = 11, MaxCars = 6;
         private const float CarChance = 0.8f;
 
         // У дома торцом к нам проезд идёт вглубь, а машины стоят поперёк него
         private const float SidePocketWidth = 13f;
         private const int SidePocketShift = 10, SideCarPlace = 7, MaxSideCars = 5;
 
-        private const int PlaygroundGap = 3, BenchGap = 5, FrontRowDepth = 8, MaxPlaygroundDistance = 34;
+        private const int PlaygroundGap = 3, BenchGap = 5, FrontRowDepth = 8, MaxPlaygroundDistance = 34, TownViews = 2;
         private static readonly Vector2Int BigPlayground = new(30, 16), SmallPlayground = new(20, 16);
-        private static readonly FurnitureType[] Cars = { FurnitureType.CarSedan, FurnitureType.CarHatchback };
 
         // Выезд часто на обе стороны
         private const float ThroughChance = 0.65f;
@@ -158,15 +157,14 @@ namespace LevelGeneration {
             }
 
             int always = _random.Next(places.Count);
-            // Одинаковых машин рядом нет
-            List<(FurnitureType type, int color)> left = Cars.SelectMany(type => Enumerable.Range(0, CarColors).Select(color => (type, color))).ToList();
+            FurniturePlan previous = null;
             for (int i = 0; i < places.Count; i++) {
                 if (i == always || _random.Chance(CarChance)) {
-                    (FurnitureType type, int color) = _random.Pick(left);
-                    left.Remove((type, color));
                     // Слева от проезда вправо не сдвигаются: нос торчал бы на проезжей части
                     int shift = house.Plan.Entrances == Side.West ? 0 : _random.Range(0, 1);
-                    _plan.AddObject(new FurniturePlan { Type = type, Position = places[i] + Vector2Int.right * shift, IsMirrored = _random.Chance(0.4f), View = color });
+                    previous = CityCars.CreateAcross(_random, places[i] + Vector2Int.right * shift, previous);
+                    previous.IsMirrored = _random.Chance(0.4f);
+                    _plan.AddObject(previous);
                 }
             }
         }
@@ -183,6 +181,8 @@ namespace LevelGeneration {
             RoadLine court = FindCourt(house.Plan.IsEndOn ? new Vector2(GetSideDriveX(house), house.Area.center.y) : new Vector2(house.Area.center.x, house.Area.yMin - DriveDistance))?.road;
             _court = court?.CourtGround ?? default;
             FurnitureType[] tall = { FurnitureType.Swing, FurnitureType.Slide, FurnitureType.ClimbingArch };
+            // Половина больших площадок новые, с городком вместо горки
+            bool isTown = _random.Chance(0.5f);
             foreach (Vector2Int size in new[] { BigPlayground, SmallPlayground }) {
                 if (FindPlayground(house, size) is not { } place || _plan.Playgrounds.Any(p => (p.center - place.center).magnitude < sharedDistance)) {
                     continue;
@@ -197,7 +197,7 @@ namespace LevelGeneration {
                 string order;
                 // В соседних дворах порядок разный
                 do {
-                    row = tall.OrderBy(_ => _random.Next()).Take(isBig ? 3 : 2).ToList();
+                    row = tall.Select(t => isBig && isTown && t == FurnitureType.Slide ? FurnitureType.PlayTown : t).OrderBy(_ => _random.Next()).Take(isBig ? 3 : 2).ToList();
                     order = string.Join(" ", isMirrored ? Enumerable.Reverse(row) : row);
                 } while (_orders.Contains(order) && _orders.Count < MaxOrders);
 
@@ -206,7 +206,8 @@ namespace LevelGeneration {
                 for (int i = 0; i < row.Count; i++) {
                     int width = FurnitureShapes.Get(row[i]).Width, y = back + _random.Range(0, 1);
                     FurniturePlan item = Add(place, row[i], x, y, isMirrored);
-                    item.IsMirrored = row[i] == FurnitureType.Slide && _random.Chance(0.5f);
+                    item.IsMirrored = row[i] is FurnitureType.Slide or FurnitureType.PlayTown && _random.Chance(0.5f);
+                    item.View = row[i] == FurnitureType.PlayTown ? _random.Next(TownViews) : 0;
                     walked.Add(new Vector2(GetX(place, x + width / 2f - 0.5f, isMirrored), place.yMin + back - 1.6f + _random.Range(-0.5f, 0.3f)));
                     x += width;
                     if (i == row.Count - 1) {
@@ -264,7 +265,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            List<FurniturePlan> cars = _plan.Objects.Where(o => Cars.Contains(o.Type) && Mathf.Abs(o.Position.y - top) < 6).ToList();
+            List<FurniturePlan> cars = _plan.Objects.Where(o => CityCars.IsCar(o.Type) && Mathf.Abs(o.Position.y - top) < 6).ToList();
             int end = Enumerable.Range(x - 8, 17).OrderBy(c => Mathf.Abs(c - x))
                 .Where(c => !cars.Any(o => c > o.Footprint.xMin - 2 && c < o.Footprint.xMax + 1) && Enumerable.Range(c - 2, 5).All(n => _plan.RoadCells.Contains(new Vector2Int(n, top))))
                 .Append(x).First();
@@ -275,7 +276,7 @@ namespace LevelGeneration {
         private void AddSideEntrance(RectInt place, int outside, List<Vector2> walked) {
             Vector2 inside = outside < 0 ? walked[^1] : walked[0];
             int edge = outside < 0 ? place.xMax : place.xMin - 1;
-            List<FurniturePlan> cars = _plan.Objects.Where(o => Cars.Contains(o.Type)).ToList();
+            List<FurniturePlan> cars = _plan.Objects.Where(o => CityCars.IsCar(o.Type)).ToList();
             foreach (int y in Enumerable.Range(place.yMin - 6, place.height + 14).OrderBy(y => Mathf.Abs(y - inside.y))) {
                 int x = edge;
                 while (Mathf.Abs(x - edge) < MaxPlaygroundDistance && _plan.IsFree(new RectInt(x, y - 1, 1, 3))) {

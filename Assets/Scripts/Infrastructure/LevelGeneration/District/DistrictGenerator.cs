@@ -9,7 +9,6 @@ namespace LevelGeneration {
         private const int Tiles = CityCells.TilesPerMeter;
 
         // Пока не прошли все стили, ни один не повторяется
-        private const int CarColors = 5;
         private const int StylesInTurn = 6, LowRiseStyles = 3, ShedStyles = 2;
 
         // Кирпич без отделки нарисован только для первого этажа
@@ -24,7 +23,7 @@ namespace LevelGeneration {
         private const int ShopMargin = 8;
         private const int PathWidth = 4, MaxPathLength = 60;
         private const float PavedPath = 1.6f;
-        private const float PoleDistance = 56f, LampDistance = 44f;
+        private const float PoleDistance = 56f, LampDistance = 44f, TallLampDistance = 55f;
 
         private readonly Random _random;
         private readonly HouseGenerator _houses;
@@ -134,7 +133,8 @@ namespace LevelGeneration {
             new CommonGroundPlanner(_random, _plan).PlanAll();
 
             AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => r.IsStreet && !r.HasSidewalks);
-            AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks || r.IsDrive && !r.IsPocket);
+            AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks);
+            AddAlongRoads(FurnitureType.TallLamp, TallLampDistance, -1, r => r.IsDrive && !r.IsPocket);
             AddGarbage();
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
@@ -360,7 +360,7 @@ namespace LevelGeneration {
 
         // Машины по обе стороны от проезда, выезд вверх или вниз до ближайшей дороги
         private void AddParking(CityBuilding building, CourtyardPlanner courtyards) {
-            const int maxLane = 60, stall = 6, aside = 4, columnWidth = 34, laneMargin = 1, throughPocket = 8;
+            const int maxLane = 60, stall = 6, minRows = 30, aside = 4, columnWidth = 34, laneMargin = 1, throughPocket = 8;
             const float carChance = 0.75f;
             RectInt lot = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
             RectInt wide = new(lot.position - Vector2Int.one * 2, lot.size + Vector2Int.one * 4);
@@ -398,15 +398,44 @@ namespace LevelGeneration {
             Vector2 way = (to - from).normalized, end = to + way * throughPocket;
             int half = aside + laneMargin, bottom = Mathf.FloorToInt(Mathf.Min(from.y, end.y)), top = Mathf.CeilToInt(Mathf.Max(from.y, end.y));
             courtyards.ClearPockets(new RectInt(Mathf.RoundToInt(from.x) - half, bottom, 2 * half + 1, top - bottom + 1));
-            (FurnitureType type, int color) previous = default;
+            FurniturePlan previous = null;
+            if (lot.height >= minRows && _random.Chance(0.5f)) {
+                ParkInRows();
+                return;
+            }
+
             foreach (int left in Enumerable.Range(0, columns).Select(i => lot.xMin + margin + i * columnWidth).SelectMany(c => new[] { c + 1, c + columnWidth - 11 })) {
                 for (int row = lot.yMin + 2 + connection; row + stall <= lot.yMax; row += stall) {
                     _plan.Markings.Add(new Rect(left - 0.5f, row - 1.2f, 11f, CourtyardPlanner.LineWidth));
                     if (_random.Chance(carChance)) {
-                        // Соседние машины разного цвета
-                        previous = (_random.Chance(0.5f) ? FurnitureType.CarSedan : FurnitureType.CarHatchback, (previous.color + _random.Range(1, CarColors - 1)) % CarColors);
-                        _plan.AddObject(new FurniturePlan { Type = previous.type, Position = new Vector2Int(left + 1, row), IsMirrored = _random.Chance(0.5f), View = previous.color });
+                        previous = CityCars.CreateAcross(_random, new Vector2Int(left + 1, row), previous);
+                        previous.IsMirrored = _random.Chance(0.5f);
+                        _plan.AddObject(previous);
                     }
+                }
+            }
+
+            // Два ряда вдоль экрана, посередине проезд. Напротив въезда мест нет
+            void ParkInRows() {
+                const int place = 5, length = 10, side = 2, overRoof = 3, carLength = 8;
+                int count = (lot.width - 2 * side) / place, first = lot.xMin + (lot.width - count * place) / 2;
+                foreach (bool isUpper in new[] { true, false }) {
+                    bool isEntry = to.y > from.y == isUpper;
+                    int y = isUpper ? lot.yMax - overRoof - carLength : lot.yMin + 1, line = isUpper ? lot.yMax - length - 2 : lot.yMin;
+                    for (int i = 0; i <= count; i++) {
+                        int x = first + i * place;
+                        bool isLeft = i > 0 && !IsAtEntry(x - place), isRight = i < count && !IsAtEntry(x);
+                        if (isLeft || isRight) {
+                            _plan.Markings.Add(new Rect(x - 0.6f, line, CourtyardPlanner.LineWidth, length));
+                        }
+
+                        if (isRight && _random.Chance(carChance)) {
+                            previous = CityCars.CreateParked(_random, new Vector2Int(x, y), isUpper, previous);
+                            _plan.AddObject(previous);
+                        }
+                    }
+
+                    bool IsAtEntry(int x) => isEntry && x < from.x + half + 1 && x + place > from.x - half;
                 }
             }
         }
@@ -783,7 +812,7 @@ namespace LevelGeneration {
                     for (float shift = 0f; shift < distance / 2f; shift += 2f) {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along + shift);
                         Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * side * (road.Reach + gap));
-                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && TryAdd(type, cell.x, cell.y)) {
+                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && !(type == FurnitureType.TallLamp && IsBelowDoor(cell)) && TryAdd(type, cell.x, cell.y)) {
                             break;
                         }
                     }
@@ -798,6 +827,12 @@ namespace LevelGeneration {
                 .Any(b => cell.x >= b.xMin - distance && cell.x < b.xMax + distance && cell.y >= b.yMin - front && cell.y < b.yMax + distance);
         }
 
+        // Высокий столб ниже подъезда по экрану закрыл бы дверь, а плафон — вывеску над ней
+        private bool IsBelowDoor(Vector2Int cell) {
+            const int height = 17, left = 3, right = 4;
+            return _plan.Houses.Any(h => h.Plan.Passages.Any(p => p.IsEntrance && cell.x + right >= h.Position.x + p.Area.xMin && cell.x - left < h.Position.x + p.Area.xMax && h.Position.y + p.Area.yMin - cell.y is >= 0 and < height));
+        }
+
         // Столб не стоит на бортике площадки и не торчит из крыши веранды
         private bool IsAtPlayground(Vector2Int cell) {
             const int distance = 2, behind = 3;
@@ -805,28 +840,51 @@ namespace LevelGeneration {
                    _plan.Objects.Any(o => o.Type == FurnitureType.ShadePavilion && new RectInt(o.Drawn.xMin - 1, o.Drawn.yMin, o.Drawn.width + 2, o.Drawn.height + behind).Contains(cell));
         }
 
-        // Одна площадка с баком на весь район: у дворового проезда, в стороне от окон, перекрёстков и детей. Где пятнадцати метров до дома нет, ближе
+        // Контейнеры за оградой, одни на два-три дома: у дворового проезда, в стороне от окон, перекрёстков и детей. Где пятнадцати метров до дома нет, ближе.
+        // Открытая сторона смотрит вниз: над проездом стоят вплотную, а сбоку от него перед ними мощёная площадка
         private void AddGarbage() {
-            const float toCrossing = 14f;
-            const int toPlayground = 16;
-            foreach (int toHouse in new[] { 30, 24, 18, 12 }) {
-                List<RectInt> near = _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop).Select(h => Widen(h.Drawn, toHouse)).Concat(_plan.Playgrounds.Select(p => Widen(p, toPlayground))).Concat(_plan.Houses.Select(h => h.Plot)).ToList();
-                foreach (RoadLine road in _plan.Roads.Where(r => !r.IsTrack).OrderBy(r => !r.IsDrive).ThenBy(_ => _random.Next())) {
+            const float toCrossing = 14f, apart = 110f, housesPerSite = 2.5f, step = 3f, maxSlope = 0.2f, gap = 1f;
+            const int toPlayground = 16, yard = 4;
+            Vector2Int size = new(FurnitureShapes.Get(FurnitureType.TrashSite).Width, FurnitureShapes.Get(FurnitureType.TrashSite).Depth);
+            int left = Mathf.Max(1, Mathf.RoundToInt(_plan.Houses.Count(h => h.Plan.IsApartments) / housesPerSite));
+            List<Vector2> sites = new();
+            // Сначала дворовые проезды, к улице баки выносят, только если во дворе места нет
+            foreach ((bool isDrive, int toHouse) in new[] { (true, 30), (true, 24), (true, 18), (false, 30), (false, 18), (true, 12), (false, 12) }) {
+                List<RectInt> near = _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop).Select(h => Widen(h.Drawn, toHouse)).Concat(_plan.Playgrounds.Select(p => Widen(p, toPlayground))).Concat(_plan.Houses.Select(h => h.Plot)).Concat(_plan.Gardens).ToList();
+                foreach (RoadLine road in _plan.Roads.Where(r => !r.IsTrack && !r.IsPocket && r.IsDrive == isDrive).OrderBy(_ => _random.Next())) {
                     float length = CityCurve.GetLength(road.Points);
-                    for (float along = 10f; along < length; along += 5f) {
+                    for (float along = size.x / 2f; along < length - size.x / 2f; along += step) {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
-                        foreach (int side in new[] { 1, -1 }) {
-                            Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (side * (road.Reach + 2.5f)));
-                            RectInt place = new(cell.x - 1, cell.y - 1, 7, 4);
-                            bool isAtCrossing = _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, point).distance < r.Reach + toCrossing);
-                            if (isAtCrossing || near.Any(place.Overlaps) || !_plan.IsFree(place)) {
+                        bool isBeside = Mathf.Abs(direction.x) <= maxSlope;
+                        if (!isBeside && Mathf.Abs(direction.y) > maxSlope || _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, point).distance < r.Reach + toCrossing)) {
+                            continue;
+                        }
+
+                        foreach (int side in isBeside ? new[] { 1, -1 } : new[] { 0 }) {
+                            int front = isBeside ? yard : 0;
+                            Vector2Int cell = side switch {
+                                0 => new Vector2Int(Mathf.RoundToInt(point.x - size.x / 2f), Mathf.CeilToInt(point.y + road.Reach)),
+                                1 => new Vector2Int(Mathf.CeilToInt(point.x + road.Reach + gap), Mathf.RoundToInt(point.y)),
+                                _ => new Vector2Int(Mathf.FloorToInt(point.x - road.Reach - gap) - size.x + 1, Mathf.RoundToInt(point.y))
+                            };
+                            RectInt place = new(cell.x - 1, cell.y - front, size.x + 2, size.y + 1 + front);
+                            if (sites.Any(s => Vector2.Distance(s, cell) < apart) || near.Any(place.Overlaps) || !_plan.IsFree(place)) {
                                 continue;
                             }
 
-                            TryAdd(FurnitureType.GarbageContainer, cell.x, cell.y);
-                            TryAdd(FurnitureType.GarbageBin, cell.x + 3, cell.y);
-                            _plan.AddTrail(new List<Vector2> { cell, cell + Vector2.right * 4f }, 3f, true);
-                            return;
+                            TryAdd(FurnitureType.TrashSite, cell.x, cell.y);
+                            sites.Add(cell);
+                            if (isBeside) {
+                                float y = cell.y - front / 2f, far = side > 0 ? cell.x + size.x - 0.5f - front / 2f : cell.x - 0.5f + front / 2f;
+                                _plan.AddTrail(new List<Vector2> { new(far, y), new(point.x + side * (road.Reach - 2f), y) }, front / 2f, true);
+                                _plan.Paths.UnionWith(new RectInt(cell.x, cell.y - front, size.x, front).GetCells());
+                            }
+
+                            if (--left == 0) {
+                                return;
+                            }
+
+                            break;
                         }
                     }
                 }
@@ -841,7 +899,7 @@ namespace LevelGeneration {
             Vector2Int cell = item.Position;
             bool isTree = item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree;
             if (!isTree) {
-                return item.Type == FurnitureType.Lamppost && item.Drawn.yMax > _plan.Area.yMax;
+                return item.Type is FurnitureType.Lamppost or FurnitureType.TallLamp && item.Drawn.yMax > _plan.Area.yMax;
             }
 
             RectInt crown = TreePlanner.GetCrown(item.Type, item.View, cell);
