@@ -129,7 +129,8 @@ namespace LevelGeneration {
             { FurnitureType.LowFenceBlue, new FurnitureShape(4, 1, 1.38f) },
             { FurnitureType.LowFenceYellow, new FurnitureShape(4, 1, 1.38f) },
             { FurnitureType.LowFenceEnd, new FurnitureShape(1, 1, 1.38f) },
-            { FurnitureType.PlayTown, new FurnitureShape(9, 3, 9.2f) }
+            { FurnitureType.PlayTown, new FurnitureShape(9, 3, 9.2f) },
+            { FurnitureType.Climber, new FurnitureShape(8, 2, 6.7f) }
         };
 
         // По номеру: спрашивают миллионы раз за одну клетку города
@@ -258,6 +259,7 @@ namespace LevelGeneration {
         LowFenceBlue,
         LowFenceYellow,
         LowFenceEnd,
-        PlayTown
+        PlayTown,
+        Climber
     }
 }
