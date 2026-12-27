@@ -15,7 +15,7 @@ namespace LevelGeneration {
         private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
 
         // Тёплая лампочка без абажура: заметно слабее дневного света из окна
-        private static readonly Color CeilingLampColor = new(0.62f, 0.52f, 0.38f);
+        private static readonly Color CeilingLampColor = new(0.55f, 0.49f, 0.4f);
         private const float CeilingLampRadius = 7f;
 
         private readonly LevelGenerationConfig _config;

@@ -6,7 +6,7 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Обставляет жилые комнаты так, как это делают их хозяева: сначала то, без чего комната не комната, потом остальное, если влезет
     public class HomeFurnisher : RoomFurnisher {
-        private const int BigLivingRoom = 90;
+        private const int BigLivingRoom = 66;
 
         private readonly Household _household;
 
@@ -119,7 +119,7 @@ namespace LevelGeneration {
             }
 
             // Большой стол для гостей, а у кого нет кабинета, рабочее место у окна
-            if (room.Cells.Count >= BigLivingRoom) {
+            if (!IsOneRoom && room.Cells.Count >= BigLivingRoom) {
                 Chance(_household is Household.Pensioners or Household.Family ? 0.5f : 0.25f, room, FurnitureSets.DiningTable(3), CloseToCenter(room, 5, 3));
             }
 

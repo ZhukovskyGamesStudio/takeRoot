@@ -3,9 +3,12 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Там, где нет окон, свет горит и днём: в подъезде дежурный, в прихожих у тех, кто не выключил
+    // Там, где темно и днём, горит свет: в подъезде дежурный, в квартире у тех, кто не выключил, в магазине рядами
     public class CeilingLampsPlacer {
-        private const float HallChance = 0.65f, StairwellChance = 0.9f;
+        private const float HallChance = 0.8f, BathroomChance = 0.25f, StairwellChance = 0.95f;
+
+        // Одна лампа освещает кусок комнаты примерно такого размера
+        private const float LitSize = 11f;
 
         private readonly HousePlan _plan;
         private readonly Random _random;
@@ -16,14 +19,35 @@ namespace LevelGeneration {
         }
 
         public void PlaceAll() {
-            foreach (RoomPlan room in _plan.Rooms.Where(r => _random.Chance(GetChance(r)) && !HasWindow(r))) {
-                Vector2 center = new((float)room.Cells.Average(c => c.x), (float)room.Cells.Average(c => c.y));
-                _plan.CeilingLamps.Add(room.Cells.OrderBy(c => (c - center).sqrMagnitude).ThenBy(c => c.x).ThenBy(c => c.y).First());
+            foreach (RoomPlan room in _plan.Rooms.Where(r => _random.Chance(GetChance(r)))) {
+                if (IsShopRoom(room)) {
+                    HangRows(room);
+                } else if (!HasWindow(room)) {
+                    Hang(room, new Vector2((float)room.Cells.Average(c => c.x), (float)room.Cells.Average(c => c.y)));
+                }
             }
         }
 
+        private void HangRows(RoomPlan room) {
+            RectInt bounds = room.Bounds;
+            int columns = Mathf.CeilToInt(bounds.width / LitSize), rows = Mathf.CeilToInt(bounds.height / LitSize);
+            for (int y = 0; y < rows; y++) {
+                for (int x = 0; x < columns; x++) {
+                    Hang(room, bounds.min + new Vector2((x + 0.5f) * bounds.width / columns, (y + 0.5f) * bounds.height / rows) - Vector2.one * 0.5f);
+                }
+            }
+        }
+
+        private void Hang(RoomPlan room, Vector2 position) {
+            _plan.CeilingLamps.Add(room.Cells.OrderBy(c => (c - position).sqrMagnitude).ThenBy(c => c.x).ThenBy(c => c.y).First());
+        }
+
+        private static bool IsShopRoom(RoomPlan room) => room.Type is RoomType.Shop or RoomType.Storeroom or RoomType.StaffRoom;
+
         private static float GetChance(RoomPlan room) {
             return room.Type switch {
+                _ when IsShopRoom(room) => 1f,
+                RoomType.Bathroom or RoomType.Toilet when room.Household.IsLivedIn() => BathroomChance,
                 RoomType.Stairwell or RoomType.Tambour => StairwellChance,
                 RoomType.Hall or RoomType.Landing when room.Household.IsLivedIn() => HallChance,
                 _ => 0f

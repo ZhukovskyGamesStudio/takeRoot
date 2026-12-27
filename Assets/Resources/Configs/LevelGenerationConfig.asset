@@ -194,6 +194,24 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: 3a5c6008e4e55d6428c08382ef48c6cc, type: 3}
     - Key: 89
       Value: {fileID: 4041664775979916256, guid: faa4d7912e51fb141a47d723fb861726, type: 3}
+    - Key: 200
+      Value: {fileID: 4041664775979916256, guid: e57247df70b7630498027f4474732bbc, type: 3}
+    - Key: 201
+      Value: {fileID: 4041664775979916256, guid: 1241433f5a2e5a542960979e32d20f4a, type: 3}
+    - Key: 202
+      Value: {fileID: 4041664775979916256, guid: 1392810323a5f7f448675507c42ac446, type: 3}
+    - Key: 203
+      Value: {fileID: 4041664775979916256, guid: c18fcfa0578cf3f4da7d416c8359ef0c, type: 3}
+    - Key: 204
+      Value: {fileID: 4041664775979916256, guid: 59d7aa6444d57164baa897fb1ecc249f, type: 3}
+    - Key: 205
+      Value: {fileID: 4041664775979916256, guid: b6eb367ebbb1eab4c936a1d8d9149a02, type: 3}
+    - Key: 206
+      Value: {fileID: 4041664775979916256, guid: 62b7d3445679c224c906c5bde6bd8e12, type: 3}
+    - Key: 207
+      Value: {fileID: 4041664775979916256, guid: 3456867f1e4ff34439175fea5c921f8a, type: 3}
+    - Key: 208
+      Value: {fileID: 4041664775979916256, guid: 52bce01c0374b194e87622dce6707add, type: 3}
   <GrassTiles>k__BackingField:
   - Kind: 0
     Sprites:
@@ -299,6 +317,12 @@ MonoBehaviour:
       Value: {fileID: 8459029100385052394, guid: 25bcf2cc1c3950042bd7a46d948eaad4, type: 3}
     - Key: 21
       Value: {fileID: 8459029100385052394, guid: 42c36788376cb0d4fbdbfda48f6f9e22, type: 3}
+    - Key: 200
+      Value: {fileID: 4857979564099559128, guid: 5c4f28a60b6d779479ad0fc28e3a2175, type: 3}
+    - Key: 201
+      Value: {fileID: 4857979564099559128, guid: 07d507d9ad3680842b4879e09b8b2017, type: 3}
+    - Key: 202
+      Value: {fileID: 4857979564099559128, guid: bc1e9d17a59216943b3a417e9adb2dce, type: 3}
   <Stairs>k__BackingField: {fileID: 2768912466084343582, guid: ec514f4a97d18b24284acec682fe8fc2, type: 3}
   <StairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: ca0ae81862a0aa14591c6b861bc11895, type: 3}
   <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}

@@ -91,7 +91,7 @@ namespace LevelGeneration {
 
         // Стеллажи и ящики вдоль стен, в большом складе посередине ряды поддонов с товаром
         private bool TryFurnishStoreroom(RoomPlan room) {
-            const int cellsPerShelf = 45, cellsPerCrate = 25, cellsForPallets = 120, cellsPerPallet = 32;
+            const int cellsPerShelf = 45, cellsPerCrate = 25, cellsForPallets = 120, cellsPerPallet = 45;
             if (room.Cells.Count >= cellsForPallets) {
                 for (int i = room.Cells.Count / cellsPerPallet; i > 0; i--) {
                     Placer.TryPlace(room, FurnitureSets.Pallet(Random), CloseToCenter(room, 4, 2));

@@ -50,6 +50,10 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 4d824b73fcb146d9beffeed9126720c3, type: 3}
     - Key: 41
       Value: {fileID: 21300000, guid: 8529956f7a3a4ce19af959a437c402b3, type: 3}
+    - Key: 200
+      Value: {fileID: 21300000, guid: 6d2d2b1c033840e4991ce892e9e98c94, type: 3}
+    - Key: 201
+      Value: {fileID: 21300000, guid: 903c2b8ad52f454c88e8e1eebeaa1a63, type: 3}
   _wallItems:
     _serializedList: []
   <Facade>k__BackingField: {fileID: 11400000, guid: 8b9e1fbdbf89bf04aa87584cbed232e9, type: 2}
@@ -86,6 +90,12 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3350b4577b1cf1a448021553ce91d53b, type: 3}
   - {fileID: 21300000, guid: a6ad04d59e3d6064b831825c82e570a8, type: 3}
   - {fileID: 21300000, guid: 9240ab91d75b89e46b684e8ef2502da5, type: 3}
+  <HasPitchedRoof>k__BackingField: 0
+  <HipRoof>k__BackingField:
+    Front: {fileID: 0}
+    EndOn: {fileID: 0}
+    Dormer: {fileID: 0}
+  <Balconies>k__BackingField: []
   <Canopy>k__BackingField: {fileID: 21300000, guid: 9d4fe459e7830514e8f7decd9d442680, type: 3}
   <Fence>k__BackingField:
     Front:

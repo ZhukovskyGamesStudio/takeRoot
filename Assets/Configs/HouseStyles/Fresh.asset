@@ -80,6 +80,24 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 5d322ecde07143159c86c7081f7001f1, type: 3}
     - Key: 18
       Value: {fileID: 21300000, guid: a48c4b05fdc141f48e84e490c4ad42eb, type: 3}
+    - Key: 200
+      Value: {fileID: 21300000, guid: fd0c48dcfbfc415c99d5e0c6f9f59c57, type: 3}
+    - Key: 201
+      Value: {fileID: 21300000, guid: ce0845ee619748dfaada15e07a28c7ba, type: 3}
+    - Key: 202
+      Value: {fileID: 21300000, guid: 606cae9aed3445ceb67f6ccf30faaa31, type: 3}
+    - Key: 203
+      Value: {fileID: 21300000, guid: 8b516176b8174ef88bdffba68c8f5038, type: 3}
+    - Key: 204
+      Value: {fileID: 21300000, guid: ac9970008d37435da06cbd3de39097fc, type: 3}
+    - Key: 205
+      Value: {fileID: 21300000, guid: 72874c1b1dd646fea947b81c63448528, type: 3}
+    - Key: 206
+      Value: {fileID: 21300000, guid: 7eb9d97402a343f2951c532d93b75563, type: 3}
+    - Key: 207
+      Value: {fileID: 21300000, guid: 35ce3187ec044e2f9ef7bc380f8e7406, type: 3}
+    - Key: 208
+      Value: {fileID: 21300000, guid: 7b318e79ea0c4a9cad7afe17cb07042b, type: 3}
   _wallItems:
     _serializedList:
     - Key: 0
@@ -104,6 +122,8 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 3ce891e0c48d40f396e22a37b63a11da, type: 3}
     - Key: 12
       Value: {fileID: 21300000, guid: 7f320dac28084f2ebe410597c703062f, type: 3}
+    - Key: 202
+      Value: {fileID: 21300000, guid: 27fbc7f31aad4bb8a0201dc433d69b01, type: 3}
   <Facade>k__BackingField: {fileID: 11400000, guid: a1b5264e5622e3d419f9b7bf1fdd329b, type: 2}
   <Roof>k__BackingField:
   - {fileID: 21300000, guid: c2f0701abb002e44da91d921ab072a92, type: 3}

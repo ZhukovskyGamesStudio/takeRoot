@@ -86,6 +86,24 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 4385c3a6b8c145cf9dff73e9c301a629, type: 3}
     - Key: 18
       Value: {fileID: 21300000, guid: cedd72f0db18407fbd600d9d3a056f09, type: 3}
+    - Key: 200
+      Value: {fileID: 21300000, guid: 990634103be242e8a0a056a7925d37e7, type: 3}
+    - Key: 201
+      Value: {fileID: 21300000, guid: 6b5e70297a7a4b3a8a47664753dfa7df, type: 3}
+    - Key: 202
+      Value: {fileID: 21300000, guid: e9cdc7f65144441f92082202c4d473f3, type: 3}
+    - Key: 203
+      Value: {fileID: 21300000, guid: f66ac22214b143c1bdd7bf7ea90653e4, type: 3}
+    - Key: 204
+      Value: {fileID: 21300000, guid: c498d83b7f1a49318d1efc8f5e52ca22, type: 3}
+    - Key: 205
+      Value: {fileID: 21300000, guid: 6aca97345a704d8aa1b21d41e8e6917e, type: 3}
+    - Key: 206
+      Value: {fileID: 21300000, guid: b5d4bb5a7c7148309df8f4b9d788ca79, type: 3}
+    - Key: 207
+      Value: {fileID: 21300000, guid: 69b58d6895784552b8b9f019ee845a52, type: 3}
+    - Key: 208
+      Value: {fileID: 21300000, guid: c48d1154c0fb409eac275942710ad0a2, type: 3}
   _wallItems:
     _serializedList:
     - Key: 0
@@ -110,6 +128,8 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 5e069f93d8121304e94cce7180f8d15c, type: 3}
     - Key: 12
       Value: {fileID: 21300000, guid: 9cc0c749924e16b4d8b97ab6441a072e, type: 3}
+    - Key: 202
+      Value: {fileID: 21300000, guid: 80751e48772f4b549be3f1ae7807d228, type: 3}
   <Facade>k__BackingField: {fileID: 11400000, guid: be33db9648e52d04586815065e3b701d, type: 2}
   <Roof>k__BackingField:
   - {fileID: 21300000, guid: a28c5bef5218146439f21b610161b835, type: 3}
@@ -144,6 +164,12 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3350b4577b1cf1a448021553ce91d53b, type: 3}
   - {fileID: 21300000, guid: a6ad04d59e3d6064b831825c82e570a8, type: 3}
   - {fileID: 21300000, guid: 9240ab91d75b89e46b684e8ef2502da5, type: 3}
+  <HasPitchedRoof>k__BackingField: 0
+  <HipRoof>k__BackingField:
+    Front: {fileID: 0}
+    EndOn: {fileID: 0}
+    Dormer: {fileID: 0}
+  <Balconies>k__BackingField: []
   <Canopy>k__BackingField: {fileID: 21300000, guid: 9d4fe459e7830514e8f7decd9d442680, type: 3}
   <Fence>k__BackingField:
     Front:
