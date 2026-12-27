@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 4e7b6346c7954778a477ac8978c66fb6
+guid: fc6a48f98ed2433e9c7e5bc5c4cc6a27
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5255704011488897235
-    second: stripes_blue_lintel_0
+      213: 1456800473056152501
+    second: stripes_blue_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -50,7 +50,7 @@ TextureImporter:
   spriteExtrude: 0
   spriteMeshType: 0
   alignment: 9
-  spritePivot: {x: 0.5, y: -1.8954839}
+  spritePivot: {x: 0.5, y: 0.002666668}
   spritePixelsToUnits: 32
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -141,13 +141,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: stripes_blue_lintel_0
+      name: stripes_blue_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
         width: 32
-        height: 62
+        height: 180
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -156,8 +156,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d27db962c0dff07b0800000000000000
-      internalID: -5255704011488897235
+      spriteID: 5bb0221df48973410800000000000000
+      internalID: 1456800473056152501
       vertices: []
       indices: 
       edges: []

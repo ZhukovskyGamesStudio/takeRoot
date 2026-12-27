@@ -83,9 +83,37 @@ def wall_tiles(tile, light, seam, top, border):
 
 
 TWIGS = ("....g....", ".g..g..g.", "..g.g.g..", "...gg..g.", "g...g.g..", ".g..gg...", "..g.g....", "...gg....", "....g....", "....g....")
-LEAVES = ("..l..l..", ".ll..ll.", ".l.ll.l.", "...ll...", ".l.ll.l.", ".ll..ll.", "..l..l..")
+LEAVES = (".....ll.", "....lll.", ".l..ll..", "lll.l...", ".lll.ll.", "...l.lll", "...l..l.", "..l.....")
 FLOWER = (".aa.aa..", "aabbaa..", ".abba...", "aabbaa.g", ".aa.aagg", "...g.g..", "..gg....", "...g....")
 SPRIG = ("...g...", ".g.g.g.", "..ggg..", ".g.g.g.", "..ggg..", "...g...", "...g...")
+
+
+PLASTER_CELLS = 5
+
+
+def plaster():
+    """Голая стена: пологие следы шпателя и редкие остатки бумаги. Узор в пять клеток, чтобы пятна не вставали столбиками."""
+    rnd, width = random.Random(5), 32 * PLASTER_CELLS
+    im = Image.new("RGB", (width, WALLPAPER_HEIGHT), rgb("85827d"))
+    for row in range(6, WALLPAPER_HEIGHT - 6, 7):
+        for _ in range(2):
+            x, y, length, slope, color = rnd.randrange(width), row + rnd.randint(-3, 3), rnd.randint(9, 24), rnd.choice((-1, 1)), rnd.choice(("7e7b76", "8b8882", "8b8882"))
+            for i in range(length):
+                for dy in range(2 if 3 <= i < length - 3 else 1):
+                    im.putpixel(((x + i) % width, max(0, min(WALLPAPER_HEIGHT - 1, y + slope * (i // 7) + dy))), rgb(color))
+    # Клочки, которые не отошли: края рваные, снизу тень отставшей бумаги
+    for x, y, w, h in ((14, 30, 13, 8), (71, 84, 9, 6), (118, 140, 15, 9), (96, 22, 8, 5), (38, 118, 10, 7)):
+        left, right = 0, w
+        for dy in range(h):
+            left, right = max(0, min(w // 3, left + rnd.randint(-1, 1))), max(w * 2 // 3, min(w, right + rnd.randint(-2, 1)))
+            for dx in range(left, right):
+                im.putpixel(((x + dx) % width, y + dy), rgb("979288"))
+        for dx in range(left, right):
+            im.putpixel(((x + dx) % width, y + h), rgb("716e69"))
+    for i in range(PLASTER_CELLS):
+        cell = im.crop((i * 32, 0, i * 32 + 32, WALLPAPER_HEIGHT))
+        save(cell, WALLPAPERS, f"plaster_{i}")
+        save(cell.crop((0, 0, 32, LINTEL_HEIGHT)), WALLPAPERS, f"plaster_lintel_{i}")
 
 
 def wallpapers():
@@ -108,16 +136,14 @@ def wallpapers():
     # Свежий ремонт, ремонт десятилетней давности, съёмная и просторная с крашеными стенами
     wallpaper("twigs_white", motif("a09d96", TWIGS, {"g": "7f7b75"}, 30))
     wallpaper("plain_white", lambda x, y: "a3a099")
-    wallpaper("leaves_beige", motif("a2937b", LEAVES, {"l": "ad9f88"}, 18))
+    wallpaper("leaves_beige", motif("a2937b", LEAVES, {"l": "b8aa92"}, 24))
     wallpaper("stripes_yellow", stripes("a59872", "ada17d", "978963"))
     wallpaper("plain_mint", lambda x, y: "8b9b90" if y < 118 else "6b7a70" if y < 121 else "77877c")
     wallpaper("check_blue", lambda x, y: ("8493a0", "8e9ca8", "99a6b1")[(x % 16 < 8) + (y % 16 < 8)])
     wallpaper("tiles_blue", wall_tiles("7f93a3", "8fa2b1", "687b8b", "8e8d86", "55697c"))
     wallpaper("tiles_sand", wall_tiles("a89f90", "b4ab9d", "8f8678", "97928a", "6d5c4f"))
     # Во время ремонта обои содраны до штукатурки
-    rnd = random.Random(8)
-    grain = {(x, y): rnd.choice(("85827d", "85827d", "88857f", "827f7a")) for x in range(32) for y in range(WALLPAPER_HEIGHT)}
-    wallpaper("plaster", lambda x, y: grain[x, y])
+    plaster()
 
 
 # ---------- Полы ----------
@@ -264,13 +290,11 @@ KITCHENS = {
     "green": (tint(105, 0.75, 1.3), tint(32, 0.9, 1.2)),
     "wine": (tint(352, 1.75, 1.05), lambda h, s, v: (36, s * 0.4, v * 1.12)),
 }
-# Фасады на рисунке темнее столешницы
-KITCHEN_FRONT = 0.45
-
-
-def kitchen_rule(kitchen):
-    front, top = KITCHENS[kitchen]
-    return 0, 30, 0.12, 0.5, lambda h, s, v: front(h, s, v) if v < KITCHEN_FRONT else top(h, s, v)
+# Столешница с торцом, бортиком и контуром из одного материала: прямоугольники x0, y0, x1, y1 на рисунке, всё остальное фасады
+COUNTERS = {"kitchen": ((0, 0, 187, 37), (154, 37, 187, 79)), "kitchen_cabinet": ((0, 0, 999, 20),), "kitchen_cabinet_narrow": ((0, 0, 999, 20),)}
+# Вещи, которые лежат на мебели или висят на стене и не перекрашиваются вместе с деревом
+FOLDER = (13, 1, 35, 27)
+PHOTOS = (4, 12, 20, 31), (26, 5, 44, 21), (50, 14, 58, 26), (27, 29, 40, 42)
 
 
 # Деревянное из того, что висит на стенах
@@ -284,6 +308,39 @@ def copy_meta(source, target):
         return
     text = open(source + ".meta", encoding="utf-8").read()
     open(target + ".meta", "w", encoding="utf-8", newline="\n").write(re.sub(r"guid: \w+", f"guid: {uuid.uuid4().hex}", text, count=1))
+
+
+def paste_areas(im, other, areas):
+    out = im.copy()
+    for area in areas:
+        x0, y0, x1, y1 = area
+        box = x0, y0, min(x1, im.width), min(y1, im.height)
+        out.paste(other.crop(box), box[:2])
+    return out
+
+
+def open_drawer(im, source):
+    """У почти чёрного дерева открытый ящик не отличить от закрытого: внутри темнее, кромка светлее."""
+    for y in range(41, 50):
+        for x in range(3, 35):
+            color = source.getpixel((x, y))
+            if color[3] == 255 and 5 <= x <= 32 and y <= 47:
+                im.putpixel((x, y), rgb("161413") + (255,))
+            elif color[:3] == source.getpixel((40, 20))[:3]:
+                im.putpixel((x, y), rgb("5b504b") + (255,))
+    return im
+
+
+def fix_details(folder, wood):
+    """Папка на столе, люди на фотографиях и открытый ящик, задетые покраской дерева. Первые стили уже приняты, их не меняем."""
+    source = Image.open(f"{FURNITURE}/office_table_2.png").convert("RGBA")
+    table = Image.open(f"{folder}/office_table_2.png")
+    save(paste_areas(table, recolor(source, [wood_rule("white", True)]), [FOLDER]), folder, "office_table_2")
+    photos = Image.open(f"{FURNITURE}/../Generated/Furniture/WallItems/photos.png").convert("RGBA")
+    save(paste_areas(Image.open(f"{folder}/photos.png"), photos, PHOTOS), folder, "photos")
+    if wood == "wenge":
+        source = Image.open(f"{FURNITURE}/office_table_3.png").convert("RGBA")
+        save(open_drawer(Image.open(f"{folder}/office_table_3.png"), source), folder, "office_table_3")
 
 
 def furniture(style, wood, fabric, kitchen=None):
@@ -317,7 +374,12 @@ def furniture(style, wood, fabric, kitchen=None):
 
     if kitchen:
         for path in ("kitchen", "../Generated/Furniture/WallItems/kitchen_cabinet", "../Generated/Furniture/WallItems/kitchen_cabinet_narrow"):
-            paint(path, [kitchen_rule(kitchen)])
+            name = os.path.basename(path)
+            source = Image.open(f"{FURNITURE}/{path}.png").convert("RGBA")
+            fronts, counter = (recolor(source, [(0, 30, 0.12, 0.5, change)]) for change in KITCHENS[kitchen])
+            save(paste_areas(fronts, counter, COUNTERS[name]), folder, name)
+            copy_meta(f"{FURNITURE}/{path}.png", f"{folder}/{name}.png")
+        fix_details(folder, wood)
 
     for name in ("sofa_1", "../Generated/Furniture/armchair"):
         paint(name, [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])

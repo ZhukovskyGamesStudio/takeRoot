@@ -5,7 +5,7 @@
 import os
 import re
 import uuid
-from styles import FLOORS, OUT, WALLPAPERS, copy_meta
+from styles import FLOORS, OUT, PLASTER_CELLS, WALLPAPERS, copy_meta
 
 STYLES = "Assets/Configs/HouseStyles"
 CONFIG = "Assets/Resources/Configs/LevelGenerationConfig.asset"
@@ -36,6 +36,28 @@ def wallpaper(name, like="stripes_blue"):
         copy_meta(f"{WALLPAPERS}/{like}{part}.png", f"{WALLPAPERS}/{name}{part}.png")
         changes[guid(f"{WALLPAPERS}/{like}{part}.png")] = guid(f"{WALLPAPERS}/{name}{part}.png")
     copy_asset(f"{STYLES}/Wallpapers/{like}.asset", f"{STYLES}/Wallpapers/{name}.asset", changes)
+
+
+def wide_wallpaper(name, count, like="stripes_blue", pattern="planks_oak"):
+    """Узор шире клетки: вместо обычных тайлов внутри обоев PatternTile."""
+    target = f"{STYLES}/Wallpapers/{name}.asset"
+    if os.path.exists(target):
+        return
+    script = re.search(r"  m_Script: .*\n", open(f"{STYLES}/Floors/{pattern}.asset", encoding="utf-8").read()).group(0)
+    documents = open(f"{STYLES}/Wallpapers/{like}.asset", encoding="utf-8").read().split("--- !u!114 ")
+    for i, document in enumerate(documents):
+        part = re.search(r"  m_Name: (Wall|Lintel)\n", document)
+        if not part:
+            continue
+        files = [f"{WALLPAPERS}/{name}{'_lintel' if part.group(1) == 'Lintel' else ''}_{k}.png" for k in range(count)]
+        for file in files:
+            copy_meta(f"{WALLPAPERS}/{like}.png", file)
+        document = re.sub(r"  m_Script: .*\n", lambda _: script, document[:part.end()])
+        sprites = "".join(f"  - {{fileID: 21300000, guid: {guid(file)}, type: 3}}\n" for file in files)
+        documents[i] = f"{document}  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile\n  _sprites:\n{sprites}  _width: {count}\n"
+    text = "--- !u!114 ".join(documents).replace(f"m_Name: {like}\n", f"m_Name: {name}\n")
+    open(target, "w", encoding="utf-8", newline="\n").write(text)
+    copy_meta(f"{STYLES}/Wallpapers/{like}.asset", target)
 
 
 def floor(name, like, count):
@@ -92,8 +114,9 @@ def add_missing(name, like="Seaside"):
 
 
 if __name__ == "__main__":
-    for new in ("twigs_white", "plain_white", "leaves_beige", "stripes_yellow", "plain_mint", "check_blue", "tiles_blue", "tiles_sand", "plaster"):
+    for new in ("twigs_white", "plain_white", "leaves_beige", "stripes_yellow", "plain_mint", "check_blue", "tiles_blue", "tiles_sand"):
         wallpaper(new)
+    wide_wallpaper("plaster", PLASTER_CELLS)
     floor("planks_light", "planks_oak", 4)
     # Порядок важен: номера стилей записаны в Households.cs
     style("Fresh", "plain_white", {KITCHEN: "plain_white", BATHROOM: "tiles_white", BEDROOM: "twigs_white"}, "planks_light", {KITCHEN: "lino_grey", BATHROOM: "lino_grey"})

@@ -9,31 +9,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
   m_Name: Lintel
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: 4e7b6346c7954778a477ac8978c66fb6, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 40df09f9e06a4d409733940a861bd424, type: 3}
+  - {fileID: 21300000, guid: fc6a48f98ed2433e9c7e5bc5c4cc6a27, type: 3}
+  - {fileID: 21300000, guid: 9dd550bebedc441688cd67be8e3ba8bc, type: 3}
+  - {fileID: 21300000, guid: 44fce08f2a1749ac87098d0126fbfde9, type: 3}
+  - {fileID: 21300000, guid: 65ffcdfe59f544ff9d838ab278f2acce, type: 3}
+  _width: 5
 --- !u!114 &-4417624519636059282
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43,31 +28,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
   m_Name: Wall
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: e9aef1f8f24f4bb285cbf2b21bab06c9, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Transform:
-    e00: 1
-    e01: 0
-    e02: 0
-    e03: 0
-    e10: 0
-    e11: 1
-    e12: 0
-    e13: 0
-    e20: 0
-    e21: 0
-    e22: 1
-    e23: 0
-    e30: 0
-    e31: 0
-    e32: 0
-    e33: 1
-  m_InstancedGameObject: {fileID: 0}
-  m_Flags: 1
-  m_ColliderType: 0
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: fd68e54dc4654fc186823cd8fbc086e1, type: 3}
+  - {fileID: 21300000, guid: 25e3be74b715456494a0965ada7f1f07, type: 3}
+  - {fileID: 21300000, guid: b0359775b293418b9ca6bdd3c5838154, type: 3}
+  - {fileID: 21300000, guid: 2767892192fc406093cbdf944e17961e, type: 3}
+  - {fileID: 21300000, guid: a55cba70ea3d470c94a441b228e71715, type: 3}
+  _width: 5
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
