@@ -46,7 +46,9 @@ namespace LevelGeneration {
 
         // Середины пешеходных переходов вдоль каждой дороги
         private readonly Dictionary<int, List<float>> _zebras = new();
-        private const float ZebraWidth = 5f;
+
+        // Концы улиц на перекрёстках
+        private readonly HashSet<(int road, bool isEnd)> _tees = new();
 
         // Номера штрихов разметки, которые не попали на перекрёсток
         private readonly HashSet<(int road, int dash)> _dashes = new();
@@ -152,7 +154,13 @@ namespace LevelGeneration {
 
         private (Vector2Int[] cells, Color32[][] pictures) PaintCells() {
             FindSegments();
-            FindZebras();
+            for (int i = 0; i < _plan.Roads.Count; i++) {
+                if (_plan.Zebras.TryGetValue(_plan.Roads[i], out List<float> places)) {
+                    _zebras[i] = places;
+                }
+            }
+
+            FindTees();
             FindDashes();
             FindPatches();
             FindMissingStones();
@@ -232,7 +240,7 @@ namespace LevelGeneration {
                 int count = line.HasMarking ? Mathf.FloorToInt(CityCurve.GetLength(line.Points) / DashStep) : 0;
                 for (int dash = 0; dash < count; dash++) {
                     Vector2 from = CityCurve.GetPoint(line.Points, dash * DashStep).point, to = CityCurve.GetPoint(line.Points, dash * DashStep + DashLength).point;
-                    bool isOnZebra = _zebras.TryGetValue(road, out List<float> places) && places.Any(p => p > dash * DashStep - ZebraWidth && p < dash * DashStep + DashLength + ZebraWidth);
+                    bool isOnZebra = _zebras.TryGetValue(road, out List<float> places) && places.Any(p => p > dash * DashStep - ZebraPlanner.Width && p < dash * DashStep + DashLength + ZebraPlanner.Width);
                     if (!isOnZebra && _plan.Roads.All(r => r == line || !IsNear(r, from, r.Width / 2f + gap) && !IsNear(r, to, r.Width / 2f + gap))) {
                         _dashes.Add((road, dash));
                     }
@@ -777,7 +785,7 @@ namespace LevelGeneration {
             }
 
             foreach (float place in places) {
-                if (Mathf.Abs(place - road.Along) < ZebraWidth / 2f) {
+                if (Mathf.Abs(place - road.Along) < ZebraPlanner.Width / 2f) {
                     return Mathf.Repeat(road.Side * road.Aside + stripe / 2f, step) < stripe;
                 }
             }
@@ -785,41 +793,19 @@ namespace LevelGeneration {
             return false;
         }
 
-        // Тротуар одной улицы переходит через другую
-        private void FindZebras() {
-            const float step = 0.5f, meeting = 1.5f;
-            for (int road = 0; road < _plan.Roads.Count; road++) {
-                RoadLine line = _plan.Roads[road];
-                if (!IsForZebra(line)) {
-                    continue;
-                }
-
-                float length = CityCurve.GetLength(line.Points);
-                List<float> places = new();
-                Vector2[] samples = Enumerable.Range(0, Mathf.FloorToInt(length / step) + 1).Select(i => CityCurve.GetPoint(line.Points, i * step).point).ToArray();
-                foreach (RoadLine other in _plan.Roads.Where(r => r != line && (IsForZebra(r) || line.HasMarking && r.HasSidewalks))) {
-                    float target = other.Width / 2f + other.Lawn + other.Sidewalk / 2f;
-                    if (!samples.Any(p => IsInBounds(other, p, meeting))) {
-                        continue;
+        // Улица упёрлась в середину другой: за перекрёстком её тротуары не огибают конец дугой по чужому газону
+        private void FindTees() {
+            const float joint = 2.5f, middle = 5f;
+            for (int i = 0; i < _plan.Roads.Count; i++) {
+                List<Vector2> points = _plan.Roads[i].Points;
+                foreach (bool isEnd in new[] { false, true }) {
+                    Vector2 end = isEnd ? points[^1] : points[0];
+                    if (_plan.Roads[i].HasSidewalks && _plan.Roads.Any(r => r != _plan.Roads[i] && r.HasSidewalks && CityCurve.GetNearest(r.Points, end) is var (distance, along) && distance < joint && along > middle && along < CityCurve.GetLength(r.Points) - middle)) {
+                        _tees.Add((i, isEnd));
                     }
-
-                    float[] distances = samples.Select(p => IsInBounds(other, p, target) ? CityCurve.GetNearest(other.Points, p).distance : float.MaxValue).ToArray();
-                    int reach = Mathf.CeilToInt(target * 1.6f / step);
-                    for (int i = 1; i < distances.Length; i++) {
-                        if (distances[i - 1] < target != distances[i] < target && distances.Skip(i - reach).Take(2 * reach).Any(d => d < meeting)) {
-                            places.Add(i * step);
-                        }
-                    }
-                }
-
-                if (places.Count > 0) {
-                    _zebras[road] = places;
                 }
             }
         }
-
-        // Во дворах и на узких проездах переходов не рисуют
-        private static bool IsForZebra(RoadLine road) => road.HasSidewalks && road.Width > 10f;
 
         // Край асфальта у съезда обкрошен, а колёса выносят на него землю
         private static Color32 GetDirtOnAsphalt(Vector2 point, Nearest dirt, float depth, List<Nearest> ground, float? drivePart) {
@@ -1051,11 +1037,11 @@ namespace LevelGeneration {
             return RoadLine.ShoulderWidth + flare + RaggedShoulder * (GetNoise(point, 0.8f) - 0.5f) * 2f + 0.25f * (GetNoise(point, 4.7f) - 0.5f);
         }
 
-        private static Color32 GetSidewalk(float toAsphalt, List<Nearest> roads) {
+        private Color32 GetSidewalk(float toAsphalt, List<Nearest> roads) {
             float inside = 0f;
             Nearest closest = default;
             foreach (Nearest road in roads) {
-                if (road.Line.HasSidewalks) {
+                if (road.Line.HasSidewalks && !(road.IsBeyond && _tees.Contains((road.Road, road.Along > 1f)))) {
                     // Без газона внутренний край тротуара скрыт под бордюром
                     float across = road.Edge - road.Line.Lawn;
                     float found = Mathf.Min(across + (road.Line.Lawn < 1f ? 1f : 0f), road.Line.Sidewalk - across);

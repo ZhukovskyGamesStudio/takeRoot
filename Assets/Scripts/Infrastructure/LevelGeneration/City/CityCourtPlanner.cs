@@ -446,7 +446,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                float length = CityCurve.GetLength(points) + (IsNearJunction(exit) ? crowded : 0f);
+                float length = CityCurve.GetLength(points) + (_plan.IsNearJunction(exit) ? crowded : 0f);
                 if (length < bestLength) {
                     (best, bestLength) = (points, length);
                 }
@@ -459,12 +459,6 @@ namespace LevelGeneration {
             _plan.Drives.Add(new CityDrive { Points = best });
             _plan.Ground.DrawLine(best, DriveWidth, GroundFlags.Street);
             return true;
-        }
-
-        // Два выезда почти вплотную друг к другу и выезд на самом перекрёстке хуже длинного объезда
-        private bool IsNearJunction(Vector2 exit) {
-            const float distance = 14f, joint = 2f;
-            return _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).Any(l => new[] { l[0], l[^1] }.Any(e => Vector2.Distance(e, exit) is > joint and < distance));
         }
 
         private bool IsPassable(Vector2 from, Vector2 to) {

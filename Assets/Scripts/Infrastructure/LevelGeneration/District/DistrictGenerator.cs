@@ -103,6 +103,7 @@ namespace LevelGeneration {
                 AddMarketWay(market);
             }
 
+            new ZebraPlanner(_plan).PlanAll();
             AddRoadside();
             AddGreens();
             new PlotPlanner(_plan).Divide();

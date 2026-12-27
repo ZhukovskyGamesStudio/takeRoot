@@ -20,7 +20,7 @@ namespace LevelGeneration {
 
         // У дома торцом к нам проезд идёт вглубь, а машины стоят поперёк него
         private const float SidePocketWidth = 13f;
-        private const int SidePocketShift = 8, SideCarPlace = 7, MaxSideCars = 5;
+        private const int SidePocketShift = 10, SideCarPlace = 7, MaxSideCars = 5;
 
         private const int PlaygroundGap = 3, BenchGap = 5, FrontRowDepth = 8, MaxPlaygroundDistance = 34;
         private static readonly Vector2Int BigPlayground = new(30, 16), SmallPlayground = new(20, 16);

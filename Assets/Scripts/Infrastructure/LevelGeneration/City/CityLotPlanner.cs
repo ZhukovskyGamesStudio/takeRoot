@@ -138,7 +138,7 @@ namespace LevelGeneration {
             const int maxAhead = 20, step = 4;
             List<Vector2> best = null;
             float bestLength = maxLength;
-            if (FindRoad(end, way, own, maxLength) is { } straight) {
+            if (FindRoad(end, way, own, maxLength) is { } straight && !_plan.IsNearJunction(straight)) {
                 (best, bestLength) = (new List<Vector2> { straight }, (straight - end).magnitude);
             }
 
@@ -149,7 +149,7 @@ namespace LevelGeneration {
                 }
 
                 foreach (Vector2 turn in new[] { Vector2.Perpendicular(way), -Vector2.Perpendicular(way) }) {
-                    if (ahead < bestLength && FindRoad(corner, turn, own, bestLength - ahead) is { } found && ahead + (found - corner).magnitude < bestLength) {
+                    if (ahead < bestLength && FindRoad(corner, turn, own, bestLength - ahead) is { } found && ahead + (found - corner).magnitude < bestLength && !_plan.IsNearJunction(found)) {
                         best = ahead > 0 ? new List<Vector2> { corner, found } : new List<Vector2> { found };
                         bestLength = ahead + (found - corner).magnitude;
                     }
@@ -256,7 +256,7 @@ namespace LevelGeneration {
                 float length = CityCurve.GetLength(road);
                 for (float along = step; along < length; along += step) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road, along);
-                    if (Mathf.Abs(direction.x) < flat || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
+                    if (Mathf.Abs(direction.x) < flat || street.width > 0f && _plan.IsNearJunction(point) || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
                         continue;
                     }
 

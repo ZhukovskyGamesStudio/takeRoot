@@ -23,6 +23,29 @@ namespace LevelGeneration {
         public CityGround Ground;
 
         public int Population => Buildings.Sum(b => b.Residents);
+
+        // Выезды почти вплотную друг к другу и выезд у самого перекрёстка. Ровно напротив другой дороги можно
+        public bool IsNearJunction(Vector2 exit) {
+            const float distance = 20f, joint = 2f;
+            List<List<Vector2>> near = Streets.Select(s => s.Points).Concat(Drives.Select(d => d.Points)).Where(l => CityCurve.IsNear(l, exit, distance)).ToList();
+            if (near.Any(l => new[] { l[0], l[^1] }.Any(e => Vector2.Distance(e, exit) is > joint and < distance))) {
+                return true;
+            }
+
+            // Сквозной перекрёсток: у улиц там нет концов
+            foreach (List<Vector2> road in near.Where(l => CityCurve.IsNear(l, exit, joint))) {
+                float along = CityCurve.GetNearest(road, exit).along;
+                for (float step = joint; step < distance; step++) {
+                    foreach (Vector2 point in new[] { CityCurve.GetPoint(road, along - step).point, CityCurve.GetPoint(road, along + step).point }) {
+                        if (Vector2.Distance(point, exit) > joint && near.Any(l => l != road && CityCurve.IsNear(l, point, 1f) && !CityCurve.IsNear(l, exit, joint))) {
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
     }
 
     // Русло — ломаная с шириной, пруд — контур
