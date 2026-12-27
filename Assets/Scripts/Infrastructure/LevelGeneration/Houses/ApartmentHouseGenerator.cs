@@ -73,6 +73,7 @@ namespace LevelGeneration {
             }
 
             plan.BuildWalls();
+            new CommonFurnisher(plan, new FurniturePlacer(plan, _random), _random).FurnishAll();
             new WindowPlacer(plan).PlaceAll();
             new CurtainsPlacer(_random).HangAll(plan);
             new WallItemsPlacer(plan, _random).HangAll(ConditionersChance);
