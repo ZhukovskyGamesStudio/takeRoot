@@ -29,6 +29,12 @@ namespace LevelGeneration {
         public bool IsEndOn => Entrances is Side.West or Side.East;
 
         public bool IsApartments => Scheme == HouseScheme.Apartments;
+
+        public bool IsShop => Scheme == HouseScheme.Shop;
+
+        // Гаражи, будки и магазины: ничей двор, плоская крыша, номера нет
+        public bool IsUtility => Scheme is HouseScheme.Garages or HouseScheme.Transformer || IsShop;
+        public bool IsPrivate => !IsApartments && !IsUtility;
         public IEnumerable<StairsPlan> AllStairs => Stairs.Concat(StairsBelow);
 
         // Снизу вверх, начиная с этого
@@ -62,6 +68,10 @@ namespace LevelGeneration {
 
         // Прямоугольные части дома вместе со стенами: у каждой своя крыша. Стена между домом и пристройкой принадлежит дому. Первая часть — сам дом
         public List<RectInt> GetBlocks() {
+            if (IsUtility) {
+                return new List<RectInt> { new(Vector2Int.zero, Size) };
+            }
+
             ILookup<bool, RoomPlan> rooms = Rooms.ToLookup(r => r.Type is RoomType.Workshop or RoomType.Porch);
             List<RoomPlan> main = rooms[false].ToList();
             RectInt house = new() {
@@ -107,6 +117,10 @@ namespace LevelGeneration {
     public class PassagePlan {
         public RectInt Area;
         public bool HasDoor;
+
+        // Какая дверь стоит и какой по счёту её рисунок
+        public FurnitureType Door = FurnitureType.Door;
+        public int DoorView;
         public bool IsEntrance;
 
         // Выход на балкон: стеклянная дверь, нарисованная вместе с окнами
@@ -138,6 +152,9 @@ namespace LevelGeneration {
         public int View;
 
         public RectInt Footprint => FurnitureShapes.Get(Type).GetFootprint(Position);
+
+        // Вместе с тем, что рисунок закрывает позади
+        public RectInt Drawn => new(Footprint.position, new Vector2Int(Footprint.width, Mathf.CeilToInt(FurnitureShapes.Get(Type).Height)));
     }
 
     // Балкон у передней стены. Position — левая из клеток стены за ним, стоят на ряду клеток перед ней
@@ -187,7 +204,12 @@ namespace LevelGeneration {
         Landing,
         Stairwell,
         Tambour,
-        Porch
+        Porch,
+        Garage,
+        Transformer,
+        Shop,
+        Storeroom,
+        StaffRoom
     }
 
     public enum Side {

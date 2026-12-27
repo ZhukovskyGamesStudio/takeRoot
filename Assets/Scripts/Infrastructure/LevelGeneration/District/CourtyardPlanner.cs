@@ -13,7 +13,7 @@ namespace LevelGeneration {
         private const float DirtRutsWidth = 2.7f;
         private const int MaxOrders = 5;
         private readonly HashSet<string> _orders = new();
-        private const int MaxExit = 90, OutsideMap = 8;
+        private const int MaxExit = 90, MaxLane = 180, OutsideMap = 8;
         private const int CarPlace = 11, MaxCars = 4, CarColors = 5;
         private const float CarChance = 0.65f;
 
@@ -277,18 +277,21 @@ namespace LevelGeneration {
         }
 
         // Вдоль дома и дальше самым коротким путём: прямо или за угол дома. У дома торцом к нам «вдоль» — это вглубь
-        private List<Vector2> FindDrive(int min, int max, int across, bool isVertical) {
+        // Грунтовый подъезд к гаражам от ближайшей улицы или проезда
+        public List<Vector2> FindLane(PlacedHouse garages, int y) => FindDrive(garages.Area.xMin, garages.Area.xMax, y, false, MaxLane);
+
+        private List<Vector2> FindDrive(int min, int max, int across, bool isVertical, int maxExit = MaxExit) {
             Vector2 At(Vector2 point) => isVertical ? new Vector2(point.y, point.x) : point;
             List<List<Vector2>> found = new();
             foreach (int side in new[] { -1, 1 }) {
                 Vector2 far = At(new Vector2(side < 0 ? max - 5 : min + 4, across)), along = new(side < 0 ? min - 8 : max + 7, across);
                 Vector2Int corner = Vector2Int.RoundToInt(At(along));
-                if (FindExit(corner, Vector2Int.RoundToInt(At(new Vector2(side, 0)))) is { } straight) {
+                if (FindExit(corner, Vector2Int.RoundToInt(At(new Vector2(side, 0))), maxExit) is { } straight) {
                     found.Add(new List<Vector2> { far, straight });
                 }
 
                 foreach (int turn in new[] { -1, 1 }) {
-                    if (_plan.Area.Contains(corner) && FindExit(corner, Vector2Int.RoundToInt(At(new Vector2(0, turn)))) is { } end) {
+                    if (_plan.Area.Contains(corner) && FindExit(corner, Vector2Int.RoundToInt(At(new Vector2(0, turn))), maxExit) is { } end) {
                         found.Add(new List<Vector2> { far }.Concat(GetTurn(along, side, turn).Select(At)).Append(end).ToList());
                     }
                 }
@@ -307,8 +310,8 @@ namespace LevelGeneration {
             }
         }
 
-        private Vector2? FindExit(Vector2Int from, Vector2Int step) {
-            for (int i = 0; i < MaxExit; i++) {
+        private Vector2? FindExit(Vector2Int from, Vector2Int step, int maxExit) {
+            for (int i = 0; i < maxExit; i++) {
                 Vector2Int cell = from + step * i;
                 if (!_plan.Area.Contains(cell)) {
                     return cell + step * OutsideMap;

@@ -24,9 +24,9 @@ namespace LevelGeneration {
         }
 
         public void PlanAll() {
-            List<PlacedHouse> houses = _plan.Houses.Where(h => !h.Plan.IsApartments).ToList();
+            List<PlacedHouse> houses = _plan.Houses.Where(h => h.Plan.IsPrivate).ToList();
             ChooseCharacters(houses);
-            foreach (PlacedHouse house in _plan.Houses.Except(houses)) {
+            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsApartments)) {
                 AddEntrances(house);
             }
 
@@ -120,7 +120,8 @@ namespace LevelGeneration {
         private void AddFenceRow(PlacedHouse house, int y) {
             int start = house.Plot.xMin + 1, end = house.Plot.xMax - 1;
             for (int x = start; x <= end; x++) {
-                bool isBroken = x == end || Enumerable.Range(y - 1, 3).Any(row => !_plan.IsFree(new Vector2Int(x, row)));
+                // За ларьком и остановкой забор целый, если сам на них не попал
+                bool isBroken = x == end || Enumerable.Range(y - 1, 3).Any(row => !_plan.IsFree(new Vector2Int(x, row)) && (row == y || !_plan.Pavilions.Any(p => p.Footprint.Contains(new Vector2Int(x, row)))));
                 if (isBroken) {
                     AddFence(house, new RectInt(start, y, x - start, 1));
                     start = x + 1;
@@ -152,7 +153,11 @@ namespace LevelGeneration {
             int nearFence = GetFenceRow(house) + (isNorth ? -1 : 1);
 
             // Ящик у калитки, с той стороны, что ближе к руке
-            TryAdd(FurnitureType.Mailbox, _random.Chance(0.5f) ? gateStart - 1 : gateEnd, nearFence);
+            int[] besideGate = _random.Chance(0.5f) ? new[] { gateStart - 1, gateEnd } : new[] { gateEnd, gateStart - 1 };
+            if (!TryAdd(FurnitureType.Mailbox, besideGate[0], nearFence)) {
+                TryAdd(FurnitureType.Mailbox, besideGate[1], nearFence);
+            }
+
             if (_random.Chance(0.4f)) {
                 int inside = nearFence + (isNorth ? -2 : 1);
                 TryAdd(FurnitureType.GarbageBin, _random.Chance(0.5f) ? gateEnd + 1 : gateStart - 4, inside);
@@ -341,7 +346,7 @@ namespace LevelGeneration {
 
         private bool TryAdd(FurnitureType type, int x, int y) {
             FurniturePlan item = new() { Type = type, Position = new Vector2Int(x, y) };
-            if (!IsFree(item.Footprint)) {
+            if (!IsFree(item.Footprint) || _plan.IsTouchingPavilion(item.Drawn)) {
                 return false;
             }
 

@@ -13,7 +13,7 @@ namespace LevelGeneration {
         private const int ApartmentsOverhang = 19;
 
         // Что умеем строить. Остановки, гаражи и прочую мелочь пропускаем: без них двор остаётся двором
-        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Khrushchevka, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk };
+        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Khrushchevka, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk };
 
         // Больше такого куска пятиэтажки на краю клетки заметно, что её не хватает
         private const int MaxCutLength = 25;

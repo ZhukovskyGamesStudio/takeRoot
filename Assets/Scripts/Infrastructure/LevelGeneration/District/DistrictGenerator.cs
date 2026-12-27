@@ -22,13 +22,14 @@ namespace LevelGeneration {
         private const int SideGap = 5, FrontGap = 7, ApartmentsFrontGap = 5;
 
         // Лавочки и дорожки у подъездов деревья не закрывают
-        private const int EntrancesDepth = 9;
+        private const int EntrancesDepth = 9, UtilityFront = 5, ShopMargin = 8;
         private const int PathWidth = 4, MaxPathLength = 60;
         private const float PoleDistance = 56f, LampDistance = 44f;
 
         private readonly Random _random;
         private readonly HouseGenerator _houses;
         private readonly ApartmentHouseGenerator _apartments;
+        private readonly UtilityBuildingGenerator _utility;
         private readonly CityPlan _city;
         private readonly RectInt _cityArea;
         private readonly Vector2Int _cell;
@@ -38,6 +39,7 @@ namespace LevelGeneration {
             _random = new Random(seed);
             _houses = new HouseGenerator(_random);
             _apartments = new ApartmentHouseGenerator(_random);
+            _utility = new UtilityBuildingGenerator(_random);
             _city = city;
             _cell = cell;
             _cityArea = CityCells.GetArea(cell);
@@ -54,6 +56,10 @@ namespace LevelGeneration {
                 AddHouse(building);
             }
 
+            foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Shop && _cityArea.Contains(Vector2Int.FloorToInt(b.Area.center)))) {
+                AddShop(building);
+            }
+
             NumberHouses();
             ChooseStyles();
             CourtyardPlanner courtyards = new(_random, _plan);
@@ -65,10 +71,18 @@ namespace LevelGeneration {
                 }
             }
 
-            foreach (PlacedHouse house in _plan.Houses) {
-                AddPaths(house);
+            foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind is BuildingKind.Garage or BuildingKind.Transformer && b.Area.Overlaps(_cityArea))) {
+                AddUtility(building, courtyards);
             }
 
+            foreach (PlacedHouse house in _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop)) {
+                AddPaths(house);
+                if (house.Plan.IsShop) {
+                    AddPorchThings(house);
+                }
+            }
+
+            AddRoadside();
             new PlotPlanner(_plan).Divide();
             new YardPlanner(_random, _plan).PlanAll();
             foreach (PlacedHouse house in apartments) {
@@ -76,12 +90,12 @@ namespace LevelGeneration {
                 courtyards.AddPlayground(house);
             }
 
-            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => !r.IsDrive);
+            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => !r.IsDrive && !r.IsYard && !r.IsLane);
             AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.IsPaved);
             AddGarbage();
             AddTrees();
             Vector2 center = _plan.Area.center;
-            _plan.StartHouse = _plan.Houses.OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
+            _plan.StartHouse = _plan.Houses.Where(h => !h.Plan.IsUtility).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;
         }
 
@@ -225,6 +239,39 @@ namespace LevelGeneration {
             }
         }
 
+        // Воротами и дверью всегда к нам. Перед гаражами накатанная земля
+        private void AddUtility(CityBuilding building, CourtyardPlanner courtyards) {
+            const float yardWidth = 5.4f, yardDistance = 3.2f, laneWidth = 6f;
+            const int laneDistance = 5;
+            Vector2Int min = Vector2Int.Max(building.Area.min, _cityArea.min), max = Vector2Int.Min(building.Area.max, _cityArea.max);
+            RectInt place = new(Vector2Int.RoundToInt(ToTiles(min)), (max - min) * Tiles);
+            bool isGarages = building.Kind == BuildingKind.Garage;
+            for (int count = isGarages ? UtilityBuildingGenerator.CountGarages(place.width - 2 * MapEdge) : 1; count > 0; count--) {
+                HousePlan plan = isGarages ? _utility.GenerateGarages(count) : _utility.GenerateTransformer();
+                PlacedHouse house = new() { Plan = plan, Position = new Vector2Int(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin), Street = Side.South };
+                if (!TryFit(house)) {
+                    continue;
+                }
+
+                _plan.AddHouse(house);
+                if (isGarages) {
+                    List<Vector2> lane = courtyards.FindLane(house, house.Area.yMin - laneDistance);
+                    float y = house.Area.yMin - yardDistance;
+                    AddDirt(new RoadLine { Points = new List<Vector2> { new(house.Area.xMin + 2, y), new(house.Area.xMax - 3, y) }, Width = yardWidth, IsYard = true });
+                    if (lane != null) {
+                        AddDirt(new RoadLine { Points = lane, Width = laneWidth, IsLane = true });
+                    }
+                }
+
+                return;
+            }
+        }
+
+        private void AddDirt(RoadLine road) {
+            _plan.Roads.Add(road);
+            AddRoadCells(road);
+        }
+
         // Подъезды с той длинной стороны, где есть место для двора
         private void AddEndOnApartments(CityBuilding building, RectInt place) {
             const int yardWidth = 36;
@@ -304,7 +351,7 @@ namespace LevelGeneration {
         private void ChooseStyles() {
             List<int> left = new();
             int previous = -1;
-            foreach (PlacedHouse house in _plan.Houses.Where(h => !h.Plan.IsApartments)) {
+            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsPrivate)) {
                 bool IsSuitable(int style) => style != previous && (style != BrickStyle || house.Plan.Upper == null);
                 if (!left.Any(IsSuitable)) {
                     left.AddRange(Enumerable.Range(0, StylesInTurn));
@@ -318,8 +365,70 @@ namespace LevelGeneration {
             }
         }
 
+        // Вывеской всегда к нам. Если улица позади, дорожка огибает магазин
+        private void AddShop(CityBuilding building) {
+            RectInt place = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
+            HousePlan plan = _utility.GenerateShop();
+            (RoadLine road, Vector2 nearest) = FindRoad(place.center);
+            Vector2 toRoad = nearest - place.center;
+            Side street = Mathf.Abs(toRoad.y) >= Mathf.Abs(toRoad.x) ? toRoad.y < 0f ? Side.South : Side.North : toRoad.x < 0f ? Side.West : Side.East;
+            PlacedHouse shop = new() { Plan = plan, Position = new Vector2Int(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin), Street = street, StreetName = road.Name };
+            // У самого края не осталось бы места подойти к двери
+            shop.Position.x = Mathf.Clamp(shop.Position.x, _plan.Area.xMin + ShopMargin, _plan.Area.xMax - plan.Size.x - ShopMargin);
+            shop.Position.y = Mathf.Clamp(shop.Position.y, _plan.Area.yMin + ShopMargin, _plan.Area.yMax - plan.Size.y - ShopMargin);
+            if (TryFit(shop)) {
+                _plan.AddHouse(shop);
+            }
+        }
+
+        // Лавка и урна у стены по сторонам крыльца
+        private void AddPorchThings(PlacedHouse shop) {
+            const int gap = 3;
+            RectInt door = shop.Plan.Passages.First(p => p.IsEntrance).Area;
+            int x = shop.Position.x + door.xMin, y = shop.Area.yMin - 1;
+            bool isMirrored = _random.Chance(0.5f);
+            int Beside(FurnitureType type, bool isLeft) => isLeft ? x - gap - FurnitureShapes.Get(type).Width : x + door.width + gap;
+            TryAdd(FurnitureType.Bench, Beside(FurnitureType.Bench, isMirrored), y);
+            TryAdd(FurnitureType.GarbageBin, Beside(FurnitureType.GarbageBin, !isMirrored), y);
+        }
+
+        // От двери вдоль фасада, а за углом или перед ним — к самой близкой дороге
+        private void AddPathAround(PlacedHouse shop) {
+            const int gap = 3, half = PathWidth / 2;
+            PassagePlan entrance = shop.Plan.Passages.First(p => p.IsEntrance);
+            int doorX = shop.Position.x + entrance.Area.xMin + 1, front = shop.Area.yMin - gap;
+            var ways = new[] { shop.Area.xMin - gap, shop.Area.xMax + gap - 1 }.SelectMany(x => new[] { 1, -1 }.Select(up => (x, up, length: GetDistanceToRoad(new Vector2Int(x, front), up, shop.IsStreetOnNorth && up > 0))));
+            foreach ((int x, int up, int length) in ways.Where(w => w.length < MaxPathLength).OrderBy(w => w.length)) {
+                int end = front + up * length;
+                RectInt across = new() { min = new Vector2Int(Mathf.Min(x, doorX) - half, front - half), max = new Vector2Int(Mathf.Max(x, doorX) + half, front + half) };
+                RectInt along = new() { min = new Vector2Int(x - half, Mathf.Min(front - half, end)), max = new Vector2Int(x + half, Mathf.Max(front + half, end)) };
+                List<Vector2Int> cells = across.GetCells().Concat(along.GetCells()).Where(c => !_plan.RoadCells.Contains(c)).Distinct().ToList();
+                if (!cells.All(_plan.IsFree)) {
+                    continue;
+                }
+
+                // Угол срезают
+                float side = Mathf.Sign(x - doorX);
+                _plan.Trails.Add(new List<Vector2> { new(doorX - 0.5f, front + 2), new(doorX - 0.5f, front + 0.5f), new(x - side * 3f, front), new(x - side, front + up), new(x, front + up * 3f), new(x, end + up * 2) });
+                _plan.Paths.UnionWith(cells);
+                return;
+            }
+        }
+
+        // Улица может лежать уже за краем клетки, тогда дорожка уходит за край
+        private int GetDistanceToRoad(Vector2Int from, int up, bool canLeave) {
+            return Enumerable.Range(0, MaxPathLength).Where(i => _plan.RoadCells.Contains(from + Vector2Int.up * (up * i)) || canLeave && !_plan.Area.Contains(from + Vector2Int.up * (up * i))).DefaultIfEmpty(MaxPathLength).First();
+        }
+
         // Дорожка от улицы до порога, к мастерской — такая же
         private void AddPaths(PlacedHouse house) {
+            if (house.Plan.IsShop && house.IsStreetOnNorth) {
+                AddPathAround(house);
+                return;
+            }
+
+            int before = _plan.Paths.Count;
+
             foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
                 int x = house.Position.x + entrance.Area.xMin - (PathWidth - entrance.Area.width) / 2;
                 // У дома торцом к нам от двери тамбура сначала вниз, потом вбок к проезду
@@ -329,6 +438,12 @@ namespace LevelGeneration {
                 List<Vector2Int> cells = start.GetCells().ToList();
                 for (int i = 1; i < MaxPathLength; i++) {
                     List<Vector2Int> row = new RectInt(start.position + step * i, start.size).GetCells().Where(c => !cells.Contains(c)).ToList();
+                    if (house.Plan.IsShop && row.All(c => !_plan.Area.Contains(c))) {
+                        Vector2 first = start.center - Vector2.one / 2f;
+                        _plan.Trails.Add(new List<Vector2> { new(first.x, start.yMax - 1), first, first + (Vector2)step * (i + PathWidth) });
+                        break;
+                    }
+
                     if (row.Any(c => !_plan.Area.Contains(c) || _plan.IsBuilt(c) && !_plan.RoadCells.Contains(c) && !_plan.Paths.Contains(c))) {
                         cells.Clear();
                         break;
@@ -346,6 +461,22 @@ namespace LevelGeneration {
                 }
 
                 _plan.Paths.UnionWith(cells);
+            }
+
+            if (house.Plan.IsShop && _plan.Paths.Count == before) {
+                AddPathAround(house);
+            }
+        }
+
+        private void AddRoadside() {
+            RoadsidePlanner roadside = new(_random, _plan);
+            List<CityBuilding> near = _city.Buildings.Where(b => _cityArea.Contains(Vector2Int.FloorToInt(b.Area.center))).ToList();
+            foreach (CityBuilding stop in near.Where(b => b.Kind == BuildingKind.BusStop)) {
+                roadside.AddBusStop(ToTiles(stop.Area.center));
+            }
+
+            foreach (CityBuilding kiosk in near.Where(b => b.Kind == BuildingKind.Kiosk)) {
+                roadside.AddKiosk(ToTiles(kiosk.Area.center));
             }
         }
 
@@ -412,12 +543,12 @@ namespace LevelGeneration {
 
         private bool IsCovering(Vector2Int cell, RectInt crown) {
             RectInt trunk = new(cell.x - 1, cell.y - 1, 4, 4), behind = new(cell.x - 4, cell.y - 1, 10, TrunkHeight);
-            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
+            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
                    _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind));
         }
 
         private static RectInt GetFacade(PlacedHouse house) {
-            int front = house.Plan.IsApartments ? EntrancesDepth : 1;
+            int front = house.Plan.IsApartments ? EntrancesDepth : house.Plan.IsUtility ? UtilityFront : 1;
             return new RectInt(house.Area.xMin, house.Area.yMin - front, house.Area.width, PlacedHouse.RoofHeight + house.Lift + front);
         }
 
@@ -439,7 +570,7 @@ namespace LevelGeneration {
 
         private bool TryAdd(FurnitureType type, int x, int y) {
             FurniturePlan item = new() { Type = type, Position = new Vector2Int(x, y) };
-            if (!_plan.IsFree(item.Footprint)) {
+            if (!_plan.IsFree(item.Footprint) || type != FurnitureType.RegularTree && _plan.IsTouchingPavilion(item.Drawn)) {
                 return false;
             }
 

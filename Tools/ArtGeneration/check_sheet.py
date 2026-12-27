@@ -30,7 +30,7 @@ def add_rows(placed, paths, y):
 sources = sys.argv[2:] or ["Assets/Sprites/Generated/Furniture", "Assets/Sprites/Generated/Furniture/WallItems", "Assets/Sprites/Generated/Yard"]
 paths = [p for s in sources for p in (sorted(glob.glob(f"{s}/*.png")) if os.path.isdir(s) else [s])]
 placed = []
-line = add_rows(placed, [find(n) for n in REFERENCES if any(glob.glob("Assets/Sprites/**/{n}.png", recursive=True))], GAP)
+line = add_rows(placed, [find(n) for n in REFERENCES if any(glob.glob(f"Assets/Sprites/**/{n}.png", recursive=True))], GAP)
 bottom = add_rows(placed, paths, line + GAP)
 sheet = Image.new("RGB", (WIDTH, bottom), (122, 122, 104))
 draw = ImageDraw.Draw(sheet)

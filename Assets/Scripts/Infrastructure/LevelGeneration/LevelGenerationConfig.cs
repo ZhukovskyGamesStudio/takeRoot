@@ -150,6 +150,29 @@ namespace LevelGeneration {
         [field: SerializeField]
         public List<Sprite> Hatchbacks { get; private set; }
 
+        [field: Header("У улиц")]
+        [field: SerializeField]
+        public List<Sprite> Kiosks { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Гаражи и трансформаторная будка")]
+        public HouseStyle UtilityBuilding { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> Gates { get; private set; }
+
+        [field: SerializeField]
+        public HouseStyle ShopBuilding { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor ShopSign { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> ShopShelves { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> ShopFridges { get; private set; }
+
         [field: SerializeField]
         public Material TileMaterial { get; private set; }
     }

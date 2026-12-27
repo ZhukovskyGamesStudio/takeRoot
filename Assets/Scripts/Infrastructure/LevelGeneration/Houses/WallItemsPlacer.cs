@@ -83,6 +83,13 @@ namespace LevelGeneration {
                 case RoomType.Pantry:
                     Chance(0.8f, room, WallItemType.ShelfJars);
                     break;
+                case RoomType.StaffRoom:
+                    Chance(0.7f, room, WallItemType.Clock);
+                    Chance(0.5f, room, PickNew(SmallPictures));
+                    break;
+                case RoomType.Garage:
+                    Chance(0.35f, room, WallItemType.ToolBoard);
+                    break;
                 case RoomType.Workshop:
                     Chance(0.9f, room, WallItemType.ToolBoard);
                     break;

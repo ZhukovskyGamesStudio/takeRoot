@@ -80,7 +80,19 @@ namespace LevelGeneration {
             { FurnitureType.Slide, new FurnitureShape(8, 2, 5.38f) },
             { FurnitureType.Sandbox, new FurnitureShape(5, 4, 6.69f) },
             { FurnitureType.ClimbingArch, new FurnitureShape(7, 2, 4.56f) },
-            { FurnitureType.CarpetRack, new FurnitureShape(6, 1, 3.88f) }
+            { FurnitureType.CarpetRack, new FurnitureShape(6, 1, 3.88f) },
+            { FurnitureType.BusStop, new FurnitureShape(7, 3, 7.25f) },
+            { FurnitureType.BusStopBack, new FurnitureShape(7, 3, 8.06f) },
+            { FurnitureType.BusStopSide, new FurnitureShape(4, 5, 10.12f) },
+            { FurnitureType.Kiosk, new FurnitureShape(7, 4, 9.56f) },
+            { FurnitureType.GarageGate, new FurnitureShape(5, 1, 4f) },
+            { FurnitureType.TransformerDoor, new FurnitureShape(2, 1, 4f) },
+            { FurnitureType.TransformerCabinet, new FurnitureShape(3, 2, 5.6f) },
+            { FurnitureType.ShopDoor, new FurnitureShape(2, 1, 4f) },
+            { FurnitureType.ShopShelf, new FurnitureShape(3, 1, 4.88f) },
+            { FurnitureType.ShopCounter, new FurnitureShape(4, 1, 3.82f) },
+            { FurnitureType.ShopFridge, new FurnitureShape(4, 2, 4.13f) },
+            { FurnitureType.ShopCooler, new FurnitureShape(2, 1, 5.19f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {
@@ -147,6 +159,18 @@ namespace LevelGeneration {
         Slide,
         Sandbox,
         ClimbingArch,
-        CarpetRack
+        CarpetRack,
+        BusStop,
+        BusStopBack,
+        BusStopSide,
+        Kiosk,
+        GarageGate,
+        TransformerDoor,
+        TransformerCabinet,
+        ShopDoor,
+        ShopShelf,
+        ShopCounter,
+        ShopFridge,
+        ShopCooler
     }
 }

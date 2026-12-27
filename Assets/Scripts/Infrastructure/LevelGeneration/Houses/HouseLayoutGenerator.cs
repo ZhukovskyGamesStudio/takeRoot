@@ -259,6 +259,9 @@ namespace LevelGeneration {
         TwoBedrooms,
         CentralCorridor,
         TwoStoreys,
-        Apartments
+        Apartments,
+        Garages,
+        Transformer,
+        Shop
     }
 }

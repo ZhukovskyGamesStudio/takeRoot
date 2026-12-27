@@ -93,7 +93,7 @@ Mock `IPathfindService` → затем `AStar` (после `CreateMap`/`CreateSi
 - **Земля и стены — данные, а не объекты.** Стены попадают в `MapFromSceneObjects.CreateMap` множеством клеток (`IGridService.Walls`), проходимая земля — один `GridObject` на всю клетку. Не ставь объект на каждую клетку: на 90 тысячах клеток загрузка шла 46 секунд вместо 15.
 - **Дороги** рисует по пикселям `RoadPainter`: они изогнуты, тайлами не собрать. Улицы с тротуаром (`HasSidewalks`) асфальтовые, остальные грунтовые.
 - **Пятиэтажка** (`ApartmentHouseGenerator`): одинаковые секции по 50 клеток, в каждой подъезд с двумя маршами и четыре квартиры на этаже. `RoomPlan.Flat` — номер квартиры, по нему выбирается стиль; общее, фасад и крыша — из `LevelGenerationConfig.ApartmentHouse`. Рисунки — `Tools/ArtGeneration/apartments.py`.
-- **Какие клетки открыты**, решает `CityCells.FindOpen`: закрыта любая со зданием, которого ещё не умеем строить. Пятиэтажку торцом к нам тоже не умеем. Новый вид здания — `CityCells.Supported` + `DistrictGenerator`.
+- **Какие клетки открыты**, решает `CityCells.FindOpen`: закрыта любая со зданием, которого ещё не умеем строить. Новый вид здания — `CityCells.Supported` + `DistrictGenerator`.
 - Вход: карта города в меню (`CityMapPanel`) или `-cell сид x y`.
 - Только соло: клиенту район не передаётся.
 
@@ -121,6 +121,9 @@ Mock `IPathfindService` → затем `AStar` (после `CreateMap`/`CreateSi
 - `CityBlockFiller` ставит здания. Новый вид квартала — `BlockKind` + `Fill…` + цвет в `CityMapPainter`.
 - Клетку плана превращает в игровой район `District/DistrictGenerator`, сид города хранит `CityStorage`.
 - **Двор пятиэтажки** собирает `District/CourtyardPlanner`: проезд вдоль подъездов с выездом на ближайшую дорогу (`RoadLine.IsDrive`), карман с машинами, детская площадка. Проезда нет, если дорога идёт вплотную к дому. Бордюрные камни считаются по `Nearest.Stone` (длина самого края), а не по `Along` (середина дороги).
+- **Остановки и ларьки** ставит `District/RoadsidePlanner` у дороги. Их рисунки лежат в `DistrictPlan.Pavilions`, и ничто, кроме деревьев позади, не должно их касаться: проверяй `IsTouchingPavilion(рисунок)`. Войти в них нельзя.
+- **Гаражи, трансформаторные будки, магазины** делает `Houses/UtilityBuildingGenerator`, схемы `HouseScheme.Garages/Transformer/Shop`. `HousePlan.IsUtility` значит: нет участка, забора и номера, крыша плоская. К гаражам ведёт `RoadLine.IsYard` (утоптанная площадка) и `IsLane` (колея до ближайшего проезда), к магазину — дорожка `AddPaths`/`AddPathAround` (если улица позади, она огибает здание). Дверь задаёт `PassagePlan.Door`.
+- **Копия префаба двери** сохраняет чужой `GlobalObjectIdHash`: новому сетевому префабу нужен свой, уникальный.
 - **Пятиэтажка торцом** (`HousePlan.IsEndOn`): планировка секции в `EndOnApartmentSection`, фасадом — в `FrontApartmentSection`, выбирает `ApartmentHouseGenerator` по стороне подъездов. Двери бывают только в горизонтальных стенах, поэтому вход через кирпичный тамбур (`RoomType.Porch`), приставленный к длинной стене. Окна длинных стен не нарисованы: `HousePlan.SideWindows` только пускают свет (`Lighting/SideWindow`). Двор сбоку делает тот же `CourtyardPlanner` (`AddSideDrive`).
 - **Балконы** — `HousePlan.Balconies`, со второго этажа у однокомнатных. Префаб из двух слоёв (`District/Balcony`): перила гаснут вместе со срезанной стеной, иначе поселенца за ними не видно. Вещи на балконе стоят посередине, чтобы не загородить ни левую, ни правую дверь.
 

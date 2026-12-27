@@ -13,7 +13,7 @@ namespace LevelGeneration {
         // С такой шириной наружной стены одно окно смотрелось бы одиноко
         private const int TwoWindowsWidth = 10;
 
-        private static readonly RoomType[] RoomsWithWindows = { RoomType.LivingRoom, RoomType.Kitchen, RoomType.Bedroom, RoomType.Study, RoomType.Landing, RoomType.Stairwell };
+        private static readonly RoomType[] RoomsWithWindows = { RoomType.LivingRoom, RoomType.Kitchen, RoomType.Bedroom, RoomType.Study, RoomType.Landing, RoomType.Stairwell, RoomType.Shop, RoomType.StaffRoom };
 
         private readonly HousePlan _plan;
 

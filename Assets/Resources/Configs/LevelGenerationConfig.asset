@@ -130,6 +130,30 @@ MonoBehaviour:
       Value: {fileID: 4328722215501271583, guid: d1737ec7b3fbbc14ab6cb5db021678d1, type: 3}
     - Key: 57
       Value: {fileID: 4328722215501271583, guid: c72de861368b89d4d8ad2efccd9acd2c, type: 3}
+    - Key: 58
+      Value: {fileID: 4328722215501271583, guid: 72eea7ff80f442db8dc8130e0d7d0e6a, type: 3}
+    - Key: 59
+      Value: {fileID: 4328722215501271583, guid: 5f44f47534264d9e8c944d99b95fe1c1, type: 3}
+    - Key: 60
+      Value: {fileID: 4328722215501271583, guid: 1496695238894971b8f31b8bdbc899a4, type: 3}
+    - Key: 61
+      Value: {fileID: 4328722215501271583, guid: 444d989e92724d41a00221202f112b35, type: 3}
+    - Key: 62
+      Value: {fileID: 4041664775979916256, guid: 4e22beb3bf9ea0748af7a244d57e41d2, type: 3}
+    - Key: 63
+      Value: {fileID: 4041664775979916256, guid: 39524950524bc07449e7633c0ff277cb, type: 3}
+    - Key: 64
+      Value: {fileID: 4041664775979916256, guid: 2d9c440d05bd1e843ac00fd98ce8f5f3, type: 3}
+    - Key: 65
+      Value: {fileID: 4041664775979916256, guid: b14cf26db05e2804f94b54bc10aa8f78, type: 3}
+    - Key: 66
+      Value: {fileID: 4041664775979916256, guid: fe3321aba56796248be6f27fb569334f, type: 3}
+    - Key: 67
+      Value: {fileID: 4041664775979916256, guid: 156dc380cb9a1e846965e223fa161a47, type: 3}
+    - Key: 68
+      Value: {fileID: 4041664775979916256, guid: 3d33ba7f9d4089b4f9ec7d94654ff9de, type: 3}
+    - Key: 69
+      Value: {fileID: 4041664775979916256, guid: ed21082ae7aef6140b81b686e2fbf60c, type: 3}
   <Grass>k__BackingField: {fileID: 11400000, guid: 3f8e23d924899cd44ae24e2ca470671f, type: 2}
   <Floor>k__BackingField: {fileID: 11400000, guid: 59de3d83ee9c64446a4268bef892a07c, type: 2}
   <InnerWall>k__BackingField: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
@@ -246,4 +270,26 @@ MonoBehaviour:
   - {fileID: 21300000, guid: af6792b895372ad409d7e6cba905110f, type: 3}
   - {fileID: 21300000, guid: f12114e9ae067d145903fe9cff579fbf, type: 3}
   - {fileID: 21300000, guid: 6f04a7518195df54da9ac7318c3fc28d, type: 3}
+  <Kiosks>k__BackingField:
+  - {fileID: 21300000, guid: 8d14c2022a1e4cc4a9145f15bd9395b6, type: 3}
+  - {fileID: 21300000, guid: 7775a0147b26425c90a28deded627dfb, type: 3}
+  - {fileID: 21300000, guid: 93973472b4b849ba8df9cda497b6a2b5, type: 3}
+  <UtilityBuilding>k__BackingField: {fileID: 11400000, guid: 2082ebca35346784398cb3e9fc68454c, type: 2}
+  <Gates>k__BackingField:
+  - {fileID: 21300000, guid: 21738f9268970cf4ebe72a07ec4b89ee, type: 3}
+  - {fileID: 21300000, guid: 91bf2343903e0034687a1cb1ae2c881f, type: 3}
+  - {fileID: 21300000, guid: ef5d79872ef5bef43a2395787b3db57d, type: 3}
+  - {fileID: 21300000, guid: 35d765eaa6c255a4bb317413d636e0ec, type: 3}
+  <ShopBuilding>k__BackingField: {fileID: 11400000, guid: 767d8dc5e9b88c146a0f2c70d743593e, type: 2}
+  <ShopSign>k__BackingField: {fileID: 2301234142464479284, guid: 5b0c58e386a04f54c9d40019e4475c90, type: 3}
+  <ShopShelves>k__BackingField:
+  - {fileID: 21300000, guid: 987394b5fdd77bd43a8c3c1e1eff8801, type: 3}
+  - {fileID: 21300000, guid: 3f68ff35a25c7cf468a6e0618c7f64f5, type: 3}
+  - {fileID: 21300000, guid: 7fafab48bd2dead48ac76fdcf1332707, type: 3}
+  - {fileID: 21300000, guid: c4432ee3d6abc0c4d9c5ef5bee2958f4, type: 3}
+  - {fileID: 21300000, guid: 9fc7be28367056c48ac92ffff995badf, type: 3}
+  <ShopFridges>k__BackingField:
+  - {fileID: 21300000, guid: cf7a5512b8fd0b546a9b51d2f8b36469, type: 3}
+  - {fileID: 21300000, guid: efece993437fd6b4eaeafec33212b7fe, type: 3}
+  - {fileID: 21300000, guid: 99e03a7bd7e899f40b01a8445c739487, type: 3}
   <TileMaterial>k__BackingField: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}

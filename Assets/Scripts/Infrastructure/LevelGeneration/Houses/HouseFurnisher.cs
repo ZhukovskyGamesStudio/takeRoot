@@ -52,6 +52,11 @@ namespace LevelGeneration {
                 RoomType.Bathroom => TryFurnishBathroom(room),
                 RoomType.Pantry => TryFurnishPantry(room),
                 RoomType.Landing => TryFurnishLanding(room),
+                RoomType.Garage => TryFurnishGarage(room),
+                RoomType.Transformer => TryFurnishTransformer(room),
+                RoomType.Shop => TryFurnishShop(room),
+                RoomType.Storeroom => TryFurnishStoreroom(room),
+                RoomType.StaffRoom => TryFurnishStaffRoom(room),
                 _ => TryFurnishWorkshop(room)
             };
         }
@@ -184,6 +189,84 @@ namespace LevelGeneration {
             Chance(0.6f, room, AtSideWall(FurnitureType.Drawer));
             Chance(0.5f, room, SideDesk());
             return true;
+        }
+
+        // Место машины посередине свободно, вещи по краям. Кто-то гараж забил, у кого-то он почти пустой
+        private bool TryFurnishGarage(RoomPlan room) {
+            Chance(0.6f, room, new FurnitureGroup().Add(FurnitureType.GarageTable, 1, 0, Side.East).KeepClear(0, 0, 1, 4));
+            for (int i = _random.Range(0, 2); i > 0; i--) {
+                _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            }
+
+            for (int i = _random.Range(0, 3); i > 0; i--) {
+                TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 0, Side.West));
+            }
+
+            Chance(0.3f, room, new FurnitureGroup().Add(FurnitureType.Barrel, 0, 0, Side.West));
+            return true;
+        }
+
+        // Два шкафа у дальней стены, проход перед ними
+        private bool TryFurnishTransformer(RoomPlan room) {
+            FurnitureGroup cabinet = new FurnitureGroup().Add(FurnitureType.TransformerCabinet, 0, 0, Side.North).KeepClear(0, -2, 3, 2);
+            return _placer.TryPlace(room, cabinet) && _placer.TryPlace(room, cabinet);
+        }
+
+        // Продавец за прилавком, товар у него за спиной. Двери в задние комнаты остаются свободны
+        private bool TryFurnishShop(RoomPlan room) {
+            const int counterRow = 3, shelfViews = 5, fridgeViews = 3;
+            RectInt area = room.Bounds;
+            Queue<int> shelves = new(Shuffled(shelfViews)), fridges = new(Shuffled(fridgeViews));
+            List<RectInt> doors = _plan.Passages.Where(p => p.Area.y == area.yMax).Select(p => p.Area).OrderBy(d => d.x).ToList();
+            int[] edges = doors.SelectMany(d => new[] { d.xMin, d.xMax }).Prepend(area.xMin).Append(area.xMax).ToArray();
+            List<RangeInt> gaps = Enumerable.Range(0, edges.Length / 2).Select(i => new RangeInt(edges[i * 2], edges[i * 2 + 1] - edges[i * 2])).ToList();
+            int shelfWidth = FurnitureShapes.Get(FurnitureType.ShopShelf).Width;
+            List<RangeInt> wide = gaps.Where(g => g.length >= shelfWidth).ToList();
+            RangeInt withCooler = wide[_random.Next(wide.Count)];
+            foreach (RangeInt gap in wide) {
+                int count = gap.length / shelfWidth;
+                // Холодильник уже полки, свободная клетка остаётся у двери
+                bool isDoorOnLeft = doors.Any(d => d.xMax == gap.start), hasCooler = gap.Equals(withCooler);
+                int coolerSlot = !hasCooler ? -1 : isDoorOnLeft ? 0 : count - 1;
+                for (int i = 0; i < count; i++) {
+                    bool isCooler = i == coolerSlot;
+                    _plan.Furniture.Add(new FurniturePlan {
+                        Type = isCooler ? FurnitureType.ShopCooler : FurnitureType.ShopShelf, Wall = Side.North, View = isCooler ? 0 : shelves.Dequeue(),
+                        Position = new Vector2Int(gap.start + i * shelfWidth + (isCooler && isDoorOnLeft ? 1 : 0), area.yMax - 1)
+                    });
+                }
+            }
+
+            // Витрины и касса в ряд до самой стены, с другого края проход для продавца
+            bool isPassageOnRight = _random.Chance(0.5f);
+            int counter = _random.Range(0, fridgeViews);
+            for (int i = 0; i <= fridgeViews; i++) {
+                bool isCounter = i == counter;
+                FurnitureType type = isCounter ? FurnitureType.ShopCounter : FurnitureType.ShopFridge;
+                int width = FurnitureShapes.Get(type).Width, x = isPassageOnRight ? area.xMin + i * width : area.xMax - (i + 1) * width;
+                _plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(x, area.yMin + counterRow), View = isCounter ? 0 : fridges.Dequeue() });
+            }
+
+            return true;
+        }
+
+        private IEnumerable<int> Shuffled(int count) => Enumerable.Range(0, count).OrderBy(_ => _random.Next()).ToList();
+
+        private bool TryFurnishStoreroom(RoomPlan room) {
+            for (int i = _random.Range(2, 3); i > 0; i--) {
+                _placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            }
+
+            for (int i = _random.Range(4, 6); i > 0; i--) {
+                TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 0, Side.West));
+            }
+
+            return true;
+        }
+
+        private bool TryFurnishStaffRoom(RoomPlan room) {
+            FurnitureGroup hanger = AtSideWall(FurnitureType.ClothesHanger);
+            return TryPlaceAnySide(room, SideDesk()) && TryPlaceAnySide(room, hanger);
         }
 
         private bool TryFurnishWorkshop(RoomPlan room) {

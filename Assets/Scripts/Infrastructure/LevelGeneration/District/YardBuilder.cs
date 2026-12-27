@@ -33,11 +33,13 @@ namespace LevelGeneration {
                 roofs.Add(roof);
                 bool isMain = block.Equals(blocks[0]);
                 roof.Init(new RectInt(block.position + house.Position, block.size), isMain || !house.Plan.IsApartments ? house.Lift : 0);
-                if (house.Plan.IsApartments) {
+                if (!house.Plan.IsPrivate) {
                     RoofTiler.LayFlat(roof.Tilemap, roof.Cells, style.Roof);
                     roof.LowerShadow(FasciaHeight);
                     if (isMain) {
-                        AddVents(roof, house);
+                        if (house.Plan.IsApartments) {
+                            AddVents(roof, house);
+                        }
                     } else {
                         JoinToHouse(roof, roofs[0].House);
                     }
@@ -171,6 +173,16 @@ namespace LevelGeneration {
 
         public void AddPorch(PlacedHouse house, PassagePlan entrance, HouseStyle style) {
             Vector2Int door = entrance.Area.position + house.Position;
+            if (house.Plan.IsShop) {
+                Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root);
+                AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
+                AddDecor(_config.ShopSign, door);
+            }
+
+            if (house.Plan.IsUtility) {
+                return;
+            }
+
             bool isFacingUs = !house.IsStreetOnNorth;
             if (house.Plan.IsWorkshopEntrance(entrance)) {
                 if (isFacingUs) {

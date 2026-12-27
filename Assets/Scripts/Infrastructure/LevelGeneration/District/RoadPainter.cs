@@ -467,12 +467,15 @@ namespace LevelGeneration {
             float wobble = (GetNoise(point, 0.35f) - 0.5f) * 0.9f;
             float fromRut = float.MaxValue;
             foreach (Nearest other in roads) {
-                if (other.Line.IsPaved) {
+                isWorn |= other.Line.IsYard && other.Edge < 0f;
+                if (other.Line.IsPaved || other.Line.IsYard) {
                     continue;
                 }
 
                 isWorn |= other.Road != road.Road && other.Edge < 1f;
-                if (other.Edge < 0f) {
+                // В тупике у гаражей колея теряется в накатанной земле
+                bool isLost = other.Line.IsLane && other.Along < 3f * GetNoise(point, 1.7f);
+                if (other.Edge < 0f && !isLost) {
                     fromRut = Mathf.Min(fromRut, Mathf.Abs(other.Aside + other.Side * wobble - RutDistance));
                 }
             }

@@ -117,7 +117,7 @@ namespace LevelGeneration {
             return plan.GetRoom(cell) ?? plan.GetRoom(cell + Vector2Int.down) ?? plan.GetRoom(cell + Vector2Int.up) ?? plan.GetRoom(cell + Vector2Int.left) ?? plan.GetRoom(cell + Vector2Int.right);
         }
 
-        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
+        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
 
         private void DrawHouse(PlacedHouse house) {
             HouseStyle style = GetStyle(house);
@@ -248,8 +248,10 @@ namespace LevelGeneration {
             HangWallpapers(plan, position, house, storey > 0);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
-                Spawn(new FurniturePlan { Type = FurnitureType.Door, Position = door.Area.position }, position);
-                SpawnDecor(_config.DoorFrame, door.Area.position + position);
+                Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView }, position);
+                if (door.Door == FurnitureType.Door) {
+                    SpawnDecor(_config.DoorFrame, door.Area.position + position);
+                }
             }
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.IsToBalcony)) {
@@ -377,9 +379,9 @@ namespace LevelGeneration {
                 FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
             }
 
-            List<Sprite> cars = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, _ => null };
-            if (cars != null) {
-                FurnitureView.SetSprite(spawned, cars[item.View % cars.Count]);
+            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, _ => null };
+            if (views != null) {
+                FurnitureView.SetSprite(spawned, views[item.View % views.Count]);
             }
 
             FurnitureView.Align(spawned, item, shape.Width);

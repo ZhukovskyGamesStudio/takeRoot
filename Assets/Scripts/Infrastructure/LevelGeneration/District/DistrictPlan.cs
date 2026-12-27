@@ -18,6 +18,9 @@ namespace LevelGeneration {
         public readonly List<PlacedHouse> Houses = new();
         public readonly List<FurniturePlan> Objects = new();
         public readonly List<RectInt> Playgrounds = new();
+
+        // Остановки и ларьки, они есть и в Objects
+        public readonly List<FurniturePlan> Pavilions = new();
         public PlacedHouse StartHouse;
 
         private readonly HashSet<Vector2Int> _built = new(), _occupied = new();
@@ -44,6 +47,9 @@ namespace LevelGeneration {
         public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
 
         public bool IsFree(RectInt area) => area.GetCells().All(IsFree);
+
+        // Заслоняет остановку с ларьком или торчит из-за них
+        public bool IsTouchingPavilion(RectInt drawn) => Pavilions.Any(p => new RectInt(p.Drawn.xMin - 1, p.Drawn.yMin, p.Drawn.width + 2, p.Drawn.height).Overlaps(drawn));
     }
 
     // Дорога любой формы в клетках. Рисуется по пикселям, поэтому может идти под любым углом
@@ -57,6 +63,12 @@ namespace LevelGeneration {
         // Асфальт у дома: бордюр есть, тротуаров нет
         public bool IsDrive;
         public bool HasMarking;
+
+        // Сплошная накатанная земля перед гаражами, без колеи
+        public bool IsYard;
+
+        // Подъезд к гаражам: столбов вдоль него нет
+        public bool IsLane;
         public string Name;
 
         public const float ShoulderWidth = 0.7f;

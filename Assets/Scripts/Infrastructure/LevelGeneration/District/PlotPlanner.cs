@@ -22,8 +22,8 @@ namespace LevelGeneration {
                 _taken.UnionWith(house.Area.GetCells());
             }
 
-            // Двор многоэтажки ничей
-            List<PlacedHouse> growing = _plan.Houses.Where(h => !h.Plan.IsApartments).ToList();
+            // Двор многоэтажки и земля у гаражей ничьи
+            List<PlacedHouse> growing = _plan.Houses.Where(h => h.Plan.IsPrivate).ToList();
             bool isGrowing = true;
             while (isGrowing) {
                 isGrowing = false;
