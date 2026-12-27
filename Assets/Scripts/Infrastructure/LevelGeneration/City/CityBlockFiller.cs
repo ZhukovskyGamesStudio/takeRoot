@@ -68,6 +68,7 @@ namespace LevelGeneration {
 
         public void Reserve(RectInt area, BlockKind kind, string name) {
             _plan.Ground.DrawRect(area, GroundFlags.Reserved, kind);
+            _plan.Plots.Add(area);
             if (name != null) {
                 AddPlace(area.center, kind, name);
             }

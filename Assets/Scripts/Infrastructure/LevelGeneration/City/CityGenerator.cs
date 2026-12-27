@@ -54,9 +54,9 @@ namespace LevelGeneration {
             BuildCenter();
             BuildStation();
             Vector2 factory = BuildIndustry();
-            BuildGarages();
             BuildApartments(factory);
             BuildPrivateSector();
+            BuildGarages();
             TrimStreets();
             NameStreets();
             BuildOutskirts();
@@ -117,13 +117,14 @@ namespace LevelGeneration {
             _filler.AddPlatforms(_nature.Railway, _nature.Station);
         }
 
+        // После домов: иначе гаражи перегородили бы улицы
         private void BuildGarages() {
             int garages = _random.Range(7, 11);
             for (int i = 0; i < garages; i++) {
                 float along = CityCurve.GetNearest(_nature.Railway, _nature.Station).along + _random.Range(-1900f, 1900f);
                 (Vector2 point, Vector2 direction) = CityCurve.GetPoint(_nature.Railway, along);
                 Vector2 side = Vector2.Perpendicular(direction) * (_random.Chance(0.5f) ? 70f : -70f);
-                Reserve(BlockKind.Garages, null, new Vector2Int(_random.Range(110, 200), _random.Range(60, 100)), point + side, _filler.FillGarages);
+                Reserve(BlockKind.Garages, null, new Vector2Int(_random.Range(110, 200), _random.Range(60, 100)), point + side, _filler.FillGarages, false);
             }
         }
 
@@ -251,6 +252,13 @@ namespace LevelGeneration {
                 CutTail(street, big);
             }
 
+            foreach (CityStreet street in _plan.Streets.Where(s => s.Kind != StreetKind.Main).ToList()) {
+                CutDeadEnd(street);
+                street.Points.Reverse();
+                CutDeadEnd(street);
+                street.Points.Reverse();
+            }
+
             CityReach reach = _plan.Ground.FindReach(_plan.Center);
             _plan.Streets.RemoveAll(s => !s.Points.Any(reach.Contains));
             _plan.Buildings.RemoveAll(b => b.Kind is BuildingKind.PrivateHouse or BuildingKind.Shed && !HasRoad(b, reach));
@@ -270,6 +278,24 @@ namespace LevelGeneration {
                     points.RemoveRange(points.Count - i + 1, i - 1);
                     return;
                 }
+            }
+        }
+
+        // Улица без единого дома за последним перекрёстком или въездом во двор обрывалась бы в поле
+        private void CutDeadEnd(CityStreet street) {
+            const float joint = 6f, toHouse = 34f, minLength = 40f;
+            List<Vector2> points = street.Points;
+            List<List<Vector2>> others = _plan.Streets.Where(s => s != street).Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).ToList();
+            int last = points.Count - 1;
+            for (; last > 0; last--) {
+                Vector2 point = points[last];
+                if (others.Any(o => CityCurve.IsNear(o, point, joint)) || _plan.Buildings.Any(b => b.Kind == BuildingKind.PrivateHouse && (b.Area.center - point).sqrMagnitude < toHouse * toHouse)) {
+                    break;
+                }
+            }
+
+            if (last < points.Count - 1 && last > 0 && CityCurve.GetLength(points.GetRange(0, last + 1)) > minLength) {
+                points.RemoveRange(last + 1, points.Count - last - 1);
             }
         }
 

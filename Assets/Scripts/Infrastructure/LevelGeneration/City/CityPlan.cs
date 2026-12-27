@@ -14,6 +14,9 @@ namespace LevelGeneration {
         public readonly List<CityDrive> Drives = new();
         public readonly List<CityBuilding> Buildings = new();
         public readonly List<CityPlace> Places = new();
+
+        // Отведённые участки: парк, больница, школа. Улицы их обходят
+        public readonly List<RectInt> Plots = new();
         public CityGround Ground;
 
         public int Population => Buildings.Sum(b => b.Residents);
