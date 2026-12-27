@@ -202,7 +202,7 @@ namespace LevelGeneration {
         }
 
         private bool IsPassable(Vector2 from, Vector2 to) {
-            const float toFacade = 5.2f;
+            const float toFacade = 6f;
             Vector2 aside = Vector2.Perpendicular((to - from).normalized) * toFacade;
             int steps = Mathf.CeilToInt((to - from).magnitude);
             for (int i = 0; i <= steps; i++) {

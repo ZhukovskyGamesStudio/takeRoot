@@ -15,7 +15,7 @@ namespace LevelGeneration {
         private const float TownRadius = 2350f;
         // В городах у Москвы и Питера без асфальта осталась одна улица из пяти
         private const float DirtChance = 0.35f;
-        private const float PeoplePerHectare = 200f, MaxInFlats = 29500f;
+        private const float PeoplePerHectare = 200f, MaxInFlats = 30300f;
         private const float PeoplePerPrivateHectare = 14f;
         private const int SparePopulation = 250, MinInPrivate = 600;
         private const float IndustryHectares = 130f, MaxBuiltUpHectares = 48f;
@@ -26,6 +26,9 @@ namespace LevelGeneration {
         private readonly CityBlockFiller _filler;
         private CityStreetTracer _tracer;
         private readonly List<CityRegion> _private = new();
+
+        // Кварталы с жильём
+        private readonly List<CityRegion> _built = new();
         private List<CityRegion> _regions;
         private float[,] _town;
         private List<Vector2> _bank;
@@ -167,10 +170,8 @@ namespace LevelGeneration {
                 .Select(r => r.Center).DefaultIfEmpty(_plan.Center).First();
             bool hasPanels = _random.Chance(0.85f);
             int population = _random.Range(28800, 29200), microdistricts = 0;
-            foreach (CityRegion region in _regions.Where(IsForApartments).OrderBy(r => GetApartmentDistance(r.Center)).ToList()) {
-                if (_plan.Population >= population) {
-                    break;
-                }
+            List<CityRegion> waiting = _regions.Where(IsForApartments).OrderBy(r => GetApartmentDistance(r.Center)).ToList();
+            while (_plan.Population < population && TakeBesideTown(waiting) is { } region) {
 
                 // Последний квартал не должен съесть весь частный сектор
                 if (_plan.Population + region.Hectares * PeoplePerHectare > MaxInFlats) {
@@ -178,6 +179,7 @@ namespace LevelGeneration {
                 }
 
                 _regions.Remove(region);
+                _built.Add(region);
                 BlockKind block = GetApartmentBlock(region.Center);
                 bool isOld = block == BlockKind.OldCenter || block == BlockKind.LowRise;
                 // Между улицами помещается ровно один двор в глубину и один-два в ширину
@@ -201,15 +203,22 @@ namespace LevelGeneration {
             }
         }
 
+        // Город растёт от уже застроенного: квартал посреди поля не начинают. null — расти некуда
+        private CityRegion TakeBesideTown(List<CityRegion> waiting) {
+            const float street = 60f, center = 300f;
+            CityRegion next = waiting.Find(r => Vector2.Distance(Vector2.Max(r.Min, Vector2.Min(r.Max, _plan.Center)), _plan.Center) < center ||
+                _built.Any(b => r.Min.x < b.Max.x + street && r.Max.x > b.Min.x - street && r.Min.y < b.Max.y + street && r.Max.y > b.Min.y - street));
+            waiting.Remove(next);
+            return next;
+        }
+
         private static bool IsForApartments(CityRegion region) => region.Hectares > 4f && region.Hectares < MaxBuiltUpHectares;
 
         private void BuildPrivateSector() {
             // Немного частных домов есть в любом городе, даже если квартир хватило на всех
             int target = Mathf.Max(TargetPopulation, _plan.Population + MinInPrivate);
-            foreach (CityRegion region in _regions.Where(r => r.Hectares > 2.5f).OrderBy(r => Vector2.Distance(r.Center, _plan.Center) * _random.Range(0.8f, 1.2f))) {
-                if (_plan.Population >= target) {
-                    return;
-                }
+            List<CityRegion> waiting = _regions.Where(r => r.Hectares > 2.5f).OrderBy(r => Vector2.Distance(r.Center, _plan.Center) * _random.Range(0.8f, 1.2f)).ToList();
+            while (_plan.Population < target && TakeBesideTown(waiting) is { } region) {
 
                 // Начатый квартал застраивают целиком, поэтому слишком большой не начинают
                 if (region.Hectares * PeoplePerPrivateHectare > target - _plan.Population + SparePopulation) {
@@ -226,6 +235,7 @@ namespace LevelGeneration {
                 PaveThroughStreets(streets);
 
                 _private.Add(region);
+                _built.Add(region);
                 _filler.FillPrivate(region, streets);
             }
         }
