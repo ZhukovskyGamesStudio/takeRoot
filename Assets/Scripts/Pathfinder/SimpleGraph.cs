@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 public class SimpleGraph {
@@ -28,7 +27,7 @@ public class SimpleGraph {
     public void SetEdge(int3 start, int3 dest, float weight, bool isUndirected) {
         if (_nodesMap.TryGetValue(start, out SimpleNode startNode)) {
             if (_nodesMap.TryGetValue(dest, out SimpleNode destNode)) {
-                SimpleEdge existingEdge = startNode.outgoingEdges.FirstOrDefault(e => e.from == startNode && e.destinationNode == destNode);
+                SimpleEdge existingEdge = FindEdge(startNode, destNode);
                 if (existingEdge != null) {
                     existingEdge.weight = weight;
                 } else {
@@ -47,6 +46,17 @@ public class SimpleGraph {
         if (isUndirected) {
             SetEdge(dest, start, weight, false);
         }
+    }
+
+    // Без лямбды: при загрузке карты это сотни тысяч вызовов
+    private static SimpleEdge FindEdge(SimpleNode from, SimpleNode to) {
+        foreach (SimpleEdge edge in from.outgoingEdges) {
+            if (edge.from == from && edge.destinationNode == to) {
+                return edge;
+            }
+        }
+
+        return null;
     }
 
     public bool TryGetNode(int3 pos, out SimpleNode node) {

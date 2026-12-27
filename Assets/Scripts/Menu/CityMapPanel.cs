@@ -152,6 +152,8 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
             return;
         }
 
+        // Пока игрок читает описание, клетка уже считается
+        DistrictStorage.Prepare(_seed, cell.Value);
         PlaceFrame(_selectedFrame, cell.Value);
         string street = CityCells.GetStreetName(_city, cell.Value);
         List<CityBuilding> apartments = _city.Buildings.Where(b => CityCells.IsApartments(b) && CityCells.GetApartments(b, cell.Value).HasValue).ToList();

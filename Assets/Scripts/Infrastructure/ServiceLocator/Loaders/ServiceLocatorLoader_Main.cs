@@ -136,9 +136,10 @@ public class ServiceLocatorLoader_Main {
         int seed = LevelSelection.CitySeed;
         Vector2Int cell = LevelSelection.Cell;
         Debug.Log($"City seed: {seed}, cell: {cell.x} {cell.y}");
-        DistrictPlan plan = new DistrictGenerator(CityStorage.Get(seed), cell, seed * 397 ^ cell.x * 1009 ^ cell.y).Generate();
+        PreparedDistrict prepared = DistrictStorage.Take(seed, cell);
+        DistrictPlan plan = prepared.Plan;
         LevelBounds.SetGenerated(plan.Area, plan.Houses.Max(h => h.Plan.AllStoreys.Count()));
-        DistrictBuilder district = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, plan);
+        DistrictBuilder district = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, prepared);
         district.Build();
         return district;
     }

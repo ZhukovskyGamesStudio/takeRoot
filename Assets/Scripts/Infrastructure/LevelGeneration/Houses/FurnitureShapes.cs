@@ -115,8 +115,20 @@ namespace LevelGeneration {
             { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) }
         };
 
+        // По номеру: спрашивают миллионы раз за одну клетку города
+        private static readonly FurnitureShape[] ByNumber = GetByNumber();
+
+        private static FurnitureShape[] GetByNumber() {
+            FurnitureShape[] shapes = new FurnitureShape[Enum.GetValues(typeof(FurnitureType)).Length];
+            foreach ((FurnitureType type, FurnitureShape shape) in Shapes) {
+                shapes[(int)type] = shape;
+            }
+
+            return shapes;
+        }
+
         public static FurnitureShape Get(FurnitureType type) {
-            return Shapes.TryGetValue(type, out FurnitureShape shape) ? shape : throw new ArgumentOutOfRangeException(nameof(type), type, null);
+            return ByNumber[(int)type] is { } shape ? shape : throw new ArgumentOutOfRangeException(nameof(type), type, null);
         }
     }
 

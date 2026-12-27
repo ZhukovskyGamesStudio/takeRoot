@@ -42,7 +42,7 @@ namespace LevelGeneration {
             }
 
             Rect area = shape.GetArea(position.x);
-            return !GetFurniture(room, position.y).Any(f => f.Overlaps(area)) && !IsNearOther(position.y, area, gap);
+            return !IsBehindFurniture(room, position.y, area) && !IsNearOther(position.y, area, gap);
         }
 
         // Наружная сторона передней стены
@@ -56,17 +56,37 @@ namespace LevelGeneration {
 
         // Над проёмом с дверью стена тоже есть
         private bool IsHiddenByWall(Vector2Int cell, float bottom) {
-            return Enumerable.Range(1, WallHeight - 1)
-                .Where(distance => WallHeight - distance > bottom)
-                .Select(distance => cell + Vector2Int.down * distance)
-                .Any(c => _plan.Walls.Contains(c) || _plan.Passages.Any(p => p.IsInHorizontalWall && p.Area.Contains(c)));
+            for (int distance = 1; distance < WallHeight && WallHeight - distance > bottom; distance++) {
+                Vector2Int front = cell + Vector2Int.down * distance;
+                if (_plan.Walls.Contains(front)) {
+                    return true;
+                }
+
+                foreach (PassagePlan passage in _plan.Passages) {
+                    if (passage.IsInHorizontalWall && passage.Area.Contains(front)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
-        private IEnumerable<Rect> GetFurniture(RoomPlan room, int wallY) {
-            return _plan.Furniture.Where(f => room.Cells.Contains(f.Footprint.position))
-                .Select(f => new Rect(f.Footprint.xMin, 0f, f.Footprint.width, f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY))
-                .Where(f => f.height > 0f)
-                .Concat(GetStairs(wallY));
+        private bool IsBehindFurniture(RoomPlan room, int wallY, Rect area) {
+            foreach (FurniturePlan item in _plan.Furniture) {
+                FurnitureShape shape = FurnitureShapes.Get(item.Type);
+                float height = item.Position.y + shape.Height - wallY;
+                if (height <= 0f) {
+                    continue;
+                }
+
+                RectInt footprint = shape.GetFootprint(item.Position);
+                if (new Rect(footprint.xMin, 0f, footprint.width, height).Overlaps(area) && room.Cells.Contains(footprint.position)) {
+                    return true;
+                }
+            }
+
+            return GetStairs(wallY).Any(s => s.Overlaps(area));
         }
 
         // Лестница закрывает стену за собой целиком

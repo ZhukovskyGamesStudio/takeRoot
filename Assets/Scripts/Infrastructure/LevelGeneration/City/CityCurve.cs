@@ -28,20 +28,42 @@ namespace LevelGeneration {
         }
 
         public static (float distance, float along) GetNearest(IReadOnlyList<Vector2> points, Vector2 to) {
+            // Координаты по отдельности: город спрашивает об этом миллионы раз
             float best = float.MaxValue, bestAlong = 0f, along = 0f;
-            for (int i = 1; i < points.Count; i++) {
-                Vector2 segment = points[i] - points[i - 1];
-                float part = Mathf.Clamp01(Vector2.Dot(to - points[i - 1], segment) / Mathf.Max(segment.sqrMagnitude, 0.01f));
-                float distance = Vector2.Distance(points[i - 1] + segment * part, to), length = segment.magnitude;
+            Vector2 from = points[0];
+            for (int i = 1, count = points.Count; i < count; i++) {
+                Vector2 end = points[i];
+                float x = end.x - from.x, y = end.y - from.y, square = x * x + y * y, length = (float)System.Math.Sqrt(square);
+                float part = ((to.x - from.x) * x + (to.y - from.y) * y) / (square > 0.01f ? square : 0.01f);
+                part = part < 0f ? 0f : part > 1f ? 1f : part;
+                float right = from.x + x * part - to.x, up = from.y + y * part - to.y, distance = right * right + up * up;
                 if (distance < best) {
                     best = distance;
                     bestAlong = along + length * part;
                 }
 
                 along += length;
+                from = end;
             }
 
-            return (best, bestAlong);
+            return (best < float.MaxValue ? (float)System.Math.Sqrt(best) : best, bestAlong);
+        }
+
+        public static bool IsNear(IReadOnlyList<Vector2> points, Vector2 to, float reach) {
+            const float spare = 0.1f;
+            float far = reach + spare;
+            Vector2 from = points[0];
+            for (int i = 1, count = points.Count; i < count; i++) {
+                Vector2 end = points[i];
+                bool isAside = from.x > to.x + far && end.x > to.x + far || from.x < to.x - far && end.x < to.x - far || from.y > to.y + far && end.y > to.y + far || from.y < to.y - far && end.y < to.y - far;
+                if (!isAside) {
+                    return GetNearest(points, to).distance < reach;
+                }
+
+                from = end;
+            }
+
+            return false;
         }
 
         public static List<Vector2> Cut(IReadOnlyList<Vector2> points, float from, float to) {

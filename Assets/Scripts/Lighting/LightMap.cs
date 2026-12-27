@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 
 // Сколько света доходит до пола. Считается по клеткам карты: стены и двери свет не пускают, окна пускают.
@@ -95,6 +96,7 @@ public class LightMap {
             _directDaylight[point] = _isIndoor[GetCellIndex(point)] ? 0f : 1f;
         }
 
+        List<(Vector2Int cell, Vector2Int inside)> openings = new();
         foreach (Vector2Int cell in Expand(lit, _config.OpeningRadius + 1).allPositionsWithin) {
             int index = GetIndex(cell);
             if (!_isIndoor[index] || _isOpaque[index]) {
@@ -103,9 +105,16 @@ public class LightMap {
 
             foreach (Vector2Int side in Sides) {
                 if (_cells.Contains(cell + side) && !_isIndoor[GetIndex(cell + side)]) {
-                    ShineThroughOpening(cell, -side, lit);
+                    openings.Add((cell, -side));
                 }
             }
+        }
+
+        // Лучи каждого проёма считаются отдельно, а складываются по очереди: на район с девятиэтажками проёмов тысячи
+        List<(int point, float light)>[] rays = new List<(int point, float light)>[openings.Count];
+        Parallel.For(0, rays.Length, i => rays[i] = ShineThroughOpening(openings[i].cell, openings[i].inside, lit));
+        foreach ((int point, float light) in rays.SelectMany(r => r)) {
+            _directDaylight[point] = Mathf.Min(1f, _directDaylight[point] + light);
         }
 
         BounceDaylight(Expand(lit, BounceSteps / PointsPerCell));
@@ -157,7 +166,8 @@ public class LightMap {
     }
 
     // Проём светит внутрь дома, сильнее всего прямо перед собой
-    private void ShineThroughOpening(Vector2Int opening, Vector2Int inside, RectInt lit) {
+    private List<(int point, float light)> ShineThroughOpening(Vector2Int opening, Vector2Int inside, RectInt lit) {
+        List<(int point, float light)> rays = new();
         // Дверной проём открыт до пола, поэтому светлее окна, и сам порог освещён как улица
         bool isDoorway = !_isWall[GetIndex(opening)];
         float strength = _config.OpeningStrength * (isDoorway ? _config.DoorwayBonus : 1f);
@@ -169,7 +179,7 @@ public class LightMap {
             }
 
             if (isDoorway && cell == GetIndex(opening)) {
-                _directDaylight[point] = 1f;
+                rays.Add((point, 1f));
                 continue;
             }
 
@@ -184,8 +194,10 @@ public class LightMap {
             int seen = (IsLit(opening + along, position) ? 1 : 0) + (IsLit(opening - along, position) ? 1 : 0);
             float half = distance / _config.OpeningHalfDistance;
             float edge = 1f - distance / _config.OpeningRadius;
-            _directDaylight[point] = Mathf.Min(1f, _directDaylight[point] + strength * seen / 2f * forward / distance / (1f + half * half) * Mathf.Min(1f, edge * 3f));
+            rays.Add((point, strength * seen / 2f * forward / distance / (1f + half * half) * Mathf.Min(1f, edge * 3f)));
         }
+
+        return rays;
     }
 
     // Свет, отражённый от пола и стен: заполняет комнату и слабо затекает за угол

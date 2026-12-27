@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -36,6 +37,9 @@ namespace LevelGeneration {
         public BlockKind GetBlock(Vector2 point) => Contains(point) ? _blocks[GetIndex(point)] : BlockKind.Field;
         public int GetRegion(Vector2 point) => Contains(point) ? _regions[GetIndex(point)] : 0;
         public bool Has(Vector2 point, GroundFlags flags) => (GetFlags(point) & flags) != 0;
+
+        // То же по номеру клетки: когда проверяют весь квартал, пересчёт из метров стоит дороже самой проверки
+        public bool HasCell(int x, int y, GroundFlags flags) => ((x >= 0 && y >= 0 && x < Width && y < Height ? _flags[y * Width + x] : GroundFlags.Reserved) & flags) != 0;
 
         public int GetIndex(Vector2 point) => (int)point.y / CellSize * Width + (int)point.x / CellSize;
 
@@ -111,9 +115,11 @@ namespace LevelGeneration {
             Array.Clear(_regions, 0, _regions.Length);
             List<CityRegion> regions = new();
             bool[] isOpen = new bool[_flags.Length];
-            for (int i = 0; i < _flags.Length; i++) {
-                isOpen[i] = (_flags[i] & borders) == 0 && isInTown(GetCenter(i));
-            }
+            Parallel.For(0, Height, y => {
+                for (int i = y * Width; i < (y + 1) * Width; i++) {
+                    isOpen[i] = (_flags[i] & borders) == 0 && isInTown(GetCenter(i));
+                }
+            });
 
             Stack<int> stack = new();
             List<int> cells = new();
@@ -169,16 +175,21 @@ namespace LevelGeneration {
             while (stack.Count > 0) {
                 int cell = stack.Pop();
                 int x = cell % Width;
-                foreach (int next in new[] { x > 0 ? cell - 1 : cell, x < Width - 1 ? cell + 1 : cell, cell >= Width ? cell - Width : cell, cell < _flags.Length - Width ? cell + Width : cell }) {
-                    if ((_flags[next] & GroundFlags.Street) == 0) {
-                        reach.Regions.Add(_regions[next]);
-                    } else if (reach.TryAdd(next)) {
-                        stack.Push(next);
-                    }
-                }
+                Visit(x > 0 ? cell - 1 : cell);
+                Visit(x < Width - 1 ? cell + 1 : cell);
+                Visit(cell >= Width ? cell - Width : cell);
+                Visit(cell < _flags.Length - Width ? cell + Width : cell);
             }
 
             return reach;
+
+            void Visit(int next) {
+                if ((_flags[next] & GroundFlags.Street) == 0) {
+                    reach.Regions.Add(_regions[next]);
+                } else if (reach.TryAdd(next)) {
+                    stack.Push(next);
+                }
+            }
         }
 
         public void SetBlock(CityRegion region, BlockKind block) {

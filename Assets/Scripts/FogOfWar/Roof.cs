@@ -104,11 +104,16 @@ public class Roof : MonoBehaviour {
         other._above.Add(this);
         Vector3Int shift = (Vector3Int)(Cells.position - other.Cells.position);
         _eavesShadow.transform.position = other._eavesShadow.transform.position + shift;
+        List<TileChangeData> tiles = new();
         foreach (Vector2Int cell in other.Cells.allPositionsWithin) {
             Vector3Int from = (Vector3Int)cell;
-            Tilemap.SetTile(from + shift, other.Tilemap.GetTile(from));
-            Tilemap.SetColor(from + shift, other.Tilemap.GetColor(from));
+            if (other.Tilemap.GetTile(from) is { } tile) {
+                tiles.Add(new TileChangeData(from + shift, tile, other.Tilemap.GetColor(from), Matrix4x4.identity));
+            }
         }
+
+        // Разом: по одной клетке на девятиэтажку уходили сотни миллисекунд
+        Tilemap.SetTiles(tiles.ToArray(), true);
 
         foreach ((SpriteRenderer detail, int detailStorey) in other._details.Where(d => d.storey > storey)) {
             AddPart(detail.sprite, detail.transform.position + shift, detail.sortingOrder, detail.color, detailStorey, detail.flipX);

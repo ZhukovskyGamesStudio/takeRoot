@@ -164,7 +164,9 @@ namespace LevelGeneration {
             int overhang = CourtSize.GetOverhang(storeys), top = Mathf.Max(Margin, overhang - VergeBehind);
             RectInt? best = null;
             float bestScore = 0f;
+            int[] runs = new int[_height];
             for (int height = min.y; height <= max.y; height += sizeStep) {
+                System.Array.Clear(runs, 0, runs.Length);
                 for (int width = min.x; width <= max.x; width += sizeStep) {
                     if (width * height * 1.1f <= bestScore) {
                         continue;
@@ -177,6 +179,15 @@ namespace LevelGeneration {
                         score *= IsCut(bottom, overhang) ? cutPenalty : 1f;
                         score *= height > 20 && IsCut(bottom + height - 14, overhang) ? cutPenalty : 1f;
                         if (score * 1.1f <= bestScore) {
+                            continue;
+                        }
+
+                        // Ноль — ещё не считали
+                        if (runs[y] == 0) {
+                            runs[y] = GetLongestRun(y, rows) + 1;
+                        }
+
+                        if (runs[y] <= columns) {
                             continue;
                         }
 
@@ -436,7 +447,7 @@ namespace LevelGeneration {
                 }
 
                 IEnumerable<(List<Vector2> points, bool isDirt)> lines = _plan.Streets.Select(s => (s.Points, s.IsDirt)).Concat(_plan.Drives.Where(d => d != except).Select(d => (d.Points, false)));
-                if (lines.Any(l => CityCurve.GetNearest(l.points, point).distance < (l.isDirt ? dirtReach : 0.8f))) {
+                if (lines.Any(l => CityCurve.IsNear(l.points, point, l.isDirt ? dirtReach : 0.8f))) {
                     return point;
                 }
             }
@@ -476,8 +487,10 @@ namespace LevelGeneration {
             }
 
             // Проезд мог уйти за пределы двора
-            for (int i = 0; i < _taken.Length; i++) {
-                _taken[i] |= _plan.Ground.Has(((Vector2)_start + new Vector2(i % _width + 0.5f, i / _width + 0.5f)) * CityGround.CellSize, GroundFlags.Street);
+            for (int y = 0; y < _height; y++) {
+                for (int x = 0; x < _width; x++) {
+                    _taken[y * _width + x] |= _plan.Ground.HasCell(_start.x + x, _start.y + y, GroundFlags.Street);
+                }
             }
 
             UpdateSums();
@@ -486,10 +499,26 @@ namespace LevelGeneration {
         private void UpdateSums() {
             int stride = _width + 1;
             for (int y = 0; y < _height; y++) {
+                int row = 0;
                 for (int x = 0; x < _width; x++) {
-                    _sums[(y + 1) * stride + x + 1] = _sums[y * stride + x + 1] + _sums[(y + 1) * stride + x] - _sums[y * stride + x] + (_taken[y * _width + x] ? 1 : 0);
+                    row += _taken[y * _width + x] ? 1 : 0;
+                    _sums[(y + 1) * stride + x + 1] = _sums[y * stride + x + 1] + row;
                 }
             }
+        }
+
+        // Сколько свободных столбцов подряд помещается в полосе такой высоты
+        private int GetLongestRun(int y, int rows) {
+            int below = y * (_width + 1), above = (y + rows) * (_width + 1), start = 0, longest = 0;
+            for (int x = 1; x <= _width; x++) {
+                if (_sums[above + x] - _sums[below + x] != _sums[above + start] - _sums[below + start]) {
+                    start = x;
+                } else if (x - start > longest) {
+                    longest = x - start;
+                }
+            }
+
+            return longest;
         }
 
         private bool IsFree(int x, int y, int width, int height) {

@@ -65,6 +65,7 @@ public class MenuEntryPoint : EntryPointBase {
     // Соло в клетке сгенерированного города
     public void PlayCell(int citySeed, Vector2Int cell) {
         LevelSelection.SelectCell(citySeed, cell);
+        DistrictStorage.Prepare(citySeed, cell);
         StartSolo();
     }
 

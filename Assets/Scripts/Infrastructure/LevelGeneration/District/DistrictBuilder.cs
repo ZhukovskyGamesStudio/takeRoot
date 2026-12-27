@@ -20,15 +20,17 @@ namespace LevelGeneration {
         public HashSet<Vector2Int> Walls { get; } = new();
 
         private readonly DistrictPlan _plan;
+        private readonly RoadPainter _roadPainter;
         private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
         private readonly Transform _grid;
         private readonly Transform _root;
         private readonly Tilemap _houseFloors, _wallpapers;
         private readonly YardBuilder _yards;
 
-        public DistrictBuilder(LevelGenerationConfig config, DistrictPlan plan) {
+        public DistrictBuilder(LevelGenerationConfig config, PreparedDistrict district) {
             _config = config;
-            _plan = plan;
+            _plan = district.Plan;
+            _roadPainter = district.Roads;
             _tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .Where(t => t.IsMain)
                 .ToDictionary(t => t.Type, t => t.Tilemap != null ? t.Tilemap : t.GetComponent<Tilemap>());
@@ -59,10 +61,16 @@ namespace LevelGeneration {
         }
 
         public void SpawnOverNetwork() {
+            // На каждый предмет сеть пишет в лог предупреждение, а их тысячи: это заметная доля загрузки
+            NetworkManager network = NetworkManager.Singleton;
+            LogLevel logLevel = network.LogLevel;
+            network.LogLevel = LogLevel.Error;
             foreach (NetworkObject networkObject in _root.GetComponentsInChildren<NetworkObject>()) {
                 networkObject.enabled = true;
                 networkObject.Spawn(true);
             }
+
+            network.LogLevel = logLevel;
         }
 
         // Газоны вокруг многоэтажек, школ и садов стригут
@@ -118,7 +126,7 @@ namespace LevelGeneration {
             AddWalkable("Ground", _plan.Area);
             Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
             roads.GetComponent<TilemapRenderer>().sortingOrder = RoadOrder;
-            new RoadPainter(_plan).Paint(roads);
+            _roadPainter.Paint(roads);
         }
 
         private static Vector2Int GetPosition(PlacedHouse house, int storey) => house.Position + Vector2Int.up * (storey * Storeys.MapOffset);

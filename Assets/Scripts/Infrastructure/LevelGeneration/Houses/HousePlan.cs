@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -66,17 +67,27 @@ namespace LevelGeneration {
             }
         }
 
-        public RoomPlan GetRoom(Vector2Int cell) => Rooms.Find(r => r.Cells.Contains(cell));
+        // Здесь и в проверках ниже без лямбд: их зовут сотни тысяч раз, и каждая выделяла бы память
+        public RoomPlan GetRoom(Vector2Int cell) {
+            foreach (RoomPlan room in Rooms) {
+                if (room.Cells.Contains(cell)) {
+                    return room;
+                }
+            }
+
+            return null;
+        }
 
         public bool IsInside(Vector2Int cell) => Walls.Contains(cell) || IsFloor(cell) || Surroundings?.Contains(cell) == true;
 
         // Стены — всё, что вплотную окружает комнаты
         public void BuildWalls() {
+            HashSet<Vector2Int> floor = new(Rooms.SelectMany(r => r.Cells).Concat(Passages.SelectMany(p => p.Area.GetCells())));
             foreach (Vector2Int cell in Rooms.SelectMany(r => r.Cells).ToList()) {
                 for (int x = -1; x <= 1; x++) {
                     for (int y = -1; y <= 1; y++) {
                         Vector2Int neighbour = cell + new Vector2Int(x, y);
-                        if (!IsFloor(neighbour)) {
+                        if (!floor.Contains(neighbour)) {
                             Walls.Add(neighbour);
                         }
                     }
@@ -84,7 +95,7 @@ namespace LevelGeneration {
             }
         }
 
-        public bool IsFloor(Vector2Int cell) => Rooms.Any(r => r.Cells.Contains(cell)) || IsPassage(cell);
+        public bool IsFloor(Vector2Int cell) => GetRoom(cell) != null || IsPassage(cell);
 
         // Прямоугольные части дома вместе со стенами: у каждой своя крыша. Стена между домом и пристройкой принадлежит дому. Первая часть — сам дом
         public List<RectInt> GetBlocks() {
@@ -112,7 +123,15 @@ namespace LevelGeneration {
             return passage.IsEntrance && passage.Area.GetCells().Any(c => GetRoom(c + Vector2Int.up)?.Type == RoomType.Workshop || GetRoom(c + Vector2Int.down)?.Type == RoomType.Workshop);
         }
 
-        public bool IsPassage(Vector2Int cell) => Passages.Any(p => p.Area.Contains(cell));
+        public bool IsPassage(Vector2Int cell) {
+            foreach (PassagePlan passage in Passages) {
+                if (passage.Area.Contains(cell)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 
     public class RoomPlan {
@@ -265,12 +284,48 @@ namespace LevelGeneration {
     }
 
     public static class RectIntExtensions {
-        public static IEnumerable<Vector2Int> GetCells(this RectInt rect) {
-            for (int x = rect.xMin; x < rect.xMax; x++) {
-                for (int y = rect.yMin; y < rect.yMax; y++) {
-                    yield return new Vector2Int(x, y);
-                }
+        public static RectCells GetCells(this RectInt rect) => new(rect);
+    }
+
+    // Клетки прямоугольника столбцами. Структура, чтобы foreach не выделял память
+    public readonly struct RectCells : IEnumerable<Vector2Int> {
+        private readonly RectInt _rect;
+
+        public RectCells(RectInt rect) {
+            _rect = rect;
+        }
+
+        public Enumerator GetEnumerator() => new(_rect);
+        IEnumerator<Vector2Int> IEnumerable<Vector2Int>.GetEnumerator() => GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        public struct Enumerator : IEnumerator<Vector2Int> {
+            private readonly int _yMin, _xMax, _yMax;
+            private int _x, _y;
+
+            public Enumerator(RectInt rect) {
+                _yMin = rect.yMin;
+                _xMax = rect.xMax;
+                _yMax = rect.yMax;
+                _x = _yMin < _yMax ? rect.xMin : _xMax;
+                _y = _yMin - 1;
             }
+
+            public Vector2Int Current => new(_x, _y);
+            object IEnumerator.Current => Current;
+
+            public bool MoveNext() {
+                _y++;
+                if (_y >= _yMax) {
+                    _y = _yMin;
+                    _x++;
+                }
+
+                return _x < _xMax;
+            }
+
+            public void Reset() => throw new System.NotSupportedException();
+            public void Dispose() { }
         }
     }
 }
