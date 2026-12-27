@@ -9,17 +9,17 @@ namespace LevelGeneration {
         private const int Tiles = CityCells.TilesPerMeter;
 
         // Пока не прошли все стили, ни один не повторяется
-        private const int StylesInTurn = 6, LowRiseStyles = 3;
+        private const int StylesInTurn = 6, LowRiseStyles = 3, ShedStyles = 2;
 
         // Кирпич без отделки нарисован только для первого этажа
         private const int BrickStyle = 0;
 
         // Дом чуть сдвигается, если на месте с карты он не помещается
-        private const int MaxShift = 8, PlansPerHouse = 4;
+        private const int MaxShift = 8, MaxShedShift = 12, PlansPerHouse = 4;
         private const int MapEdge = 3;
 
         private const int CrownOverRoof = 3, TrunkHeight = 8;
-        private const int SideGap = 5, FrontGap = 7, ApartmentsFrontGap = 5;
+        private const int SideGap = 5, ApartmentsSideGap = 4, FrontGap = 7, ApartmentsFrontGap = 5;
 
         // Лавочки и дорожки у подъездов деревья не закрывают
         private const int EntrancesDepth = 9, UtilityFront = 5, ShopMargin = 8;
@@ -88,11 +88,18 @@ namespace LevelGeneration {
 
             AddRoadside();
             new PlotPlanner(_plan).Divide();
+            // Сарай ставят, когда участки уже поделены: на границе ему не место
+            foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Shed && b.Area.Overlaps(_cityArea))) {
+                AddUtility(building, courtyards);
+            }
+
             new YardPlanner(_random, _plan).PlanAll();
             foreach (PlacedHouse house in apartments) {
                 courtyards.AddCars(house);
                 courtyards.AddPlayground(house);
             }
+
+            new CommonGroundPlanner(_random, _plan).PlanAll();
 
             AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => !r.IsDrive && !r.IsYard && !r.IsLane);
             AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.IsPaved);
@@ -253,15 +260,22 @@ namespace LevelGeneration {
             const int laneDistance = 5;
             Vector2Int min = Vector2Int.Max(building.Area.min, _cityArea.min), max = Vector2Int.Min(building.Area.max, _cityArea.max);
             RectInt place = new(Vector2Int.RoundToInt(ToTiles(min)), (max - min) * Tiles);
-            bool isGarages = building.Kind == BuildingKind.Garage;
-            for (int count = isGarages ? UtilityBuildingGenerator.CountGarages(place.width - 2 * MapEdge) : 1; count > 0; count--) {
-                HousePlan plan = isGarages ? _utility.GenerateGarages(count) : _utility.GenerateTransformer();
-                PlacedHouse house = new() { Plan = plan, Position = new Vector2Int(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin), Street = Side.South };
+            bool isGarages = building.Kind == BuildingKind.Garage, isSheds = building.Kind == BuildingKind.Shed;
+            for (int count = isGarages ? UtilityBuildingGenerator.CountGarages(place.width - 2 * MapEdge) : isSheds ? UtilityBuildingGenerator.CountSheds(place.width) : 1; count > 0; count--) {
+                HousePlan plan = isGarages ? _utility.GenerateGarages(count) : isSheds ? _utility.GenerateSheds(count) : _utility.GenerateTransformer();
+                PlacedHouse house = new() { Plan = plan, Position = new Vector2Int(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin), Street = Side.South, StyleNumber = _random.Range(0, ShedStyles - 1) };
                 if (!TryFit(house)) {
                     continue;
                 }
 
+                house.Plot = house.Area;
                 _plan.AddHouse(house);
+                foreach (RectInt door in plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area)) {
+                    // Подход к двери остаётся свободным, на чужом участке тоже
+                    const int approach = 3;
+                    _plan.Paths.UnionWith(new RectInt(house.Position.x + door.xMin, house.Position.y + door.yMin - approach, door.width, approach).GetCells().Where(_plan.Area.Contains));
+                }
+
                 if (isGarages) {
                     List<Vector2> lane = courtyards.FindLane(house, house.Area.yMin - laneDistance);
                     float y = house.Area.yMin - yardDistance;
@@ -286,7 +300,9 @@ namespace LevelGeneration {
             int sections = place.height / ApartmentSection.Length, length = ApartmentSection.GetLength(sections);
             // Дом, начало которого в соседней клетке, доходит до своего настоящего дальнего конца
             int y = building.Area.yMin < _cityArea.yMin ? place.yMax - length : place.yMin;
-            int left = Mathf.RoundToInt(place.center.x - ApartmentSection.Depth / 2f);
+            // Дом у самого края клетки чуть отодвигается от него вместе с крыльцом
+            const int edge = MapEdge + EndOnApartmentSection.PorchDepth;
+            int left = Mathf.Clamp(Mathf.RoundToInt(place.center.x - ApartmentSection.Depth / 2f), edge, _plan.Area.xMax - edge - ApartmentSection.Depth);
             RectInt west = new(left - yardWidth, y, yardWidth, length), east = new(left + ApartmentSection.Depth, y, yardWidth, length);
             int CountTaken(RectInt yard) => yard.GetCells().Count(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c) || _plan.Houses.Any(h => h.Drawn.Contains(c)));
             bool isLowRise = CityCells.IsLowRise(building);
@@ -318,14 +334,23 @@ namespace LevelGeneration {
 
         private bool TryFit(PlacedHouse house) {
             Vector2Int start = house.Position;
-            foreach (Vector2Int shift in new RectInt(-MaxShift, -MaxShift, MaxShift * 2 + 1, MaxShift * 2 + 1).GetCells().OrderBy(s => s.sqrMagnitude)) {
+            int reach = house.Plan.IsSheds ? MaxShedShift : MaxShift;
+            foreach (Vector2Int shift in new RectInt(-reach, -reach, reach * 2 + 1, reach * 2 + 1).GetCells().OrderBy(s => s.sqrMagnitude)) {
                 house.Position = start + shift;
-                if (IsPlaceFree(house)) {
+                if (IsPlaceFree(house) && (!house.Plan.IsSheds || IsShedPlaceFree(house))) {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        // Целиком на одном участке, в стороне от изгороди и заборов, или целиком на ничьей земле
+        private bool IsShedPlaceFree(PlacedHouse house) {
+            const int approach = 4, toHedge = 3, toFence = 2;
+            RectInt area = new(house.Area.xMin - toHedge, house.Area.yMin - approach, house.Area.width + 2 * toHedge, house.Area.height + approach + toFence);
+            bool isInside = _plan.Houses.Where(h => h.Plan.IsPrivate && h.Plot.Overlaps(area)).All(h => area.xMin >= h.Plot.xMin && area.xMax <= h.Plot.xMax && area.yMin >= h.Plot.yMin && area.yMax <= h.Plot.yMax);
+            return isInside && !_plan.IsTouchingPavilion(house.Drawn) && _plan.IsFree(new RectInt(house.Area.xMin, house.Area.yMin - approach, house.Area.width, house.Area.height + approach));
         }
 
         private bool IsPlaceFree(PlacedHouse house) {
@@ -334,8 +359,9 @@ namespace LevelGeneration {
                 return false;
             }
 
-            RectInt wide = new(area.xMin - SideGap, area.yMin - FrontGap, area.width + 2 * SideGap, drawn.yMax - area.yMin + FrontGap);
-            if (_plan.Houses.Any(h => wide.Overlaps(h.Area) || new RectInt(area.xMin - SideGap, area.yMin - 2, area.width + 2 * SideGap, area.height).Overlaps(h.Drawn))) {
+            int side = house.Plan.IsApartments ? ApartmentsSideGap : SideGap;
+            RectInt wide = new(area.xMin - side, area.yMin - FrontGap, area.width + 2 * side, drawn.yMax - area.yMin + FrontGap);
+            if (_plan.Houses.Any(h => wide.Overlaps(h.Area) || new RectInt(area.xMin - side, area.yMin - 2, area.width + 2 * side, area.height).Overlaps(h.Drawn))) {
                 return false;
             }
 
@@ -534,24 +560,28 @@ namespace LevelGeneration {
                     if (_plan.IsFree(new RectInt(cell.x - 1, cell.y - 1, 7, 4)) && _plan.Houses.All(h => !h.Drawn.Contains(cell) && !h.Plot.Contains(cell))) {
                         TryAdd(FurnitureType.GarbageContainer, cell.x, cell.y);
                         TryAdd(FurnitureType.GarbageBin, cell.x + 3, cell.y);
+                        _plan.AddWorn(cell, cell + Vector2.right * 4f, 5f);
                         return;
                     }
                 }
             }
         }
 
-        // Во дворах редко, на пустырях рощами. Крона может заходить на край крыши, но не закрывает фасад и дорогу
+        // Рядами вдоль улиц, во дворах редко, рощами только вдали от домов. Крона может заходить на край крыши, но не закрывает фасад и дорогу
         private void AddTrees() {
-            const int attempts = 5000, yardDistance = 13, groveDistance = 8;
+            const int attempts = 5000, yardDistance = 13, commonDistance = 24, groveDistance = 8, lived = 40;
+            const float grove = 0.6f;
             List<Vector2Int> trees = new();
+            AddStreetTrees(trees);
+            List<RectInt> yards = _plan.Houses.Where(h => !h.Plan.IsPrivate).Select(h => new RectInt(h.Area.min - Vector2Int.one * lived, h.Area.size + Vector2Int.one * (2 * lived))).ToList();
             float noise = _random.Range(0f, 1000f);
             for (int i = 0; i < attempts; i++) {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 5, _plan.Area.xMax - 7), _random.Range(_plan.Area.yMin + 2, _plan.Area.yMax - 15));
-                RectInt crown = new(cell.x - 4, cell.y, 10, 14);
+                RectInt crown = GetCrown(cell);
                 bool isInYard = _plan.Houses.Any(h => h.Plot.Contains(cell));
-                bool isGrove = Mathf.PerlinNoise(noise + cell.x / 45f, noise + cell.y / 45f) > 0.45f;
-                int distance = isInYard ? yardDistance : groveDistance;
-                if (!isInYard && !isGrove || trees.Any(t => (t - cell).sqrMagnitude < distance * distance) || IsCovering(cell, crown)) {
+                bool isGrove = Mathf.PerlinNoise(noise + cell.x / 45f, noise + cell.y / 45f) > grove, isCommon = yards.Any(y => y.Contains(cell));
+                int distance = isInYard ? yardDistance : isCommon ? commonDistance : groveDistance;
+                if (!isInYard && !isCommon && !isGrove || trees.Any(t => (t - cell).sqrMagnitude < distance * distance) || IsCovering(cell, crown)) {
                     continue;
                 }
 
@@ -561,9 +591,27 @@ namespace LevelGeneration {
             }
         }
 
+        private static RectInt GetCrown(Vector2Int cell) => new(cell.x - 4, cell.y, 10, 14);
+
+        private void AddStreetTrees(List<Vector2Int> trees) {
+            const float step = 13f, gap = 5f, chance = 0.75f;
+            foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks)) {
+                float length = CityCurve.GetLength(road.Points);
+                foreach (int side in new[] { -1, 1 }) {
+                    for (float along = _random.Range(2f, step); along < length; along += step) {
+                        (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+                        Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (side * (road.Reach + gap)));
+                        if (_random.Chance(chance) && !trees.Any(t => (t - cell).sqrMagnitude < step * step / 2f) && !IsCovering(cell, GetCrown(cell)) && TryAdd(FurnitureType.RegularTree, cell.x, cell.y)) {
+                            trees.Add(cell);
+                        }
+                    }
+                }
+            }
+        }
+
         private bool IsCovering(Vector2Int cell, RectInt crown) {
             RectInt trunk = new(cell.x - 1, cell.y - 1, 4, 4), behind = new(cell.x - 4, cell.y - 1, 10, TrunkHeight);
-            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
+            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Gardens.Any(crown.Overlaps) || _plan.Objects.Any(o => o.Type is FurnitureType.CarSedan or FurnitureType.CarHatchback && crown.Overlaps(o.Footprint)) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
                    _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind));
         }
 

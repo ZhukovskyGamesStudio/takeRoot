@@ -166,6 +166,13 @@ namespace LevelGeneration {
         public List<Sprite> Gates { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Дощатые сараи во дворах, соседние ряды отделаны по-разному")]
+        public List<HouseStyle> ShedBuildings { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> ShedDoors { get; private set; }
+
+        [field: SerializeField]
         public HouseStyle ShopBuilding { get; private set; }
 
         [field: SerializeField]

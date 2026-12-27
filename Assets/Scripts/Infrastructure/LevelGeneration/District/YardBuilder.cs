@@ -33,7 +33,7 @@ namespace LevelGeneration {
                 roofs.Add(roof);
                 bool isMain = block.Equals(blocks[0]);
                 roof.Init(new RectInt(block.position + house.Position, block.size), isMain || !house.Plan.IsApartments ? house.Lift : 0);
-                if (!house.Plan.IsPrivate) {
+                if (!house.Plan.IsPrivate && !style.HasPitchedRoof) {
                     bool isHip = isMain && house.Plan.IsLowRise;
                     if (isHip) {
                         RoofTiler.LayHip(roof.Tilemap, roof.Cells, style.HipRoof, house.Plan.IsEndOn);
@@ -56,7 +56,7 @@ namespace LevelGeneration {
                 }
 
                 RoofTiler.Lay(roof.Tilemap, roof.Cells, style.Roof);
-                if (isMain) {
+                if (isMain && house.Plan.IsPrivate) {
                     AddRoofDetails(roof, house);
                 }
             }

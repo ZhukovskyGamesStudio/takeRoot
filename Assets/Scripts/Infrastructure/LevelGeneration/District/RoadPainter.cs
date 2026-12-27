@@ -7,7 +7,10 @@ using UnityEngine.Tilemaps;
 namespace LevelGeneration {
     // Рисует изогнутые дороги по пикселям
     public class RoadPainter {
-        private const int Pixels = 32, Padding = 1, Slot = Pixels + 2 * Padding, SlotsInRow = 60;
+        private const int Pixels = 32, Padding = 1, Block = 4, SlotsInRow = 30;
+
+        // У земли пиксель вдвое больше, поэтому клетке без дороги хватает картинки вчетверо меньше
+        private const int WornPixels = Pixels / 2;
         private const float Pixel = 1f / Pixels;
 
         private static readonly Color32 Asphalt = new(80, 82, 84, 255), Marking = new(184, 194, 196, 255);
@@ -58,6 +61,12 @@ namespace LevelGeneration {
             // Проезд у дома здесь кончается прямым краем, а не полукругом
             public bool IsStraightStart, IsStraightEnd;
 
+            public bool IsFirst, IsLast;
+
+            // Колея на этих концах дороги теряется в накатанной земле
+            public bool IsStartLost, IsEndLost;
+            public float Total;
+
             // Тангенсы половин поворота на концах и длина пройденного края справа и слева
             public float StartTurn, EndTurn, RightStart, LeftStart;
         }
@@ -74,6 +83,12 @@ namespace LevelGeneration {
 
             // Насколько точка ушла за конец отрезка
             public float Over;
+
+            // Дорога уже кончилась
+            public bool IsBeyond;
+
+            // Сколько до тупика
+            public float ToDeadEnd;
 
             // С какой стороны от середины
             public float Side;
@@ -94,13 +109,55 @@ namespace LevelGeneration {
                 touched.UnionWith(new RectInt(cell - Vector2Int.one, Vector2Int.one * 3).GetCells().Where(_plan.Area.Contains));
             }
 
+            HashSet<Vector2Int> houses = new(_plan.Houses.SelectMany(h => h.Plan.GetBlocks().SelectMany(b => new RectInt(b.position + h.Position, b.size).GetCells())));
+            foreach (WornGround worn in _plan.Worn) {
+                Vector2 reach = Vector2.one * worn.Radius;
+                RectInt area = new() { min = Vector2Int.FloorToInt(Vector2.Min(worn.From, worn.To) - reach), max = Vector2Int.CeilToInt(Vector2.Max(worn.From, worn.To) + reach) };
+                area.ClampToBounds(_plan.Area);
+                touched.UnionWith(area.GetCells().Where(c => worn.GetDepth(c) > -0.2f && !houses.Contains(c)));
+            }
+
             Vector2Int[] cells = touched.ToArray();
             Color32[][] pictures = new Color32[cells.Length][];
             Parallel.For(0, cells.Length, i => pictures[i] = PaintCell(cells[i]));
 
-            List<int> drawn = Enumerable.Range(0, cells.Length).Where(i => pictures[i] != null).ToList();
-            Sprite[] sprites = CreateSprites(drawn.Select(i => pictures[i]).ToList());
-            TileBase[] tiles = new TileBase[drawn.Count];
+            foreach (int size in new[] { Pixels, WornPixels }) {
+                SetTiles(tilemap, cells, pictures, size);
+            }
+        }
+
+        // Соседние клетки собраны в квадраты: тайлов в шестнадцать раз меньше, а создаются они долго
+        private static void SetTiles(Tilemap tilemap, Vector2Int[] cells, Color32[][] pictures, int size) {
+            // В одном квадрате бывают картинки обоих размеров, поэтому их тайлы стоят в разных клетках квадрата
+            Vector2Int anchor = size == Pixels ? Vector2Int.zero : Vector2Int.right;
+            Dictionary<Vector2Int, List<int>> blocks = new();
+            for (int i = 0; i < cells.Length; i++) {
+                if (pictures[i]?.Length != size * size) {
+                    continue;
+                }
+
+                Vector2Int block = new(cells[i].x / Block, cells[i].y / Block);
+                if (!blocks.TryGetValue(block, out List<int> inside)) {
+                    blocks[block] = inside = new List<int>();
+                }
+
+                inside.Add(i);
+            }
+
+            Vector2Int[] places = blocks.Keys.ToArray();
+            Color32[][] joined = new Color32[places.Length][];
+            Parallel.For(0, places.Length, i => {
+                joined[i] = new Color32[size * Block * size * Block];
+                foreach (int index in blocks[places[i]]) {
+                    Vector2Int inside = (cells[index] - places[i] * Block) * size;
+                    for (int y = 0; y < size; y++) {
+                        System.Array.Copy(pictures[index], y * size, joined[i], (inside.y + y) * size * Block + inside.x, size);
+                    }
+                }
+            });
+
+            Sprite[] sprites = CreateSprites(joined, size, (anchor + Vector2.one / 2f) / Block);
+            TileBase[] tiles = new TileBase[places.Length];
             for (int i = 0; i < tiles.Length; i++) {
                 // Имя Tile занято старым классом
                 UnityEngine.Tilemaps.Tile tile = ScriptableObject.CreateInstance<UnityEngine.Tilemaps.Tile>();
@@ -109,7 +166,7 @@ namespace LevelGeneration {
                 tiles[i] = tile;
             }
 
-            tilemap.SetTiles(drawn.Select(i => (Vector3Int)cells[i]).ToArray(), tiles);
+            tilemap.SetTiles(places.Select(p => (Vector3Int)(p * Block + anchor)).ToArray(), tiles);
         }
 
         private void FindDashes() {
@@ -150,7 +207,8 @@ namespace LevelGeneration {
             const float margin = 0.5f, tolerance = 0.12f;
             const int steps = 6;
             RoadLine line = _plan.Roads[road];
-            List<Segment> paved = _segments.Where(s => s.Line is { IsPaved: true }).ToList();
+            Vector2 center = CityCurve.GetPoint(line.Points, patch.center.x).point;
+            List<Segment> paved = _segments.Where(s => s.Line is { IsPaved: true } && GetDistance(s, center) < s.Line.Width + patch.width).ToList();
             List<Nearest> found = new();
             for (int i = 0; i <= steps; i++) {
                 float along = Mathf.Lerp(patch.xMin - margin, patch.xMax + margin, i / (float)steps);
@@ -204,16 +262,76 @@ namespace LevelGeneration {
             return index <= 0 || index >= points.Count - 1 ? 0f : Mathf.Tan(Vector2.SignedAngle(points[index] - points[index - 1], points[index + 1] - points[index]) * Mathf.Deg2Rad / 2f);
         }
 
+        // Колея грунтовки доходит до ближней колеи другой грунтовки и там кончается
+        private List<Vector2> GetJoined(RoadLine line, out bool isStartLost, out bool isEndLost) {
+            isStartLost = isEndLost = false;
+            List<Vector2> points = new(line.Points);
+            if (line.IsPaved || line.IsYard) {
+                return points;
+            }
+
+            points.Reverse();
+            isStartLost = !TryJoinEnd(points, line);
+            points.Reverse();
+            isEndLost = !TryJoinEnd(points, line);
+            return points;
+        }
+
+        // false — тупик
+        private bool TryJoinEnd(List<Vector2> points, RoadLine line) {
+            const float step = 0.25f, toRoadEnd = 4f, maxTrim = 14f, maxGap = 3f;
+            Vector2 tip = points[^1];
+            if (_plan.Roads.Any(r => r.IsPaved && CityCurve.GetNearest(r.Points, tip).distance < r.Reach + maxGap)) {
+                return true;
+            }
+
+            foreach (RoadLine other in _plan.Roads.Where(r => r != line && !r.IsPaved && !r.IsYard)) {
+                (float distance, float along) = CityCurve.GetNearest(other.Points, points[^1]);
+                if (distance > other.Reach + maxGap || along < toRoadEnd || along > CityCurve.GetLength(other.Points) - toRoadEnd) {
+                    continue;
+                }
+
+                if (distance > RutDistance) {
+                    Vector2 middle = CityCurve.GetPoint(other.Points, along).point;
+                    points.Add(middle + (points[^1] - middle).normalized * RutDistance);
+                    return true;
+                }
+
+                float length = CityCurve.GetLength(points);
+                for (float back = step; back < Mathf.Min(maxTrim, length - 1f); back += step) {
+                    Vector2 point = CityCurve.GetPoint(points, length - back).point;
+                    if (CityCurve.GetNearest(other.Points, point).distance < RutDistance) {
+                        continue;
+                    }
+
+                    float left = back;
+                    while (points.Count > 2 && Vector2.Distance(points[^1], points[^2]) <= left) {
+                        left -= Vector2.Distance(points[^1], points[^2]);
+                        points.RemoveAt(points.Count - 1);
+                    }
+
+                    points[^1] = point;
+                    return true;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
         private void FindSegments() {
             for (int road = 0; road < _plan.Roads.Count; road++) {
                 RoadLine line = _plan.Roads[road];
+                List<Vector2> points = GetJoined(line, out bool isStartLost, out bool isEndLost);
+                float total = CityCurve.GetLength(points);
                 float start = 0f, right = 0f, left = 0f, half = line.Width / 2f;
-                for (int i = 1; i < line.Points.Count; i++) {
-                    Vector2 along = line.Points[i] - line.Points[i - 1];
+                for (int i = 1; i < points.Count; i++) {
+                    Vector2 along = points[i] - points[i - 1];
                     float length = along.magnitude;
                     float startTurn = line.IsDrive ? GetHalfTurn(line.Points, i - 1) : 0f, endTurn = line.IsDrive ? GetHalfTurn(line.Points, i) : 0f;
                     if (length > 0.01f) {
-                        _segments.Add(new Segment { Road = road, Line = line, From = line.Points[i - 1], Along = along / length, Length = length, Start = start, IsStraightStart = line.IsDrive && i == 1, IsStraightEnd = line.IsDrive && i == line.Points.Count - 1,
+                        _segments.Add(new Segment { Road = road, Line = line, From = points[i - 1], Along = along / length, IsFirst = i == 1, IsLast = i == points.Count - 1, IsStartLost = isStartLost, IsEndLost = isEndLost, Total = total, Length = length, Start = start, IsStraightStart = line.IsDrive && i == 1, IsStraightEnd = line.IsDrive && i == line.Points.Count - 1,
                             StartTurn = startTurn, EndTurn = endTurn, RightStart = right, LeftStart = left });
                     }
 
@@ -244,20 +362,50 @@ namespace LevelGeneration {
                 }
             }
 
-            Color32[] pixels = new Color32[Pixels * Pixels];
+            // Без асфальта рядом вся клетка нарисована крупными пикселями земли
+            Color32[] ragged = PaintWorn(cell);
+            int size = near.Any(s => s.Line.IsPaved) ? Pixels : WornPixels, step = Pixels / size;
+            if (near.Count == 0 && trails.Count == 0) {
+                return ragged;
+            }
+
+            float pixel = 1f / size;
+            Color32[] pixels = new Color32[size * size];
             List<Nearest> roads = new(), ground = new();
             bool isEmpty = true;
-            for (int y = 0; y < Pixels; y++) {
-                for (int x = 0; x < Pixels; x++) {
-                    Vector2 point = cell + new Vector2((x + 0.5f) * Pixel - 0.5f, (y + 0.5f) * Pixel - 0.5f);
-                    Color32 color = GetColor(point, near, roads, ground);
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    Vector2 point = cell + new Vector2((x + 0.5f) * pixel - 0.5f, (y + 0.5f) * pixel - 0.5f);
+                    Color32 color = near.Count > 0 ? GetColor(point, near, roads, ground) : default;
                     if (color.a == 0) {
                         color = GetTrail(Snap(point), trails);
                     }
 
+                    if (color.a == 0 && ragged != null) {
+                        color = ragged[y * step / 2 * WornPixels + x * step / 2];
+                    }
+
                     isEmpty &= color.a == 0;
-                    pixels[y * Pixels + x] = color;
+                    pixels[y * size + x] = color;
                 }
+            }
+
+            return isEmpty ? null : pixels;
+        }
+
+        // null — земля нетронута
+        private Color32[] PaintWorn(Vector2Int cell) {
+            List<WornGround> worn = _plan.Worn.Where(w => w.GetDepth(cell) > -0.3f).ToList();
+            if (worn.Count == 0) {
+                return null;
+            }
+
+            const float pixel = 1f / WornPixels;
+            Color32[] pixels = new Color32[WornPixels * WornPixels];
+            bool isEmpty = true;
+            for (int i = 0; i < pixels.Length; i++) {
+                pixels[i] = GetWorn(cell + new Vector2((i % WornPixels + 0.5f) * pixel - 0.5f, (i / WornPixels + 0.5f) * pixel - 0.5f), worn);
+                isEmpty &= pixels[i].a == 0;
             }
 
             return isEmpty ? null : pixels;
@@ -276,7 +424,7 @@ namespace LevelGeneration {
             Vector2 aside = offset - segment.Along * part;
             float distance = aside.magnitude;
             Nearest found = new() {
-                Road = segment.Road, Line = segment.Line, Edge = distance - half, Along = segment.Start + part, Aside = distance, Up = distance > 0f ? aside.y / distance : 0f, Side = across > 0f ? 1f : -1f, Over = Mathf.Abs(along - part)
+                Road = segment.Road, Line = segment.Line, Edge = distance - half, Along = segment.Start + part, Aside = distance, Up = distance > 0f ? aside.y / distance : 0f, Side = across > 0f ? 1f : -1f, Over = Mathf.Abs(along - part), ToDeadEnd = Mathf.Min(segment.IsStartLost ? segment.Start + part : float.MaxValue, segment.IsEndLost ? segment.Total - segment.Start - part : float.MaxValue), IsBeyond = segment.IsFirst && along < 0f || segment.IsLast && along > segment.Length
             };
             float startCut = segment.StartTurn * half * found.Side, endCut = segment.EndTurn * half * found.Side;
             found.Stone = (across > 0f ? segment.LeftStart : segment.RightStart) + Mathf.Clamp(along, startCut, segment.Length - endCut) - startCut;
@@ -473,10 +621,12 @@ namespace LevelGeneration {
                 }
 
                 isWorn |= other.Road != road.Road && other.Edge < 1f;
-                // В тупике у гаражей колея теряется в накатанной земле
-                bool isLost = other.Line.IsLane && other.Along < 3f * GetNoise(point, 1.7f);
-                if (other.Edge < 0f && !isLost) {
-                    fromRut = Mathf.Min(fromRut, Mathf.Abs(other.Aside + other.Side * wobble - RutDistance));
+                // К тупику колея сужается, у двух полос на разной длине
+                const float fade = 5f;
+                float narrowed = RutWidth * Mathf.Clamp01(1.2f - (other.ToDeadEnd + (other.Side > 0f ? 1.2f : 0f)) / fade + (GetNoise(point, 1.7f) - 0.5f) * 0.5f);
+                bool isLost = other.ToDeadEnd < 0.5f;
+                if (other.Edge < 0f && !isLost && !other.IsBeyond) {
+                    fromRut = Mathf.Min(fromRut, Mathf.Abs(other.Aside + other.Side * wobble - RutDistance) + narrowed);
                 }
             }
 
@@ -486,7 +636,7 @@ namespace LevelGeneration {
             }
 
             bool isMiddle = road.Aside < RutDistance - RutWidth;
-            return isMiddle && !isWorn && GetNoise(point, 0.9f) + rough > 0.52f ? default : GetDirt(road.Along, road.Side * road.Aside);
+            return isMiddle && !isWorn && GetNoise(point, 0.9f) + rough > 0.52f ? default : road.IsBeyond || road.Line.IsYard ? GetDirt(point.x, point.y) : GetDirt(road.Along, road.Side * road.Aside);
         }
 
         // Протоптанная земля к крыльцу: посередине светлее, а на край наползает трава
@@ -509,6 +659,26 @@ namespace LevelGeneration {
 
             // Пятна не зависят от направления, иначе на развилке виден шов
             return GetDirt(point.x, point.y);
+        }
+
+        // Проплешины: в середине голая земля, к краю она распадается на пятна в траве
+        private static Color32 GetWorn(Vector2 point, List<WornGround> worn) {
+            const float bare = 0.62f, patchy = 0.3f;
+            float depth = 0f;
+            foreach (WornGround ground in worn) {
+                depth = Mathf.Max(depth, ground.GetDepth(point));
+            }
+
+            if (depth <= 0f) {
+                return default;
+            }
+
+            float value = Mathf.Min(depth * 1.3f, 0.85f) + (GetNoise(point, 0.23f) - 0.5f) * 0.9f + (GetNoise(point, 0.9f) - 0.5f) * 0.45f + (GetNoise(point, 4.7f) - 0.5f) * 0.12f;
+            if (value > bare) {
+                return GetNoise(point, 0.6f) + (GetNoise(point, 4.7f) - 0.5f) * 0.25f > 0.8f ? Dirt[1] : GetDirt(point.x * 0.7f, point.y * 0.5f);
+            }
+
+            return value > patchy && GetNoise(point, 2.9f) < (value - patchy) / (bare - patchy) * 0.75f ? GetDirt(point.x * 0.7f, point.y * 0.5f) : default;
         }
 
         // Почти ровный тон с редкими пятнами, вытянутыми по ходу дороги
@@ -640,23 +810,24 @@ namespace LevelGeneration {
             return new Vector2(Mathf.Floor(point.x / step) + 0.5f, Mathf.Floor(point.y / step) + 0.5f) * step;
         }
 
-        private static Sprite[] CreateSprites(List<Color32[]> pictures) {
-            int rows = Mathf.Max(1, Mathf.CeilToInt(pictures.Count / (float)SlotsInRow)), width = SlotsInRow * Slot;
-            Color32[] atlas = new Color32[width * rows * Slot];
-            Parallel.For(0, pictures.Count, i => {
-                int left = i % SlotsInRow * Slot, bottom = i / SlotsInRow * Slot;
+        private static Sprite[] CreateSprites(Color32[][] pictures, int pixelsPerCell, Vector2 pivot) {
+            int size = pixelsPerCell * Block, slot = size + 2 * Padding, rows = Mathf.Max(1, Mathf.CeilToInt(pictures.Length / (float)SlotsInRow)), width = SlotsInRow * slot;
+            Color32[] atlas = new Color32[width * rows * slot];
+            Parallel.For(0, pictures.Length, i => {
+                int left = i % SlotsInRow * slot, bottom = i / SlotsInRow * slot;
                 // Крайние пиксели повторяются вокруг, иначе в щели между тайлами видно соседа по листу
-                for (int y = 0; y < Slot; y++) {
-                    for (int x = 0; x < Slot; x++) {
-                        int fromX = Mathf.Clamp(x - Padding, 0, Pixels - 1), fromY = Mathf.Clamp(y - Padding, 0, Pixels - 1);
-                        atlas[(bottom + y) * width + left + x] = pictures[i][fromY * Pixels + fromX];
+                for (int y = 0; y < slot; y++) {
+                    for (int x = 0; x < slot; x++) {
+                        int fromX = Mathf.Clamp(x - Padding, 0, size - 1), fromY = Mathf.Clamp(y - Padding, 0, size - 1);
+                        atlas[(bottom + y) * width + left + x] = pictures[i][fromY * size + fromX];
                     }
                 }
             });
-            Texture2D texture = new(width, rows * Slot, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            Texture2D texture = new(width, rows * slot, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(atlas);
             texture.Apply(false, true);
-            return Enumerable.Range(0, pictures.Count).Select(i => Sprite.Create(texture, new Rect(i % SlotsInRow * Slot + Padding, i / SlotsInRow * Slot + Padding, Pixels, Pixels), Vector2.one / 2f, Pixels, 0, SpriteMeshType.FullRect)).ToArray();
+            // Без контура для физики: он не нужен, а считается дольше всего остального
+            return Enumerable.Range(0, pictures.Length).Select(i => Sprite.Create(texture, new Rect(i % SlotsInRow * slot + Padding, i / SlotsInRow * slot + Padding, size, size), pivot, pixelsPerCell, 0, SpriteMeshType.FullRect, Vector4.zero, false)).ToArray();
         }
     }
 }

@@ -92,7 +92,8 @@ namespace LevelGeneration {
             { FurnitureType.ShopShelf, new FurnitureShape(3, 1, 4.88f) },
             { FurnitureType.ShopCounter, new FurnitureShape(4, 1, 3.82f) },
             { FurnitureType.ShopFridge, new FurnitureShape(4, 2, 4.13f) },
-            { FurnitureType.ShopCooler, new FurnitureShape(2, 1, 5.19f) }
+            { FurnitureType.ShopCooler, new FurnitureShape(2, 1, 5.19f) },
+            { FurnitureType.ShedDoor, new FurnitureShape(2, 1, 4f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {
@@ -171,6 +172,7 @@ namespace LevelGeneration {
         ShopShelf,
         ShopCounter,
         ShopFridge,
-        ShopCooler
+        ShopCooler,
+        ShedDoor
     }
 }

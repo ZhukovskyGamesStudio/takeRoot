@@ -25,6 +25,10 @@ namespace LevelGeneration {
         private static readonly Vector2Int BigPlayground = new(30, 16), SmallPlayground = new(20, 16);
         private static readonly FurnitureType[] Cars = { FurnitureType.CarSedan, FurnitureType.CarHatchback };
 
+        // Во дворах малоэтажек асфальт редкость, а выезд часто на обе стороны
+        private const float DirtChance = 0.7f, ThroughChance = 0.65f;
+        private const float DirtDriveWidth = 6f, DirtPocketWidth = 6f;
+
         private readonly Random _random;
         private readonly DistrictPlan _plan;
         // Места в кармане: левые клетки под машинами
@@ -48,11 +52,12 @@ namespace LevelGeneration {
                 return roads;
             }
 
-            roads.Add(new RoadLine { Points = points, Width = DriveWidth, IsDrive = true, Name = house.StreetName });
+            bool isDirt = house.Plan.IsLowRise && _random.Chance(DirtChance);
+            roads.Add(new RoadLine { Points = points, Width = isDirt ? DirtDriveWidth : DriveWidth, IsDrive = !isDirt, IsLane = isDirt, Name = house.StreetName });
             int count = Mathf.Min(MaxCars, (area.width - 14) / CarPlace);
             int start = area.xMin + _random.Range(7, area.width - 7 - count * CarPlace), pocketY = y - PocketShift;
             if (IsClear(new RectInt(start - 3, pocketY - 5, count * CarPlace + 6, 5))) {
-                RoadLine pocket = new() { Points = new List<Vector2> { new(start, pocketY), new(start + count * CarPlace, pocketY) }, Width = PocketWidth, IsDrive = true, Name = house.StreetName };
+                RoadLine pocket = new() { Points = new List<Vector2> { new(start, pocketY), new(start + count * CarPlace, pocketY) }, Width = isDirt ? DirtPocketWidth : PocketWidth, IsDrive = !isDirt, IsYard = isDirt, Name = house.StreetName };
                 _pockets[house] = Enumerable.Range(0, count).Select(i => new Vector2Int(start + i * CarPlace, pocketY - 3)).ToList();
                 roads.Add(pocket);
             }
@@ -75,13 +80,14 @@ namespace LevelGeneration {
                 return roads;
             }
 
-            roads.Add(new RoadLine { Points = points, Width = DriveWidth, IsDrive = true, Name = house.StreetName });
+            bool isDirt = house.Plan.IsLowRise && _random.Chance(DirtChance);
+            roads.Add(new RoadLine { Points = points, Width = isDirt ? DirtDriveWidth : DriveWidth, IsDrive = !isDirt, IsLane = isDirt, Name = house.StreetName });
             int count = Mathf.Min(MaxSideCars, (area.height - margin * 2) / SideCarPlace), length = count * SideCarPlace;
             int start = area.yMin + _random.Range(margin, area.height - margin - length), pocketX = x + GetOutside(house) * SidePocketShift;
             int half = Mathf.CeilToInt(SidePocketWidth / 2f) + 1;
             int inner = x + GetOutside(house) * HalfDrive, outer = pocketX + GetOutside(house) * half;
             if (IsClear(new RectInt(Mathf.Min(inner, outer), start - 3, Mathf.Abs(outer - inner), length + 6))) {
-                roads.Add(new RoadLine { Points = new List<Vector2> { new(pocketX, start), new(pocketX, start + length) }, Width = SidePocketWidth, IsDrive = true, Name = house.StreetName });
+                roads.Add(new RoadLine { Points = new List<Vector2> { new(pocketX, start), new(pocketX, start + length) }, Width = SidePocketWidth, IsDrive = !isDirt, IsYard = isDirt, Name = house.StreetName });
                 _pockets[house] = Enumerable.Range(0, count).Select(i => new Vector2Int(pocketX - 4, start + i * SideCarPlace + 1)).ToList();
             }
 
@@ -108,6 +114,12 @@ namespace LevelGeneration {
 
         // В заднем ряду высокое и лавочка лицом к песочнице, в переднем низкое: оно ничего не закрывает
         public void AddPlayground(PlacedHouse house) {
+            // Площадка одна на несколько домов
+            const float sharedDistance = 95f;
+            if (_plan.Playgrounds.Any(p => (p.center - house.Area.center).magnitude < sharedDistance)) {
+                return;
+            }
+
             FurnitureType[] tall = { FurnitureType.Swing, FurnitureType.Slide, FurnitureType.ClimbingArch };
             foreach (Vector2Int size in new[] { BigPlayground, SmallPlayground }) {
                 if (FindPlayground(house, size) is not { } place) {
@@ -278,12 +290,13 @@ namespace LevelGeneration {
 
         // Вдоль дома и дальше самым коротким путём: прямо или за угол дома. У дома торцом к нам «вдоль» — это вглубь
         // Грунтовый подъезд к гаражам от ближайшей улицы или проезда
-        public List<Vector2> FindLane(PlacedHouse garages, int y) => FindDrive(garages.Area.xMin, garages.Area.xMax, y, false, MaxLane);
+        public List<Vector2> FindLane(PlacedHouse garages, int y) => FindDrive(garages.Area.xMin, garages.Area.xMax, y, false, MaxLane, false);
 
-        private List<Vector2> FindDrive(int min, int max, int across, bool isVertical, int maxExit = MaxExit) {
+        private List<Vector2> FindDrive(int min, int max, int across, bool isVertical, int maxExit = MaxExit, bool canBeThrough = true) {
             Vector2 At(Vector2 point) => isVertical ? new Vector2(point.y, point.x) : point;
-            List<List<Vector2>> found = new();
+            List<List<Vector2>> found = new(), shortest = new();
             foreach (int side in new[] { -1, 1 }) {
+                found.Clear();
                 Vector2 far = At(new Vector2(side < 0 ? max - 5 : min + 4, across)), along = new(side < 0 ? min - 8 : max + 7, across);
                 Vector2Int corner = Vector2Int.RoundToInt(At(along));
                 if (FindExit(corner, Vector2Int.RoundToInt(At(new Vector2(side, 0))), maxExit) is { } straight) {
@@ -295,9 +308,18 @@ namespace LevelGeneration {
                         found.Add(new List<Vector2> { far }.Concat(GetTurn(along, side, turn).Select(At)).Append(end).ToList());
                     }
                 }
+
+                if (found.Count > 0) {
+                    shortest.Add(found.OrderBy(CityCurve.GetLength).First());
+                }
             }
 
-            return found.OrderBy(CityCurve.GetLength).FirstOrDefault();
+            // Насквозь: от выезда за одним углом дома до выезда за другим
+            if (canBeThrough && shortest.Count == 2 && _random.Chance(ThroughChance)) {
+                return Enumerable.Reverse(shortest[0].Skip(1)).Concat(shortest[1].Skip(1)).ToList();
+            }
+
+            return shortest.OrderBy(CityCurve.GetLength).FirstOrDefault();
         }
 
         // Четверть круга, по которой проезд сворачивает за угол дома

@@ -68,7 +68,15 @@ namespace LevelGeneration {
         // Всё построенное и по клетке вокруг
         private HashSet<Vector2Int> GetBuiltCells() {
             IEnumerable<RectInt> areas = _plan.Fences.Select(f => f.Area).Concat(_plan.Houses.Select(h => h.Area)).Concat(_plan.Objects.Select(o => o.Footprint));
+            // На голой земле цветы не растут
+            const float bare = 0.45f;
             HashSet<Vector2Int> cells = new(_plan.RoadCells.Concat(_plan.Paths));
+            foreach (WornGround worn in _plan.Worn) {
+                Vector2 reach = Vector2.one * worn.Radius;
+                RectInt near = new() { min = Vector2Int.FloorToInt(Vector2.Min(worn.From, worn.To) - reach), max = Vector2Int.CeilToInt(Vector2.Max(worn.From, worn.To) + reach) };
+                cells.UnionWith(near.GetCells().Where(c => worn.GetDepth(c) > bare));
+            }
+
             foreach (RectInt area in areas) {
                 cells.UnionWith(new RectInt(area.position - Vector2Int.one, area.size + Vector2Int.one * 2).GetCells());
             }
@@ -117,7 +125,7 @@ namespace LevelGeneration {
             return plan.GetRoom(cell) ?? plan.GetRoom(cell + Vector2Int.down) ?? plan.GetRoom(cell + Vector2Int.up) ?? plan.GetRoom(cell + Vector2Int.left) ?? plan.GetRoom(cell + Vector2Int.right);
         }
 
-        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsLowRise ? _config.LowRiseHouses[house.StyleNumber % _config.LowRiseHouses.Count] : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
+        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsSheds ? _config.ShedBuildings[house.StyleNumber % _config.ShedBuildings.Count] : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsLowRise ? _config.LowRiseHouses[house.StyleNumber % _config.LowRiseHouses.Count] : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
 
         private void DrawHouse(PlacedHouse house) {
             HouseStyle style = GetStyle(house);
@@ -379,7 +387,7 @@ namespace LevelGeneration {
                 FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
             }
 
-            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, _ => null };
+            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, _ => null };
             if (views != null) {
                 FurnitureView.SetSprite(spawned, views[item.View % views.Count]);
             }

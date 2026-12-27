@@ -53,6 +53,7 @@ namespace LevelGeneration {
                 RoomType.Pantry => TryFurnishPantry(room),
                 RoomType.Landing => TryFurnishLanding(room),
                 RoomType.Garage => TryFurnishGarage(room),
+                RoomType.Shed => TryFurnishShed(room),
                 RoomType.Transformer => TryFurnishTransformer(room),
                 RoomType.Shop => TryFurnishShop(room),
                 RoomType.Storeroom => TryFurnishStoreroom(room),
@@ -203,6 +204,17 @@ namespace LevelGeneration {
             }
 
             Chance(0.3f, room, new FurnitureGroup().Add(FurnitureType.Barrel, 0, 0, Side.West));
+            return true;
+        }
+
+        // Дрова, банки и всё, что жалко выбросить
+        private bool TryFurnishShed(RoomPlan room) {
+            Chance(0.65f, room, new FurnitureGroup().Add(FurnitureType.Woodpile, 0, 0, Side.North).KeepClear(0, -1, 3));
+            Chance(0.5f, room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North).KeepClear(0, -1, 2));
+            for (int i = _random.Range(0, 2); i > 0; i--) {
+                TryPlaceAnySide(room, new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 0, Side.West));
+            }
+
             return true;
         }
 

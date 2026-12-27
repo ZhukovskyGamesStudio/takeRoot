@@ -154,6 +154,8 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: 3d33ba7f9d4089b4f9ec7d94654ff9de, type: 3}
     - Key: 69
       Value: {fileID: 4041664775979916256, guid: ed21082ae7aef6140b81b686e2fbf60c, type: 3}
+    - Key: 70
+      Value: {fileID: 4041664775979916256, guid: f2598c57e1d70e744b6e19408f2abe9b, type: 3}
   <Grass>k__BackingField: {fileID: 11400000, guid: 3f8e23d924899cd44ae24e2ca470671f, type: 2}
   <Floor>k__BackingField: {fileID: 11400000, guid: 59de3d83ee9c64446a4268bef892a07c, type: 2}
   <InnerWall>k__BackingField: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
@@ -284,6 +286,13 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 91bf2343903e0034687a1cb1ae2c881f, type: 3}
   - {fileID: 21300000, guid: ef5d79872ef5bef43a2395787b3db57d, type: 3}
   - {fileID: 21300000, guid: 35d765eaa6c255a4bb317413d636e0ec, type: 3}
+  <ShedBuildings>k__BackingField:
+  - {fileID: 11400000, guid: d1c042825e26ba348ae4d9bb1d180746, type: 2}
+  - {fileID: 11400000, guid: ad4d4cf8ad4d6054e8c378910e5ef81b, type: 2}
+  <ShedDoors>k__BackingField:
+  - {fileID: 21300000, guid: e4fcb21150792c049981ad91de26aeed, type: 3}
+  - {fileID: 21300000, guid: 0a6d75bff05201445af30aa825d9c4ab, type: 3}
+  - {fileID: 21300000, guid: abb1077c8862d4448bdd0f3255cf3bc5, type: 3}
   <ShopBuilding>k__BackingField: {fileID: 11400000, guid: 767d8dc5e9b88c146a0f2c70d743593e, type: 2}
   <ShopSign>k__BackingField: {fileID: 2301234142464479284, guid: 5b0c58e386a04f54c9d40019e4475c90, type: 3}
   <ShopShelves>k__BackingField:

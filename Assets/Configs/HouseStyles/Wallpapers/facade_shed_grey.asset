@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3368430511757296118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Lintel
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 49e9204e67f47bd4995fb194f2934f2a, type: 3}
+  - {fileID: 21300000, guid: 37d16b8a692301a49924070df7822f5d, type: 3}
+  - {fileID: 21300000, guid: 81f4907584acfa24f9be2cd4dac66f68, type: 3}
+  - {fileID: 21300000, guid: ce5bdb92b08ab294695dc4e35f2690d8, type: 3}
+  - {fileID: 21300000, guid: 0106ab306b667fd428f5628401cb7669, type: 3}
+  - {fileID: 21300000, guid: 99be66a1c4c07a849ad514465a10f28c, type: 3}
+  - {fileID: 21300000, guid: 2a62578ac3d976a46b856254293aa9b5, type: 3}
+  - {fileID: 21300000, guid: 46522feb0b8aeb54f9a7ee2d6e3921e7, type: 3}
+  _width: 8
+--- !u!114 &-693911672158957606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Wall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 290bab4391cb6644f8a687782d7e3ffc, type: 3}
+  - {fileID: 21300000, guid: a2ce0fbb49cd044489206b9104378651, type: 3}
+  - {fileID: 21300000, guid: a21412ee04202aa49bd6b30acd418cbb, type: 3}
+  - {fileID: 21300000, guid: d81bfa2d96851e1479e3d9d421c2584e, type: 3}
+  - {fileID: 21300000, guid: 3b675977fa4a62e4bb17fefdc4598fde, type: 3}
+  - {fileID: 21300000, guid: b65d796fac0102242a4454d62b3267e7, type: 3}
+  - {fileID: 21300000, guid: 97ae45e1ebe6bbc45b4696f9c206580d, type: 3}
+  - {fileID: 21300000, guid: 25876675e8a656f4aa1e9a2c7a21ff45, type: 3}
+  _width: 8
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6d4d528fb7fde341bd67e2483567c3a, type: 3}
+  m_Name: facade_shed_grey
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.Wallpaper
+  <Wall>k__BackingField: {fileID: -693911672158957606}
+  <Lintel>k__BackingField: {fileID: -3368430511757296118}
+  <UpperWall>k__BackingField: {fileID: 0}
+  <UpperLintel>k__BackingField: {fileID: 0}

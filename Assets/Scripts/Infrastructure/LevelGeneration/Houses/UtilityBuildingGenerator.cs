@@ -11,6 +11,8 @@ namespace LevelGeneration {
         // Бокс внутри 3,5 на 5 метров, между боксами стена
         private const int BoxWidth = 7, BoxDepth = 10, GateWidth = 5;
         private const int ShopWidth = 20, SalesDepth = 9, StoreDepth = 5, StoreWidth = 12;
+        // Клеть два с половиной на три метра, между клетями стена
+        private const int ShedWidth = 5, ShedDepth = 6, ShedDoorWidth = 2, ShedDoors = 3;
         private const int TransformerWidth = 9, TransformerDepth = 6, TransformerDoorWidth = 2;
 
         // Ворота красят хозяева, соседние одного цвета редкость
@@ -34,6 +36,24 @@ namespace LevelGeneration {
                     int x = i * (BoxWidth + 1) + 1;
                     plan.Rooms.Add(new RoomPlan(RoomType.Garage, new[] { new RectInt(x, 1, BoxWidth, BoxDepth) }));
                     plan.Passages.Add(new PassagePlan { Area = new RectInt(x + (BoxWidth - GateWidth) / 2, 0, GateWidth, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.GarageGate, DoorView = colors[i % GateColors] });
+                }
+
+                return plan;
+            });
+        }
+
+        public static int CountSheds(int width) => (width - 1) / (ShedWidth + 1);
+
+        public HousePlan GenerateSheds(int count) {
+            return Generate(() => {
+                HousePlan plan = new() { Scheme = HouseScheme.Sheds, Size = new Vector2Int(count * (ShedWidth + 1) + 1, ShedDepth + 2) };
+                int door = _random.Next(ShedDoors);
+                for (int i = 0; i < count; i++) {
+                    // Соседние двери разные
+                    door = (door + _random.Range(1, ShedDoors - 1)) % ShedDoors;
+                    int x = i * (ShedWidth + 1) + 1;
+                    plan.Rooms.Add(new RoomPlan(RoomType.Shed, new[] { new RectInt(x, 1, ShedWidth, ShedDepth) }));
+                    plan.Passages.Add(new PassagePlan { Area = new RectInt(x + _random.Range(1, 2), 0, ShedDoorWidth, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.ShedDoor, DoorView = door });
                 }
 
                 return plan;

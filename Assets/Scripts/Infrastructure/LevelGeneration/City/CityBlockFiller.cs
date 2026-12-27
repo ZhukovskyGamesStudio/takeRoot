@@ -180,6 +180,9 @@ namespace LevelGeneration {
             }
 
             AddPublicPlots(region);
+            bool isOld = block is BlockKind.OldCenter or BlockKind.LowRise;
+            // Верхние этажи и крыша нарисованы поверх земли за домом: без этого запаса дом закрыл бы собой стоящий сзади
+            int behind = isOld ? 14 : 17;
             int limit = Mathf.RoundToInt(region.Hectares * GetDensity(block)), count = 0;
             foreach (CityStreet street in _plan.Streets.Where(s => IsNear(s, region)).ToList()) {
                 foreach (int side in new[] { -1, 1 }) {
@@ -189,11 +192,11 @@ namespace LevelGeneration {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(street.Points, along + size / 2f);
                         Vector2 normal = Vector2.Perpendicular(direction) * side;
                         bool isAlongX = Mathf.Abs(normal.y) > Mathf.Abs(normal.x);
-                        RectInt area = GetPlaceAlong(point, normal, street.Width, isAlongX ? new Vector2Int(size, depth) : new Vector2Int(depth, size), _random.Range(9f, 15f));
-                        if (IsFree(area, 7, region.Id)) {
+                        RectInt area = GetPlaceAlong(point, normal, street.Width, isAlongX ? new Vector2Int(size, depth) : new Vector2Int(depth, size), isOld ? _random.Range(6f, 10f) : _random.Range(8f, 13f));
+                        if (IsFree(area, 6, region.Id) && _plan.Ground.IsFree(Expand(area, new Vector2Int(6, behind)), GroundFlags.Building)) {
                             AddHouse(area, storeys, block);
                             count++;
-                            along += size + _random.Range(18f, 40f);
+                            along += size + (isOld ? _random.Range(10f, 20f) : _random.Range(14f, 28f));
                         } else {
                             along += 12f;
                         }
@@ -204,22 +207,27 @@ namespace LevelGeneration {
             RectInt bounds = GetBounds(region);
             for (int i = 0; i < limit * 12 && count < limit; i++) {
                 (int storeys, int size, int depth) = ChooseHouse(block);
-                RectInt? area = FindRandomPlace(bounds, _random.Chance(0.65f) ? new Vector2Int(size, depth) : new Vector2Int(depth, size), 16, region.Id);
+                RectInt? area = FindRandomPlace(bounds, _random.Chance(0.65f) ? new Vector2Int(size, depth) : new Vector2Int(depth, size), new Vector2Int(isOld ? 8 : 12, behind), region.Id);
                 if (area.HasValue) {
                     AddHouse(area.Value, storeys, block);
                     count++;
                 }
             }
 
+            // Сараи и гаражи забивают глубину двора
+            for (int i = 0; i < region.Hectares * (isOld ? 5f : 1.2f); i++) {
+                BuildingKind kind = _random.Chance(isOld ? 0.75f : 0.25f) ? BuildingKind.Shed : BuildingKind.Garage;
+                TryPack(kind, bounds, kind == BuildingKind.Shed ? new Vector2Int(_random.Range(3, 7) * 3 + 1, 6) : new Vector2Int(_random.Range(2, 6) * 4, 6), 1, 4, region.Id);
+            }
+
             for (int i = 0; i < region.Hectares / 4f; i++) {
                 TryPack(BuildingKind.Transformer, bounds, new Vector2Int(6, 6), 1, 6, region.Id);
-                TryPack(block is BlockKind.OldCenter or BlockKind.LowRise ? BuildingKind.Shed : BuildingKind.Garage, bounds, new Vector2Int(_random.Range(4, 8) * 4, 6), 1, 6, region.Id);
                 TryPack(BuildingKind.Parking, bounds, new Vector2Int(26, 12), 1, 4, region.Id);
             }
         }
 
         // Домов на гектар
-        private static float GetDensity(BlockKind block) => block switch { BlockKind.OldCenter => 2.2f, BlockKind.LowRise => 2.4f, BlockKind.Panel => 1.15f, _ => 1.35f };
+        private static float GetDensity(BlockKind block) => block switch { BlockKind.OldCenter => 2.8f, BlockKind.LowRise => 3.2f, BlockKind.Panel => 1.25f, _ => 1.55f };
 
         // Этажи, длина и ширина дома
         private (int, int, int) ChooseHouse(BlockKind block) {
@@ -416,18 +424,18 @@ namespace LevelGeneration {
         }
 
         private void TryPack(BuildingKind kind, RectInt area, Vector2Int size, int storeys, int gap, int region = 0) {
-            RectInt? place = FindRandomPlace(area, size, gap, region);
+            RectInt? place = FindRandomPlace(area, size, Vector2Int.one * gap, region);
             if (place.HasValue) {
                 Add(kind, place.Value.xMin, place.Value.yMin, size.x, size.y, storeys);
             }
         }
 
-        private RectInt? FindRandomPlace(RectInt area, Vector2Int size, int gap, int region) {
+        private RectInt? FindRandomPlace(RectInt area, Vector2Int size, Vector2Int gap, int region) {
             const int attempts = 20;
             for (int i = 0; i < attempts && size.x < area.width && size.y < area.height; i++) {
                 RectInt place = new(_random.Range(area.xMin, area.xMax - size.x), _random.Range(area.yMin, area.yMax - size.y), size.x, size.y);
                 // Внутри отведённого участка он сам себе не помеха
-                if (region > 0 ? IsFree(place, gap, region) : _plan.Ground.IsFree(Expand(place, gap), Blockers & ~GroundFlags.Reserved)) {
+                if (region > 0 ? _plan.Ground.IsFree(Expand(place, gap), Blockers, region) : _plan.Ground.IsFree(Expand(place, gap), Blockers & ~GroundFlags.Reserved)) {
                     return place;
                 }
             }
@@ -448,6 +456,8 @@ namespace LevelGeneration {
             return building;
         }
 
-        private static RectInt Expand(RectInt area, int by) => new(area.xMin - by, area.yMin - by, area.width + 2 * by, area.height + 2 * by);
+        private static RectInt Expand(RectInt area, int by) => Expand(area, Vector2Int.one * by);
+
+        private static RectInt Expand(RectInt area, Vector2Int by) => new(area.position - by, area.size + 2 * by);
     }
 }

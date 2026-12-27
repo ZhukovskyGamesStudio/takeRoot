@@ -236,11 +236,17 @@ namespace LevelGeneration {
 
         // Кусты у стены кучками, чуть вразнобой
         private void AddBushes(PlacedHouse house, int groups) {
+            const int porchReach = 2;
             FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
             for (int i = 0; i < groups; i++) {
                 int count = _random.Range(1, 2), x = _random.Range(0, house.Plan.Size.x - bush.Width * count);
                 for (int j = 0; j < count; j++) {
                     int column = x + j * bush.Width;
+                    // Крыльцо шире двери на клетку с каждой стороны, и ещё клетка свободна
+                    if (house.Plan.Passages.Any(p => p.IsEntrance && column < p.Area.xMax + porchReach && column + bush.Width > p.Area.xMin - porchReach)) {
+                        continue;
+                    }
+
                     TryAdd(FurnitureType.Bush, house.Position.x + column, GetFacade(house, column) - bush.Depth - _random.Range(0, 1));
                 }
             }

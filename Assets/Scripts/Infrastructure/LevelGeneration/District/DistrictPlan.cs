@@ -21,6 +21,10 @@ namespace LevelGeneration {
 
         // Остановки и ларьки, они есть и в Objects
         public readonly List<FurniturePlan> Pavilions = new();
+        public readonly List<RectInt> Gardens = new();
+
+        // Вытоптанная земля с рваным краем. Ничего не занимает, на ней можно стоять и расти
+        public readonly List<WornGround> Worn = new();
         public PlacedHouse StartHouse;
 
         private readonly HashSet<Vector2Int> _built = new(), _occupied = new();
@@ -42,6 +46,11 @@ namespace LevelGeneration {
             _occupied.UnionWith(item.Footprint.GetCells());
         }
 
+        public void AddWorn(Vector2 from, Vector2 to, float radius) => Worn.Add(new WornGround { From = from, To = to, Radius = radius });
+
+        // Ни стены, ни забора, ни вещи: здесь ходят и ездят
+        public bool IsWalkable(Vector2Int cell) => Area.Contains(cell) && !_built.Contains(cell) && !_occupied.Contains(cell);
+
         public bool IsBuilt(Vector2Int cell) => _built.Contains(cell) || RoadCells.Contains(cell) || Paths.Contains(cell);
 
         public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
@@ -50,6 +59,19 @@ namespace LevelGeneration {
 
         // Заслоняет остановку с ларьком или торчит из-за них
         public bool IsTouchingPavilion(RectInt drawn) => Pavilions.Any(p => new RectInt(p.Drawn.xMin - 1, p.Drawn.yMin, p.Drawn.width + 2, p.Drawn.height).Overlaps(drawn));
+    }
+
+    // Полоса земли, которая гуще всего посередине
+    public struct WornGround {
+        public Vector2 From, To;
+        public float Radius;
+
+        // Единица на середине, ноль на краю
+        public float GetDepth(Vector2 point) {
+            Vector2 along = To - From;
+            float part = Mathf.Clamp01(Vector2.Dot(point - From, along) / Mathf.Max(along.sqrMagnitude, 0.01f));
+            return 1f - (From + along * part - point).magnitude / Radius;
+        }
     }
 
     // Дорога любой формы в клетках. Рисуется по пикселям, поэтому может идти под любым углом

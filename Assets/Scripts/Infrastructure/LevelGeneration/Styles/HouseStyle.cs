@@ -37,6 +37,10 @@ namespace LevelGeneration {
         public List<Sprite> Roof { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Двускатная крыша у сараев. У частных домов она всегда, у остальных построек плоская")]
+        public bool HasPitchedRoof { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Только у двух-трёхэтажных домов")]
         public HipRoof HipRoof { get; private set; }
 

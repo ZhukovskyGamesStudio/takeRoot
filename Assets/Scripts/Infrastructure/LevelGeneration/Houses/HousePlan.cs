@@ -37,7 +37,10 @@ namespace LevelGeneration {
         public bool IsShop => Scheme == HouseScheme.Shop;
 
         // Гаражи, будки и магазины: ничей двор, плоская крыша, номера нет
-        public bool IsUtility => Scheme is HouseScheme.Garages or HouseScheme.Transformer || IsShop;
+        public bool IsUtility => Scheme is HouseScheme.Garages or HouseScheme.Transformer || IsShop || IsSheds;
+
+        // Дощатые клети в ряд
+        public bool IsSheds => Scheme == HouseScheme.Sheds;
         public bool IsPrivate => !IsApartments && !IsUtility;
         public IEnumerable<StairsPlan> AllStairs => Stairs.Concat(StairsBelow);
 
@@ -217,7 +220,8 @@ namespace LevelGeneration {
         Transformer,
         Shop,
         Storeroom,
-        StaffRoom
+        StaffRoom,
+        Shed
     }
 
     public enum Side {
