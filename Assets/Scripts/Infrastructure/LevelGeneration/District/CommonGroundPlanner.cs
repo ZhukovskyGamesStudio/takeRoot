@@ -52,6 +52,7 @@ namespace LevelGeneration {
             ParkAlongStreets();
             RemoveDoubles();
             RemoveScraps();
+            OpenPockets();
         }
 
         // Площадки с воротами и турниками на пустых газонах. Ворота нарисованы только анфас, поэтому поле всегда длинной стороной вглубь
@@ -165,6 +166,31 @@ namespace LevelGeneration {
                     start = end;
                 }
             }
+        }
+
+        // Напротив дорожки в кармане не паркуются: иначе она выходит в дверцу машины
+        private void OpenPockets() {
+            const float back = 3f, aside = 1.5f;
+            const int across = 12;
+            List<RoadLine> pockets = _plan.Roads.Where(r => r.IsPocket).ToList();
+            HashSet<Vector2Int> open = new();
+            foreach (TrailLine trail in _plan.Trails) {
+                float length = CityCurve.GetLength(trail.Points);
+                foreach ((float at, float before) in new[] { (0f, Mathf.Min(back, length)), (length, Mathf.Max(0f, length - back)) }) {
+                    Vector2 end = CityCurve.GetPoint(trail.Points, at).point, way = (end - CityCurve.GetPoint(trail.Points, before).point).normalized;
+                    if (!pockets.Any(r => CityCurve.GetNearest(r.Points, end).distance < r.Reach + back)) {
+                        continue;
+                    }
+
+                    for (int i = 0; i < across; i++) {
+                        foreach (float side in new[] { -aside, 0f, aside }) {
+                            open.Add(Vector2Int.RoundToInt(end + way * i + Vector2.Perpendicular(way) * side));
+                        }
+                    }
+                }
+            }
+
+            _plan.RemoveObjects(o => Cars.Contains(o.Type) && open.Any(o.Footprint.Contains));
         }
 
         // Главная тропа дома: наискосок через двор к другому дому, магазину, остановке, прямо на улицу или к проходу между домами
