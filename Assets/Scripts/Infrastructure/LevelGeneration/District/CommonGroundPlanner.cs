@@ -139,7 +139,7 @@ namespace LevelGeneration {
         private void RemoveScraps() {
             const float shortest = 8f, porch = 20f;
             const int under = 4;
-            foreach (TrailLine trail in _plan.Trails.ToList()) {
+            foreach (TrailLine trail in _plan.Trails.Where(t => !t.IsAtKerb).ToList()) {
                 List<Vector2> way = Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(trail.Points)) + 1).Select(i => CityCurve.GetPoint(trail.Points, i).point).ToList();
                 bool[] isHidden = way.Select(p => _plan.RoadCells.Contains(Vector2Int.RoundToInt(p)) || !_plan.Area.Contains(Vector2Int.RoundToInt(p))).ToArray();
                 if (isHidden.All(h => !h) || way.Count < porch) {

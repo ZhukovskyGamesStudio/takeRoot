@@ -103,6 +103,7 @@ namespace LevelGeneration {
                 AddMarketWay(market);
             }
 
+            new FootwayPlanner(_plan).PlanAll();
             new ZebraPlanner(_plan).PlanAll();
             AddRoadside();
             AddGreens();
