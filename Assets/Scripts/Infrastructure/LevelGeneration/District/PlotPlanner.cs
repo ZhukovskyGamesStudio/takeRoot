@@ -18,8 +18,8 @@ namespace LevelGeneration {
 
         public void Divide() {
             foreach (PlacedHouse house in _plan.Houses) {
-                house.Plot = house.Area;
-                _taken.UnionWith(house.Area.GetCells());
+                house.Plot = house.Plan.IsPublic ? house.Grounds : house.Area;
+                _taken.UnionWith(house.Plot.GetCells());
             }
 
             // Двор многоэтажки и земля у гаражей ничьи

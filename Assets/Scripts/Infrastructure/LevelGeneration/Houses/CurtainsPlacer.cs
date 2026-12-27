@@ -9,7 +9,7 @@ namespace LevelGeneration {
         // Днём люди шторы раздвигают, но в спальне об этом могли и забыть
         private const float ClosedInBedroomChance = 0.25f;
 
-        private static readonly HashSet<RoomType> RoomsWithCurtains = new() { RoomType.LivingRoom, RoomType.Bedroom, RoomType.Study };
+        private static readonly HashSet<RoomType> RoomsWithCurtains = new() { RoomType.LivingRoom, RoomType.Bedroom, RoomType.Study, RoomType.Playroom, RoomType.Dormitory, RoomType.MusicHall };
 
         private readonly Random _random;
 

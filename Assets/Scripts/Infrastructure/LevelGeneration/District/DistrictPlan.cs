@@ -23,6 +23,9 @@ namespace LevelGeneration {
         public readonly List<FurniturePlan> Pavilions = new();
         public readonly List<RectInt> Gardens = new();
 
+        // Спортивное поле школы и площадки групп детского сада
+        public readonly List<RectInt> Grounds = new();
+
         // Вытоптанная земля с рваным краем. Ничего не занимает, на ней можно стоять и расти
         public readonly List<WornGround> Worn = new();
         public PlacedHouse StartHouse;
@@ -46,7 +49,11 @@ namespace LevelGeneration {
             _occupied.UnionWith(item.Footprint.GetCells());
         }
 
-        public void AddWorn(Vector2 from, Vector2 to, float radius, bool isTrodden = false) => Worn.Add(new WornGround { From = from, To = to, Radius = radius, IsTrodden = isTrodden });
+        // Через ограду школы и детского сада соседи не ходят: там вытоптано только своё (isBehindHedge)
+        public void AddWorn(Vector2 from, Vector2 to, float radius, bool isTrodden = false, bool isBehindHedge = false) {
+            List<RectInt> hedged = isBehindHedge ? new List<RectInt>() : Houses.Where(h => h.Plan.IsPublic).Select(h => h.Grounds).ToList();
+            Worn.Add(new WornGround { From = from, To = to, Radius = radius, IsTrodden = isTrodden, Hedged = hedged });
+        }
 
         public void AddTrail(List<Vector2> points, float halfWidth = TrailLine.Narrow) => Trails.Add(new TrailLine { Points = points, HalfWidth = halfWidth });
 
@@ -73,17 +80,29 @@ namespace LevelGeneration {
 
     // Полоса земли, которая гуще всего посередине
     public struct WornGround {
+        // У ограды глубина падает быстро: у клетки с такой в углу ещё бывает земля
+        public const float Reach = -0.9f;
+
         public Vector2 From, To;
         public float Radius;
 
         // Голая площадка перед подъездами: трава только по краям, и колеи на ней не видно
         public bool IsTrodden;
 
+        // Чужие участки за оградой: там земля быстро сходит на нет
+        public List<RectInt> Hedged;
+
+        // Далеко ли точка внутри участка от его края, край неровный
+        private static float GetInside(RectInt area, Vector2 point) {
+            return Mathf.Min(point.x - area.xMin, area.xMax - 1 - point.x, Mathf.Min(point.y - area.yMin, area.yMax - 1 - point.y)) + 1.7f + (Mathf.PerlinNoise(point.x * 0.4f + 300f, point.y * 0.4f + 300f) - 0.5f) * 3f;
+        }
+
         // Единица на середине, ноль на краю
         public float GetDepth(Vector2 point) {
             Vector2 along = To - From;
+            const float fading = 0.6f;
             float part = Mathf.Clamp01(Vector2.Dot(point - From, along) / Mathf.Max(along.sqrMagnitude, 0.01f));
-            return 1f - (From + along * part - point).magnitude / Radius;
+            return 1f - (From + along * part - point).magnitude / Radius - Hedged.Sum(h => Mathf.Max(0f, GetInside(h, point)) * fading);
         }
     }
 
@@ -162,6 +181,9 @@ namespace LevelGeneration {
 
         // Участок вместе с домом
         public RectInt Plot;
+
+        // Огороженный участок школы или детского сада, у остальных пустой
+        public RectInt Grounds;
 
         public string StreetName;
         public int Number;

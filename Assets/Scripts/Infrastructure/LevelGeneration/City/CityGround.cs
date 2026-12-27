@@ -91,6 +91,20 @@ namespace LevelGeneration {
             return true;
         }
 
+        // Ни воды, ни путей, а из отведённых участков только школы и детские сады
+        public bool IsBuildable(RectInt area) {
+            for (int y = area.yMin; y < area.yMax; y += CellSize) {
+                for (int x = area.xMin; x < area.xMax; x += CellSize) {
+                    Vector2 point = new(x, y);
+                    if (Has(point, GroundFlags.Water | GroundFlags.Track) || Has(point, GroundFlags.Reserved) && GetBlock(point) is not (BlockKind.School or BlockKind.Kindergarten)) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
         // Куски суши между водой, путями и большими улицами
         public List<CityRegion> FindRegions(GroundFlags borders, Func<Vector2, bool> isInTown) {
             const int minCells = 2500;

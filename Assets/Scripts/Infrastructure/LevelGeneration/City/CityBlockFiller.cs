@@ -14,6 +14,7 @@ namespace LevelGeneration {
         private const float ResidentsPerFlat = 1.5f;
         private const int PeoplePerSchool = 2700, PeoplePerKindergarten = 1800;
         private const int MinSchools = 8;
+        private static readonly Vector2Int SchoolPlot = new(104, 88), KindergartenPlot = new(72, 60);
         private const float StopsDistance = 420f;
 
         private static readonly string[] Factories = { "Механический завод", "Хлебозавод", "Молокозавод", "Автобаза", "Нефтебаза", "Кирпичный завод", "Мебельная фабрика", "Овощебаза", "Швейная фабрика", "Лесопилка" };
@@ -33,7 +34,7 @@ namespace LevelGeneration {
             _plan = plan;
         }
 
-        public RectInt? FindPlace(Vector2Int size, Vector2 near, float reach, int region, bool isInRegion = true) {
+        public RectInt? FindPlace(Vector2Int size, Vector2 near, float reach, int region, bool isInRegion = true, Func<RectInt, bool> isSuitable = null) {
             const int step = 12;
             int steps = Mathf.CeilToInt(reach / step);
             for (int ring = 0; ring <= steps; ring++) {
@@ -44,7 +45,7 @@ namespace LevelGeneration {
                         Vector2 center = near + new Vector2(x, y) * step;
                         RectInt place = new(Mathf.RoundToInt(center.x) - size.x / 2, Mathf.RoundToInt(center.y) - size.y / 2, size.x, size.y);
                         float distance = (center - near).sqrMagnitude;
-                        if (distance < bestDistance && (!isInRegion || _plan.Ground.GetRegion(center) > 0) && IsFree(place, 4, region)) {
+                        if (distance < bestDistance && (!isInRegion || _plan.Ground.GetRegion(center) > 0) && IsFree(place, 4, region) && isSuitable?.Invoke(place) != false) {
                             best = place;
                             bestDistance = distance;
                         }
@@ -236,9 +237,8 @@ namespace LevelGeneration {
         }
 
         private void AddPublicPlots(CityRegion region) {
-            if (_kindergartens * PeoplePerKindergarten <= _apartmentPeople && TryReserve(region, new Vector2Int(74, 66), BlockKind.Kindergarten, null, out RectInt garden)) {
+            if (_kindergartens * PeoplePerKindergarten <= _apartmentPeople && TryAddPublic(region, KindergartenPlot, BuildingKind.Kindergarten, BlockKind.Kindergarten, KindergartenGenerator.Size, 2, "Детский сад")) {
                 _kindergartens++;
-                Add(BuildingKind.Kindergarten, garden.center.x - 20, garden.yMax - 24, 40, 16, 2, "Детский сад");
             }
 
             if (_schools * PeoplePerSchool <= _apartmentPeople) {
@@ -253,13 +253,30 @@ namespace LevelGeneration {
         }
 
         private void AddSchool(CityRegion region) {
-            if (!TryReserve(region, new Vector2Int(130, 100), BlockKind.School, null, out RectInt plot)) {
-                return;
+            if (TryAddPublic(region, SchoolPlot, BuildingKind.School, BlockKind.School, SchoolGenerator.Size, 3, $"Школа № {_schools + 1}")) {
+                _schools++;
+            }
+        }
+
+        // Здание у дальнего края участка и целиком в одной клетке города, а если получится, то и весь участок
+        private bool TryAddPublic(CityRegion region, Vector2Int plotSize, BuildingKind kind, BlockKind block, Vector2Int tiles, int storeys, string name) {
+            const int behind = 5, front = 24;
+            Vector2Int size = new(Mathf.CeilToInt(tiles.x / (float)CityCells.TilesPerMeter), Mathf.CeilToInt(tiles.y / (float)CityCells.TilesPerMeter));
+            RectInt GetBuilding(RectInt plot) => new(plot.xMin + (plot.width - size.x) / 2, plot.yMax - behind - size.y, size.x, size.y);
+            bool IsBuildingInCell(RectInt plot) {
+                RectInt building = GetBuilding(plot);
+                return CityCells.IsInOneCell(new RectInt(building.xMin - behind, building.yMin - front, building.width + 2 * behind, building.height + front + CityCells.GetOverhang(storeys)));
             }
 
-            string name = $"Школа № {++_schools}";
-            Add(BuildingKind.School, plot.xMin + 10, plot.yMax - 24, 66, 16, 3, name);
-            Add(BuildingKind.School, plot.xMin + 35, plot.yMax - 46, 16, 22, 2);
+            RectInt? place = FindPlace(plotSize, region.Center, 330f, region.Id, true, p => CityCells.IsInOneCell(p) && IsBuildingInCell(p)) ?? FindPlace(plotSize, region.Center, 330f, region.Id, true, IsBuildingInCell);
+            if (place is not { } found) {
+                return false;
+            }
+
+            Reserve(found, block, null);
+            RectInt area = GetBuilding(found);
+            Add(kind, area.xMin, area.yMin, area.width, area.height, storeys, name).Plot = found;
+            return true;
         }
 
         private bool TryReserve(CityRegion region, Vector2Int size, BlockKind kind, string name, out RectInt area) {

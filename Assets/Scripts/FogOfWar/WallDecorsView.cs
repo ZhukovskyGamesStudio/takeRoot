@@ -24,8 +24,13 @@ public class WallDecorsView {
         }
     }
 
-    public void UpdateTransparency() {
+    public void UpdateTransparency(IReadOnlyCollection<Vector2Int> settlers) {
         foreach ((WallDecor decor, FadingRenderers renderers) in _decors) {
+            if (decor.CellsBehind is { } behind) {
+                renderers.IsTransparent = settlers.Any(behind.Contains);
+                continue;
+            }
+
             renderers.IsTransparent = decor.GetWallCells().Any(c => !_walls.IsFull(c));
             if (!decor.IsWindow && !decor.IsHiddenWithWall) {
                 renderers.SetVisible(!_walls.IsDoorCovered(decor.GetWallCells()));

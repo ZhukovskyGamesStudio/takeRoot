@@ -33,6 +33,10 @@ namespace LevelGeneration {
                 AddEntrances(house);
             }
 
+            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsPublic)) {
+                AddFrontGardens(house);
+            }
+
             foreach (PlacedHouse house in houses) {
                 AddFences(house);
                 AddFrontYard(house);
@@ -57,6 +61,10 @@ namespace LevelGeneration {
                 }
             }
 
+            AddFrontGardens(house);
+        }
+
+        private void AddFrontGardens(PlacedHouse house) {
             const int doorGap = 6;
             int start = house.Area.xMin + 1;
             foreach (int door in house.Plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area.xMin + house.Position.x).OrderBy(x => x).Append(house.Area.xMax - 1 + doorGap)) {
@@ -89,7 +97,7 @@ namespace LevelGeneration {
                 }
             }
 
-            if (_random.Chance(house.Plan.IsLowRise ? 0.8f : 0.55f)) {
+            if (!house.Plan.IsPublic && _random.Chance(house.Plan.IsLowRise ? 0.8f : 0.55f)) {
                 AddFenceRow(house, from, to, house.Area.yMin - fenceDistance);
             }
         }

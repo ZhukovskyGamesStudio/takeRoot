@@ -16,7 +16,7 @@ namespace LevelGeneration {
         private const int MaxLowRiseStoreys = 3;
 
         // Что умеем строить. Остановки, гаражи и прочую мелочь пропускаем: без них двор остаётся двором
-        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk };
+        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk, BuildingKind.School, BuildingKind.Kindergarten };
 
         // Больше такого куска дома с подъездами на краю клетки заметно, что её не хватает
         private const int MaxCutLength = 25;
@@ -37,6 +37,10 @@ namespace LevelGeneration {
             bool isWhole = part.yMin == building.Area.yMin && part.height == building.Area.height;
             return isWhole && CountSections(building, part) > 0 && part.yMax + overhang < area.yMax ? part : null;
         }
+
+        public static bool IsPublic(CityBuilding building) => building.Kind is BuildingKind.School or BuildingKind.Kindergarten;
+
+        public static bool IsInOneCell(RectInt area) => GetCell(area.min) == GetCell(area.max - Vector2Int.one);
 
         public static bool IsApartments(CityBuilding building) => building.Kind is BuildingKind.Khrushchevka or BuildingKind.LowRise;
 
@@ -87,7 +91,7 @@ namespace LevelGeneration {
                 houses[cell] = houses.GetValueOrDefault(cell) + count + MinHouses;
             }
 
-            return houses.Where(h => h.Value >= MinHouses && !closed.Contains(h.Key) && city.Ground.IsFree(GetArea(h.Key), GroundFlags.Water | GroundFlags.Track | GroundFlags.Reserved))
+            return houses.Where(h => h.Value >= MinHouses && !closed.Contains(h.Key) && city.Ground.IsBuildable(GetArea(h.Key)))
                 .ToDictionary(h => h.Key, h => apartments.ContainsKey(h.Key) ? h.Value - MinHouses : h.Value);
         }
 

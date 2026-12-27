@@ -112,7 +112,7 @@ namespace LevelGeneration {
             const float verge = 4.5f;
             foreach (RoadLine road in _plan.Roads.Where(r => !r.HasSidewalks && _houses.Any(h => CityCurve.GetNearest(r.Points, h.Area.center).distance < 80f))) {
                 for (int i = 1; i < road.Points.Count; i++) {
-                    _plan.AddWorn(road.Points[i - 1], road.Points[i], road.Width / 2f + verge);
+                    _plan.AddWorn(road.Points[i - 1], road.Points[i], road.Width / 2f + verge, isBehindHedge: true);
                 }
             }
         }
@@ -223,7 +223,7 @@ namespace LevelGeneration {
         }
 
         private IEnumerable<Vector2> GetTargets(PlacedHouse house) {
-            return _plan.Houses.Where(h => h != house && !h.Plan.IsPrivate && h.Plan.Scheme != HouseScheme.Transformer).SelectMany(h => h.Plan.IsApartments ? GetDoorsteps(h) : GetDoorsteps(h).Take(1))
+            return _plan.Houses.Where(h => h != house && !h.Plan.IsPrivate && !h.Plan.IsPublic && h.Plan.Scheme != HouseScheme.Transformer).SelectMany(h => h.Plan.IsApartments ? GetDoorsteps(h) : GetDoorsteps(h).Take(1))
                 .Concat(_plan.Pavilions.Select(p => new Vector2(p.Footprint.center.x, p.Footprint.yMin - 2)));
         }
 
@@ -286,7 +286,7 @@ namespace LevelGeneration {
                 List<Vector2> points = Enumerable.Range(0, bends + 1).Select(i => i / (float)bends).Select(t => Vector2.Lerp(Vector2.Lerp(from, middle, t), Vector2.Lerp(middle, to, t), t)).ToList();
                 HashSet<Vector2Int> cells = GetWayCells(points);
                 float length = CityCurve.GetLength(points);
-                if (!cells.All(c => _plan.IsWalkable(c) && !_plan.Houses.Any(h => h.Plan.IsPrivate && h.Plot.Contains(c)))) {
+                if (!cells.All(c => _plan.IsWalkable(c) && !_plan.Houses.Any(h => (h.Plan.IsPrivate || h.Plan.IsPublic) && h.Plot.Contains(c)))) {
                     continue;
                 }
 
@@ -517,7 +517,7 @@ namespace LevelGeneration {
             for (int i = _random.Range(10, 15); i > 0; i--) {
                 Vector2 from = new(_random.Range(near.xMin, near.xMax), _random.Range(near.yMin, near.yMax));
                 Vector2 to = from + new Vector2(_random.Range(-18, 18), _random.Range(-9, 9));
-                if (_plan.Houses.Any(h => h.Plan.IsPrivate && (h.Plot.Contains(Vector2Int.RoundToInt(from)) || h.Plot.Contains(Vector2Int.RoundToInt(to))))) {
+                if (_plan.Houses.Any(h => (h.Plan.IsPrivate || h.Plan.IsPublic) && (h.Plot.Contains(Vector2Int.RoundToInt(from)) || h.Plot.Contains(Vector2Int.RoundToInt(to))))) {
                     continue;
                 }
 

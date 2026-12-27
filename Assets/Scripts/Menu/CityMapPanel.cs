@@ -156,6 +156,10 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         string street = CityCells.GetStreetName(_city, cell.Value);
         List<CityBuilding> apartments = _city.Buildings.Where(b => CityCells.IsApartments(b) && CityCells.GetApartments(b, cell.Value).HasValue).ToList();
         string district = apartments.Count == 0 ? "Частный сектор" : apartments.Count(CityCells.IsLowRise) * 2 > apartments.Count ? "Малоэтажки" : "Пятиэтажки";
+        foreach (string name in _city.Buildings.Where(b => CityCells.IsPublic(b) && CityCells.GetCell(b.Area.center) == cell.Value).Select(b => b.Name)) {
+            district += $", {name.ToLower()}";
+        }
+
         _description.text = street == null ? $"{district}, домов: {_openCells[cell.Value]}" : $"{district}, ул. {street}, домов: {_openCells[cell.Value]}";
     }
 

@@ -263,6 +263,8 @@ namespace LevelGeneration {
         Garages,
         Transformer,
         Shop,
-        Sheds
+        Sheds,
+        School,
+        Kindergarten
     }
 }

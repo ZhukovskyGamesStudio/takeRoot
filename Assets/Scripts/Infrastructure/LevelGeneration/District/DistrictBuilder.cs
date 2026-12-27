@@ -125,11 +125,12 @@ namespace LevelGeneration {
             return plan.GetRoom(cell) ?? plan.GetRoom(cell + Vector2Int.down) ?? plan.GetRoom(cell + Vector2Int.up) ?? plan.GetRoom(cell + Vector2Int.left) ?? plan.GetRoom(cell + Vector2Int.right);
         }
 
-        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsSheds ? _config.ShedBuildings[house.StyleNumber % _config.ShedBuildings.Count] : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsLowRise ? _config.LowRiseHouses[house.StyleNumber % _config.LowRiseHouses.Count] : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
+        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsSchool ? _config.SchoolBuilding : house.Plan.IsPublic ? _config.KindergartenBuilding : house.Plan.IsSheds ? _config.ShedBuildings[house.StyleNumber % _config.ShedBuildings.Count] : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsLowRise ? _config.LowRiseHouses[house.StyleNumber % _config.LowRiseHouses.Count] : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
 
         private void DrawHouse(PlacedHouse house) {
             HouseStyle style = GetStyle(house);
-            GridObject stairs = house.Plan.IsApartments ? _config.ApartmentStairs : _config.Stairs, opening = house.Plan.IsApartments ? _config.ApartmentStairsOpening : _config.StairsOpening;
+            bool isConcrete = !house.Plan.IsPrivate;
+            GridObject stairs = isConcrete ? _config.ApartmentStairs : _config.Stairs, opening = isConcrete ? _config.ApartmentStairsOpening : _config.StairsOpening;
             DrawStorey(house.Plan, house, 0);
             _yards.SetOnGround(house);
             foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
@@ -144,7 +145,8 @@ namespace LevelGeneration {
                 List<Balcony> balconies = storeys[i].Balconies.Select(b => AddBalcony(b, position)).ToList();
                 AddWalkable("UpperGround", new RectInt(position, house.Plan.Size));
                 foreach (StairsPlan flight in storeys[i - 1].Stairs) {
-                    AddStairs(flight, GetPosition(house, i - 1), stairs, opening);
+                    bool isFree = storeys[i - 1].Rooms.Any(r => r.Cells.Contains(new Vector2Int(flight.Area.xMin, flight.Area.yMax)));
+                    AddStairs(flight, GetPosition(house, i - 1), stairs, opening, isFree);
                 }
 
                 ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors, balconies);
@@ -175,10 +177,14 @@ namespace LevelGeneration {
             return balcony;
         }
 
-        private void AddStairs(StairsPlan plan, Vector2Int position, GridObject prefab, GridObject opening) {
+        private void AddStairs(StairsPlan plan, Vector2Int position, GridObject prefab, GridObject opening, bool isFree) {
             Stairs stairs = SpawnStairs(prefab, plan, position).gameObject.AddComponent<Stairs>();
             Vector2Int up = Vector2Int.up * Storeys.MapOffset;
             stairs.Init(plan.Foot + position, plan.Top + position + up);
+            if (isFree) {
+                stairs.FadeWhole(new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height));
+            }
+
             SpawnStairs(opening, plan, position + up);
         }
 
@@ -387,7 +393,7 @@ namespace LevelGeneration {
                 FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
             }
 
-            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.Birch => _config.Birches, FurnitureType.FlowerStrip => _config.FlowerStrips, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, _ => null };
+            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.Birch => _config.Birches, FurnitureType.FlowerStrip => _config.FlowerStrips, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, FurnitureType.KidsLockers => _config.KidsLockers, _ => null };
             if (views != null) {
                 FurnitureView.SetSprite(spawned, views[item.View % views.Count]);
             }

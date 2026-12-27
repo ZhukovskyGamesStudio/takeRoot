@@ -199,7 +199,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             OnWallsChanged?.Invoke();
         }
 
-        _wallDecors.UpdateTransparency();
+        _wallDecors.UpdateTransparency(settlers);
         _doors.UpdateTransparency(isFar ? NoCells : _openedCells, _blockingViews);
         List<RectInt> upperStoreys = _roofs.OpenedUpperStoreys.ToList();
         _climberMask.Clear();

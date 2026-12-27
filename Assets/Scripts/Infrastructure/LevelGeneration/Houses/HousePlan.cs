@@ -11,6 +11,9 @@ namespace LevelGeneration {
         public readonly List<WindowPlan> Windows = new();
         // Боковых стен не видно, окна в них не нарисованы, но свет через них проходит
         public readonly List<RectInt> SideWindows = new();
+
+        // Левые клетки окон фасада, если они на всех этажах друг под другом
+        public IReadOnlyList<int> FrontWindows;
         public readonly List<WallItemPlan> WallItems = new();
         public readonly List<BalconyPlan> Balconies = new();
         public readonly HashSet<Vector2Int> Walls = new();
@@ -41,7 +44,11 @@ namespace LevelGeneration {
 
         // Дощатые клети в ряд
         public bool IsSheds => Scheme == HouseScheme.Sheds;
-        public bool IsPrivate => !IsApartments && !IsUtility;
+        public bool IsSchool => Scheme == HouseScheme.School;
+
+        // Школа и детский сад: свой огороженный участок, никто не живёт
+        public bool IsPublic => IsSchool || Scheme == HouseScheme.Kindergarten;
+        public bool IsPrivate => !IsApartments && !IsUtility && !IsPublic;
         public IEnumerable<StairsPlan> AllStairs => Stairs.Concat(StairsBelow);
 
         // Снизу вверх, начиная с этого
@@ -79,7 +86,7 @@ namespace LevelGeneration {
                 return new List<RectInt> { new(Vector2Int.zero, Size) };
             }
 
-            ILookup<bool, RoomPlan> rooms = Rooms.ToLookup(r => r.Type is RoomType.Workshop or RoomType.Porch);
+            ILookup<bool, RoomPlan> rooms = Rooms.ToLookup(r => r.Type is RoomType.Workshop or RoomType.Porch or RoomType.Gym);
             List<RoomPlan> main = rooms[false].ToList();
             RectInt house = new() {
                 min = new Vector2Int(main.Min(r => r.Bounds.xMin), main.Min(r => r.Bounds.yMin)) - Vector2Int.one,
@@ -221,7 +228,22 @@ namespace LevelGeneration {
         Shop,
         Storeroom,
         StaffRoom,
-        Shed
+        Shed,
+        Corridor,
+        Vestibule,
+        Classroom,
+        Toilets,
+        Canteen,
+        CanteenKitchen,
+        Gym,
+        ChangingRoom,
+        Library,
+        Playroom,
+        Dormitory,
+        Cloakroom,
+        MusicHall,
+        MedicalRoom,
+        Laundry
     }
 
     public enum Side {

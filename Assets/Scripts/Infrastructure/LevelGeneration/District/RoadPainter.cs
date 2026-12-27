@@ -115,7 +115,7 @@ namespace LevelGeneration {
                 Vector2 reach = Vector2.one * worn.Radius;
                 RectInt area = new() { min = Vector2Int.FloorToInt(Vector2.Min(worn.From, worn.To) - reach), max = Vector2Int.CeilToInt(Vector2.Max(worn.From, worn.To) + reach) };
                 area.ClampToBounds(_plan.Area);
-                touched.UnionWith(area.GetCells().Where(c => worn.GetDepth(c) > -0.2f && !houses.Contains(c)));
+                touched.UnionWith(area.GetCells().Where(c => worn.GetDepth(c) > WornGround.Reach && !houses.Contains(c)));
             }
 
             Vector2Int[] cells = touched.ToArray();
@@ -403,7 +403,7 @@ namespace LevelGeneration {
 
         // null — земля нетронута
         private Color32[] PaintWorn(Vector2Int cell) {
-            List<WornGround> worn = _plan.Worn.Where(w => w.GetDepth(cell) > -0.3f).ToList();
+            List<WornGround> worn = _plan.Worn.Where(w => w.GetDepth(cell) > WornGround.Reach).ToList();
             if (worn.Count == 0) {
                 return null;
             }

@@ -191,7 +191,12 @@ namespace LevelGeneration {
             List<Vector2> points = new() { start };
             while (true) {
                 Vector2 point = points[^1], direction = GetDirection(point, isAcross) * sign, next = point + direction * Step;
-                if (others.TryGetNear(next, spacing * 0.5f, out Vector2 near)) {
+                bool isNearOther = others.TryGetNear(next, spacing * 0.5f, out Vector2 near);
+                if (IsThroughReserved(point, isNearOther ? near : next)) {
+                    return points;
+                }
+
+                if (isNearOther) {
                     points.Add(near);
                     return points;
                 }
@@ -240,6 +245,20 @@ namespace LevelGeneration {
             }
 
             return null;
+        }
+
+        // Участок школы улица обходит с запасом на свою ширину
+        private bool IsThroughReserved(Vector2 from, Vector2 to) {
+            const float step = 3f, ownStreet = 14f;
+            Vector2 direction = (to - from).normalized, side = Vector2.Perpendicular(direction) * ownStreet / 2f;
+            for (float along = 0f; along < Vector2.Distance(from, to); along += step) {
+                Vector2 point = from + direction * along;
+                if (_plan.Ground.Has(point, GroundFlags.Reserved) || _plan.Ground.Has(point + side, GroundFlags.Reserved) || _plan.Ground.Has(point - side, GroundFlags.Reserved)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool IsInside(Vector2 point, CityRegion region) => _plan.Ground.GetRegion(point) == region.Id && !_plan.Ground.Has(point, GroundFlags.Reserved | GroundFlags.Track);

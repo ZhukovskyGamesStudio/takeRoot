@@ -18,6 +18,9 @@ public class WallDecor : MonoBehaviour {
     [field: Tooltip("Светящиеся стёкла окна, если их видно с улицы")]
     public SpriteRenderer Glow { get; private set; }
 
+    // Стоит не у стены: просвечивает, только пока в этих клетках кто-то есть
+    public RectInt? CellsBehind { get; set; }
+
     public IEnumerable<Vector2Int> GetWallCells() {
         Vector2Int left = Vector2Int.RoundToInt(transform.position);
         for (int x = 0; x < _width; x++) {

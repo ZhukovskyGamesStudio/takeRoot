@@ -37,6 +37,9 @@ namespace LevelGeneration {
         private readonly Dictionary<PlacedHouse, List<Vector2Int>> _pockets = new();
         private RectInt _court;
 
+        // К чьему крыльцу ищется проезд: через чужой огороженный участок его не ведут
+        private PlacedHouse _owner;
+
         public CourtyardPlanner(Random random, DistrictPlan plan) {
             _random = random;
             _plan = plan;
@@ -330,13 +333,18 @@ namespace LevelGeneration {
         }
 
         private bool IsClear(RectInt area) {
-            return area.xMin >= _plan.Area.xMin && area.xMax <= _plan.Area.xMax && area.yMin >= _plan.Area.yMin && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) &&
+            return area.xMin >= _plan.Area.xMin && area.xMax <= _plan.Area.xMax && area.yMin >= _plan.Area.yMin && !_plan.Houses.Any(h => h.Drawn.Overlaps(area) || h.Grounds.Overlaps(area)) &&
                    !area.GetCells().Any(_plan.RoadCells.Contains);
         }
 
         // Вдоль дома и дальше самым коротким путём: прямо или за угол дома. У дома торцом к нам «вдоль» — это вглубь
-        // Грунтовый подъезд к гаражам от ближайшей улицы или проезда
-        public List<Vector2> FindLane(PlacedHouse garages, int y) => FindDrive(garages.Area.xMin, garages.Area.xMax, y, false, MaxLane, false);
+        // Подъезд к гаражам, школе или детскому саду от ближайшей улицы или проезда
+        public List<Vector2> FindLane(PlacedHouse house, int y) {
+            _owner = house;
+            List<Vector2> lane = FindDrive(house.Area.xMin, house.Area.xMax, y, false, MaxLane, false);
+            _owner = null;
+            return lane;
+        }
 
         private List<Vector2> FindDrive(int min, int max, int across, bool isVertical, int maxExit = MaxExit, bool canBeThrough = true) {
             Vector2 At(Vector2 point) => isVertical ? new Vector2(point.y, point.x) : point;
@@ -392,6 +400,10 @@ namespace LevelGeneration {
                 Vector2Int cell = from + step * i;
                 if (!_plan.Area.Contains(cell)) {
                     return cell + step * OutsideMap;
+                }
+
+                if (_plan.Houses.Any(h => h != _owner && h.Grounds.Contains(cell))) {
+                    return null;
                 }
 
                 if (_plan.Houses.Any(h => h.Drawn.Overlaps(new RectInt(cell - Vector2Int.one * HalfDrive, Vector2Int.one * (HalfDrive * 2))))) {

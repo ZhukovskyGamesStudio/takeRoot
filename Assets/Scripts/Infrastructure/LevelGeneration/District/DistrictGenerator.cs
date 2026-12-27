@@ -32,6 +32,8 @@ namespace LevelGeneration {
         private readonly HouseGenerator _houses;
         private readonly ApartmentHouseGenerator _apartments;
         private readonly UtilityBuildingGenerator _utility;
+        private readonly SchoolGenerator _schools;
+        private readonly KindergartenGenerator _kindergartens;
         private readonly CityPlan _city;
         private readonly RectInt _cityArea;
         private readonly Vector2Int _cell;
@@ -42,6 +44,8 @@ namespace LevelGeneration {
             _houses = new HouseGenerator(_random);
             _apartments = new ApartmentHouseGenerator(_random);
             _utility = new UtilityBuildingGenerator(_random);
+            _schools = new SchoolGenerator(_random);
+            _kindergartens = new KindergartenGenerator(_random);
             _city = city;
             _cell = cell;
             _cityArea = CityCells.GetArea(cell);
@@ -50,6 +54,11 @@ namespace LevelGeneration {
         public DistrictPlan Generate() {
             _plan = new DistrictPlan { Area = new RectInt(Vector2Int.zero, _cityArea.size * Tiles) };
             AddRoads();
+            CourtyardPlanner courtyards = new(_random, _plan);
+            foreach (CityBuilding building in _city.Buildings.Where(b => CityCells.IsPublic(b) && b.Area.Overlaps(_cityArea))) {
+                AddPublic(building, courtyards);
+            }
+
             foreach (CityBuilding building in _city.Buildings.Where(b => CityCells.IsApartments(b) && b.Area.Overlaps(_cityArea)).OrderBy(CityCells.IsEndOn)) {
                 AddApartments(building);
             }
@@ -68,7 +77,6 @@ namespace LevelGeneration {
                 ChooseLowRiseStyles();
             }
 
-            CourtyardPlanner courtyards = new(_random, _plan);
             List<PlacedHouse> apartments = _plan.Houses.Where(h => h.Plan.IsApartments).ToList();
             foreach (PlacedHouse house in apartments) {
                 foreach (RoadLine drive in courtyards.AddDrive(house)) {
@@ -95,6 +103,19 @@ namespace LevelGeneration {
                 AddUtility(building, courtyards);
             }
 
+            PublicGroundPlanner grounds = new(_random, _plan);
+            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsPublic)) {
+                foreach (PassagePlan door in house.Plan.Passages.Where(p => p.IsEntrance)) {
+                    AddPorchThings(house, door.Area);
+                }
+
+                if (grounds.Plan(house) is { } track) {
+                    AddDirt(track);
+                }
+
+                grounds.AddFence(house);
+            }
+
             new YardPlanner(_random, _plan).PlanAll();
             foreach (PlacedHouse house in apartments) {
                 courtyards.AddCars(house);
@@ -108,7 +129,7 @@ namespace LevelGeneration {
             AddGarbage();
             AddTrees();
             Vector2 center = _plan.Area.center;
-            _plan.StartHouse = _plan.Houses.Where(h => !h.Plan.IsUtility).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
+            _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;
         }
 
@@ -264,6 +285,30 @@ namespace LevelGeneration {
             Debug.LogWarning($"No place for apartments at {place}");
         }
 
+        // Город уже выбрал место, где здание целиком в клетке. От входа до улицы асфальт
+        private void AddPublic(CityBuilding building, CourtyardPlanner courtyards) {
+            Vector2Int position = Vector2Int.RoundToInt(ToTiles(building.Area.min));
+            PlacedHouse house = new() { Plan = building.Kind == BuildingKind.School ? _schools.Generate() : _kindergartens.Generate(), Position = position, Street = Side.South, StreetName = FindRoad(ToTiles(building.Area.center)).road?.Name };
+            if (!TryFit(house)) {
+                Debug.LogWarning($"No place for {building.Name} at {position}");
+                return;
+            }
+
+            house.Grounds = new RectInt(Vector2Int.RoundToInt(ToTiles(building.Plot.min)), building.Plot.size * Tiles);
+            _plan.AddHouse(house);
+            if (courtyards.FindLane(house, house.Area.yMin - PublicGroundPlanner.DriveDistance) is { } drive) {
+                RoadLine road = new() { Points = drive, Width = CourtyardPlanner.DriveWidth, IsDrive = true, Name = house.StreetName };
+                _plan.Roads.Add(road);
+                AddRoadCells(road);
+                if (house.Plan.IsSchool) {
+                    foreach (RoadLine row in PublicGroundPlanner.CreateSquare(house)) {
+                        _plan.Roads.Add(row);
+                        AddRoadCells(row);
+                    }
+                }
+            }
+        }
+
         // Воротами и дверью всегда к нам. Перед гаражами накатанная земля
         private void AddUtility(CityBuilding building, CourtyardPlanner courtyards) {
             const float yardWidth = 5.4f, yardDistance = 3.2f, laneWidth = 6f;
@@ -306,8 +351,19 @@ namespace LevelGeneration {
 
         // Подъезды с той длинной стороны, где есть место для двора
         private void AddEndOnApartments(CityBuilding building, RectInt place) {
+            // У края клетки длинному дому бывает некуда отодвинуться от соседа: тогда он на секцию короче
+            for (int sections = place.height / ApartmentSection.Length; sections > 0; sections--) {
+                if (TryAddEndOnApartments(building, place, sections)) {
+                    return;
+                }
+            }
+
+            Debug.LogWarning($"No place for end-on apartments at {place}");
+        }
+
+        private bool TryAddEndOnApartments(CityBuilding building, RectInt place, int sections) {
             const int yardWidth = 36;
-            int sections = place.height / ApartmentSection.Length, length = ApartmentSection.GetLength(sections);
+            int length = ApartmentSection.GetLength(sections);
             // Дом, начало которого в соседней клетке, доходит до своего настоящего дальнего конца
             int y = building.Area.yMin < _cityArea.yMin ? place.yMax - length : place.yMin;
             // Дом у самого края клетки чуть отодвигается от него вместе с крыльцом
@@ -324,12 +380,12 @@ namespace LevelGeneration {
                     house.Position = new Vector2Int(side == Side.West ? left - EndOnApartmentSection.PorchDepth : left, start);
                     if (TryFit(house)) {
                         _plan.AddHouse(house);
-                        return;
+                        return true;
                     }
                 }
             }
 
-            Debug.LogWarning($"No place for end-on apartments at {place}");
+            return false;
         }
 
         // Соседние дома не повторяют схему друг друга
@@ -369,14 +425,18 @@ namespace LevelGeneration {
                 return false;
             }
 
+            if (_plan.Houses.Any(h => h.Grounds.Overlaps(area))) {
+                return false;
+            }
+
             int side = house.Plan.IsApartments ? ApartmentsSideGap : SideGap;
             RectInt wide = new(area.xMin - side, area.yMin - FrontGap, area.width + 2 * side, drawn.yMax - area.yMin + FrontGap);
             if (_plan.Houses.Any(h => wide.Overlaps(h.Area) || new RectInt(area.xMin - side, area.yMin - 2, area.width + 2 * side, area.height).Overlaps(h.Drawn))) {
                 return false;
             }
 
-            // Пятиэтажка закрывает собой проезд за ней, как и настоящая
-            int top = house.Plan.IsApartments ? area.yMax : drawn.yMax, front = house.Plan.IsApartments ? ApartmentsFrontGap : FrontGap;
+            // Высокий дом закрывает собой проезд за ним, как и настоящий
+            int top = house.Plan.IsApartments || house.Plan.IsPublic ? area.yMax : drawn.yMax, front = house.Plan.IsApartments ? ApartmentsFrontGap : FrontGap;
             RectInt yard = new(area.xMin - 3, area.yMin - front, area.width + 6, top - area.yMin + front);
             return !yard.GetCells().Any(_plan.RoadCells.Contains);
         }
@@ -582,7 +642,7 @@ namespace LevelGeneration {
 
         // Рядами вдоль улиц и домов, рощами только вдали от домов, посреди двора почти нет. Крона может заходить на край крыши, но не закрывает фасад и дорогу
         private void AddTrees() {
-            const int attempts = 5000, yardDistance = 13, commonDistance = 24, groveDistance = 8, lived = 40;
+            const int attempts = 5000, yardDistance = 13, commonDistance = 24, groveDistance = 8, lived = 40, hedgeDistance = 16, lawnDistance = 30;
             const float grove = 0.6f;
             List<Vector2Int> trees = new();
             _wideTrails = _plan.Trails.Where(t => CityCurve.GetLength(t.Points) > 20f).SelectMany(t => Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(t.Points))).Select(i => Vector2Int.RoundToInt(CityCurve.GetPoint(t.Points, i).point))).ToHashSet();
@@ -606,7 +666,10 @@ namespace LevelGeneration {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 5, _plan.Area.xMax - 7), _random.Range(_plan.Area.yMin + 2, _plan.Area.yMax - 15));
                 bool isInYard = _plan.Houses.Any(h => h.Plot.Contains(cell));
                 bool isGrove = Mathf.PerlinNoise(noise + cell.x / 45f, noise + cell.y / 45f) > grove, isCourt = courts.Any(c => c.Contains(cell)), isCommon = isCourt || yards.Any(y => y.Contains(cell));
-                int distance = isInYard ? yardDistance : isCommon ? commonDistance : groveDistance;
+                // У школы и детского сада деревья стоят вдоль ограды, на лужайке их мало
+                RectInt grounds = _plan.Houses.Find(h => h.Grounds.Contains(cell))?.Grounds ?? default;
+                bool isLawn = grounds.Contains(cell) && Mathf.Min(cell.x - grounds.xMin, grounds.xMax - cell.x, cell.y - grounds.yMin) > hedgeDistance;
+                int distance = isLawn ? lawnDistance : isInYard ? yardDistance : isCommon ? commonDistance : groveDistance;
                 if (isInYard || isCommon || isGrove) {
                     TryAddTree(trees, isInYard ? FurnitureType.RegularTree : ChooseTree(), cell, distance);
                 }
@@ -675,12 +738,12 @@ namespace LevelGeneration {
             }
 
             RectInt trunk = new(cell.x - 1, cell.y - 1, 4, 4), behind = new(crown.xMin, cell.y - 1, crown.width, TrunkHeight);
-            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Gardens.Any(crown.Overlaps) || _plan.Objects.Any(o => o.Type is FurnitureType.CarSedan or FurnitureType.CarHatchback or FurnitureType.Clothesline or FurnitureType.Tyres or FurnitureType.TyreBed or FurnitureType.Boards or FurnitureType.Stump && crown.Overlaps(o.Footprint)) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
+            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Gardens.Any(crown.Overlaps) || _plan.Grounds.Any(crown.Overlaps) || _plan.Objects.Any(o => o.Type is FurnitureType.CarSedan or FurnitureType.CarHatchback or FurnitureType.Clothesline or FurnitureType.Tyres or FurnitureType.TyreBed or FurnitureType.Boards or FurnitureType.Stump && crown.Overlaps(o.Footprint)) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
                    _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind));
         }
 
         private static RectInt GetFacade(PlacedHouse house) {
-            int front = house.Plan.IsApartments ? EntrancesDepth : house.Plan.IsUtility ? UtilityFront : 1;
+            int front = house.Plan.IsApartments || house.Plan.IsPublic ? EntrancesDepth : house.Plan.IsUtility ? UtilityFront : 1;
             return new RectInt(house.Area.xMin, house.Area.yMin - front, house.Area.width, PlacedHouse.RoofHeight + house.Lift + front);
         }
 
@@ -693,7 +756,7 @@ namespace LevelGeneration {
         private static RectInt GetRoof(PlacedHouse house) {
             RectInt drawn = house.Drawn;
             // У стены в несколько этажей дерево росло бы прямо из неё
-            if (house.Plan.IsApartments) {
+            if (house.Plan.IsApartments || house.Plan.IsPublic) {
                 return drawn;
             }
 

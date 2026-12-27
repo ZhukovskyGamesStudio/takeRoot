@@ -32,7 +32,7 @@ namespace LevelGeneration {
                 Roof roof = Object.Instantiate(_config.Roof, _root);
                 roofs.Add(roof);
                 bool isMain = block.Equals(blocks[0]);
-                roof.Init(new RectInt(block.position + house.Position, block.size), isMain || !house.Plan.IsApartments ? house.Lift : 0);
+                roof.Init(new RectInt(block.position + house.Position, block.size), isMain || house.Plan.IsPrivate ? house.Lift : 0);
                 if (!house.Plan.IsPrivate && !style.HasPitchedRoof) {
                     bool isHip = isMain && house.Plan.IsLowRise;
                     if (isHip) {
@@ -47,9 +47,11 @@ namespace LevelGeneration {
                             AddHipDetails(roof, house, style.HipRoof.Dormer);
                         } else if (house.Plan.IsApartments) {
                             AddVents(roof, house);
+                        } else if (house.Plan.IsPublic) {
+                            AddPublicVents(roof);
                         }
                     } else {
-                        JoinToHouse(roof, roofs[0].House);
+                        JoinToHouse(roof, roofs[0]);
                     }
 
                     continue;
@@ -88,6 +90,14 @@ namespace LevelGeneration {
             }
         }
 
+        private void AddPublicVents(Roof roof) {
+            const int step = 28;
+            RectInt cells = roof.Cells;
+            for (int x = cells.xMin + step / 2; x < cells.xMax - 4; x += step) {
+                roof.AddDetail(_config.Chimney, new Vector2Int(x + _random.Range(-3, 3), (cells.yMin + cells.yMax) / 2 + _random.Range(-2, 2)));
+            }
+        }
+
         // Слуховое окно над каждым подъездом, трубы у конька
         private void AddHipDetails(Roof roof, PlacedHouse house, Sprite dormer) {
             const int dormerHeight = 6, ridgeFromTop = 8, ridgeEnd = 17, nearRidge = 2;
@@ -114,14 +124,36 @@ namespace LevelGeneration {
         }
 
         // Крыша тамбура упирается в стену дома, без свеса. Без тени тамбур из того же кирпича сливался бы со стеной
-        private void JoinToHouse(Roof porch, RectInt house) {
+        private void JoinToHouse(Roof porch, Roof main) {
+            RectInt house = main.House;
             bool isOnLeft = porch.House.xMin < house.xMin;
             for (int y = porch.Cells.yMin; y < porch.Cells.yMax; y++) {
                 porch.Tilemap.SetTile(new Vector3Int(isOnLeft ? porch.Cells.xMax - 1 : porch.Cells.xMin, y), null);
             }
 
+            if (porch.CellsWithWalls.height * PixelsPerCell > _config.PorchCastShadow.rect.height) {
+                CastShadow(porch, house, main);
+                return;
+            }
+
             Sprite shadow = isOnLeft ? _config.PorchCornerShadow : _config.PorchCastShadow;
             porch.AddShadow(shadow, new Vector2((isOnLeft ? house.xMin : house.xMax) - 0.5f, porch.House.yMin - 0.5f));
+        }
+
+        // Пристройка глубже тамбура: до свеса дома тень падает от его стены, дальше от края его крыши
+        private void CastShadow(Roof annex, RectInt house, Roof main) {
+            float x = house.xMax - 0.5f, bottom = annex.House.yMin - 0.5f, eaves = main.Cells.yMin, top = annex.Cells.yMax - 0.5f;
+            AddColumn(x, bottom, eaves);
+            AddColumn(x + 0.5f, eaves, top);
+
+            void AddColumn(float left, float from, float to) {
+                Sprite shadow = _config.PorchCastShadow;
+                float longest = shadow.rect.height / PixelsPerCell;
+                for (float y = from; y < to; y += longest) {
+                    Rect part = new(shadow.rect.position, new Vector2(shadow.rect.width, Mathf.Min(longest, to - y) * PixelsPerCell));
+                    annex.AddShadow(Sprite.Create(shadow.texture, part, Vector2.zero, PixelsPerCell, 0, SpriteMeshType.FullRect), new Vector2(left, y));
+                }
+            }
         }
 
         // У дома торцом к нам секции идут вглубь
@@ -175,9 +207,9 @@ namespace LevelGeneration {
             }
         }
 
-        // На пол тамбура, пристроенного справа, и на пол дома тень не заходит
+        // На пол тамбура или спортзала, пристроенного справа, и на пол дома тень не заходит
         private void AddSideShadow(PlacedHouse house, RectInt area) {
-            List<RectInt> attached = house.Plan.IsEndOn ? house.Plan.GetBlocks().Select(b => new RectInt(b.position + house.Position, b.size)).Where(b => b.xMin == area.xMax).ToList() : new List<RectInt>();
+            List<RectInt> attached = house.Plan.IsEndOn || house.Plan.IsSchool ? house.Plan.GetBlocks().Select(b => new RectInt(b.position + house.Position, b.size)).Where(b => b.xMin == area.xMax).ToList() : new List<RectInt>();
             int start = area.yMin;
             foreach (int y in Enumerable.Range(area.yMin, area.height + 1)) {
                 bool isFree = y < area.yMax && !attached.Any(b => y >= b.yMin && y < b.yMax);
@@ -210,6 +242,13 @@ namespace LevelGeneration {
                 Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root);
                 AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
                 AddDecor(_config.ShopSign, door);
+                return;
+            }
+
+            if (house.Plan.IsPublic) {
+                Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root);
+                AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
+                AddDecor(house.Plan.IsSchool ? _config.SchoolSign : _config.KindergartenSign, door);
                 return;
             }
 

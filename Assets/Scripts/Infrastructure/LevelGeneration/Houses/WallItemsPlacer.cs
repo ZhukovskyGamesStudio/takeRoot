@@ -90,6 +90,38 @@ namespace LevelGeneration {
                 case RoomType.Garage:
                     Chance(0.35f, room, WallItemType.ToolBoard);
                     break;
+                case RoomType.CanteenKitchen:
+                    HangKitchenSet(room);
+                    break;
+                case RoomType.Classroom:
+                    Chance(0.7f, room, WallItemType.Clock);
+                    Chance(0.6f, room, PickNew(room, SmallPictures));
+                    break;
+                case RoomType.Corridor:
+                case RoomType.Vestibule:
+                    // Стенды, портреты и цветы между окнами
+                    TryHang(room, WallItemType.Clock);
+                    foreach (WallItemType type in new[] { WallItemType.Photos, WallItemType.Map, WallItemType.PictureLandscape, WallItemType.ShelfPlants, WallItemType.Photos, WallItemType.PictureFlowers }) {
+                        Chance(0.8f, room, type);
+                    }
+
+                    break;
+                case RoomType.Canteen:
+                case RoomType.Library:
+                case RoomType.MusicHall:
+                    TryHang(room, WallItemType.Clock);
+                    Chance(0.8f, room, WallItemType.PictureLandscape);
+                    Chance(0.6f, room, WallItemType.ShelfPlants);
+                    Chance(0.6f, room, WallItemType.PictureFlowers);
+                    break;
+                case RoomType.Playroom:
+                    Chance(0.8f, room, WallItemType.PictureFlowers);
+                    Chance(0.7f, room, WallItemType.ShelfPlants);
+                    Chance(0.7f, room, WallItemType.Clock);
+                    break;
+                case RoomType.MedicalRoom:
+                    Chance(0.8f, room, WallItemType.Clock);
+                    break;
                 case RoomType.Workshop:
                     Chance(0.9f, room, WallItemType.ToolBoard);
                     break;
@@ -198,7 +230,7 @@ namespace LevelGeneration {
 
         // Одинаковые картины в одном доме, а в многоквартирном в одной комнате, не повторяются, пока есть другие
         private WallItemType PickNew(RoomPlan room, WallItemType[] types) {
-            IEnumerable<WallItemPlan> seen = _plan.WallItems.Where(i => !_plan.IsApartments || room.Cells.Contains(i.Position + Vector2Int.down));
+            IEnumerable<WallItemPlan> seen = _plan.WallItems.Where(i => _plan.IsPrivate || room.Cells.Contains(i.Position + Vector2Int.down));
             WallItemType[] unused = types.Where(t => seen.All(i => i.Type != t)).ToArray();
             return _random.Pick(unused.Length > 0 ? unused : types);
         }

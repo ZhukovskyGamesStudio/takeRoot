@@ -1,0 +1,261 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Random = System.Random;
+
+namespace LevelGeneration {
+    // Участок школы или детского сада: ограда, у школы поле с беговой дорожкой, у сада площадка с навесом для каждой группы
+    public class PublicGroundPlanner {
+        private const int Groups = 4, GroupGap = 3, FieldGap = 3;
+        private static readonly Vector2Int GroupGround = new(29, 24);
+        private static readonly Vector2Int[] Fields = { new(52, 88), new(46, 74), new(40, 60), new(34, 48) };
+        private static readonly FurnitureType[] Toys = { FurnitureType.Slide, FurnitureType.Swing, FurnitureType.ClimbingArch, FurnitureType.Slide };
+
+        // От фасада до середины проезда
+        public const int DriveDistance = 9;
+
+        // Калитка напротив входа в школу
+        private const int GateHalfWidth = 2;
+
+        private readonly Random _random;
+        private readonly DistrictPlan _plan;
+        private readonly List<int> _gates = new();
+
+        public PublicGroundPlanner(Random random, DistrictPlan plan) {
+            _random = random;
+            _plan = plan;
+        }
+
+        // Возвращает беговую дорожку, если она поместилась
+        public RoadLine Plan(PlacedHouse house) {
+            RoadLine track = null;
+            if (house.Plan.IsSchool) {
+                track = AddField(house);
+                AddGatePath(house);
+            } else {
+                AddGroupGrounds(house);
+            }
+
+            return track;
+        }
+
+        // Последней: в местах, где участок пересекает дорога или тропа, проход
+        public void AddFence(PlacedHouse house) {
+            RectInt plot = house.Grounds;
+            foreach (int y in new[] { plot.yMin, plot.yMax - 1 }) {
+                int start = plot.xMin;
+                for (int x = plot.xMin; x <= plot.xMax; x++) {
+                    bool isGate = y == plot.yMin && _gates.Any(g => Mathf.Abs(g - x) <= GateHalfWidth);
+                    bool isBroken = x == plot.xMax || isGate || Enumerable.Range(y - 1, 3).Any(row => !_plan.IsFree(new Vector2Int(x, row)));
+                    if (!isBroken) {
+                        continue;
+                    }
+
+                    if (x > start) {
+                        _plan.AddFence(new FencePlan { Area = new RectInt(start, y, x - start, 1), Owner = house });
+                    }
+
+                    start = x + 1;
+                }
+            }
+
+            // Заборы нарисованы только анфас, по бокам живая изгородь
+            foreach (int x in new[] { plot.xMin, plot.xMax - FurnitureShapes.Get(FurnitureType.Bush).Width }) {
+                for (int y = plot.yMin + 2; y < plot.yMax - 3; y += _random.Range(3, 4)) {
+                    TryAdd(FurnitureType.Bush, x, y);
+                }
+            }
+        }
+
+        // Асфальтовая площадка для линеек перед входом, вровень с проездом
+        public static IEnumerable<RoadLine> CreateSquare(PlacedHouse house) {
+            const float halfLength = 21f, overlap = 5f;
+            const int rows = 7;
+            float x = house.Position.x + house.Plan.Passages.First(p => p.IsEntrance).Area.center.x - 0.5f;
+            for (int i = 1; i <= rows; i++) {
+                float y = house.Area.yMin - DriveDistance - i * (CourtyardPlanner.DriveWidth - overlap);
+                yield return new RoadLine { Points = new List<Vector2> { new(x - halfLength, y), new(x + halfLength, y) }, Width = CourtyardPlanner.DriveWidth, IsDrive = true, IsPocket = true, Name = house.StreetName };
+            }
+        }
+
+        // Дети ходят к проезду напрямик: вверх, а от площадки сбоку от здания вбок
+        private void AddTrailToDrive(PlacedHouse house, Vector2 from) {
+            Vector2Int start = Vector2Int.FloorToInt(from), side = from.x < house.Area.center.x ? Vector2Int.right : Vector2Int.left;
+            foreach (Vector2Int step in new[] { Vector2Int.up, side }) {
+                Vector2Int cell = start;
+                while (house.Grounds.Contains(cell) && !house.Area.Contains(cell) && !_plan.RoadCells.Contains(cell)) {
+                    cell += step;
+                }
+
+                if (_plan.RoadCells.Contains(cell)) {
+                    AddTrail(new List<Vector2> { from, (from + cell) / 2f + (Vector2)Vector2Int.RoundToInt(Vector2.Perpendicular(step)) * 0.7f, cell });
+                    return;
+                }
+            }
+        }
+
+        // Напрямик от площадки к улице перед школой
+        private void AddGatePath(PlacedHouse house) {
+            const int maxOutside = 40;
+            int x = house.Position.x + house.Plan.Passages.First(p => p.IsEntrance).Area.xMin, y = house.Area.yMin - 1;
+            while (_plan.RoadCells.Contains(new Vector2Int(x, y)) || y > house.Area.yMin - 12) {
+                y--;
+            }
+
+            int start = y;
+            while (y > house.Grounds.yMin - maxOutside && _plan.IsFree(new RectInt(x - GateHalfWidth, y, 2 * GateHalfWidth + 1, 1))) {
+                y--;
+            }
+
+            if (y < house.Grounds.yMin && _plan.RoadCells.Contains(new Vector2Int(x, y - 1))) {
+                _gates.Add(x);
+                AddTrail(new List<Vector2> { new(x + 0.5f, start + 1f), new(x, (start + y) / 2f), new(x + 0.5f, y - 1f) });
+            }
+        }
+
+        private void AddTrail(List<Vector2> points) {
+            _plan.AddTrail(points, TrailLine.Wide);
+            IEnumerable<Vector2Int> cells = Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(points)) + 1).Select(i => Vector2Int.RoundToInt(CityCurve.GetPoint(points, i).point)).SelectMany(c => new RectInt(c - Vector2Int.one, Vector2Int.one * 3).GetCells());
+            _plan.Paths.UnionWith(cells.Where(_plan.IsFree).ToList());
+        }
+
+        // Поле длинной стороной вглубь: ворота нарисованы только анфас
+        private RoadLine AddField(PlacedHouse house) {
+            const float trackWidth = 5f;
+            foreach (Vector2Int size in Fields) {
+                if (FindFree(house, size, true) is not { } field) {
+                    continue;
+                }
+
+                _plan.Grounds.Add(field);
+                int goalWidth = FurnitureShapes.Get(FurnitureType.GoalFar).Width, goalX = field.xMin + (field.width - goalWidth) / 2;
+                int inset = Mathf.CeilToInt(trackWidth) + 3;
+                Vector2Int far = new(goalX, field.yMax - inset - 3), near = new(goalX, field.yMin + inset);
+                TryAdd(FurnitureType.GoalFar, far.x, far.y);
+                TryAdd(FurnitureType.GoalNear, near.x, near.y);
+                // Трава вытоптана у ворот и в середине
+                float middle = field.center.x - 0.5f;
+                _plan.AddWorn(new Vector2(middle - 3f, far.y - 3f), new Vector2(middle + 3f, far.y - 3f), 5f, isBehindHedge: true);
+                _plan.AddWorn(new Vector2(middle - 3f, near.y + 4f), new Vector2(middle + 3f, near.y + 4f), 5f, isBehindHedge: true);
+                _plan.AddWorn(new Vector2(middle, field.center.y - 6f), new Vector2(middle, field.center.y + 6f), 5f, isBehindHedge: true);
+                AddYard(house, field);
+                AddTrailToDrive(house, new Vector2(field.center.x, field.yMax));
+                return new RoadLine { Points = GetLoop(field, trackWidth / 2f + 1f), Width = trackWidth, IsYard = true };
+            }
+
+            AddYard(house, default);
+            return null;
+        }
+
+        // Турники и скамейка сбоку от поля
+        private void AddYard(PlacedHouse house, RectInt field) {
+            Vector2Int size = new(16, 9);
+            RectInt? place = Enumerable.Range(0, 20).Select(i => new RectInt(field.xMin - size.x - 3, field.yMax - 14 - i * 3, size.x, size.y)).Where(p => field.width > 0 && IsInside(house, p)).Cast<RectInt?>().FirstOrDefault() ?? FindFree(house, size, false);
+            if (place is not { } yard) {
+                return;
+            }
+
+            _plan.Grounds.Add(yard);
+            TryAdd(FurnitureType.ChinUpBars, yard.xMin + 4, yard.yMin + 4);
+            // Лицом к нам: сидящий видит площадку
+            TryAdd(FurnitureType.Bench, yard.xMax - 4, yard.yMin + 6);
+            _plan.AddWorn(new Vector2(yard.xMin + 5, yard.yMin + 4), new Vector2(yard.xMin + 11, yard.yMin + 4), 4f, isBehindHedge: true);
+            AddTrailToDrive(house, new Vector2(yard.xMin + 2, yard.yMin + 4));
+        }
+
+        private static List<Vector2> GetLoop(RectInt area, float inset) {
+            const float radius = 13f;
+            const int parts = 7;
+            Vector2 min = area.min + Vector2.one * (inset - 0.5f), max = area.max - Vector2.one * (inset + 0.5f);
+            List<Vector2> points = new();
+            for (int corner = 0; corner < 4; corner++) {
+                Vector2 center = new(corner is 0 or 3 ? max.x - radius : min.x + radius, corner < 2 ? max.y - radius : min.y + radius);
+                for (int i = 0; i <= parts; i++) {
+                    float angle = Mathf.PI / 2f * (corner + (float)i / parts);
+                    points.Add(center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius);
+                }
+            }
+
+            points.Add(points[0]);
+            return points;
+        }
+
+        // Навес в глубине площадки, перед ним песочница и горка, между группами кусты
+        private void AddGroupGrounds(PlacedHouse house) {
+            const int toyRow = 9, path = 14, toBorder = 8;
+            const float wornRow = 10.5f;
+            int withoutTyres = _random.Next(Groups);
+            bool isFirstMirrored = _random.Chance(0.5f);
+            for (int i = 0; i < Groups; i++) {
+                if (FindFree(house, GroupGround, i % 2 == 0) is not { } ground) {
+                    return;
+                }
+
+                _plan.Grounds.Add(ground);
+                // У групп друг за другом проход между навесом и горкой на одной линии, у соседних площадки зеркальные
+                bool isMirrored = isFirstMirrored == (i % 2 == 0);
+                FurnitureShape pavilion = FurnitureShapes.Get(FurnitureType.ShadePavilion);
+                int At(int x, FurnitureType type) => isMirrored ? ground.xMax - x - FurnitureShapes.Get(type).Width : ground.xMin + x;
+                TryAdd(FurnitureType.ShadePavilion, At(2, FurnitureType.ShadePavilion), ground.yMax - pavilion.Depth - 4);
+                // К площадке сбоку от здания тропа идёт вдоль неё: горка стоит за тропой, а не на ней
+                bool isBeside = house.Area.yMin - DriveDistance < ground.yMax;
+                Vector2Int toy = new(At(17 + _random.Range(0, 1), Toys[i]), ground.yMax - (isBeside ? 6 : 9 + _random.Range(0, 2)));
+                TryAdd(Toys[i], toy.x, toy.y, _random.Chance(0.5f));
+                if (isBeside) {
+                    _plan.AddWorn(new Vector2(toy.x + 2, toy.y), new Vector2(toy.x + 6, toy.y), 3.5f, isBehindHedge: true);
+                }
+
+
+                // Воспитатель сидит лицом к песочнице, за ней сбоку: с той или с другой стороны
+                int sandboxY = ground.yMax - pavilion.Depth - toyRow - 3 - _random.Range(0, 2);
+                bool isBenchOutside = i % 3 == 0;
+                TryAdd(FurnitureType.Sandbox, At(isBenchOutside ? 7 : _random.Range(2, 3), FurnitureType.Sandbox), sandboxY);
+                TryAdd(FurnitureType.Bench, At(isBenchOutside ? 3 : 9, FurnitureType.Bench), sandboxY + 3 + _random.Range(0, 1));
+                if (i != withoutTyres) {
+                    TryAdd(FurnitureType.Tyres, At(_random.Range(18, 20), FurnitureType.Tyres), ground.yMin + _random.Range(2, 7), _random.Chance(0.5f));
+                }
+
+                _plan.AddWorn(new Vector2(ground.xMin + 7, ground.yMax - wornRow), new Vector2(ground.xMax - 8, ground.yMax - wornRow), 4.5f, isBehindHedge: true);
+                AddTrailToDrive(house, new Vector2(isMirrored ? ground.xMax - path - 1 : ground.xMin + path, ground.yMax - wornRow));
+                foreach (int x in new[] { ground.xMin - 1, ground.xMax - 2 }) {
+                    // У ограды своя изгородь
+                    if (x - house.Grounds.xMin < toBorder || house.Grounds.xMax - x < toBorder) {
+                        continue;
+                    }
+
+                    for (int y = ground.yMin + 1; y < ground.yMax - 2; y += _random.Range(3, 5)) {
+                        TryAdd(FurnitureType.Bush, x, y);
+                    }
+                }
+            }
+        }
+
+        // Ближе к зданию и к нужному краю участка
+        private RectInt? FindFree(PlacedHouse house, Vector2Int size, bool isOnRight) {
+            const int step = 2;
+            RectInt plot = house.Grounds;
+            for (int y = house.Area.yMin - FieldGap - size.y; y >= plot.yMin + FieldGap; y -= step) {
+                for (int i = FieldGap + 1; i + size.x + FieldGap <= plot.width; i += step) {
+                    RectInt place = new(isOnRight ? plot.xMax - i - size.x : plot.xMin + i, y, size.x, size.y);
+                    if (IsInside(house, place)) {
+                        return place;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private bool IsInside(PlacedHouse house, RectInt place) {
+            RectInt plot = house.Grounds, wide = new(place.position - Vector2Int.one * GroupGap, place.size + Vector2Int.one * (2 * GroupGap));
+            return place.xMin > plot.xMin && place.xMax < plot.xMax && place.yMin > plot.yMin && place.yMax < plot.yMax && !_plan.Grounds.Any(wide.Overlaps) && _plan.IsFree(place);
+        }
+
+        private void TryAdd(FurnitureType type, int x, int y, bool isMirrored = false) {
+            FurniturePlan item = new() { Type = type, Position = new Vector2Int(x, y), IsMirrored = isMirrored };
+            if (_plan.IsFree(item.Footprint)) {
+                _plan.AddObject(item);
+            }
+        }
+    }
+}

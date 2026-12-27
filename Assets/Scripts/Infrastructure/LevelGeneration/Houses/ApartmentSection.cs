@@ -29,19 +29,19 @@ namespace LevelGeneration {
         protected RoomType PickSecondRoom() => Random.Chance(NurseryChance) ? RoomType.Study : RoomType.Bedroom;
 
         // Марши стоят друг за другом: с одного этажа поднимаются по дальнему, со следующего — по ближнему
-        protected static void AddFlights(HousePlan plan, Vector2Int near, int storey, bool isLast) {
+        public static void AddFlights(HousePlan plan, Vector2Int near, int storey, bool isLast, int gap = 0) {
             if (!isLast) {
-                plan.Stairs.Add(CreateFlight(near, storey));
+                plan.Stairs.Add(CreateFlight(near, storey, gap));
             }
 
             if (storey > 0) {
-                plan.StairsBelow.Add(CreateFlight(near, storey - 1));
+                plan.StairsBelow.Add(CreateFlight(near, storey - 1, gap));
             }
         }
 
-        private static StairsPlan CreateFlight(Vector2Int near, int storey) {
+        private static StairsPlan CreateFlight(Vector2Int near, int storey, int gap) {
             bool isFar = storey % 2 == 0;
-            RectInt area = new(near + (isFar ? Vector2Int.up * StairsPlan.Depth : Vector2Int.zero), new Vector2Int(StairsPlan.Width, StairsPlan.Depth));
+            RectInt area = new(near + (isFar ? Vector2Int.up * (StairsPlan.Depth + gap) : Vector2Int.zero), new Vector2Int(StairsPlan.Width, StairsPlan.Depth));
             return new StairsPlan { Area = area, IsRisingRight = isFar };
         }
 

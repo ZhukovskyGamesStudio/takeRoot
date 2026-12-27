@@ -100,7 +100,19 @@ namespace LevelGeneration {
             { FurnitureType.Tyres, new FurnitureShape(6, 1, 1.6f) },
             { FurnitureType.TyreBed, new FurnitureShape(2, 1, 2.2f) },
             { FurnitureType.Boards, new FurnitureShape(4, 1, 1.7f) },
-            { FurnitureType.Stump, new FurnitureShape(1, 1, 1.2f) }
+            { FurnitureType.Stump, new FurnitureShape(1, 1, 1.2f) },
+            { FurnitureType.SchoolDesk, new FurnitureShape(3, 2, 2.97f) },
+            { FurnitureType.CoatRack, new FurnitureShape(4, 1, 4.25f) },
+            { FurnitureType.CanteenTable, new FurnitureShape(4, 3, 3.78f) },
+            { FurnitureType.GymBench, new FurnitureShape(4, 1, 1.28f) },
+            { FurnitureType.KidsTable, new FurnitureShape(3, 3, 3.34f) },
+            { FurnitureType.KidsCots, new FurnitureShape(3, 3, 3.78f) },
+            { FurnitureType.KidsLockers, new FurnitureShape(3, 1, 3.78f) },
+            { FurnitureType.ToyShelf, new FurnitureShape(3, 1, 2.66f) },
+            { FurnitureType.ShadePavilion, new FurnitureShape(10, 4, 8.06f) },
+            { FurnitureType.GoalFar, new FurnitureShape(7, 2, 5.56f) },
+            { FurnitureType.GoalNear, new FurnitureShape(7, 2, 5.56f) },
+            { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) }
         };
 
         public static FurnitureShape Get(FurnitureType type) {
@@ -187,6 +199,18 @@ namespace LevelGeneration {
         Tyres,
         TyreBed,
         Boards,
-        Stump
+        Stump,
+        SchoolDesk,
+        CoatRack,
+        CanteenTable,
+        GymBench,
+        KidsTable,
+        KidsCots,
+        KidsLockers,
+        ToyShelf,
+        ShadePavilion,
+        GoalFar,
+        GoalNear,
+        ChinUpBars
     }
 }

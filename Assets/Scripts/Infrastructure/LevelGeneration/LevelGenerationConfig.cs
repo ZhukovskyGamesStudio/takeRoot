@@ -192,6 +192,23 @@ namespace LevelGeneration {
         [field: SerializeField]
         public List<Sprite> ShopFridges { get; private set; }
 
+        [field: Header("Школа и детский сад")]
+        [field: SerializeField]
+        public HouseStyle SchoolBuilding { get; private set; }
+
+        [field: SerializeField]
+        public HouseStyle KindergartenBuilding { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor SchoolSign { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor KindergartenSign { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("У соседних групп шкафчики разного цвета")]
+        public List<Sprite> KidsLockers { get; private set; }
+
         [field: SerializeField]
         public Material TileMaterial { get; private set; }
     }

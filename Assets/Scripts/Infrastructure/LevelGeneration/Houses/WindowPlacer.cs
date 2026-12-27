@@ -13,7 +13,11 @@ namespace LevelGeneration {
         // С такой шириной наружной стены одно окно смотрелось бы одиноко
         private const int TwoWindowsWidth = 10;
 
-        private static readonly RoomType[] RoomsWithWindows = { RoomType.LivingRoom, RoomType.Kitchen, RoomType.Bedroom, RoomType.Study, RoomType.Landing, RoomType.Stairwell, RoomType.Shop, RoomType.StaffRoom };
+        // В школе и детском саду окна идут ровным рядом
+        private const int PublicWindowStep = 5, DoorGap = 2;
+
+        private static readonly RoomType[] RoomsWithWindows = { RoomType.LivingRoom, RoomType.Kitchen, RoomType.Bedroom, RoomType.Study, RoomType.Landing, RoomType.Stairwell, RoomType.Shop, RoomType.StaffRoom, RoomType.Corridor, RoomType.Vestibule,
+            RoomType.Classroom, RoomType.Toilets, RoomType.Canteen, RoomType.CanteenKitchen, RoomType.Gym, RoomType.ChangingRoom, RoomType.Library, RoomType.Playroom, RoomType.Dormitory, RoomType.MusicHall, RoomType.MedicalRoom, RoomType.Laundry };
 
         private readonly HousePlan _plan;
 
@@ -44,10 +48,23 @@ namespace LevelGeneration {
                 return;
             }
 
-            Place(FindPlaces(room, room.Bounds.yMin - 1, Vector2Int.down), room.Bounds.yMin - 1, true, room.Type == RoomType.Stairwell);
+            List<int> places = FindPlaces(room, room.Bounds.yMin - 1, Vector2Int.down);
+            if (_plan.IsPublic) {
+                // Над дверью вывеска, рядом фонарь
+                places.RemoveAll(x => _plan.Passages.Any(p => p.IsEntrance && x + WindowPlan.Width > p.Area.xMin - DoorGap && x < p.Area.xMax + DoorGap));
+                _plan.Windows.AddRange(places.Intersect(_plan.FrontWindows).Select(x => new WindowPlan { Position = new Vector2Int(x, room.Bounds.yMin - 1), IsSeenFromOutside = true }));
+                return;
+            }
+
+            Place(places, room.Bounds.yMin - 1, true, room.Type == RoomType.Stairwell);
         }
 
         private void PlaceBack(RoomPlan room) {
+            // На дальней стене спортзала шведские стенки
+            if (room.Type == RoomType.Gym) {
+                return;
+            }
+
             Place(FindBackPlaces(room, new FurniturePlan[0]), room.Bounds.yMax, false);
         }
 
@@ -81,7 +98,8 @@ namespace LevelGeneration {
                 return;
             }
 
-            float[] centers = width >= TwoWindowsWidth && !isStairwell ? new[] { 0.25f, 0.75f } : new[] { 0.5f };
+            int count = _plan.IsPublic ? Mathf.Max(1, Mathf.FloorToInt(width / PublicWindowStep)) : width >= TwoWindowsWidth && !isStairwell ? 2 : 1;
+            float[] centers = Enumerable.Range(0, count).Select(i => (i + 0.5f) / count).ToArray();
             foreach (float center in centers) {
                 int place = places.OrderBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - left - width * center)).First();
                 bool isTooClose = _plan.Windows.Any(w => w.Position.y == wallY && Mathf.Abs(w.Position.x - place) <= WindowPlan.Width);
@@ -97,6 +115,7 @@ namespace LevelGeneration {
                 .Where(f => f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY > SillHeight)
                 .ToList();
             return FindPlaces(room, wallY, Vector2Int.up)
+                .Where(x => !_plan.IsPublic || !_plan.AllStairs.Any(s => s.Area.yMax == wallY && s.Area.xMin < x + WindowPlan.Width && s.Area.xMax > x))
                 .Where(x => !tall.Any(f => f.Footprint.xMin < x + WindowPlan.Width && f.Footprint.xMax > x))
                 .ToList();
         }
