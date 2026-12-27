@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -112,14 +113,31 @@ namespace LevelGeneration {
             { FurnitureType.ShadePavilion, new FurnitureShape(10, 4, 8.06f) },
             { FurnitureType.GoalFar, new FurnitureShape(7, 2, 5.56f) },
             { FurnitureType.GoalNear, new FurnitureShape(7, 2, 5.56f) },
-            { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) }
+            { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) },
+            { FurnitureType.CityHatch, new FurnitureShape(9, 3, 6.25f) },
+            { FurnitureType.CitySedan, new FurnitureShape(9, 3, 6.25f) },
+            { FurnitureType.Crossover, new FurnitureShape(9, 3, 6.25f) },
+            { FurnitureType.CityHatchRear, new FurnitureShape(4, 8, 10.7f) },
+            { FurnitureType.CitySedanRear, new FurnitureShape(4, 8, 10.7f) },
+            { FurnitureType.CrossoverRear, new FurnitureShape(4, 8, 10.7f) },
+            { FurnitureType.CityHatchFront, new FurnitureShape(4, 8, 10.7f) },
+            { FurnitureType.CitySedanFront, new FurnitureShape(4, 8, 10.7f) },
+            { FurnitureType.CrossoverFront, new FurnitureShape(4, 8, 10.7f) },
+            { FurnitureType.TallLamp, new FurnitureShape(1, 1, 16.75f) },
+            { FurnitureType.TrashSite, new FurnitureShape(11, 4, 7.5f) },
+            { FurnitureType.LowFenceGreen, new FurnitureShape(4, 1, 1.38f) },
+            { FurnitureType.LowFenceBlue, new FurnitureShape(4, 1, 1.38f) },
+            { FurnitureType.LowFenceYellow, new FurnitureShape(4, 1, 1.38f) },
+            { FurnitureType.LowFenceEnd, new FurnitureShape(1, 1, 1.38f) },
+            { FurnitureType.PlayTown, new FurnitureShape(9, 3, 9.2f) }
         };
 
         // По номеру: спрашивают миллионы раз за одну клетку города
         private static readonly FurnitureShape[] ByNumber = GetByNumber();
 
         private static FurnitureShape[] GetByNumber() {
-            FurnitureShape[] shapes = new FurnitureShape[Enum.GetValues(typeof(FurnitureType)).Length];
+            // Номера идут с пропусками, поэтому длина по наибольшему, а не по количеству
+            FurnitureShape[] shapes = new FurnitureShape[(int)Shapes.Keys.Max() + 1];
             foreach ((FurnitureType type, FurnitureShape shape) in Shapes) {
                 shapes[(int)type] = shape;
             }
@@ -223,6 +241,23 @@ namespace LevelGeneration {
         ShadePavilion,
         GoalFar,
         GoalNear,
-        ChinUpBars
+        ChinUpBars,
+        // Улица современного города: номера заданы явно. Rear и Front — машина стоит поперёк экрана, кормой или носом к нам
+        CityHatch = 600,
+        CitySedan,
+        Crossover,
+        CityHatchRear,
+        CitySedanRear,
+        CrossoverRear,
+        CityHatchFront,
+        CitySedanFront,
+        CrossoverFront,
+        TallLamp,
+        TrashSite,
+        LowFenceGreen,
+        LowFenceBlue,
+        LowFenceYellow,
+        LowFenceEnd,
+        PlayTown
     }
 }
