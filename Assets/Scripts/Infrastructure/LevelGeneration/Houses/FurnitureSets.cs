@@ -100,6 +100,15 @@ namespace LevelGeneration {
             return new FurnitureGroup().Add(random.Pick(FrontDesks), 0, 1, Side.North).Add(FurnitureType.ChairSide, 1, 0).KeepClear(0, 0);
         }
 
+        // Кресло не втискивают между шкафом и тумбой: с боков остаётся по клетке
+        public static FurnitureGroup FrontArmchair() {
+            return new FurnitureGroup().Add(FurnitureType.Armchair, 1, 1, Side.North).KeepClear(0, 0, 4).KeepClear(0, 1, 1, 2).KeepClear(3, 1, 1, 2);
+        }
+
+        public static FurnitureGroup SideArmchair() {
+            return new FurnitureGroup().Add(FurnitureType.ArmchairSide, 1, 1, Side.East).KeepClear(0, 0, 1, 4).KeepClear(1, 0, 2).KeepClear(1, 3, 2);
+        }
+
         public static FurnitureGroup ComputerDesk() {
             return new FurnitureGroup().Add(FurnitureType.ComputerDesk, 0, 1, Side.North).Add(FurnitureType.ChairSide, 1, 0).KeepClear(0, 0);
         }

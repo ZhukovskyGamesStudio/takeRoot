@@ -11,6 +11,7 @@ namespace LevelGeneration {
         private const float MaxFilledPart = 0.6f;
         private const float HouseWithConditionersChance = 0.5f, ConditionerChance = 0.65f;
         private const float CabinetsChance = 0.75f;
+        private const float RadiatorWidth = 1.5f;
 
         // Наружный блок по возможности не вплотную к окну
         private const float OutdoorGap = 1f;
@@ -51,7 +52,7 @@ namespace LevelGeneration {
             }
         }
 
-        // Батарея под каждым окном. Из-за кровати или дивана она выглядывает, а за кухонной столешницей её не видно
+        // Батарея под каждым окном, если из-за мебели видно хотя бы половину: иначе из-за кухни торчал бы обрезок
         private void HangRadiators(RoomPlan room) {
             foreach (WindowPlan window in _plan.Windows) {
                 if (!window.IsSeenFromOutside && room.Cells.Contains(window.Position + Vector2Int.down) && !IsCovered(room, window)) {
@@ -61,7 +62,13 @@ namespace LevelGeneration {
         }
 
         private bool IsCovered(RoomPlan room, WindowPlan window) {
-            return _plan.Furniture.Any(f => f.Footprint.yMax == window.Position.y && f.Footprint.xMin <= window.Position.x && f.Footprint.xMax >= window.Position.x + WindowPlan.Width && room.Cells.Contains(f.Footprint.position));
+            Rect radiator = new(window.Position.x + (WindowPlan.Width - RadiatorWidth) / 2f, 0f, RadiatorWidth, WallItemShapes.Get(WallItemType.Radiator).Height);
+            float hidden = _plan.Furniture.Where(f => room.Cells.Contains(f.Footprint.position)).Sum(f => {
+                float width = Mathf.Min(radiator.xMax, f.Footprint.xMax) - Mathf.Max(radiator.xMin, f.Footprint.xMin);
+                float height = Mathf.Min(radiator.yMax, f.Position.y + FurnitureShapes.Get(f.Type).Height - window.Position.y);
+                return Mathf.Max(0f, width) * Mathf.Max(0f, height);
+            });
+            return hidden > radiator.width * radiator.height / 2f;
         }
 
         private static WallItemType[] GetPictures(RoomPlan room) => room.Household is Household.Pensioners or Household.Tenants ? OldPictures : Pictures;

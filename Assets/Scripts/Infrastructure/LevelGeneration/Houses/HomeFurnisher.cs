@@ -78,6 +78,11 @@ namespace LevelGeneration {
                 return false;
             }
 
+            // Высокая прихожая встаёт только у наружной стены: у внутренней она закрыла бы комнату за ней
+            if (!hasWardrobe && _household is not (Household.Students or Household.Tenants)) {
+                Chance(0.8f, room, FurnitureSets.AtBackWall(FurnitureType.Hallway), NearDoor);
+            }
+
             Chance(_household == Household.Family ? 0.8f : 0.4f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger), NearDoor);
             Chance(0.75f, room, FurnitureSets.AtBackWall(FurnitureType.ShoeBench), NearDoor);
             Chance(_household == Household.Pensioners ? 0.9f : 0.45f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer), NearDoor);
@@ -347,7 +352,7 @@ namespace LevelGeneration {
 
         // Лицом к нам у дальней стены или боком у боковой
         private FurnitureGroup Armchair() {
-            return Random.Chance(0.3f) ? FurnitureSets.AtBackWall(FurnitureType.Armchair) : FurnitureSets.AtSideWall(FurnitureType.ArmchairSide);
+            return Random.Chance(0.3f) ? FurnitureSets.FrontArmchair() : FurnitureSets.SideArmchair();
         }
 
         private FurnitureGroup SideSofa() {
