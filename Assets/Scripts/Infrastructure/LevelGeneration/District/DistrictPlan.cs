@@ -106,6 +106,22 @@ namespace LevelGeneration {
                    Enumerable.Range(wide.yMin, wide.height).Any(y => RoadCells.Contains(new Vector2Int(wide.xMin, y)) || RoadCells.Contains(new Vector2Int(wide.xMax - 1, y)));
         }
 
+        // Дорожка подходит к площадке, но не идёт впритирку: между ними тот же газон
+        public bool IsNearTrail(RectInt area, int gap = PlaygroundLawn) {
+            const float step = 1f;
+            foreach (TrailLine trail in Trails) {
+                float reach = gap + trail.HalfWidth, length = CityCurve.GetLength(trail.Points);
+                Rect wide = new(area.xMin - reach, area.yMin - reach, area.width + 2 * reach, area.height + 2 * reach);
+                for (float along = 0f; along < length + step; along += step) {
+                    if (wide.Contains(CityCurve.GetPoint(trail.Points, Mathf.Min(along, length)).point)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         // Кусты либо смыкаются в ровную изгородь, либо стоят порознь: вплотную со сдвигом они читаются ступенями. Две изгороди рядом не сажают: между ними хотя бы gap клеток
         public bool IsBreakingHedge(Vector2Int position, int gap = 0) {
             FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
