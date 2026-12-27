@@ -95,11 +95,12 @@ namespace LevelGeneration {
                 return;
             }
 
-            // Хозяйка одного окна сажает цветы, другого — кусты
+            // У одного подъезда сплошная изгородь, у другого цветы, редко вперемешку: через один куски читаются узором
+            float flowers = _random.Pick(new[] { 0f, 0f, 1f, 1f, 0.5f });
             int count = (to - from) / strip, left = from + (to - from - count * strip) / 2, last = -1;
             for (int i = 0; i < count; i++) {
                 int x = left + i * strip;
-                if (_random.Chance(0.5f)) {
+                if (_random.Chance(flowers)) {
                     int view = Enumerable.Range(0, FlowerStrips).Where(v => v != last).OrderBy(_ => _random.Next()).First();
                     FurniturePlan item = new() { Type = FurnitureType.FlowerStrip, Position = new Vector2Int(x, house.Area.yMin - 2), View = last = view, IsMirrored = _random.Chance(0.5f) };
                     if (IsFree(item.Footprint)) {
@@ -112,7 +113,7 @@ namespace LevelGeneration {
 
         }
 
-        // Лавочка сбоку от тамбура, лицом к дорожке. Кусты вдоль длинных стен и под торцом
+        // Лавочка сбоку от тамбура, лицом к дорожке. Изгородь только со стороны подъездов: у глухой стены её никто не стрижёт
         private void AddSideEntrances(PlacedHouse house) {
             const int benchDistance = 4, wallDistance = 3;
             List<RectInt> blocks = house.Plan.GetBlocks();
@@ -122,13 +123,13 @@ namespace LevelGeneration {
             }
 
             RectInt main = new(blocks[0].position + house.Position, blocks[0].size);
-            foreach (int x in new[] { main.xMin - wallDistance - 1, main.xMax + 1 }) {
-                // Живая изгородь кусками: где-то разрослась, где-то давно вырублена
-                const int hedgeGap = 5;
+            foreach (int x in new[] { house.Plan.Entrances == Side.West ? main.xMin - wallDistance - 1 : main.xMax + 1 }) {
+                // Короче восьми метров изгородь выглядит забытым ковриком
+                const int hedgeGap = 5, shortest = 8;
                 int bush = FurnitureShapes.Get(FurnitureType.Bush).Depth, away = x < main.xMin ? -1 : 1;
-                for (int start = main.yMin + _random.Range(2, 12); start < main.yMax - 3; start += _random.Range(9, 22)) {
+                for (int start = main.yMin + _random.Range(2, 12); start < main.yMax - bush * shortest; start += _random.Range(9, 22)) {
                     List<int> rows = new();
-                    int shift = away * _random.Range(0, 1), end = Mathf.Min(start + bush * _random.Range(3, 5), main.yMax - 3);
+                    int shift = away * _random.Range(0, 1), end = Mathf.Min(start + bush * _random.Range(shortest, shortest + 6), main.yMax - 3);
                     for (; start < end; start += bush) {
                         int y = start;
                         // За тамбуром куст закрыла бы его крыша
@@ -137,7 +138,7 @@ namespace LevelGeneration {
                         }
                     }
 
-                    _plan.AddHedge(x + shift, rows.Where(y => !IsNearBench(x + shift, y)), hedgeGap);
+                    _plan.AddHedge(x + shift, rows.Where(y => !IsNearBench(x + shift, y)), hedgeGap, shortest - 2);
                 }
             }
 

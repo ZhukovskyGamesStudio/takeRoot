@@ -286,7 +286,7 @@ namespace LevelGeneration {
             for (int i = 0, added = 0; i < attempts && added < most; i++) {
                 Vector2 from = _random.Pick(ends), to = _random.Pick(ends), way = (to - from).normalized, middle = (from + to) / 2f;
                 bool isSuitable = Vector2.Distance(from, to) is > minLength and < maxLength && Mathf.Min(Mathf.Abs(way.x), Mathf.Abs(way.y)) > minSlope;
-                if (!isSuitable || !_plan.IsFree(Vector2Int.RoundToInt(middle)) || trails.Any(t => CityCurve.GetNearest(t, middle).distance < apart) || FindWay(from, to) is not { } trail) {
+                if (!isSuitable || !_plan.IsFree(Vector2Int.RoundToInt(middle)) || trails.Any(t => CityCurve.GetNearest(t, middle).distance < apart) || FindWay(from, to, true) is not { } trail) {
                     continue;
                 }
 
@@ -330,7 +330,7 @@ namespace LevelGeneration {
         }
 
         private bool TryAddShortcut(Vector2 from, Vector2 to) {
-            if (FindWay(from, to) is not { } points) {
+            if (FindWay(from, to, true) is not { } points) {
                 return false;
             }
 
@@ -355,7 +355,7 @@ namespace LevelGeneration {
         }
 
         // Почти прямая, слегка в обход, если мешает угол или куст. null — пройти негде
-        private List<Vector2> FindWay(Vector2 from, Vector2 to) {
+        private List<Vector2> FindWay(Vector2 from, Vector2 to, bool isTrodden = false) {
             const int bends = 8;
             const float doorstep = 7f, maxOnRoad = 0.3f, beside = 4f, alongRoad = 7f, parallel = 0.85f, maxAlongRoad = 0.35f;
             Vector2 aside = Vector2.Perpendicular(to - from).normalized;
@@ -364,6 +364,7 @@ namespace LevelGeneration {
             foreach (float bend in new[] { 0.06f, -0.06f, 0.18f, -0.18f, 0.32f, -0.32f }) {
                 Vector2 middle = (from + to) / 2f + aside * (bend * Vector2.Distance(from, to));
                 List<Vector2> points = Enumerable.Range(0, bends + 1).Select(i => i / (float)bends).Select(t => Vector2.Lerp(Vector2.Lerp(from, middle, t), Vector2.Lerp(middle, to, t), t)).ToList();
+                points = isTrodden ? Wander(points) : points;
                 float length = CityCurve.GetLength(points);
                 List<Vector2> way = Enumerable.Range(0, Mathf.CeilToInt(length)).Select(i => CityCurve.GetPoint(points, i).point).ToList();
                 // Тропа, уходящая под нарисованную крышу, выглядит путём сквозь дом
@@ -397,6 +398,20 @@ namespace LevelGeneration {
             return null;
 
             bool IsAtEnd(Vector2 p) => Vector2.Distance(p, from) < doorstep || Vector2.Distance(p, to) < doorstep;
+        }
+
+        // Протоптанное не бывает ровным: тропа виляет на метр-полтора
+        private static List<Vector2> Wander(List<Vector2> points) {
+            const float step = 6f, bend = 13f, swing = 5.5f, calm = 12f;
+            float length = CityCurve.GetLength(points);
+            int count = Mathf.Max(2, Mathf.RoundToInt(length / step));
+            Vector2 seed = points[0] * 0.37f + points[^1] * 0.21f;
+            return Enumerable.Range(0, count + 1).Select(i => {
+                float along = length * i / count;
+                (Vector2 point, Vector2 direction) = CityCurve.GetPoint(points, along);
+                float aside = (Mathf.PerlinNoise(seed.x + along / bend, seed.y) - 0.5f) * 2f * swing * Mathf.Clamp01(Mathf.Min(along, length - along) / calm);
+                return point + Vector2.Perpendicular(direction) * aside;
+            }).ToList();
         }
 
         private static bool IsAlong(RoadLine road, Vector2 point, Vector2 way, float distance, float parallel) {

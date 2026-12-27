@@ -232,18 +232,22 @@ namespace LevelGeneration {
 
         // Голые пятна: под деревьями сплошной круг с рваным краем, чаще у дорожек, изредка посреди травы
         private bool IsBare(Vector2 point, float trodden) {
-            const float reach = 3.5f, crown = 4.7f, ragged = 5f, lawnReach = 60f;
+            const float reach = 3.5f, crown = 4.7f, ragged = 5f, lawnReach = 60f, grove = 11f;
             float value = GetNoise(point, 0.3f, 0.58f, 5) * 0.74f + GetNoise(point, 1.3f, 2.1f, 6) * 0.26f + (GetNoise(point, 2.9f, 4.1f, 18) - 0.5f) * 0.12f;
             float toTrunk = GetDistance(_toTrunk, point);
             // Вдали от людей под деревом растёт больше травы
-            float circle = crown * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(1.6f - GetDistance(_toLawn, point) / lawnReach));
+            // Местами голые круги сливаются в одну землю на всю рощу, а местами у ствола растёт трава
+            float trampled = (GetNoise(point, 0.055f, 0.1f, 19) - 0.52f) * 17f;
+            float circle = trampled + crown * Mathf.Lerp(0.6f, 1f, Mathf.Clamp01(1.6f - GetDistance(_toLawn, point) / lawnReach));
             if (toTrunk < circle + (value - 0.5f) * ragged) {
                 return true;
             }
 
             float nearby = Mathf.Clamp01(1f - trodden / reach);
             float worn = GetNoise(point, 0.06f, 0.09f, 7);
-            return value > 0.83f - 0.07f * nearby - 0.14f * Mathf.Clamp01((worn - 0.5f) * 3f);
+            // В тени сомкнутых крон трава растёт клочками
+            float shaded = Mathf.Clamp01(1.6f - 1.6f * toTrunk / grove);
+            return value > 0.83f - 0.2f * shaded - 0.07f * nearby - 0.14f * Mathf.Clamp01((worn - 0.5f) * 3f);
         }
 
         private float GetNoise(Vector2 point, float scaleX, float scaleY, int layer) {

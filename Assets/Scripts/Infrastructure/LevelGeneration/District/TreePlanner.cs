@@ -9,6 +9,8 @@ namespace LevelGeneration {
     public class TreePlanner {
         // Рисунки большого дерева идут подряд: невысокие липы, яблони, старые деревья, сосны, раскидистые кусты. Берёз столько же
         public const int BigTreeViews = 3;
+        // Шаровидная липа из числа невысоких в города не ставится: рядом с лесными деревьями она как подстриженная
+        private const int LimeViews = 2, FirstLime = 1;
         private const int BirchViews = 3, OldTrees = 6, Pines = 9, Shrubs = 12;
 
         private const int CrownOverRoof = 3;
@@ -17,14 +19,14 @@ namespace LevelGeneration {
         private const int EntrancesDepth = 9, UtilityFront = 5;
 
         // Клеток между стволами в роще, в ряду вдоль улицы, на участке и на поляне
-        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 22f;
+        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 18f;
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
         private readonly List<FurniturePlan> _trees = new();
 
         // Что нельзя закрыть кроной, где не место стволу и середины троп
-        private CellCounter _open, _rooted, _trails;
+        private CellCounter _open, _rooted, _trails, _paved;
 
         public TreePlanner(Random random, DistrictPlan plan) {
             _random = random;
@@ -56,6 +58,7 @@ namespace LevelGeneration {
             _open = new CellCounter(area);
             _rooted = new CellCounter(area);
             _trails = new CellCounter(area);
+            _paved = new CellCounter(area);
             foreach (Vector2Int cell in _plan.RoadCells) {
                 _open.Add(cell);
                 _rooted.Add(new RectInt(cell.x - toRoad + 1, cell.y - 1, 2 * toRoad - 1, toRoad + 1));
@@ -90,7 +93,7 @@ namespace LevelGeneration {
             foreach (TrailLine trail in _plan.Trails) {
                 float length = CityCurve.GetLength(trail.Points);
                 foreach (Vector2Int cell in Enumerable.Range(0, Mathf.CeilToInt(length)).Select(i => Vector2Int.RoundToInt(CityCurve.GetPoint(trail.Points, i).point)).Distinct()) {
-                    _trails.Add(cell);
+                    (trail.IsPaved ? _paved : _trails).Add(cell);
                     _rooted.Add(new RectInt(cell.x - 2, cell.y - 1, 5, 4));
                 }
             }
@@ -98,17 +101,19 @@ namespace LevelGeneration {
             _open.Sum();
             _rooted.Sum();
             _trails.Sum();
+            _paved.Sum();
         }
 
-        // Аллея: белёные липы через ровные промежутки. С нижней стороны улицы дерево отступает на высоту кроны, чтобы не закрыть тротуар
+        // Аллея: белёные липы вразбежку, где-то одно выпало. С нижней стороны улицы дерево отступает на высоту кроны, чтобы не закрыть тротуар
         private void AddRow(RoadLine road, float aside, float step, float chance) {
             const int pushes = 7;
             const float push = 3f;
             float length = CityCurve.GetLength(road.Points);
             foreach (int side in new[] { -1, 1 }) {
                 int main = road.HasSidewalks || _random.Chance(0.5f) ? OldTrees : Pines;
-                for (float along = _random.Range(2f, step); along < length; along += step + _random.Range(-1f, 1f)) {
+                for (float along = _random.Range(2f, step); along < length; along += step * _random.Range(0.7f, 1.6f)) {
                     if (!_random.Chance(chance)) {
+                        along += step * 0.7f;
                         continue;
                     }
 
@@ -118,8 +123,9 @@ namespace LevelGeneration {
                         continue;
                     }
 
+                    float shift = _random.Range(0f, 5f);
                     for (int i = 0; i <= pushes; i++) {
-                        Vector2Int cell = Vector2Int.RoundToInt(point + away * (aside + i * push) + new Vector2(_random.Range(-1f, 1f), _random.Range(-1f, 1f)));
+                        Vector2Int cell = Vector2Int.RoundToInt(point + away * (aside + shift + i * push) + new Vector2(_random.Range(-1f, 1f), _random.Range(-1f, 1f)));
                         if (TryAddFirst(cell, GroveStep + 1f, main, i > 1)) {
                             break;
                         }
@@ -130,13 +136,14 @@ namespace LevelGeneration {
 
         // Между бордюром и тротуаром растут берёзы, и только вдоль улицы, идущей вглубь: широкая крона или дерево перед дорогой скрыли бы идущих
         private bool TryAddOnLawn(RoadLine road, Vector2 point, Vector2 away) {
+            const int trunkHeight = 3;
             const float minLawn = 5f, maxSlope = 0.35f, toCrossing = 5f;
             Vector2Int cell = Vector2Int.RoundToInt(point + away * (road.Width / 2f + road.Lawn / 2f));
             RectInt trunk = new(cell, Vector2Int.one);
             int view = ChooseView(FurnitureType.Birch, 0, cell);
             RectInt crown = GetCrown(FurnitureType.Birch, view, cell), area = _plan.Area;
             bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
-            if (road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || IsCrowded(cell, GroveStep) || _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, cell).distance < r.Reach + toCrossing) ||
+            if (road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, cell).distance < r.Reach + toCrossing) ||
                 _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 2f) || _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Type != FurnitureType.Bush && o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown))) {
                 return false;
             }
@@ -205,7 +212,7 @@ namespace LevelGeneration {
             foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsPrivate)) {
                 for (int i = 0; i < attempts; i++) {
                     Vector2Int cell = new(_random.Range(house.Plot.xMin + 2, house.Plot.xMax - 3), _random.Range(house.Plot.yMin + 2, house.Plot.yMax - 2));
-                    int view = ChooseView(FurnitureType.RegularTree, _random.Chance(0.6f) ? BigTreeViews : _random.Chance(0.5f) ? Pines : 0, cell);
+                    int view = ChooseView(FurnitureType.RegularTree, _random.Chance(0.6f) ? BigTreeViews : _random.Chance(0.5f) ? Pines : FirstLime, cell);
                     if (GetTwinDistance(FurnitureType.RegularTree, view, cell) >= twins) {
                         TryAdd(FurnitureType.RegularTree, view, cell, PlotStep);
                     }
@@ -226,7 +233,7 @@ namespace LevelGeneration {
                 return true;
             }
 
-            return isSmallAllowed && (TryAddAny(FurnitureType.Birch, 0) || TryAddAny(FurnitureType.RegularTree, 0) || _random.Chance(other) && TryAdd(FurnitureType.YoungTree, 0, cell, distance));
+            return isSmallAllowed && (TryAddAny(FurnitureType.Birch, 0) || TryAddAny(FurnitureType.RegularTree, FirstLime) || _random.Chance(other) && TryAdd(FurnitureType.YoungTree, 0, cell, distance));
 
             bool TryAddAny(FurnitureType type, int from) => TryAdd(type, ChooseView(type, from, cell), cell, distance);
         }
@@ -252,7 +259,7 @@ namespace LevelGeneration {
 
         // Белят только там, где ходят: у домов и вдоль улиц
         private bool IsWhitewashed(FurniturePlan tree) {
-            const int toStreet = 12, toHouse = 14;
+            const int toStreet = 12, toHouse = 9;
             return tree.Type == FurnitureType.RegularTree && tree.View < Pines && (_plan.Roads.Any(r => r.HasSidewalks && CityCurve.GetNearest(r.Points, tree.Position).distance < r.Reach + toStreet) ||
                                                               _plan.Houses.Any(h => (h.Plan.IsApartments || h.Plan.IsPublic) && new RectInt(h.Area.min - Vector2Int.one * toHouse, h.Area.size + Vector2Int.one * (2 * toHouse)).Contains(tree.Position)));
         }
@@ -270,7 +277,7 @@ namespace LevelGeneration {
 
         // Рядом одинаковых рисунков нет
         private int ChooseView(FurnitureType type, int first, Vector2Int cell) {
-            int count = type == FurnitureType.Birch ? BirchViews : BigTreeViews;
+            int count = type == FurnitureType.Birch ? BirchViews : first == FirstLime ? LimeViews : BigTreeViews;
             return Enumerable.Range(first, count).OrderByDescending(v => GetTwinDistance(type, v, cell) + _random.Range(0f, 6f)).First();
         }
 
@@ -279,14 +286,14 @@ namespace LevelGeneration {
             return _trees.Where(t => t.Type == type && t.View == view).Select(t => Mathf.Min((t.Position - cell).magnitude, limit)).DefaultIfEmpty(limit).Min();
         }
 
-        // Крона целиком на карте, не лежит на дороге, доме, площадке и вещах. Тропа под ней может пройти, но не вся
+        // Крона целиком на карте, не лежит на дороге, доме, площадке и вещах. Мощёная дорожка видна вся, тропа может нырнуть под ветку
         private bool IsCovering(FurnitureType type, int view, Vector2Int cell) {
-            const int maxOnTrail = 9, shadow = 5;
+            const int maxOnTrail = 4, shadow = 5;
             RectInt crown = GetCrown(type, view, cell), area = _plan.Area;
             int trunk = GetTrunkHeight(type, view);
             RectInt leaves = new(crown.xMin, cell.y + trunk, crown.width, crown.height - trunk);
             bool isCut = Mathf.Min(crown.xMin, cell.x - shadow) < area.xMin || Mathf.Max(crown.xMax, cell.x + shadow + 2) > area.xMax || cell.y - shadow < area.yMin || crown.yMax >= area.yMax;
-            return isCut || _open.Has(leaves) || _trails.Count(leaves) > maxOnTrail;
+            return isCut || _open.Has(leaves) || _paved.Has(leaves) || _trails.Count(leaves) > maxOnTrail;
         }
 
         // Высота голого ствола: под такой кроной видно, что стоит за деревом

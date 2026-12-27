@@ -144,9 +144,8 @@ namespace LevelGeneration {
             return Objects.Any(o => o.Type == FurnitureType.Bush && o.Position.x != position.x && Mathf.Abs(o.Position.x - position.x) <= bush.Width + gap && Mathf.Abs(o.Position.y - position.y) <= bush.Depth);
         }
 
-        // Изгородь вдоль экрана. Обрубки короче двух кустов не ставятся
-        public void AddHedge(int x, IEnumerable<int> rows, int gap = 0) {
-            const int minBushes = 2;
+        // Изгородь вдоль экрана. Обрубки короче нескольких кустов не ставятся
+        public void AddHedge(int x, IEnumerable<int> rows, int gap = 0, int minBushes = 2) {
             int depth = FurnitureShapes.Get(FurnitureType.Bush).Depth;
             List<FurniturePlan> run = new();
             List<List<FurniturePlan>> runs = new() { run };
