@@ -88,36 +88,6 @@ FLOWER = (".aa.aa..", "aabbaa..", ".abba...", "aabbaa.g", ".aa.aagg", "...g.g.."
 SPRIG = ("...g...", ".g.g.g.", "..ggg..", ".g.g.g.", "..ggg..", "...g...", "...g...")
 
 
-PLASTER_CELLS = 5
-
-
-def plaster():
-    """Голая стена: шпатель вели длинными пологими дугами в несколько проходов, на краю прохода остался тонкий наплыв."""
-    rnd, width = random.Random(5), 32 * PLASTER_CELLS
-    im = Image.new("RGB", (width, WALLPAPER_HEIGHT), rgb("85827d"))
-    # Начало первого прохода, длина, подъём и сколько проходов рядом
-    passes = ((8, 24, 78, 9, 2), (104, 16, 62, -8, 2), (52, 62, 88, -11, 3), (2, 74, 44, 7, 1), (118, 48, 70, 10, 2), (20, 118, 84, -10, 2), (98, 104, 66, 8, 2), (76, 150, 90, -9, 2), (4, 158, 58, 7, 1))
-    for x0, y0, length, rise, count in passes:
-        for number in range(count):
-            start, y1, size = x0 + rnd.randint(-9, 9) * number, y0 + number * rnd.randint(9, 13), length - rnd.randint(0, 14) * number
-            gap = rnd.randint(size // 3, size * 2 // 3)
-            for i in range(size):
-                if gap <= i < gap + 5:
-                    continue
-                k = i / size
-                y = round(y1 - rise * (k * 1.6 - k * k * 0.6))
-                x = (start + i) % width
-                im.putpixel((x, y), rgb("8b8882"))
-                if 0.15 < k < 0.85:
-                    im.putpixel((x, y + 1), rgb("7f7c77"))
-                if 0.35 < k < 0.6:
-                    im.putpixel((x, y - 1), rgb("8b8882"))
-    for i in range(PLASTER_CELLS):
-        cell = im.crop((i * 32, 0, i * 32 + 32, WALLPAPER_HEIGHT))
-        save(cell, WALLPAPERS, f"plaster_{i}")
-        save(cell.crop((0, 0, 32, LINTEL_HEIGHT)), WALLPAPERS, f"plaster_lintel_{i}")
-
-
 def wallpapers():
     wallpaper("flowers_cream", motif("9c8d74", FLOWER, {"a": "99665a", "b": "b59a62", "g": "71765a"}, 28))
     wallpaper("flowers_rose", motif("9a817b", FLOWER, {"a": "b39c95", "b": "8a5f5c", "g": "7b7a63"}, 28))
@@ -144,8 +114,8 @@ def wallpapers():
     wallpaper("check_blue", lambda x, y: ("8493a0", "8e9ca8", "99a6b1")[(x % 16 < 8) + (y % 16 < 8)])
     wallpaper("tiles_blue", wall_tiles("7f93a3", "8fa2b1", "687b8b", "8e8d86", "55697c"))
     wallpaper("tiles_sand", wall_tiles("a89f90", "b4ab9d", "8f8678", "97928a", "6d5c4f"))
-    # Во время ремонта обои содраны до штукатурки
-    plaster()
+    # Во время ремонта обои содраны, стена ровно загрунтована
+    wallpaper("plaster", lambda x, y: "85827d")
 
 
 # ---------- Полы ----------
