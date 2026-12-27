@@ -589,31 +589,37 @@ def wardrobe_side():
     w, depth = 32, 84
     front, floor = depth + 5, depth + 5 + 122
     c = Canvas(w, floor + 3)
-    c.rect(0, floor - 36, w - 1, floor + 2, SHADOW)
+    c.rect(0, floor - 70, w - 1, floor + 2, SHADOW)
     c.framed(0, 0, w - 1, front - 1, WOOD_TOP, WOOD)
     c.rect(1, front - 5, w - 2, front - 2, WOOD)
     for x in (0, w - 1):
         c.rect(x, front - 5, x, front - 1, WOOD_LINE)
     c.rect(0, front - 1, w - 1, front - 1, WOOD_LINE)
-    # Бок: рама из двух стоек, в ней филёнка, дверца видна торцом у края
-    c.framed(1, front - 1, w - 6, floor - 1, WOOD, WOOD_LINE)
-    c.rect(2, front, w - 7, front + 1, WOOD_LOW)
-    c.framed(w - 6, front - 1, w - 2, floor - 8, WOOD_TOP, WOOD_LINE)
-    c.rect(w - 5, front, w - 3, front + 1, WOOD_LOW)
-    c.framed(5, front + 7, w - 10, floor - 18, WOOD, WOOD_LINE)
-    c.rect(6, front + 8, w - 11, front + 9, WOOD_LOW)
-    c.rect(5, floor - 17, w - 10, floor - 17, WOOD_TOP)
-    c.rect(2, floor - 8, w - 7, floor - 8, WOOD_LINE)
-    # Ручка дверцы выступает вбок
-    c.rect(w - 1, front + 48, w - 1, front + 62, METAL_LOW)
-    c.rect(w - 1, front + 48, w - 1, front + 50, METAL_HI)
-    # Коробка на шкафу
-    c.rect(6, 51, 27, 53, "675850")
-    c.framed(5, 22, 26, 51, "9a7f5f", "4a3828")
-    c.rect(6, 40, 25, 50, "7d654a")
-    c.rect(6, 40, 25, 40, "5f4b36")
-    c.rect(14, 23, 17, 39, "ab9170")
-    c.rect(14, 41, 17, 45, "8d7455")
+    # Бок гладкий, как дверца шкафа анфас, стоит на двух ножках. Дверца видна торцом у края, ручка выступает из неё вбок
+    side, door = w - 7, w - 4
+    c.rect(2, floor - 6, side - 1, floor - 1, (0, 0, 0, 0x78))
+    for x in (1, side - 5):
+        c.framed(x, floor - 12, x + 5, floor - 1, WOOD, WOOD_LINE)
+    c.framed(1, front - 1, side, floor - 6, WOOD, WOOD_LINE)
+    c.rect(2, floor - 12, side - 1, floor - 12, WOOD_LINE)
+    c.rect(2, front, side - 1, front + 1, WOOD_LOW)
+    c.framed(side, front - 1, door, floor - 12, WOOD_TOP, WOOD_LINE)
+    c.rect(side + 1, front, door - 1, front + 1, WOOD_LOW)
+    # Ручки двух створок: дальняя выше на глубину створки
+    for y in (front + 18, front + 58):
+        c.rect(door + 2, y, door + 2, y + 13, WOOD_LINE)
+        for end in (y, y + 13):
+            c.dot(door + 1, end, WOOD_LINE)
+    # Стык щитов на крышке, пол у ножек затенён
+    c.rect(1, 58, w - 2, 58, "74635a")
+    c.rect(2, floor - 11, side - 1, floor - 8, WOOD_LOW)
+    # Коробка на шкафу, ближе к стене и дальнему краю
+    c.rect(4, 42, 24, 44, "675850")
+    c.framed(3, 10, 24, 42, "9a7f5f", "4a3828")
+    c.rect(4, 27, 23, 41, "7d654a")
+    c.rect(4, 27, 23, 27, "ab9170")
+    c.rect(12, 11, 15, 26, "ab9170")
+    c.rect(12, 28, 15, 32, "8d7455")
     c.im = c.im.transpose(Image.FLIP_LEFT_RIGHT)
     c.has_top = True
     c.save("wardrobe_side")
