@@ -343,7 +343,7 @@ namespace LevelGeneration {
                 return false;
             }
 
-            return isInside && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide);
+            return isInside && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide) && !_plan.IsNearTrail(GetSurface(area));
         }
 
         private bool IsClear(RectInt area) {

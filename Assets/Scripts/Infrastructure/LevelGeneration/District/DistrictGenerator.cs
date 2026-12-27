@@ -802,23 +802,34 @@ namespace LevelGeneration {
                    _plan.Objects.Any(o => o.Type == FurnitureType.ShadePavilion && new RectInt(o.Drawn.xMin - 1, o.Drawn.yMin, o.Drawn.width + 2, o.Drawn.height + behind).Contains(cell));
         }
 
-        // Одна площадка с баком на весь район
+        // Одна площадка с баком на весь район: у дворового проезда, в стороне от окон, перекрёстков и детей. Где пятнадцати метров до дома нет, ближе
         private void AddGarbage() {
-            const float toDoor = 14f;
-            List<Vector2> doors = _plan.Houses.SelectMany(h => h.Plan.Passages.Where(p => p.IsEntrance).Select(p => h.Position + p.Area.center)).ToList();
-            foreach (RoadLine road in _plan.Roads.OrderBy(_ => _random.Next())) {
-                float length = CityCurve.GetLength(road.Points);
-                for (float along = 10f; along < length; along += 5f) {
-                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
-                    Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (road.Reach + 2.5f));
-                    if (_plan.IsFree(new RectInt(cell.x - 1, cell.y - 1, 7, 4)) && doors.All(d => Vector2.Distance(d, cell) > toDoor) && _plan.Houses.All(h => !h.Drawn.Contains(cell) && !h.Plot.Contains(cell))) {
-                        TryAdd(FurnitureType.GarbageContainer, cell.x, cell.y);
-                        TryAdd(FurnitureType.GarbageBin, cell.x + 3, cell.y);
-                        _plan.AddTrail(new List<Vector2> { cell, cell + Vector2.right * 4f }, 3f, true);
-                        return;
+            const float toCrossing = 14f;
+            const int toPlayground = 16;
+            foreach (int toHouse in new[] { 30, 24, 18, 12 }) {
+                List<RectInt> near = _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop).Select(h => Widen(h.Drawn, toHouse)).Concat(_plan.Playgrounds.Select(p => Widen(p, toPlayground))).Concat(_plan.Houses.Select(h => h.Plot)).ToList();
+                foreach (RoadLine road in _plan.Roads.Where(r => !r.IsTrack).OrderBy(r => !r.IsDrive).ThenBy(_ => _random.Next())) {
+                    float length = CityCurve.GetLength(road.Points);
+                    for (float along = 10f; along < length; along += 5f) {
+                        (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+                        foreach (int side in new[] { 1, -1 }) {
+                            Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (side * (road.Reach + 2.5f)));
+                            RectInt place = new(cell.x - 1, cell.y - 1, 7, 4);
+                            bool isAtCrossing = _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, point).distance < r.Reach + toCrossing);
+                            if (isAtCrossing || near.Any(place.Overlaps) || !_plan.IsFree(place)) {
+                                continue;
+                            }
+
+                            TryAdd(FurnitureType.GarbageContainer, cell.x, cell.y);
+                            TryAdd(FurnitureType.GarbageBin, cell.x + 3, cell.y);
+                            _plan.AddTrail(new List<Vector2> { cell, cell + Vector2.right * 4f }, 3f, true);
+                            return;
+                        }
                     }
                 }
             }
+
+            static RectInt Widen(RectInt area, int by) => new(area.xMin - by, area.yMin - by, area.width + 2 * by, area.height + 2 * by);
         }
 
         // Деревья и фонари помещаются на карту целиком, вместе с кроной и землёй под ними: за её краем рисовать не на чем

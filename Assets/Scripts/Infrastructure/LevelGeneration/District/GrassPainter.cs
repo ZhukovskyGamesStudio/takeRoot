@@ -11,7 +11,7 @@ namespace LevelGeneration {
         public const int PixelsPerCell = 16;
 
         private const float Unreachable = 1000f;
-        private const int AppleTree = 3;
+        private const int AppleTree = 3, OldTree = 6, Shrub = 12;
 
         // Наименьшее пятно земли: полуширина каждой строки от середины
         private static readonly int[] Core = { 5, 5, 4, 2 };
@@ -47,8 +47,8 @@ namespace LevelGeneration {
             _shift = new Vector2(random.Next(1000), random.Next(1000));
             _toTrodden = GetDistances(plan.RoadCells.Concat(plan.Paths).Concat(plan.Trails.SelectMany(t => t.GetCells())).Concat(plan.Surfaces.Concat(plan.Lots).SelectMany(s => s.GetCells())));
             // Круг под деревом виден под наклоном и потому вдвое ниже, чем шире. Под берёзой и яблоней он меньше
-            _toTrunk = GetDistances(plan.Objects.Where(o => o.Type == FurnitureType.RegularTree && o.View < AppleTree).SelectMany(o => o.Footprint.GetCells()), 2f,
-                plan.Objects.Where(o => o.Type == FurnitureType.Birch || o.Type == FurnitureType.RegularTree && o.View >= AppleTree).SelectMany(o => o.Footprint.GetCells()), 1.8f);
+            _toTrunk = GetDistances(plan.Objects.Where(o => o.Type == FurnitureType.RegularTree && o.View is < AppleTree or >= OldTree and < Shrub).SelectMany(o => o.Footprint.GetCells()), 2f,
+                plan.Objects.Where(o => o.Type == FurnitureType.Birch || o.Type == FurnitureType.RegularTree && o.View is >= AppleTree and < OldTree).SelectMany(o => o.Footprint.GetCells()), 1.8f);
             _toLawn = GetDistances(plan.Houses.Where(h => h.Plan.IsApartments).Select(h => h.Area).Concat(plan.Houses.Where(h => h.Plan.IsPublic).Select(h => h.Grounds)).SelectMany(a => a.GetCells()));
             _toFence = GetDistances(plan.Fences.SelectMany(f => GetBorder(f.Area)).Concat(plan.Houses.Where(h => h.Plan.IsSheds || h.Plan.IsUtility).SelectMany(h => GetBorder(h.Area))));
         }

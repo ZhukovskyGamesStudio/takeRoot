@@ -9,6 +9,12 @@ namespace LevelGeneration {
         // Дорожка вдоль подъездов: от стены до середины
         public const float FootwayDistance = 4.85f, FootwayHalfWidth = 0.8f;
 
+        // Клеток от стены до середины дорожки: ближе только у самой двери
+        private const int ToWall = 8;
+
+        // Полоса газона вокруг площадки
+        private const int ToGround = 4;
+
         private const int CarWidth = 9, CarDepth = 3, CarColors = 5;
         private static readonly FurnitureType[] Cars = { FurnitureType.CarSedan, FurnitureType.CarHatchback };
 
@@ -42,6 +48,7 @@ namespace LevelGeneration {
                 AddShortcuts(house);
             }
 
+            AddWastelandTrails();
             ParkAlongStreets();
             RemoveDoubles();
             RemoveScraps();
@@ -49,26 +56,32 @@ namespace LevelGeneration {
 
         // Площадки с воротами и турниками на пустых газонах. Ворота нарисованы только анфас, поэтому поле всегда длинной стороной вглубь
         private void AddSportsGrounds() {
-            const int step = 3, housesPerGround = 5, toHouse = 70, apart = 150;
+            const int step = 3, housesPerGround = 5, toHouse = 80, apart = 150, toWall = 6, toWindows = 20, tries = 40, nearest = 8;
             Vector2Int size = new(24, 42);
             for (int left = Mathf.CeilToInt(_houses.Count / (float)housesPerGround); left > 0; left--) {
-                List<RectInt> drawn = _plan.Houses.Select(h => new RectInt(h.Drawn.position - Vector2Int.one * 4, h.Drawn.size + Vector2Int.one * 8)).ToList();
+                // Мяч не долетает до окон и дверей
+                List<RectInt> drawn = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - toWall, h.Drawn.yMin - toWindows, h.Drawn.width + 2 * toWall, h.Drawn.height + toWindows + 4)).ToList();
                 List<RectInt> places = new();
                 for (int x = _plan.Area.xMin + step; x + size.x < _plan.Area.xMax; x += step) {
                     for (int y = _plan.Area.yMin + step; y + size.y < _plan.Area.yMax; y += step) {
                         RectInt place = new(x, y, size.x, size.y);
                         bool isSuitable = !drawn.Any(place.Overlaps) && !_plan.Houses.Any(h => h.Plot.Overlaps(place) || h.Grounds.Overlaps(place)) && _sportsGrounds.All(g => (g.center - place.center).magnitude > apart) && _houses.Any(h => (h.Area.center - place.center).magnitude < toHouse);
-                        if (isSuitable && !_plan.Playgrounds.Any(place.Overlaps) && !_plan.IsNearRoad(place) && _plan.IsFree(place)) {
+                        if (isSuitable && !_plan.Playgrounds.Any(place.Overlaps) && !_plan.IsNearRoad(place) && _plan.IsFree(place) && !_plan.IsNearTrail(place)) {
                             places.Add(place);
                         }
                     }
                 }
 
-                if (places.Count == 0) {
-                    return;
+                // Без подхода площадку не ставят
+                List<Vector2> starts = _houses.SelectMany(GetDoorsteps).Concat(_houses.SelectMany(GetStreetEnds)).Concat(_plan.Trails.Where(t => t.IsPaved).Select(t => CityCurve.GetPoint(t.Points, CityCurve.GetLength(t.Points) / 2f).point)).Distinct().ToList();
+                foreach (RectInt place in places.OrderBy(p => _houses.Min(h => (h.Area.center - p.center).magnitude) + _random.Range(0f, 6f)).Take(tries)) {
+                    List<Vector2> way = starts.OrderBy(d => (d - GetNearestEdge(place, d)).sqrMagnitude).Take(nearest).Select(d => FindWay(d, GetNearestEdge(place, d))).FirstOrDefault(w => w != null);
+                    if (way != null) {
+                        AddSportsGround(place);
+                        AddWay(way, TrailLine.Narrow, true);
+                        break;
+                    }
                 }
-
-                AddSportsGround(places.OrderBy(p => _houses.Min(h => (h.Area.center - p.center).magnitude)).First());
             }
         }
 
@@ -84,11 +97,6 @@ namespace LevelGeneration {
             PublicGroundPlanner.AddFieldMarking(_plan, new RectInt(ground.xMin + edge, nearY, ground.width - 2 * edge, farY - nearY + 1), goalX, goal.Width);
             _plan.AddObject(new FurniturePlan { Type = FurnitureType.ChinUpBars, Position = new Vector2Int(ground.xMin + edge, ground.yMin + edge) });
             _plan.AddObject(new FurniturePlan { Type = FurnitureType.Bench, Position = new Vector2Int(ground.xMin + edge + bars.Width + 4, ground.yMin + edge) });
-            foreach (Vector2 door in _houses.SelectMany(GetDoorsteps).OrderBy(d => (d - ground.center).sqrMagnitude)) {
-                if (TryAddShortcut(door, GetNearestEdge(ground, door), true)) {
-                    return;
-                }
-            }
         }
 
         // Если от крыльца уже идёт тропа через двор, короткая рядом с ней не нужна
@@ -198,7 +206,7 @@ namespace LevelGeneration {
 
         // Мимо торца соседнего дома, от дальнего угла до дороги перед ним
         private IEnumerable<(Vector2 corner, Vector2 exit)> GetPassages(PlacedHouse house) {
-            const int aside = 6, behind = 3, reach = 34;
+            const int aside = ToWall, behind = ToWall, reach = 34;
             foreach (PlacedHouse other in _houses.Where(h => h != house && !h.Plan.IsEndOn)) {
                 foreach (int x in new[] { other.Area.xMin - aside, other.Area.xMax - 1 + aside }) {
                     foreach (int down in Enumerable.Range(2, reach).Where(d => _plan.RoadCells.Contains(new Vector2Int(x, other.Area.yMin - d))).Take(1)) {
@@ -208,21 +216,61 @@ namespace LevelGeneration {
             }
         }
 
-        // Кое-где через газон всё-таки ходят напрямик
+        // Через газон протоптано напрямик: к ближней площадке, к магазину, ларьку и остановке
         private void AddShortcuts(PlacedHouse house) {
-            const int minLength = 16, maxLength = 80;
-            const float chance = 0.25f;
-            if (!_random.Chance(chance)) {
+            const int minLength = 16, maxLength = 110;
+            const float chance = 0.65f;
+            Vector2 start = _random.Pick(GetDoorsteps(house).ToList());
+            foreach (IEnumerable<Vector2> targets in new[] { _plan.Playgrounds.Select(p => GetNearestEdge(p, start)), GetErrands() }) {
+                if (!_random.Chance(chance)) {
+                    continue;
+                }
+
+                foreach (Vector2 target in targets.Where(t => Vector2.Distance(t, start) is > minLength and < maxLength).OrderBy(t => (t - start).sqrMagnitude)) {
+                    if (TryAddShortcut(start, target)) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Пустырь пересекают наискось, от улицы до улицы
+        private void AddWastelandTrails() {
+            const int attempts = 250, most = 4;
+            const float step = 11f, minLength = 45f, maxLength = 150f, minSlope = 0.3f, apart = 20f;
+            List<Vector2> ends = new();
+            foreach (RoadLine road in _plan.Roads.Where(r => !r.IsYard && !r.IsTrack && !r.IsPocket)) {
+                float length = CityCurve.GetLength(road.Points);
+                for (float along = step; along < length; along += step) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+                    foreach (int side in new[] { -1, 1 }) {
+                        ends.Add(point + Vector2.Perpendicular(direction) * (side * (road.Reach - 1f)));
+                    }
+                }
+            }
+
+            ends.RemoveAll(e => !_plan.Area.Contains(Vector2Int.RoundToInt(e)));
+            if (ends.Count == 0) {
                 return;
             }
 
-            Vector2 start = _random.Pick(GetDoorsteps(house).ToList());
-            foreach (Vector2 target in GetTargets(house).Concat(_plan.Playgrounds.Select(p => GetNearestEdge(p, start))).OrderBy(t => (t - start).sqrMagnitude)) {
-                float length = Vector2.Distance(start, target);
-                if (length > maxLength || length > minLength && TryAddShortcut(start, target, false)) {
-                    return;
+            List<List<Vector2>> trails = _plan.Trails.Where(t => CityCurve.GetLength(t.Points) > apart).Select(t => t.Points).ToList();
+            for (int i = 0, added = 0; i < attempts && added < most; i++) {
+                Vector2 from = _random.Pick(ends), to = _random.Pick(ends), way = (to - from).normalized, middle = (from + to) / 2f;
+                bool isSuitable = Vector2.Distance(from, to) is > minLength and < maxLength && Mathf.Min(Mathf.Abs(way.x), Mathf.Abs(way.y)) > minSlope;
+                if (!isSuitable || !_plan.IsFree(Vector2Int.RoundToInt(middle)) || trails.Any(t => CityCurve.GetNearest(t, middle).distance < apart) || FindWay(from, to) is not { } trail) {
+                    continue;
                 }
+
+                AddWay(trail, TrailLine.Narrow, false);
+                trails.Add(trail);
+                added++;
             }
+        }
+
+        // Магазины, остановки и ларьки
+        private IEnumerable<Vector2> GetErrands() {
+            return _plan.Houses.Where(h => h.Plan.IsShop || h.Plan.IsSupermarket).SelectMany(h => GetDoorsteps(h).Take(1)).Concat(_plan.Pavilions.Select(p => new Vector2(p.Footprint.center.x, p.Footprint.yMin - 2)));
         }
 
         private IEnumerable<Vector2> GetTargets(PlacedHouse house) {
@@ -253,12 +301,12 @@ namespace LevelGeneration {
             return house.Plan.Passages.Where(p => p.IsEntrance).Select(p => new Vector2(house.Position.x + p.Area.xMin + p.Area.width / 2, house.Position.y + p.Area.yMin - distance));
         }
 
-        private bool TryAddShortcut(Vector2 from, Vector2 to, bool isPaved) {
+        private bool TryAddShortcut(Vector2 from, Vector2 to) {
             if (FindWay(from, to) is not { } points) {
                 return false;
             }
 
-            AddWay(points, TrailLine.Narrow, isPaved);
+            AddWay(points, TrailLine.Narrow, false);
             return true;
         }
 
@@ -283,7 +331,8 @@ namespace LevelGeneration {
             const int bends = 8;
             const float doorstep = 7f, maxOnRoad = 0.3f, beside = 4f, alongRoad = 7f, parallel = 0.85f, maxAlongRoad = 0.35f;
             Vector2 aside = Vector2.Perpendicular(to - from).normalized;
-            List<RectInt> drawn = _houses.Select(h => new RectInt(h.Drawn.xMin - 1, h.Drawn.yMin, h.Drawn.width + 2, h.Drawn.height + 1)).ToList();
+            List<RectInt> drawn = _plan.Houses.Where(h => !h.Plan.IsPrivate).Select(h => new RectInt(h.Drawn.xMin - ToWall + 1, h.Drawn.yMin - ToWall + 1, h.Drawn.width + 2 * ToWall - 2, h.Drawn.height + 2 * ToWall - 2)).ToList();
+            List<RectInt> grounds = _plan.Playgrounds.Select(g => new RectInt(g.xMin - ToGround, g.yMin - ToGround, g.width + 2 * ToGround, g.height + 2 * ToGround)).ToList();
             foreach (float bend in new[] { 0.06f, -0.06f, 0.18f, -0.18f, 0.32f, -0.32f }) {
                 Vector2 middle = (from + to) / 2f + aside * (bend * Vector2.Distance(from, to));
                 List<Vector2> points = Enumerable.Range(0, bends + 1).Select(i => i / (float)bends).Select(t => Vector2.Lerp(Vector2.Lerp(from, middle, t), Vector2.Lerp(middle, to, t), t)).ToList();
@@ -302,7 +351,7 @@ namespace LevelGeneration {
                 List<Vector2> way = Enumerable.Range(0, Mathf.CeilToInt(length)).Select(i => CityCurve.GetPoint(points, i).point).ToList();
                 bool isAtEnd(Vector2 p) => Vector2.Distance(p, from) < doorstep || Vector2.Distance(p, to) < doorstep;
                 if (way.Count(p => _plan.RoadCells.Contains(Vector2Int.RoundToInt(p))) > way.Count * maxOnRoad || way.Any(p => !isAtEnd(p) && _plan.Roads.Any(r => r.IsStreet && CityCurve.GetNearest(r.Points, p).distance < r.Reach)) ||
-                    way.Any(p => Vector2.Distance(p, to) > 1.5f && _plan.Playgrounds.Any(area => area.Contains(Vector2Int.RoundToInt(p))))) {
+                    way.Any(p => Vector2.Distance(p, to) > doorstep && grounds.Any(area => area.Contains(Vector2Int.RoundToInt(p))) || Vector2.Distance(p, to) > 1.5f && _plan.Playgrounds.Any(area => area.Contains(Vector2Int.RoundToInt(p))))) {
                     continue;
                 }
 
