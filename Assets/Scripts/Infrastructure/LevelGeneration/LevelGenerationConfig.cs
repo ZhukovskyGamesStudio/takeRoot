@@ -10,6 +10,10 @@ namespace LevelGeneration {
         public AYellowpaper.SerializedCollections.SerializedDictionary<FurnitureType, GridObject> Prefabs { get; private set; } = new();
 
         [field: SerializeField]
+        [field: Tooltip("Разные рисунки одного предмета, у машин это цвета. FurniturePlan.View выбирает рисунок по кругу")]
+        public AYellowpaper.SerializedCollections.SerializedDictionary<FurnitureType, FurnitureViews> Views { get; private set; } = new();
+
+        [field: SerializeField]
         [field: Tooltip("Рисунки травинок по видам. Саму землю под ними рисует GrassPainter")]
         public List<GrassSprites> GrassTiles { get; private set; }
 

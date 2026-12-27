@@ -434,7 +434,7 @@ namespace LevelGeneration {
                 FurnitureView.SetSprite(spawned, _config.FlowerBeds[(position.x & int.MaxValue) % _config.FlowerBeds.Count]);
             }
 
-            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.Birch => _config.Birches, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, FurnitureType.KidsLockers => _config.KidsLockers, _ => null };
+            List<Sprite> views = item.Type switch { FurnitureType.CarSedan => _config.Sedans, FurnitureType.CarHatchback => _config.Hatchbacks, FurnitureType.Kiosk => _config.Kiosks, FurnitureType.Birch => _config.Birches, FurnitureType.GarageGate => _config.Gates, FurnitureType.ShedDoor => _config.ShedDoors, FurnitureType.ShopShelf => _config.ShopShelves, FurnitureType.ShopFridge => _config.ShopFridges, FurnitureType.KidsLockers => _config.KidsLockers, _ => _config.Views.TryGetValue(item.Type, out FurnitureViews set) ? set.Sprites : null };
             if (item.Type == FurnitureType.RegularTree) {
                 // Рисунки парами: простой ствол и побелённый. Белят не все деревья подряд
                 FurnitureView.SetSprite(spawned, _config.BigTrees[item.View * 2 + (((position.x * 7 + position.y * 3) & int.MaxValue) % 5 < 2 ? 0 : 1)]);
