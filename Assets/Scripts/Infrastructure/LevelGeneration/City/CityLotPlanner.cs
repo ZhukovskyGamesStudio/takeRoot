@@ -105,7 +105,7 @@ namespace LevelGeneration {
 
         // Проезд идёт дальше до ближайшей дороги, иначе кончается стоянкой, а в тесном месте площадкой для разворота
         private void FinishDrive(CityDrive drive) {
-            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f;
+            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 16f, backStep = 4f;
             const int atLot = 10;
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
@@ -126,13 +126,17 @@ namespace LevelGeneration {
 
             // Площадка не упирается торцом в стену. Вплотную к дому она только с одной стороны
             Vector2 aside = Vector2.Perpendicular(way) * turnaround;
-            foreach ((Vector2 from, Vector2 to) in new[] { (-aside, aside), (Vector2.zero, aside * oneSided), (Vector2.zero, -aside * oneSided) }) {
-                Vector2 margin = (to - from).normalized * wall, start = from == Vector2.zero ? margin : from - margin;
-                if (IsPassable(end + start, end + to + margin)) {
-                    CityDrive turn = new() { Points = new List<Vector2> { end + from, end + to } };
-                    _plan.Drives.Add(turn);
-                    _plan.Ground.DrawLine(turn.Points, DriveWidth, GroundFlags.Street);
-                    return;
+            // Впереди тесно — разворот чуть раньше конца
+            for (float back = 0f; back <= Mathf.Min(maxTurnBack, (end - points[^2]).magnitude / 2f); back += backStep) {
+                Vector2 center = end - way * back;
+                foreach ((Vector2 from, Vector2 to) in new[] { (-aside, aside), (Vector2.zero, aside * oneSided), (Vector2.zero, -aside * oneSided) }) {
+                    Vector2 margin = (to - from).normalized * wall, start = from == Vector2.zero ? margin : from - margin;
+                    if (IsPassable(center + start, center + to + margin)) {
+                        CityDrive turn = new() { Points = new List<Vector2> { center + from, center + to } };
+                        _plan.Drives.Add(turn);
+                        _plan.Ground.DrawLine(turn.Points, DriveWidth, GroundFlags.Street);
+                        return;
+                    }
                 }
             }
         }

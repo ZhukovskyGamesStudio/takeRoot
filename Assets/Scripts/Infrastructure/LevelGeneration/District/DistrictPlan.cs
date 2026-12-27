@@ -193,6 +193,9 @@ namespace LevelGeneration {
         public float HalfWidth;
         public bool IsPaved;
 
+        // Идёт вплотную к бордюру проезда, а не прячется под дорогой
+        public bool IsAtKerb;
+
         public IEnumerable<Vector2Int> GetCells() {
             const float step = 0.5f;
             float length = CityCurve.GetLength(Points);
