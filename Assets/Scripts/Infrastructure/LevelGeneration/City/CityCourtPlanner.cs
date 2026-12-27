@@ -113,17 +113,20 @@ namespace LevelGeneration {
         // Для тесных мест: в посёлке при заводе двухэтажки, дальше от него дома выше
         private int GetSpareStoreys() => _block switch {
             BlockKind.LowRise => _random.Chance(0.75f) ? 2 : 3,
-            BlockKind.OldCenter => _random.Chance(0.5f) ? _random.Range(2, 3) : 5,
-            BlockKind.Panel => _random.Chance(0.5f) ? 9 : 5,
-            _ => _random.Chance(0.2f) ? 9 : 5
+            BlockKind.OldCenter => _random.Chance(0.7f) ? _random.Range(2, 3) : 5,
+            BlockKind.Panel => _random.Chance(0.85f) ? 9 : 5,
+            _ => _random.Chance(0.85f) ? 9 : 5
         };
 
         // В обрезках между дворами дома стоят одним рядом, а где не помещается ряд, там точечный дом в один подъезд
         private void FillRest() {
-            for (int fails = 0; fails < 3 && _houses.Sum(h => h.Area.width * h.Area.height) < _region.Hectares * 10000f * MaxCover;) {
-                CourtSize size = GetSize(GetSpareStoreys());
-                bool isRow = fails != 1;
-                if (fails == 2) {
+            for (int fails = 0; fails < 4 && _houses.Sum(h => h.Area.width * h.Area.height) < _region.Hectares * 10000f * MaxCover;) {
+                // Последними встают дома пониже: верх девятиэтажки закрывает много земли за ней, и в узкое место она не входит
+                CourtSize size = GetSize(fails == 3 ? Mathf.Min(GetSpareStoreys(), MaxEndOnStoreys) : GetSpareStoreys());
+                // Среди девятиэтажек сначала точечная башня, а уже потом дом пониже
+                int tower = IsOld ? 2 : 1;
+                bool isRow = fails != 3 - tower;
+                if (fails == tower || fails == 3) {
                     size.MinUnits = 1;
                 }
 
@@ -150,7 +153,7 @@ namespace LevelGeneration {
         private CourtSize GetSize(int storeys) => storeys switch {
             <= 3 => new CourtSize { Storeys = storeys, Unit = 17, MinUnits = 2, MaxUnits = 3, Depth = 14, MaxColumn = 2, Min = new Vector2Int(75, 62), Max = new Vector2Int(112, 78) },
             <= 5 => new CourtSize { Storeys = storeys, Unit = 25, MinUnits = 2, MaxUnits = 4, Depth = 14, MaxColumn = 3, Min = new Vector2Int(95, 76), Max = new Vector2Int(140, 96) },
-            _ => new CourtSize { Storeys = storeys, Unit = 25, MinUnits = 2, MaxUnits = 4, Depth = 14, MaxColumn = 3, Min = new Vector2Int(95, 90), Max = new Vector2Int(140, 112) }
+            _ => new CourtSize { Storeys = storeys, Unit = 25, MinUnits = 2, MaxUnits = 3, Depth = 14, MaxColumn = 3, Min = new Vector2Int(80, 90), Max = new Vector2Int(125, 100) }
         };
 
         // Девятиэтажки стоят только длинной стороной к нам, по бокам от них дома пониже
@@ -159,7 +162,7 @@ namespace LevelGeneration {
         // Самый большой свободный прямоугольник. Ряд, который разрезала бы граница клетки, хуже: в такую клетку не войти
         private RectInt? FindPlace(Vector2Int min, Vector2Int max, int storeys) {
             const int cell = CityGround.CellSize, step = 2, sizeStep = 6;
-            const float cutPenalty = 0.8f;
+            const float cutPenalty = 0.6f;
             bool isColumn = max.x < min.y;
             int overhang = CourtSize.GetOverhang(storeys), top = Mathf.Max(Margin, overhang - VergeBehind);
             RectInt? best = null;
@@ -234,7 +237,7 @@ namespace LevelGeneration {
         }
 
         private void AddCourt(RectInt place, CourtSize size) {
-            bool isBoth = !size.IsCorner && _random.Chance(0.85f), hasWest = isBoth || _random.Chance(0.5f), hasEast = isBoth || !hasWest;
+            bool isBoth = !size.IsCorner && _random.Chance(size.Storeys > MaxEndOnStoreys ? 0.6f : 0.85f), hasWest = isBoth || _random.Chance(0.5f), hasEast = isBoth || !hasWest;
             bool hasSouth = !size.IsCorner && _random.Chance(0.92f);
             int north = place.yMax - size.Depth;
             // Боковые дома помещаются под задним рядом, тогда угол двора закрыт, иначе стоят с ним вровень

@@ -17,6 +17,9 @@ namespace LevelGeneration {
         private static readonly Vector2Int SchoolPlot = new(104, 88), KindergartenPlot = new(72, 60);
         private const float StopsDistance = 420f;
 
+        // В Жуковском супермаркет приходится на две тысячи жителей
+        private const float SupermarketHectares = 9.5f, SupermarketDistance = 190f;
+
         // Проезд посередине, по сторонам от него машины
         private static readonly Vector2Int ParkingLot = new(17, 17), BigParkingLot = new(36, 18);
 
@@ -190,7 +193,7 @@ namespace LevelGeneration {
 
             // В обрезках между дворами стоянки, а гаражей почти не осталось
             RectInt bounds = GetBounds(region);
-            for (int i = 0; i < region.Hectares * 2f; i++) {
+            for (int i = 0; i < region.Hectares * 3f; i++) {
                 TryPackParking(bounds, region.Id);
             }
 
@@ -204,10 +207,10 @@ namespace LevelGeneration {
         }
 
         private int ChooseStoreys(BlockKind block) => block switch {
-            BlockKind.OldCenter => PickStoreys((3, 20), (4, 20), (5, 45), (9, 15)),
-            BlockKind.LowRise => PickStoreys((2, 40), (3, 20), (4, 10), (5, 30)),
-            BlockKind.Panel => PickStoreys((9, 75), (5, 25)),
-            _ => PickStoreys((5, 50), (9, 42), (4, 8))
+            BlockKind.OldCenter => PickStoreys((2, 25), (3, 25), (4, 20), (5, 15), (9, 15)),
+            BlockKind.LowRise => PickStoreys((2, 50), (3, 20), (4, 10), (5, 20)),
+            BlockKind.Panel => PickStoreys((9, 90), (5, 10)),
+            _ => PickStoreys((9, 85), (5, 12), (4, 3))
         };
 
         private int PickStoreys(params (int storeys, int weight)[] variants) {
@@ -250,7 +253,7 @@ namespace LevelGeneration {
                 AddSchool(region);
             }
 
-            if (region.Hectares > 5f) {
+            for (float left = region.Hectares; left > SupermarketHectares / 2f; left -= SupermarketHectares) {
                 AddSupermarket(region);
             }
         }
@@ -260,7 +263,8 @@ namespace LevelGeneration {
             const int behind = 7, walkway = 7, toStreet = 18;
             Vector2Int size = UtilityBuildingGenerator.SupermarketSize / CityCells.TilesPerMeter, plot = new(BigParkingLot.x + 6, behind + size.y + walkway + BigParkingLot.y + 3);
             bool IsAtStreet(RectInt place) => Enumerable.Range(1, toStreet).Any(i => _plan.Ground.Has(new Vector2(place.center.x, place.yMin - i), GroundFlags.Street));
-            if (FindPlace(plot, region.Center, 330f, region.Id, true, p => CityCells.IsInOneCell(p) && IsAtStreet(p)) is not { } found) {
+            bool IsFarFromOthers(RectInt place) => _plan.Buildings.All(b => b.Kind != BuildingKind.Supermarket || Vector2.Distance(b.Area.center, place.center) > SupermarketDistance);
+            if (FindPlace(plot, region.Center, 330f, region.Id, true, p => CityCells.IsInOneCell(p) && IsAtStreet(p) && IsFarFromOthers(p)) is not { } found) {
                 return;
             }
 
@@ -304,15 +308,14 @@ namespace LevelGeneration {
         }
 
         // Дом у улицы, сарай или баня в глубине огорода
-        public void FillPrivate(CityRegion region, List<CityStreet> streets, int maxPopulation) {
+        public void FillPrivate(CityRegion region, List<CityStreet> streets) {
             _plan.Ground.SetBlock(region, BlockKind.Private);
-            int population = _plan.Population;
             foreach (CityStreet street in streets.Concat(_plan.Streets.Where(s => s.Kind <= StreetKind.District && IsNear(s, region))).ToList()) {
                 foreach (int side in new[] { -1, 1 }) {
                     float length = CityCurve.GetLength(street.Points);
                     for (float along = _random.Range(12f, 20f); along < length - 6f; along += _random.Range(19f, 27f)) {
                         // Кто-то уехал, участок зарос
-                        if (population >= maxPopulation || _random.Chance(0.08f)) {
+                        if (_random.Chance(0.08f)) {
                             continue;
                         }
 
@@ -330,7 +333,6 @@ namespace LevelGeneration {
 
                         CityBuilding house = Add(BuildingKind.PrivateHouse, area.xMin, area.yMin, area.width, area.height, _random.Chance(0.12f) ? 2 : 1);
                         house.Residents = _random.Range(1, 3);
-                        population += house.Residents;
                         RectInt shed = GetPlaceAlong(point + direction * _random.Range(-6f, 6f), normal, street.Width, new Vector2Int(6, 5), 26f);
                         if (_random.Chance(0.8f) && IsFree(shed, 2, region.Id)) {
                             Add(BuildingKind.Shed, shed.xMin, shed.yMin, shed.width, shed.height);

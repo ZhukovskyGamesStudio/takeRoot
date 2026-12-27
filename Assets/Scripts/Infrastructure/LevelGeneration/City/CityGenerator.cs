@@ -15,7 +15,9 @@ namespace LevelGeneration {
         private const float TownRadius = 2350f;
         // В городах у Москвы и Питера без асфальта осталась одна улица из пяти
         private const float DirtChance = 0.2f;
-        private const float PeoplePerHectare = 170f, MaxInFlats = 27500f;
+        private const float PeoplePerHectare = 200f, MaxInFlats = 29500f;
+        private const float PeoplePerPrivateHectare = 14f;
+        private const int SparePopulation = 250, MinInPrivate = 600;
         private const float IndustryHectares = 130f, MaxBuiltUpHectares = 48f;
 
         private readonly Random _random;
@@ -160,10 +162,10 @@ namespace LevelGeneration {
 
         // Многоэтажки растут не сплошь, а кучками: центр, посёлок при заводе и микрорайон на отшибе
         private void BuildApartments(Vector2 factory) {
-            Vector2 suburb = _regions.Where(r => IsForApartments(r) && Vector2.Distance(r.Center, factory) > 900f).OrderBy(r => Mathf.Abs(Vector2.Distance(r.Center, _plan.Center) - 1450f) + _random.Range(0f, 300f))
+            Vector2 suburb = _regions.Where(r => IsForApartments(r) && Vector2.Distance(r.Center, factory) > 900f).OrderBy(r => Mathf.Abs(Vector2.Distance(r.Center, _plan.Center) - 1050f) + _random.Range(0f, 300f))
                 .Select(r => r.Center).DefaultIfEmpty(_plan.Center).First();
             bool hasPanels = _random.Chance(0.85f);
-            int population = _random.Range(25000, 26500), microdistricts = 0;
+            int population = _random.Range(28800, 29200), microdistricts = 0;
             foreach (CityRegion region in _regions.Where(IsForApartments).OrderBy(r => GetApartmentDistance(r.Center)).ToList()) {
                 if (_plan.Population >= population) {
                     break;
@@ -182,7 +184,7 @@ namespace LevelGeneration {
                 _filler.FillApartments(region, block, isOld ? null : $"{++microdistricts}-й микрорайон");
             }
 
-            float GetApartmentDistance(Vector2 point) => Mathf.Min(Vector2.Distance(point, _plan.Center), 350f + Vector2.Distance(point, factory) * 0.9f, 300f + Vector2.Distance(point, suburb) * 0.9f);
+            float GetApartmentDistance(Vector2 point) => Mathf.Min(Vector2.Distance(point, _plan.Center), 550f + Vector2.Distance(point, factory) * 0.9f, 450f + Vector2.Distance(point, suburb) * 0.9f);
 
             BlockKind GetApartmentBlock(Vector2 point) {
                 float toCenter = Vector2.Distance(point, _plan.Center), toFactory = Vector2.Distance(point, factory), toSuburb = Vector2.Distance(point, suburb);
@@ -201,13 +203,15 @@ namespace LevelGeneration {
         private static bool IsForApartments(CityRegion region) => region.Hectares > 4f && region.Hectares < MaxBuiltUpHectares;
 
         private void BuildPrivateSector() {
+            // Немного частных домов есть в любом городе, даже если квартир хватило на всех
+            int target = Mathf.Max(TargetPopulation, _plan.Population + MinInPrivate);
             foreach (CityRegion region in _regions.Where(r => r.Hectares > 2.5f).OrderBy(r => Vector2.Distance(r.Center, _plan.Center) * _random.Range(0.8f, 1.2f))) {
-                if (_plan.Population >= TargetPopulation) {
+                if (_plan.Population >= target) {
                     return;
                 }
 
-                // Пустырь, овраг или заросшее поле посреди города
-                if (_random.Chance(0.1f)) {
+                // Начатый квартал застраивают целиком, поэтому слишком большой не начинают
+                if (region.Hectares * PeoplePerPrivateHectare > target - _plan.Population + SparePopulation) {
                     continue;
                 }
 
@@ -219,7 +223,7 @@ namespace LevelGeneration {
                 }
 
                 _private.Add(region);
-                _filler.FillPrivate(region, streets, TargetPopulation);
+                _filler.FillPrivate(region, streets);
             }
         }
 

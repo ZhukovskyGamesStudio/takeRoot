@@ -303,8 +303,9 @@ namespace LevelGeneration {
             bool isLowRise = CityCells.IsLowRise(building);
             for (int sections = CityCells.CountSections(building, part); sections > 0; sections--) {
                 HousePlan plan = _apartments.Generate(sections, building.Storeys, Side.South, isLowRise, building.HasShop);
-                Vector2Int position = new(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin);
-                PlacedHouse house = new() { Plan = plan, Position = position, StyleNumber = building.Style, Street = Side.South, StreetName = FindRoad(place.center).road?.Name };
+                // Башню у самого края клетки укоротить нельзя, она чуть отодвигается от него
+                int left = Mathf.Clamp(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), MapEdge, _plan.Area.xMax - MapEdge - plan.Size.x);
+                PlacedHouse house = new() { Plan = plan, Position = new Vector2Int(left, place.yMin), StyleNumber = building.Style, Street = Side.South, StreetName = FindRoad(place.center).road?.Name };
                 if (TryFit(house)) {
                     _plan.AddHouse(house);
                     return;
