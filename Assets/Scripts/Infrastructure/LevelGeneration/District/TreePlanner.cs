@@ -114,6 +114,10 @@ namespace LevelGeneration {
 
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
                     Vector2 away = Vector2.Perpendicular(direction) * side;
+                    if (TryAddOnLawn(road, point, away)) {
+                        continue;
+                    }
+
                     for (int i = 0; i <= pushes; i++) {
                         Vector2Int cell = Vector2Int.RoundToInt(point + away * (aside + i * push) + new Vector2(_random.Range(-1f, 1f), _random.Range(-1f, 1f)));
                         if (TryAddFirst(cell, GroveStep + 1f, main, i > 1)) {
@@ -122,6 +126,23 @@ namespace LevelGeneration {
                     }
                 }
             }
+        }
+
+        // Между бордюром и тротуаром растут берёзы, и только вдоль улицы, идущей вглубь: широкая крона или дерево перед дорогой скрыли бы идущих
+        private bool TryAddOnLawn(RoadLine road, Vector2 point, Vector2 away) {
+            const float minLawn = 5f, maxSlope = 0.35f, toCrossing = 5f;
+            Vector2Int cell = Vector2Int.RoundToInt(point + away * (road.Width / 2f + road.Lawn / 2f));
+            RectInt trunk = new(cell, Vector2Int.one);
+            int view = ChooseView(FurnitureType.Birch, 0, cell);
+            RectInt crown = GetCrown(FurnitureType.Birch, view, cell), area = _plan.Area;
+            bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
+            if (road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || IsCrowded(cell, GroveStep) || _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, cell).distance < r.Reach + toCrossing) ||
+                _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 2f) || _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Type != FurnitureType.Bush && o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown))) {
+                return false;
+            }
+
+            Plant(FurnitureType.Birch, view, cell);
+            return true;
         }
 
         // За домом и у торцов деревья стоят полосой в два ряда вразбежку
@@ -143,34 +164,36 @@ namespace LevelGeneration {
         // Пятна по двадцать-шестьдесят метров, в каждом своя порода. Между пятнами одиночные деревья и поляны
         private void AddGroves() {
             const int attempts = 5000;
-            const float grove = 0.47f, size = 42f, lawnDistance = 30f, hedge = 16f;
+            const float grove = 0.47f, size = 42f, lawnDistance = 30f;
             float noise = _random.Range(0f, 1000f);
             List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).ToList();
-            List<RectInt> schools = _plan.Houses.Where(h => h.Plan.IsPublic).Select(h => h.Grounds).ToList();
             for (int i = 0; i < attempts; i++) {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 4, _plan.Area.xMax - 6), _random.Range(_plan.Area.yMin + 3, _plan.Area.yMax - 10));
                 if (!CanRoot(cell) || plots.Any(p => p.Contains(cell))) {
                     continue;
                 }
 
-                // У школы и детского сада деревья стоят вдоль ограды, на лужайке их мало
-                RectInt school = schools.Find(s => s.Contains(cell));
-                bool isLawn = school.width > 0 && Mathf.Min(cell.x - school.xMin, school.xMax - cell.x, cell.y - school.yMin) > hedge;
-                float distance = isLawn ? lawnDistance : Mathf.PerlinNoise(noise + cell.x / size, noise + cell.y / size) > grove ? GroveStep : OpenStep;
+                float distance = IsSchoolLawn(cell) ? lawnDistance : Mathf.PerlinNoise(noise + cell.x / size, noise + cell.y / size) > grove ? GroveStep : OpenStep;
                 int main = Mathf.PerlinNoise(noise + 77f + cell.x / 60f, noise + cell.y / 60f) > 0.5f ? Pines : OldTrees;
                 TryAddFirst(cell, distance, main, true);
             }
         }
 
+        // У школы и детского сада деревья стоят вдоль ограды, на лужайке их мало
+        private bool IsSchoolLawn(Vector2Int cell) {
+            const int hedge = 16;
+            return _plan.Houses.Any(h => h.Plan.IsPublic && new RectInt(h.Grounds.xMin + hedge, h.Grounds.yMin + hedge, h.Grounds.width - 2 * hedge, h.Grounds.height - hedge).Contains(cell));
+        }
+
         // Второй ярус: сирень кучками у торцов домов, вдоль дорожек и по краю рощ
         private void AddShrubs() {
             const int attempts = 2500;
-            const float step = 4.5f, patch = 0.52f;
+            const float step = 4.5f, patch = 0.54f;
             float noise = _random.Range(0f, 1000f);
             List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).ToList();
             for (int i = 0; i < attempts; i++) {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 4, _plan.Area.xMax - 6), _random.Range(_plan.Area.yMin + 3, _plan.Area.yMax - 8));
-                if (Mathf.PerlinNoise(noise + cell.x / 14f, noise + cell.y / 14f) > patch && CanRoot(cell) && !plots.Any(p => p.Contains(cell))) {
+                if (Mathf.PerlinNoise(noise + cell.x / 14f, noise + cell.y / 14f) > patch && CanRoot(cell) && !IsSchoolLawn(cell) && !plots.Any(p => p.Contains(cell))) {
                     TryAdd(FurnitureType.RegularTree, ChooseView(FurnitureType.RegularTree, Shrubs, cell), cell, step);
                 }
             }
@@ -209,23 +232,22 @@ namespace LevelGeneration {
         }
 
         private bool TryAdd(FurnitureType type, int view, Vector2Int cell, float distance) {
-            if (!CanRoot(cell) || IsCrowded(cell, distance) || IsCovering(type, view, cell)) {
+            if (!CanRoot(cell) || !_plan.IsFree(new FurniturePlan { Type = type, Position = cell }.Footprint) || IsCrowded(cell, distance) || IsCovering(type, view, cell)) {
                 return false;
             }
 
+            Plant(type, view, cell);
+            return true;
+        }
+
+        private void Plant(FurnitureType type, int view, Vector2Int cell) {
             FurniturePlan twin = _trees.Where(t => t.Type == type && t.View == view).OrderBy(t => (t.Position - cell).sqrMagnitude).FirstOrDefault();
             FurniturePlan tree = new() { Type = type, Position = cell, View = view, IsMirrored = twin != null ? !twin.IsMirrored : _random.Chance(0.5f) };
-            if (!_plan.IsFree(tree.Footprint)) {
-                return false;
-            }
-
             _plan.AddObject(tree);
             _trees.Add(tree);
             if (IsWhitewashed(tree)) {
                 _plan.Whitewashed.Add(cell);
             }
-
-            return true;
         }
 
         // Белят только там, где ходят: у домов и вдоль улиц
