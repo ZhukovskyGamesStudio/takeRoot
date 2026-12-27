@@ -325,12 +325,20 @@ def straighten_kitchen(folder, source=None):
     for i, column in enumerate(columns):
         for y in range(34, im.height):
             out.putpixel((154 + i, y), im.getpixel((column, y)))
+    # Правый край как левый: у столешницы свой контур, у тумбы свой
     for y in range(34, 86):
-        out.putpixel((186, y), im.getpixel((116, 60)))
+        out.putpixel((186, y), im.getpixel((0, y) if y < 37 else (116, 60)))
     # Кромка столешницы раньше обрывалась у плеча
     for x in range(150, 154):
         for y in range(32, 38):
             out.putpixel((x, y), im.getpixel((100, y)))
+    # Стык с ящиками как у соседней дверцы, кроме рядов, где в него упираются линии ящиков
+    for y in range(38, 86):
+        out.putpixel((153, y), im.getpixel((153 if y in (51, 52, 65, 66) else 116, y)))
+    # Торец бортика был на конце плеча
+    for x in range(183, 187):
+        for y in range(29, 34):
+            out.putpixel((x, y), im.getpixel((x, y + 41)))
     save(out, folder, "kitchen_straight")
     copy_meta(source or f"{folder}/kitchen.png", f"{folder}/kitchen_straight.png")
 

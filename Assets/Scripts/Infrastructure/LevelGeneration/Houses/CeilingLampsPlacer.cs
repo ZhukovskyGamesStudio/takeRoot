@@ -5,7 +5,7 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Там, где темно и днём, горит свет: в подъезде дежурный, в квартире у тех, кто не выключил, в магазине рядами
     public class CeilingLampsPlacer {
-        private const float HallChance = 0.8f, BathroomChance = 0.25f, StairwellChance = 0.95f;
+        private const float HallChance = 0.95f, BathroomChance = 0.5f, StairwellChance = 0.95f;
 
         // Одна лампа освещает кусок комнаты примерно такого размера
         private const float LitSize = 11f;

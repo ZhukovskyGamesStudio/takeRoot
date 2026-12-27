@@ -20,8 +20,8 @@ namespace LevelGeneration {
             _rug = random.Chance(classicChance) ? FurnitureType.CarpetClassic : FurnitureType.CarpetModern;
         }
 
-        // Спальни нет: спят там же, где смотрят телевизор
-        private bool IsOneRoom => Plan.Rooms.All(r => r.Type != RoomType.Bedroom);
+        // Спальни нет: спят там же, где смотрят телевизор. В своём доме она есть всегда, хотя бы наверху
+        private bool IsOneRoom => Plan.IsApartments && Plan.Rooms.All(r => r.Type != RoomType.Bedroom);
 
         public override bool TryFurnish(RoomPlan room) {
             bool isPlaced = room.Type switch {
