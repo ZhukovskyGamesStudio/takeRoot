@@ -89,6 +89,19 @@ namespace LevelGeneration {
         // Сплошная накатанная земля перед гаражами, без колеи
         public bool IsYard;
 
+        // Общий проезд двора: каждый подъезд уже стоит у него
+        public bool IsCourt;
+
+        // Земля, которую обходит проезд двора. Пусто, если он прямой
+        public RectInt CourtGround {
+            get {
+                (Vector2 min, Vector2 max) = CityCurve.GetBounds(Points);
+                int half = Mathf.CeilToInt(Width / 2f);
+                RectInt ground = new(Mathf.CeilToInt(min.x) + half, Mathf.CeilToInt(min.y), Mathf.FloorToInt(max.x - min.x) - 2 * half, Mathf.FloorToInt(max.y - min.y) - half);
+                return IsCourt && ground is { width: > 0, height: > 0 } ? ground : default;
+            }
+        }
+
         // Подъезд к гаражам: столбов вдоль него нет
         public bool IsLane;
         public string Name;

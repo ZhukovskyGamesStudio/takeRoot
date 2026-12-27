@@ -115,8 +115,7 @@ namespace LevelGeneration {
         private void AddRoads() {
             RectInt near = new(_cityArea.min - Vector2Int.one * 20, _cityArea.size + Vector2Int.one * 40);
             foreach (CityStreet street in _city.Streets) {
-                (Vector2 min, Vector2 max) = CityCurve.GetBounds(street.Points);
-                if (min.x > near.xMax || max.x < near.xMin || min.y > near.yMax || max.y < near.yMin) {
+                if (!IsNear(street.Points, near)) {
                     continue;
                 }
 
@@ -127,8 +126,12 @@ namespace LevelGeneration {
                 _plan.Roads.Add(road);
             }
 
+            foreach (CityDrive drive in _city.Drives.Where(d => IsNear(d.Points, near))) {
+                _plan.Roads.Add(new RoadLine { Points = drive.Points.Select(ToTiles).ToList(), Width = drive.IsDirt ? CourtyardPlanner.DirtDriveWidth : CourtyardPlanner.DriveWidth, IsDrive = !drive.IsDirt, IsLane = drive.IsDirt, IsCourt = true });
+            }
+
             foreach (RoadLine road in _plan.Roads) {
-                if (!road.HasSidewalks) {
+                if (!road.HasSidewalks && !road.IsCourt) {
                     EndAtPavedRoad(road);
                     road.Points.Reverse();
                     EndAtPavedRoad(road);
@@ -137,6 +140,11 @@ namespace LevelGeneration {
 
                 AddRoadCells(road);
             }
+        }
+
+        private static bool IsNear(List<Vector2> points, RectInt area) {
+            (Vector2 min, Vector2 max) = CityCurve.GetBounds(points);
+            return min.x <= area.xMax && max.x >= area.xMin && min.y <= area.yMax && max.y >= area.yMin;
         }
 
         // Проезд, который на карте чуть проскочил улицу, кончается на её середине, а не тупиком на той стороне
@@ -177,8 +185,8 @@ namespace LevelGeneration {
                 Vector2 corner = Vector2.one * (road.Width / 2f + 1f);
                 foreach (Vector2 end in new[] { road.Points[0], road.Points[^1] }) {
                     RectInt square = new() { min = Vector2Int.CeilToInt(end - corner), max = Vector2Int.FloorToInt(end + corner) + Vector2Int.one };
-                    square.ClampToBounds(_plan.Area);
-                    _plan.RoadCells.UnionWith(square.GetCells());
+                    // ClampToBounds перенёс бы на край клетки торец, который целиком за ней
+                    _plan.RoadCells.UnionWith(square.GetCells().Where(_plan.Area.Contains));
                 }
             }
 
@@ -200,7 +208,7 @@ namespace LevelGeneration {
             RoadLine best = null;
             Vector2 bestPoint = default;
             float bestDistance = float.MaxValue;
-            foreach (RoadLine road in _plan.Roads) {
+            foreach (RoadLine road in _plan.Roads.Where(r => !r.IsCourt)) {
                 (float distance, float along) = CityCurve.GetNearest(road.Points, from);
                 if (distance < bestDistance) {
                     bestDistance = distance;
@@ -220,7 +228,7 @@ namespace LevelGeneration {
             for (int i = 0; i < PlansPerHouse; i++) {
                 HousePlan plan = _houses.Generate(PickScheme(street, building.Storeys > 1), street == Side.North);
                 Vector2Int position = new(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), street == Side.North ? place.yMax - plan.Size.y : place.yMin);
-                PlacedHouse house = new() { Plan = plan, Position = position, Street = street, StreetName = road.Name, HasCanopy = _random.Chance(0.5f) };
+                PlacedHouse house = new() { Plan = plan, Position = position, Street = street, StreetName = road?.Name, HasCanopy = _random.Chance(0.5f) };
                 if (TryFit(house)) {
                     _plan.AddHouse(house);
                     return;
@@ -306,7 +314,7 @@ namespace LevelGeneration {
             RectInt west = new(left - yardWidth, y, yardWidth, length), east = new(left + ApartmentSection.Depth, y, yardWidth, length);
             int CountTaken(RectInt yard) => yard.GetCells().Count(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c) || _plan.Houses.Any(h => h.Drawn.Contains(c)));
             bool isLowRise = CityCells.IsLowRise(building);
-            Side[] sides = CountTaken(west) < CountTaken(east) ? new[] { Side.West, Side.East } : new[] { Side.East, Side.West };
+            Side[] sides = building.Yard is { } inner ? new[] { inner } : CountTaken(west) < CountTaken(east) ? new[] { Side.West, Side.East } : new[] { Side.East, Side.West };
             foreach (Side side in sides) {
                 PlacedHouse house = new() { Plan = _apartments.Generate(sections, building.Storeys, side, isLowRise, building.HasShop && isLowRise), Street = side, StreetName = FindRoad(place.center).road?.Name };
                 // Дом короче настоящего, поэтому может стоять у любого из его концов
@@ -575,11 +583,12 @@ namespace LevelGeneration {
             AddStreetTrees(trees);
             List<RectInt> yards = _plan.Houses.Where(h => !h.Plan.IsPrivate).Select(h => new RectInt(h.Area.min - Vector2Int.one * lived, h.Area.size + Vector2Int.one * (2 * lived))).ToList();
             float noise = _random.Range(0f, 1000f);
+            List<RectInt> courts = _plan.Roads.Select(r => r.CourtGround).Where(c => c.width > 0).ToList();
             for (int i = 0; i < attempts; i++) {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 5, _plan.Area.xMax - 7), _random.Range(_plan.Area.yMin + 2, _plan.Area.yMax - 15));
                 RectInt crown = GetCrown(cell);
                 bool isInYard = _plan.Houses.Any(h => h.Plot.Contains(cell));
-                bool isGrove = Mathf.PerlinNoise(noise + cell.x / 45f, noise + cell.y / 45f) > grove, isCommon = yards.Any(y => y.Contains(cell));
+                bool isGrove = Mathf.PerlinNoise(noise + cell.x / 45f, noise + cell.y / 45f) > grove, isCourt = courts.Any(c => c.Contains(cell)), isCommon = isCourt || yards.Any(y => y.Contains(cell));
                 int distance = isInYard ? yardDistance : isCommon ? commonDistance : groveDistance;
                 if (!isInYard && !isCommon && !isGrove || trees.Any(t => (t - cell).sqrMagnitude < distance * distance) || IsCovering(cell, crown)) {
                     continue;

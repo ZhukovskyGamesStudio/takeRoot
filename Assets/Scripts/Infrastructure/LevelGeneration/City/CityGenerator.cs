@@ -39,7 +39,7 @@ namespace LevelGeneration {
             _plan.Center = new Vector2(Width / 2f + _random.Range(-250f, 250f), Height / 2f + _random.Range(-200f, 200f));
             _nature.Create();
             FindTown();
-            _tracer = new CityStreetTracer(_random, _plan, new CityDirections(_random, _plan.Area, _nature.River, _nature.Railway));
+            _tracer = new CityStreetTracer(_random, _plan, new CityDirections(_random, _plan.Area, _plan.Center, _nature.River, _nature.Railway));
             _tracer.AddMainStreets();
             _tracer.AddDistrictStreets(IsInTown);
             _regions = _plan.Ground.FindRegions(GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Street, IsInTown);
@@ -169,7 +169,8 @@ namespace LevelGeneration {
                 _regions.Remove(region);
                 BlockKind block = GetApartmentBlock(region.Center);
                 bool isOld = block == BlockKind.OldCenter || block == BlockKind.LowRise;
-                _tracer.AddLocalStreets(region, isOld ? 150f : 200f, isOld ? new Vector2(120f, 220f) : new Vector2(180f, 330f), isOld ? StreetKind.Local : StreetKind.Driveway, _random.Chance(0.3f));
+                // Между улицами помещается ровно один двор в глубину и один-два в ширину
+                _tracer.AddLocalStreets(region, isOld ? 114f : 140f, isOld ? new Vector2(135f, 270f) : new Vector2(165f, 330f), isOld ? StreetKind.Local : StreetKind.Driveway, _random.Chance(0.3f), true);
                 _filler.FillApartments(region, block, isOld ? null : $"{++microdistricts}-й микрорайон");
             }
 

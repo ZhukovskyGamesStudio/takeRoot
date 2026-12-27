@@ -11,6 +11,7 @@ namespace LevelGeneration {
         public readonly List<CityWater> Water = new();
         public readonly List<CityTrack> Tracks = new();
         public readonly List<CityStreet> Streets = new();
+        public readonly List<CityDrive> Drives = new();
         public readonly List<CityBuilding> Buildings = new();
         public readonly List<CityPlace> Places = new();
         public CityGround Ground;
@@ -43,6 +44,12 @@ namespace LevelGeneration {
         private static readonly float[] Widths = { 28f, 20f, 14f, 8f };
     }
 
+    // Проезд внутри двора мимо подъездов
+    public class CityDrive {
+        public List<Vector2> Points;
+        public bool IsDirt;
+    }
+
     public class CityPlace {
         public Vector2 Position;
         public BlockKind Kind;
@@ -59,6 +66,9 @@ namespace LevelGeneration {
 
         // Магазин, аптека или парикмахерская на первом этаже жилого дома
         public bool HasShop;
+
+        // С какой стороны двор у дома, стоящего торцом к нам
+        public Side? Yard;
     }
 
     // По убыванию ширины

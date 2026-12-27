@@ -43,7 +43,9 @@ namespace LevelGeneration {
         public static bool IsLowRise(CityBuilding building) => building.Kind == BuildingKind.LowRise && building.Storeys <= MaxLowRiseStoreys;
 
         // Верхние этажи и крыша нарисованы поверх стольких метров за домом
-        private static int GetOverhang(CityBuilding building) => (PlacedHouse.RoofHeight + (building.Storeys - 1) * Storeys.Height) / TilesPerMeter + OverhangGap;
+        private static int GetOverhang(CityBuilding building) => GetOverhang(building.Storeys);
+
+        public static int GetOverhang(int storeys) => (PlacedHouse.RoofHeight + (storeys - 1) * Storeys.Height) / TilesPerMeter + OverhangGap;
 
         // Сколько секций дома длинной стороной к нам помещается в кусок. Целая малоэтажка чуть длиннее или короче, чем на карте
         public static int CountSections(CityBuilding building, RectInt part) {

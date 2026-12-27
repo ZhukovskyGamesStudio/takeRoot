@@ -63,7 +63,7 @@ namespace LevelGeneration {
         private void AddShortcuts(PlacedHouse house) {
             const int maxCount = 3, minLength = 16, maxLength = 110;
             Vector2 start = _random.Pick(GetDoorsteps(house).ToList());
-            IEnumerable<Vector2> targets = _plan.Houses.Where(h => h != house && !h.Plan.IsPrivate).SelectMany(h => GetDoorsteps(h).Take(1))
+            IEnumerable<Vector2> targets = _plan.Houses.Where(h => h != house && !h.Plan.IsPrivate && h.Plan.Scheme != HouseScheme.Transformer).SelectMany(h => GetDoorsteps(h).Take(1))
                 .Concat(_plan.Pavilions.Select(p => new Vector2(p.Footprint.center.x, p.Footprint.yMin - 2)))
                 .Concat(_plan.Playgrounds.Select(p => p.center + Vector2.down * p.height / 2f));
             int count = 0;
@@ -88,7 +88,9 @@ namespace LevelGeneration {
         private bool TryAddShortcut(Vector2 from, Vector2 to) {
             const float step = 0.5f;
             const int bends = 8;
+            const float doorstep = 7f;
             Vector2 aside = Vector2.Perpendicular(to - from).normalized;
+            List<RectInt> drawn = _houses.Select(h => new RectInt(h.Drawn.xMin - 1, h.Drawn.yMin, h.Drawn.width + 2, h.Drawn.height + 1)).ToList();
             foreach (float bend in new[] { 0.06f, -0.06f, 0.18f, -0.18f, 0.32f, -0.32f }) {
                 Vector2 middle = (from + to) / 2f + aside * (bend * Vector2.Distance(from, to));
                 List<Vector2> points = Enumerable.Range(0, bends + 1).Select(i => i / (float)bends).Select(t => Vector2.Lerp(Vector2.Lerp(from, middle, t), Vector2.Lerp(middle, to, t), t)).ToList();
@@ -99,6 +101,11 @@ namespace LevelGeneration {
                 }
 
                 if (!cells.All(c => _plan.IsWalkable(c) && !_plan.Houses.Any(h => h.Plan.IsPrivate && h.Plot.Contains(c)))) {
+                    continue;
+                }
+
+                // Тропа, уходящая под нарисованную крышу, выглядит путём сквозь дом
+                if (cells.Any(c => Vector2.Distance(c, from) > doorstep && Vector2.Distance(c, to) > doorstep && drawn.Any(r => r.Contains(c)))) {
                     continue;
                 }
 
@@ -148,18 +155,24 @@ namespace LevelGeneration {
 
         // Самозахваченные грядки: забор спереди и сзади, по бокам кусты
         private void AddGardens(PlacedHouse house) {
-            const int attempts = 60, reach = 46, margin = 1;
-            for (int count = house.Plan.IsLowRise ? _random.Range(1, 3) : _random.Range(0, 1); count > 0; count--) {
+            const int attempts = 60, reach = 46, margin = 3, maxGardens = 7;
+            for (int count = _random.Range(0, house.Plan.IsLowRise ? 2 : 1); count > 0 && _plan.Gardens.Count < maxGardens; count--) {
                 Vector2Int size = new(_random.Range(13, 19), _random.Range(5, 6) * 2);
                 for (int i = 0; i < attempts; i++) {
                     Vector2Int position = new(_random.Range(house.Area.xMin - reach, house.Area.xMax + reach - size.x), _random.Range(house.Area.yMin - reach, house.Drawn.yMax + reach - size.y));
                     RectInt area = new(position, size);
-                    if (IsOpen(new RectInt(position - Vector2Int.one * margin, size + Vector2Int.one * (2 * margin)))) {
+                    if (IsOpen(new RectInt(position - Vector2Int.one * margin, size + Vector2Int.one * (2 * margin))) && !IsAtStreet(area.center)) {
                         FillGarden(house, area);
                         break;
                     }
                 }
             }
+        }
+
+        // Огород прячут во дворе, у самой улицы его никто не копает
+        private bool IsAtStreet(Vector2 center) {
+            const float distance = 20f;
+            return _plan.Roads.Any(r => !r.IsDrive && !r.IsLane && !r.IsYard && CityCurve.GetNearest(r.Points, center).distance < r.Reach + distance);
         }
 
         private void FillGarden(PlacedHouse house, RectInt area) {

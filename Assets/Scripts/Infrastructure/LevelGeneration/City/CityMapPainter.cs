@@ -43,6 +43,10 @@ namespace LevelGeneration {
                 DrawLine(street.Points, street.Kind == StreetKind.Driveway ? street.Width * 0.75f : street.Width * 0.5f, street.Kind == StreetKind.Main ? MainRoad : Road);
             }
 
+            foreach (CityDrive drive in _plan.Drives) {
+                DrawLine(drive.Points, 3f, Road);
+            }
+
             foreach (CityTrack track in _plan.Tracks) {
                 DrawLine(track.Points, 3f, Rails);
             }
