@@ -181,7 +181,7 @@ namespace LevelGeneration {
             RoadLine court = FindCourt(house.Plan.IsEndOn ? new Vector2(GetSideDriveX(house), house.Area.center.y) : new Vector2(house.Area.center.x, house.Area.yMin - DriveDistance))?.road;
             _court = court?.CourtGround ?? default;
             FurnitureType[] tall = { FurnitureType.Swing, FurnitureType.Slide, FurnitureType.ClimbingArch };
-            // Половина больших площадок новые, с городком вместо горки
+            // На половине больших площадок городок вместо горки, на остальных рукоход вместо дуги
             bool isTown = _random.Chance(0.5f);
             foreach (Vector2Int size in new[] { BigPlayground, SmallPlayground }) {
                 if (FindPlayground(house, size) is not { } place || _plan.Playgrounds.Any(p => (p.center - place.center).magnitude < sharedDistance)) {
@@ -197,7 +197,7 @@ namespace LevelGeneration {
                 string order;
                 // В соседних дворах порядок разный
                 do {
-                    row = tall.Select(t => isBig && isTown && t == FurnitureType.Slide ? FurnitureType.PlayTown : t).OrderBy(_ => _random.Next()).Take(isBig ? 3 : 2).ToList();
+                    row = tall.Select(t => !isBig ? t : isTown && t == FurnitureType.Slide ? FurnitureType.PlayTown : !isTown && t == FurnitureType.ClimbingArch ? FurnitureType.Climber : t).OrderBy(_ => _random.Next()).Take(isBig ? 3 : 2).ToList();
                     order = string.Join(" ", isMirrored ? Enumerable.Reverse(row) : row);
                 } while (_orders.Contains(order) && _orders.Count < MaxOrders);
 
@@ -206,8 +206,8 @@ namespace LevelGeneration {
                 for (int i = 0; i < row.Count; i++) {
                     int width = FurnitureShapes.Get(row[i]).Width, y = back + _random.Range(0, 1);
                     FurniturePlan item = Add(place, row[i], x, y, isMirrored);
-                    item.IsMirrored = row[i] is FurnitureType.Slide or FurnitureType.PlayTown && _random.Chance(0.5f);
-                    item.View = row[i] == FurnitureType.PlayTown ? _random.Next(TownViews) : 0;
+                    item.IsMirrored = row[i] is FurnitureType.Slide or FurnitureType.PlayTown or FurnitureType.Climber && _random.Chance(0.5f);
+                    item.View = row[i] is FurnitureType.PlayTown or FurnitureType.Climber ? _random.Next(TownViews) : 0;
                     walked.Add(new Vector2(GetX(place, x + width / 2f - 0.5f, isMirrored), place.yMin + back - 1.6f + _random.Range(-0.5f, 0.3f)));
                     x += width;
                     if (i == row.Count - 1) {

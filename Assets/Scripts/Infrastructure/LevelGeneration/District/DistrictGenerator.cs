@@ -135,7 +135,7 @@ namespace LevelGeneration {
 
             AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => r.IsStreet && !r.HasSidewalks);
             AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks);
-            AddAlongRoads(FurnitureType.TallLamp, TallLampDistance, -1, r => r.IsDrive && !r.IsPocket);
+            AddYardLamps();
             AddGarbage();
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
@@ -813,8 +813,34 @@ namespace LevelGeneration {
                     for (float shift = 0f; shift < distance / 2f; shift += 2f) {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along + shift);
                         Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * side * (road.Reach + gap));
-                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && !(type == FurnitureType.TallLamp && IsBelowDoor(cell)) && TryAdd(type, cell.x, cell.y)) {
+                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && TryAdd(type, cell.x, cell.y)) {
                             break;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Плафон смотрит вправо, поэтому у проезда вглубь экрана столб стоит слева. Где вдоль проезда идёт тротуар — за ним
+        private void AddYardLamps() {
+            foreach (RoadLine drive in _plan.Roads.Where(r => r.IsDrive && !r.IsPocket)) {
+                float length = CityCurve.GetLength(drive.Points);
+                for (float along = _random.Range(4f, TallLampDistance / 2f); along < length; along += TallLampDistance) {
+                    TryAddYardLamp(drive, along, length);
+                }
+            }
+        }
+
+        private void TryAddYardLamp(RoadLine drive, float from, float length) {
+            const float step = 2f, atKerb = 1.6f, behindFootway = 3.4f;
+            foreach (int side in new[] { -1, 1 }) {
+                for (float along = from; along < Mathf.Min(length, from + TallLampDistance / 2f); along += step) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(drive.Points, along);
+                    Vector2 normal = Mathf.Abs(direction.y) > Mathf.Abs(direction.x) ? new Vector2(Mathf.Abs(direction.y), -direction.x * Mathf.Sign(direction.y)) : new Vector2(-direction.y * Mathf.Sign(direction.x), Mathf.Abs(direction.x));
+                    foreach (float gap in new[] { atKerb, behindFootway }) {
+                        Vector2Int cell = Vector2Int.RoundToInt(point + normal * (side * (drive.Reach + gap)));
+                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && !IsBelowDoor(cell) && TryAdd(FurnitureType.TallLamp, cell.x, cell.y)) {
+                            return;
                         }
                     }
                 }
@@ -842,9 +868,9 @@ namespace LevelGeneration {
         }
 
         // Контейнеры за оградой, одни на два-три дома: у дворового проезда, в стороне от окон, перекрёстков и детей. Где пятнадцати метров до дома нет, ближе.
-        // Открытая сторона смотрит вниз: над проездом стоят вплотную, а сбоку от него перед ними мощёная площадка
+        // Открытая сторона смотрит вниз: над проездом стоят вплотную или сразу за тротуаром, а сбоку перед ними мощёная площадка
         private void AddGarbage() {
-            const float toCrossing = 14f, apart = 110f, housesPerSite = 2.5f, step = 3f, maxSlope = 0.2f, gap = 1f;
+            const float toCrossing = 14f, apart = 110f, housesPerSite = 2.5f, step = 3f, maxSlope = 0.2f, atKerb = 1f, behindFootway = 3f;
             const int toPlayground = 16, yard = 4;
             Vector2Int size = new(FurnitureShapes.Get(FurnitureType.TrashSite).Width, FurnitureShapes.Get(FurnitureType.TrashSite).Depth);
             int left = Mathf.Max(1, Mathf.RoundToInt(_plan.Houses.Count(h => h.Plan.IsApartments) / housesPerSite));
@@ -861,15 +887,16 @@ namespace LevelGeneration {
                             continue;
                         }
 
-                        foreach (int side in isBeside ? new[] { 1, -1 } : new[] { 0 }) {
+                        foreach ((int side, float gap) in isBeside ? new[] { (1, atKerb), (-1, atKerb), (1, behindFootway), (-1, behindFootway) } : new[] { (0, 0f), (0, behindFootway) }) {
                             int front = isBeside ? yard : 0;
                             Vector2Int cell = side switch {
-                                0 => new Vector2Int(Mathf.RoundToInt(point.x - size.x / 2f), Mathf.CeilToInt(point.y + road.Reach)),
+                                0 => new Vector2Int(Mathf.RoundToInt(point.x - size.x / 2f), Mathf.CeilToInt(point.y + road.Reach + gap)),
                                 1 => new Vector2Int(Mathf.CeilToInt(point.x + road.Reach + gap), Mathf.RoundToInt(point.y)),
                                 _ => new Vector2Int(Mathf.FloorToInt(point.x - road.Reach - gap) - size.x + 1, Mathf.RoundToInt(point.y))
                             };
                             RectInt place = new(cell.x - 1, cell.y - front, size.x + 2, size.y + 1 + front);
-                            if (sites.Any(s => Vector2.Distance(s, cell) < apart) || near.Any(place.Overlaps) || !_plan.IsFree(place)) {
+                            bool isOnGrass = !isBeside && gap > 0f && !new RectInt(cell.x, cell.y - 1, size.x, 1).GetCells().All(_plan.Paths.Contains);
+                            if (isOnGrass || sites.Any(s => Vector2.Distance(s, cell) < apart) || near.Any(place.Overlaps) || !_plan.IsFree(place)) {
                                 continue;
                             }
 
