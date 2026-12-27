@@ -210,7 +210,7 @@ namespace LevelGeneration {
             BlockKind.OldCenter => PickStoreys((2, 25), (3, 25), (4, 20), (5, 15), (9, 15)),
             BlockKind.LowRise => PickStoreys((2, 50), (3, 20), (4, 10), (5, 20)),
             BlockKind.Panel => PickStoreys((9, 90), (5, 10)),
-            _ => PickStoreys((9, 85), (5, 12), (4, 3))
+            _ => PickStoreys((9, 91), (5, 6), (4, 3))
         };
 
         private int PickStoreys(params (int storeys, int weight)[] variants) {
@@ -321,7 +321,7 @@ namespace LevelGeneration {
 
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(street.Points, along);
                         Vector2 normal = Vector2.Perpendicular(direction) * side;
-                        RectInt area = GetPlaceAlong(point, normal, street.Width, new Vector2Int(_random.Range(8, 13), _random.Range(8, 12)), _random.Range(5f, 10f));
+                        RectInt area = GetPlaceAlong(point, normal, street.Width, new Vector2Int(_random.Range(8, 13), _random.Range(8, 12)), _random.Range(5f, 12f));
                         if (!IsFree(area, 4, region.Id)) {
                             continue;
                         }
