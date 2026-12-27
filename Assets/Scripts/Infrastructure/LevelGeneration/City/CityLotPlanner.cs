@@ -182,7 +182,7 @@ namespace LevelGeneration {
 
                 foreach ((Vector2 from, Vector2 to) in new[] { (-aside, aside), (Vector2.zero, aside * oneSided), (Vector2.zero, -aside * oneSided) }) {
                     Vector2 margin = (to - from).normalized * wall, start = from == Vector2.zero ? margin : from - margin;
-                    if (!IsBehindHouse(center + to) && IsPassable(center + start, center + to + margin)) {
+                    if (IsInOneCell(center + from, center + to, way) && !IsBehindHouse(center + to) && IsPassable(center + start, center + to + margin)) {
                         // За разворотом проезду делать нечего, если там нет подъездов
                         if (back > 0f && !HasHouseBeside(center, end)) {
                             points[^1] = center;
@@ -195,6 +195,14 @@ namespace LevelGeneration {
                     }
                 }
             }
+        }
+
+        // Разрезанный границей клетки разворот выглядел бы обрубком дороги
+        private static bool IsInOneCell(Vector2 from, Vector2 to, Vector2 way) {
+            const float edge = 4f;
+            Vector2 side = (to - from).normalized * edge, back = way * edge;
+            Vector2Int cell = CityCells.GetCell(from - side - back);
+            return new[] { from - side + back, to + side - back, to + side + back }.All(p => CityCells.GetCell(p) == cell);
         }
 
         // Верхние этажи нарисованы выше дома и закрывают землю за ним
