@@ -17,6 +17,9 @@ namespace LevelGeneration {
         private static readonly Vector2Int SchoolPlot = new(104, 88), KindergartenPlot = new(72, 60);
         private const float StopsDistance = 420f;
 
+        // Проезд посередине, по сторонам от него машины
+        private static readonly Vector2Int ParkingLot = new(17, 17), BigParkingLot = new(36, 18);
+
         private static readonly string[] Factories = { "Механический завод", "Хлебозавод", "Молокозавод", "Автобаза", "Нефтебаза", "Кирпичный завод", "Мебельная фабрика", "Овощебаза", "Швейная фабрика", "Лесопилка" };
 
         private static readonly (BuildingKind kind, string name)[] CentralOffices = {
@@ -181,29 +184,30 @@ namespace LevelGeneration {
             }
 
             AddPublicPlots(region);
-            bool isOld = block is BlockKind.OldCenter or BlockKind.LowRise;
             foreach (CourtHouse house in new CityCourtPlanner(_random, _plan, region, block, () => ChooseStoreys(block)).Plan()) {
                 AddHouse(house, block);
             }
 
-            // Ещё немного сараев и гаражей в обрезках между дворами
+            // В обрезках между дворами стоянки, а гаражей почти не осталось
             RectInt bounds = GetBounds(region);
-            for (int i = 0; i < region.Hectares * (isOld ? 1.5f : 0.6f); i++) {
-                BuildingKind kind = _random.Chance(isOld ? 0.75f : 0.25f) ? BuildingKind.Shed : BuildingKind.Garage;
-                TryPack(kind, bounds, kind == BuildingKind.Shed ? new Vector2Int(_random.Range(3, 7) * 3 + 1, 6) : new Vector2Int(_random.Range(2, 6) * 4, 6), 1, 4, region.Id);
+            for (int i = 0; i < region.Hectares * 2f; i++) {
+                TryPackParking(bounds, region.Id);
             }
 
             for (int i = 0; i < region.Hectares / 4f; i++) {
                 TryPackTransformer(bounds, region.Id);
-                TryPack(BuildingKind.Parking, bounds, new Vector2Int(26, 12), 1, 4, region.Id);
+            }
+
+            for (int i = 0; i < region.Hectares * 0.12f; i++) {
+                TryPack(BuildingKind.Garage, bounds, new Vector2Int(_random.Range(3, 6) * 4, 6), 1, 4, region.Id);
             }
         }
 
         private int ChooseStoreys(BlockKind block) => block switch {
-            BlockKind.OldCenter => PickStoreys((2, 45), (3, 28), (4, 12), (5, 15)),
-            BlockKind.LowRise => PickStoreys((2, 78), (3, 14), (5, 8)),
-            BlockKind.Panel => PickStoreys((9, 38), (5, 62)),
-            _ => PickStoreys((5, 74), (4, 10), (3, 6), (2, 8), (9, 2))
+            BlockKind.OldCenter => PickStoreys((3, 20), (4, 20), (5, 45), (9, 15)),
+            BlockKind.LowRise => PickStoreys((2, 40), (3, 20), (4, 10), (5, 30)),
+            BlockKind.Panel => PickStoreys((9, 75), (5, 25)),
+            _ => PickStoreys((5, 50), (9, 42), (4, 8))
         };
 
         private int PickStoreys(params (int storeys, int weight)[] variants) {
@@ -233,6 +237,7 @@ namespace LevelGeneration {
             CityBuilding building = Add(storeys >= 9 ? BuildingKind.PanelHouse : storeys == 5 ? BuildingKind.Khrushchevka : BuildingKind.LowRise, area.xMin, area.yMin, area.width, area.height, storeys);
             building.Residents = residents;
             building.Yard = house.Yard;
+            building.Style = house.Style;
             building.HasShop = house.IsAtStreet ? _random.Chance(block == BlockKind.OldCenter ? 0.7f : 0.4f) : house.Yard.HasValue && _random.Chance(0.1f);
         }
 
@@ -245,11 +250,23 @@ namespace LevelGeneration {
                 AddSchool(region);
             }
 
-            if (region.Hectares > 5f && TryReserve(region, new Vector2Int(62, 52), BlockKind.Trade, null, out RectInt shop)) {
-                Add(BuildingKind.Supermarket, shop.xMin + 6, shop.yMax - 30, 40, 24, 1, "Универсам");
-                Add(BuildingKind.Parking, shop.xMin + 6, shop.yMin + 4, 40, 14);
-                Add(BuildingKind.Kiosk, shop.xMax - 10, shop.yMin + 6, 6, 4);
+            if (region.Hectares > 5f) {
+                AddSupermarket(region);
             }
+        }
+
+        // Здание в глубине участка, перед ним стоянка, а сразу за ней улица
+        private void AddSupermarket(CityRegion region) {
+            const int behind = 7, walkway = 7, toStreet = 18;
+            Vector2Int size = UtilityBuildingGenerator.SupermarketSize / CityCells.TilesPerMeter, plot = new(BigParkingLot.x + 6, behind + size.y + walkway + BigParkingLot.y + 3);
+            bool IsAtStreet(RectInt place) => Enumerable.Range(1, toStreet).Any(i => _plan.Ground.Has(new Vector2(place.center.x, place.yMin - i), GroundFlags.Street));
+            if (FindPlace(plot, region.Center, 330f, region.Id, true, p => CityCells.IsInOneCell(p) && IsAtStreet(p)) is not { } found) {
+                return;
+            }
+
+            Reserve(found, BlockKind.Supermarket, null);
+            Add(BuildingKind.Supermarket, found.xMin + (found.width - size.x) / 2, found.yMax - behind - size.y, size.x, size.y, 1, "Супермаркет");
+            Add(BuildingKind.Parking, found.xMin + (found.width - BigParkingLot.x) / 2, found.yMin + 3, BigParkingLot.x, BigParkingLot.y);
         }
 
         private void AddSchool(CityRegion region) {
@@ -277,16 +294,6 @@ namespace LevelGeneration {
             RectInt area = GetBuilding(found);
             Add(kind, area.xMin, area.yMin, area.width, area.height, storeys, name).Plot = found;
             return true;
-        }
-
-        private bool TryReserve(CityRegion region, Vector2Int size, BlockKind kind, string name, out RectInt area) {
-            RectInt? place = FindPlace(size, region.Center, 330f, region.Id);
-            area = place.GetValueOrDefault();
-            if (place.HasValue) {
-                Reserve(area, kind, name);
-            }
-
-            return place.HasValue;
         }
 
         // До улиц: потом в квартале уже не найдётся места под стадион
@@ -406,6 +413,42 @@ namespace LevelGeneration {
             RectInt? place = FindRandomPlace(area, size, Vector2Int.one * gap, region);
             if (place.HasValue) {
                 Add(kind, place.Value.xMin, place.Value.yMin, size.x, size.y, storeys);
+            }
+        }
+
+        // Поближе к проезду, целиком в одной клетке и не под нарисованными верхними этажами
+        private void TryPackParking(RectInt area, int region) {
+            const int attempts = 60, gap = 4, edge = 2, maxLane = 22;
+            (RectInt place, int lane)? best = null;
+            for (int i = 0; i < attempts; i++) {
+                RectInt place = new(_random.Range(area.xMin, area.xMax - ParkingLot.x), _random.Range(area.yMin, area.yMax - ParkingLot.y), ParkingLot.x, ParkingLot.y);
+                if (!CityCells.IsInOneCell(Expand(place, edge)) || !IsFree(place, gap, region) || _plan.Buildings.Any(b => new RectInt(b.Area.xMin, b.Area.yMin, b.Area.width, b.Area.height + CityCells.GetOverhang(b.Storeys)).Overlaps(place))) {
+                    continue;
+                }
+
+                int lane = Mathf.Min(GetLane(place.yMax, 1), GetLane(place.yMin - 1, -1));
+                if (lane <= maxLane && (best == null || lane < best.Value.lane)) {
+                    best = (place, lane);
+                }
+
+                int GetLane(int from, int step) {
+                    for (int distance = 0; distance <= maxLane; distance++) {
+                        Vector2 point = new(place.center.x, from + step * distance);
+                        if (_plan.Ground.Has(point, GroundFlags.Building | GroundFlags.Reserved | GroundFlags.Water | GroundFlags.Track)) {
+                            break;
+                        }
+
+                        if (_plan.Ground.Has(point, GroundFlags.Street)) {
+                            return distance;
+                        }
+                    }
+
+                    return int.MaxValue;
+                }
+            }
+
+            if (best is { } found) {
+                Add(BuildingKind.Parking, found.place.xMin, found.place.yMin, ParkingLot.x, ParkingLot.y);
             }
         }
 

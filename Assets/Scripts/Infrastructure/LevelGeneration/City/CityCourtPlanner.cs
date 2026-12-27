@@ -4,7 +4,7 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Квартал складывается из дворов: одинаковые дома рядами по краю, внутри общий проезд мимо всех подъездов, сараи и пустая середина
+    // Квартал складывается из дворов: одинаковые дома рядами по краю, внутри общий проезд мимо всех подъездов и зелёная середина
     public class CityCourtPlanner {
         // От домов до края свободной земли. Обочина улицы в неё не входит
         private const int Margin = 2;
@@ -30,6 +30,7 @@ namespace LevelGeneration {
         // Ближе к чужому фасаду проезд не подходит. Свой в пяти метрах, а карта города мерит клетками по два
         private const float ToFacade = 3.9f;
         private const float MaxCover = 0.27f;
+        private const int MaxEndOnStoreys = 5, Styles = 60;
 
         private readonly Random _random;
         private readonly CityPlan _plan;
@@ -41,6 +42,7 @@ namespace LevelGeneration {
         private readonly bool[] _taken;
         private readonly int[] _sums;
         private readonly List<CourtHouse> _houses = new();
+        private int _style;
 
         private bool IsOld => _block is BlockKind.OldCenter or BlockKind.LowRise;
 
@@ -70,7 +72,7 @@ namespace LevelGeneration {
         public List<CourtHouse> Plan() {
             // Двор, для которого места уже нет, становится меньше, а в тесном месте остаётся угол из ряда и одного бокового дома
             for (int fails = 0; fails < 3;) {
-                CourtSize size = GetSize(fails == 0 ? _chooseStoreys() : IsOld ? 2 : 5);
+                CourtSize size = GetSize(fails == 0 ? _chooseStoreys() : GetSpareStoreys());
                 if (fails == 2) {
                     int side = size.Depth + size.CornerGap;
                     size.IsCorner = true;
@@ -78,6 +80,7 @@ namespace LevelGeneration {
                     size.Max = new Vector2Int(size.Unit * size.MaxUnits + 1 + side, CourtSize.EndOnUnit * 3 + 1);
                 }
 
+                _style = _random.Range(0, Styles - 1);
                 if (FindPlace(size.Min, size.Max, size.Storeys) is { } place) {
                     AddCourt(place, size);
                 } else {
@@ -86,25 +89,58 @@ namespace LevelGeneration {
             }
 
             FillRest();
+            JoinDrives();
             return _houses;
         }
 
-        // В обрезках между дворами дома стоят одним рядом
+        // Конец проезда, рядом с которым позже провели другой, дотягивается до него: тупиков в паре метров от дороги не бывает
+        private void JoinDrives() {
+            const float reach = 26f, joined = 1.5f;
+            foreach (CityDrive drive in _plan.Drives) {
+                foreach (bool isStart in new[] { true, false }) {
+                    Vector2 end = isStart ? drive.Points[0] : drive.Points[^1], way = (end - (isStart ? drive.Points[1] : drive.Points[^2])).normalized;
+                    bool isJoined = _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Where(d => d != drive).Select(d => d.Points)).Any(l => CityCurve.GetNearest(l, end).distance < joined);
+                    if (isJoined || FindStreet(end + way * (DriveWidth / 2f + 1f), way, drive) is not { } exit || (exit - end).magnitude > reach) {
+                        continue;
+                    }
+
+                    drive.Points.Insert(isStart ? 0 : drive.Points.Count, exit);
+                    _plan.Ground.DrawLine(new List<Vector2> { end, exit }, DriveWidth, GroundFlags.Street);
+                }
+            }
+        }
+
+        // Для тесных мест: в посёлке при заводе двухэтажки, дальше от него дома выше
+        private int GetSpareStoreys() => _block switch {
+            BlockKind.LowRise => _random.Chance(0.75f) ? 2 : 3,
+            BlockKind.OldCenter => _random.Chance(0.5f) ? _random.Range(2, 3) : 5,
+            BlockKind.Panel => _random.Chance(0.5f) ? 9 : 5,
+            _ => _random.Chance(0.2f) ? 9 : 5
+        };
+
+        // В обрезках между дворами дома стоят одним рядом, а где не помещается ряд, там точечный дом в один подъезд
         private void FillRest() {
-            for (int fails = 0; fails < 2 && _houses.Sum(h => h.Area.width * h.Area.height) < _region.Hectares * 10000f * MaxCover;) {
-                CourtSize size = GetSize(IsOld ? _random.Chance(0.8f) ? 2 : 3 : 5);
-                bool isRow = fails == 0;
-                Vector2Int min = isRow ? new Vector2Int(size.Unit * 2 + 1, size.Depth) : new Vector2Int(size.Depth, CourtSize.EndOnUnit + 1);
+            for (int fails = 0; fails < 3 && _houses.Sum(h => h.Area.width * h.Area.height) < _region.Hectares * 10000f * MaxCover;) {
+                CourtSize size = GetSize(GetSpareStoreys());
+                bool isRow = fails != 1;
+                if (fails == 2) {
+                    size.MinUnits = 1;
+                }
+
+                size = isRow ? size : GetSideSize(size);
+                _style = _random.Range(0, Styles - 1);
+                Vector2Int min = isRow ? new Vector2Int(size.Unit * size.MinUnits + 1, size.Depth) : new Vector2Int(size.Depth, CourtSize.EndOnUnit + 1);
                 Vector2Int max = isRow ? new Vector2Int(130, size.Depth) : new Vector2Int(size.Depth, CourtSize.EndOnUnit * 3 + 1);
                 if (FindPlace(min, max, size.Storeys) is not { } place) {
                     fails++;
                     continue;
                 }
 
-                if (isRow) {
+                // Туда, откуда не выехать, дом не ставят
+                if (isRow && TryConnectRow(place)) {
                     AddRow(place.xMin, place.xMax, place.yMin, size, true);
-                } else {
-                    AddColumn(place.xMin, place.yMin, place.yMax, size, null);
+                } else if (!isRow && TryConnectColumn(place) is { } yard) {
+                    AddColumn(place.xMin, place.yMin, place.yMax, size, yard);
                 }
 
                 Take(place, size.Overhang);
@@ -112,10 +148,13 @@ namespace LevelGeneration {
         }
 
         private CourtSize GetSize(int storeys) => storeys switch {
-            <= 3 => new CourtSize { Storeys = storeys, Unit = 17, MinUnits = 2, MaxUnits = 3, Depth = 14, MaxColumn = 2, Min = new Vector2Int(75, 62), Max = new Vector2Int(123, 90) },
-            <= 5 => new CourtSize { Storeys = storeys, Unit = 25, MinUnits = 2, MaxUnits = 4, Depth = 14, MaxColumn = 3, Min = new Vector2Int(107, 82), Max = new Vector2Int(161, 112) },
-            _ => new CourtSize { Storeys = storeys, Unit = 18, MinUnits = 3, MaxUnits = 5, Depth = 15, MaxColumn = 4, Min = new Vector2Int(104, 100), Max = new Vector2Int(150, 140) }
+            <= 3 => new CourtSize { Storeys = storeys, Unit = 17, MinUnits = 2, MaxUnits = 3, Depth = 14, MaxColumn = 2, Min = new Vector2Int(75, 62), Max = new Vector2Int(112, 78) },
+            <= 5 => new CourtSize { Storeys = storeys, Unit = 25, MinUnits = 2, MaxUnits = 4, Depth = 14, MaxColumn = 3, Min = new Vector2Int(95, 76), Max = new Vector2Int(140, 96) },
+            _ => new CourtSize { Storeys = storeys, Unit = 25, MinUnits = 2, MaxUnits = 4, Depth = 14, MaxColumn = 3, Min = new Vector2Int(95, 90), Max = new Vector2Int(140, 112) }
         };
+
+        // Девятиэтажки стоят только длинной стороной к нам, по бокам от них дома пониже
+        private CourtSize GetSideSize(CourtSize size) => size.Storeys > MaxEndOnStoreys ? GetSize(MaxEndOnStoreys) : size;
 
         // Самый большой свободный прямоугольник. Ряд, который разрезала бы граница клетки, хуже: в такую клетку не войти
         private RectInt? FindPlace(Vector2Int min, Vector2Int max, int storeys) {
@@ -184,11 +223,12 @@ namespace LevelGeneration {
         }
 
         private void AddCourt(RectInt place, CourtSize size) {
-            bool isBoth = !size.IsCorner && _random.Chance(0.68f), hasWest = isBoth || _random.Chance(0.5f), hasEast = isBoth || !hasWest;
-            bool hasSouth = !size.IsCorner && _random.Chance(0.8f);
+            bool isBoth = !size.IsCorner && _random.Chance(0.85f), hasWest = isBoth || _random.Chance(0.5f), hasEast = isBoth || !hasWest;
+            bool hasSouth = !size.IsCorner && _random.Chance(0.92f);
             int north = place.yMax - size.Depth;
             // Боковые дома помещаются под задним рядом, тогда угол двора закрыт, иначе стоят с ним вровень
-            int below = north - size.Overhang - RowGap;
+            CourtSize side = GetSideSize(size);
+            int below = north - side.Overhang - RowGap;
             bool isUnder = !size.IsCorner && below - place.yMin >= CourtSize.EndOnUnit * (size.Storeys > 3 ? 2 : 1) + 1;
             int flank = size.Depth + size.CornerGap, westFlank = hasWest && !isUnder ? flank : 0, eastFlank = hasEast && !isUnder ? flank : 0;
             // Лишняя ширина двору не нужна: торцы в ряду стоят почти вплотную
@@ -201,24 +241,28 @@ namespace LevelGeneration {
             }
 
             int sideTop = isUnder ? below : place.yMax;
-            hasWest &= !IsAtEdge(place.xMin) && !IsCrowded(new RectInt(place.xMin, place.yMin, size.Depth, sideTop - place.yMin), size.Storeys);
-            hasEast &= !IsAtEdge(place.xMax - size.Depth) && !IsCrowded(new RectInt(place.xMax - size.Depth, place.yMin, size.Depth, sideTop - place.yMin), size.Storeys);
+            hasWest &= !IsAtEdge(place.xMin) && !IsCrowded(new RectInt(place.xMin, place.yMin, size.Depth, sideTop - place.yMin), side.Storeys);
+            hasEast &= !IsAtEdge(place.xMax - size.Depth) && !IsCrowded(new RectInt(place.xMax - size.Depth, place.yMin, size.Depth, sideTop - place.yMin), side.Storeys);
             int CountAtEdge(RectInt court) => (hasWest && IsAtEdge(court.xMin) ? 1 : 0) + (hasEast && IsAtEdge(court.xMax - size.Depth) ? 1 : 0);
 
             if (hasWest) {
-                AddColumn(place.xMin, place.yMin, sideTop, size, Side.East);
+                AddColumn(place.xMin, place.yMin, sideTop, side, Side.East);
             }
 
             if (hasEast) {
-                AddColumn(place.xMax - size.Depth, place.yMin, sideTop, size, Side.West);
+                AddColumn(place.xMax - size.Depth, place.yMin, sideTop, side, Side.West);
             }
 
             int left = place.xMin + (hasWest ? size.Depth + ExitGap : 0), right = place.xMax - (hasEast ? size.Depth + ExitGap : 0);
             bool isSouthBuilt = hasSouth && AddRow(left, right, place.yMin, size, true);
+            if (isSouthBuilt) {
+                TryConnectRow(new RectInt(left, place.yMin, right - left, size.Depth));
+            }
+
             float y = north - DriveDistance, west = place.xMin + size.Depth / 2f + SideDriveDistance, east = place.xMax - size.Depth / 2f - SideDriveDistance;
             AddDrive(hasWest ? west : null, hasEast ? east : null, y, place, size);
             int inner = Mathf.CeilToInt(hasWest ? west : place.xMin) + 5, outer = Mathf.FloorToInt(hasEast ? east : place.xMax) - 5;
-            AddSheds(new RectInt(inner, place.yMin + (isSouthBuilt ? size.Depth + size.Overhang + 4 : FrontZone), outer - inner, 0), Mathf.FloorToInt(y) - 9, size);
+            AddGarages(new RectInt(inner, place.yMin + (isSouthBuilt ? size.Depth + size.Overhang + 4 : FrontZone), outer - inner, 0), Mathf.FloorToInt(y) - 9, size);
             Take(place, size.Overhang);
         }
 
@@ -250,7 +294,7 @@ namespace LevelGeneration {
 
         private void AddHouses(int start, int y, int length, int count, int gap, CourtSize size, bool isAtStreet) {
             for (int i = 0; i < count; i++) {
-                _houses.Add(new CourtHouse { Area = new RectInt(start + i * (length + gap), y, length, size.Depth), Storeys = size.Storeys, IsAtStreet = isAtStreet });
+                _houses.Add(new CourtHouse { Area = new RectInt(start + i * (length + gap), y, length, size.Depth), Storeys = size.Storeys, Style = _style, IsAtStreet = isAtStreet });
                 _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
             }
         }
@@ -265,7 +309,7 @@ namespace LevelGeneration {
                 }
 
                 int length = units * CourtSize.EndOnUnit + 1;
-                _houses.Add(new CourtHouse { Area = new RectInt(x, from, size.Depth, length), Storeys = size.Storeys, Yard = yard, IsAtStreet = !yard.HasValue });
+                _houses.Add(new CourtHouse { Area = new RectInt(x, from, size.Depth, length), Storeys = size.Storeys, Style = _style, Yard = yard, IsAtStreet = !yard.HasValue });
                 _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
                 from += length + gap;
             }
@@ -273,11 +317,11 @@ namespace LevelGeneration {
 
         // Буквой П вдоль боковых домов и заднего ряда. Где боковых нет, выезжает прямо
         private void AddDrive(float? west, float? east, float y, RectInt place, CourtSize size) {
-            CityDrive drive = new() { IsDirt = size.Storeys <= 3 && _random.Chance(0.65f) };
+            CityDrive drive = new();
             List<Vector2> points = new();
             Vector2 left = west.HasValue ? new Vector2(west.Value, place.yMin) : new Vector2(place.xMin, y);
             Vector2 right = east.HasValue ? new Vector2(east.Value, place.yMin) : new Vector2(place.xMax, y);
-            points.Add(FindStreet(left, west.HasValue ? Vector2.down : Vector2.left, drive.IsDirt) ?? left);
+            points.Add(FindStreet(left, west.HasValue ? Vector2.down : Vector2.left) ?? left);
             if (west.HasValue) {
                 points.AddRange(GetTurn(new Vector2(west.Value, y), Vector2.up, Vector2.right));
             }
@@ -286,10 +330,86 @@ namespace LevelGeneration {
                 points.AddRange(GetTurn(new Vector2(east.Value, y), Vector2.right, Vector2.down));
             }
 
-            points.Add(FindStreet(right, east.HasValue ? Vector2.down : Vector2.right, drive.IsDirt) ?? right);
+            points.Add(FindStreet(right, east.HasValue ? Vector2.down : Vector2.right) ?? right);
             drive.Points = points;
             _plan.Drives.Add(drive);
             _plan.Ground.DrawLine(points, DriveWidth, GroundFlags.Street);
+        }
+
+        // Проезд перед подъездами: вбок до улицы, а если не выйти, то до угла дома и вниз
+        private bool TryConnectRow(RectInt row) {
+            float y = row.yMin - DriveDistance;
+            if (IsStreetBeside(new Vector2(row.xMin, row.yMin), new Vector2(row.xMax, row.yMin), Vector2.down)) {
+                return true;
+            }
+
+            Vector2 left = new(row.xMin, y), right = new(row.xMax, y);
+            return TryAddExit(new[] { (right, left, Vector2.left), (left, right, Vector2.right), (left, right, Vector2.down), (right, left, Vector2.down) });
+        }
+
+        // null — выехать некуда ни с одной стороны
+        private Side? TryConnectColumn(RectInt column) {
+            Side[] sides = _random.Chance(0.5f) ? new[] { Side.East, Side.West } : new[] { Side.West, Side.East };
+            foreach (Side side in sides) {
+                float outside = side == Side.West ? -1f : 1f, wall = side == Side.West ? column.xMin : column.xMax, x = column.center.x + outside * SideDriveDistance;
+                if (IsStreetBeside(new Vector2(wall, column.yMin), new Vector2(wall, column.yMax), Vector2.right * outside)) {
+                    return side;
+                }
+
+                Vector2 bottom = new(x, column.yMin), top = new(x, column.yMax);
+                if (TryAddExit(new[] { (top, bottom, Vector2.down), (bottom, top, Vector2.up), (top, bottom, Vector2.right * outside), (bottom, top, Vector2.right * outside) })) {
+                    return side;
+                }
+            }
+
+            return null;
+        }
+
+        // Улица или чужой проезд идёт вдоль всего дома
+        private bool IsStreetBeside(Vector2 from, Vector2 to, Vector2 outside) {
+            const float step = 8f, near = 3f, far = 8f;
+            int count = Mathf.Max(1, Mathf.RoundToInt((to - from).magnitude / step));
+            return Enumerable.Range(0, count).Select(i => Vector2.Lerp(from, to, (i + 0.5f) / count)).All(p => _plan.Ground.Has(p + outside * near, GroundFlags.Street) || _plan.Ground.Has(p + outside * ((near + far) / 2f), GroundFlags.Street) || _plan.Ground.Has(p + outside * far, GroundFlags.Street));
+        }
+
+        // Самый короткий выезд: вдоль дома от начала до конца и дальше в указанную сторону
+        private bool TryAddExit((Vector2 from, Vector2 to, Vector2 way)[] variants) {
+            List<Vector2> best = null;
+            foreach ((Vector2 from, Vector2 to, Vector2 way) in variants) {
+                Vector2 along = (to - from).normalized;
+                if (!IsPassable(from, to) || FindStreet(to, way) is not { } exit) {
+                    continue;
+                }
+
+                List<Vector2> points = new() { from };
+                if (way == along) {
+                    points.Add(exit);
+                } else if ((exit - to).magnitude > TurnRadius) {
+                    points.AddRange(GetTurn(to, along, way));
+                    points.Add(exit);
+                } else {
+                    continue;
+                }
+
+                if (best == null || CityCurve.GetLength(points) < CityCurve.GetLength(best)) {
+                    best = points;
+                }
+            }
+
+            if (best == null) {
+                return false;
+            }
+
+            _plan.Drives.Add(new CityDrive { Points = best });
+            _plan.Ground.DrawLine(best, DriveWidth, GroundFlags.Street);
+            return true;
+        }
+
+        private bool IsPassable(Vector2 from, Vector2 to) {
+            Vector2 aside = Vector2.Perpendicular((to - from).normalized) * ToFacade;
+            int steps = Mathf.CeilToInt((to - from).magnitude);
+            return Enumerable.Range(0, steps + 1).Select(i => Vector2.Lerp(from, to, i / (float)Mathf.Max(1, steps)))
+                .All(point => new[] { point - aside, point, point + aside }.All(p => !_plan.Ground.Has(p, GroundFlags.Building | GroundFlags.Water | GroundFlags.Track | GroundFlags.Reserved)));
         }
 
         private static IEnumerable<Vector2> GetTurn(Vector2 corner, Vector2 from, Vector2 to) {
@@ -302,7 +422,7 @@ namespace LevelGeneration {
         }
 
         // До середины улицы, а асфальт до грунтовки только дотягивается. null — выезда нет
-        private Vector2? FindStreet(Vector2 from, Vector2 step, bool isDirt) {
+        private Vector2? FindStreet(Vector2 from, Vector2 step, CityDrive except = null) {
             const float dirtReach = 3.35f;
             for (int i = 0; i <= MaxExit; i++) {
                 Vector2 point = from + step * i;
@@ -315,8 +435,8 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                IEnumerable<(List<Vector2> points, bool isDirt)> lines = _plan.Streets.Select(s => (s.Points, s.Kind > StreetKind.District)).Concat(_plan.Drives.Select(d => (d.Points, d.IsDirt)));
-                if (lines.Any(l => CityCurve.GetNearest(l.points, point).distance < (l.isDirt && !isDirt ? dirtReach : 0.8f))) {
+                IEnumerable<(List<Vector2> points, bool isDirt)> lines = _plan.Streets.Select(s => (s.Points, s.IsDirt)).Concat(_plan.Drives.Where(d => d != except).Select(d => (d.Points, false)));
+                if (lines.Any(l => CityCurve.GetNearest(l.points, point).distance < (l.isDirt ? dirtReach : 0.8f))) {
                     return point;
                 }
             }
@@ -324,22 +444,22 @@ namespace LevelGeneration {
             return null;
         }
 
-        // Сараи спиной к площадке, в самой глубине двора
-        private void AddSheds(RectInt line, int top, CourtSize size) {
+        // Гаражи остались в редком дворе, спиной к площадке в самой глубине
+        private void AddGarages(RectInt line, int top, CourtSize size) {
             const int depth = 6, roof = 4, gap = 5;
-            bool isGarages = size.Storeys > 3;
-            if (line.yMin + depth + roof > top || _random.Chance(isGarages ? 0.55f : 0.1f)) {
+            const float chance = 0.12f;
+            if (line.yMin + depth + roof > top || size.Storeys <= 3 || !_random.Chance(chance)) {
                 return;
             }
 
             int left = line.xMin + _random.Range(0, 4);
             for (int count = _random.Range(1, 3); count > 0; count--) {
-                int length = isGarages ? _random.Range(3, 6) * 4 : _random.Range(4, 7) * 3 + 1;
+                int length = _random.Range(3, 6) * 4;
                 if (left + length > line.xMax) {
                     return;
                 }
 
-                _plan.Buildings.Add(new CityBuilding { Kind = isGarages ? BuildingKind.Garage : BuildingKind.Shed, Area = new RectInt(left, line.yMin, length, depth) });
+                _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Garage, Area = new RectInt(left, line.yMin, length, depth) });
                 _plan.Ground.DrawRect(_plan.Buildings[^1].Area, GroundFlags.Building);
                 left += length + gap + _random.Range(0, 4);
             }
@@ -392,7 +512,7 @@ namespace LevelGeneration {
 
     public class CourtHouse {
         public RectInt Area;
-        public int Storeys;
+        public int Storeys, Style;
 
         // С какой стороны двор у дома, стоящего торцом к нам
         public Side? Yard;

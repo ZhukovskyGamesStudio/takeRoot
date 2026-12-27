@@ -63,7 +63,7 @@ namespace LevelGeneration {
         };
 
         private (RoadLine road, float along, float distance)? FindStreet(Vector2 place) {
-            return _plan.Roads.Where(r => r.HasSidewalks).Select(r => (road: r, nearest: CityCurve.GetNearest(r.Points, place))).OrderBy(r => r.nearest.distance)
+            return _plan.Roads.Where(r => r.HasMarking).Select(r => (road: r, nearest: CityCurve.GetNearest(r.Points, place))).OrderBy(r => r.nearest.distance)
                 .Select(r => ((RoadLine, float, float)?)(r.road, r.nearest.along, r.nearest.distance)).FirstOrDefault();
         }
 

@@ -1,0 +1,108 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-7605081755087957168
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Lintel
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 0df7013372ad01140a8191a24333a974, type: 3}
+  - {fileID: 21300000, guid: bd023ddc9a0542648a5dea99797465b0, type: 3}
+  - {fileID: 21300000, guid: 78a6ff94e2817e64da187156a4290f48, type: 3}
+  - {fileID: 21300000, guid: bb2fb6a349c82784b94a5956ed1c0c1c, type: 3}
+  - {fileID: 21300000, guid: 34bcfa4c91c41a142970d6a90cb61e4f, type: 3}
+  - {fileID: 21300000, guid: 97dd17eb67e1a2c4caac1deee8d4e3bc, type: 3}
+  - {fileID: 21300000, guid: 12c9e7d89b510b5438f84282120e7760, type: 3}
+  - {fileID: 21300000, guid: 94a9773f3fed94a41b11c1ec5d650623, type: 3}
+  _width: 8
+--- !u!114 &-7538017345972353368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: UpperWall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 75b3be15a0e3c414c82c52b741f97b21, type: 3}
+  - {fileID: 21300000, guid: a3e4f5e1d15b2034e84f029d83d2d24e, type: 3}
+  - {fileID: 21300000, guid: 83b9afc9bd5b8434887b2abf036e0157, type: 3}
+  - {fileID: 21300000, guid: 6614a000c1133054c885f84179f5daba, type: 3}
+  - {fileID: 21300000, guid: 44dea3a123bbe1a4bbd931c9e6aeffce, type: 3}
+  - {fileID: 21300000, guid: b4a6c03372c6bce418bfca06dfa0183e, type: 3}
+  - {fileID: 21300000, guid: 92bc10f9317927241a375ac83c5401f6, type: 3}
+  - {fileID: 21300000, guid: 26346197eb729284db7d0616ef686ea0, type: 3}
+  _width: 8
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6d4d528fb7fde341bd67e2483567c3a, type: 3}
+  m_Name: facade_warm_sand_accent
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.Wallpaper
+  <Wall>k__BackingField: {fileID: 4268850449234423623}
+  <Lintel>k__BackingField: {fileID: -7605081755087957168}
+  <UpperWall>k__BackingField: {fileID: -7538017345972353368}
+  <UpperLintel>k__BackingField: {fileID: 896689866016571629}
+  <Seam>k__BackingField: {fileID: 0}
+  <Accent>k__BackingField: {fileID: 0}
+--- !u!114 &896689866016571629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Lintel_upper
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 4f272042ceea4f6479851df8d9bdf6d2, type: 3}
+  - {fileID: 21300000, guid: 0f5a9983b298771429806c7ebaefd55a, type: 3}
+  - {fileID: 21300000, guid: 3b91594b89c59074f8cb103dd4975e71, type: 3}
+  - {fileID: 21300000, guid: f8c985deb3325d14bb31b34987c0ab18, type: 3}
+  - {fileID: 21300000, guid: 0f5e4f6fc2596e0469c9bf25a48a775e, type: 3}
+  - {fileID: 21300000, guid: fef889856cbe1ce4d832665553675e0c, type: 3}
+  - {fileID: 21300000, guid: 04bbffba47e7020479d8cfc58ee64395, type: 3}
+  - {fileID: 21300000, guid: 0f6e295b58bb59a4a8deb732d19c3359, type: 3}
+  _width: 8
+--- !u!114 &4268850449234423623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Wall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 1e6b5eb03e53f89419e23685e64e5257, type: 3}
+  - {fileID: 21300000, guid: 39da912337bb89d409c4f1a20c83b12c, type: 3}
+  - {fileID: 21300000, guid: bb4d4b3257f86264bbd62bfaa38aceba, type: 3}
+  - {fileID: 21300000, guid: 4823687a904f28146aa3903b97cf4ae6, type: 3}
+  - {fileID: 21300000, guid: 6f41a94ef13d84a4683fcb95e390eba6, type: 3}
+  - {fileID: 21300000, guid: b4cc88314ff16834ab20d202df30ddac, type: 3}
+  - {fileID: 21300000, guid: ec53b421b59552d4bb4ec274d70efd5f, type: 3}
+  - {fileID: 21300000, guid: 4221ecaf242662943b2828ce54ba71d5, type: 3}
+  _width: 8

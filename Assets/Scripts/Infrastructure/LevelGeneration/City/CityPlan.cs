@@ -38,6 +38,9 @@ namespace LevelGeneration {
         public StreetKind Kind;
         public string Name;
 
+        // В частном секторе и у заводов бордюров и тротуаров нет, а кое-где нет и асфальта
+        public bool IsRural, IsDirt;
+
         public float Width => Widths[(int)Kind];
 
         // От забора до забора: проезжая часть, обочины и тротуары
@@ -47,7 +50,6 @@ namespace LevelGeneration {
     // Проезд внутри двора мимо подъездов
     public class CityDrive {
         public List<Vector2> Points;
-        public bool IsDirt;
     }
 
     public class CityPlace {
@@ -69,6 +71,9 @@ namespace LevelGeneration {
 
         // С какой стороны двор у дома, стоящего торцом к нам
         public Side? Yard;
+
+        // Дома одного двора отделаны одинаково. Какой это стиль из конфига, по кругу
+        public int Style;
 
         // Огороженный участок школы или детского сада вместе со зданием
         public RectInt Plot;
@@ -99,7 +104,8 @@ namespace LevelGeneration {
         Station,
         Garages,
         Industry,
-        Cemetery
+        Cemetery,
+        Supermarket
     }
 
     public enum BuildingKind {

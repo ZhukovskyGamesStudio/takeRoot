@@ -114,7 +114,7 @@ namespace LevelGeneration {
         }
 
         private void AddTrail(List<Vector2> points) {
-            _plan.AddTrail(points, TrailLine.Wide);
+            _plan.AddTrail(points, TrailLine.Wide, true);
             IEnumerable<Vector2Int> cells = Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(points)) + 1).Select(i => Vector2Int.RoundToInt(CityCurve.GetPoint(points, i).point)).SelectMany(c => new RectInt(c - Vector2Int.one, Vector2Int.one * 3).GetCells());
             _plan.Paths.UnionWith(cells.Where(_plan.IsFree).ToList());
         }
@@ -133,18 +133,31 @@ namespace LevelGeneration {
                 Vector2Int far = new(goalX, field.yMax - inset - 3), near = new(goalX, field.yMin + inset);
                 TryAdd(FurnitureType.GoalFar, far.x, far.y);
                 TryAdd(FurnitureType.GoalNear, near.x, near.y);
-                // Трава вытоптана у ворот и в середине
-                float middle = field.center.x - 0.5f;
-                _plan.AddWorn(new Vector2(middle - 3f, far.y - 3f), new Vector2(middle + 3f, far.y - 3f), 5f, isBehindHedge: true);
-                _plan.AddWorn(new Vector2(middle - 3f, near.y + 4f), new Vector2(middle + 3f, near.y + 4f), 5f, isBehindHedge: true);
-                _plan.AddWorn(new Vector2(middle, field.center.y - 6f), new Vector2(middle, field.center.y + 6f), 5f, isBehindHedge: true);
+                AddFieldMarking(_plan, new RectInt(field.xMin + inset, near.y, field.width - 2 * inset, far.y - near.y + 1), goalX, goalWidth);
                 AddYard(house, field);
                 AddTrailToDrive(house, new Vector2(field.center.x, field.yMax));
-                return new RoadLine { Points = GetLoop(field, trackWidth / 2f + 1f), Width = trackWidth, IsYard = true };
+                return new RoadLine { Points = GetLoop(field, trackWidth / 2f + 1f), Width = trackWidth, IsYard = true, IsTrack = true };
             }
 
             AddYard(house, default);
             return null;
+        }
+
+        // Белые линии: края, середина и площадки у ворот
+        public static void AddFieldMarking(DistrictPlan plan, RectInt field, int goalX, int goalWidth) {
+            const float width = 0.25f;
+            const int aside = 4, depth = 8;
+            void AddFrame(RectInt area) {
+                plan.Markings.Add(new Rect(area.xMin, area.yMin, area.width, width));
+                plan.Markings.Add(new Rect(area.xMin, area.yMax - width, area.width, width));
+                plan.Markings.Add(new Rect(area.xMin, area.yMin, width, area.height));
+                plan.Markings.Add(new Rect(area.xMax - width, area.yMin, width, area.height));
+            }
+
+            AddFrame(field);
+            plan.Markings.Add(new Rect(field.xMin, field.center.y - width / 2f, field.width, width));
+            AddFrame(new RectInt(goalX - aside, field.yMin, goalWidth + 2 * aside, depth));
+            AddFrame(new RectInt(goalX - aside, field.yMax - depth, goalWidth + 2 * aside, depth));
         }
 
         // Турники и скамейка сбоку от поля
@@ -159,7 +172,7 @@ namespace LevelGeneration {
             TryAdd(FurnitureType.ChinUpBars, yard.xMin + 4, yard.yMin + 4);
             // Лицом к нам: сидящий видит площадку
             TryAdd(FurnitureType.Bench, yard.xMax - 4, yard.yMin + 6);
-            _plan.AddWorn(new Vector2(yard.xMin + 5, yard.yMin + 4), new Vector2(yard.xMin + 11, yard.yMin + 4), 4f, isBehindHedge: true);
+            _plan.Surfaces.Add(new RectInt(yard.xMin + 1, yard.yMin + 1, yard.width - 1, yard.height - 1));
             AddTrailToDrive(house, new Vector2(yard.xMin + 2, yard.yMin + 4));
         }
 
@@ -197,14 +210,12 @@ namespace LevelGeneration {
                 FurnitureShape pavilion = FurnitureShapes.Get(FurnitureType.ShadePavilion);
                 int At(int x, FurnitureType type) => isMirrored ? ground.xMax - x - FurnitureShapes.Get(type).Width : ground.xMin + x;
                 TryAdd(FurnitureType.ShadePavilion, At(2, FurnitureType.ShadePavilion), ground.yMax - pavilion.Depth - 4);
-                // К площадке сбоку от здания тропа идёт вдоль неё: горка стоит за тропой, а не на ней
+                // К площадке сбоку от здания дорожка идёт вдоль неё: горка стоит за дорожкой, а не на ней
                 bool isBeside = house.Area.yMin - DriveDistance < ground.yMax;
                 Vector2Int toy = new(At(17 + _random.Range(0, 1), Toys[i]), ground.yMax - (isBeside ? 6 : 9 + _random.Range(0, 2)));
                 TryAdd(Toys[i], toy.x, toy.y, _random.Chance(0.5f));
-                if (isBeside) {
-                    _plan.AddWorn(new Vector2(toy.x + 2, toy.y), new Vector2(toy.x + 6, toy.y), 3.5f, isBehindHedge: true);
-                }
-
+                int toyWidth = FurnitureShapes.Get(Toys[i]).Width;
+                _plan.Surfaces.Add(new RectInt(toy.x - 1, toy.y - 3, toyWidth + 2, 7));
 
                 // Воспитатель сидит лицом к песочнице, за ней сбоку: с той или с другой стороны
                 int sandboxY = ground.yMax - pavilion.Depth - toyRow - 3 - _random.Range(0, 2);
@@ -215,7 +226,6 @@ namespace LevelGeneration {
                     TryAdd(FurnitureType.Tyres, At(_random.Range(18, 20), FurnitureType.Tyres), ground.yMin + _random.Range(2, 7), _random.Chance(0.5f));
                 }
 
-                _plan.AddWorn(new Vector2(ground.xMin + 7, ground.yMax - wornRow), new Vector2(ground.xMax - 8, ground.yMax - wornRow), 4.5f, isBehindHedge: true);
                 AddTrailToDrive(house, new Vector2(isMirrored ? ground.xMax - path - 1 : ground.xMin + path, ground.yMax - wornRow));
                 foreach (int x in new[] { ground.xMin - 1, ground.xMax - 2 }) {
                     // У ограды своя изгородь

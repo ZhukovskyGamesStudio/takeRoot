@@ -13,6 +13,9 @@ namespace LevelGeneration {
         private const int TargetPopulation = 30000;
         private const int TownStep = 40;
         private const float TownRadius = 2350f;
+        // В городах у Москвы и Питера без асфальта осталась одна улица из пяти
+        private const float DirtChance = 0.2f;
+        private const float PeoplePerHectare = 170f, MaxInFlats = 27500f;
         private const float IndustryHectares = 130f, MaxBuiltUpHectares = 48f;
 
         private readonly Random _random;
@@ -146,7 +149,7 @@ namespace LevelGeneration {
 
             foreach (CityRegion region in chosen) {
                 if (region.Hectares > 14f) {
-                    _tracer.AddLocalStreets(region, 300f, new Vector2(260f, 420f), StreetKind.Local, _random.Chance(0.5f));
+                    _tracer.AddLocalStreets(region, 300f, new Vector2(260f, 420f), StreetKind.Local, _random.Chance(0.5f)).ForEach(s => s.IsRural = true);
                 }
 
                 _filler.FillIndustry(region);
@@ -159,11 +162,16 @@ namespace LevelGeneration {
         private void BuildApartments(Vector2 factory) {
             Vector2 suburb = _regions.Where(r => IsForApartments(r) && Vector2.Distance(r.Center, factory) > 900f).OrderBy(r => Mathf.Abs(Vector2.Distance(r.Center, _plan.Center) - 1450f) + _random.Range(0f, 300f))
                 .Select(r => r.Center).DefaultIfEmpty(_plan.Center).First();
-            bool hasPanels = _random.Chance(0.6f);
-            int population = _random.Range(17500, 21500), microdistricts = 0;
+            bool hasPanels = _random.Chance(0.85f);
+            int population = _random.Range(25000, 26500), microdistricts = 0;
             foreach (CityRegion region in _regions.Where(IsForApartments).OrderBy(r => GetApartmentDistance(r.Center)).ToList()) {
                 if (_plan.Population >= population) {
                     break;
+                }
+
+                // Последний квартал не должен съесть весь частный сектор
+                if (_plan.Population + region.Hectares * PeoplePerHectare > MaxInFlats) {
+                    continue;
                 }
 
                 _regions.Remove(region);
@@ -205,6 +213,11 @@ namespace LevelGeneration {
 
                 _filler.ReservePrivateSchool(region);
                 List<CityStreet> streets = _tracer.AddLocalStreets(region, _random.Range(90f, 106f), new Vector2(190f, 400f), StreetKind.Local, _random.Chance(0.3f));
+                foreach (CityStreet street in streets) {
+                    street.IsRural = true;
+                    street.IsDirt = _random.Chance(DirtChance);
+                }
+
                 _private.Add(region);
                 _filler.FillPrivate(region, streets, TargetPopulation);
             }

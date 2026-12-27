@@ -48,16 +48,23 @@ namespace LevelGeneration {
                 return;
             }
 
+            // У супермаркета спереди витрины
+            if (_plan.IsSupermarket) {
+                return;
+            }
+
             List<int> places = FindPlaces(room, room.Bounds.yMin - 1, Vector2Int.down);
             if (_plan.IsPublic) {
                 // Над дверью вывеска, рядом фонарь
-                places.RemoveAll(x => _plan.Passages.Any(p => p.IsEntrance && x + WindowPlan.Width > p.Area.xMin - DoorGap && x < p.Area.xMax + DoorGap));
+                places.RemoveAll(IsByEntrance);
                 _plan.Windows.AddRange(places.Intersect(_plan.FrontWindows).Select(x => new WindowPlan { Position = new Vector2Int(x, room.Bounds.yMin - 1), IsSeenFromOutside = true }));
                 return;
             }
 
             Place(places, room.Bounds.yMin - 1, true, room.Type == RoomType.Stairwell);
         }
+
+        private bool IsByEntrance(int x) => _plan.Passages.Any(p => p.IsEntrance && x + WindowPlan.Width > p.Area.xMin - DoorGap && x < p.Area.xMax + DoorGap);
 
         private void PlaceBack(RoomPlan room) {
             // На дальней стене спортзала шведские стенки
@@ -98,7 +105,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            int count = _plan.IsPublic ? Mathf.Max(1, Mathf.FloorToInt(width / PublicWindowStep)) : width >= TwoWindowsWidth && !isStairwell ? 2 : 1;
+            int count = _plan.IsPublic || _plan.IsSupermarket ? Mathf.Max(1, Mathf.FloorToInt(width / PublicWindowStep)) : width >= TwoWindowsWidth && !isStairwell ? 2 : 1;
             float[] centers = Enumerable.Range(0, count).Select(i => (i + 0.5f) / count).ToArray();
             foreach (float center in centers) {
                 int place = places.OrderBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - left - width * center)).First();

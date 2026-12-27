@@ -249,6 +249,8 @@ MonoBehaviour:
       Value: {fileID: 8459029100385052394, guid: 01d5d070fc571e844adf1692b3fdfdfd, type: 3}
     - Key: 20
       Value: {fileID: 8459029100385052394, guid: 25bcf2cc1c3950042bd7a46d948eaad4, type: 3}
+    - Key: 21
+      Value: {fileID: 8459029100385052394, guid: 42c36788376cb0d4fbdbfda48f6f9e22, type: 3}
   <Stairs>k__BackingField: {fileID: 2768912466084343582, guid: ec514f4a97d18b24284acec682fe8fc2, type: 3}
   <StairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: ca0ae81862a0aa14591c6b861bc11895, type: 3}
   <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}
@@ -302,7 +304,20 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 90268a60f8215fc4baf5355d1a2c54ae, type: 2}
   - {fileID: 11400000, guid: 5a3453e9aa49e5c418e7a719c6680999, type: 2}
   - {fileID: 11400000, guid: 752da5d5cb4396247aca7416de3024b4, type: 2}
-  <ApartmentHouse>k__BackingField: {fileID: 11400000, guid: 26a20461c2be03a4db91ea182d1e295c, type: 2}
+  <ApartmentHouses>k__BackingField:
+  - {fileID: 11400000, guid: 1fc239b5833483b41ad097fa62ac1f97, type: 2}
+  - {fileID: 11400000, guid: 26a20461c2be03a4db91ea182d1e295c, type: 2}
+  - {fileID: 11400000, guid: d0b328d1637f0e941be0e928b7f6cc42, type: 2}
+  - {fileID: 11400000, guid: d19ddb86d8bdff8469305b4f5086a6b1, type: 2}
+  - {fileID: 11400000, guid: 1fc239b5833483b41ad097fa62ac1f97, type: 2}
+  - {fileID: 11400000, guid: 92d91e4ccf787064693938becaffb33b, type: 2}
+  <TallHouses>k__BackingField:
+  - {fileID: 11400000, guid: f93bd7a88e7dcb2489b4224a7b12026d, type: 2}
+  - {fileID: 11400000, guid: 3009e14034afc4449981721681875bde, type: 2}
+  - {fileID: 11400000, guid: f93bd7a88e7dcb2489b4224a7b12026d, type: 2}
+  - {fileID: 11400000, guid: d0b328d1637f0e941be0e928b7f6cc42, type: 2}
+  - {fileID: 11400000, guid: 3009e14034afc4449981721681875bde, type: 2}
+  - {fileID: 11400000, guid: 92d91e4ccf787064693938becaffb33b, type: 2}
   <ApartmentStairs>k__BackingField: {fileID: 2768912466084343582, guid: 38542505eb7e1dd44afc26e7f2fa8446, type: 3}
   <ApartmentStairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: a5fa1264c21377e40ba2187af18ce41c, type: 3}
   <ApartmentPorch>k__BackingField: {fileID: 6403613896147599788, guid: f63886dfa53e86146ab18bd2becf5f30, type: 3}
@@ -348,6 +363,23 @@ MonoBehaviour:
   - {fileID: 21300000, guid: abb1077c8862d4448bdd0f3255cf3bc5, type: 3}
   <ShopBuilding>k__BackingField: {fileID: 11400000, guid: 767d8dc5e9b88c146a0f2c70d743593e, type: 2}
   <ShopSign>k__BackingField: {fileID: 2301234142464479284, guid: 5b0c58e386a04f54c9d40019e4475c90, type: 3}
+  <ShopSigns>k__BackingField:
+  - {fileID: 21300000, guid: d7159b8a85d0a7a44babad55ad1fc1f2, type: 3}
+  - {fileID: 21300000, guid: 4d68afbe30fcac04385c8144b8108194, type: 3}
+  - {fileID: 21300000, guid: b4ea679042a63cb4382d43289202da0b, type: 3}
+  - {fileID: 21300000, guid: 16a699562e4708a4aa8d5176f87aeb8c, type: 3}
+  - {fileID: 21300000, guid: 2e6365616fda0ea48b0633643de00b22, type: 3}
+  - {fileID: 21300000, guid: 265a6b630016b274aaccfea028b3e171, type: 3}
+  <SupermarketBuilding>k__BackingField: {fileID: 11400000, guid: 0846e6a8cbb2a2f4fbeac935ab94ee1b, type: 2}
+  <SupermarketSign>k__BackingField: {fileID: 21300000, guid: 2bfa1e2685702444187eb84d784da99d, type: 3}
+  <SupermarketPorch>k__BackingField: {fileID: 21300000, guid: dbad8cdecd2a229448352f6fc160324f, type: 3}
+  <SupermarketCanopy>k__BackingField: {fileID: 21300000, guid: 42f0548e37f9ac54390c068802bda284, type: 3}
+  <Showcase>k__BackingField: {fileID: 2301234142464479284, guid: 53c86864bc594764784ab63b8f53f791, type: 3}
+  <SupermarketWindows>k__BackingField:
+  - {fileID: 21300000, guid: 0dc3957592978314fbaa591f1880219e, type: 3}
+  - {fileID: 21300000, guid: 10b8b810d24da514ca80b82a0bf7a000, type: 3}
+  - {fileID: 21300000, guid: 96f1350fea364fa49a673bfa0e70563d, type: 3}
+  <MachineRoom>k__BackingField: {fileID: 21300000, guid: fa2f926e978a99547a726cd19f5f7e51, type: 3}
   <ShopShelves>k__BackingField:
   - {fileID: 21300000, guid: 987394b5fdd77bd43a8c3c1e1eff8801, type: 3}
   - {fileID: 21300000, guid: 3f68ff35a25c7cf468a6e0618c7f64f5, type: 3}

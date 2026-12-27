@@ -19,6 +19,9 @@ namespace LevelGeneration {
         private static readonly Color32 Rut = new(134, 123, 90, 255), RutLight = new(144, 133, 99, 255), DirtOnAsphalt = new(100, 97, 86, 255);
         private static readonly Color32[] Dirt = { new(110, 103, 72, 255), new(122, 112, 80, 255), new(101, 97, 66, 255) };
 
+        private static readonly Color32 SlabSeam = new(98, 98, 96, 255), SlabLight = new(114, 113, 110, 255);
+        private static readonly Color32 Rubber = new(136, 82, 66, 255), RubberLight = new(154, 98, 78, 255), RubberDark = new(120, 71, 58, 255);
+
         // Бордюр шириной в одиннадцать пикселей, а с той стороны, что обращена к нам, виден ещё и его бок
         private const float KerbWidth = 11f * Pixel, KerbFaceHeight = 7f * Pixel;
         private const float DashStep = 6f, DashLength = 3.2f, DashWidth = 0.18f;
@@ -41,6 +44,10 @@ namespace LevelGeneration {
         private readonly DistrictPlan _plan;
         private readonly List<Segment> _segments = new();
 
+        // Середины пешеходных переходов вдоль каждой дороги
+        private readonly Dictionary<int, List<float>> _zebras = new();
+        private const float ZebraWidth = 5f;
+
         // Номера штрихов разметки, которые не попали на перекрёсток
         private readonly HashSet<(int road, int dash)> _dashes = new();
 
@@ -58,6 +65,7 @@ namespace LevelGeneration {
 
             // У тропы половина ширины, у дороги ноль
             public float TrailWidth;
+            public bool IsPavedTrail;
 
             // Проезд у дома здесь кончается прямым краем, а не полукругом
             public bool IsStraightStart, IsStraightEnd;
@@ -101,6 +109,7 @@ namespace LevelGeneration {
 
         public void Paint(Tilemap tilemap) {
             FindSegments();
+            FindZebras();
             FindDashes();
             FindPatches();
             FindMissingStones();
@@ -108,6 +117,11 @@ namespace LevelGeneration {
             HashSet<Vector2Int> touched = new(_plan.RoadCells);
             foreach (Vector2Int cell in _plan.Paths) {
                 touched.UnionWith(new RectInt(cell - Vector2Int.one, Vector2Int.one * 3).GetCells().Where(_plan.Area.Contains));
+            }
+
+            // Мощёная дорожка вдоль фасада никому не мешает, в занятых клетках её нет
+            foreach (Vector2Int cell in _plan.Trails.Where(t => t.IsPaved).SelectMany(t => t.GetCells()).Concat(_plan.Surfaces.Concat(_plan.Lots).SelectMany(s => s.GetCells())).Concat(_plan.Markings.SelectMany(GetCells)).Where(_plan.Area.Contains)) {
+                touched.Add(cell);
             }
 
             HashSet<Vector2Int> houses = new(_plan.Houses.SelectMany(h => h.Plan.GetBlocks().SelectMany(b => new RectInt(b.position + h.Position, b.size).GetCells())));
@@ -177,7 +191,8 @@ namespace LevelGeneration {
                 int count = line.HasMarking ? Mathf.FloorToInt(CityCurve.GetLength(line.Points) / DashStep) : 0;
                 for (int dash = 0; dash < count; dash++) {
                     Vector2 from = CityCurve.GetPoint(line.Points, dash * DashStep).point, to = CityCurve.GetPoint(line.Points, dash * DashStep + DashLength).point;
-                    if (_plan.Roads.All(r => r == line || new[] { from, to }.All(p => CityCurve.GetNearest(r.Points, p).distance > r.Width / 2f + gap))) {
+                    bool isOnZebra = _zebras.TryGetValue(road, out List<float> places) && places.Any(p => p > dash * DashStep - ZebraWidth && p < dash * DashStep + DashLength + ZebraWidth);
+                    if (!isOnZebra && _plan.Roads.All(r => r == line || new[] { from, to }.All(p => CityCurve.GetNearest(r.Points, p).distance > r.Width / 2f + gap))) {
                         _dashes.Add((road, dash));
                     }
                 }
@@ -229,7 +244,7 @@ namespace LevelGeneration {
         private void FindMissingStones() {
             for (int road = 0; road < _plan.Roads.Count; road++) {
                 RoadLine line = _plan.Roads[road];
-                int count = line.IsPaved && !line.IsDrive ? Mathf.CeilToInt(CityCurve.GetLength(line.Points)) : 0;
+                int count = line.HasSidewalks ? Mathf.CeilToInt(CityCurve.GetLength(line.Points)) : 0;
                 for (int stone = 0; stone < count; stone++) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(line.Points, stone + 0.5f);
                     foreach (float side in new[] { -1f, 1f }) {
@@ -347,7 +362,7 @@ namespace LevelGeneration {
                 float start = 0f;
                 for (int i = 1; i < trail.Count; i++) {
                     Vector2 along = trail[i] - trail[i - 1];
-                    _segments.Add(new Segment { From = trail[i - 1], Along = along.normalized, Length = along.magnitude, Start = start, TrailWidth = line.HalfWidth });
+                    _segments.Add(new Segment { From = trail[i - 1], Along = along.normalized, Length = along.magnitude, Start = start, TrailWidth = line.HalfWidth, IsPavedTrail = line.IsPaved });
                     start += along.magnitude;
                 }
             }
@@ -356,37 +371,47 @@ namespace LevelGeneration {
         // null — в клетке ничего не видно
         private Color32[] PaintCell(Vector2Int cell) {
             const float half = 0.75f;
-            List<Segment> near = new(), trails = new();
+            List<Segment> near = new(), trails = new(), paths = new();
             foreach (Segment segment in _segments) {
                 bool isTrail = segment.Line == null;
                 if (GetDistance(segment, cell) < (isTrail ? segment.TrailWidth : segment.Line.Reach + FlareWidth) + half + RaggedShoulder) {
-                    (isTrail ? trails : near).Add(segment);
+                    (!isTrail ? near : segment.IsPavedTrail ? paths : trails).Add(segment);
                 }
             }
 
             // Без асфальта рядом вся клетка нарисована крупными пикселями земли
             Color32[] ragged = PaintWorn(cell);
-            List<WornGround> trodden = _plan.Worn.Where(w => w.IsTrodden && w.GetDepth(cell) > -0.3f).ToList();
-            int size = near.Any(s => s.Line.IsPaved) ? Pixels : WornPixels, step = Pixels / size;
-            if (near.Count == 0 && trails.Count == 0) {
+            Rect inside = new(cell.x - half, cell.y - half, 2f * half, 2f * half);
+            List<RectInt> surfaces = _plan.Surfaces.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToList();
+            List<RectInt> lots = _plan.Lots.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToList();
+            List<Rect> markings = _plan.Markings.Where(inside.Overlaps).ToList();
+            int size = near.Any(s => s.Line.IsPaved || s.Line.IsTrack) || paths.Count + surfaces.Count + lots.Count + markings.Count > 0 ? Pixels : WornPixels, step = Pixels / size;
+            if (size == WornPixels && near.Count == 0 && trails.Count == 0) {
                 return ragged;
             }
 
             float pixel = 1f / size;
             Color32[] pixels = new Color32[size * size];
             List<Nearest> roads = new(), ground = new();
-            bool isEmpty = true;
+            bool isEmpty = true, hasGround = near.Any(s => !s.Line.IsPaved || s.Line.IsRough);
             for (int y = 0; y < size; y++) {
                 for (int x = 0; x < size; x++) {
                     Vector2 point = cell + new Vector2((x + 0.5f) * pixel - 0.5f, (y + 0.5f) * pixel - 0.5f);
-                    Color32 color = near.Count > 0 ? GetColor(point, near, roads, ground) : default;
-                    // На площадке у подъездов колея теряется
-                    if ((color.Equals(Rut) || color.Equals(RutLight)) && GetTrodden(Snap(point), trodden) > 0f) {
-                        color = GetDirt(point.x * 0.7f, point.y * 0.5f);
+                    Color32 color = near.Count > 0 ? GetColor(point, near, hasGround, roads, ground) : default;
+                    color = AddLot(point, color, lots);
+                    if (color.a == 0) {
+                        color = GetSurface(point, surfaces);
                     }
 
+                    color = AddPath(point, color, paths);
+
                     if (color.a == 0) {
-                        color = GetTrail(Snap(point), trails, GetTrodden(Snap(point), trodden));
+                        color = GetTrail(Snap(point), trails);
+                    }
+
+                    // Линии только на асфальте и на траве поля
+                    if ((color.a == 0 || color.Equals(Asphalt) || color.Equals(Patch) || color.Equals(PatchEdge)) && IsOnMarking(point, markings)) {
+                        color = Marking;
                     }
 
                     if (color.a == 0 && ragged != null) {
@@ -399,6 +424,94 @@ namespace LevelGeneration {
             }
 
             return isEmpty ? null : pixels;
+        }
+
+        private static IEnumerable<Vector2Int> GetCells(Rect area) {
+            RectInt cells = new() { min = Vector2Int.FloorToInt(area.min), max = Vector2Int.CeilToInt(area.max) + Vector2Int.one };
+            return cells.GetCells();
+        }
+
+        // Здесь и дальше без лямбд: на каждый пиксель они выделяют память
+        private static bool IsOnMarking(Vector2 point, List<Rect> markings) {
+            foreach (Rect marking in markings) {
+                if (marking.Contains(point)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Плитка с бордюрным камнем по краям. На стыке с тротуаром его кромка прерывается
+        private static Color32 AddPath(Vector2 point, Color32 under, List<Segment> paths) {
+            const float edge = 5f * Pixel;
+            const int slab = 16;
+            bool isSidewalkEdge = under.Equals(PavementLine) || under.Equals(Kerb);
+            if (paths.Count == 0 || under.a > 0 && !isSidewalkEdge) {
+                return under;
+            }
+
+            float inside = float.MinValue;
+            foreach (Segment path in paths) {
+                inside = Mathf.Max(inside, path.TrailWidth - GetDistance(path, point));
+            }
+
+            if (inside <= 0f) {
+                return under;
+            }
+
+            if (inside < edge) {
+                return under.a > 0 ? under : inside < Pixel ? PavementLine : Kerb;
+            }
+
+            int x = Mathf.FloorToInt(point.x * Pixels), y = Mathf.FloorToInt(point.y * Pixels);
+            // Ряды плит сдвинуты на половину
+            int row = Mathf.FloorToInt(y / (float)slab), shifted = x + (row % 2 == 0 ? 0 : slab / 2);
+            bool isSeam = y - row * slab == 0 || shifted - Mathf.FloorToInt(shifted / (float)slab) * slab == 0;
+            return isSeam ? SlabSeam : GetHash(Mathf.FloorToInt(shifted / (float)slab), row, 60) > 0.8f ? SlabLight : Pavement;
+        }
+
+        // Сколько до края прямоугольника со скруглёнными углами. Снаружи меньше нуля
+        private static float GetInside(Vector2 point, RectInt area, float corner) {
+            Vector2 half = (Vector2)area.size / 2f, offset = point - (area.center - Vector2.one / 2f);
+            Vector2 beyond = new(Mathf.Abs(offset.x) - half.x + corner, Mathf.Abs(offset.y) - half.y + corner);
+            return corner - Vector2.Max(beyond, Vector2.zero).magnitude - Mathf.Min(0f, Mathf.Max(beyond.x, beyond.y));
+        }
+
+        // Асфальт стоянки. Там, где в неё входит проезд, бордюра нет
+        private static Color32 AddLot(Vector2 point, Color32 under, List<RectInt> lots) {
+            const float corner = 2.5f;
+            foreach (RectInt lot in lots) {
+                float inside = GetInside(point, lot, corner);
+                if (inside <= 0f || under.Equals(Asphalt) || under.Equals(Patch) || under.Equals(PatchEdge) || under.Equals(Marking)) {
+                    continue;
+                }
+
+                return inside > KerbWidth ? Asphalt : under.a > 0 ? under : inside < Pixel || inside > KerbWidth - Pixel ? KerbLine : Kerb;
+            }
+
+            return under;
+        }
+
+        // Крошка с бордюром вокруг, углы скруглены
+        private static Color32 GetSurface(Vector2 point, List<RectInt> surfaces) {
+            const float corner = 1.5f, kerb = 4f * Pixel;
+            foreach (RectInt area in surfaces) {
+                float inside = GetInside(point, area, corner);
+                if (inside <= 0f) {
+                    continue;
+                }
+
+                if (inside < kerb + Pixel) {
+                    return inside < Pixel || inside > kerb ? KerbLine : Kerb;
+                }
+
+                Vector2Int crumb = Vector2Int.FloorToInt(point * Pixels / 2f);
+                float hash = GetHash(crumb.x, crumb.y, 70);
+                return hash > 0.94f ? RubberLight : hash < 0.06f ? RubberDark : Rubber;
+            }
+
+            return default;
         }
 
         // null — земля нетронута
@@ -477,16 +590,24 @@ namespace LevelGeneration {
             }
         }
 
-        private Color32 GetColor(Vector2 point, List<Segment> near, List<Nearest> roads, List<Nearest> ground) {
+        private Color32 GetColor(Vector2 point, List<Segment> near, bool hasGround, List<Nearest> roads, List<Nearest> ground) {
             FindRoads(point, near, roads);
             // У земли край крупнее, чем у асфальта: пиксель вдвое больше
             Vector2 snapped = Snap(point);
-            FindRoads(snapped, near, ground);
+            ground.Clear();
+            if (hasGround) {
+                FindRoads(snapped, near, ground);
+            }
+
             Nearest? paved = FindClosest(roads, true), dirt = FindClosest(ground, false);
             float toAsphalt = FindClosest(ground, true)?.Edge ?? float.MaxValue;
             if (paved is { } street) {
                 // Торец проезда выходит на грунтовку без бордюра
                 bool isOpening = _missingStones.Contains((street.Road, Mathf.FloorToInt(street.Stone), street.Side));
+                if (street.Line.IsRough) {
+                    return GetRough(snapped, street, dirt, roads, ground, toAsphalt);
+                }
+
                 if (street.Edge < 0f) {
                     bool isDriveEnd = street.Line.IsDrive && dirt is { Edge: < RoadLine.ShoulderWidth + FlareWidth };
                     return dirt != null && (isOpening || isDriveEnd) && GetDirtOnAsphalt(snapped, dirt.Value, -toAsphalt, ground, street.Line.IsDrive ? isOpening ? Mathf.Clamp01(GetTongueWidth(snapped, street) * 2f) : 1f : null) is { a: > 0 } spread ? spread : GetAsphalt(street);
@@ -504,11 +625,52 @@ namespace LevelGeneration {
                 }
             }
 
+            if (dirt is { Line: { IsTrack: true } }) {
+                return GetTrack(FindClosest(roads, false).Value);
+            }
+
             if (dirt is { } lane && lane.Edge < GetShoulderWidth(snapped, toAsphalt)) {
                 return GetDirtRoad(snapped, lane, ground, toAsphalt < 1f);
             }
 
             return paved != null ? GetSidewalk(paved.Value.Edge, roads) : default;
+        }
+
+        // Асфальт с неровным краем, за ним узкая полоса щебня. Чужой тротуар и грунтовка подходят вплотную
+        private Color32 GetRough(Vector2 point, Nearest street, Nearest? dirt, List<Nearest> roads, List<Nearest> ground, float toAsphalt) {
+            float broken = (GetNoise(point, 1.3f) - 0.5f) * 0.28f + (GetNoise(point, 4.7f) - 0.5f) * 0.12f;
+            if (street.Edge + broken < 0f) {
+                return GetAsphalt(street);
+            }
+
+            Color32 sidewalk = GetSidewalk(street.Edge, roads);
+            if (sidewalk.a > 0) {
+                return sidewalk;
+            }
+
+            if (dirt is { } lane && lane.Edge < GetShoulderWidth(point, toAsphalt)) {
+                return GetDirtRoad(point, lane, ground, true);
+            }
+
+            float width = RoadLine.ShoulderWidth + RaggedShoulder * (GetNoise(point, 0.8f) - 0.5f) * 2f + 0.25f * (GetNoise(point, 4.7f) - 0.5f);
+            return street.Edge < width ? GetNoise(point, 5.3f) > 0.62f ? DirtOnAsphalt : GetDirt(point.x, point.y) : default;
+        }
+
+        // Красное покрытие с белыми линиями между дорожками
+        private static Color32 GetTrack(Nearest road) {
+            const float kerb = 4f * Pixel, line = 0.09f;
+            const int lanes = 3;
+            if (road.Edge >= 0f) {
+                return default;
+            }
+
+            if (road.Edge > -kerb) {
+                return road.Edge > -Pixel ? KerbLine : Kerb;
+            }
+
+            float across = (road.Side * road.Aside + road.Line.Width / 2f) / road.Line.Width * lanes, toLine = Mathf.Abs(across - Mathf.Round(across));
+            bool isLine = Mathf.RoundToInt(across) is > 0 and < lanes && toLine * road.Line.Width / lanes < line;
+            return isLine ? Marking : Rubber;
         }
 
         // У последнего камня проезда земля начинается от самого асфальта и расходится клином
@@ -539,9 +701,60 @@ namespace LevelGeneration {
         }
 
         private Color32 GetAsphalt(Nearest road) {
+            if (IsOnZebra(road)) {
+                return Marking;
+            }
+
             bool isDash = road.Aside < DashWidth && Mathf.Repeat(road.Along, DashStep) < DashLength && _dashes.Contains((road.Road, Mathf.FloorToInt(road.Along / DashStep)));
             return isDash ? Marking : GetWornAsphalt(road);
         }
+
+        // Полосы вдоль движения, у бордюра просвет
+        private bool IsOnZebra(Nearest road) {
+            const float step = 2f, stripe = 0.8f, margin = 0.4f;
+            if (road.Edge > -margin || !_zebras.TryGetValue(road.Road, out List<float> places)) {
+                return false;
+            }
+
+            foreach (float place in places) {
+                if (Mathf.Abs(place - road.Along) < ZebraWidth / 2f) {
+                    return Mathf.Repeat(road.Side * road.Aside + stripe / 2f, step) < stripe;
+                }
+            }
+
+            return false;
+        }
+
+        // Тротуар одной улицы переходит через другую
+        private void FindZebras() {
+            const float step = 0.5f, meeting = 1.5f;
+            for (int road = 0; road < _plan.Roads.Count; road++) {
+                RoadLine line = _plan.Roads[road];
+                if (!IsForZebra(line)) {
+                    continue;
+                }
+
+                float length = CityCurve.GetLength(line.Points);
+                List<float> places = new();
+                foreach (RoadLine other in _plan.Roads.Where(r => r != line && IsForZebra(r))) {
+                    float target = other.Width / 2f + other.Lawn + other.Sidewalk / 2f;
+                    float[] distances = Enumerable.Range(0, Mathf.FloorToInt(length / step) + 1).Select(i => CityCurve.GetNearest(other.Points, CityCurve.GetPoint(line.Points, i * step).point).distance).ToArray();
+                    int reach = Mathf.CeilToInt(target * 1.6f / step);
+                    for (int i = 1; i < distances.Length; i++) {
+                        if (distances[i - 1] < target != distances[i] < target && distances.Skip(i - reach).Take(2 * reach).Any(d => d < meeting)) {
+                            places.Add(i * step);
+                        }
+                    }
+                }
+
+                if (places.Count > 0) {
+                    _zebras[road] = places;
+                }
+            }
+        }
+
+        // Во дворах и на узких проездах переходов не рисуют
+        private static bool IsForZebra(RoadLine road) => road.HasSidewalks && road.Width > 10f;
 
         // Край асфальта у съезда обкрошен, а колёса выносят на него землю
         private static Color32 GetDirtOnAsphalt(Vector2 point, Nearest dirt, float depth, List<Nearest> ground, float? drivePart) {
@@ -572,14 +785,20 @@ namespace LevelGeneration {
         // Ломаная трещина поперёк или наискось, у части короткое ответвление
         private static bool IsAsphaltCrack(Nearest road) {
             const int salt = 10;
+            // Дальше вдоль дороги трещина не тянется
+            const float maxReach = 6f;
             float side = road.Side * road.Aside, half = road.Line.Width / 2f;
             int middle = Mathf.FloorToInt(road.Along / CrackStep);
             for (int part = middle - 1; part <= middle + 1; part++) {
                 float Hash(int number) => GetHash(part, road.Road, salt + number);
+                float start = (part + Mathf.Lerp(0.1f, 0.9f, Hash(4))) * CrackStep;
+                if (Mathf.Abs(road.Along - start) > maxReach) {
+                    continue;
+                }
+
                 float length = Mathf.Lerp(2f, 5f, Hash(0)), slope = Mathf.Lerp(-0.9f, 0.9f, Hash(1));
                 // Половина трещин идёт от бордюра
                 float from = Hash(2) < 0.5f ? Hash(3) < 0.5f ? -half : half - length : Mathf.Lerp(-half, half - length, Hash(3));
-                float start = (part + Mathf.Lerp(0.1f, 0.9f, Hash(4))) * CrackStep;
                 if (IsOnCrack(road.Along - start, side - from, length, slope, part * 31 + road.Road)) {
                     return true;
                 }
@@ -648,8 +867,8 @@ namespace LevelGeneration {
         }
 
         // Протоптанная земля к крыльцу: посередине светлее, а на край наползает трава
-        private static Color32 GetTrail(Vector2 point, List<Segment> trails, float trodden) {
-            const float grassy = 0.3f, merge = 5f;
+        private static Color32 GetTrail(Vector2 point, List<Segment> trails) {
+            const float grassy = 0.3f;
             // От края тропы, внутри меньше нуля
             float edge = float.MaxValue;
             foreach (Segment trail in trails) {
@@ -662,9 +881,7 @@ namespace LevelGeneration {
                 return default;
             }
 
-            // На утоптанной площадке тропа сходит на нет
-            float lost = Mathf.Max(0f, trodden + 0.15f) * merge * (0.6f + GetNoise(point, 0.8f));
-            if (edge + lost + rough * 1.6f < TreadWidth - TrailLine.Narrow + 0.3f * (GetNoise(point, 1.1f) - 0.5f)) {
+            if (edge + rough * 1.6f < TreadWidth - TrailLine.Narrow + 0.3f * (GetNoise(point, 1.1f) - 0.5f)) {
                 return GetNoise(point, 2.1f) > 0.6f ? RutLight : Rut;
             }
 
@@ -672,23 +889,12 @@ namespace LevelGeneration {
             return GetDirt(point.x, point.y);
         }
 
-        // Меньше нуля за краем площадки, край неровный
-        private static float GetTrodden(Vector2 point, List<WornGround> trodden) {
-            float depth = float.MinValue;
-            foreach (WornGround ground in trodden) {
-                depth = Mathf.Max(depth, ground.GetDepth(point));
-            }
-
-            // Край плавный: частый рвал бы в клочья колею, которая идёт вдоль него
-            return depth + (GetNoise(point, 0.09f) - 0.5f) * 0.5f;
-        }
-
         // Проплешины: в середине голая земля, к краю она распадается на пятна в траве
         private static Color32 GetWorn(Vector2 point, List<WornGround> worn) {
             const float bare = 0.62f, patchy = 0.3f;
             float depth = 0f;
             foreach (WornGround ground in worn) {
-                depth = Mathf.Max(depth, ground.GetDepth(point) * (ground.IsTrodden ? 2f : 1f));
+                depth = Mathf.Max(depth, ground.GetDepth(point));
             }
 
             if (depth <= 0f) {
@@ -765,8 +971,9 @@ namespace LevelGeneration {
             Nearest closest = default;
             foreach (Nearest road in roads) {
                 if (road.Line.HasSidewalks) {
-                    float across = road.Edge - RoadLine.LawnWidth;
-                    float found = Mathf.Min(across, RoadLine.SidewalkWidth - across);
+                    // Без газона внутренний край тротуара скрыт под бордюром
+                    float across = road.Edge - road.Line.Lawn;
+                    float found = Mathf.Min(across + (road.Line.Lawn < 1f ? 1f : 0f), road.Line.Sidewalk - across);
                     if (found > inside) {
                         inside = found;
                         closest = road;
@@ -792,9 +999,9 @@ namespace LevelGeneration {
             int middle = Mathf.FloorToInt(road.Along / PavementCrackStep), sideNumber = road.Road * 2 + (road.Side > 0f ? 1 : 0);
             for (int part = middle - 1; part <= middle + 1; part++) {
                 float start = (part + GetHash(part, sideNumber, salt) * 0.7f) * PavementCrackStep;
-                float length = GetHash(part, sideNumber, salt + 1) < 0.33f ? RoadLine.SidewalkWidth * 0.6f : RoadLine.SidewalkWidth;
+                float length = GetHash(part, sideNumber, salt + 1) < 0.33f ? road.Line.Sidewalk * 0.6f : road.Line.Sidewalk;
                 float slope = (GetHash(part, sideNumber, salt + 2) - 0.5f) * 0.5f;
-                if (IsOnCrack(road.Along - start, road.Edge - RoadLine.LawnWidth, length, slope, part * 31 + sideNumber + 500)) {
+                if (IsOnCrack(road.Along - start, road.Edge - road.Line.Lawn, length, slope, part * 31 + sideNumber + 500)) {
                     return true;
                 }
             }
@@ -809,7 +1016,7 @@ namespace LevelGeneration {
                 return 0f;
             }
 
-            bool isOuter = road.Edge - RoadLine.LawnWidth > RoadLine.SidewalkWidth / 2f;
+            bool isOuter = road.Edge - road.Line.Lawn > road.Line.Sidewalk / 2f;
             int part = Mathf.FloorToInt(road.Along / ChipStep), edge = road.Road * 4 + (road.Side > 0f ? 2 : 0) + (isOuter ? 1 : 0);
             float length = Mathf.Lerp(6f, 12f, GetHash(part, edge, salt)) * Pixel, depth = Mathf.Lerp(3f, 5f, GetHash(part, edge, salt + 1)) * Pixel;
             float along = road.Along - (part + 0.1f + 0.7f * GetHash(part, edge, salt + 2)) * ChipStep;

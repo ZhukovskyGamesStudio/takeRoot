@@ -91,6 +91,8 @@ public class WallsView {
         bool isChanged = false;
         HashSet<Vector2Int> cutted = _walls.Where(w => !isKeptFull(w.Key) && IsSeenBehindOpening(w.Key, w.Value, openedCells)).Select(w => w.Key).ToHashSet();
         KeepNarrowCutsFull(cutted);
+        // Одинокий целый тайл посреди среза торчал бы столбиком
+        cutted.UnionWith(_walls.Keys.Where(c => !isKeptFull(c) && IsRoomWall(c) && cutted.Contains(c + Vector2Int.left) && cutted.Contains(c + Vector2Int.right)).ToList());
         foreach ((Vector2Int cell, Wall wall) in _walls) {
             bool isCutted = cutted.Contains(cell);
             if (wall.IsCutted == isCutted) {

@@ -39,7 +39,8 @@ namespace LevelGeneration {
             { WallItemType.ConditionerOutdoor, new WallItemShape(2, 1.9f, 2.06f) },
             { WallItemType.SchoolBoard, new WallItemShape(6, 1.9f, 2.38f) },
             { WallItemType.WallBars, new WallItemShape(2, 0.1f, 5.06f) },
-            { WallItemType.BasketballHoop, new WallItemShape(3, 3.4f, 2.75f) }
+            { WallItemType.BasketballHoop, new WallItemShape(3, 3.4f, 2.75f) },
+            { WallItemType.LiftDoors, new WallItemShape(3, 0f, 4.6f) }
         };
 
         public static WallItemShape Get(WallItemType type) {
@@ -69,6 +70,7 @@ namespace LevelGeneration {
         ConditionerOutdoor,
         SchoolBoard,
         WallBars,
-        BasketballHoop
+        BasketballHoop,
+        LiftDoors
     }
 }

@@ -130,10 +130,14 @@ namespace LevelGeneration {
         [field: Tooltip("Дома на улице берут стили по очереди, поэтому соседние не похожи")]
         public List<HouseStyle> Styles { get; private set; }
 
-        [field: Header("Пятиэтажка")]
+        [field: Header("Многоэтажки")]
         [field: SerializeField]
-        [field: Tooltip("Фасад, плоская крыша и подъезд. У квартир стили обычных домов")]
-        public HouseStyle ApartmentHouse { get; private set; }
+        [field: Tooltip("Фасад, плоская крыша и подъезд домов в четыре-пять этажей. У квартир стили обычных домов")]
+        public List<HouseStyle> ApartmentHouses { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("То же у девятиэтажек")]
+        public List<HouseStyle> TallHouses { get; private set; }
 
         [field: SerializeField]
         public GridObject ApartmentStairs { get; private set; }
@@ -185,6 +189,32 @@ namespace LevelGeneration {
 
         [field: SerializeField]
         public WallDecor ShopSign { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Соседние магазины берут вывески по очереди")]
+        public List<Sprite> ShopSigns { get; private set; }
+
+        [field: SerializeField]
+        public HouseStyle SupermarketBuilding { get; private set; }
+
+        [field: SerializeField]
+        public Sprite SupermarketSign { get; private set; }
+
+        [field: SerializeField]
+        public Sprite SupermarketPorch { get; private set; }
+
+        [field: SerializeField]
+        public Sprite SupermarketCanopy { get; private set; }
+
+        [field: SerializeField]
+        public WallDecor Showcase { get; private set; }
+
+        [field: SerializeField]
+        public List<Sprite> SupermarketWindows { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Лифтовая будка на крыше девятиэтажки")]
+        public Sprite MachineRoom { get; private set; }
 
         [field: SerializeField]
         public List<Sprite> ShopShelves { get; private set; }

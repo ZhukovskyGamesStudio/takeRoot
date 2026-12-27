@@ -140,18 +140,19 @@ def concrete_marks(rnd, x0, x1, d0, d1):
     return mark
 
 
-def porch():
-    """Бетонная площадка глубиной 100 см и ступенька 30 см, каждая по 15 см. Размер и место те же, что у дощатого крыльца."""
+def porch(name="porch_concrete", tiles=4, bars=8):
+    """Бетонная площадка глубиной 100 см и ступенька 30 см, каждая по 15 см. Размер и место те же, что у дощатого крыльца. Широкое — для двойных дверей супермаркета."""
     ground, step = 92, 19
+    right, mat = tiles * CELL - 1, (tiles * CELL - bars * 5 - 4) // 2
     rnd = random.Random(5)
-    c, s = Canvas(4 * CELL, 96), Scene(4 * CELL, 96, ground)
-    s.add(box(1, 127, 0, 20, step, step + 64), CONCRETE_TONES, 0, concrete_marks(rnd, 1, 127, step, step + 64))
-    s.add(box(1, 127, 0, 10, 0, step), CONCRETE_TONES, -0.2, concrete_marks(rnd, 1, 127, 0, step))
+    c, s = Canvas(tiles * CELL, 96), Scene(tiles * CELL, 96, ground)
+    s.add(box(1, right, 0, 20, step, step + 64), CONCRETE_TONES, 0, concrete_marks(rnd, 1, right, step, step + 64))
+    s.add(box(1, right, 0, 10, 0, step), CONCRETE_TONES, -0.2, concrete_marks(rnd, 1, right, 0, step))
     # Решётка для грязи у двери, утоплена в бетон
-    s.add(box(42, 86, 20, 20.4, step + 38, step + 58), ("2b2a2c",) * 6, seam=False)
-    for i in range(8):
-        s.add(box(45.5 + i * 5, 48 + i * 5, 20.4, 20.8, step + 39, step + 57), IRON_TONES, 0, seam=False)
-    finish(c, s, "porch_concrete", back=90)
+    s.add(box(mat, mat + bars * 5 + 4, 20, 20.4, step + 38, step + 58), ("2b2a2c",) * 6, seam=False)
+    for i in range(bars):
+        s.add(box(mat + 3.5 + i * 5, mat + 6 + i * 5, 20.4, 20.8, step + 39, step + 57), IRON_TONES, 0, seam=False)
+    finish(c, s, name, back=90)
 
 
 def canopy():
@@ -278,6 +279,7 @@ if __name__ == "__main__":
     facade()
     roof()
     porch()
+    porch("porch_supermarket", 6, 20)
     canopy()
     entrance_wall()
     stairs()

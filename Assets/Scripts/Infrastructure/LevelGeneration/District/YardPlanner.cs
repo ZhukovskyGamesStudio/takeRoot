@@ -73,9 +73,9 @@ namespace LevelGeneration {
             }
         }
 
-        // Палисадник от подъезда до подъезда: у стены кусты, перед ними сплошной цветник, спереди низкий забор
+        // Палисадник от подъезда до подъезда: у стены кусты, перед ними цветник
         private void AddFrontGarden(PlacedHouse house, int from, int to) {
-            const int minWidth = 4, fenceDistance = 4;
+            const int minWidth = 4;
             const float keptChance = 0.85f;
             int strip = FurnitureShapes.Get(FurnitureType.FlowerStrip).Width, bush = FurnitureShapes.Get(FurnitureType.Bush).Width;
             if (to - from < minWidth || !_random.Chance(keptChance)) {
@@ -86,7 +86,7 @@ namespace LevelGeneration {
             int count = (to - from) / strip, left = from + (to - from - count * strip) / 2, last = -1;
             for (int i = 0; i < count; i++) {
                 int x = left + i * strip;
-                if (_random.Chance(0.72f)) {
+                if (_random.Chance(0.5f)) {
                     int view = Enumerable.Range(0, FlowerStrips).Where(v => v != last).OrderBy(_ => _random.Next()).First();
                     FurniturePlan item = new() { Type = FurnitureType.FlowerStrip, Position = new Vector2Int(x, house.Area.yMin - 2), View = last = view, IsMirrored = _random.Chance(0.5f) };
                     if (IsFree(item.Footprint)) {
@@ -97,25 +97,6 @@ namespace LevelGeneration {
                 }
             }
 
-            if (!house.Plan.IsPublic && _random.Chance(house.Plan.IsLowRise ? 0.8f : 0.55f)) {
-                AddFenceRow(house, from, to, house.Area.yMin - fenceDistance);
-            }
-        }
-
-        private void AddFenceRow(PlacedHouse house, int from, int to, int y) {
-            const int minWidth = 2;
-            int start = from;
-            for (int x = from; x <= to; x++) {
-                if (x < to && IsFree(new RectInt(x, y, 1, 1))) {
-                    continue;
-                }
-
-                if (x - start >= minWidth) {
-                    AddFence(house, new RectInt(start, y, x - start, 1));
-                }
-
-                start = x + 1;
-            }
         }
 
         // Лавочка сбоку от тамбура, лицом к дорожке. Кусты вдоль длинных стен и под торцом

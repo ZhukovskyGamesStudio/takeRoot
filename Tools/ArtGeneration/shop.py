@@ -1,16 +1,16 @@
 """Продуктовый магазин: полки с товаром, прилавок, холодильная витрина, холодильник с напитками, дверь, вывеска.
 
-Запуск из корня: python Tools/ArtGeneration/shop.py [shelves counter fridge cooler door sign]"""
+Запуск из корня: python Tools/ArtGeneration/shop.py [shelves counter fridge cooler door sign supermarket]"""
 import os
 import random
 import sys
 import numpy as np
 import draw
 from courtyard import finish, tones
-from draw import Canvas
+from draw import Canvas, top_px
 from garages import fit_opening
 from solids import Scene, box
-from street import hexed, text_mask
+from street import GOODS, hexed, shine, text_mask
 from yard import CELL
 
 OUT = "Assets/Sprites/Generated/Street"
@@ -319,11 +319,11 @@ def door():
     fit_opening(c, "shop_door")
 
 
-def sign():
-    """Вывеска 2,4 м, короб толщиной 12 см, поэтому сверху видна полоса в 7 px."""
-    letters, wide = text_mask("ПРОДУКТЫ", 2)
-    w, h = 152, 35
-    c, k = Canvas(w, h), tones("4d6b58")
+def sign(name="shop_sign", text="ПРОДУКТЫ", base="4d6b58"):
+    """Вывеска, короб толщиной 12 см, поэтому сверху видна полоса в 7 px."""
+    letters, wide = text_mask(text, 2)
+    w, h = max(152, (wide + 25) // 2 * 2), 35
+    c, k = Canvas(w, h), tones(base)
     c.framed(0, 0, w - 1, 31, k[3], k[0])
     c.rect(1, 1, w - 2, 7, k[5])
     c.rect(1, 8, w - 2, 8, k[4])
@@ -332,12 +332,112 @@ def sign():
     for a, b in letters:
         c.dot((w - wide) // 2 + a, 13 + b, "d8d0b8")
     c.rect(2, 32, w - 1, h - 1, draw.SHADOW)
-    c.save("shop_sign")
+    c.save(name)
+
+
+def roof_sign():
+    """Большая вывеска супермаркета: короб 10 на 1,6 м стоит на краю крыши, толщина 20 см, верх 11 px."""
+    letters, wide = text_mask("СУПЕРМАРКЕТ", 8)
+    letters |= {(a + i, b) for a, b in letters for i in (1, 2)}
+    top, face, foot = top_px(20), 102, 9
+    w, h = (wide + 101) // 2 * 2, top + face + foot
+    c, k = Canvas(w + 6, h), tones("9a3a34")
+    # Стойки, на которых короб закреплён за бортом крыши
+    for x in range(28, w - 26, (w - 62) // 6):
+        c.framed(x, h - foot - 1, x + 5, h - 1, "6b6d6c", "363838")
+    c.framed(0, 0, w - 1, top + face - 1, k[3], k[0])
+    c.rect(1, 1, w - 2, top - 2, k[5])
+    c.rect(1, top - 1, w - 2, top - 1, k[4])
+    c.rect(1, top + face - 4, w - 2, top + face - 2, k[2])
+    # Стыки листов на верхней грани и на лице
+    for x in (w // 3, 2 * w // 3):
+        c.rect(x, 1, x, top - 2, k[4])
+    c.has_top = True
+    rows = 1 + max(b for _, b in letters)
+    left, low = (w - wide) // 2, top + (face - rows) // 2 - 1
+    for a, b in letters:
+        c.dot(left + a, low + b, "ddd5be" if (a, b + 1) in letters else "b9b09a")
+    # Тень короба на крыше справа
+    c.rect(w, top + 6, w + 5, h - 1, draw.SHADOW)
+    c.save("supermarket_roof_sign")
+
+
+def glazing(name):
+    """Витрина 3 на 1,4 м: алюминиевая рама, четыре стекла, за ними полки с товаром, сверху красный козырёк в 12 см."""
+    w, h, rnd = 192, 104, random.Random(name)
+    hood, low = 20, 97
+    c, k, frame = Canvas(w, h), tones("9a3a34"), tones("a9a69d")
+    c.framed(0, 0, w - 1, hood, k[3], k[0])
+    c.rect(1, 1, w - 2, top_px(12), k[5])
+    c.rect(1, top_px(12) + 1, w - 2, top_px(12) + 1, k[4])
+    c.rect(1, hood - 2, w - 2, hood - 1, k[2])
+    c.framed(2, hood + 1, w - 3, low, frame[3], "4b4a47")
+    pane = (w - 4 - 5 * 4) // 4
+    for i in range(4):
+        x0, x1, y0, y1 = 6 + i * (pane + 4), 6 + i * (pane + 4) + pane - 1, hood + 5, low - 4
+        cells = {(x, y): GLASS for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)}
+        for y in range(y1, y0 + 16, -21):
+            x = x0 + 2 + rnd.randint(0, 5)
+            while x < x1 - 7:
+                size, up, color = rnd.choice((5, 6, 8)), rnd.choice((9, 11, 13)), rnd.choice(GOODS)
+                for gx in range(x, x + size):
+                    for gy in range(y - up, y):
+                        is_label = size > 5 and x < gx < x + size - 1 and gy in (y - up // 2, y - up // 2 - 1)
+                        cells[(gx, gy)] = "c4bba6" if is_label else color
+                x += size + rnd.choice((2, 2, 3, 9))
+            for x in range(x0, x1 + 1):
+                cells[(x, y)] = "8c8779"
+        spots = list(cells)
+        out = np.array([cells[s] for s in spots], dtype=object)
+        shine(out, np.full(len(spots), True), np.array([x - x0 - (y1 - y) + 12 + i % 2 * 14 for x, y in spots]))
+        for (x, y), color in zip(spots, out):
+            c.dot(x, y, color)
+        # Тень козырька на стекле
+        c.rect(x0, y0, x1, y0 + 2, "1d2324")
+        c.rect(x0 - 1, y0 - 1, x0 - 1, y1 + 1, frame[1])
+    c.rect(3, hood + 2, w - 4, hood + 3, frame[1])
+    # Отлив под рамой
+    c.framed(0, low - 1, w - 1, low + 3, frame[4], "4b4a47")
+    c.rect(1, low + 2, w - 2, low + 2, frame[2])
+    c.rect(2, low + 4, w - 1, h - 1, draw.SHADOW)
+    c.has_top = True
+    c.save(name)
+
+
+def entrance_canopy():
+    """Козырёк над двойными дверями: 2,3 м, вынос 60 см, поэтому сверху видно 34 px."""
+    w, top, face = 144, top_px(60), 10
+    c, k = Canvas(w, top + face + 4), tones("9a3a34")
+    c.framed(0, 0, w - 1, top + face - 1, k[3], k[0])
+    c.rect(1, 1, w - 2, top - 1, k[4])
+    # Фальцы кровельного листа и светлая кромка
+    for x in range(24, w - 8, 24):
+        c.rect(x, 2, x, top - 3, k[3])
+        c.rect(x + 1, 2, x + 1, top - 3, k[5])
+    c.rect(1, top - 2, w - 2, top - 1, k[5])
+    c.rect(1, top + face - 3, w - 2, top + face - 2, k[2])
+    c.rect(3, top + face, w - 1, top + face + 3, draw.SHADOW)
+    c.has_top = True
+    c.save("supermarket_canopy")
+
+
+def supermarket():
+    roof_sign()
+    entrance_canopy()
+    for i in range(3):
+        glazing(f"supermarket_window_{i}")
+
+
+def signs():
+    sign()
+    # Внутри у всех одни и те же полки с едой и бытовым, поэтому аптек и парикмахерских нет
+    for name, text, base in (("market", "МИНИМАРКЕТ", "8a4238"), ("shop", "МАГАЗИН", "3f5f86"), ("bakery", "ПЕКАРНЯ", "8a6238"), ("household", "ХОЗТОВАРЫ", "4f6672"), ("grocery", "ПРОДУКТЫ 24", "7d3f4c")):
+        sign("shop_sign_" + name, text, base)
 
 
 if __name__ == "__main__":
     draw.OUT = OUT
     os.makedirs(OUT, exist_ok=True)
-    everything = {"shelves": lambda: [shelf(n) for n in SETS], "counter": counter, "fridge": lambda: [fridge(k) for k in ("sausage", "milk", "fish")], "cooler": cooler, "door": door, "sign": sign}
+    everything = {"shelves": lambda: [shelf(n) for n in SETS], "counter": counter, "fridge": lambda: [fridge(k) for k in ("sausage", "milk", "fish")], "cooler": cooler, "door": door, "sign": signs, "supermarket": supermarket}
     for key in sys.argv[1:] or everything:
         everything[key]()

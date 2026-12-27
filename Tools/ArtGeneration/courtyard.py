@@ -422,14 +422,14 @@ BALCONY_W, BALCONY_DEPTH, SLAB, RAIL = 6 * CELL, 51, 10, 64
 BELOW = 10
 
 
-def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=(), hung=(), painted=None):
+def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=(), hung=(), painted=None, window="a79f92", sashes=4, is_new=False):
     """Балкон глубиной 80 см: плита торчит из стены, перила метр высотой. Рисунок из слоёв: позади человека — плита и вещи,
     впереди — перила и остекление. Опора нижнего края одна на все слои."""
     height = round(SLAB + (150 if is_glazed else RAIL + 24) + BALCONY_DEPTH * solids.DEPTH) + 2 + BELOW
     ground = height - BELOW
     rnd = random.Random(seed)
     x0, x1, far, top = 3, BALCONY_W - 3, BALCONY_DEPTH, SLAB + RAIL
-    chips = [(rnd.uniform(x0 + 8, x1 - 8), rnd.uniform(0, SLAB), rnd.uniform(1.5, 3.5)) for _ in range(5)]
+    chips = [(rnd.uniform(x0 + 8, x1 - 8), rnd.uniform(0, SLAB), rnd.uniform(1.5, 3.5)) for _ in range(0 if is_new else 5)]
     near = 3
 
     # Каждый слой рисуется целиком, как будто остальных нет: сквозь полупрозрачные перила видно то, что за ними
@@ -464,11 +464,11 @@ def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=()
                     continue
                 s.add(box(round(x) - 1, round(x) + 1, SLAB + 5, top - 3, near - 1, near + 1), frame, 0.2, line="595b57", seam=False)
         else:
-            ribs = (lambda x, h, d, n: 0.75 * np.sin((x - x0) / 9 * 2 * np.pi) * (n[2] < -0.5)) if corrugated else worn(seed, x0, x1, SLAB, top, 9)
+            ribs = (lambda x, h, d, n: 0.75 * np.sin((x - x0) / 9 * 2 * np.pi) * (n[2] < -0.5)) if corrugated else None if is_new else worn(seed, x0, x1, SLAB, top, 9)
             s.add(box(x0, x1, SLAB + 3, top - 4, near - 0.5, near + 1), tones(panel), 0, ribs)
         if is_glazed:
-            wood = tones("a79f92")
-            for x in np.linspace(x0 + 2, x1 - 2, 5):
+            wood = tones(window)
+            for x in np.linspace(x0 + 2, x1 - 2, sashes + 1):
                 s.add(box(x - 2, x + 2, top, roof_at, near - 1.5, near + 1.5), wood, 0, merge="window")
             for h in (top + 1.5, top + 62, roof_at - 2):
                 s.add(box(x0, x1, h - 1.8, h + 1.8, near - 1.8, near + 1.8), wood, 0.2, merge="window")
@@ -585,6 +585,9 @@ def balconies():
     balcony("balcony_slate", 3, "8a8983", corrugated=True, painted=skis)
     balcony("balcony_green", 4, "5d7154")
     balcony("balcony_glazed", 5, "7d6a4c", is_glazed=True)
+    # Лоджии новых домов: белый пластик, глухой низ под цвет отделки
+    for seed, (name, panel, sashes) in enumerate((("white", "b1afa8", 4), ("grey", "85888a", 3), ("sand", "a3947a", 4), ("brick", "8a5d4b", 3)), 6):
+        balcony(f"loggia_{name}", seed, panel, is_glazed=True, window="b9b8b3", sashes=sashes, is_new=True)
 
 
 if __name__ == "__main__":

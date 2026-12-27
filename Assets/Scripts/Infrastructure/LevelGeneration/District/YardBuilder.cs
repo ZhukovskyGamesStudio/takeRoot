@@ -18,6 +18,7 @@ namespace LevelGeneration {
         private readonly LevelGenerationConfig _config;
         private readonly Transform _root;
         private readonly Random _random = new(0);
+        private int _sign;
 
         public YardBuilder(LevelGenerationConfig config, Transform root) {
             _config = config;
@@ -48,6 +49,11 @@ namespace LevelGeneration {
                         } else if (house.Plan.IsApartments) {
                             AddVents(roof, house);
                         } else if (house.Plan.IsPublic) {
+                            AddPublicVents(roof);
+                        } else if (house.Plan.IsSupermarket) {
+                            // Посередине между створками
+                            RectInt door = house.Plan.Passages.First(p => p.IsEntrance).Area;
+                            roof.AddShadow(_config.SupermarketSign, new Vector2(house.Position.x + door.xMax - 0.5f, roof.Cells.yMin));
                             AddPublicVents(roof);
                         }
                     } else {
@@ -84,9 +90,15 @@ namespace LevelGeneration {
 
             int y = (roof.Cells.yMin + roof.Cells.yMax) / 2;
             for (int x = house.Area.xMin + ApartmentSection.Length / 2; x < house.Area.xMax; x += ApartmentSection.Length) {
+                if (house.Plan.IsTall) {
+                    roof.AddDetail(_config.MachineRoom, new Vector2Int(x - 3, y - 2));
+                }
+
                 roof.AddDetail(_config.Chimney, new Vector2Int(x - fromMiddle, y - 1));
                 roof.AddDetail(_config.Chimney, new Vector2Int(x + fromMiddle, y - 1));
-                roof.AddDetail(_config.Antenna, new Vector2Int(x + _random.Range(-5, 5), y + _random.Range(1, 4)));
+                // Машинное помещение занимает середину
+                int aside = house.Plan.IsTall ? (_random.Chance(0.5f) ? -1 : 1) * _random.Range(5, 8) : _random.Range(-5, 5);
+                roof.AddDetail(_config.Antenna, new Vector2Int(x + aside, y + _random.Range(1, 4)));
             }
         }
 
@@ -238,10 +250,18 @@ namespace LevelGeneration {
 
         public void AddPorch(PlacedHouse house, PassagePlan entrance, HouseStyle style) {
             Vector2Int door = entrance.Area.position + house.Position;
+            if (house.Plan.IsSupermarket) {
+                if (!entrance.IsMirrored) {
+                    AddSupermarketEntrance(house, door);
+                }
+
+                return;
+            }
+
             if (entrance.IsToShop) {
                 Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root);
                 AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
-                AddDecor(_config.ShopSign, door);
+                AddDecor(_config.ShopSign, door, _config.ShopSigns[_sign++ % _config.ShopSigns.Count]);
                 return;
             }
 
@@ -315,6 +335,22 @@ namespace LevelGeneration {
 
         private void AddPart(Transform parent, Vector2Int cell, Sprite sprite) {
             Object.Instantiate(_config.FencePart, new Vector3(cell.x, cell.y), Quaternion.identity, parent).sprite = sprite;
+        }
+
+        // Широкое крыльцо и козырёк у двойных дверей, витрины в обе стороны от них
+        private void AddSupermarketEntrance(PlacedHouse house, Vector2Int door) {
+            const int width = 6, gap = 3, edge = 2, doors = 4;
+            Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root).sprite = _config.SupermarketPorch;
+            AddDecor(_config.PorchLamp, door + Vector2Int.right * doors);
+            AddDecor(_config.PorchCanopy, door, _config.SupermarketCanopy);
+            int kind = _random.Next(_config.SupermarketWindows.Count);
+            for (int left = door.x - gap + 1 - width; left >= house.Area.xMin + edge; left -= width) {
+                AddDecor(_config.Showcase, new Vector2Int(left, door.y), _config.SupermarketWindows[kind++ % _config.SupermarketWindows.Count]);
+            }
+
+            for (int left = door.x + doors + gap - 2; left + width <= house.Area.xMax - edge; left += width) {
+                AddDecor(_config.Showcase, new Vector2Int(left, door.y), _config.SupermarketWindows[kind++ % _config.SupermarketWindows.Count]);
+            }
         }
 
         private void AddDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {

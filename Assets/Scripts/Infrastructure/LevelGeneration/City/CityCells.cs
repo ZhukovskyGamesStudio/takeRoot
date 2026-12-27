@@ -16,7 +16,7 @@ namespace LevelGeneration {
         private const int MaxLowRiseStoreys = 3;
 
         // Что умеем строить. Остановки, гаражи и прочую мелочь пропускаем: без них двор остаётся двором
-        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk, BuildingKind.School, BuildingKind.Kindergarten };
+        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk, BuildingKind.School, BuildingKind.Kindergarten, BuildingKind.Supermarket };
 
         // Больше такого куска дома с подъездами на краю клетки заметно, что её не хватает
         private const int MaxCutLength = 25;
@@ -40,9 +40,12 @@ namespace LevelGeneration {
 
         public static bool IsPublic(CityBuilding building) => building.Kind is BuildingKind.School or BuildingKind.Kindergarten;
 
+        // Двухэтажный универмаг в центре строить ещё не умеем
+        public static bool IsSupermarket(CityBuilding building) => building.Kind == BuildingKind.Supermarket && building.Storeys == 1;
+
         public static bool IsInOneCell(RectInt area) => GetCell(area.min) == GetCell(area.max - Vector2Int.one);
 
-        public static bool IsApartments(CityBuilding building) => building.Kind is BuildingKind.Khrushchevka or BuildingKind.LowRise;
+        public static bool IsApartments(CityBuilding building) => building.Kind is BuildingKind.Khrushchevka or BuildingKind.LowRise or BuildingKind.PanelHouse;
 
         public static bool IsLowRise(CityBuilding building) => building.Kind == BuildingKind.LowRise && building.Storeys <= MaxLowRiseStoreys;
 
@@ -80,7 +83,7 @@ namespace LevelGeneration {
                     bool isApartments = IsApartments(building);
                     if (isApartments && GetApartments(building, cell).HasValue) {
                         apartments[cell] = apartments.GetValueOrDefault(cell) + 1;
-                    } else if (isApartments ? !IsSmallCut(building, cell) : !Supported.Contains(building.Kind)) {
+                    } else if (isApartments ? !IsSmallCut(building, cell) : !Supported.Contains(building.Kind) || building.Kind == BuildingKind.Supermarket && !IsSupermarket(building)) {
                         closed.Add(cell);
                     }
                 }

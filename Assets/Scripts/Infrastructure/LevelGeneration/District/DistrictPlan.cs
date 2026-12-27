@@ -21,7 +21,15 @@ namespace LevelGeneration {
 
         // Остановки и ларьки, они есть и в Objects
         public readonly List<FurniturePlan> Pavilions = new();
-        public readonly List<RectInt> Gardens = new();
+
+        // Мягкое цветное покрытие детских площадок
+        public readonly List<RectInt> Surfaces = new();
+
+        // Асфальт автостоянок
+        public readonly List<RectInt> Lots = new();
+
+        // Белые линии: места на стоянках и разметка школьного поля
+        public readonly List<Rect> Markings = new();
 
         // Спортивное поле школы и площадки групп детского сада
         public readonly List<RectInt> Grounds = new();
@@ -50,12 +58,12 @@ namespace LevelGeneration {
         }
 
         // Через ограду школы и детского сада соседи не ходят: там вытоптано только своё (isBehindHedge)
-        public void AddWorn(Vector2 from, Vector2 to, float radius, bool isTrodden = false, bool isBehindHedge = false) {
+        public void AddWorn(Vector2 from, Vector2 to, float radius, bool isBehindHedge = false) {
             List<RectInt> hedged = isBehindHedge ? new List<RectInt>() : Houses.Where(h => h.Plan.IsPublic).Select(h => h.Grounds).ToList();
-            Worn.Add(new WornGround { From = from, To = to, Radius = radius, IsTrodden = isTrodden, Hedged = hedged });
+            Worn.Add(new WornGround { From = from, To = to, Radius = radius, Hedged = hedged });
         }
 
-        public void AddTrail(List<Vector2> points, float halfWidth = TrailLine.Narrow) => Trails.Add(new TrailLine { Points = points, HalfWidth = halfWidth });
+        public void AddTrail(List<Vector2> points, float halfWidth = TrailLine.Narrow, bool isPaved = false) => Trails.Add(new TrailLine { Points = points, HalfWidth = halfWidth, IsPaved = isPaved });
 
         // Ни стены, ни забора, ни вещи: здесь ходят и ездят
         public bool IsWalkable(Vector2Int cell) => Area.Contains(cell) && !_built.Contains(cell) && !_occupied.Contains(cell);
@@ -70,12 +78,25 @@ namespace LevelGeneration {
         public bool IsTouchingPavilion(RectInt drawn) => Pavilions.Any(p => new RectInt(p.Drawn.xMin - 1, p.Drawn.yMin, p.Drawn.width + 2, p.Drawn.height).Overlaps(drawn));
     }
 
-    // Протоптанная дорожка: к крыльцу узкая, через двор её натоптали шире
+    // Дорожка: к крыльцу узкая, через двор шире. Мощёная или протоптанная
     public class TrailLine {
         public const float Narrow = 1.1f, Wide = 1.75f;
 
         public List<Vector2> Points;
         public float HalfWidth;
+        public bool IsPaved;
+
+        public IEnumerable<Vector2Int> GetCells() {
+            const float step = 0.5f;
+            float length = CityCurve.GetLength(Points);
+            int reach = Mathf.CeilToInt(HalfWidth);
+            HashSet<Vector2Int> cells = new();
+            for (float along = 0f; along <= length; along += step) {
+                cells.UnionWith(new RectInt(Vector2Int.RoundToInt(CityCurve.GetPoint(Points, along).point) - Vector2Int.one * reach, Vector2Int.one * (2 * reach + 1)).GetCells());
+            }
+
+            return cells;
+        }
     }
 
     // Полоса земли, которая гуще всего посередине
@@ -85,9 +106,6 @@ namespace LevelGeneration {
 
         public Vector2 From, To;
         public float Radius;
-
-        // Голая площадка перед подъездами: трава только по краям, и колеи на ней не видно
-        public bool IsTrodden;
 
         // Чужие участки за оградой: там земля быстро сходит на нет
         public List<RectInt> Hedged;
@@ -116,10 +134,16 @@ namespace LevelGeneration {
 
         // Асфальт у дома: бордюр есть, тротуаров нет
         public bool IsDrive;
+
+        // Асфальт без бордюра с обочинами: улица частного сектора, подъезд к гаражам
+        public bool IsRough;
         public bool HasMarking;
 
-        // Сплошная накатанная земля перед гаражами, без колеи
+        // Сплошная площадка перед гаражами, без колеи
         public bool IsYard;
+
+        // Беговая дорожка с красным покрытием
+        public bool IsTrack;
 
         // Общий проезд двора: каждый подъезд уже стоит у него
         public bool IsCourt;
@@ -144,15 +168,16 @@ namespace LevelGeneration {
         public const float ShoulderWidth = 0.7f;
 
         // Газон между бордюром и тротуаром и сам тротуар
-        public const float LawnWidth = 3f, SidewalkWidth = 4f;
+        private const float LawnWidth = 3f, SidewalkWidth = 4f;
+        public float Lawn = LawnWidth, Sidewalk = SidewalkWidth;
 
-        public bool IsPaved => HasSidewalks || IsDrive;
+        public bool IsPaved => HasSidewalks || IsDrive || IsRough;
 
         // Настоящая улица, а не проезд во дворе
         public bool IsStreet => !IsDrive && !IsLane && !IsYard;
 
         // От середины до внешнего края
-        public float Reach => Width / 2f + (HasSidewalks ? LawnWidth + SidewalkWidth : ShoulderWidth);
+        public float Reach => Width / 2f + (HasSidewalks ? Lawn + Sidewalk : ShoulderWidth);
     }
 
     // Прямой кусок забора вдоль улицы. Цвет — как в стиле дома, которому он принадлежит.

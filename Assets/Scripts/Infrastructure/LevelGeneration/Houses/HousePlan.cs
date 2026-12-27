@@ -33,11 +33,17 @@ namespace LevelGeneration {
 
         // Два-три этажа под шатровой крышей, остальные дома с подъездами — пятиэтажки
         public bool IsLowRise;
+
+        // Девятиэтажка с лифтом
+        public bool IsTall;
         public int SectionLength;
 
         public bool IsApartments => Scheme == HouseScheme.Apartments;
 
-        public bool IsShop => Scheme == HouseScheme.Shop;
+        public bool IsShop => Scheme == HouseScheme.Shop || IsSupermarket;
+
+        // Отдельное здание с большим залом и стоянкой
+        public bool IsSupermarket => Scheme == HouseScheme.Supermarket;
 
         // Гаражи, будки и магазины: ничей двор, плоская крыша, номера нет
         public bool IsUtility => Scheme is HouseScheme.Garages or HouseScheme.Transformer || IsShop || IsSheds;
@@ -138,6 +144,9 @@ namespace LevelGeneration {
         // Какая дверь стоит и какой по счёту её рисунок
         public FurnitureType Door = FurnitureType.Door;
         public int DoorView;
+
+        // Вторая створка двойных дверей
+        public bool IsMirrored;
         public bool IsEntrance;
         public bool IsToShop => Door == FurnitureType.ShopDoor;
 
@@ -243,7 +252,8 @@ namespace LevelGeneration {
         Cloakroom,
         MusicHall,
         MedicalRoom,
-        Laundry
+        Laundry,
+        LiftShaft
     }
 
     public enum Side {

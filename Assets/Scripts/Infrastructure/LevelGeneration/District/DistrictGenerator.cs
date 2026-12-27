@@ -9,6 +9,7 @@ namespace LevelGeneration {
         private const int Tiles = CityCells.TilesPerMeter;
 
         // Пока не прошли все стили, ни один не повторяется
+        private const int CarColors = 5;
         private const int StylesInTurn = 6, LowRiseStyles = 3, ShedStyles = 2;
 
         // Кирпич без отделки нарисован только для первого этажа
@@ -26,6 +27,7 @@ namespace LevelGeneration {
         // Лавочки и дорожки у подъездов деревья не закрывают
         private const int EntrancesDepth = 9, UtilityFront = 5, ShopMargin = 8;
         private const int PathWidth = 4, MaxPathLength = 60;
+        private const float PavedPath = 1.6f;
         private const float PoleDistance = 56f, LampDistance = 44f;
 
         private readonly Random _random;
@@ -67,7 +69,7 @@ namespace LevelGeneration {
                 AddHouse(building);
             }
 
-            foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Shop && _cityArea.Contains(Vector2Int.FloorToInt(b.Area.center)))) {
+            foreach (CityBuilding building in _city.Buildings.Where(b => (b.Kind == BuildingKind.Shop || CityCells.IsSupermarket(b)) && _cityArea.Contains(Vector2Int.FloorToInt(b.Area.center)))) {
                 AddShop(building);
             }
 
@@ -89,10 +91,15 @@ namespace LevelGeneration {
                 AddUtility(building, courtyards);
             }
 
+            foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Parking && Contains(_cityArea, b.Area))) {
+                AddParking(building);
+            }
+
             foreach (PlacedHouse house in _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop)) {
                 AddPaths(house);
-                foreach (PassagePlan door in house.Plan.Passages.Where(p => p.IsToShop)) {
-                    AddPorchThings(house, door.Area);
+                foreach (PassagePlan door in house.Plan.Passages.Where(p => p.IsToShop && !p.IsMirrored)) {
+                    // У двойных дверей вторая створка справа
+                    AddPorchThings(house, house.Plan.IsSupermarket ? new RectInt(door.Area.position, new Vector2Int(2 * door.Area.width, 1)) : door.Area);
                 }
             }
 
@@ -110,7 +117,7 @@ namespace LevelGeneration {
                 }
 
                 if (grounds.Plan(house) is { } track) {
-                    AddDirt(track);
+                    AddRoad(track);
                 }
 
                 grounds.AddFence(house);
@@ -124,8 +131,8 @@ namespace LevelGeneration {
 
             new CommonGroundPlanner(_random, _plan).PlanAll();
 
-            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => !r.IsDrive && !r.IsYard && !r.IsLane);
-            AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.IsPaved);
+            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => r.IsStreet && !r.HasSidewalks);
+            AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks || r.IsDrive && !r.IsPocket);
             AddGarbage();
             AddTrees();
             Vector2 center = _plan.Area.center;
@@ -143,18 +150,23 @@ namespace LevelGeneration {
                 }
 
                 RoadLine road = new() {
-                    Points = street.Points.Select(ToTiles).ToList(), Name = street.Name, HasSidewalks = street.Kind <= StreetKind.District, HasMarking = street.Kind <= StreetKind.District,
+                    Points = CutToArea(street.Points.Select(ToTiles).ToList()), Name = street.Name, HasSidewalks = !street.IsRural, IsRough = street.IsRural && !street.IsDirt, HasMarking = street.Kind <= StreetKind.District,
                     Width = street.Kind switch { StreetKind.Main => 18f, StreetKind.District => 14f, StreetKind.Local => 11f, _ => 8f }
                 };
+                // Между дворами места мало: тротуар сразу за бордюром
+                if (street.Kind == StreetKind.Driveway) {
+                    (road.Lawn, road.Sidewalk) = (0.5f, 3f);
+                }
+
                 _plan.Roads.Add(road);
             }
 
             foreach (CityDrive drive in _city.Drives.Where(d => IsNear(d.Points, near))) {
-                _plan.Roads.Add(new RoadLine { Points = drive.Points.Select(ToTiles).ToList(), Width = drive.IsDirt ? CourtyardPlanner.DirtDriveWidth : CourtyardPlanner.DriveWidth, IsDrive = !drive.IsDirt, IsLane = drive.IsDirt, IsCourt = true });
+                _plan.Roads.Add(new RoadLine { Points = drive.Points.Select(ToTiles).ToList(), Width = CourtyardPlanner.DriveWidth, IsDrive = true, IsCourt = true });
             }
 
             foreach (RoadLine road in _plan.Roads) {
-                if (!road.HasSidewalks && !road.IsCourt) {
+                if (!road.HasMarking && !road.IsCourt) {
                     EndAtPavedRoad(road);
                     road.Points.Reverse();
                     EndAtPavedRoad(road);
@@ -163,6 +175,19 @@ namespace LevelGeneration {
 
                 AddRoadCells(road);
             }
+        }
+
+        // Улица тянется через весь город, а нужен только кусок у этой клетки
+        private List<Vector2> CutToArea(List<Vector2> points) {
+            const int margin = 80;
+            RectInt area = new(_plan.Area.position - Vector2Int.one * margin, _plan.Area.size + Vector2Int.one * (2 * margin));
+            int first = points.FindIndex(p => area.Contains(Vector2Int.FloorToInt(p))), last = points.FindLastIndex(p => area.Contains(Vector2Int.FloorToInt(p)));
+            if (first < 0) {
+                return points;
+            }
+
+            first = Mathf.Max(0, first - 1);
+            return points.GetRange(first, Mathf.Min(points.Count - 1, last + 1) - first + 1);
         }
 
         private static bool IsNear(List<Vector2> points, RectInt area) {
@@ -174,7 +199,7 @@ namespace LevelGeneration {
         private void EndAtPavedRoad(RoadLine road) {
             const float maxOvershoot = 6f;
             float length = CityCurve.GetLength(road.Points);
-            foreach (RoadLine paved in _plan.Roads.Where(r => r.HasSidewalks)) {
+            foreach (RoadLine paved in _plan.Roads.Where(r => r != road && r.IsPaved && !r.IsCourt)) {
                 float tail = paved.Reach + maxOvershoot;
                 if (length < tail * 2f || CityCurve.GetNearest(paved.Points, road.Points[^1]).distance > tail) {
                     continue;
@@ -273,9 +298,9 @@ namespace LevelGeneration {
 
             bool isLowRise = CityCells.IsLowRise(building);
             for (int sections = CityCells.CountSections(building, part); sections > 0; sections--) {
-                HousePlan plan = _apartments.Generate(sections, building.Storeys, Side.South, isLowRise, building.HasShop && isLowRise);
+                HousePlan plan = _apartments.Generate(sections, building.Storeys, Side.South, isLowRise, building.HasShop);
                 Vector2Int position = new(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin);
-                PlacedHouse house = new() { Plan = plan, Position = position, Street = Side.South, StreetName = FindRoad(place.center).road?.Name };
+                PlacedHouse house = new() { Plan = plan, Position = position, StyleNumber = building.Style, Street = Side.South, StreetName = FindRoad(place.center).road?.Name };
                 if (TryFit(house)) {
                     _plan.AddHouse(house);
                     return;
@@ -309,7 +334,58 @@ namespace LevelGeneration {
             }
         }
 
-        // Воротами и дверью всегда к нам. Перед гаражами накатанная земля
+        private static bool Contains(RectInt area, RectInt inner) => inner.xMin >= area.xMin && inner.xMax <= area.xMax && inner.yMin >= area.yMin && inner.yMax <= area.yMax;
+
+        // Машины по обе стороны от проезда, выезд вверх или вниз до ближайшей дороги
+        private void AddParking(CityBuilding building) {
+            const int maxLane = 60, stall = 6, aside = 4, columnWidth = 34;
+            const float carChance = 0.75f;
+            RectInt lot = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
+            RectInt wide = new(lot.position - Vector2Int.one * 2, lot.size + Vector2Int.one * 4);
+            if (wide.GetCells().Any(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => h.Drawn.Overlaps(wide) || h.Grounds.Overlaps(wide))) {
+                return;
+            }
+
+            // На большой стоянке несколько проездов, вдоль ближнего края они соединены
+            int columns = lot.width / columnWidth, margin = (lot.width - columns * columnWidth) / 2, connection = columns > 1 ? stall : 0;
+            List<(Vector2 from, Vector2 to)> lanes = new();
+            foreach ((int x, Vector2Int step) in Enumerable.Range(0, columns).SelectMany(i => new[] { Vector2Int.up, Vector2Int.down }.Select(s => (lot.xMin + margin + i * columnWidth + columnWidth / 2, s)))) {
+                Vector2Int start = new(x, step.y > 0 ? lot.yMax : lot.yMin - 1);
+                for (int i = 0; i < maxLane; i++) {
+                    Vector2Int cell = start + step * i;
+                    if (_plan.Houses.Any(h => h.Drawn.Overlaps(new RectInt(cell.x - aside, cell.y, 2 * aside, 1)) || h.Grounds.Contains(cell))) {
+                        break;
+                    }
+
+                    if (_plan.Roads.Any(r => r.IsPaved && CityCurve.GetNearest(r.Points, cell).distance < 1f)) {
+                        lanes.Add((new Vector2(x, lot.center.y), cell));
+                        break;
+                    }
+                }
+            }
+
+            if (lanes.Count == 0) {
+                return;
+            }
+
+            (Vector2 from, Vector2 to) = lanes.OrderBy(l => (l.from - l.to).sqrMagnitude).First();
+            _plan.Lots.Add(lot);
+            _plan.RoadCells.UnionWith(lot.GetCells());
+            AddRoad(new RoadLine { Points = new List<Vector2> { from, to }, Width = CourtyardPlanner.DriveWidth, IsDrive = true, IsPocket = true });
+            (FurnitureType type, int color) previous = default;
+            foreach (int left in Enumerable.Range(0, columns).Select(i => lot.xMin + margin + i * columnWidth).SelectMany(c => new[] { c + 1, c + columnWidth - 11 })) {
+                for (int row = lot.yMin + 2 + connection; row + stall <= lot.yMax; row += stall) {
+                    _plan.Markings.Add(new Rect(left - 0.5f, row - 1.2f, 11f, CourtyardPlanner.LineWidth));
+                    if (_random.Chance(carChance)) {
+                        // Соседние машины разного цвета
+                        previous = (_random.Chance(0.5f) ? FurnitureType.CarSedan : FurnitureType.CarHatchback, (previous.color + _random.Range(1, CarColors - 1)) % CarColors);
+                        _plan.AddObject(new FurniturePlan { Type = previous.type, Position = new Vector2Int(left + 1, row), IsMirrored = _random.Chance(0.5f), View = previous.color });
+                    }
+                }
+            }
+        }
+
+        // Воротами и дверью всегда к нам. Перед гаражами асфальт
         private void AddUtility(CityBuilding building, CourtyardPlanner courtyards) {
             const float yardWidth = 5.4f, yardDistance = 3.2f, laneWidth = 6f;
             const int laneDistance = 5;
@@ -323,6 +399,12 @@ namespace LevelGeneration {
                     continue;
                 }
 
+                // Гараж, к которому не подъехать, никому не нужен
+                List<Vector2> lane = isGarages ? courtyards.FindLane(house, house.Area.yMin - laneDistance) : null;
+                if (isGarages && lane == null && !new RectInt(house.Area.xMin, house.Area.yMin - 2 * laneDistance, house.Area.width, 2 * laneDistance).GetCells().Any(_plan.RoadCells.Contains)) {
+                    continue;
+                }
+
                 house.Plot = house.Area;
                 _plan.AddHouse(house);
                 foreach (RectInt door in plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area)) {
@@ -332,11 +414,10 @@ namespace LevelGeneration {
                 }
 
                 if (isGarages) {
-                    List<Vector2> lane = courtyards.FindLane(house, house.Area.yMin - laneDistance);
                     float y = house.Area.yMin - yardDistance;
-                    AddDirt(new RoadLine { Points = new List<Vector2> { new(house.Area.xMin + 2, y), new(house.Area.xMax - 3, y) }, Width = yardWidth, IsYard = true });
+                    AddRoad(new RoadLine { Points = new List<Vector2> { new(house.Area.xMin + 2, y), new(house.Area.xMax - 3, y) }, Width = yardWidth, IsRough = true, IsYard = true });
                     if (lane != null) {
-                        AddDirt(new RoadLine { Points = lane, Width = laneWidth, IsLane = true });
+                        AddRoad(new RoadLine { Points = lane, Width = laneWidth, IsRough = true, IsLane = true });
                     }
                 }
 
@@ -344,7 +425,7 @@ namespace LevelGeneration {
             }
         }
 
-        private void AddDirt(RoadLine road) {
+        private void AddRoad(RoadLine road) {
             _plan.Roads.Add(road);
             AddRoadCells(road);
         }
@@ -374,7 +455,7 @@ namespace LevelGeneration {
             bool isLowRise = CityCells.IsLowRise(building);
             Side[] sides = building.Yard is { } inner ? new[] { inner } : CountTaken(west) < CountTaken(east) ? new[] { Side.West, Side.East } : new[] { Side.East, Side.West };
             foreach (Side side in sides) {
-                PlacedHouse house = new() { Plan = _apartments.Generate(sections, building.Storeys, side, isLowRise, building.HasShop && isLowRise), Street = side, StreetName = FindRoad(place.center).road?.Name };
+                PlacedHouse house = new() { Plan = _apartments.Generate(sections, building.Storeys, side, isLowRise, building.HasShop), StyleNumber = building.Style, Street = side, StreetName = FindRoad(place.center).road?.Name };
                 // Дом короче настоящего, поэтому может стоять у любого из его концов
                 foreach (int start in new[] { y, place.yMin, place.yMax - length }.Distinct()) {
                     house.Position = new Vector2Int(side == Side.West ? left - EndOnApartmentSection.PorchDepth : left, start);
@@ -482,11 +563,11 @@ namespace LevelGeneration {
         // Вывеской всегда к нам. Если улица позади, дорожка огибает магазин
         private void AddShop(CityBuilding building) {
             RectInt place = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
-            HousePlan plan = _utility.GenerateShop();
+            HousePlan plan = CityCells.IsSupermarket(building) ? _utility.GenerateSupermarket() : _utility.GenerateShop();
             (RoadLine road, Vector2 nearest) = FindRoad(place.center);
             Vector2 toRoad = nearest - place.center;
             Side street = Mathf.Abs(toRoad.y) >= Mathf.Abs(toRoad.x) ? toRoad.y < 0f ? Side.South : Side.North : toRoad.x < 0f ? Side.West : Side.East;
-            PlacedHouse shop = new() { Plan = plan, Position = new Vector2Int(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin), Street = street, StreetName = road.Name };
+            PlacedHouse shop = new() { Plan = plan, Position = new Vector2Int(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin), Street = plan.IsSupermarket ? Side.South : street, StreetName = road.Name };
             // У самого края не осталось бы места подойти к двери
             shop.Position.x = Mathf.Clamp(shop.Position.x, _plan.Area.xMin + ShopMargin, _plan.Area.xMax - plan.Size.x - ShopMargin);
             shop.Position.y = Mathf.Clamp(shop.Position.y, _plan.Area.yMin + ShopMargin, _plan.Area.yMax - plan.Size.y - ShopMargin);
@@ -515,13 +596,13 @@ namespace LevelGeneration {
                 RectInt across = new() { min = new Vector2Int(Mathf.Min(x, doorX) - half, front - half), max = new Vector2Int(Mathf.Max(x, doorX) + half, front + half) };
                 RectInt along = new() { min = new Vector2Int(x - half, Mathf.Min(front - half, end)), max = new Vector2Int(x + half, Mathf.Max(front + half, end)) };
                 List<Vector2Int> cells = across.GetCells().Concat(along.GetCells()).Where(c => !_plan.RoadCells.Contains(c) && !_plan.Paths.Contains(c)).Distinct().ToList();
-                if (!cells.All(_plan.IsFree)) {
+                if (!cells.All(c => _plan.IsFree(c) && !IsBehindFence(shop, c))) {
                     continue;
                 }
 
                 // Угол срезают
                 float side = Mathf.Sign(x - doorX);
-                _plan.AddTrail(new List<Vector2> { new(doorX - 0.5f, front + 2), new(doorX - 0.5f, front + 0.5f), new(x - side * 3f, front), new(x - side, front + up), new(x, front + up * 3f), new(x, end + up * 2) });
+                _plan.AddTrail(new List<Vector2> { new(doorX - 0.5f, front + 2), new(doorX - 0.5f, front + 0.5f), new(x - side * 3f, front), new(x - side, front + up), new(x, front + up * 3f), new(x, end + up * 2) }, TrailLine.Narrow, true);
                 _plan.Paths.UnionWith(cells);
                 return true;
             }
@@ -534,6 +615,9 @@ namespace LevelGeneration {
             return Enumerable.Range(0, MaxPathLength).Where(i => _plan.RoadCells.Contains(from + Vector2Int.up * (up * i)) || canLeave && !_plan.Area.Contains(from + Vector2Int.up * (up * i))).DefaultIfEmpty(MaxPathLength).First();
         }
 
+        // Участок чужой школы или детского сада
+        private bool IsBehindFence(PlacedHouse house, Vector2Int cell) => _plan.Houses.Any(h => h != house && h.Plan.IsPublic && h.Grounds.Contains(cell));
+
         // Дорожка от улицы до порога, к мастерской — такая же
         private void AddPaths(PlacedHouse house) {
             if (house.Plan.IsShop && house.IsStreetOnNorth) {
@@ -541,7 +625,21 @@ namespace LevelGeneration {
                 return;
             }
 
-            foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
+            List<PassagePlan> entrances = house.Plan.Passages.Where(p => p.IsEntrance).ToList();
+            // Общая дорожка соединяет подъезды, поэтому к дороге спускаются только там, где она близко
+            if (house.Plan.IsApartments && !house.Plan.IsEndOn && !house.IsStreetOnNorth && entrances.Count > 1) {
+                const int near = 12;
+                Dictionary<PassagePlan, int> distances = entrances.ToDictionary(e => e, e => GetDistanceToRoad(new Vector2Int(house.Position.x + e.Area.xMin, house.Area.yMin - 1), -1, true));
+                int nearest = distances.Values.Min();
+                foreach (PassagePlan far in entrances.Where(e => distances[e] > Mathf.Max(near, nearest)).ToList()) {
+                    entrances.Remove(far);
+                    Vector2 door = house.Position + far.Area.center - Vector2.one / 2f;
+                    _plan.AddTrail(new List<Vector2> { door + Vector2.down, new(door.x, house.Area.yMin - CommonGroundPlanner.FootwayDistance - CommonGroundPlanner.FootwayHalfWidth + PavedPath) }, PavedPath, true);
+                    _plan.Paths.UnionWith(new RectInt(house.Position.x + far.Area.xMin - 1, house.Area.yMin - PathWidth, PathWidth, PathWidth).GetCells().Where(_plan.IsFree).ToList());
+                }
+            }
+
+            foreach (PassagePlan entrance in entrances) {
                 int x = house.Position.x + entrance.Area.xMin - (PathWidth - entrance.Area.width) / 2;
                 // У дома торцом к нам от двери тамбура сначала вниз, потом вбок к проезду
                 int front = house.Plan.IsEndOn ? house.Position.y + entrance.Area.yMin : house.Area.yMin;
@@ -552,20 +650,21 @@ namespace LevelGeneration {
                     List<Vector2Int> row = new RectInt(start.position + step * i, start.size).GetCells().Where(c => !cells.Contains(c)).ToList();
                     if (!house.Plan.IsPrivate && row.All(c => !_plan.Area.Contains(c))) {
                         Vector2 first = start.center - Vector2.one / 2f;
-                        _plan.AddTrail(new List<Vector2> { new(first.x, start.yMax - 1), first, first + (Vector2)step * (i + PathWidth) });
+                        _plan.AddTrail(new List<Vector2> { new(first.x, start.yMax - 1), first, first + (Vector2)step * (i + PathWidth) }, PavedPath, true);
                         break;
                     }
 
-                    if (row.Any(c => !_plan.Area.Contains(c) || _plan.IsBuilt(c) && !_plan.RoadCells.Contains(c) && !_plan.Paths.Contains(c))) {
+                    if (row.Any(c => !_plan.Area.Contains(c) || IsBehindFence(house, c) || _plan.IsBuilt(c) && !_plan.RoadCells.Contains(c) && !_plan.Paths.Contains(c))) {
                         cells.Clear();
                         break;
                     }
 
-                    if (row.All(c => _plan.RoadCells.Contains(c) || _plan.Paths.Contains(c))) {
+                    // На повороте проезда дорожка упирается в асфальт только серединой
+                    if (row.All(c => _plan.RoadCells.Contains(c) || _plan.Paths.Contains(c)) || !house.Plan.IsPrivate && _plan.RoadCells.Contains(Vector2Int.RoundToInt(start.center - Vector2.one / 2f) + step * (i + 1))) {
                         // До самого асфальта: обочина не ровная
                         Vector2 first = start.center - Vector2.one / 2f;
                         Vector2 door = new(first.x, house.IsStreetOnNorth ? start.yMin : start.yMax - 1);
-                        _plan.AddTrail(new List<Vector2> { door, first, first + (Vector2)step * (i + PathWidth) });
+                        _plan.AddTrail(new List<Vector2> { door, first, first + (Vector2)step * (i + PathWidth) }, house.Plan.IsPrivate ? TrailLine.Narrow : PavedPath, true);
                         break;
                     }
 
@@ -581,6 +680,18 @@ namespace LevelGeneration {
                 if (house.Plan.IsEndOn && !entrance.IsToShop || !TryAddPathAround(house, entrance)) {
                     _plan.Paths.UnionWith(start.GetCells().Where(_plan.IsFree).ToList());
                 }
+            }
+
+            if (house.Plan.IsApartments) {
+                CommonGroundPlanner.AddFootway(_plan, house);
+            }
+
+            // Перед супермаркетом замощено от угла до угла
+            if (house.Plan.IsSupermarket) {
+                const float depth = 2.5f;
+                float y = house.Area.yMin - depth - 0.5f;
+                _plan.AddTrail(new List<Vector2> { new(house.Area.xMin + depth, y), new(house.Area.xMax - 1 - depth, y) }, depth, true);
+                _plan.Paths.UnionWith(new RectInt(house.Area.xMin, house.Area.yMin - 5, house.Area.width, 5).GetCells().Where(_plan.IsFree).ToList());
             }
         }
 
@@ -622,15 +733,17 @@ namespace LevelGeneration {
 
         // Одна площадка с баком на весь район
         private void AddGarbage() {
+            const float toDoor = 14f;
+            List<Vector2> doors = _plan.Houses.SelectMany(h => h.Plan.Passages.Where(p => p.IsEntrance).Select(p => h.Position + p.Area.center)).ToList();
             foreach (RoadLine road in _plan.Roads.OrderBy(_ => _random.Next())) {
                 float length = CityCurve.GetLength(road.Points);
                 for (float along = 10f; along < length; along += 5f) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
                     Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (road.Reach + 2.5f));
-                    if (_plan.IsFree(new RectInt(cell.x - 1, cell.y - 1, 7, 4)) && _plan.Houses.All(h => !h.Drawn.Contains(cell) && !h.Plot.Contains(cell))) {
+                    if (_plan.IsFree(new RectInt(cell.x - 1, cell.y - 1, 7, 4)) && doors.All(d => Vector2.Distance(d, cell) > toDoor) && _plan.Houses.All(h => !h.Drawn.Contains(cell) && !h.Plot.Contains(cell))) {
                         TryAdd(FurnitureType.GarbageContainer, cell.x, cell.y);
                         TryAdd(FurnitureType.GarbageBin, cell.x + 3, cell.y);
-                        _plan.AddWorn(cell, cell + Vector2.right * 4f, 5f);
+                        _plan.AddTrail(new List<Vector2> { cell, cell + Vector2.right * 4f }, 3f, true);
                         return;
                     }
                 }
@@ -676,8 +789,8 @@ namespace LevelGeneration {
             }
         }
 
-        // Берёз больше всего, старых раскидистых деревьев меньше
-        private FurnitureType ChooseTree() => _random.Chance(0.5f) ? FurnitureType.Birch : _random.Chance(0.6f) ? FurnitureType.RegularTree : FurnitureType.YoungTree;
+        // Больше всего лип с ровной кроной, берёз меньше
+        private FurnitureType ChooseTree() => _random.Chance(0.25f) ? FurnitureType.Birch : _random.Chance(0.65f) ? FurnitureType.RegularTree : FurnitureType.YoungTree;
 
         // Полосой за домом, у торцов и через проезд от подъездов. В каждой полосе чаще всего одна порода
         private void AddHouseTrees(List<Vector2Int> trees, PlacedHouse house) {
@@ -738,7 +851,7 @@ namespace LevelGeneration {
             }
 
             RectInt trunk = new(cell.x - 1, cell.y - 1, 4, 4), behind = new(crown.xMin, cell.y - 1, crown.width, TrunkHeight);
-            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Gardens.Any(crown.Overlaps) || _plan.Grounds.Any(crown.Overlaps) || _plan.Objects.Any(o => o.Type is FurnitureType.CarSedan or FurnitureType.CarHatchback or FurnitureType.Clothesline or FurnitureType.Tyres or FurnitureType.TyreBed or FurnitureType.Boards or FurnitureType.Stump && crown.Overlaps(o.Footprint)) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
+            return !_plan.IsFree(trunk) || _plan.Playgrounds.Any(crown.Overlaps) || _plan.Grounds.Any(crown.Overlaps) || _plan.Objects.Any(o => o.Type is FurnitureType.CarSedan or FurnitureType.CarHatchback or FurnitureType.Clothesline or FurnitureType.Tyres && crown.Overlaps(o.Footprint)) || _plan.Pavilions.Any(p => crown.Overlaps(p.Drawn)) || crown.GetCells().Any(c => _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => crown.Overlaps(GetFacade(h)) || crown.Overlaps(GetRoof(h)) || GetPorches(h).Any(crown.Overlaps)) ||
                    _plan.Objects.Any(o => o.Type != FurnitureType.Bush && o.Footprint.Overlaps(behind));
         }
 

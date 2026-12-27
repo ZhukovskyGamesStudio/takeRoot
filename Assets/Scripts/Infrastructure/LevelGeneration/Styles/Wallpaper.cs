@@ -19,5 +19,23 @@ namespace LevelGeneration {
         [field: SerializeField]
         [field: Tooltip("Над балконной дверью. Только у пятиэтажки")]
         public TileBase UpperLintel { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Стык плит против поперечной стены дома. Только у панельных фасадов")]
+        public Wallpaper Seam { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Тот же стык, но плита слева, справа или с обеих сторон другого цвета")]
+        public Wallpaper SeamAccentLeft { get; private set; }
+
+        [field: SerializeField]
+        public Wallpaper SeamAccentRight { get; private set; }
+
+        [field: SerializeField]
+        public Wallpaper SeamAccentBoth { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Другой цвет у комнат с балконом")]
+        public Wallpaper Accent { get; private set; }
     }
 }

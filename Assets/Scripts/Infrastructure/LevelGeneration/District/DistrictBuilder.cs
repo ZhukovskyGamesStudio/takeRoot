@@ -65,12 +65,19 @@ namespace LevelGeneration {
             }
         }
 
+        // Газоны вокруг многоэтажек, школ и садов стригут
+        private List<RectInt> GetMown() {
+            const int reach = 90;
+            return _plan.Houses.Where(h => h.Plan.IsApartments).Select(h => new RectInt(h.Area.position - Vector2Int.one * reach, h.Area.size + Vector2Int.one * (2 * reach)))
+                .Concat(_plan.Houses.Where(h => h.Plan.IsPublic).Select(h => h.Grounds)).ToList();
+        }
+
         // Всё построенное и по клетке вокруг
         private HashSet<Vector2Int> GetBuiltCells() {
             IEnumerable<RectInt> areas = _plan.Fences.Select(f => f.Area).Concat(_plan.Houses.Select(h => h.Area)).Concat(_plan.Objects.Select(o => o.Footprint));
             // На голой земле цветы не растут
             const float bare = 0.45f;
-            HashSet<Vector2Int> cells = new(_plan.RoadCells.Concat(_plan.Paths));
+            HashSet<Vector2Int> cells = new(_plan.RoadCells.Concat(_plan.Paths).Concat(_plan.Trails.Where(t => t.IsPaved).SelectMany(t => t.GetCells())).Concat(_plan.Surfaces.SelectMany(s => s.GetCells())));
             foreach (WornGround worn in _plan.Worn) {
                 Vector2 reach = Vector2.one * worn.Radius;
                 RectInt near = new() { min = Vector2Int.FloorToInt(Vector2.Min(worn.From, worn.To) - reach), max = Vector2Int.CeilToInt(Vector2.Max(worn.From, worn.To) + reach) };
@@ -107,7 +114,7 @@ namespace LevelGeneration {
             tiler.DrawGrass(_tilemaps[TilemapType.Grass], _plan.Area);
             Tilemap decor = CreateTilemap("GroundDecor", TilemapType.Grass);
             decor.GetComponent<TilemapRenderer>().sortingOrder = DecorOrder;
-            tiler.ScatterDecor(decor, _plan.Area, GetBuiltCells());
+            tiler.ScatterDecor(decor, _plan.Area, GetBuiltCells(), GetMown());
             AddWalkable("Ground", _plan.Area);
             Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
             roads.GetComponent<TilemapRenderer>().sortingOrder = RoadOrder;
@@ -125,7 +132,12 @@ namespace LevelGeneration {
             return plan.GetRoom(cell) ?? plan.GetRoom(cell + Vector2Int.down) ?? plan.GetRoom(cell + Vector2Int.up) ?? plan.GetRoom(cell + Vector2Int.left) ?? plan.GetRoom(cell + Vector2Int.right);
         }
 
-        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsSchool ? _config.SchoolBuilding : house.Plan.IsPublic ? _config.KindergartenBuilding : house.Plan.IsSheds ? _config.ShedBuildings[house.StyleNumber % _config.ShedBuildings.Count] : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsLowRise ? _config.LowRiseHouses[house.StyleNumber % _config.LowRiseHouses.Count] : house.Plan.IsApartments ? _config.ApartmentHouse : _config.Styles[house.StyleNumber % _config.Styles.Count];
+        private HouseStyle GetStyle(PlacedHouse house) => house.Plan.IsSupermarket ? _config.SupermarketBuilding : house.Plan.IsShop ? _config.ShopBuilding : house.Plan.IsSchool ? _config.SchoolBuilding : house.Plan.IsPublic ? _config.KindergartenBuilding : house.Plan.IsSheds ? _config.ShedBuildings[house.StyleNumber % _config.ShedBuildings.Count] : house.Plan.IsUtility ? _config.UtilityBuilding : house.Plan.IsLowRise ? _config.LowRiseHouses[house.StyleNumber % _config.LowRiseHouses.Count] : house.Plan.IsApartments ? GetApartmentsStyle(house) : _config.Styles[house.StyleNumber % _config.Styles.Count];
+
+        private HouseStyle GetApartmentsStyle(PlacedHouse house) {
+            List<HouseStyle> styles = house.Plan.IsTall ? _config.TallHouses : _config.ApartmentHouses;
+            return styles[house.StyleNumber % styles.Count];
+        }
 
         private void DrawHouse(PlacedHouse house) {
             HouseStyle style = GetStyle(house);
@@ -142,7 +154,7 @@ namespace LevelGeneration {
             for (int i = 1; i < storeys.Count; i++) {
                 Vector2Int position = GetPosition(house, i);
                 List<WallDecor> decors = DrawStorey(storeys[i], house, i);
-                List<Balcony> balconies = storeys[i].Balconies.Select(b => AddBalcony(b, position)).ToList();
+                List<Balcony> balconies = storeys[i].Balconies.Select(b => AddBalcony(b, position, style)).ToList();
                 AddWalkable("UpperGround", new RectInt(position, house.Plan.Size));
                 foreach (StairsPlan flight in storeys[i - 1].Stairs) {
                     bool isFree = storeys[i - 1].Rooms.Any(r => r.Cells.Contains(new Vector2Int(flight.Area.xMin, flight.Area.yMax)));
@@ -165,10 +177,11 @@ namespace LevelGeneration {
             ground.MultiplyGridOffset = area.size - Vector2Int.one;
         }
 
-        private Balcony AddBalcony(BalconyPlan plan, Vector2Int position) {
+        private Balcony AddBalcony(BalconyPlan plan, Vector2Int position, HouseStyle style) {
             AddWalkable("BalconyFloor", new RectInt(plan.Floor.position + position, plan.Floor.size));
             Vector2Int place = plan.Position + position;
-            Balcony balcony = Object.Instantiate(_config.Balconies[plan.View], new Vector3(place.x, place.y), Quaternion.identity, _root);
+            List<Balcony> views = style.Balconies.Count > 0 ? style.Balconies : _config.Balconies;
+            Balcony balcony = Object.Instantiate(views[plan.View % views.Count], new Vector3(place.x, place.y), Quaternion.identity, _root);
             // Дверь с наличником целиком внутри перил
             foreach (SpriteRenderer renderer in balcony.GetComponentsInChildren<SpriteRenderer>(true)) {
                 renderer.transform.position += Vector3.right * (plan.IsDoorOnRight ? BalconyShift : -BalconyShift);
@@ -262,7 +275,7 @@ namespace LevelGeneration {
             HangWallpapers(plan, position, house, storey > 0);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
-                Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView }, position);
+                Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
                 if (door.Door == FurnitureType.Door) {
                     SpawnDecor(_config.DoorFrame, door.Area.position + position);
                 }
@@ -310,10 +323,11 @@ namespace LevelGeneration {
             foreach (Vector2Int cell in plan.Walls.Concat(lintels)) {
                 Vector2Int front = cell + Vector2Int.down;
                 if (!plan.IsInside(front)) {
-                    if (isUpper && style.Facade != null && style.Facade.UpperWall != null) {
-                        _wallpapers.SetTile((Vector3Int)(cell + position), lintels.Contains(cell) ? style.Facade.UpperLintel : style.Facade.UpperWall);
+                    Wallpaper facade = GetFacade(plan, cell, style.Facade);
+                    if (isUpper && facade != null && facade.UpperWall != null) {
+                        _wallpapers.SetTile((Vector3Int)(cell + position), lintels.Contains(cell) ? facade.UpperLintel : facade.UpperWall);
                     } else {
-                        HangWallpaper(style.Facade, cell + position, lintels.Contains(cell));
+                        HangWallpaper(facade, cell + position, lintels.Contains(cell));
                     }
 
                     continue;
@@ -326,6 +340,40 @@ namespace LevelGeneration {
                 // Перед стеной может быть проём, тогда обои те же, что рядом с ним
                 RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
                 HangWallpaper(room == null ? null : GetStyle(house, room).GetWallpaper(room.Type), cell + position, lintels.Contains(cell));
+            }
+        }
+
+        // Плиты стыкуются на поперечных стенах. Комнаты с балконами на первом этаже того же цвета, что и над ним
+        private static Wallpaper GetFacade(HousePlan plan, Vector2Int cell, Wallpaper facade) {
+            bool HasWallBehind(int x) => plan.Walls.Contains(new Vector2Int(x, cell.y + 1));
+            if (facade == null || facade.Seam == null) {
+                return facade;
+            }
+
+            List<BalconyPlan> balconies = (plan.Upper ?? plan).Balconies;
+            if (!HasWallBehind(cell.x)) {
+                return IsAccent(cell.x) ? facade.Accent : facade;
+            }
+
+            if (facade.SeamAccentBoth == null) {
+                return facade.Seam;
+            }
+
+            // У угла дома вторая сторона шва того же цвета, что первая
+            bool isLeft = IsAccent(cell.x > 0 ? cell.x - 1 : cell.x + 1), isRight = IsAccent(cell.x < plan.Size.x - 1 ? cell.x + 1 : cell.x - 1);
+            return isLeft && isRight ? facade.SeamAccentBoth : isLeft ? facade.SeamAccentLeft : isRight ? facade.SeamAccentRight : facade.Seam;
+
+            bool IsAccent(int x) {
+                int from = x, to = x;
+                while (from > 0 && !HasWallBehind(from)) {
+                    from--;
+                }
+
+                while (to < plan.Size.x && !HasWallBehind(to)) {
+                    to++;
+                }
+
+                return balconies.Any(b => b.Position.y == cell.y && b.Position.x > from && b.Position.x < to);
             }
         }
 

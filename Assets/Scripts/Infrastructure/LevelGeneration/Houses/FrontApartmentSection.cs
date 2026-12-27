@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Random = System.Random;
 
@@ -8,19 +9,25 @@ namespace LevelGeneration {
         // Рисунки балконов стоят в конфиге по порядку, застеклённый последний
         public const int BalconyViews = 5;
 
-        public FrontApartmentSection(Random random) : base(random) { }
+        private readonly bool _hasLift;
+        private readonly HashSet<int> _shops;
+
+        public FrontApartmentSection(Random random, bool hasLift, HashSet<int> shops) : base(random) {
+            _hasLift = hasLift;
+            _shops = shops;
+        }
 
         public override Vector2Int GetSize(int sections) => new(GetLength(sections), Depth);
 
         public override System.Func<HousePlan>[] GetFlats(int section, int storey) {
             Frame left = new(section * Length, false), right = new(section * Length, true);
-            return new System.Func<HousePlan>[] { () => CreateOneRoomFlat(left, storey > 0), () => CreateTwoRoomFlat(left), () => CreateOneRoomFlat(right, storey > 0), () => CreateTwoRoomFlat(right) };
+            return new System.Func<HousePlan>[] { () => CreateFrontFlat(left, section * 2, storey), () => CreateTwoRoomFlat(left), () => CreateFrontFlat(right, section * 2 + 1, storey), () => CreateTwoRoomFlat(right) };
         }
 
         public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
             Frame left = new(section * Length, false), right = new(section * Length, true);
             foreach (Frame frame in new[] { left, right }) {
-                AddRoom(plan, RoomType.Tambour, frame.At(17, 12, 8, 4));
+                AddRoom(plan, RoomType.Tambour, frame.At(17, 12, _hasLift ? 5 : 8, 4));
                 AddPassage(plan, frame.At(20, 11, DoorWidth, 1));
             }
 
@@ -29,7 +36,24 @@ namespace LevelGeneration {
                 AddPassage(plan, left.At(24, 0, DoorWidth, 1), true);
             }
 
-            AddFlights(plan, new Vector2Int(section * Length + 22, 5), storey, isLast);
+            // Перед лифтом нужна площадка, поэтому марши ближе к входу
+            AddFlights(plan, new Vector2Int(section * Length + 22, _hasLift ? 3 : 5), storey, isLast);
+            if (_hasLift) {
+                AddRoom(plan, RoomType.LiftShaft, left.At(23, 12, 5, 4));
+                plan.WallItems.Add(new WallItemPlan { Type = WallItemType.LiftDoors, Position = left.At(23, 11, 1, 1).position });
+            }
+        }
+
+        private HousePlan CreateFrontFlat(Frame frame, int number, int storey) => storey == 0 && _shops.Contains(number) ? CreateShop(frame) : CreateOneRoomFlat(frame, storey > 0);
+
+        // На месте однокомнатной квартиры зал с дверью на улицу, а вместо санузла склад
+        private HousePlan CreateShop(Frame frame) {
+            HousePlan shop = new() { Scheme = HouseScheme.Shop };
+            AddRoom(shop, RoomType.Shop, frame.At(1, 1, 18, 10));
+            AddRoom(shop, RoomType.Storeroom, frame.At(10, 12, 6, 4));
+            AddPassage(shop, frame.At(11 + Random.Range(0, 2), 11, DoorWidth, 1));
+            AddShopDoor(shop, frame.At(9, 0, DoorWidth, 1).xMin);
+            return shop;
         }
 
         // Комната, кухня с входом из неё, прихожая и совмещённый санузел
@@ -65,7 +89,7 @@ namespace LevelGeneration {
             AddPassage(flat, frame.At(Random.Range(2, 6), 20, DoorWidth, 1));
             AddPassage(flat, frame.At(Random.Chance(0.5f) ? 10 : 15, 20, DoorWidth, 1));
             AddPassage(flat, frame.At(Random.Chance(0.5f) ? 18 : 23, 20, DoorWidth, 1));
-            AddPassage(flat, frame.At(21, 16, DoorWidth, 1), true);
+            AddPassage(flat, frame.At(_hasLift ? 20 : 21, 16, DoorWidth, 1), true);
             return flat;
         }
 

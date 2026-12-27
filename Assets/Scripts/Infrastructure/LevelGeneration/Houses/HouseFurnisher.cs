@@ -13,6 +13,7 @@ namespace LevelGeneration {
 
         // От дивана до телевизора полтора-два с половиной метра
         private const int MinDistanceToTv = 3, MaxDistanceToTv = 5;
+        private const int ShelfViews = 5, FridgeViews = 3;
         private const int TvDepth = 2, SofaDepth = 2;
 
         private readonly Random _random;
@@ -55,7 +56,7 @@ namespace LevelGeneration {
                 RoomType.Garage => TryFurnishGarage(room),
                 RoomType.Shed => TryFurnishShed(room),
                 RoomType.Transformer => TryFurnishTransformer(room),
-                RoomType.Shop => TryFurnishShop(room),
+                RoomType.Shop => _plan.IsSupermarket ? TryFurnishSupermarket(room) : TryFurnishShop(room),
                 RoomType.Storeroom => TryFurnishStoreroom(room),
                 RoomType.StaffRoom => TryFurnishStaffRoom(room),
                 _ => TryFurnishWorkshop(room)
@@ -226,10 +227,53 @@ namespace LevelGeneration {
 
         // Продавец за прилавком, товар у него за спиной. Двери в задние комнаты остаются свободны
         private bool TryFurnishShop(RoomPlan room) {
-            const int counterRow = 3, shelfViews = 5, fridgeViews = 3, passage = 3;
+            const int counterRow = 3, passage = 3;
             RectInt area = room.Bounds;
+            Queue<int> fridges = new(Repeat(Shuffled(FridgeViews)));
+            AddShelvesAtBackWall(area);
+
+            // Витрины и касса в ряд до самой стены, с другого края проход для продавца
+            bool isPassageOnRight = _random.Chance(0.5f);
+            int units = (area.width - passage) / FurnitureShapes.Get(FurnitureType.ShopCounter).Width, counter = _random.Range(0, units - 1);
+            for (int i = 0; i < units; i++) {
+                bool isCounter = i == counter;
+                FurnitureType type = isCounter ? FurnitureType.ShopCounter : FurnitureType.ShopFridge;
+                int width = FurnitureShapes.Get(type).Width, x = isPassageOnRight ? area.xMin + i * width : area.xMax - (i + 1) * width;
+                _plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(x, area.yMin + counterRow), View = isCounter ? 0 : fridges.Dequeue() });
+            }
+
+            return true;
+        }
+
+        // Самообслуживание: ряды полок с проходами, в ближнем ряду витрины, кассы сбоку от входа
+        private bool TryFurnishSupermarket(RoomPlan room) {
+            const int rowStep = 6, block = 12, aisle = 3, tillRow = 3, tillStep = 6, tills = 3;
+            RectInt area = room.Bounds;
+            AddShelvesAtBackWall(area);
+            int count = (area.width - aisle) / (block + aisle), left = area.xMin + (area.width - count * block - (count - 1) * aisle) / 2;
+            bool isTillOnLeft = _random.Chance(0.5f);
+            for (int row = 1; row <= 2; row++) {
+                Queue<int> shelves = new(Repeat(Shuffled(ShelfViews))), fridges = new(Repeat(Shuffled(FridgeViews)));
+                for (int i = 0; i < count; i++) {
+                    FurnitureType type = row == 2 && i == (isTillOnLeft ? count - 1 : 0) ? FurnitureType.ShopFridge : FurnitureType.ShopShelf;
+                    int width = FurnitureShapes.Get(type).Width;
+                    for (int x = 0; x < block; x += width) {
+                        _plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(left + i * (block + aisle) + x, area.yMax - 1 - row * rowStep), View = type == FurnitureType.ShopFridge ? fridges.Dequeue() : shelves.Dequeue() });
+                    }
+                }
+            }
+
+            for (int i = 0; i < tills; i++) {
+                int x = isTillOnLeft ? area.xMin + 2 + i * tillStep : area.xMax - 2 - i * tillStep - FurnitureShapes.Get(FurnitureType.ShopCounter).Width;
+                _plan.Furniture.Add(new FurniturePlan { Type = FurnitureType.ShopCounter, Position = new Vector2Int(x, area.yMin + tillRow) });
+            }
+
+            return true;
+        }
+
+        private void AddShelvesAtBackWall(RectInt area) {
             // В большом зале полки идут по второму кругу, рядом одинаковых всё равно нет
-            Queue<int> shelves = new(Repeat(Shuffled(shelfViews))), fridges = new(Repeat(Shuffled(fridgeViews)));
+            Queue<int> shelves = new(Repeat(Shuffled(ShelfViews)));
             List<RectInt> doors = _plan.Passages.Where(p => p.Area.y == area.yMax).Select(p => p.Area).OrderBy(d => d.x).ToList();
             int[] edges = doors.SelectMany(d => new[] { d.xMin, d.xMax }).Prepend(area.xMin).Append(area.xMax).ToArray();
             List<RangeInt> gaps = Enumerable.Range(0, edges.Length / 2).Select(i => new RangeInt(edges[i * 2], edges[i * 2 + 1] - edges[i * 2])).ToList();
@@ -249,21 +293,9 @@ namespace LevelGeneration {
                     });
                 }
             }
-
-            // Витрины и касса в ряд до самой стены, с другого края проход для продавца
-            bool isPassageOnRight = _random.Chance(0.5f);
-            int units = (area.width - passage) / FurnitureShapes.Get(FurnitureType.ShopCounter).Width, counter = _random.Range(0, units - 1);
-            for (int i = 0; i < units; i++) {
-                bool isCounter = i == counter;
-                FurnitureType type = isCounter ? FurnitureType.ShopCounter : FurnitureType.ShopFridge;
-                int width = FurnitureShapes.Get(type).Width, x = isPassageOnRight ? area.xMin + i * width : area.xMax - (i + 1) * width;
-                _plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(x, area.yMin + counterRow), View = isCounter ? 0 : fridges.Dequeue() });
-            }
-
-            return true;
         }
 
-        private static IEnumerable<int> Repeat(IEnumerable<int> views) => Enumerable.Repeat(views, 3).SelectMany(v => v);
+        private static IEnumerable<int> Repeat(IEnumerable<int> views) => Enumerable.Repeat(views, 6).SelectMany(v => v);
 
         private IEnumerable<int> Shuffled(int count) => Enumerable.Range(0, count).OrderBy(_ => _random.Next()).ToList();
 

@@ -265,6 +265,7 @@ namespace LevelGeneration {
         Shop,
         Sheds,
         School,
-        Kindergarten
+        Kindergarten,
+        Supermarket
     }
 }

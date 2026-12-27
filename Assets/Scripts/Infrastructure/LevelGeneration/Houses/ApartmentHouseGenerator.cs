@@ -7,7 +7,8 @@ namespace LevelGeneration {
     // Дом из одинаковых секций с подъездами. Стены на всех этажах одни и те же, мебель в каждой квартире своя
     public class ApartmentHouseGenerator {
         private const int MaxAttempts = 400;
-        private const float ConditionersChance = 0.5f;
+        private const float ConditionersChance = 0.5f, ShopChance = 0.4f;
+        private const int MaxWithoutLift = 5;
 
         // Больше квартир на этаже секции не бывает
         private const int MaxFlats = 4;
@@ -28,19 +29,27 @@ namespace LevelGeneration {
             } else if (isLowRise) {
                 section = new LowRiseSection(_random, hasShop && sections > 1 ? _random.Range(0, sections - 2) : null);
             } else {
-                section = new FrontApartmentSection(_random);
+                section = new FrontApartmentSection(_random, storeys > MaxWithoutLift, hasShop ? PickShops(sections) : new HashSet<int>());
             }
 
             HousePlan above = null;
             for (int storey = storeys - 1; storey >= 0; storey--) {
                 HousePlan plan = GenerateStorey(section, entrances, sections, storey, storey == storeys - 1);
                 plan.IsLowRise = isLowRise;
+                plan.IsTall = storeys > MaxWithoutLift;
                 MakeBalconiesDiffer(plan, above);
                 plan.Upper = above;
                 above = plan;
             }
 
             return above;
+        }
+
+        // На первом этаже нежилыми бывают несколько однокомнатных квартир. Их номера по две на секцию слева направо
+        private HashSet<int> PickShops(int sections) {
+            HashSet<int> shops = Enumerable.Range(0, sections * 2).Where(_ => _random.Chance(ShopChance)).ToHashSet();
+            shops.Add(_random.Range(0, sections * 2 - 1));
+            return shops;
         }
 
         // Два одинаковых балкона друг над другом выглядят копией

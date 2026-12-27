@@ -45,6 +45,10 @@ namespace LevelGeneration {
         public HipRoof HipRoof { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Пусто — балконы из общего конфига")]
+        public List<Balcony> Balconies { get; private set; }
+
+        [field: SerializeField]
         public Sprite Canopy { get; private set; }
 
         [field: SerializeField]

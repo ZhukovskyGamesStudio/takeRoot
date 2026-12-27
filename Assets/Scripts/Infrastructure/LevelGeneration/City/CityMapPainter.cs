@@ -11,7 +11,7 @@ namespace LevelGeneration {
             { BlockKind.Private, new Color32(150, 156, 98, 255) }, { BlockKind.LowRise, new Color32(160, 156, 122, 255) }, { BlockKind.Khrushchevka, new Color32(142, 155, 112, 255) }, { BlockKind.Panel, new Color32(146, 156, 124, 255) },
             { BlockKind.OldCenter, new Color32(166, 158, 128, 255) }, { BlockKind.Square, new Color32(188, 178, 160, 255) }, { BlockKind.Park, new Color32(92, 130, 70, 255) },
             { BlockKind.Stadium, new Color32(110, 152, 84, 255) }, { BlockKind.Trade, new Color32(164, 158, 150, 255) }, { BlockKind.Hospital, new Color32(140, 166, 138, 255) },
-            { BlockKind.School, new Color32(158, 172, 118, 255) }, { BlockKind.Kindergarten, new Color32(158, 172, 118, 255) }, { BlockKind.Station, new Color32(170, 162, 152, 255) },
+            { BlockKind.Supermarket, new Color32(164, 158, 150, 255) }, { BlockKind.School, new Color32(158, 172, 118, 255) }, { BlockKind.Kindergarten, new Color32(158, 172, 118, 255) }, { BlockKind.Station, new Color32(170, 162, 152, 255) },
             { BlockKind.Garages, new Color32(138, 130, 118, 255) }, { BlockKind.Industry, new Color32(142, 136, 130, 255) }, { BlockKind.Cemetery, new Color32(86, 112, 82, 255) }
         };
 

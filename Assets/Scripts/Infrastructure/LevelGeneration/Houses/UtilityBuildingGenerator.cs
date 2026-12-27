@@ -10,6 +10,7 @@ namespace LevelGeneration {
 
         // Бокс внутри 3,5 на 5 метров, между боксами стена
         private const int BoxWidth = 7, BoxDepth = 10, GateWidth = 5;
+        private const int HallWidth = 50, HallDepth = 20, BackDepth = 11, BigStoreWidth = 28, StaffWidth = 10;
         private const int ShopWidth = 20, SalesDepth = 9, StoreDepth = 5, StoreWidth = 12;
         // Клеть два с половиной на три метра, между клетями стена
         private const int ShedWidth = 5, ShedDepth = 6, ShedDoorWidth = 2, ShedDoors = 3;
@@ -25,6 +26,9 @@ namespace LevelGeneration {
             _random = random;
             _furnisher = new HouseFurnisher(random);
         }
+
+        // Супермаркет вместе со стенами
+        public static readonly Vector2Int SupermarketSize = new(HallWidth + 2, HallDepth + BackDepth + 3);
 
         public static int CountGarages(int width) => (width - 1) / (BoxWidth + 1);
 
@@ -83,6 +87,30 @@ namespace LevelGeneration {
                 plan.Passages.Add(new PassagePlan { Area = new RectInt(ShopWidth / 2, 0, 2, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.ShopDoor });
                 plan.Passages.Add(new PassagePlan { Area = At(StoreWidth - 2, wall, 2, 1), HasDoor = true });
                 plan.Passages.Add(new PassagePlan { Area = At(ShopWidth - 2, wall, 2, 1), HasDoor = true });
+                return plan;
+            });
+        }
+
+        // Зал с рядами полок и кассами у входа, за ним склад, комната персонала и кабинет
+        public HousePlan GenerateSupermarket() {
+            return Generate(() => {
+                HousePlan plan = new() { Scheme = HouseScheme.Supermarket, Size = SupermarketSize };
+                bool isMirrored = _random.Chance(0.5f);
+                const int wall = HallDepth + 1, staff = BigStoreWidth + 2, office = staff + StaffWidth + 1;
+                RectInt At(int x, int y, int width, int height) => new(isMirrored ? HallWidth + 2 - x - width : x, y, width, height);
+                plan.Rooms.Add(new RoomPlan(RoomType.Shop, new[] { new RectInt(1, 1, HallWidth, HallDepth) }));
+                plan.Rooms.Add(new RoomPlan(RoomType.Storeroom, new[] { At(1, wall + 1, BigStoreWidth, BackDepth) }));
+                plan.Rooms.Add(new RoomPlan(RoomType.StaffRoom, new[] { At(staff, wall + 1, StaffWidth, BackDepth) }));
+                plan.Rooms.Add(new RoomPlan(RoomType.Study, new[] { At(office, wall + 1, HallWidth + 1 - office, BackDepth) }));
+                // Двойные двери
+                foreach (bool isRight in new[] { false, true }) {
+                    plan.Passages.Add(new PassagePlan { Area = new RectInt(HallWidth / 2 + (isRight ? 1 : -1), 0, 2, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.ShopDoor, IsMirrored = isRight });
+                }
+
+                foreach (int x in new[] { BigStoreWidth / 2, staff + 1, office + 1 }) {
+                    plan.Passages.Add(new PassagePlan { Area = At(x, wall, 2, 1), HasDoor = true });
+                }
+
                 return plan;
             });
         }

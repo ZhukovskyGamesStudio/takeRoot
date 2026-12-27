@@ -10,6 +10,9 @@ namespace LevelGeneration {
         private static readonly string[] UnwantedDecor = { "puddle", "stone_big" };
         private const string TallGrass = "grass_big";
         private const float TallGrassChance = 0.35f, PerlinOffset = 100000f;
+
+        // На стриженом газоне цветов и камней почти нет
+        private const float MownChance = 0.2f;
         private const int DecorShift = 12, MaxDecorSeed = 1000;
 
         private readonly System.Random _random;
@@ -34,13 +37,17 @@ namespace LevelGeneration {
         }
 
         // Цветы и камни мимо всего построенного
-        public void ScatterDecor(Tilemap tilemap, RectInt area, HashSet<Vector2Int> built) {
+        public void ScatterDecor(Tilemap tilemap, RectInt area, HashSet<Vector2Int> built, List<RectInt> mown) {
             RandomDecorObject decor = _grass.m_DefaultGameObject.GetComponentInChildren<RandomDecorObject>(true);
             float seed = _random.Next(MaxDecorSeed);
             Dictionary<Sprite, TileBase> tiles = new();
             List<TileChangeData> changes = new();
             foreach (Vector2Int cell in area.GetCells()) {
                 Sprite sprite = built.Contains(cell) ? null : decor.PickSprite(cell, seed, _random);
+                if (sprite != null && mown.Any(m => m.Contains(cell)) && (sprite.name.StartsWith(TallGrass) || !_random.Chance(MownChance))) {
+                    continue;
+                }
+
                 if (sprite == null || UnwantedDecor.Any(sprite.name.StartsWith) || sprite.name.StartsWith(TallGrass) && !_random.Chance(TallGrassChance)) {
                     continue;
                 }
