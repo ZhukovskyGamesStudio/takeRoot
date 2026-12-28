@@ -327,7 +327,7 @@ namespace LevelGeneration {
 
         // Проезд кончается у последнего подъезда, стоянки или перекрёстка, а не в траве за ними
         private void TrimDrives() {
-            const float step = 1f, maxPoke = 13f, minLength = 12f, turnaround = 14f, joint = 2.5f;
+            const float step = 1f, maxPoke = 13f, cap = 3f, minLength = 12f, turnaround = 14f, joint = 2.5f;
             List<List<Vector2>> roads = _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).ToList();
             foreach (CityDrive drive in _plan.Drives.Where(d => CityCurve.GetLength(d.Points) > turnaround).ToList()) {
                 foreach (bool isStart in new[] { true, false }) {
@@ -342,7 +342,7 @@ namespace LevelGeneration {
                         for (float more = step; more <= maxPoke && tail + more < length; more += step) {
                             Vector2 point = CityCurve.GetPoint(drive.Points, isStart ? tail + more : length - tail - more).point;
                             if (CityCells.GetCell(point) != CityCells.GetCell(end)) {
-                                tail += more;
+                                tail = Mathf.Min(length, tail + more + cap);
                                 break;
                             }
                         }
