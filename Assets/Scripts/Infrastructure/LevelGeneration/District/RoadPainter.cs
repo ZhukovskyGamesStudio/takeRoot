@@ -23,7 +23,7 @@ namespace LevelGeneration {
         private static readonly Color32[] Dirt = { new(110, 103, 72, 255), new(122, 112, 80, 255), new(101, 97, 66, 255) };
 
         private static readonly Color32 SlabSeam = new(98, 98, 96, 255), SlabLight = new(114, 113, 110, 255);
-        private static readonly Color32 Rubber = new(136, 82, 66, 255), RubberLight = new(154, 98, 78, 255), RubberDark = new(120, 71, 58, 255);
+        private static readonly Color32 Rubber = new(136, 82, 66, 255);
 
         // Бордюр шириной в одиннадцать пикселей, а с той стороны, что обращена к нам, виден ещё и его бок
         private const float KerbWidth = 11f * Pixel, KerbFaceHeight = 7f * Pixel;
@@ -126,9 +126,11 @@ namespace LevelGeneration {
         }
 
         private readonly Dictionary<RoadLine, Rect> _bounds;
+        private readonly Dictionary<RectInt, List<Vector3>> _islands;
 
         public RoadPainter(DistrictPlan plan) {
             _plan = plan;
+            _islands = plan.Surfaces.Distinct().ToDictionary(s => s, s => SurfacePaint.GetIslands(s, plan.Objects));
             _bounds = plan.Roads.ToDictionary(r => r, r => {
                 (Vector2 min, Vector2 max) = CityCurve.GetBounds(r.Points);
                 return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
@@ -657,7 +659,7 @@ namespace LevelGeneration {
         }
 
         // Крошка с бордюром вокруг, углы скруглены
-        private static Color32 GetSurface(Vector2 point, List<RectInt> surfaces) {
+        private Color32 GetSurface(Vector2 point, List<RectInt> surfaces) {
             const float corner = 1.5f, kerb = 4f * Pixel;
             foreach (RectInt area in surfaces) {
                 float inside = GetInside(point, area, corner);
@@ -669,9 +671,7 @@ namespace LevelGeneration {
                     return inside < Pixel || inside > kerb ? KerbLine : Kerb;
                 }
 
-                Vector2Int crumb = Vector2Int.FloorToInt(point * Pixels / 2f);
-                float hash = GetHash(crumb.x, crumb.y, 70);
-                return hash > 0.94f ? RubberLight : hash < 0.06f ? RubberDark : Rubber;
+                return SurfacePaint.GetColor(_plan.SurfaceKinds.GetValueOrDefault(area), area, point, _islands[area]);
             }
 
             return default;
