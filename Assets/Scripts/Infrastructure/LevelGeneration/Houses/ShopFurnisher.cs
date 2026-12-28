@@ -39,30 +39,58 @@ namespace LevelGeneration {
             return true;
         }
 
-        // Самообслуживание: ряды полок с проходами, в ближнем ряду витрины, кассы сбоку от входа
+        // Самообслуживание: ряды полок с проходами, в ближнем ряду холодильники и овощи, кассы между ними и выходом
         private bool TryFurnishSupermarket(RoomPlan room) {
-            const int rowStep = 6, block = 12, aisle = 3, tillRow = 3, tillStep = 6, tills = 3;
+            const int rowStep = 6, block = 12, aisle = 3;
             RectInt area = room.Bounds;
             AddShelvesAtBackWall(area);
             int count = (area.width - aisle) / (block + aisle), left = area.xMin + (area.width - count * block - (count - 1) * aisle) / 2;
             bool isTillOnLeft = Random.Chance(0.5f);
+            // Один ряд полок короче остальных: там разложили акцию
+            int shortBlock = Random.Next(count);
             for (int row = 1; row <= 2; row++) {
-                Queue<int> shelves = new(Repeat(Shuffled(ShelfViews))), fridges = new(Repeat(Shuffled(FridgeViews)));
+                Queue<int> shelves = new(Repeat(Shuffled(ShelfViews)));
                 for (int i = 0; i < count; i++) {
-                    FurnitureType type = row == 2 && i == (isTillOnLeft ? count - 1 : 0) ? FurnitureType.ShopFridge : FurnitureType.ShopShelf;
-                    int width = FurnitureShapes.Get(type).Width;
-                    for (int x = 0; x < block; x += width) {
-                        Plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(left + i * (block + aisle) + x, area.yMax - 1 - row * rowStep), View = type == FurnitureType.ShopFridge ? fridges.Dequeue() : shelves.Dequeue() });
+                    // Считая от стены с кассами
+                    int fromTills = isTillOnLeft ? i : count - 1 - i;
+                    Vector2Int place = new(left + i * (block + aisle), area.yMax - 1 - row * rowStep);
+                    if (row == 1 || fromTills == 0) {
+                        AddRow(place, Enumerable.Repeat(FurnitureType.ShopShelf, row == 1 && i == shortBlock ? 3 : 4), shelves);
+                    } else if (fromTills == 1) {
+                        AddRow(place, new[] { FurnitureType.ShopFridge, FurnitureType.ShopFridge, FurnitureType.FreezerChest }, new Queue<int>(Repeat(Shuffled(FridgeViews))));
+                    } else {
+                        AddRow(place, Enumerable.Repeat(FurnitureType.VegetableStand, 3), null);
                     }
                 }
             }
 
-            for (int i = 0; i < tills; i++) {
-                int x = isTillOnLeft ? area.xMin + 2 + i * tillStep : area.xMax - 2 - i * tillStep - FurnitureShapes.Get(FurnitureType.ShopCounter).Width;
-                Plan.Furniture.Add(new FurniturePlan { Type = FurnitureType.ShopCounter, Position = new Vector2Int(x, area.yMin + tillRow) });
+            AddTills(area, isTillOnLeft);
+            return true;
+        }
+
+        private void AddRow(Vector2Int place, IEnumerable<FurnitureType> types, Queue<int> views) {
+            int x = place.x;
+            foreach (FurnitureType type in types) {
+                bool hasViews = type is FurnitureType.ShopShelf or FurnitureType.ShopFridge;
+                Plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(x, place.y), View = hasViews ? views.Dequeue() : 0 });
+                x += FurnitureShapes.Get(type).Width;
+            }
+        }
+
+        // Две кассы у выхода, за ними прилавок с весами, по другую сторону двери корзины
+        private void AddTills(RectInt area, bool isTillOnLeft) {
+            const int tillRow = 3, tillStep = 6, fromDoor = 3;
+            List<RectInt> doors = Plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area).ToList();
+            int doorLeft = doors.Min(d => d.xMin), doorRight = doors.Max(d => d.xMax);
+            FurnitureType[] tills = { FurnitureType.ShopCheckout, FurnitureType.ShopCheckout, FurnitureType.ShopCounter };
+            for (int i = 0; i < tills.Length; i++) {
+                int width = FurnitureShapes.Get(tills[i]).Width, x = isTillOnLeft ? doorLeft - fromDoor - width - i * tillStep : doorRight + fromDoor + i * tillStep;
+                Plan.Furniture.Add(new FurniturePlan { Type = tills[i], Position = new Vector2Int(x, area.yMin + tillRow) });
             }
 
-            return true;
+            for (int i = 0; i < 2; i++) {
+                Plan.Furniture.Add(new FurniturePlan { Type = FurnitureType.ShoppingBaskets, Position = new Vector2Int(isTillOnLeft ? doorRight + 1 + i : doorLeft - 2 - i, area.yMin + 1) });
+            }
         }
 
         private void AddShelvesAtBackWall(RectInt area) {
@@ -73,6 +101,18 @@ namespace LevelGeneration {
             List<RangeInt> gaps = Enumerable.Range(0, edges.Length / 2).Select(i => new RangeInt(edges[i * 2], edges[i * 2 + 1] - edges[i * 2])).ToList();
             int shelfWidth = FurnitureShapes.Get(FurnitureType.ShopShelf).Width;
             List<RangeInt> wide = gaps.Where(g => g.length >= shelfWidth).ToList();
+            // Длинный ряд высоких полок закрыл бы комнату соседей за стеной
+            const int longRow = 6;
+            List<RangeInt> low = wide.Where(g => g.length >= longRow && Plan.GetRoom(new Vector2Int(g.start + g.length / 2, area.yMax + 1)) == null).ToList();
+            foreach (RangeInt gap in low) {
+                AddLowGoods(gap, area.yMax - 2, doors.Any(d => d.xMax == gap.start));
+            }
+
+            wide = wide.Except(low).ToList();
+            if (wide.Count == 0) {
+                return;
+            }
+
             RangeInt withCooler = wide[Random.Next(wide.Count)];
             foreach (RangeInt gap in wide) {
                 int count = gap.length / shelfWidth;
@@ -89,12 +129,24 @@ namespace LevelGeneration {
             }
         }
 
-        // Стеллажи и ящики вдоль стен, в большом складе посередине ряды поддонов с товаром
+        // Развалы с овощами и ларь с заморозкой, у двери остаётся свободная клетка
+        private void AddLowGoods(RangeInt gap, int y, bool isDoorOnLeft) {
+            int stand = FurnitureShapes.Get(FurnitureType.VegetableStand).Width, freezer = FurnitureShapes.Get(FurnitureType.FreezerChest).Width;
+            List<FurnitureType> types = Enumerable.Repeat(FurnitureType.VegetableStand, Mathf.Min(2, gap.length / stand)).ToList();
+            if (gap.length >= types.Count * stand + freezer) {
+                types.Add(FurnitureType.FreezerChest);
+            }
+
+            int width = types.Sum(t => FurnitureShapes.Get(t).Width);
+            AddRow(new Vector2Int(isDoorOnLeft ? gap.end - width : gap.start, y), types, null);
+        }
+
+        // Стеллажи и ящики вдоль стен, в большом складе кучи товара на поддонах
         private bool TryFurnishStoreroom(RoomPlan room) {
             const int cellsPerShelf = 45, cellsPerCrate = 25, cellsForPallets = 120, cellsPerPallet = 45;
             if (room.Cells.Count >= cellsForPallets) {
                 for (int i = room.Cells.Count / cellsPerPallet; i > 0; i--) {
-                    Placer.TryPlace(room, FurnitureSets.Pallet(Random), CloseToCenter(room, 4, 2));
+                    Placer.TryPlace(room, FurnitureSets.Pallet(Random));
                 }
             }
 
@@ -103,7 +155,7 @@ namespace LevelGeneration {
             }
 
             for (int i = Random.Range(2, 4) + room.Cells.Count / cellsPerCrate; i > 0; i--) {
-                TryPlaceAnySide(room, FurnitureSets.InCorner(FurnitureType.HumanCrate));
+                TryPlaceAnySide(room, FurnitureSets.InCorner(Random.Chance(0.4f) ? FurnitureType.Boxes : FurnitureType.HumanCrate));
             }
 
             return true;
@@ -118,7 +170,6 @@ namespace LevelGeneration {
             Chance(0.8f, room, FurnitureSets.AtSideWall(FurnitureType.Fridge));
             TryPlaceFirst(room, FurnitureSets.DiningTableAtWall(2), FurnitureSets.SmallTable(2), FurnitureSets.SmallTable(1));
             Chance(0.5f, room, new FurnitureGroup().Add(Random.Pick(FurnitureSets.SideSofas), 1, 0, Side.East).KeepClear(0, 0, 1, 4));
-            Chance(0.5f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger));
             Chance(0.6f, room, FurnitureSets.AtSideWall(FurnitureType.Drawer));
             return true;
         }
@@ -134,6 +185,7 @@ namespace LevelGeneration {
             }
 
             Chance(0.7f, room, FurnitureSets.FrontDesk(Random));
+            Chance(0.6f, room, FurnitureSets.AtBackWall(Random.Chance(0.5f) ? FurnitureType.Ficus : FurnitureType.Sansevieria));
             Chance(0.6f, room, FurnitureSets.AtSideWall(FurnitureType.ClothesHanger));
             return true;
         }

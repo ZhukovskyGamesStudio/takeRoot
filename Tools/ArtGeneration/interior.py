@@ -54,6 +54,14 @@ def armchair_side():
     for x0, x1, start in ((0, 34, 48), (34, sofa.width, 44)):
         c.im.paste(sofa.crop((x0, 0, x1, start)), (x0, 0))
         c.im.paste(sofa.crop((x0, start + cut, x1, sofa.height)), (x0, start))
+    c.px = c.im.load()
+    # Шов на спинке: край сужается без зазубрины
+    for x, y in ((49, 43), (51, 43), (52, 44)):
+        c.px[x, y] = c.px[x, y - 1]
+    # От длинной подушки остался острый выступ, край идёт ровно
+    for y in range(48, 52):
+        c.px[0, y] = c.px[0, 47 if y < 50 else 52]
+        c.px[1, y], c.px[2, y] = c.px[1, 52], c.px[2, 52]
     c.has_top = True
     c.save("armchair_side")
 

@@ -484,6 +484,9 @@ namespace LevelGeneration {
         }
 
         // Ставит вещи вплотную друг к другу, но в клетке от крыльца и других вещей. Окна они не закрывают
+        // Крыльцо и проход к нему свободны
+        private const int DoorGap = 2;
+
         private void TryAddNearWall(PlacedHouse house, params FurnitureType[] group) {
             int width = group.Sum(t => FurnitureShapes.Get(t).Width);
             for (int i = 0; i < Attempts; i++) {
@@ -491,7 +494,8 @@ namespace LevelGeneration {
                 int wall = GetFacade(house, x);
                 bool isStraight = GetFacade(house, x + width - 1) == wall;
                 bool isUnderWindow = house.Plan.Windows.Any(w => w.Position.x < x + width && x < w.Position.x + WindowPlan.Width && w.Position.y + house.Position.y == wall);
-                if (!isStraight || isUnderWindow || !IsFree(new RectInt(house.Position.x + x - 1, wall - 1, width + 2, 1))) {
+                bool isByDoor = house.Plan.Passages.Any(p => p.IsEntrance && p.Area.xMin - DoorGap < x + width && x < p.Area.xMax + DoorGap && p.Area.y + house.Position.y == wall);
+                if (!isStraight || isUnderWindow || isByDoor || !IsFree(new RectInt(house.Position.x + x - 1, wall - 1, width + 2, 1))) {
                     continue;
                 }
 

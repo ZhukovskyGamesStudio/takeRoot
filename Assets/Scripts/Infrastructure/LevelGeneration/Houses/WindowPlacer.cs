@@ -10,6 +10,9 @@ namespace LevelGeneration {
         private const float SillHeight = 1.75f;
         private const int CornerDistance = 1;
 
+        // Это к окну не ставят, даже если оно ниже подоконника: закроет батарею и часть стекла
+        private static readonly FurnitureType[] KeptFromWindows = { FurnitureType.ToyShelf, FurnitureType.WashingMachine, FurnitureType.MicrowaveCabinet, FurnitureType.Commode, FurnitureType.Boxes };
+
         // С такой шириной наружной стены одно окно смотрелось бы одиноко
         private const int TwoWindowsWidth = 9;
 
@@ -123,7 +126,7 @@ namespace LevelGeneration {
         private List<int> FindBackPlaces(RoomPlan room, IReadOnlyCollection<FurniturePlan> added) {
             int wallY = room.Bounds.yMax;
             List<FurniturePlan> tall = _plan.Furniture.Where(f => room.Cells.Contains(f.Footprint.position)).Concat(added)
-                .Where(f => f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY > SillHeight)
+                .Where(f => f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY > (KeptFromWindows.Contains(f.Type) ? 0f : SillHeight))
                 .ToList();
             return FindPlaces(room, wallY, Vector2Int.up)
                 .Where(x => !_plan.IsPublic || !_plan.AllStairs.Any(s => s.Area.yMax == wallY && s.Area.xMin < x + WindowPlan.Width && s.Area.xMax > x))

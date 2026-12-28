@@ -131,26 +131,19 @@ namespace LevelGeneration {
                 }
             }
 
-            const int pantry = 3;
             int width = living + hall + kitchen + 2;
             int south = 8, north = _random.Range(7, 8);
             int corridorY = south + 2, northY = corridorY + CorridorDepth + 1;
             int hallX = living + 2, kitchenX = hallX + hall + 1;
             int bathX = first + 2, secondX = bathX + bath + 1;
-            bool hasPantry = _random.Chance(PantryChance);
-            int corridorX = hasPantry ? pantry + 2 : 1;
 
             AddRoom(RoomType.LivingRoom, new RectInt(1, 1, living, south));
             AddRoom(RoomType.Hall, new RectInt(hallX, 1, hall, south + 1 + CorridorDepth),
-                new RectInt(corridorX, corridorY, width - corridorX + 1, CorridorDepth));
+                new RectInt(1, corridorY, width, CorridorDepth));
             AddRoom(RoomType.Kitchen, new RectInt(kitchenX, 1, kitchen, south));
             AddRoom(RoomType.Bedroom, new RectInt(1, northY, first, north));
             AddRoom(RoomType.Bathroom, new RectInt(bathX, northY, bath, north));
             AddRoom(PickSecondBedroom(), new RectInt(secondX, northY, second, north));
-            if (hasPantry) {
-                AddRoom(RoomType.Pantry, new RectInt(1, corridorY, pantry, CorridorDepth));
-                AddArch(new RectInt(pantry + 1, corridorY, 1, 2));
-            }
 
             AddDoor(hallX + _random.Range(0, hall - DoorWidth), 0, true);
             AddSideArch(living + 1, _random.Range(3, 5));

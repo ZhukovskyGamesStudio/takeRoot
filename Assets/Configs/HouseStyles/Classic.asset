@@ -35,7 +35,15 @@ MonoBehaviour:
     - Key: 7
       Value: {fileID: 0}
   _furniture:
-    _serializedList: []
+    _serializedList:
+    - Key: 15
+      Value: {fileID: 21300000, guid: a8f6b0876daa4c6594cc916d74a97706, type: 3}
+    - Key: 31
+      Value: {fileID: 21300000, guid: 433add10c98d410880fdd56318687f11, type: 3}
+    - Key: 32
+      Value: {fileID: 21300000, guid: a702be979d8a4078a482071a13643aaa, type: 3}
+    - Key: 201
+      Value: {fileID: 21300000, guid: 06d81c3644b44b8e851728dab2bb4b82, type: 3}
   _wallItems:
     _serializedList: []
   <Facade>k__BackingField: {fileID: 0}
