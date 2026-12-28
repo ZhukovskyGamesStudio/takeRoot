@@ -140,7 +140,8 @@ namespace LevelGeneration {
             { FurnitureType.BusStopGlassBack, new FurnitureShape(7, 3, 7.94f) },
             { FurnitureType.BusStopGlassSide, new FurnitureShape(4, 5, 9.82f) },
             { FurnitureType.KioskModern, new FurnitureShape(7, 4, 9.38f) },
-            { FurnitureType.StreetSign, new FurnitureShape(2, 1, 6.13f) }
+            { FurnitureType.StreetSign, new FurnitureShape(2, 1, 6.13f) },
+            { FurnitureType.StreetBin, new FurnitureShape(1, 1, 2.07f) }
         };
 
         // По номеру: спрашивают миллионы раз за одну клетку города
@@ -280,6 +281,7 @@ namespace LevelGeneration {
         BusStopGlassBack,
         BusStopGlassSide,
         KioskModern,
-        StreetSign
+        StreetSign,
+        StreetBin
     }
 }

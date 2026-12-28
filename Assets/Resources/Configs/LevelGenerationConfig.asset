@@ -248,6 +248,8 @@ MonoBehaviour:
       Value: {fileID: 4328722215501271583, guid: 6b751aadd6ea47e0adc6a652f1c327cc, type: 3}
     - Key: 626
       Value: {fileID: 4328722215501271583, guid: 3f2e25ddebe84143ad174c435516a211, type: 3}
+    - Key: 627
+      Value: {fileID: 4328722215501271583, guid: d8e5e44f23d347d9a6f2520cbca57575, type: 3}
   <Views>k__BackingField:
     _serializedList:
     - Key: 600
@@ -414,6 +416,11 @@ MonoBehaviour:
         - {fileID: 21300000, guid: e715a7125c9046d0b536bdf902ba15be, type: 3}
         - {fileID: 21300000, guid: 78510b68dfb84bc6b03fb91a775e44f9, type: 3}
         - {fileID: 21300000, guid: 120ce03dbd534870a343bb026fb9ec7a, type: 3}
+    - Key: 627
+      Value:
+        Sprites:
+        - {fileID: 21300000, guid: ae221f8e32ec4c3b8d58bd963791df0d, type: 3}
+        - {fileID: 21300000, guid: 94fe18e8a5294bffb0ba384ce9e2a902, type: 3}
   <GrassTiles>k__BackingField:
   - Kind: 0
     Sprites:
