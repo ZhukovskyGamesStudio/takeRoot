@@ -152,7 +152,7 @@ namespace LevelGeneration {
 
         // Проезд идёт дальше до ближайшей дороги, иначе кончается стоянкой, а в тесном месте площадкой для разворота
         private void FinishDrive(CityDrive drive) {
-            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f;
+            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f, maxStraight = 45f;
             const int atLot = 10;
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
@@ -194,6 +194,12 @@ namespace LevelGeneration {
                         return;
                     }
                 }
+            }
+
+            // Развернуться негде: лучше выехать у самого перекрёстка, чем кончиться в траве
+            if (FindRoad(end, way, points, maxStraight) is { } exit) {
+                points.Add(exit);
+                _plan.Ground.DrawLine(new List<Vector2> { end, exit }, DriveWidth, GroundFlags.Street);
             }
         }
 

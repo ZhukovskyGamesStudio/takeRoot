@@ -707,7 +707,10 @@ namespace LevelGeneration {
                 }
 
                 if (!entrance.IsToShop && !house.Plan.IsApartments) {
-                    _plan.Paths.UnionWith(start.GetCells().Where(_plan.IsFree).ToList());
+                    if (house.Plan.IsPrivate) {
+                        _plan.Paths.UnionWith(start.GetCells().Where(_plan.IsFree).ToList());
+                    }
+
                     continue;
                 }
 
