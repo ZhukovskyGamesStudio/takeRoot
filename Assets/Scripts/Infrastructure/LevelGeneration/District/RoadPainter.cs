@@ -416,6 +416,24 @@ namespace LevelGeneration {
             return false;
         }
 
+        // Плитка, не дошедшая до соседней дорожки меньше чем на клетку, продолжается до неё: травы между двумя бортиками не остаётся
+        private List<Vector2> GetJoinedTrail(TrailLine line) {
+            const float gap = 1f;
+            List<Vector2> points = new(line.Points);
+            foreach (bool isStart in new[] { true, false }) {
+                Vector2 end = isStart ? points[0] : points[^1];
+                foreach (TrailLine other in _plan.Trails.Where(t => t != line && t.IsPaved)) {
+                    (float distance, float along) = CityCurve.GetNearest(other.Points, end);
+                    if (distance > other.HalfWidth && distance < other.HalfWidth + line.HalfWidth + gap) {
+                        points.Insert(isStart ? 0 : points.Count, CityCurve.GetPoint(other.Points, along).point);
+                        break;
+                    }
+                }
+            }
+
+            return points;
+        }
+
         private void FindSegments() {
             for (int road = 0; road < _plan.Roads.Count; road++) {
                 RoadLine line = _plan.Roads[road];
@@ -438,7 +456,7 @@ namespace LevelGeneration {
             }
 
             foreach (TrailLine line in _plan.Trails) {
-                List<Vector2> trail = line.Points;
+                List<Vector2> trail = line.IsPaved ? GetJoinedTrail(line) : line.Points;
                 float start = 0f;
                 for (int i = 1; i < trail.Count; i++) {
                     Vector2 along = trail[i] - trail[i - 1];
@@ -515,7 +533,13 @@ namespace LevelGeneration {
                     color = GetSurface(point, surfaces);
                 }
 
-                color = AddPath(point, color, paths);
+                if (paths.Count > 0) {
+                    // Бордюр проезда понижен только на прямом месте и под прямой дорожкой, иначе она упирается в него
+                    bool isDrive = color.a > 0 && FindClosest(roads, true) is { Line: { IsDrive: true } };
+                    if (!isDrive || !IsRoundCorner()) {
+                        color = AddPath(point, color, isDrive ? evenPaths : paths);
+                    }
+                }
 
                 // Травы уже ладони между двумя бордюрами не бывает
                 if (color.a == 0 && surfaces.Count + paths.Count > 0 && IsNarrowGap(point)) {
@@ -537,6 +561,8 @@ namespace LevelGeneration {
 
                 return color.Equals(Asphalt) ? GetFaded(point) : color;
             }
+
+            bool IsRoundCorner() => FindClosest(roads, true) is { } street && (Mathf.Min(Mathf.Abs(street.Out.x), Mathf.Abs(street.Out.y)) > straight || RoundCorner(street, roads).Edge < street.Edge);
 
             bool IsNarrowGap(Vector2 point) {
                 const float reach = 7f * Pixel;
