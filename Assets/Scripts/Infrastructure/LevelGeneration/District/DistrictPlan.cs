@@ -212,6 +212,9 @@ namespace LevelGeneration {
         // Идёт вплотную к бордюру проезда, а не прячется под дорогой
         public bool IsAtKerb;
 
+        // Полоса мощёной площадки: соседние полосы её не удлиняют
+        public bool IsPatch;
+
         public IEnumerable<Vector2Int> GetCells() {
             const float step = 0.5f;
             float length = CityCurve.GetLength(Points);

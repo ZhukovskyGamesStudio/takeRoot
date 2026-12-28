@@ -432,7 +432,7 @@ namespace LevelGeneration {
             List<Vector2> points = new(line.Points);
             foreach (bool isStart in new[] { true, false }) {
                 Vector2 end = isStart ? points[0] : points[^1];
-                foreach (TrailLine other in _plan.Trails.Where(t => t != line && t.IsPaved)) {
+                foreach (TrailLine other in _plan.Trails.Where(t => t != line && t.IsPaved && !t.IsPatch)) {
                     (float distance, float along) = CityCurve.GetNearest(other.Points, end);
                     if (distance > other.HalfWidth && distance < other.HalfWidth + line.HalfWidth + gap) {
                         points.Insert(isStart ? 0 : points.Count, CityCurve.GetPoint(other.Points, along).point);
@@ -466,7 +466,7 @@ namespace LevelGeneration {
             }
 
             foreach (TrailLine line in _plan.Trails) {
-                List<Vector2> trail = line.IsPaved ? GetJoinedTrail(line) : line.Points;
+                List<Vector2> trail = line.IsPaved && !line.IsPatch ? GetJoinedTrail(line) : line.Points;
                 float start = 0f;
                 for (int i = 1; i < trail.Count; i++) {
                     Vector2 along = trail[i] - trail[i - 1];

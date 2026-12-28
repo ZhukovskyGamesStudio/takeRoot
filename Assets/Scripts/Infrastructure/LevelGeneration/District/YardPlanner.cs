@@ -223,7 +223,7 @@ namespace LevelGeneration {
 
         // Машина на участке у ворот, к улице от неё накатанная земля. В заборе или изгороди под неё разрыв
         private void AddCar(PlacedHouse house) {
-            const int toDoor = 3, toHouse = 3, inside = 2, edge = 4;
+            const int toDoor = 3, toHouse = 3, inside = 2, edge = 4, overPath = 5;
             RectInt plot = house.Plot;
             bool isAcross = house.Street is Side.West or Side.East;
             FurnitureShape car = FurnitureShapes.Get(isAcross ? FurnitureType.CitySedan : FurnitureType.CitySedanRear);
@@ -240,7 +240,7 @@ namespace LevelGeneration {
             }
 
             foreach (Vector2Int place in places.OrderBy(_ => _random.Next())) {
-                RectInt area = new(place, new Vector2Int(car.Width, car.Depth)), wide = new(area.xMin - toDoor, area.yMin - 1, area.width + 2 * toDoor, area.height + 2);
+                RectInt area = new(place, new Vector2Int(car.Width, car.Depth)), wide = new(area.xMin - toDoor, area.yMin - 1, area.width + 2 * toDoor, area.height + (isAcross ? overPath : 2));
                 if (!_plan.IsFree(wide) || GetExit(area, house.Street) is not { } exit || !exit.GetCells().All(c => _plan.IsFree(c) || _plan.RoadCells.Contains(c))) {
                     continue;
                 }
@@ -406,6 +406,14 @@ namespace LevelGeneration {
             int gateStart = house.Position.x + entrance.Area.xMin - 1, gateEnd = gateStart + 4;
             int nearFence = GetFenceRow(house) + (isNorth ? -1 : 1);
 
+            // Улица сбоку: калитка в изгороди, там, где её пересекает дорожка
+            if (house.Street is Side.West or Side.East) {
+                const int belowPath = 5, toHedge = 3;
+                TryAdd(FurnitureType.Mailbox, house.Street == Side.West ? house.Plot.xMin + toHedge : house.Plot.xMax - 1 - toHedge, area.yMin - belowPath);
+                AddFacade(house);
+                return;
+            }
+
             // Ящик у калитки, с той стороны, что ближе к руке
             int[] besideGate = _random.Chance(0.5f) ? new[] { gateStart - 1, gateEnd } : new[] { gateEnd, gateStart - 1 };
             if (!TryAdd(FurnitureType.Mailbox, besideGate[0], nearFence)) {
@@ -418,16 +426,18 @@ namespace LevelGeneration {
             }
 
             // У домов напротив эту сторону закрывает сам дом
-            if (isNorth) {
-                return;
+            if (!isNorth) {
+                AddFacade(house);
             }
+        }
 
+        private void AddFacade(PlacedHouse house) {
             AddFlowerBeds(house);
 
             // Ящик у входа в мастерскую
             PassagePlan workshop = house.Plan.Passages.FirstOrDefault(p => p.IsEntrance && house.Plan.IsWorkshopEntrance(p));
             if (workshop != null && _random.Chance(0.7f)) {
-                TryAdd(FurnitureType.HumanCrate, house.Position.x + workshop.Area.xMax + 1, area.yMin - 1);
+                TryAdd(FurnitureType.HumanCrate, house.Position.x + workshop.Area.xMax + 1, house.Area.yMin - 1);
             }
         }
 
@@ -509,12 +519,12 @@ namespace LevelGeneration {
         private void AddBackYard(PlacedHouse house, RectInt yard) {
             switch (house.Yard) {
                 case YardCharacter.Flowers:
-                    if (_random.Chance(0.5f)) {
-                        AddClothesline(yard);
-                    }
-
                     if (_random.Chance(0.4f)) {
                         AddGarden(house, yard);
+                    }
+
+                    if (_random.Chance(0.5f)) {
+                        AddClothesline(yard);
                     }
 
                     break;
@@ -542,10 +552,15 @@ namespace LevelGeneration {
                 for (int column = 0; column < columns; column++) {
                     int x = isLeft ? yard.xMin + 1 + column * stepX : yard.xMax - 1 - bed.Width - column * stepX;
                     int y = house.IsStreetOnNorth ? yard.yMin + 1 + row * stepY : yard.yMax - 1 - bed.Depth - row * stepY;
-                    TryAdd(FurnitureType.VegetableBed, x, y);
+                    // За сараем грядку закрыла бы его крыша
+                    if (!IsBehindRoof(new RectInt(x, y, bed.Width, bed.Depth))) {
+                        TryAdd(FurnitureType.VegetableBed, x, y);
+                    }
                 }
             }
         }
+
+        private bool IsBehindRoof(RectInt area) => _plan.Houses.Any(h => h.Drawn.Overlaps(area));
 
         // Конура у изгороди
         private void AddDogHouse(RectInt yard) {
@@ -568,7 +583,7 @@ namespace LevelGeneration {
             int hidden = Mathf.CeilToInt(shape.Height);
             for (int i = 0; i < Attempts; i++) {
                 Vector2Int position = new(_random.Range(yard.xMin, yard.xMax - shape.Width), _random.Range(yard.yMin, yard.yMax - 1));
-                if (IsFree(new RectInt(position.x - 1, position.y, shape.Width + 2, hidden)) && TryAdd(FurnitureType.Clothesline, position.x, position.y)) {
+                if (IsFree(new RectInt(position.x - 1, position.y, shape.Width + 2, hidden)) && !IsBehindRoof(new RectInt(position, new Vector2Int(shape.Width, 1))) && TryAdd(FurnitureType.Clothesline, position.x, position.y)) {
                     return;
                 }
             }

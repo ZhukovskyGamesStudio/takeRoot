@@ -96,6 +96,7 @@ namespace LevelGeneration {
             const float strip = 1f;
             for (float shift = -half + strip; shift < half - strip + 0.5f; shift += 0.5f) {
                 _plan.AddTrail(new List<Vector2> { from + across * shift, to + across * shift }, strip, true);
+                _plan.Trails[^1].IsPatch = true;
             }
 
             RectInt cells = new() { min = Vector2Int.FloorToInt(Vector2.Min(from, to) - VectorAbs(across) * half), max = Vector2Int.CeilToInt(Vector2.Max(from, to) + VectorAbs(across) * half) + Vector2Int.one };
