@@ -169,8 +169,10 @@ TARRED = "232223", "2f2e2f", "3a393a", "454445", "504f50", "5c5b5b"
 TIN = "2f3234", "5d6163", "707577", "828789", "989d9e", "adb1b1"
 
 
-def patch(name, w, h, base, seed, strips=1):
-    """Заплата: куски рубероида внахлёст. Углы срезаны ножом, край кривой, из-под него местами вытек битум, один угол отстал."""
+def patch(name, w, h, seed, strips=1):
+    """Заплата: куски рубероида внахлёст. Углы срезаны ножом, край кривой, из-под него местами вытек битум, один угол отстал.
+
+    Рисуется полупрозрачным тёмным: крыши разного цвета, а заплата на каждой темнее её на одну и ту же долю."""
     rnd = random.Random(seed)
     pad = 6
     c = Canvas(w + 2 * pad, h + 2 * pad)
@@ -178,7 +180,7 @@ def patch(name, w, h, base, seed, strips=1):
     share = h // strips
     for i in range(strips):
         # Полосы нарезаны на глаз: разной длины и чуть разного тона
-        tone = shade(base, 1 + 0.05 * rnd.choice((-1, 0, 1)) if strips > 1 else 1)
+        dark = 0x30 + (0x0A * rnd.choice((-1, 0, 1)) if strips > 1 else 0)
         left, right = (rnd.randint(0, 12), w - 1 - rnd.randint(0, 12)) if strips > 1 else (0, w - 1)
         top, bottom = i * share - (9 if i else 0), (i + 1) * share - 1 if i < strips - 1 else h - 1
         cuts = [rnd.randint(2, 7) for _ in range(4)]
@@ -198,7 +200,7 @@ def patch(name, w, h, base, seed, strips=1):
             return min(a, b, u, d) >= 0 and a + u >= cuts[0] and b + u >= cuts[1] and a + d >= cuts[2] and b + d >= cuts[3]
         sheet = {(x, y) for x in range(left, right + 1) for y in range(top, bottom + 1) if is_in(x, y)}
         # Битум: три-пять наплывов разной ширины, каждый сходит на нет к концам
-        for _ in range(rnd.randint(3, 5)):
+        for _ in range(rnd.randint(2, 3)):
             is_across, far = rnd.random() < 0.6, rnd.random() < 0.6
             length = rnd.randint(14, 40)
             start = rnd.randint(0, max(1, (right - left if is_across else bottom - top) - length))
@@ -210,34 +212,34 @@ def patch(name, w, h, base, seed, strips=1):
                     if (x, y) not in sheet and -pad <= x < w + pad and -pad <= y < h + pad:
                         c.dot(x + pad, y + pad, tar + (0x78,))
         for x, y in sheet:
-            k = 1
+            a = dark
             if (x, y + 1) not in sheet:
-                k = 0.8
+                a = 0x78
             elif (x, y - 1) not in sheet:
-                k = 1.1
+                a = 0x18
             elif (x + 1, y) not in sheet:
-                k = 0.9
-            c.dot(x + pad, y + pad, shade(tone, k))
+                a = 0x60
+            c.im.putpixel((x + pad, y + pad), (0, 0, 0, a))
         # Тень под краем
         for x, y in sheet:
             if (x, y + 1) not in sheet and i == strips - 1:
                 c.dot(x + pad, y + 1 + pad, tar + (0x50,))
         for _ in range(len(sheet) // 260):
             x, y = rnd.choice(sorted(sheet)[::7])
-            c.dot(x + pad, y + pad, shade(tone, rnd.choice((0.9, 1.1))))
+            c.im.putpixel((x + pad, y + pad), (0, 0, 0, dark + rnd.choice((-0x12, 0x14))))
         if i == strips - 1:
             # Отставший угол: светлая изнанка и тень от неё
             x0, y0 = right - 9, bottom - 9
             for a in range(10):
                 for b in range(10):
                     if (x0 + a, y0 + b) in sheet and a + b >= 10:
-                        c.dot(x0 + a + pad, y0 + b + pad, shade(tone, 0.55) if a + b >= 13 else shade(tone, 1.28))
+                        c.im.putpixel((x0 + a + pad, y0 + b + pad), (0, 0, 0, 0x90) if a + b >= 13 else (0xC4, 0xC2, 0xBC, 0x38))
     c.save(name, flat="лист рубероида на крыше")
 
 
 def patches():
-    for i, (w, h, base, strips) in enumerate(((148, 60, "505052", 1), (84, 116, "5f5d59", 2), (236, 64, "4d4d4f", 1), (72, 58, "57544f", 1), (180, 122, "545554", 3))):
-        patch(f"roof_patch_{i}", w, h, base, i + 3, strips)
+    for i, (w, h, strips) in enumerate(((148, 60, 1), (84, 116, 2), (236, 64, 1), (72, 58, 1), (180, 122, 3))):
+        patch(f"roof_patch_{i}", w, h, i + 3, strips)
 
 
 def on_roof(w, h, ground, parts, name, **options):

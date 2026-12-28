@@ -96,23 +96,25 @@ namespace LevelGeneration {
             _taken.Clear();
         }
 
-        // Заплаты лежат вразнобой и не рядом друг с другом: одинаковый кусок с ровным шагом виден сразу
+        // Каждый рисунок заплаты на крыше один, и в ряд они не лежат: повтор виден сразу
         private void AddPatches(int count) {
-            const int attempts = 6, gap = 4;
+            const int attempts = 8, gap = 4, rowGap = 3;
             const float pixelsPerCell = 32f;
             RectInt cells = _roof.Cells;
-            int view = _random.Next(_config.RoofPatches.Count);
-            for (int i = 0; i < count * attempts && count > 0; i++) {
-                Sprite patch = _config.RoofPatches[view];
+            List<Sprite> left = new(_config.RoofPatches);
+            List<int> rows = new();
+            for (int i = 0; i < count * attempts && count > 0 && left.Count > 0; i++) {
+                Sprite patch = _random.Pick(left);
                 Vector2Int size = Vector2Int.CeilToInt(patch.rect.size / pixelsPerCell);
                 Vector2Int place = new(_random.Range(cells.xMin + Edge, cells.xMax - Edge - size.x), _random.Range(cells.yMin + Edge, cells.yMax - Edge - size.y));
-                if (!IsFree(new RectInt(place - Vector2Int.one * gap, size + Vector2Int.one * (gap * 2)))) {
+                if (rows.Exists(r => Mathf.Abs(r - place.y) < rowGap) || !IsFree(new RectInt(place - Vector2Int.one * gap, size + Vector2Int.one * (gap * 2)))) {
                     continue;
                 }
 
                 _roof.AddShadow(patch, place + patch.rect.size / pixelsPerCell / 2f);
                 _taken.Add(new RectInt(place, size));
-                view = (view + _random.Range(1, _config.RoofPatches.Count - 1)) % _config.RoofPatches.Count;
+                left.Remove(patch);
+                rows.Add(place.y);
                 count--;
             }
         }
