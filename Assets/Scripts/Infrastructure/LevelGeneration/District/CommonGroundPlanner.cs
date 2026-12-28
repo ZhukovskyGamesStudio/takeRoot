@@ -68,6 +68,7 @@ namespace LevelGeneration {
             RemoveDoubles();
             RemoveScraps();
             TrimEnds();
+            LeadToPockets();
             OpenPockets();
             AddCarpetRack();
         }
@@ -259,6 +260,8 @@ namespace LevelGeneration {
             // На дорожке ничего не ставят
             void AddWay(Vector2 from, Vector2 to) {
                 plan.AddTrail(new List<Vector2> { from, to }, FootwayHalfWidth, true);
+                // Часто лежит у самого бордюра: это тротуар, его не режут и не убирают кусками
+                plan.Trails[^1].IsAtKerb = true;
                 Vector2Int min = Vector2Int.RoundToInt(Vector2.Min(from, to)), max = Vector2Int.RoundToInt(Vector2.Max(from, to));
                 plan.Paths.UnionWith(new RectInt(min, max - min + Vector2Int.one).GetCells().Where(c => plan.Area.Contains(c) && !plan.RoadCells.Contains(c)));
             }
@@ -320,6 +323,43 @@ namespace LevelGeneration {
                             trail.Points = CityCurve.Cut(trail.Points, 0f, length - back);
                             return;
                         }
+                    }
+                }
+            }
+        }
+
+        // У скруглённого угла кармана бордюр срезал бы дорожку наискось: она выходит на прямой край
+        private void LeadToPockets() {
+            const float step = 0.5f, longest = 16f, corner = 5f, straight = 3f, approach = 6f, margin = 1.5f;
+            foreach (RoadLine pocket in _plan.Roads.Where(r => r.IsPocket && r.Width != CourtyardPlanner.DriveWidth)) {
+                Vector2 start = pocket.Points[0], along = (pocket.Points[^1] - start).normalized, aside = Vector2.Perpendicular(along);
+                float length = Vector2.Distance(start, pocket.Points[^1]), half = pocket.Width / 2f;
+                foreach (TrailLine trail in _plan.Trails.Where(t => t.IsPaved && !t.IsAtKerb && t.HalfWidth <= TrailLine.Wide)) {
+                    Lead(trail);
+                    trail.Points.Reverse();
+                    Lead(trail);
+                    trail.Points.Reverse();
+                }
+
+                void Lead(TrailLine trail) {
+                    float whole = CityCurve.GetLength(trail.Points);
+                    for (float at = Mathf.Max(0f, whole - longest); at <= whole; at += step) {
+                        Vector2 point = CityCurve.GetPoint(trail.Points, at).point - start;
+                        float place = Vector2.Dot(point, along), side = Vector2.Dot(point, aside);
+                        if (Mathf.Abs(side) > half + margin || place < -corner || place > length + corner) {
+                            continue;
+                        }
+
+                        float from = at - approach;
+                        if (place >= straight && place <= length - straight || from <= 0f || Mathf.Abs(Vector2.Dot(CityCurve.GetPoint(trail.Points, from).point - start, aside)) < half + margin) {
+                            return;
+                        }
+
+                        List<Vector2> way = CityCurve.Cut(trail.Points, 0f, from);
+                        way.Add(start + along * Mathf.Clamp(place, straight, length - straight) + aside * (Mathf.Sign(side) * (half - margin)));
+                        trail.Points = way;
+                        _plan.Paths.UnionWith(GetWayCells(way).Where(c => !_plan.RoadCells.Contains(c)));
+                        return;
                     }
                 }
             }

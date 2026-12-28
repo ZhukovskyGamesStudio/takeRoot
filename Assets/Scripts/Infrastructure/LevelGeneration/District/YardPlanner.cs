@@ -58,13 +58,14 @@ namespace LevelGeneration {
             }
 
             houses.ForEach(CloseGaps);
-            OpenPockets(houses);
+            OpenPockets();
             foreach (PlacedHouse house in houses) {
                 AddShedTrail(house);
             }
 
+            houses.ForEach(AddFences);
+            CloseCorners();
             foreach (PlacedHouse house in houses) {
-                AddFences(house);
                 AddFrontYard(house);
                 AddNearWall(house);
                 AddBackYard(house, GetBackYard(house));
@@ -488,14 +489,12 @@ namespace LevelGeneration {
         }
 
         // Две изгороди с ничьей полосой между ними заперли бы её: правая здесь лишняя
-        private void OpenPockets(List<PlacedHouse> houses) {
-            const int widest = 14;
+        private void OpenPockets() {
             int bush = FurnitureShapes.Get(FurnitureType.Bush).Width;
             HashSet<Vector2Int> extra = new();
             foreach (RectInt left in _hedges) {
-                foreach (RectInt right in _hedges.Where(h => h.xMin > left.xMin + bush && h.xMin <= left.xMin + widest && Mathf.Abs(h.yMin - left.yMin) <= 1)) {
-                    bool isNobodys = Enumerable.Range(left.xMax, right.xMin - left.xMax).Select(x => new Vector2Int(x, left.yMin)).All(c => !_plan.RoadCells.Contains(c) && !houses.Any(h => h.Plot.Contains(c)));
-                    if (isNobodys) {
+                foreach (RectInt right in _hedges.Where(h => h.xMin > left.xMin + bush && h.xMin <= left.xMin + HedgeReach && Mathf.Abs(h.yMin - left.yMin) <= 1)) {
+                    if (IsNobodys(left.xMax, right.xMin, left.yMin)) {
                         extra.Add(right.position);
                     }
                 }
@@ -504,6 +503,9 @@ namespace LevelGeneration {
             _plan.RemoveObjects(o => o.Type == FurnitureType.Bush && extra.Contains(o.Position));
             _hedges.RemoveAll(h => extra.Contains(h.position));
         }
+
+        // Полоса между двумя столбцами не относится ни к одному участку
+        private bool IsNobodys(int from, int to, int y) => Enumerable.Range(from, to - from).Select(x => new Vector2Int(x, y)).All(c => !_plan.RoadCells.Contains(c) && !_plan.Houses.Any(h => h.Plan.IsPrivate && h.Plot.Contains(c)));
 
         // Там, где соседский забор кончается, полосу закрывает короткая изгородь поперёк
         private void CloseGaps(PlacedHouse house) {
@@ -521,6 +523,35 @@ namespace LevelGeneration {
                     List<int> rows = GetBorderRows(column, strip, new List<PlacedHouse>());
                     _plan.AddBorder(column, rows);
                     _hedges.AddRange(rows.Select(y => new RectInt(column, y, bush, FurnitureShapes.Get(FurnitureType.Bush).Depth)));
+                }
+            }
+        }
+
+        // Где сходятся три участка, забор соседа бывает чуть в стороне от торца изгороди: она растёт, пока в него не упрётся
+        private void CloseCorners() {
+            const int longest = 13;
+            FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
+            HashSet<Vector2Int> solid = _plan.Fences.SelectMany(f => f.Area.GetCells()).Concat(_plan.Gates.SelectMany(g => g.Area.GetCells())).Concat(_hedges.SelectMany(h => h.GetCells())).Concat(_plan.Houses.SelectMany(h => h.Area.GetCells())).ToHashSet();
+            foreach (RectInt hedge in _hedges.ToList()) {
+                foreach (int up in new[] { -1, 1 }) {
+                    int edge = up > 0 ? hedge.yMax : hedge.yMin - 1;
+                    int gap = Enumerable.Range(0, longest).TakeWhile(i => new RectInt(hedge.xMin, edge + up * i, bush.Width, 1).GetCells().All(_plan.IsFree) && !IsSolid(edge + up * i)).Count();
+                    bool isClosed = IsSolid(edge + up * gap);
+                    // Рядом с изгородью соседа вторая заперла бы ничью полосу
+                    int middle = edge + up * gap / 2;
+                    bool isPocket = _hedges.Any(h => middle >= h.yMin && middle < h.yMax && (h.xMin >= hedge.xMax && h.xMin <= hedge.xMin + HedgeReach && IsNobodys(hedge.xMax, h.xMin, middle) || h.xMax <= hedge.xMin && h.xMin >= hedge.xMin - HedgeReach && IsNobodys(h.xMax, hedge.xMin, middle)));
+                    if (!isClosed || isPocket || gap < bush.Depth) {
+                        continue;
+                    }
+
+                    // При нечётной длине последний куст заходит на соседний
+                    int from = up > 0 ? edge : edge - gap + 1;
+                    List<int> rows = Enumerable.Range(0, (gap + 1) / bush.Depth).Select(i => Mathf.Min(from + i * bush.Depth, from + gap - bush.Depth)).ToList();
+                    _plan.AddBorder(hedge.xMin, rows);
+                    _hedges.AddRange(rows.Select(y => new RectInt(hedge.xMin, y, bush.Width, bush.Depth)));
+                    solid.UnionWith(new RectInt(hedge.xMin, from, bush.Width, gap).GetCells());
+
+                    bool IsSolid(int y) => new RectInt(hedge.xMin - 1, y, bush.Width + 2, 1).GetCells().Any(solid.Contains);
                 }
             }
         }

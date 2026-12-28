@@ -32,8 +32,10 @@ namespace LevelGeneration {
                 return;
             }
 
-            foreach ((float along, int side) in new[] { (street.along, 1), (street.along + OppositeShift, -1) }) {
-                TryAddAlong(street.road, along, side, GetStop, TryPlaceAtKerb);
+            // Плитка от бордюра до тротуара лежит вместе с остановкой
+            float? here = TryAddAlong(street.road, street.along, 1, GetStop, TryPlaceAtKerb), opposite = TryAddAlong(street.road, street.along + OppositeShift, -1, GetStop, TryPlaceAtKerb);
+            if (here is { } from && opposite is { } to) {
+                new ZebraPlanner(_plan).AddBetween(street.road, from, to);
             }
         }
 
@@ -47,7 +49,7 @@ namespace LevelGeneration {
             }
 
             int side = _random.Chance(0.5f) ? 1 : -1;
-            if (!TryAddAlong(street.road, street.along, side, GetKiosk, TryPlace) && !TryAddAlong(street.road, street.along, -side, GetKiosk, TryPlace)) {
+            if (TryAddAlong(street.road, street.along, side, GetKiosk, TryPlace) == null && TryAddAlong(street.road, street.along, -side, GetKiosk, TryPlace) == null) {
                 return;
             }
 
@@ -204,7 +206,8 @@ namespace LevelGeneration {
                 .Select(r => ((RoadLine, float)?)(r.road, r.nearest.along)).FirstOrDefault();
         }
 
-        private bool TryAddAlong(RoadLine road, float along, int side, System.Func<Side, FurniturePlan> create, System.Func<FurniturePlan, Vector2, Side, RoadLine, bool> place) {
+        // null — места не нашлось
+        private float? TryAddAlong(RoadLine road, float along, int side, System.Func<Side, FurniturePlan> create, System.Func<FurniturePlan, Vector2, Side, RoadLine, bool> place) {
             float length = CityCurve.GetLength(road.Points);
             for (int shift = 0; shift <= MaxShift; shift += Step) {
                 foreach (float at in new[] { along + shift, along - shift }) {
@@ -223,12 +226,12 @@ namespace LevelGeneration {
                     FurniturePlan item = create(aside);
                     if (item != null && place(item, point, aside, road)) {
                         Add(item);
-                        return true;
+                        return at;
                     }
                 }
             }
 
-            return false;
+            return null;
         }
 
         // Между бордюром и тротуаром: автобус открывает двери прямо к ней. Под ней и вокруг плитка от бордюра до тротуара
@@ -292,7 +295,7 @@ namespace LevelGeneration {
         // Крыша дома, нарисованная за ним, закрыла бы павильон, и сам он не закрывает соседний
         private bool IsFree(FurniturePlan item) {
             RectInt area = item.Footprint, drawn = item.Drawn;
-            return drawn.yMax <= _plan.Area.yMax && _plan.IsFree(area) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(drawn);
+            return drawn.yMax <= _plan.Area.yMax && _plan.IsFree(area) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(drawn) && !_plan.Objects.Any(o => CityCars.IsCar(o.Type) && o.Drawn.Overlaps(drawn));
         }
 
         private void Add(FurniturePlan item) {

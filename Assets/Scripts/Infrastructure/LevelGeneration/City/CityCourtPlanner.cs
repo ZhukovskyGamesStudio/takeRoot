@@ -13,6 +13,10 @@ namespace LevelGeneration {
         // Пятиэтажки часто сходятся углами почти вплотную: между ними только тропа
         private const int CornerGap = 2;
 
+        // На столько метров каждый второй одинаковый дом стоит дальше от улицы
+        private const int MinShift = 5, MaxShift = 6;
+        private const GroundFlags Solid = GroundFlags.Building | GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Reserved | GroundFlags.Street;
+
         // Перед подъездами проходит проезд, даже если впереди стоит другой дом
         private const int FrontZone = 11;
 
@@ -116,13 +120,18 @@ namespace LevelGeneration {
                 }
 
                 _style = _random.Range(0, Styles - 1);
-                for (int x = place.xMin; x + size.Depth <= place.xMax; x += step) {
-                    Vector2 top = new(x + size.Depth / 2f + SideDriveDistance, place.yMax), bottom = new(top.x, place.yMin);
+                for (int x = place.xMin, i = 0; x + size.Depth <= place.xMax; x += step, i++) {
+                    RectInt house = new(x, place.yMin, size.Depth, length);
+                    if (i % 2 == 1 && _random.Range(MinShift, MaxShift) is var shift && IsFreeBehind(house, shift, size.Overhang)) {
+                        house.y += shift;
+                    }
+
+                    Vector2 top = new(x + size.Depth / 2f + SideDriveDistance, house.yMax), bottom = new(top.x, place.yMin);
                     if (IsAtEdge(x) || !TryAddExit(new[] { (top, bottom, Vector2.down), (bottom, top, Vector2.up) })) {
                         continue;
                     }
 
-                    _houses.Add(new CourtHouse { Area = new RectInt(x, place.yMin, size.Depth, length), Storeys = storeys, Style = _style, Yard = Side.East });
+                    _houses.Add(new CourtHouse { Area = house, Storeys = storeys, Style = _style, Yard = Side.East });
                     _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
                 }
 
@@ -313,8 +322,6 @@ namespace LevelGeneration {
 
             float y = north - DriveDistance, west = place.xMin + size.Depth / 2f + SideDriveDistance, east = place.xMax - size.Depth / 2f - SideDriveDistance;
             AddDrive(hasWest ? west : null, hasEast ? east : null, y, place, size);
-            int inner = Mathf.CeilToInt(hasWest ? west : place.xMin) + 5, outer = Mathf.FloorToInt(hasEast ? east : place.xMax) - 5;
-            AddGarages(new RectInt(inner, place.yMin + (isSouthBuilt ? size.Depth + size.Overhang + 4 : FrontZone), outer - inner, 0), Mathf.FloorToInt(y) - 9, size);
             Take(place, size.Overhang);
         }
 
@@ -346,9 +353,28 @@ namespace LevelGeneration {
 
         private void AddHouses(int start, int y, int length, int count, int gap, CourtSize size, bool isAtStreet) {
             for (int i = 0; i < count; i++) {
-                _houses.Add(new CourtHouse { Area = new RectInt(start + i * (length + gap), y, length, size.Depth), Storeys = size.Storeys, Style = _style, IsAtStreet = isAtStreet });
+                RectInt area = new(start + i * (length + gap), y, length, size.Depth);
+                // Одинаковые дома не стоят по линейке: каждый второй отступил назад
+                if (i % 2 == 1 && _random.Range(MinShift, MaxShift) is var shift && CanShift(area, shift, size.Overhang)) {
+                    area.y += shift;
+                }
+
+                _houses.Add(new CourtHouse { Area = area, Storeys = size.Storeys, Style = _style, IsAtStreet = isAtStreet });
                 _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
             }
+        }
+
+        // Сзади свободно, а улица остаётся у подъездов
+        private bool CanShift(RectInt area, int shift, int overhang) {
+            const int maxToStreet = 11, far = 16;
+            int toStreet = Enumerable.Range(1, far).FirstOrDefault(i => _plan.Ground.Has(new Vector2(area.center.x, area.yMin - i), GroundFlags.Street));
+            return toStreet + shift <= maxToStreet && IsFreeBehind(area, shift, overhang);
+        }
+
+        private bool IsFreeBehind(RectInt area, int shift, int overhang) {
+            const int aside = 2;
+            RectInt behind = new(area.xMin - aside, area.yMax + 1, area.width + 2 * aside, shift + overhang);
+            return _plan.Ground.IsFree(behind, Solid, _region.Id) && !_houses.Any(h => h.Area.yMin > area.yMin && h.Area.Overlaps(behind));
         }
 
         // Дома торцом к нам друг за другом. Верх переднего закрывает землю до следующего
@@ -498,27 +524,6 @@ namespace LevelGeneration {
             }
 
             return null;
-        }
-
-        // Гаражи остались в редком дворе, спиной к площадке в самой глубине
-        private void AddGarages(RectInt line, int top, CourtSize size) {
-            const int depth = 6, roof = 4, gap = 5;
-            const float chance = 0.12f;
-            if (line.yMin + depth + roof > top || size.Storeys <= 3 || !_random.Chance(chance)) {
-                return;
-            }
-
-            int left = line.xMin + _random.Range(0, 4);
-            for (int count = _random.Range(1, 3); count > 0; count--) {
-                int length = _random.Range(3, 6) * 4;
-                if (left + length > line.xMax) {
-                    return;
-                }
-
-                _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Garage, Area = new RectInt(left, line.yMin, length, depth) });
-                _plan.Ground.DrawRect(_plan.Buildings[^1].Area, GroundFlags.Building);
-                left += length + gap + _random.Range(0, 4);
-            }
         }
 
         private void Take(RectInt place, int overhang) {
