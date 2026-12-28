@@ -223,13 +223,13 @@ namespace LevelGeneration {
 
         // Машина на участке у ворот, к улице от неё накатанная земля. В заборе или изгороди под неё разрыв
         private void AddCar(PlacedHouse house) {
-            const int toDoor = 3, toHouse = 3, inside = 2, edge = 4, overPath = 5;
+            const int toDoor = 3, toHouse = 3, inside = 2, edge = 4, overPath = 5, hedge = 4;
             RectInt plot = house.Plot;
             bool isAcross = house.Street is Side.West or Side.East;
             FurnitureShape car = FurnitureShapes.Get(isAcross ? FurnitureType.CitySedan : FurnitureType.CitySedanRear);
             List<Vector2Int> places = new();
             if (isAcross) {
-                int x = house.Street == Side.West ? plot.xMin + inside + 2 : plot.xMax - inside - 2 - car.Width;
+                int x = house.Street == Side.West ? plot.xMin + inside + hedge : plot.xMax - inside - hedge - car.Width;
                 places.AddRange(Enumerable.Range(plot.yMin + edge, Mathf.Max(0, plot.height - 2 * edge - car.Depth)).Select(y => new Vector2Int(x, y)).Where(p => p.y + car.Depth + toHouse <= house.Area.yMin || p.y >= house.Drawn.yMax + toHouse));
             } else {
                 bool isNorth = house.Street == Side.North;

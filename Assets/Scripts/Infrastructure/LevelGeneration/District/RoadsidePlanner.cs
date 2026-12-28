@@ -33,9 +33,7 @@ namespace LevelGeneration {
             }
 
             foreach ((float along, int side) in new[] { (street.along, 1), (street.along + OppositeShift, -1) }) {
-                if (!TryAddAlong(street.road, along, side, GetStop, TryPlaceAtKerb)) {
-                    TryAddAlong(street.road, along, side, GetStop, TryPlace);
-                }
+                TryAddAlong(street.road, along, side, GetStop, TryPlaceAtKerb);
             }
         }
 
@@ -225,14 +223,16 @@ namespace LevelGeneration {
 
         // Между бордюром и тротуаром: автобус открывает двери прямо к ней. Под ней и вокруг плитка от бордюра до тротуара
         private bool TryPlaceAtKerb(FurniturePlan item, Vector2 point, Side side, RoadLine road) {
-            const float gapAcross = 0.8f, gapBeside = 1.8f, maxSlant = 0.12f;
+            const float gapAcross = 0.8f, gapBeside = 1.8f, under = 1f;
             const int binGap = 2;
             Vector2 away = side switch { Side.North => Vector2.up, Side.South => Vector2.down, Side.East => Vector2.right, _ => Vector2.left };
             bool isAcross = away.y != 0f;
             Vector2Int size = item.Footprint.size;
-            float depth = isAcross ? size.y : size.x, gap = isAcross ? gapAcross : gapBeside;
             Vector2 direction = CityCurve.GetPoint(road.Points, CityCurve.GetNearest(road.Points, point).along).direction;
-            if (road.Lawn < depth + gap || Mathf.Min(Mathf.Abs(direction.x), Mathf.Abs(direction.y)) > maxSlant) {
+            // У наклонной улицы бордюр ближе к одному из углов
+            float slant = Mathf.Min(Mathf.Abs(direction.x), Mathf.Abs(direction.y)) * (isAcross ? size.x : size.y) / 2f;
+            float depth = isAcross ? size.y : size.x, gap = (isAcross ? gapAcross : gapBeside) + slant;
+            if (road.Lawn < depth + gap) {
                 return false;
             }
 
@@ -246,8 +246,8 @@ namespace LevelGeneration {
 
             Vector2 along = isAcross ? Vector2.right : Vector2.up, middle = area.center - Vector2.one / 2f;
             float half = (isAcross ? size.x : size.y) / 2f + binGap;
-            Vector2 kerb = middle + away * (road.Width / 2f - Mathf.Abs(Vector2.Dot(middle - point, away)));
-            Pave(kerb, kerb + away * (road.Lawn + road.Sidewalk / 2f), along, half);
+            Vector2 kerb = middle + away * (road.Width / 2f - under - Mathf.Abs(Vector2.Dot(middle - point, away)));
+            Pave(kerb, kerb + away * (under + road.Lawn + road.Sidewalk / 2f), along, half);
             // Урна со стороны, где нет таблички
             TryAddBin(isAcross ? new Vector2Int(area.xMin - binGap, area.yMin + 1) : new Vector2Int(item.IsMirrored ? area.xMax - 1 : area.xMin, area.yMin - binGap));
             return true;
