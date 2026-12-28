@@ -7,6 +7,9 @@ namespace LevelGeneration {
     public class ZebraPlanner {
         public const float Width = 5f;
 
+        // Скруглённый конец мощёной дорожки не вылезает за дальний край тротуара
+        public const float ToEdge = 0.2f;
+
         private const float Step = 0.5f, YardDistance = 36f;
 
         private readonly DistrictPlan _plan;
@@ -91,6 +94,10 @@ namespace LevelGeneration {
             }
 
             Vector2 normal = Vector2.Perpendicular(direction);
+            if (!IsStraight(road, along, direction)) {
+                return false;
+            }
+
             if (!IsReachable(road, point, normal, direction) || !IsReachable(road, point, -normal, direction)) {
                 return false;
             }
@@ -98,6 +105,28 @@ namespace LevelGeneration {
             AddRamp(road, point, normal, direction);
             AddRamp(road, point, -normal, direction);
             return true;
+        }
+
+        // У поворота бордюр идёт дугой: она срезала бы полосы, а напротив оказался бы угол газона
+        private bool IsStraight(RoadLine road, float along, Vector2 direction) {
+            const float straight = 0.995f, sameSide = 0.5f;
+            float reach = Width / 2f + road.Width / 2f + sameSide, length = CityCurve.GetLength(road.Points);
+            for (float shift = -reach; shift <= reach; shift++) {
+                float at = along + shift;
+                bool isBeyond = at <= 0f || at >= length;
+                if (isBeyond && IsCorner(road, at <= 0f ? road.Points[0] : road.Points[^1]) || !isBeyond && Vector2.Dot(CityCurve.GetPoint(road.Points, at).direction, direction) < straight) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Две улицы сошлись концами: это тоже поворот, а не перекрёсток
+        private bool IsCorner(RoadLine road, Vector2 end) {
+            const float joint = 3f;
+            List<RoadLine> met = _plan.Roads.Where(r => r != road && r.HasSidewalks && CityCurve.IsNear(r.Points, end, joint)).ToList();
+            return met.Count == 1 && (Vector2.Distance(met[0].Points[0], end) < joint || Vector2.Distance(met[0].Points[^1], end) < joint);
         }
 
         // От бордюра до тротуара нет чужого асфальта, и сам тротуар здесь есть
@@ -124,7 +153,7 @@ namespace LevelGeneration {
             }
 
             // Середина дорожки у самого бордюра: скруглённый конец прячется под асфальт
-            _plan.AddTrail(new List<Vector2> { point + aside * from, point + aside * (to + road.Sidewalk / 2f) }, half, true);
+            _plan.AddTrail(new List<Vector2> { point + aside * from, point + aside * (to + road.Sidewalk - half - ToEdge) }, half, true);
         }
 
         // За концом улицы её тротуаров нет

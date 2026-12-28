@@ -354,6 +354,12 @@ namespace LevelGeneration {
             }
         }
 
+        // Крыша малоэтажки нарисована поверх земли за ней: крыльцо частного дома туда не ставят
+        private bool IsBehindBorderHouse(RectInt area) {
+            const int porch = 5;
+            return _plan.Buildings.Any(b => CityCells.IsApartments(b) && new RectInt(b.Area.xMin, b.Area.yMin, b.Area.width, b.Area.height + CityCells.GetOverhang(b.Storeys) + porch).Overlaps(area));
+        }
+
         private bool IsWhole(RectInt area, int storeys, CityRegion region) => IsFree(area, 4, region.Id) && CityCells.IsInOneCell(new RectInt(area.xMin - 2, area.yMin - 2, area.width + 4, area.height + 4 + CityCells.GetOverhang(storeys)));
 
         private bool IsBesideApartments(Vector2 point, float reach) => Enumerable.Range(0, 16).Any(i => {
@@ -378,7 +384,7 @@ namespace LevelGeneration {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(street.Points, along);
                         Vector2 normal = Vector2.Perpendicular(direction) * side;
                         RectInt area = GetPlaceAlong(point, normal, street.Width, new Vector2Int(_random.Range(8, 13), _random.Range(8, 12)), _random.Range(5f, 12f));
-                        if (!IsFree(area, 4, region.Id)) {
+                        if (!IsFree(area, 4, region.Id) || IsBehindBorderHouse(area)) {
                             continue;
                         }
 

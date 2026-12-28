@@ -23,6 +23,9 @@ namespace LevelGeneration {
         private const int ShopMargin = 8;
         private const int PathWidth = 4, MaxPathLength = 60;
         private const float PavedPath = 1.6f;
+
+        // Ворота открываются прямо на общий проезд
+        private const int GaragesFrontGap = 2;
         private const float PoleDistance = 56f, LampDistance = 44f, TallLampDistance = 55f;
 
         private readonly Random _random;
@@ -582,7 +585,7 @@ namespace LevelGeneration {
             }
 
             // Высокий дом закрывает собой проезд за ним, как и настоящий
-            int top = house.Plan.IsApartments || house.Plan.IsPublic ? area.yMax : drawn.yMax, front = house.Plan.IsApartments ? ApartmentsFrontGap : FrontGap;
+            int top = house.Plan.IsApartments || house.Plan.IsPublic ? area.yMax : drawn.yMax, front = house.Plan.IsApartments ? ApartmentsFrontGap : house.Plan.Scheme == HouseScheme.Garages ? GaragesFrontGap : FrontGap;
             RectInt yard = new(area.xMin - 3, area.yMin - front, area.width + 6, top - area.yMin + front);
             return !yard.GetCells().Any(_plan.RoadCells.Contains);
         }
@@ -718,7 +721,7 @@ namespace LevelGeneration {
                 foreach (PassagePlan far in entrances.Where(e => distances[e] > Mathf.Max(near, nearest)).ToList()) {
                     entrances.Remove(far);
                     Vector2 door = house.Position + far.Area.center - Vector2.one / 2f;
-                    _plan.AddTrail(new List<Vector2> { door + Vector2.down, new(door.x, house.Area.yMin - CommonGroundPlanner.FootwayDistance - CommonGroundPlanner.FootwayHalfWidth + PavedPath) }, PavedPath, true);
+                    _plan.AddTrail(new List<Vector2> { door + Vector2.down, new(door.x, house.Area.yMin - CommonGroundPlanner.FootwayDistance - CommonGroundPlanner.FootwayHalfWidth + PavedPath + 0.1f) }, PavedPath, true);
                     _plan.Paths.UnionWith(new RectInt(house.Position.x + far.Area.xMin - 1, house.Area.yMin - PathWidth, PathWidth, PathWidth).GetCells().Where(_plan.IsFree).ToList());
                 }
             }

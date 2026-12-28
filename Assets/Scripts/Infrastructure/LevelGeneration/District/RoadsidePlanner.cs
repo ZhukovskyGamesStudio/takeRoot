@@ -51,7 +51,7 @@ namespace LevelGeneration {
 
             (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
             Vector2 aside = Vector2.Perpendicular(direction) * side;
-            _plan.AddTrail(new List<Vector2> { point + aside * (road.Width / 2f), point + aside * (road.Reach - road.Sidewalk / 2f) }, halfWidth, true);
+            _plan.AddTrail(new List<Vector2> { point + aside * (road.Width / 2f), point + aside * Mathf.Max(road.Width / 2f + 1f, road.Reach - halfWidth - ZebraPlanner.ToEdge) }, halfWidth, true);
         }
 
         // Ларёк бывает только у тротуара: посреди травы к нему никто не подойдёт
