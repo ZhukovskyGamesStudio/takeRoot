@@ -12,7 +12,7 @@ namespace LevelGeneration {
 
         // Рисунок, который закрывает меньше половины клетки, на вид её не занимает
         private const float VisibleOverlap = 0.45f;
-        private const int PassageClearDepth = 2, EntranceClearDepth = 3, BalconyClearDepth = 4;
+        private const int PassageClearDepth = 2, EntranceClearDepth = 3, BalconyClearDepth = 4, BedClearDepth = 3;
 
         // Выше человека: шкафы, холодильник
         private const float TallHeight = 4f;
@@ -27,14 +27,17 @@ namespace LevelGeneration {
         private readonly HashSet<Vector2Int> _clear = new();
         private readonly HashSet<Vector2Int> _carpets = new();
         private readonly HashSet<Vector2Int> _passages = new();
+        private readonly HashSet<Vector2Int> _doorways = new();
 
         public FurniturePlacer(HousePlan plan, Random random) {
             _plan = plan;
             _random = random;
             _windows = new WindowPlacer(plan);
             foreach (PassagePlan passage in plan.Passages) {
-                _clear.UnionWith(GetCellsNearPassage(passage).Where(c => plan.GetRoom(c) != null));
+                _clear.UnionWith(GetCellsNearPassage(passage, GetClearDepth(passage)).Where(c => plan.GetRoom(c) != null));
                 _passages.UnionWith(passage.Area.GetCells());
+                // Кровать поперёк входа выглядит так, будто ею заткнули дверь
+                _doorways.UnionWith(GetCellsNearPassage(passage, BedClearDepth));
             }
 
             foreach (StairsPlan flight in plan.AllStairs) {
@@ -94,10 +97,10 @@ namespace LevelGeneration {
 
         private bool CanPlace(RoomPlan room, FurnitureGroup group, Vector2Int position) {
             foreach (FurniturePlan item in group.Items) {
-                bool isFlat = FurnitureShapes.IsFlat(item.Type);
+                bool isFlat = FurnitureShapes.IsFlat(item.Type), isBed = item.Type is FurnitureType.Bed or FurnitureType.BedDouble;
                 RectInt footprint = GetFootprint(item, position);
                 foreach (Vector2Int cell in footprint.GetCells()) {
-                    if (!room.Cells.Contains(cell) || _occupied.Contains(cell) || _hidden.Contains(cell) || !isFlat && _clear.Contains(cell)) {
+                    if (!room.Cells.Contains(cell) || _occupied.Contains(cell) || _hidden.Contains(cell) || !isFlat && _clear.Contains(cell) || isBed && _doorways.Contains(cell)) {
                         return false;
                     }
                 }
@@ -251,9 +254,10 @@ namespace LevelGeneration {
             }).ToList();
         }
 
-        private static IEnumerable<Vector2Int> GetCellsNearPassage(PassagePlan passage) {
+        private static int GetClearDepth(PassagePlan passage) => passage.IsToBalcony ? BalconyClearDepth : passage.IsEntrance ? EntranceClearDepth : PassageClearDepth;
+
+        private static IEnumerable<Vector2Int> GetCellsNearPassage(PassagePlan passage, int depth) {
             RectInt area = passage.Area;
-            int depth = passage.IsToBalcony ? BalconyClearDepth : passage.IsEntrance ? EntranceClearDepth : PassageClearDepth;
             Vector2Int extension = passage.IsInHorizontalWall ? new Vector2Int(0, depth) : new Vector2Int(depth, 0);
             area.min -= extension;
             area.max += extension;
