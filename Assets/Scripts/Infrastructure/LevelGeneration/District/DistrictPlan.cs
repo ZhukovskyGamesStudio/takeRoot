@@ -34,6 +34,9 @@ namespace LevelGeneration {
         // Мягкое цветное покрытие детских площадок
         public readonly List<RectInt> Surfaces = new();
 
+        // Вид покрытия по площадке из Surfaces. Кого здесь нет, те красные
+        public readonly Dictionary<RectInt, SurfaceKind> SurfaceKinds = new();
+
         // Пустые места между домами: гуща деревьев и скверы с дорожками
         public readonly List<RectInt> Groves = new(), Gardens = new();
 
