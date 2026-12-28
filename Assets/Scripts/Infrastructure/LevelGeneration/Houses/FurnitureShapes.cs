@@ -132,7 +132,10 @@ namespace LevelGeneration {
             { FurnitureType.PlayTown, new FurnitureShape(9, 3, 9.2f) },
             { FurnitureType.Climber, new FurnitureShape(8, 2, 6.7f) },
             { FurnitureType.HoopFar, new FurnitureShape(4, 1, 9f) },
-            { FurnitureType.HoopNear, new FurnitureShape(4, 1, 10.32f) }
+            { FurnitureType.HoopNear, new FurnitureShape(4, 1, 10.32f) },
+            { FurnitureType.TrainerWalker, new FurnitureShape(4, 2, 5.38f) },
+            { FurnitureType.TrainerPress, new FurnitureShape(3, 2, 5.94f) },
+            { FurnitureType.TrainerBench, new FurnitureShape(5, 1, 3.63f) }
         };
 
         // По номеру: спрашивают миллионы раз за одну клетку города
@@ -264,6 +267,9 @@ namespace LevelGeneration {
         PlayTown,
         Climber,
         HoopFar,
-        HoopNear
+        HoopNear,
+        TrainerWalker,
+        TrainerPress,
+        TrainerBench
     }
 }
