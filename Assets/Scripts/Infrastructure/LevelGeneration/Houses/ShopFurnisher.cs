@@ -101,8 +101,9 @@ namespace LevelGeneration {
             List<RangeInt> gaps = Enumerable.Range(0, edges.Length / 2).Select(i => new RangeInt(edges[i * 2], edges[i * 2 + 1] - edges[i * 2])).ToList();
             int shelfWidth = FurnitureShapes.Get(FurnitureType.ShopShelf).Width;
             List<RangeInt> wide = gaps.Where(g => g.length >= shelfWidth).ToList();
-            // Высокие полки закрыли бы комнату соседей за стеной
-            List<RangeInt> low = wide.Where(g => Plan.GetRoom(new Vector2Int(g.start + g.length / 2, area.yMax + 1)) == null).ToList();
+            // Длинный ряд высоких полок закрыл бы комнату соседей за стеной
+            const int longRow = 6;
+            List<RangeInt> low = wide.Where(g => g.length >= longRow && Plan.GetRoom(new Vector2Int(g.start + g.length / 2, area.yMax + 1)) == null).ToList();
             foreach (RangeInt gap in low) {
                 AddLowGoods(gap, area.yMax - 2, doors.Any(d => d.xMax == gap.start));
             }

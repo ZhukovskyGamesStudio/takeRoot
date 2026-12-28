@@ -22,8 +22,9 @@ namespace LevelGeneration {
         public override bool TryFurnish(RoomPlan room) {
             if (room.Type == RoomType.Tambour) {
                 if (Random.Chance(TambourChance)) {
-                    Placer.TryPlace(room, FurnitureSets.AtBackWall(Random.Pick(Stored)));
-                    Chance(SecondThingChance, room, FurnitureSets.AtBackWall(Random.Pick(Stored)));
+                    FurnitureType first = Random.Pick(Stored);
+                    Placer.TryPlace(room, FurnitureSets.AtBackWall(first));
+                    Chance(SecondThingChance, room, FurnitureSets.AtBackWall(Random.Pick(Stored.Where(t => t != first).ToArray())));
                 }
 
                 return true;
