@@ -17,13 +17,13 @@ namespace LevelGeneration {
 
         public override Vector2Int GetSize(int sections) => new(Depth + PorchDepth, GetLength(sections));
 
-        public override System.Func<HousePlan>[] GetFlats(int section, int storey) {
+        public override System.Func<Household, HousePlan>[] GetFlats(int section, int storey) {
             Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
             if (IsShop(section, storey)) {
-                return new System.Func<HousePlan>[] { () => CreateShop(near), () => CreateFlatByEntrance(far), () => CreateFlatBehind(far) };
+                return new System.Func<Household, HousePlan>[] { _ => CreateShop(near), _ => CreateFlatByEntrance(far), h => CreateFlatBehind(far, h) };
             }
 
-            return new System.Func<HousePlan>[] { () => CreateFlatByEntrance(near), () => CreateFlatBehind(near), () => CreateFlatByEntrance(far), () => CreateFlatBehind(far) };
+            return new System.Func<Household, HousePlan>[] { _ => CreateFlatByEntrance(near), h => CreateFlatBehind(near, h), _ => CreateFlatByEntrance(far), h => CreateFlatBehind(far, h) };
         }
 
         public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
@@ -77,13 +77,13 @@ namespace LevelGeneration {
         }
 
         // Двухкомнатная с проходной комнатой у дальней от подъезда стены
-        private HousePlan CreateFlatBehind(Frame frame) {
+        private HousePlan CreateFlatBehind(Frame frame, Household household) {
             HousePlan flat = new();
             AddRoom(flat, RoomType.Hall, frame.At(13, 20, 6, 5), frame.At(17, 12, 2, 8));
             AddRoom(flat, RoomType.Bathroom, frame.At(13, 6, 6, 5));
             AddRoom(flat, RoomType.Kitchen, frame.At(20, 18, 8, 7));
             AddRoom(flat, RoomType.LivingRoom, frame.At(20, 10, 8, 7));
-            AddRoom(flat, PickSecondRoom(), frame.At(20, 1, 8, 8));
+            AddRoom(flat, PickSecondRoom(household), frame.At(20, 1, 8, 8));
             AddPassage(flat, frame.At(17, 11, DoorWidth, 1));
             AddPassage(flat, frame.At(19, 20, 1, ArchWidth));
             AddPassage(flat, frame.At(19, 12, 1, ArchWidth));

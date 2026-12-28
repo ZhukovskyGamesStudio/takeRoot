@@ -33,6 +33,10 @@ namespace LevelGeneration {
         public Wallpaper Facade { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Отделка дома, который стоит к нам торцом. Пусто — такая же, как у фасада")]
+        public Wallpaper EndFacade { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Двадцать кусков черепицы в том же порядке, что и red_roof_1..20, и двенадцать поношенных")]
         public List<Sprite> Roof { get; private set; }
 
@@ -60,11 +64,27 @@ namespace LevelGeneration {
         [field: SerializeField]
         public Sprite ClosedCurtains { get; private set; }
 
+        [field: SerializeField]
+        [field: Tooltip("Лист плоской крыши с парапетом. Пусто — рубероид из кусков Roof, без парапета")]
+        public Texture2D FlatRoof { get; private set; }
+
+        [field: SerializeField]
+        [field: Range(0f, 1f)]
+        [field: Tooltip("Доля окон со старыми деревянными рамами. Видно снаружи на верхних этажах")]
+        public float OldWindows { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Некрашеная стена: потёки под окнами и крышей, до пяти этажей ещё и газовая труба по фасаду")]
+        public bool IsWeathered { get; private set; }
+
         public TileBase DefaultFloor => _floor;
 
-        public Wallpaper GetWallpaper(RoomType room) => _roomWallpapers.TryGetValue(room, out Wallpaper wallpaper) ? wallpaper : _wallpaper;
+        // Туалет отделан так же, как ванная
+        private static RoomType GetFinish(RoomType room) => room == RoomType.Toilet ? RoomType.Bathroom : room;
 
-        public TileBase GetFloor(RoomType room) => _roomFloors.TryGetValue(room, out TileBase floor) ? floor : _floor;
+        public Wallpaper GetWallpaper(RoomType room) => _roomWallpapers.TryGetValue(GetFinish(room), out Wallpaper wallpaper) ? wallpaper : _wallpaper;
+
+        public TileBase GetFloor(RoomType room) => _roomFloors.TryGetValue(GetFinish(room), out TileBase floor) ? floor : _floor;
 
         public Sprite GetWallItem(WallItemType type) => _wallItems.TryGetValue(type, out Sprite sprite) ? sprite : null;
 

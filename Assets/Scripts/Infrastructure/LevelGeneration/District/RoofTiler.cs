@@ -69,6 +69,45 @@ namespace LevelGeneration {
             }
         }
 
+        // То же, но с парапетом и тремя тонами рубероида: соседние рулоны легли в разные годы. Лист и порядок кусков — в flatroofs.py
+        public static void LaySheet(Tilemap tilemap, RectInt cells, Texture2D sheet) {
+            const int grits = 4, tones = 3, rollLength = 20, minShift = 5;
+            const float baseTone = 0.55f;
+            Random random = new(cells.x * 7919 + cells.y);
+            int columns = sheet.width / PixelsPerCell, rows = sheet.height / PixelsPerCell;
+            TileBase[,] tiles = new TileBase[columns, rows];
+            for (int column = 0; column < columns; column++) {
+                for (int row = 0; row < rows; row++) {
+                    Rect piece = new(column * PixelsPerCell, (rows - 1 - row) * PixelsPerCell, PixelsPerCell, PixelsPerCell);
+                    tiles[column, row] = CreateTile(Sprite.Create(sheet, piece, Vector2.one / 2f, PixelsPerCell, 0, SpriteMeshType.FullRect));
+                }
+            }
+
+            int joint = random.Next(rollLength);
+            for (int y = 0; y < cells.height; y++) {
+                bool isEdge = y == 0 || y == cells.height - 1, isSeam = y % 2 == 1;
+                if (isSeam) {
+                    joint = (joint + random.Range(minShift, rollLength - minShift)) % rollLength;
+                }
+
+                // Две клетки одной полосы одного тона, поэтому тон зависит только от полосы и номера рулона
+                int strip = (y + 1) / 2, stripTone = cells.x * 31 + cells.y + strip * 7;
+                for (int x = 0; x < cells.width; x++) {
+                    int column = x == 0 ? 0 : x == cells.width - 1 ? columns - 1 : 1 + random.Next(grits), row = y == 0 ? rows - 1 : 0;
+                    if (!isEdge) {
+                        int roll = (x + rollLength - joint) / rollLength;
+                        Random look = new(stripTone * 131 + roll);
+                        // Больше половины рулонов одного тона, иначе крыша похожа на паркет
+                        int tone = look.Chance(baseTone) ? tones / 2 : look.Next(tones);
+                        row = 1 + tone * 2 + (isSeam ? 1 : 0);
+                        column = x > 1 && x < cells.width - 1 && x % rollLength == joint ? columns - 2 : column;
+                    }
+
+                    tilemap.SetTile(new Vector3Int(cells.xMin + x, cells.yMin + y), tiles[column, row]);
+                }
+            }
+        }
+
         // Шатровая крыша нарисована одним листом на каждую ориентацию дома: углы и повторяемая середина. Размеры те же, что в lowrise.py
         public static void LayHip(Tilemap tilemap, RectInt cells, HipRoof roof, bool isEndOn) {
             const int left = 16, middleColumns = 16, right = 15, near = 24, middleRows = 10, far = 9;

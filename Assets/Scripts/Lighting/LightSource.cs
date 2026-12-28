@@ -16,6 +16,12 @@ public class LightSource : MonoBehaviour {
         ? transform.position
         : (Vector2)_gridObject.transform.position + Vector2.right * (_gridObject.SizeX - 1) / 2f;
 
+    // Для ламп без своего префаба. Вызывать, пока объект выключен
+    public void Init(Color color, float radius) {
+        Color = color;
+        Radius = radius;
+    }
+
     private void Awake() {
         _gridObject = GetComponentInParent<GridObject>(true);
     }

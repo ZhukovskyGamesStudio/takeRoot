@@ -19,7 +19,7 @@ namespace LevelGeneration {
 
         public void HangAll(HousePlan plan) {
             foreach (RoomPlan room in plan.Rooms) {
-                if (!RoomsWithCurtains.Contains(room.Type) || !_random.Chance(CurtainsChance)) {
+                if (!RoomsWithCurtains.Contains(room.Type) || !room.Household.IsLivedIn() || !_random.Chance(CurtainsChance)) {
                     continue;
                 }
 

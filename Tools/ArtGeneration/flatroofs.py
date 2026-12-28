@@ -1,0 +1,358 @@
+"""Плоские крыши многоэтажек и магазинов: рубероид с парапетом, заплаты и всё, что стоит наверху.
+Запуск из корня: python Tools/ArtGeneration/flatroofs.py
+
+Лист крыши режет RoofTiler.LaySheet, раскладка та же. Столбцы: левый край, середины с разной посыпкой,
+начало рулона, правый край. Строки сверху вниз: дальний парапет, по две на каждый тон рубероида (без шва и со швом), запасная, передний парапет.
+Масштаб крыши — клетки, 64 пикселя на метр. Образец — крыша девятиэтажки на улице Лацкова (Tools/CityReference/README.md)."""
+import os
+import random
+import guard  # не даёт писать поверх нарисованного
+import numpy as np
+from PIL import Image
+import draw
+from courtyard import picker
+from draw import Canvas
+from solids import Scene, box, post
+from yard import CELL, IRON_TONES, ROOFS, finish, shade
+
+GRITS, TONES = 4, (0.965, 1, 1.03)
+COLUMNS = 2 + GRITS + 1
+# Прозрачные края листа не соседствуют с серединой: издали на стыке клеток подмешивается соседний пиксель листа
+ROWS = 3 + 2 * len(TONES)
+# Край парапета виден на столько: сверху его накрывает жесть, снаружи стена, изнутри на него заведён битум
+CAP, SIDE, FACE_END, INNER = 11, 19, 30, 15
+SHADE = 7
+TAR = "3b3a3b"
+
+
+def felt(c, base, rnd, is_seam=False, is_start=False, left=0, right=CELL - 1):
+    c.rect(left, 0, right, CELL - 1, base)
+    for _ in range(rnd.randint(4, 9)):
+        c.dot(rnd.randint(left, right), rnd.randrange(CELL), shade(base, rnd.choice((0.93, 1.07))))
+    if is_start:
+        c.rect(0, 0, 1, CELL - 1, shade(base, 0.8))
+        c.rect(2, 0, 2, CELL - 1, shade(base, 1.06))
+    if is_seam:
+        c.rect(left, CELL - 4, right, CELL - 4, shade(base, 1.06))
+        c.rect(left, CELL - 3, right, CELL - 1, shade(base, 0.84))
+
+
+def side_cap(c, cap, is_left, top=0, bottom=CELL - 1):
+    """Жесть на боковом парапете. Свет слева, поэтому тень на рубероиде только от левого."""
+    out = CELL - SIDE if is_left else SIDE - 1
+    step = 1 if is_left else -1
+    for i in range(CAP + 1):
+        x = out + i * step
+        c.rect(x, top, x, bottom, "343332" if i in (0, CAP) else shade(cap, 1.1) if i == 1 else shade(cap, 0.9) if i == CAP - 1 else cap)
+
+
+def shade_left(c, base, top=0, bottom=CELL - 1):
+    x = CELL - SIDE + CAP + 1
+    c.rect(x, top, x + 1, bottom, shade(base, 0.62))
+
+
+def face(c, kind, tone, left, right, corner=None):
+    """Стена парапета снаружи, под жестью."""
+    top = CAP + 1
+    c.rect(left, top, right, FACE_END - 1, tone)
+    if kind == "ribbed":
+        # Рёбра шагом 8 пикселей: клетка делится на них без остатка
+        for x in range(left, right + 1):
+            k = x % 8
+            c.rect(x, top, x, FACE_END - 1, shade(tone, 0.86 if k == 0 else 1.07 if k == 1 else 1))
+    elif kind == "brick":
+        for row, y in enumerate(range(top, FACE_END, 5)):
+            for x in range(left, right + 1):
+                brick = (x + row % 2 * 8) // 16
+                is_mortar = (x + row % 2 * 8) % 16 == 15
+                for j in range(5):
+                    if y + j < FACE_END:
+                        c.dot(x, y + j, shade(tone, 0.8) if is_mortar or j == 4 else shade(tone, (1, 0.95, 1.05)[(brick % 2 + row) % 3]))
+    c.rect(left, top, right, top + 2, shade(tone, 0.62))
+    c.rect(left, FACE_END - 1, right, FACE_END - 1, "343332")
+    if corner is not None:
+        c.rect(corner, top, corner, FACE_END - 1, "343332")
+
+
+def sheet(name, base, cap, kind, wall):
+    rnd = random.Random(name)
+    im = Image.new("RGBA", (COLUMNS * CELL, ROWS * CELL))
+
+    def put(piece, column, row):
+        im.paste(piece.im, (column * CELL, row * CELL))
+
+    for column in range(COLUMNS):
+        is_left, is_right = column == 0, column == COLUMNS - 1
+        x0, x1 = CELL - SIDE if is_left else 0, SIDE - 1 if is_right else CELL - 1
+        # Дальний парапет: жесть, стенка в битуме, под ней тень на рубероиде
+        c = Canvas(CELL, CELL)
+        felt(c, base, rnd, left=x0, right=x1)
+        if is_left:
+            shade_left(c, base)
+        end = CAP + 1 + INNER
+        c.rect(x0, 0, x1, CAP, cap)
+        c.rect(x0, 0, x1, 0, "343332")
+        c.rect(x0, 1, x1, 1, shade(cap, 1.1))
+        c.rect(x0, CAP - 1, x1, CAP - 1, shade(cap, 0.9))
+        c.rect(x0, CAP, x1, CAP, "2b2a2b")
+        # На светлой крыше чёрная стенка читалась бы щелью
+        tar = TAR if int(base[:2], 16) < 0x70 else shade(base, 0.62)
+        c.rect(x0, CAP + 1, x1, end - 1, tar)
+        c.rect(x0, CAP + 1, x1, CAP + 3, shade(tar, 0.8))
+        # Ковёр закатан на стенку плавно
+        c.rect(x0, end - 3, x1, end - 2, shade(tar, 1.16))
+        c.rect(x0, end - 1, x1, end - 1, shade(tar, 0.85))
+        c.rect(x0, end, x1, CELL - 1, shade(base, 0.74))
+        if is_left or is_right:
+            side_cap(c, cap, is_left, CAP)
+            # Угол жести без шва
+            side_cap(c, cap, is_left, 0, 0)
+            line = CELL - SIDE if is_left else SIDE - 1
+            c.rect(line, 0, line, CELL - 1, "343332")
+            c.rect(line + (1 if is_left else -1), 1, line + (1 if is_left else -1), CELL - 1, shade(cap, 1.1))
+            c.rect(min(line, line + (CAP - 1 if is_left else 1 - CAP)) + (2 if is_left else 0), CAP - 1, max(line, line + (CAP - 1 if is_left else 1 - CAP)) - (0 if is_left else 2), CAP, cap)
+            c.rect(x0, 0, x1, 0, "343332")
+        put(c, column, 0)
+        # Передний парапет: жесть и стена снаружи
+        c = Canvas(CELL, CELL)
+        c.rect(x0, 0, x1, CAP, cap)
+        c.rect(x0, 0, x1, 0, "343332")
+        c.rect(x0, 1, x1, 1, shade(cap, 1.1))
+        c.rect(x0, CAP - 2, x1, CAP - 1, shade(cap, 0.84))
+        c.rect(x0, CAP, x1, CAP, "343332")
+        if is_left or is_right:
+            line, inner = (CELL - SIDE, CELL - SIDE + CAP) if is_left else (SIDE - 1, SIDE - 1 - CAP)
+            c.rect(min(line, inner) + 1, 0, max(line, inner) - 1, 1, cap)
+            c.rect(line + (1 if is_left else -1), 0, line + (1 if is_left else -1), CAP - 1, shade(cap, 1.1))
+            c.rect(line, 0, line, CAP, "343332")
+        # Наружная стена на два пикселя уже жести: край жести свисает
+        a, b = x0 + (2 if is_left else 0), x1 - (2 if is_right else 0)
+        face(c, kind, wall, a, b, a if is_left else b if is_right else None)
+        put(c, column, ROWS - 1)
+        for tone, k in enumerate(TONES):
+            for is_seam in (False, True):
+                c = Canvas(CELL, CELL)
+                felt(c, shade(base, k), rnd, is_seam, column == COLUMNS - 2, x0, x1)
+                if is_left:
+                    shade_left(c, shade(base, k))
+                if is_left or is_right:
+                    side_cap(c, cap, is_left)
+                put(c, column, 1 + tone * 2 + is_seam)
+        # Запасная строка: без неё к последнему шву издали подмешивалась бы светлая жесть
+        put(c, column, ROWS - 2)
+    os.makedirs(f"{ROOFS}/flat", exist_ok=True)
+    im.save(f"{ROOFS}/flat/{name}.png")
+
+
+def sheets():
+    # Стена парапета того же цвета, что фасад под ней (modern.py)
+    sheet("flat_panel_blue", "565a5e", "8b979d", "ribbed", "a5a7a5")
+    sheet("flat_panel_ochre", "5b554e", "93856a", "ribbed", "aeaba1")
+    sheet("flat_new_brick", "545355", "7d5243", "plain", "b3a88f")
+    sheet("flat_new_green", "555c55", "8d918b", "plain", "a9aaa4")
+    sheet("flat_warm_sand", "58544f", "8f7f63", "plain", "ab9d7c")
+    sheet("flat_warm_blue", "50565b", "7d8a94", "plain", "a7aaab")
+    sheet("flat_panel_grey", "596059", "a5a49e", "ribbed", "a3a19a")
+    sheet("flat_panel_beige", "5a5654", "938a80", "ribbed", "aba095")
+    sheet("flat_panel_maroon", "555553", "9b9992", "ribbed", "a3a19a")
+    sheet("flat_panel_moss", "5c6059", "8f8b80", "ribbed", "a7a296")
+    sheet("flat_brick_red", "505154", "5f3a31", "brick", "84503f")
+    sheet("flat_brick_yellow", "5f5a53", "7d5243", "brick", "84503f")
+    sheet("flat_silicate", "5e5b59", "8f8d88", "brick", "98958c")
+    sheet("flat_market", "85878a", "b2b1ac", "plain", "a8a7a1")
+
+
+# ---------- Что стоит на крыше ----------
+
+CONCRETE = "35322f", "5f5d57", "74726b", "85827b", "98958d", "a8a59c"
+TARRED = "232223", "2f2e2f", "3a393a", "454445", "504f50", "5c5b5b"
+TIN = "2f3234", "5d6163", "707577", "828789", "989d9e", "adb1b1"
+
+
+def patch(name, w, h, seed, strips=1):
+    """Заплата: куски рубероида внахлёст. Углы срезаны ножом, край кривой, из-под него местами вытек битум, один угол отстал.
+
+    Рисуется полупрозрачным тёмным: крыши разного цвета, а заплата на каждой темнее её на одну и ту же долю."""
+    rnd = random.Random(seed)
+    pad = 6
+    c = Canvas(w + 2 * pad, h + 2 * pad)
+    tar = (0x20, 0x1F, 0x20)
+    share = h // strips
+    for i in range(strips):
+        # Полосы нарезаны на глаз: разной длины и чуть разного тона
+        dark = 0x30 + (0x0A * rnd.choice((-1, 0, 1)) if strips > 1 else 0)
+        left, right = (rnd.randint(0, 12), w - 1 - rnd.randint(0, 12)) if strips > 1 else (0, w - 1)
+        top, bottom = i * share - (9 if i else 0), (i + 1) * share - 1 if i < strips - 1 else h - 1
+        cuts = [rnd.randint(2, 7) for _ in range(4)]
+
+        def walk(length):
+            """Кривизна края: длинные отрезки, между ними сдвиг на пиксель."""
+            out, at = [], 0
+            while len(out) < length:
+                out += [at] * rnd.randint(9, 26)
+                at = max(0, min(2, at + rnd.choice((-1, 1))))
+            return out
+        sides = [walk(w + 40) for _ in range(4)]
+
+        def is_in(x, y):
+            a, b = x - left - sides[2][max(0, y - top)], right - sides[3][max(0, y - top)] - x
+            u, d = y - top - sides[0][max(0, x - left)], bottom - sides[1][max(0, x - left)] - y
+            return min(a, b, u, d) >= 0 and a + u >= cuts[0] and b + u >= cuts[1] and a + d >= cuts[2] and b + d >= cuts[3]
+        sheet = {(x, y) for x in range(left, right + 1) for y in range(top, bottom + 1) if is_in(x, y)}
+        # Битум: три-пять наплывов разной ширины, каждый сходит на нет к концам
+        for _ in range(rnd.randint(2, 3)):
+            is_across, far = rnd.random() < 0.6, rnd.random() < 0.6
+            length = rnd.randint(14, 40)
+            start = rnd.randint(0, max(1, (right - left if is_across else bottom - top) - length))
+            wide = rnd.randint(2, 4)
+            for k in range(length):
+                out = round(wide * min(1, 3.2 * min(k, length - k) / length))
+                for e in range(-2, out):
+                    x, y = (left + start + k, bottom + e if far else top - e) if is_across else (right + e if far else left - e, top + start + k)
+                    if (x, y) not in sheet and -pad <= x < w + pad and -pad <= y < h + pad:
+                        c.dot(x + pad, y + pad, tar + (0x78,))
+        for x, y in sheet:
+            a = dark
+            if (x, y + 1) not in sheet:
+                a = 0x78
+            elif (x, y - 1) not in sheet:
+                a = 0x18
+            elif (x + 1, y) not in sheet:
+                a = 0x60
+            c.im.putpixel((x + pad, y + pad), (0, 0, 0, a))
+        # Тень под краем
+        for x, y in sheet:
+            if (x, y + 1) not in sheet and i == strips - 1:
+                c.dot(x + pad, y + 1 + pad, tar + (0x50,))
+        for _ in range(len(sheet) // 260):
+            x, y = rnd.choice(sorted(sheet)[::7])
+            c.im.putpixel((x + pad, y + pad), (0, 0, 0, dark + rnd.choice((-0x12, 0x14))))
+        if i == strips - 1:
+            # Отставший угол: светлая изнанка и тень от неё
+            x0, y0 = right - 9, bottom - 9
+            for a in range(10):
+                for b in range(10):
+                    if (x0 + a, y0 + b) in sheet and a + b >= 10:
+                        c.im.putpixel((x0 + a + pad, y0 + b + pad), (0, 0, 0, 0x90) if a + b >= 13 else (0xC4, 0xC2, 0xBC, 0x38))
+    c.save(name, flat="лист рубероида на крыше")
+
+
+def patches():
+    for i, (w, h, strips) in enumerate(((148, 60, 1), (84, 116, 2), (236, 64, 1), (72, 58, 1), (180, 122, 3))):
+        patch(f"roof_patch_{i}", w, h, i + 3, strips)
+
+
+def on_roof(w, h, ground, parts, name, **options):
+    c, s = Canvas(w, h), Scene(w, h, ground)
+    parts(s)
+    finish(c, s, name, **options)
+
+
+def vent_shaft():
+    """Вентшахта 150 на 90 см: оштукатуренный короб с битумным фартуком, под бетонной плитой 180 на 110 см проёмы с жалюзи."""
+    def wall(x, h, d, n):
+        front = n[2] < -0.5
+        opening = lambda e: front & (h > 26 + e) & (h < 39 - e) & np.logical_or.reduce([(x > a + e) & (x < a + 26 - e) for a in (19, 49, 79)])
+        return [(front & (h < 7), "3a393a"), (front & (np.floor(h) == 7), "4b4a49"),
+                (opening(0), "55534e"), (opening(1), "1b1a1b"), (opening(1) & (np.mod(np.floor(h), 4) == 0), "57595a"), (front & (np.floor(h) == 38) & opening(0), "2f2e2c")]
+
+    def slab(x, h, d, n):
+        top = n[1] > 0.7
+        front, wave = n[2] < -0.5, 2.5 * np.sin(x / 7) + 1.5 * np.sin(x / 3.1 + d / 5)
+        # Сырость держится у стыка и дальнего края
+        damp = top & ((d > 56 + wave + 5 * np.sin(x / 15) + np.maximum(0, x - 78) * 0.7) | (np.hypot((x - 71 - wave) / 1.5, d - 22 - wave) < 11) & (x > 63))
+        return [(damp, "8c8981"), (top & (np.floor(x) == 63), "77746d"), (front & (np.floor(x) == 63), "55534e")]
+
+    def parts(s):
+        s.add(box(14, 110, 0, 42, 6, 62), CONCRETE, -0.5, picker(wall))
+        s.add(box(4, 120, 42, 50, 0, 68), CONCRETE, 0.1, picker(slab))
+    on_roof(140, 122, 112, parts, "roof_vent", back=90, skirt=40)
+
+
+def vent_pipe():
+    """Труба канализационного стояка: 30 см, на ней жестяной зонт."""
+    def parts(s):
+        s.add(post(24, 14, 13, 0, 6), TARRED, 0.3)
+        s.add(post(24, 14, 9, 0, 38), TIN, -0.6, lambda x, h, d, n: -1.5 * (h > 34))
+        s.add(post(24, 14, 3, 38, 46), TIN, -1.4)
+        s.add(post(24, 14, 15, 44, 48), TIN, -1.0)
+        s.add(post(24, 14, 15, 48, 54, 3), TIN, 0.2)
+    on_roof(48, 84, 78, parts, "roof_pipe", back=40, skirt=26)
+
+
+def hatch():
+    """Выход на крышу пятиэтажки: короб метр на метр двадцать, обитая жестью крышка с отбортовкой."""
+    def lid(x, h, d, n):
+        top = n[1] > 0.7
+        edge = np.minimum(np.minimum(x - 4, 76 - x), np.minimum(d - 2, 74 - d))
+        line = top & (np.abs(edge - 5.5) < 0.75)
+        return [(line & (x < 40) & (d > 10), "adb1b1"), (line & ((x >= 40) | (d <= 10)), "7f8586"),
+                # Петли у дальнего края
+                (top & (d > 70) & (((x > 16) & (x < 24)) | ((x > 56) & (x < 64))), "4d5254")]
+
+    def parts(s):
+        s.add(box(8, 72, 0, 34, 6, 70), TARRED, 0.8, lambda x, h, d, n: -1.4 * (h > 31) + 0.8 * (h < 4))
+        s.add(box(4, 76, 34, 41, 2, 74), TIN, -0.3, picker(lid))
+        s.add(box(34, 46, 38, 40, 0.5, 2), IRON_TONES, 0)
+    on_roof(92, 118, 112, parts, "roof_hatch", back=90, skirt=26)
+
+
+def brick_chimney():
+    """Толстая труба дома 1950-х: 120 на 70 см, кирпич, наверху выпуск в полкирпича и четыре канала."""
+    from yard import BRICK_LINE
+    red = BRICK_LINE, "5a3a32", "6b463c", "7d5449", "8a5f52", "96695b"
+
+    def bond(x, h, d, n):
+        row = np.floor(h / 5)
+        joint = (np.mod(np.floor(h), 5) == 0) | (np.mod(np.floor(x + np.mod(row, 2) * 7), 14) == 0)
+        # Кирпич разного обжига, каждый восьмой заметно темнее или светлее
+        brick = np.mod(np.floor((x + np.mod(row, 2) * 7) / 14) * 37 + row * 23, 17)
+        return [((brick == 3) & (n[2] < -0.5), "8a5f52"), ((brick == 11) & (n[2] < -0.5), "6b463c"), (joint & (n[2] < -0.5), "5d3d34")]
+
+    def flues(x, h, d, n):
+        inside = lambda edge: np.logical_or.reduce([(x > a + edge) & (x < a + 14 - edge) for a in (10, 28, 46, 64)]) & (d > 12 + edge) & (d < 36 - edge) & (n[1] > 0.7)
+        # Верх закопчён вокруг каналов, внутри видна дальняя стенка
+        soot = (n[1] > 0.7) & (np.hypot((x - 44) / 2.1, d - 26 + 2 * np.sin(x / 5)) < 17.5)
+        return [*bond(x, h, d, n), (soot, "6b4a41"), (inside(0), "8a8179"), (inside(2), "3f2c27"), (inside(2) & (d < 28), "151213")]
+
+    def parts(s):
+        s.add(box(8, 80, 0, 62, 4, 46), red, 0, picker(bond))
+        s.add(box(4, 84, 62, 74, 0, 50), red, 0.3, picker(flues))
+        # Жестяной фартук там, где труба выходит из шифера
+        s.add(box(4, 84, 0, 5, 1, 48), TIN, -0.6)
+    on_roof(108, 126, 120, parts, "chimney_wide", back=70, skirt=40)
+
+
+def air_unit():
+    """Наружный блок вентиляции магазина: 160 на 100 см, высота 110, сверху два вентилятора."""
+    def look(x, h, d, n):
+        top, front, out = n[1] > 0.7, n[2] < -0.5, []
+        for cx in (34, 78):
+            r, a = np.hypot(x - cx, d - 34), np.arctan2(d - 34, x - cx)
+            well = top & (r < 19)
+            out += [(top & (r < 20.5), "5d6163"), (well, "2f3436"), (well & (np.mod(a * 5 / (2 * np.pi) + r / 60, 1) < 0.42), "565c5f"),
+                    (well & (np.abs(r - 12) < 0.8), "828789"), (well & ((np.abs(x - cx) < 0.9) | (np.abs(d - 34) < 0.9)), "828789"), (top & (r < 4), "9da2a2")]
+        # Слева решётка, справа дверца с защёлкой
+        slats = front & (h > 16) & (h < 60) & (x > 13) & (x < 66)
+        out += [(slats & (np.mod(np.floor(h), 7) == 2), "4d5355"), (slats & (np.mod(np.floor(h), 7) == 3), "5d6163"), (slats & (np.mod(np.floor(h), 7) == 1), "989d9e")]
+        door = front & (x > 71) & (x < 101) & (h > 13) & (h < 63)
+        inner = front & (x > 72) & (x < 100) & (h > 14) & (h < 62)
+        out += [(door & ~inner, "5d6163"), (front & (x > 74) & (x < 77) & (h > 34) & (h < 42), "2f3234")]
+        return out
+
+    def parts(s):
+        for x in (12, 92):
+            s.add(box(x, x + 8, 0, 8, 6, 62), IRON_TONES, 0)
+        s.add(box(6, 106, 8, 70, 2, 66), TIN, 0.3, picker(look))
+    on_roof(124, 146, 138, parts, "roof_unit", back=90, skirt=26)
+
+
+if __name__ == "__main__":
+    draw.OUT = "Assets/Sprites/Generated/Yard"
+    sheets()
+    patches()
+    vent_shaft()
+    vent_pipe()
+    hatch()
+    brick_chimney()
+    air_unit()

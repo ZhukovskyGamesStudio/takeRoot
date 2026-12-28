@@ -5,6 +5,7 @@
 доходит до самого шва: слева (_seam_l), справа (_seam_r) или с обеих сторон (_seam_b). Какой куда, решает DistrictBuilder."""
 import random
 import guard  # не даёт писать поверх нарисованного
+from apartments import bricks
 from draw import Canvas
 from styles import WALLPAPERS
 from yard import CELL, WIDE, shade
@@ -37,16 +38,17 @@ def stone(c, base, top, bottom, wide=32, tall=16):
             c.dot(x, y, shade(base, 0.78) if is_seam else shade(tone, 1.08) if from_top % tall == 0 else tone)
 
 
-def plinth(c, rnd):
-    top = HEIGHT - PLINTH
-    c.rect(0, top, W - 1, HEIGHT - 1, "6f6c67")
-    c.rect(0, top, W - 1, top + 2, "8b8780")
-    c.rect(0, top + 3, W - 1, top + 3, "4f4c48")
+def plinth(c, rnd, paint=None):
+    """paint — цвет краски, если цоколь крашеный. Брызги от земли на нём те же."""
+    top, base = HEIGHT - PLINTH, paint or "6f6c67"
+    c.rect(0, top, W - 1, HEIGHT - 1, base)
+    c.rect(0, top, W - 1, top + 2, shade(base, 1.22) if paint else "8b8780")
+    c.rect(0, top + 3, W - 1, top + 3, shade(base, 0.68) if paint else "4f4c48")
     level = 9
     for x in range(W):
         level += rnd.choice((-1, 0, 0, 0, 1)) if x < W - 6 else (9 > level) - (9 < level)
         level = min(10, max(6, level))
-        c.rect(x, HEIGHT - level, x, HEIGHT - 1, "615e59")
+        c.rect(x, HEIGHT - level, x, HEIGHT - 1, shade(base, 0.86) if paint else "615e59")
 
 
 def save(canvas, name, has_lintel=True):
@@ -115,6 +117,61 @@ def plastered(name, base, accent, ground=None):
         save(upper, f"{name}{kind}_upper")
 
 
+def raw_panels(name, base, mastic="5b5a57", paint=None):
+    """Некрашеная серая девятиэтажка: плита с каменной крошкой, швы промазаны широко и вручную, край мазка ступенями."""
+    gravel = shade(base, 0.93), shade(base, 0.96), shade(base, 1.04), shade(base, 1.08)
+
+    def smear(rnd, length, turns=6):
+        """Ширина мазка по обе стороны от шва, на концах куска одинаковая."""
+        out, side = [], (3, 3)
+        for i in range(turns):
+            part = length // turns + (i < length % turns)
+            side = (3, 3) if i in (0, turns - 1) else (rnd.choice((2, 3, 3, 4)), rnd.choice((2, 3, 3, 4)))
+            out += [side] * part
+        return out
+
+    for kind in ("", "_seam"):
+        rnd = random.Random(name + kind)
+        lower, upper = Canvas(W, HEIGHT), Canvas(W, HEIGHT)
+        for c, end in ((lower, HEIGHT - PLINTH), (upper, HEIGHT)):
+            c.rect(0, 0, W - 1, end - 1, base)
+            for _ in range(W * end // 22):
+                x, y = rnd.randrange(W), rnd.randrange(end)
+                tone = rnd.choice(gravel)
+                for i in range(rnd.choice((1, 2, 2, 3))):
+                    c.dot((x + i) % W, y, tone)
+            if kind:
+                for i in range(WIDE):
+                    x = i * CELL + CELL // 2
+                    for y, (a, b) in enumerate(smear(rnd, end)):
+                        c.rect(x - a, y, x + b - 1, y, mastic)
+                        c.dot(x + b, y, shade(base, 1.08))
+            if c is upper:
+                for x, (a, b) in enumerate(smear(rnd, W, 10)):
+                    c.rect(x, HEIGHT - 4 - a, x, HEIGHT - 5 + b, mastic)
+                    if not (kind and abs(x % CELL - CELL // 2) < 5):
+                        c.dot(x, HEIGHT - 4 + b, shade(base, 0.86))
+        plinth(lower, rnd, paint)
+        save(lower, name + kind)
+        save(upper, f"{name}{kind}_upper")
+
+
+def brickwork(name, brick, mortar, band):
+    """Кирпичный дом: по каждому перекрытию полоса светлого бетона высотой 19 см."""
+    rnd = random.Random(name)
+    lower, upper = Canvas(W, HEIGHT), Canvas(W, HEIGHT)
+    top = HEIGHT - 12
+    bricks(upper, rnd, 0, top, brick, mortar)
+    upper.rect(0, top, W - 1, HEIGHT - 1, band)
+    upper.rect(0, top, W - 1, top, shade(band, 1.12))
+    upper.rect(0, HEIGHT - 2, W - 1, HEIGHT - 2, shade(band, 0.84))
+    upper.rect(0, HEIGHT - 1, W - 1, HEIGHT - 1, shade(brick, 0.6))
+    bricks(lower, rnd, 0, HEIGHT - PLINTH, brick, mortar)
+    plinth(lower, rnd)
+    save(lower, name)
+    save(upper, name + "_upper")
+
+
 def cassettes(name, base):
     """Супермаркет: металлические кассеты 100×75 см, между ними тёмный зазор."""
     for kind in ("", "_upper"):
@@ -137,4 +194,13 @@ if __name__ == "__main__":
     plastered("facade_new_green", "a9aaa4", "72876f", "7b7c79")
     plastered("facade_warm_sand", "ab9d7c", "b4afa3")
     plastered("facade_warm_blue", "a7aaab", "7d8f9c")
+    raw_panels("facade_panel_grey", "93918b")
+    raw_panels("facade_panel_beige", "a0948a", "605852")
+    # Пятиэтажки после ремонта: крашеный цоколь, торец другого цвета
+    raw_panels("facade_panel_maroon", "999791", "62605c", "6b3f38")
+    raw_panels("facade_panel_terracotta", "99634c", "6d4a3c", "6b3f38")
+    raw_panels("facade_panel_moss", "9d988c", "65615a", "52644f")
+    raw_panels("facade_panel_yellow", "b0955a", "7d6b45", "52644f")
+    brickwork("facade_brick_red", "84503f", "6f463a", "a5a197")
+    brickwork("facade_brick_yellow", "ab9668", "94835f", "a39d90")
     cassettes("facade_market", "a8a7a1")

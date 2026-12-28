@@ -422,7 +422,7 @@ BALCONY_W, BALCONY_DEPTH, SLAB, RAIL = 6 * CELL, 51, 10, 64
 BELOW = 10
 
 
-def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=(), hung=(), painted=None, window="a79f92", sashes=4, is_new=False):
+def balcony(name, seed, panel=None, corrugated=False, has_siding=False, is_glazed=False, things=(), hung=(), painted=None, window="a79f92", sashes=4, is_new=False):
     """Балкон глубиной 80 см: плита торчит из стены, перила метр высотой. Рисунок из слоёв: позади человека — плита и вещи,
     впереди — перила и остекление. Опора нижнего края одна на все слои."""
     height = round(SLAB + (150 if is_glazed else RAIL + 24) + BALCONY_DEPTH * solids.DEPTH) + 2 + BELOW
@@ -464,7 +464,7 @@ def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=()
                     continue
                 s.add(box(round(x) - 1, round(x) + 1, SLAB + 5, top - 3, near - 1, near + 1), frame, 0.2, line="595b57", seam=False)
         else:
-            ribs = (lambda x, h, d, n: 0.75 * np.sin((x - x0) / 9 * 2 * np.pi) * (n[2] < -0.5)) if corrugated else None if is_new else worn(seed, x0, x1, SLAB, top, 9)
+            ribs = (lambda x, h, d, n: (-1.1 * (np.mod(np.floor(h), 8) == 3) + 0.5 * (np.mod(np.floor(h), 8) == 4)) * (n[2] < -0.5)) if has_siding else (lambda x, h, d, n: 0.75 * np.sin((x - x0) / 9 * 2 * np.pi) * (n[2] < -0.5)) if corrugated else None if is_new else worn(seed, x0, x1, SLAB, top, 9)
             s.add(box(x0, x1, SLAB + 3, top - 4, near - 0.5, near + 1), tones(panel), 0, ribs)
         if is_glazed:
             wood = tones(window)
@@ -473,7 +473,8 @@ def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=()
             for h in (top + 1.5, top + 62, roof_at - 2):
                 s.add(box(x0, x1, h - 1.8, h + 1.8, near - 1.8, near + 1.8), wood, 0.2, merge="window")
             # Крыша из трёх листов жести внахлёст
-            sheet = lambda x, k: np.mod(np.floor(x - x0), 62) == k
+            shift = seed * 23 % 62 if is_new else 0
+            sheet = lambda x, k: np.mod(np.floor(x - x0 + shift), 62) == k
             s.add(box(x0 - 1, x1 + 1, roof_at, roof_at + 1.5, near - 4, far), tones("7b7f80"), 0.3,
                   picker(lambda x, h, d, n: [((n[1] > 0.7) & sheet(x, 61) & (x < x1 - 3), "5b5f60"), ((n[1] > 0.7) & sheet(x, 0) & (x > x0 + 3) & (x < x1 - 3), "a9aeae")]))
 
@@ -496,8 +497,10 @@ def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=()
         for x in range(x0 + 4, x1 - 4):
             for y in range(ground - roof_at + 3, ground - top - 5):
                 if front.getpixel((x, y))[3] == 0:
-                    t = (x + (y - ground + roof_at) * 0.9) % 74
+                    t = (x + (y - ground + roof_at) * 0.9) % 74 if not is_new else 99
                     front.putpixel((x, y), solids.color("8b999f")[:3] + (0x90,) if t < 6 or 10 < t < 12 else solids.color(GLASS)[:3] + (0x9A,))
+    if is_new:
+        age_loggia(front, seed, panel, is_glazed, sashes, x0, x1, ground, top, roof_at)
     if painted:
         painted(back)
     # Тень под плитой на стене нижнего этажа
@@ -506,6 +509,55 @@ def balcony(name, seed, panel=None, corrugated=False, is_glazed=False, things=()
             back.putpixel((x, y), (0, 0, 0, 0x50 if y < ground + 5 else 0x28))
     back.save(f"{OUT_WALL}/{name}_back.png")
     front.save(f"{OUT_WALL}/{name}_front.png")
+
+
+def age_loggia(front, seed, panel, is_glazed, sashes, x0, x1, ground, top, roof_at):
+    """То, чем одна лоджия отличается от другой: свой блик в паре створок, тень под крышей, стыки и потёки на глухом низе."""
+    rnd = random.Random(seed * 71)
+
+    def darken(x, y, k):
+        r, g, b, a = front.getpixel((x, y))
+        if a:
+            front.putpixel((x, y), (round(r * k), round(g * k), round(b * k), min(255, a + (30 if a < 255 else 0))))
+
+    if is_glazed:
+        lintel, sill, transom = ground - roof_at + 3, ground - top - 5, ground - top - 62
+        lines = [round(x) for x in np.linspace(x0 + 2, x1 - 2, sashes + 1)]
+        for i in rnd.sample(range(sashes), max(1, sashes // 2)):
+            left, right = lines[i] + 3, lines[i + 1] - 3
+            start = left + rnd.randint(12, 26)
+            for y in range(transom + 6, sill - 6):
+                for x in range(left, right):
+                    t = x + (y - transom) * 0.9 - start
+                    if front.getpixel((x, y))[3] == 0x9A and (0 <= t < 6 or 10 <= t < 12):
+                        front.putpixel((x, y), solids.color("717d81")[:3] + (0x9A,))
+        for y in range(lintel, lintel + 5):
+            for x in range(x0 + 1, x1 - 1):
+                darken(x, y, 0.62 if y < lintel + 3 else 0.8)
+    else:
+        # Крашеный поручень темнее стены за ним
+        for y in range(ground - top + 3):
+            for x in range(front.width):
+                darken(x, y, 0.72)
+    # Глухой низ: тень поручня, стык листов, ржавые потёки от креплений
+    rail, low = ground - top + 5, ground - SLAB - 4
+    spots = [x for x in range(x0 + 6, x1 - 6)]
+    for x in spots:
+        darken(x, rail, 0.74)
+        darken(x, rail + 1, 0.86)
+        darken(x, low - 1, 0.9)
+    middle = (x0 + x1) // 2
+    for joint in (middle - rnd.randint(28, 52), middle + rnd.randint(28, 52)):
+        for y in range(rail + 2, low):
+            darken(joint, y, 0.84)
+    for side in (x0 + 6, middle + 3, x1 - 9):
+        if rnd.random() < 0.75:
+            length = rnd.randint(12, 34)
+            for y in range(rail + 2, min(low, rail + 2 + length)):
+                part = (y - rail) / length
+                darken(side + (1 if (y // 7) % 3 == 1 else 0), y, 0.82 + 0.16 * part)
+                if part < 0.5:
+                    darken(side + 1, y, 0.9)
 
 
 def balcony_door():
@@ -588,6 +640,14 @@ def balconies():
     # Лоджии новых домов: белый пластик, глухой низ под цвет отделки
     for seed, (name, panel, sashes) in enumerate((("white", "b1afa8", 4), ("grey", "85888a", 3), ("sand", "a3947a", 4), ("brick", "8a5d4b", 3)), 6):
         balcony(f"loggia_{name}", seed, panel, is_glazed=True, window="b9b8b3", sashes=sashes, is_new=True)
+    # У каждой квартиры своё остекление: белый пластик, старое дерево или ничего
+    for seed, (name, panel) in enumerate((("white", "b1afa8"), ("sand", "a3947a"), ("brick", "8a5d4b"), ("blue", "7f8e99")), 20):
+        balcony(f"loggia_{name}_open", seed, panel, is_new=True)
+        balcony(f"loggia_{name}_wood", seed + 10, panel, is_glazed=True, window="6b5443", sashes=6, is_new=True)
+    # Обшиты сами жильцы: белый сайдинг и коричневая вагонка
+    balcony("loggia_siding", 41, "b9b8b3", has_siding=True, is_glazed=True, window="c2c1bc", sashes=3, is_new=True)
+    balcony("loggia_lining", 42, "7a5a41", has_siding=True, is_glazed=True, window="6b5443", sashes=5, is_new=True)
+    balcony("loggia_blue", 40, "7f8e99", is_glazed=True, window="b9b8b3", sashes=4, is_new=True)
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ namespace LevelGeneration {
         private const int Tiles = CityCells.TilesPerMeter;
 
         // Пока не прошли все стили, ни один не повторяется
-        private const int StylesInTurn = 6, LowRiseStyles = 3, ShedStyles = 2;
+        private const int StylesInTurn = 6, LowRiseStyles = 3, ShedStyles = 2, TallStyles = 8, ApartmentStyles = 9;
 
         // Кирпич без отделки нарисован только для первого этажа
         private const int BrickStyle = 0;
@@ -70,6 +70,7 @@ namespace LevelGeneration {
 
             NumberHouses();
             ChooseStyles();
+            ChooseApartmentStyles();
             if (_plan.Houses.Any(h => h.Plan.IsLowRise)) {
                 ChooseLowRiseStyles();
             }
@@ -619,6 +620,23 @@ namespace LevelGeneration {
             foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsLowRise)) {
                 style = (style + _random.Range(1, LowRiseStyles - 1)) % LowRiseStyles;
                 house.StyleNumber = style;
+            }
+        }
+
+        // Двор задаёт первый стиль, а дом рядом с таким же берёт следующий: в списке соседние стили из одной серии
+        private void ChooseApartmentStyles() {
+            const int near = 160;
+            List<PlacedHouse> ready = new();
+            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsApartments && !h.Plan.IsLowRise)) {
+                int styles = house.Plan.IsTall ? TallStyles : ApartmentStyles;
+                RectInt around = new(house.Area.position - Vector2Int.one * near, house.Area.size + Vector2Int.one * (near * 2));
+                List<int> taken = ready.Where(h => h.Plan.IsTall == house.Plan.IsTall && h.Area.Overlaps(around)).Select(h => h.StyleNumber).ToList();
+                house.StyleNumber %= styles;
+                for (int i = 0; i < styles && taken.Contains(house.StyleNumber); i++) {
+                    house.StyleNumber = (house.StyleNumber + 1) % styles;
+                }
+
+                ready.Add(house);
             }
         }
 
