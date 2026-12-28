@@ -174,7 +174,11 @@ namespace LevelGeneration {
             { FurnitureType.StreetSign, new FurnitureShape(2, 1, 6.13f) },
             { FurnitureType.StreetBin, new FurnitureShape(1, 1, 2.07f) },
             { FurnitureType.BarrierClosed, new FurnitureShape(1, 1, 3.07f) },
-            { FurnitureType.BarrierOpen, new FurnitureShape(1, 1, 10.69f) }
+            { FurnitureType.BarrierOpen, new FurnitureShape(1, 1, 10.69f) },
+            { FurnitureType.WicketClosed, new FurnitureShape(2, 1, 1.88f) },
+            { FurnitureType.WicketOpen, new FurnitureShape(1, 1, 3.41f) },
+            { FurnitureType.CarGateClosed, new FurnitureShape(7, 1, 1.88f) },
+            { FurnitureType.CarGateOpen, new FurnitureShape(1, 1, 4.78f) }
         };
 
         // Лежит на полу: по нему ходят
@@ -354,6 +358,10 @@ namespace LevelGeneration {
         StreetSign,
         StreetBin,
         BarrierClosed,
-        BarrierOpen
+        BarrierOpen,
+        WicketClosed,
+        WicketOpen,
+        CarGateClosed,
+        CarGateOpen
     }
 }
