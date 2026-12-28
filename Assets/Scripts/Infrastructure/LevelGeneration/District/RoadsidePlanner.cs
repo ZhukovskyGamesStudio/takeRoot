@@ -261,7 +261,7 @@ namespace LevelGeneration {
             }
 
             Vector2 along = isAcross ? Vector2.right : Vector2.up, middle = area.center - Vector2.one / 2f;
-            float half = (isAcross ? size.x : size.y) / 2f + binGap;
+            float half = (isAcross ? size.x : size.y) / 2f + binGap + 0.5f;
             Vector2 kerb = middle + away * (road.Width / 2f - under - Mathf.Abs(Vector2.Dot(middle - point, away)));
             Pave(kerb, kerb + away * (under + road.Lawn + road.Sidewalk / 2f), along, half);
             // Урна со стороны, где нет таблички

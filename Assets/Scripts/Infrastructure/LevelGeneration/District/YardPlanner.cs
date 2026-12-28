@@ -22,6 +22,7 @@ namespace LevelGeneration {
         private readonly Random _random;
         private readonly DistrictPlan _plan;
         private readonly List<RectInt> _shortFences = new(), _hedges = new();
+        private readonly HashSet<Vector2Int> _shedTrails = new();
         // Проёмы под ворота у домов с машиной
         private readonly Dictionary<PlacedHouse, RectInt> _driveways = new();
 
@@ -238,7 +239,7 @@ namespace LevelGeneration {
 
         // Машина на участке у ворот, к улице от неё накатанная земля. В заборе или изгороди под неё разрыв
         private void AddCar(PlacedHouse house) {
-            const int toDoor = 4, toHouse = 3, inside = 3, edge = 5, overPath = 5, hedge = 4;
+            const int toDoor = 4, toHouse = 3, inside = 4, edge = 5, overPath = 5, hedge = 4;
             RectInt plot = house.Plot;
             bool isAcross = house.Street is Side.West or Side.East;
             FurnitureShape car = FurnitureShapes.Get(isAcross ? FurnitureType.CitySedan : FurnitureType.CitySedanRear);
@@ -313,6 +314,10 @@ namespace LevelGeneration {
             const float openCar = 0.3f, openWicket = 0.5f;
             bool isCar = area.width == FurnitureShapes.Get(FurnitureType.CarGateClosed).Width;
             GatePlan gate = new() { Area = area, IsCar = isCar, Owner = house };
+            if (gate.IsAtSteps) {
+                return;
+            }
+
             gate.IsOpen = gate.CanOpen && _random.Chance(isCar ? openCar : openWicket);
             _plan.AddGate(gate);
         }
@@ -360,6 +365,9 @@ namespace LevelGeneration {
         // Сосед сзади уже поставил свой забор — второй вплотную не нужен. Калитка и въезд — там, где забор пересекает дорожки
         private void AddFenceRow(PlacedHouse house, int y) {
             int start = house.Plot.xMin + 1, end = house.Plot.xMax - 1;
+            // У дома на поперечной улице обе межи с соседями, а дорожка вдоль ближней — его собственная
+            bool isAside = house.Street is Side.West or Side.East, isFront = y == GetFenceRow(house) && !isAside;
+            int row = isFront || isAside ? y : GetFreeRow(house, y);
             const int reach = 12, inside = 6, narrow = 2, passage = 3;
             // Угол закрыт: забор кончается вровень с крайней изгородью, своей или соседской, даже если она чуть дальше или ближе межи
             List<RectInt> bushes = _hedges.Where(b => b.yMax >= y - 1 && b.yMin <= y + 2).ToList();
@@ -372,14 +380,17 @@ namespace LevelGeneration {
             // Дом у самой улицы сам закрывает участок, а во двор проходят сбоку от него
             RectInt area = house.Area;
             bool isAtHouse = y >= area.yMin - narrow && y < area.yMax + narrow;
+            // Сосед уже огородил ту же межу, пусть и на клетку в стороне
+            const int sameBorder = 3;
+            List<FencePlan> ready = isFront ? new List<FencePlan>() : _plan.Fences.Where(f => f.Owner.Plan.IsPrivate && Mathf.Abs(f.Area.y - row) <= sameBorder).ToList();
             List<RectInt> openings = GetOpenings(house, y), runs = new();
             for (int x = start; x <= end; x++) {
                 // Дорожка занимает и по клетке по бокам от калитки: на них забор
-                bool isOpening = openings.Any(o => x >= o.xMin && x < o.xMax) || IsFencedByNeighbour(house, x, y), isBesideOpening = openings.Any(o => x == o.xMin - 1 || x == o.xMax);
+                bool isOpening = openings.Any(o => x >= o.xMin && x < o.xMax) || IsFencedByNeighbour(house, x, y) || ready.Any(f => x >= f.Area.xMin && x < f.Area.xMax), isBesideOpening = openings.Any(o => x == o.xMin - 1 || x == o.xMax);
                 // Вплотную к обочине, за ларьком и остановкой забор целый, если сам на них не попал. В изгородь он упирается
-                bool isBroken = x == end || isOpening || isAtHouse && x >= area.xMin - passage && x < area.xMax + passage || Enumerable.Range(y - 1, 3).Select(row => new Vector2Int(x, row)).Any(c => !_plan.IsFree(c) && !(isBesideOpening && _plan.Paths.Contains(c)) && (c.y == y || !hedges.Contains(c) && !_plan.RoadCells.Contains(c) && !_plan.Pavilions.Any(p => p.Footprint.Contains(c))));
+                bool isBroken = x == end || isOpening || isAtHouse && x >= area.xMin - passage && x < area.xMax + passage || Enumerable.Range(row - 1, 3).Select(cy => new Vector2Int(x, cy)).Any(c => !_plan.IsFree(c) && !(isBesideOpening && _plan.Paths.Contains(c)) && !IsShedPath(c, row) && !(!isFront && c.y != row && _plan.Paths.Contains(c)) && (c.y == row || !hedges.Contains(c) && !_plan.RoadCells.Contains(c) && !_plan.Pavilions.Any(p => p.Footprint.Contains(c))));
                 if (isBroken) {
-                    runs.Add(new RectInt(start, y, x - start, 1));
+                    runs.Add(new RectInt(start, row, x - start, 1));
                     start = x + 1;
                 }
             }
@@ -387,7 +398,9 @@ namespace LevelGeneration {
             // Створка висит на столбах, поэтому с обеих сторон нужен забор
             const int shortest = 2;
             List<RectInt> gates = openings.Where(o => runs.Any(r => r.width >= shortest && r.xMax == o.xMin) && runs.Any(r => r.width >= shortest && r.xMin == o.xMax)).ToList();
-            foreach (RectInt run in runs) {
+            // Огрызок между изгородью и домом у самой улицы ничего не закрывает
+            const int stub = 9;
+            foreach (RectInt run in runs.Where(r => !isAtHouse || r.width >= stub)) {
                 if (run.width >= shortest && gates.Any(g => run.xMax == g.xMin || run.xMin == g.xMax)) {
                     _plan.AddFence(new FencePlan { Area = run, Owner = house });
                 } else {
@@ -398,6 +411,19 @@ namespace LevelGeneration {
             foreach (RectInt gate in gates) {
                 AddGate(house, gate);
             }
+        }
+
+        // Дорожка соседа бывает прямо на меже: тогда забор на клетку-другую ближе к своему дому
+        private int GetFreeRow(PlacedHouse house, int y) {
+            const int farthest = 3;
+            int inward = y == house.Plot.yMin ? 1 : -1;
+            return Enumerable.Range(0, farthest + 1).Select(i => y + inward * i).OrderBy(r => Enumerable.Range(house.Plot.xMin, house.Plot.width).Count(x => _plan.Paths.Contains(new Vector2Int(x, r)) && !IsShedPath(new Vector2Int(x, r), r)) > farthest).First();
+        }
+
+        // Подход к сараю и тропинка вдоль забора его не разрывают
+        private bool IsShedPath(Vector2Int cell, int y) {
+            const int approach = 3;
+            return _plan.Paths.Contains(cell) && !_plan.RoadCells.Contains(cell) && (cell.y != y && _shedTrails.Contains(cell) || _plan.Houses.Any(h => h.Plan.IsSheds && new RectInt(h.Area.xMin, h.Area.yMin - approach, h.Area.width, approach).Contains(cell)));
         }
 
         // Между участками бывает ничья полоса. Забор на ней один, у того, кто в списке раньше, а изгороди второго доходят до него
@@ -741,24 +767,30 @@ namespace LevelGeneration {
 
         // От угла дома к сараю натоптано, у стены сарая бочка или дрова
         private void AddShedTrail(PlacedHouse house) {
-            const int aside = 3, front = 3;
+            const int aside = 3, front = 3, belowSteps = 5, behindRoof = PlacedHouse.RoofHeight + 2, toFence = 4;
             const float half = 0.9f;
+            RectInt entrance = house.Plan.Passages.First(p => p.IsEntrance && !house.Plan.IsWorkshopEntrance(p)).Area;
+            // Начинается от дорожки к крыльцу: ниже ступеней, а с дальней стороны дома — там, где её уже не закрывает крыша
+            int doorstep = house.Position.x + entrance.xMin, start = house.IsStreetOnNorth ? Mathf.Min(house.Area.yMax + behindRoof + house.Lift, house.Plot.yMax - toFence) : Mathf.Max(house.Area.yMin - belowSteps, house.Plot.yMin + 2);
             foreach (PlacedHouse shed in _plan.Houses.Where(h => h.Plan.IsSheds && house.Plot.Contains(h.Position))) {
                 RectInt door = shed.Plan.Passages.First(p => p.IsEntrance).Area;
-                Vector2Int end = new(shed.Position.x + door.xMin, shed.Area.yMin - front);
-                int start = house.IsStreetOnNorth ? house.Area.yMax : house.Area.yMin - front;
+                Vector2Int end = new(shed.Position.x + door.xMin, Mathf.Max(shed.Area.yMin - front, house.Plot.yMin + 2));
                 foreach (int x in new[] { house.Area.xMin - aside, house.Area.xMax + aside - 1 }.OrderBy(x => Mathf.Abs(x - end.x))) {
                     RectInt along = new() { min = new Vector2Int(x, Mathf.Min(start, end.y)), max = new Vector2Int(x + 1, Mathf.Max(start, end.y) + 1) };
                     RectInt across = new() { min = new Vector2Int(Mathf.Min(x, end.x), end.y), max = new Vector2Int(Mathf.Max(x, end.x) + 1, end.y + 1) };
-                    List<Vector2Int> cells = along.GetCells().Concat(across.GetCells()).ToList();
-                    if (!cells.All(c => house.Plot.Contains(c) && _plan.IsWalkable(c) && !_plan.Houses.Any(h => h.Drawn.Contains(c)))) {
+                    RectInt porch = new() { min = new Vector2Int(Mathf.Min(x, doorstep), start), max = new Vector2Int(Mathf.Max(x, doorstep) + 1, start + 1) };
+                    List<Vector2Int> cells = along.GetCells().Concat(across.GetCells()).Concat(porch.GetCells()).ToList();
+                    if (!cells.All(c => house.Plot.Contains(c) && c.y > house.Plot.yMin && c.y < house.Plot.yMax - 1 && _plan.IsWalkable(c) && !_plan.Houses.Any(h => h.Drawn.Contains(c)))) {
                         continue;
                     }
 
                     // Угол срезают
                     float turn = Mathf.Min(4f, Mathf.Abs(end.x - x)), side = Mathf.Sign(end.x - x), way = Mathf.Sign(end.y - start), cut = Mathf.Min(4f, Mathf.Abs(end.y - start));
-                    _plan.AddTrail(new List<Vector2> { new(x, start), new(x, end.y - way * cut), new(x + side * turn, end.y), end, end + Vector2.up }, half);
-                    _plan.Paths.UnionWith(cells.Concat(_plan.Trails[^1].GetCells().Where(_plan.IsWalkable)));
+                    float corner = Mathf.Min(3f, Mathf.Abs(doorstep - x));
+                    _plan.AddTrail(new List<Vector2> { new(doorstep, start), new(x + Mathf.Sign(doorstep - x) * corner, start), new(x, start + way * Mathf.Min(corner, Mathf.Abs(end.y - start) - cut)), new(x, end.y - way * cut), new(x + side * turn, end.y), end, end + Vector2.up }, half);
+                    cells.AddRange(_plan.Trails[^1].GetCells().Where(_plan.IsWalkable));
+                    _shedTrails.UnionWith(cells.Where(c => !_plan.Paths.Contains(c)));
+                    _plan.Paths.UnionWith(cells);
                     break;
                 }
 

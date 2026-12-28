@@ -337,14 +337,21 @@ namespace LevelGeneration {
     public class GatePlan {
         // Дерево, зелёный и белый: в том же порядке заборы в конфиге
         public const int Kinds = 3;
+        private const int Leaf = 4, Steps = 4;
 
         public RectInt Area;
         public bool IsCar, IsOpen;
         public PlacedHouse Owner;
         public FurniturePlan Item;
 
-        // Створки открываются вверх по экрану: где улица сверху, они висели бы над обочиной
-        public bool CanOpen => !Owner.IsStreetOnNorth;
+        // Створки открываются вверх по экрану: где улица сверху, они висели бы над обочиной, а у самого дома легли бы на ступени
+        public bool CanOpen => !Owner.IsStreetOnNorth && (IsCar || ToHouse is < 0 or >= Leaf + Steps);
+
+        // У самых ступеней не встанет и закрытая
+        public bool IsAtSteps => !Owner.IsStreetOnNorth && ToHouse is >= 0 and <= Steps;
+
+        // Клеток от забора до фасада. Меньше нуля, если забор за домом
+        private int ToHouse => Owner.Area.yMin - Area.y;
     }
 
     public class FencePlan {
