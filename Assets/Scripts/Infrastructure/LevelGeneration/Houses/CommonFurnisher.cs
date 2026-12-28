@@ -1,4 +1,5 @@
 using System.Linq;
+using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
@@ -30,10 +31,14 @@ namespace LevelGeneration {
                 return true;
             }
 
-            // Почтовые ящики на первом этаже каждого подъезда: у дальней стены, а если там двери и лестница, то стойкой у боковой
+            // Почтовые ящики на первом этаже каждого подъезда: на стене тамбура, у дальней стены, а если там двери и лестница, то стойкой у боковой
             if (Plan.Passages.Any(p => p.IsEntrance)) {
+                RoomPlan porch = Plan.Rooms.FirstOrDefault(r => r.Type == RoomType.Porch && IsBeside(r, room));
                 FurnitureGroup atSide = new FurnitureGroup().Add(FurnitureType.MailboxesFloor, 0, 0, Side.West).KeepClear(0, -1, 3);
-                if (!Placer.TryPlace(room, FurnitureSets.AtBackWall(FurnitureType.MailboxesFloor))) {
+                if (porch != null) {
+                    int width = WallItemShapes.Get(WallItemType.Mailboxes).Width;
+                    Plan.WallItems.Add(new WallItemPlan { Type = WallItemType.Mailboxes, Position = new Vector2Int(porch.Bounds.xMin + (porch.Bounds.width - width) / 2, porch.Bounds.yMax) });
+                } else if (!Placer.TryPlace(room, FurnitureSets.AtBackWall(FurnitureType.MailboxesFloor))) {
                     TryPlaceAnySide(room, atSide, p => p.y < room.Bounds.yMin + WallGap ? float.NegativeInfinity : 0f);
                 }
 
@@ -48,5 +53,8 @@ namespace LevelGeneration {
             Chance(PlantChance, room, FurnitureSets.AtBackWall(Random.Chance(0.5f) ? FurnitureType.Ficus : FurnitureType.Sansevieria));
             return true;
         }
+
+        // Тамбур этого подъезда, а не соседнего
+        private static bool IsBeside(RoomPlan porch, RoomPlan stairwell) => porch.Bounds.yMin < stairwell.Bounds.yMax && porch.Bounds.yMax > stairwell.Bounds.yMin;
     }
 }
