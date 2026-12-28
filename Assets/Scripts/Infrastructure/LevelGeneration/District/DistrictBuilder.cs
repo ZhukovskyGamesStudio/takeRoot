@@ -4,13 +4,17 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 using Object = UnityEngine.Object;
+using Random = System.Random;
 
 namespace LevelGeneration {
     // Заменяет нарисованный город сгенерированным районом. Работает до построения карты проходимости,
     // поэтому остальная игра не отличает такой уровень от обычного
     public class DistrictBuilder {
         private const int HouseFloorOrder = -95, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
-        private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f;
+        private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
+
+        // У домов выше пяти этажей плиты электрические
+        private const int MaxWithGas = 5;
         private const int ZombieDistance = 45;
         private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
 
@@ -158,7 +162,7 @@ namespace LevelGeneration {
                     AddStairs(flight, GetPosition(house, i - 1), stairs, opening, isFree);
                 }
 
-                ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors, balconies);
+                ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors, balconies, style);
             }
 
             for (int i = 1; i < storeys.Count; i++) {
@@ -210,7 +214,7 @@ namespace LevelGeneration {
         }
 
         // Переднюю стену верхнего этажа видно с улицы: её рисунок повторяется над предыдущим и пропадает вместе с крышей
-        private void ShowUpperFacade(Roof roof, int storey, int storeysAbove, List<WallDecor> decors, List<Balcony> balconies) {
+        private void ShowUpperFacade(Roof roof, int storey, int storeysAbove, List<WallDecor> decors, List<Balcony> balconies, HouseStyle style) {
             Vector3 shift = -(Vector3)Storeys.GetViewShift(storey);
             int wallY = roof.House.yMin + storey * Storeys.MapOffset;
             // Этаж выше закрывает верх стены под ним
@@ -224,21 +228,96 @@ namespace LevelGeneration {
                 }
             }
 
+            Sprite pane = _config.StreetWindow.GetComponentInChildren<SpriteMask>(true).sprite;
             foreach (WallDecor decor in decors.Where(d => Mathf.RoundToInt(d.transform.position.y) == wallY)) {
-                // За стеклом темно: комнату за ним с улицы не видно
+                // За стеклом темно: комнату за ним с улицы не видно, только шторы. У каждой квартиры они свои
+                Random random = new(Mathf.RoundToInt(decor.transform.position.x) * 7919 ^ storey * 104729 ^ roof.House.yMin);
+                bool isWindow = false;
                 foreach (SpriteMask glass in decor.GetComponentsInChildren<SpriteMask>(true)) {
-                    roof.AddPart(glass.sprite, glass.transform.position + shift, Roof.GlassOrder - below, DarkGlass, storey);
+                    // У балконной двери стёкла другие
+                    isWindow = glass.sprite == pane;
+                    bool isDark = !isWindow || random.Chance(DarkWindows);
+                    roof.AddPart(isDark ? glass.sprite : random.Pick(_config.BehindWindows), glass.transform.position + shift, Roof.GlassOrder - below, isDark ? DarkGlass : Color.white, storey);
                 }
 
+                bool isOld = isWindow && random.Chance(style.OldWindows);
+
                 foreach (SpriteRenderer renderer in decor.GetComponentsInChildren<SpriteRenderer>(true).Where(r => r != decor.Glow)) {
-                    roof.AddPart(renderer.sprite, renderer.transform.position + shift, Roof.WindowOrder - below, Color.white, storey, renderer.flipX);
+                    roof.AddPart(isOld ? _config.OldWindow : renderer.sprite, renderer.transform.position + shift, Roof.WindowOrder - below, Color.white, storey, renderer.flipX);
                 }
             }
+
+            if (style.IsWeathered) {
+                AddDrips(roof, storey, storeysAbove == 0, wallY, decors, pane, shift, Roof.GlassOrder - below);
+                if (storey == 1 && storeysAbove < MaxWithGas) {
+                    AddGasPipe(roof, wallY, shift, Roof.WindowOrder - below);
+                }
+            }
+
+            AddConditioners(roof, storey, Roof.RailingOrder - below, decors.Where(d => Mathf.RoundToInt(d.transform.position.y) == wallY).ToList(), balconies, shift);
 
             foreach (Balcony balcony in balconies) {
                 foreach (SpriteRenderer renderer in balcony.GetComponentsInChildren<SpriteRenderer>(true)) {
                     int order = renderer == balcony.Back ? Roof.BalconyOrder : Roof.RailingOrder;
                     roof.AddPart(renderer.sprite, renderer.transform.position + shift, order - below, Color.white, storey);
+                }
+            }
+        }
+
+        // Под отливами и под парапетом некрашеная стена темнеет, но не везде
+        private void AddDrips(Roof roof, int storey, bool isLast, float wallY, List<WallDecor> decors, Sprite pane, Vector3 shift, int order) {
+            const float chance = 0.4f, sill = 1.15f, underRoof = 5.1f;
+            const int step = 9;
+            Random random = GetStoreyRandom(roof, storey);
+            foreach (WallDecor window in decors.Where(d => Mathf.RoundToInt(d.transform.position.y) == Mathf.RoundToInt(wallY))) {
+                SpriteMask glass = window.GetComponentInChildren<SpriteMask>(true);
+                if (glass != null && glass.sprite == pane && random.Chance(chance)) {
+                    roof.AddPart(random.Pick(_config.WindowDrips), new Vector3(glass.transform.TransformPoint(glass.sprite.bounds.center).x, wallY + sill) + shift, order, Color.white, storey, random.Chance(0.5f));
+                }
+            }
+
+            if (!isLast) {
+                return;
+            }
+
+            for (int x = roof.House.xMin + random.Range(1, step); x < roof.House.xMax - 2; x += random.Range(step / 2, step * 2)) {
+                roof.AddPart(random.Pick(_config.RoofDrips), new Vector3(x, wallY + underRoof) + shift, order, Color.white, storey, random.Chance(0.5f));
+            }
+        }
+
+        // У близких зёрен первые числа почти равны, и на всех этажах выпадало бы одно и то же
+        private static Random GetStoreyRandom(Roof roof, int storey) => new(unchecked(roof.House.xMin * 397 ^ roof.House.yMin ^ storey * 1300000011));
+
+        // Идёт от угла до угла над окнами первого этажа, у левого угла спускается к земле
+        private void AddGasPipe(Roof roof, int wallY, Vector3 shift, int order) {
+            const int length = 8;
+            const float height = -3f / 32f;
+            float y = wallY + height, left = roof.House.xMin + 0.5f, right = roof.House.xMax - 0.5f;
+            for (float x = left; x < right; x += length) {
+                Sprite pipe = _config.GasPipe;
+                float part = Mathf.Min(length, right - x);
+                if (part < length) {
+                    pipe = Sprite.Create(pipe.texture, new Rect(pipe.rect.position, new Vector2(Mathf.Round(part * pipe.pixelsPerUnit), pipe.rect.height)), Vector2.zero, pipe.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                }
+
+                roof.AddPart(pipe, new Vector3(x, y) + shift, order, Color.white, 1);
+            }
+
+            roof.AddPart(_config.GasRiser, new Vector3(left - 0.25f, wallY - Storeys.Height - 0.5f) + shift, order, Color.white, 1);
+        }
+
+        // Кондиционеры жильцы вешают кто где, справа от своего окна
+        private void AddConditioners(Roof roof, int storey, int order, List<WallDecor> decors, List<Balcony> balconies, Vector3 shift) {
+            const float chance = 0.14f;
+            int width = WallItemShapes.Get(WallItemType.ConditionerOutdoor).Width;
+            SpriteRenderer view = _config.WallItems[WallItemType.ConditionerOutdoor].GetComponentInChildren<SpriteRenderer>(true);
+            Random random = GetStoreyRandom(roof, storey);
+            foreach (WallDecor window in decors.Where(d => d.IsWindow)) {
+                float left = window.transform.position.x + WindowPlan.Width;
+                bool isFree = left + width < roof.House.xMax && decors.All(d => d == window || Mathf.Abs(d.transform.position.x - left) > WindowPlan.Width)
+                    && balconies.All(b => b.transform.position.x >= left + width + 1 || b.transform.position.x + BalconyPlan.Width + 1 <= left);
+                if (random.Chance(chance) && isFree) {
+                    roof.AddPart(view.sprite, new Vector3(left, window.transform.position.y) + view.transform.localPosition + shift, order, Color.white, storey);
                 }
             }
         }
@@ -324,7 +403,7 @@ namespace LevelGeneration {
             foreach (Vector2Int cell in plan.Walls.Concat(lintels)) {
                 Vector2Int front = cell + Vector2Int.down;
                 if (!plan.IsInside(front)) {
-                    Wallpaper facade = GetFacade(plan, cell, style.Facade);
+                    Wallpaper facade = GetFacade(plan, cell, plan.IsEndOn && style.EndFacade != null ? style.EndFacade : style.Facade);
                     if (isUpper && facade != null && facade.UpperWall != null) {
                         _wallpapers.SetTile((Vector3Int)(cell + position), lintels.Contains(cell) ? facade.UpperLintel : facade.UpperWall);
                     } else {

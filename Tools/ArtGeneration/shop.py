@@ -330,8 +330,23 @@ def sign(name="shop_sign", text="ПРОДУКТЫ", base="4d6b58"):
     c.rect(1, 29, w - 2, 30, k[2])
     c.has_top = True
     for a, b in letters:
-        c.dot((w - wide) // 2 + a, 13 + b, "d8d0b8")
+        c.dot((w - wide) // 2 + a, 12 + b, "d8d0b8")
     c.rect(2, 32, w - 1, h - 1, draw.SHADOW)
+    c.save(name)
+
+
+def band(name, base):
+    """Цветной фриз, на котором висит вывеска: кассеты по 2 м. Выступ 6 см, в игре повторяется вдоль всего магазина."""
+    w, h = 128, 35
+    c, k = Canvas(w, h), tones(base)
+    # Короб вывески выступает над фризом и под ним на два пикселя
+    c.framed(0, 2, w - 1, 29, k[2], k[0])
+    c.rect(1, 3, w - 2, 5, k[4])
+    c.rect(1, 27, w - 2, 28, k[1])
+    c.rect(w // 2 - 14, 6, w // 2 - 14, 26, k[1])
+    c.rect(w // 2 - 13, 6, w // 2 - 13, 26, k[3])
+    c.has_top = True
+    c.rect(0, 30, w - 1, 31, draw.SHADOW)
     c.save(name)
 
 
@@ -430,9 +445,11 @@ def supermarket():
 
 def signs():
     sign()
+    band("shop_band", "4d6b58")
     # Внутри у всех одни и те же полки с едой и бытовым, поэтому аптек и парикмахерских нет
     for name, text, base in (("market", "МИНИМАРКЕТ", "8a4238"), ("shop", "МАГАЗИН", "3f5f86"), ("bakery", "ПЕКАРНЯ", "8a6238"), ("household", "ХОЗТОВАРЫ", "4f6672"), ("grocery", "ПРОДУКТЫ 24", "7d3f4c")):
         sign("shop_sign_" + name, text, base)
+        band("shop_band_" + name, base)
 
 
 if __name__ == "__main__":

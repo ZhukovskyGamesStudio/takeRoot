@@ -2,9 +2,9 @@
 
 Крыша — один лист на каждую ориентацию дома. RoofTiler режет его по клеткам и повторяет середину: у дома длинной стороной к нам
 столбцы, у стоящего торцом — ряды. Клетки земли и стены в игре одного масштаба, поэтому и глубина, и высота здесь 1:1."""
+import hashlib
 import os
 import random
-import zlib
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageFilter
@@ -27,7 +27,8 @@ LIGHT = {FRONT_FACE: 1.0, BACK_FACE: 0.93, LEFT_FACE: 1.05, RIGHT_FACE: 0.86}
 
 
 def noise(*key):
-    return zlib.crc32(repr(key).encode()) / 0xffffffff
+    # Не crc32: у соседних листов он даёт почти равные числа, и по скату идут косые полосы
+    return int(hashlib.md5(repr(key).encode()).hexdigest()[:8], 16) / 0xffffffff
 
 
 def faces(w, h):
@@ -49,8 +50,12 @@ def faces(w, h):
 
 def slate(face, u, t):
     """Волнистый шифер: волна 8 пикселей, лист шириной в метр, ряд через полтора."""
-    wave = (0.88, 0.95, 1.02, 1.07, 1.07, 1.02, 0.96, 0.9)[int(u) % 8]
-    column, row = int(u // 64) % 5 if face > 1 else int(u // 64), int(t // 90)
+    wave = (0.955, 0.98, 1.005, 1.025, 1.025, 1.005, 0.98, 0.96)[int(u) % 8]
+    # Нижний край листа идёт волной, ряды сдвинуты на пол-листа
+    t += int(u) % 8 in (3, 4)
+    row = int(t // 90)
+    shifted = int((u + 32 * (row % 2)) // 64)
+    column = shifted % 5 if face > 1 else shifted
     tone = noise("sheet", face, column, row)
     k = wave * (0.97 + 0.06 * tone)
     inside = t % 90
@@ -86,12 +91,9 @@ def iron(face, u, t):
 def hip_roof(name, w, h, cover):
     inside, face, along, climb = faces(w, h)
     # Стыки скатов накрыты коньком одной ширины, как бы ни сжимался скат
-    label = Image.fromarray(np.where(inside, face * 60 + 40, 0).astype(np.uint8))
+    label = Image.fromarray((face * 60 + 40).astype(np.uint8))
     size = CAP * 2 + 1
     is_cap = (np.array(label.filter(ImageFilter.MaxFilter(size))) != np.array(label.filter(ImageFilter.MinFilter(size)))) & inside
-    border = Image.fromarray((inside * 255).astype(np.uint8))
-    near_edge = np.array(border.filter(ImageFilter.MinFilter(size))) == 0
-    is_cap &= ~near_edge | (climb > CAP * 2)
     ring = np.array(Image.fromarray((is_cap * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) == 0
     out = np.zeros((h * CELL, w * CELL, 4), np.uint8)
     base, _ = cover(0, 0, 0)
@@ -106,9 +108,13 @@ def hip_roof(name, w, h, cover):
     for y, x in zip(*np.where(inside)):
         f, u, t = int(face[y, x]), along[y, x], climb[y, x]
         if is_cap[y, x]:
-            paint(y, x, base, 0.62 if ring[y, x] else 1.12)
+            # Жесть гнутая: свет сверху и слева, другая сторона темнее
+            is_lit, is_dark = not is_cap[y - 2, x] or not is_cap[y, x - 2], not is_cap[y + 3, x] or not is_cap[y, x + 3]
+            paint(y, x, base, 0.62 if ring[y, x] else 1.24 if is_lit else 0.92 if is_dark else 1.1)
             continue
         tone, k = cover(f, u, t)
+        if is_cap[y - 1, x] or is_cap[y - 2, x]:
+            k *= 0.84
         # К свесу скат темнее: туда стекает грязь
         k *= LIGHT[f] * (0.93 + 0.07 * min(1, t / 300))
         if f != BACK_FACE and t < 3 or f == BACK_FACE and t < 5:
@@ -155,7 +161,7 @@ def dormer(name, cover):
                 # Дощатый передок, в нём решётка
                 k = "3b2f27" if abs(x) > half - 1 or up < 1 else "75665a" if int(x + 100) % 12 else "5d5046"
                 if abs(x) < 17 and 8 <= up < 35:
-                    k = "2a2320" if abs(x) > 16 or up < 9 or up >= 34 else "8a7a69" if abs(x) > 13 or up < 12 or up >= 31 else "2b2725" if (int(up) - 12) % 5 > 2 else "7c6d5e"
+                    k = "2a2320" if abs(x) > 16 or up < 9 or up >= 34 else "8a7a69" if abs(x) > 13 or up < 12 or up >= 32 else "2b2725" if (int(up) - 12) % 5 > 2 else "7c6d5e"
                 if up > high - 9:
                     k = "4d4138"
                 c.dot(px, y, k)
@@ -168,16 +174,24 @@ def dormer(name, cover):
                     k = shade(base, 1.12 if abs(x) < 3 else 0.62)
                 elif d < 5:
                     k = "2f2925" if d < 1 else "7a6a55"
-                elif t < 1 or high - 2 <= SLOPE * (d + 1.5):
+                elif t < 1 or high - 2 <= SLOPE * (d + 3.5):
                     k = shade(base, 0.55)
                 else:
                     tone, k = cover(2, d + 0.2, t)
                     k = shade(tone, k * (1.05 if x < 0 else 0.86))
                 c.dot(px, y, k)
-    # Тень вправо, как у трубы: у низа шире, к вершине сходит на нет
+    # Жестяной фартук на шифере под передком и тень от него
+    left, end = int(middle) - half - 1, int(middle) + half
+    c.rect(left, ground - 3, end, ground - 3, "8a9092")
+    c.rect(left, ground - 2, end, ground - 1, "5d6163")
+    c.rect(left, ground, end, ground, "343332")
+    c.rect(left + 1, ground + 1, end + 1, ground + 2, (0, 0, 0, 70))
+    # Тень вправо, как у трубы: у низа шире, к вершине сходит на нет, край без уступов
+    edge = 0
     for y in range(ground):
         right = max((x for x in range(w) if c.im.getpixel((x, y))[3]), default=0)
-        for x in range(right + 1, right + 1 + round(cast * (y + 1) / ground) if right else 0):
+        edge = max(edge - 1, right + round(cast * (y + 1) / ground)) if right else 0
+        for x in range(right + 1, edge + 1 if right else 0):
             c.dot(x, y, (0, 0, 0, 70))
     c.has_top = True
     os.makedirs(f"{ROOFS}/hip", exist_ok=True)

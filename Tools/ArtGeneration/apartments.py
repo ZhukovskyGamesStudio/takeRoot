@@ -21,7 +21,7 @@ BRICK_W, BRICK_H, BRICK, MORTAR = 16, 5, "98958c", "86837a"
 PLINTH = 46
 
 
-def bricks(c, rnd, top, bottom):
+def bricks(c, rnd, top, bottom, brick=BRICK, mortar=MORTAR):
     """Последний ряд кончается швом: лишние пиксели раздаются рядам, иначе на стыке этажей ряд двоится."""
     w = c.im.width
     courses, extra = divmod(bottom - top, BRICK_H)
@@ -30,10 +30,10 @@ def bricks(c, rnd, top, bottom):
         height = BRICK_H + (1 if any(course == courses * (2 * k + 1) // (2 * extra) for k in range(extra)) else 0)
         shift = BRICK_W // 2 if course % 2 else 0
         for x in range(0, w, BRICK_W):
-            tone = shade(BRICK, rnd.choice((0.96, 0.98, 1, 1, 1, 1.02, 1.03)))
+            tone = shade(brick, rnd.choice((0.96, 0.98, 1, 1, 1, 1.02, 1.03)))
             for i in range(BRICK_W):
                 for j in range(height):
-                    c.dot((x + shift + i) % w, y + j, MORTAR if i == BRICK_W - 1 or j == height - 1 else tone)
+                    c.dot((x + shift + i) % w, y + j, mortar if i == BRICK_W - 1 or j == height - 1 else tone)
         y += height
 
 
