@@ -232,7 +232,7 @@ namespace LevelGeneration {
 
             if (entrance.IsToShop) {
                 Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root);
-                AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
+                AddShopLamp(house, entrance);
                 AddShopBand(house, entrance, _config.ShopBands[_sign % _config.ShopBands.Count]);
                 AddDecor(_config.ShopSign, door, _config.ShopSigns[_sign++ % _config.ShopSigns.Count]);
                 return;
@@ -284,6 +284,16 @@ namespace LevelGeneration {
                 // Бетонный козырёк шире деревянного
                 int aside = house.Plan.IsApartments ? 2 : isWindow ? 0 : 1;
                 AddDecor(_config.HouseNumber, left + Vector2Int.left * aside, _config.HouseNumbers[number]);
+            }
+        }
+
+        // Справа от двери, а если там окно — слева. Между двумя окнами фонаря нет
+        private void AddShopLamp(PlacedHouse house, PassagePlan entrance) {
+            foreach (int x in new[] { entrance.Area.xMax, entrance.Area.xMin - 1 }) {
+                if (!house.Plan.Windows.Any(w => w.IsSeenFromOutside && x >= w.Position.x && x < w.Position.x + WindowPlan.Width)) {
+                    AddDecor(_config.PorchLamp, house.Position + new Vector2Int(x, entrance.Area.yMin));
+                    return;
+                }
             }
         }
 

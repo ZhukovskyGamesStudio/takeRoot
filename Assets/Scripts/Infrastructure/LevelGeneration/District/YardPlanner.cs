@@ -99,7 +99,8 @@ namespace LevelGeneration {
             }
 
             // У одного подъезда сплошная изгородь, у другого цветы: вперемешку куски выглядят склеенными
-            bool isFlowers = fence >= 0 || _random.Chance(0.5f);
+            const int shortestHedge = 6;
+            bool isFlowers = fence >= 0 || to - from < shortestHedge || _random.Chance(0.5f);
             if (fence >= 0) {
                 // Цветник ровно за оградкой
                 (from, to) = AddLowFence(from, to, house.Area.yMin - 3, fence);

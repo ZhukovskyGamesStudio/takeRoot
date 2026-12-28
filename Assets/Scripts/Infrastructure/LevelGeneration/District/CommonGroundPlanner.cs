@@ -221,7 +221,7 @@ namespace LevelGeneration {
 
         // Напротив дорожки в кармане и на стоянке не паркуются: иначе она выходит в дверцу машины
         private void OpenPockets() {
-            const float back = 3f, aside = 1.5f;
+            const float back = 3f, aside = 2.2f;
             const int across = 12;
             List<RoadLine> pockets = _plan.Roads.Where(r => r.IsPocket).ToList();
             HashSet<Vector2Int> open = new();
