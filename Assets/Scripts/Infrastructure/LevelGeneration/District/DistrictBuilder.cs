@@ -23,6 +23,7 @@ namespace LevelGeneration {
         private const float CeilingLampRadius = 7f;
 
         private readonly LevelGenerationConfig _config;
+        private List<FenceSprites> _fences;
 
         // Стены домов: на карту они попадают клетками, без объектов
         public HashSet<Vector2Int> Walls { get; } = new();
@@ -63,7 +64,7 @@ namespace LevelGeneration {
             }
 
             foreach (FencePlan fence in _plan.Fences) {
-                _yards.AddFence(fence, GetStyle(fence.Owner).Fence);
+                _yards.AddFence(fence, GetFence(fence.Owner));
             }
 
             foreach (FurniturePlan item in _plan.Objects) {
@@ -125,6 +126,16 @@ namespace LevelGeneration {
         private static Vector2Int GetPosition(PlacedHouse house, int storey) => house.Position + Vector2Int.up * (storey * Storeys.MapOffset);
 
         // У каждой квартиры свои хозяева. Общее, фасад и крыша — как у всего дома
+        // У соседей заборы разные, даже если дома одного стиля
+        private FenceSprites GetFence(PlacedHouse house) {
+            if (!house.Plan.IsPrivate) {
+                return GetStyle(house).Fence;
+            }
+
+            _fences ??= _config.Styles.Select(s => s.Fence).GroupBy(f => f.Post).Select(g => g.First()).ToList();
+            return _fences[house.FenceNumber % _fences.Count];
+        }
+
         private HouseStyle GetStyle(PlacedHouse house, RoomPlan room) {
             return room is { IsInShop: true } ? _config.ShopBuilding : room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[room.Style % _config.Styles.Count];
         }

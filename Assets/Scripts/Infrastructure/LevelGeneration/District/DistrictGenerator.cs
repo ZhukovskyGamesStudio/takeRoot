@@ -300,12 +300,19 @@ namespace LevelGeneration {
             for (int i = 0; i < PlansPerHouse; i++) {
                 HousePlan plan = _houses.Generate(PickScheme(street, building.Storeys > 1), street == Side.North);
                 Vector2Int position = new(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), street == Side.North ? place.yMax - plan.Size.y : place.yMin);
-                PlacedHouse house = new() { Plan = plan, Position = position, Street = street, StreetName = road?.Name, HasCanopy = _random.Chance(0.5f) };
+                PlacedHouse house = new() { Plan = plan, Position = position + GetSetback(street), Street = street, StreetName = road?.Name, HasCanopy = _random.Chance(0.5f) };
                 if (TryFit(house)) {
                     _plan.AddHouse(house);
                     return;
                 }
             }
+        }
+
+        // Каждый строился сам: кто ближе к улице, кто глубже на участке
+        private Vector2Int GetSetback(Side street) {
+            const int deepest = 7, aside = 2;
+            int deep = _random.Range(0, deepest), shift = _random.Range(-aside, aside);
+            return street switch { Side.South => new Vector2Int(shift, deep), Side.North => new Vector2Int(shift, -deep), Side.West => new Vector2Int(deep, shift), _ => new Vector2Int(-deep, shift) };
         }
 
         // У дома длинной стороной к нам подъезды всегда с нашей стороны, где бы ни была улица
@@ -665,7 +672,7 @@ namespace LevelGeneration {
             int Beside(FurnitureType type, bool isLeft) => isLeft ? x - gap - FurnitureShapes.Get(type).Width : x + door.width + gap;
             TryAdd(FurnitureType.Bench, Beside(FurnitureType.Bench, isMirrored), y);
             if (_random.Chance(0.5f)) {
-                TryAdd(FurnitureType.GarbageBin, Beside(FurnitureType.GarbageBin, !isMirrored), y);
+                TryAdd(FurnitureType.StreetBin, Beside(FurnitureType.StreetBin, !isMirrored), y);
             }
         }
 
@@ -834,6 +841,9 @@ namespace LevelGeneration {
             foreach (CityBuilding kiosk in near.Where(b => b.Kind == BuildingKind.Kiosk)) {
                 roadside.AddKiosk(ToTiles(kiosk.Area.center));
             }
+
+            roadside.AddSigns();
+            roadside.AddBarriers();
         }
 
         // Вдоль улицы у самой обочины: столбы с одной стороны, фонари с другой

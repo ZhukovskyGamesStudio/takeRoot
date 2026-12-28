@@ -190,7 +190,7 @@ namespace LevelGeneration {
                 }
 
                 _plan.Playgrounds.Add(place);
-                _plan.Surfaces.Add(GetSurface(place));
+                SurfaceKind surface = new SurfacePicker(_random, _plan).AddPlayground(GetSurface(place));
                 bool isBig = size == BigPlayground, isMirrored = _random.Chance(0.5f);
                 int x = 0, back = FrontRowDepth, entrance = 0;
                 List<Vector2> walked = new();
@@ -209,6 +209,11 @@ namespace LevelGeneration {
                     FurniturePlan item = Add(place, row[i], x, y, isMirrored);
                     item.IsMirrored = row[i] is FurnitureType.Slide or FurnitureType.PlayTown or FurnitureType.Climber && _random.Chance(0.5f);
                     item.View = row[i] is FurnitureType.PlayTown or FurnitureType.Climber ? _random.Next(TownViews) : 0;
+                    if (surface == SurfaceKind.BlueWithIslands) {
+                        // Синее на синем сливается: у городка синий рисунок первый, у рукохода второй
+                        item.View = row[i] == FurnitureType.PlayTown ? 1 : 0;
+                    }
+
                     walked.Add(new Vector2(GetX(place, x + width / 2f - 0.5f, isMirrored), place.yMin + back - 1.6f + _random.Range(-0.5f, 0.3f)));
                     x += width;
                     if (i == row.Count - 1) {
@@ -226,11 +231,6 @@ namespace LevelGeneration {
 
                 int shift = _random.Range(isBig ? -6 : -3, isBig ? 6 : 3);
                 Add(place, FurnitureType.Sandbox, size.x / 2 - 2 + shift, _random.Range(0, 1), isMirrored);
-                if (isBig && _plan.Objects.All(o => o.Type != FurnitureType.CarpetRack)) {
-                    int rack = shift > 0 ? _random.Range(0, 1) : size.x - 6 - _random.Range(0, 1);
-                    Add(place, FurnitureType.CarpetRack, rack, _random.Range(0, 2), isMirrored);
-                }
-
                 walked = walked.OrderBy(p => p.x).ToList();
                 if (house.Plan.IsEndOn) {
                     AddSideEntrance(place, GetOutside(house), walked);

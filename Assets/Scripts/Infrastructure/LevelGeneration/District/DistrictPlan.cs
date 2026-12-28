@@ -344,6 +344,9 @@ namespace LevelGeneration {
 
         public YardCharacter Yard;
 
+        // Какой по счёту забор из тех, что есть у стилей частных домов
+        public int FenceNumber;
+
         // Козырёк на столбах есть не у всех
         public bool HasCanopy;
 

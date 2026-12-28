@@ -4,11 +4,13 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Остановки и ларьки у тротуаров. Ставятся до участков: заборы их обходят
+    // Остановки у бордюра, ларьки за тротуаром, знаки у переходов и шлагбаумы. Ставятся до участков: заборы их обходят
     public class RoadsidePlanner {
         // Наклонная улица ушла бы от прямого павильона
         private const float MaxSlant = 0.3f;
         private const int MaxShift = 60, Step = 2;
+
+        private const int KioskColors = 100, BinViews = 2;
 
         // Остановка напротив не ровно через дорогу, а чуть дальше по ходу
         private const float OppositeShift = 26f;
@@ -30,36 +32,170 @@ namespace LevelGeneration {
                 return;
             }
 
-            TryAddAlong(street.road, street.along, 1, GetStop);
-            TryAddAlong(street.road, street.along + OppositeShift, -1, GetStop);
+            foreach ((float along, int side) in new[] { (street.along, 1), (street.along + OppositeShift, -1) }) {
+                if (!TryAddAlong(street.road, along, side, GetStop, TryPlaceAtKerb)) {
+                    TryAddAlong(street.road, along, side, GetStop, TryPlace);
+                }
+            }
         }
 
         // Ларёк бывает только у тротуара: посреди травы к нему никто не подойдёт
         public void AddKiosk(Vector2 place) {
-            FurniturePlan GetKiosk(Side side) => side == Side.South ? null : new FurniturePlan { Type = FurnitureType.Kiosk, View = _random.Next(100) };
+            // Два одинаковых рядом не ставят: новый стоит через один
+            const float near = 60f;
+            FurniturePlan GetKiosk(Side side) => side == Side.South ? null : new FurniturePlan { Type = FurnitureType.Kiosk, View = _random.Next(KioskColors) };
             if (FindStreet(place) is not { } street) {
                 return;
             }
 
             int side = _random.Chance(0.5f) ? 1 : -1;
-            if (!TryAddAlong(street.road, street.along, side, GetKiosk)) {
-                TryAddAlong(street.road, street.along, -side, GetKiosk);
+            if (!TryAddAlong(street.road, street.along, side, GetKiosk, TryPlace) && !TryAddAlong(street.road, street.along, -side, GetKiosk, TryPlace)) {
+                return;
             }
+
+            FurniturePlan kiosk = _plan.Pavilions[^1];
+            FurniturePlan neighbour = _plan.Pavilions.Where(p => p != kiosk && p.Type is FurnitureType.Kiosk or FurnitureType.KioskModern && (p.Position - kiosk.Position).magnitude < near).OrderBy(p => (p.Position - kiosk.Position).sqrMagnitude).FirstOrDefault();
+            if (neighbour == null ? _random.Chance(0.5f) : neighbour.Type == FurnitureType.Kiosk) {
+                kiosk.Type = FurnitureType.KioskModern;
+            }
+
+            PaveKiosk(kiosk, street.road);
         }
 
         // side — с какой стороны от улицы стоит павильон: открыт он всегда к ней
         private static FurniturePlan GetStop(Side side) => side switch {
-            Side.North => new FurniturePlan { Type = FurnitureType.BusStop },
-            Side.South => new FurniturePlan { Type = FurnitureType.BusStopBack },
-            _ => new FurniturePlan { Type = FurnitureType.BusStopSide, IsMirrored = side == Side.East }
+            Side.North => new FurniturePlan { Type = FurnitureType.BusStopGlass },
+            Side.South => new FurniturePlan { Type = FurnitureType.BusStopGlassBack },
+            _ => new FurniturePlan { Type = FurnitureType.BusStopGlassSide, IsMirrored = side == Side.East }
         };
+
+        // Перед окошком плитка до самого тротуара
+        private void PaveKiosk(FurniturePlan kiosk, RoadLine road) {
+            const int depth = 3, reach = 12;
+            RectInt area = kiosk.Footprint;
+            Vector2 center = area.center, street = CityCurve.GetPoint(road.Points, CityCurve.GetNearest(road.Points, center).along).point;
+            int left = area.xMin, right = area.xMax - 1;
+            if (Mathf.Abs(street.x - center.x) > Mathf.Abs(street.y - center.y)) {
+                int step = street.x < center.x ? -1 : 1, edge = step < 0 ? left : right;
+                for (int i = 0; i < reach && CityCurve.GetNearest(road.Points, new Vector2(edge, area.yMin - 1)).distance > road.Reach - 1f; i++) {
+                    edge += step;
+                }
+
+                (left, right) = (Mathf.Min(left, edge), Mathf.Max(right, edge));
+            }
+
+            RectInt front = new(left, area.yMin - depth, right - left + 1, depth);
+            if (front.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c))) {
+                Pave(new Vector2(left + 0.5f, area.yMin - depth / 2f), new Vector2(right - 0.5f, area.yMin - depth / 2f), Vector2.up, depth / 2f);
+                TryAddBin(new Vector2Int(street.x < center.x ? area.xMax : area.xMin - 1, area.yMin));
+            }
+        }
+
+        // Прямоугольник плитки из узких полос: у одной широкой скруглённые концы торчали бы на газон
+        private void Pave(Vector2 from, Vector2 to, Vector2 across, float half) {
+            const float strip = 1f;
+            for (float shift = -half + strip; shift < half - strip + 0.5f; shift += 0.5f) {
+                _plan.AddTrail(new List<Vector2> { from + across * shift, to + across * shift }, strip, true);
+            }
+
+            RectInt cells = new() { min = Vector2Int.FloorToInt(Vector2.Min(from, to) - VectorAbs(across) * half), max = Vector2Int.CeilToInt(Vector2.Max(from, to) + VectorAbs(across) * half) + Vector2Int.one };
+            _plan.Paths.UnionWith(cells.GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
+        }
+
+        private static Vector2 VectorAbs(Vector2 value) => new(Mathf.Abs(value.x), Mathf.Abs(value.y));
+
+        private void TryAddBin(Vector2Int cell) {
+            if (_plan.Area.Contains(cell) && _plan.IsWalkable(cell)) {
+                _plan.AddObject(new FurniturePlan { Type = FurnitureType.StreetBin, Position = cell, View = _random.Next(BinViews) });
+            }
+        }
+
+        // Знак виден только едущим вверх или вниз по экрану: ребром он не нарисован. Стоит справа по ходу, перед переходом
+        public void AddSigns() {
+            const int crossing = 0, back = 5;
+            const float maxSlant = 0.25f, toKerb = 1.6f, gap = 1.5f, minLawn = 3f;
+            foreach ((RoadLine road, List<float> places) in _plan.Zebras) {
+                foreach (float along in places) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+                    if (road.Lawn < minLawn || Mathf.Abs(direction.x) > maxSlant) {
+                        continue;
+                    }
+
+                    Vector2 up = direction.y > 0f ? direction : -direction, right = new(up.y, -up.x);
+                    foreach (int side in new[] { 1, -1 }) {
+                        Vector2 pole = point + side * (right * (road.Width / 2f + toKerb) - up * (ZebraPlanner.Width / 2f + gap));
+                        // Столб посередине двух клеток
+                        FurniturePlan sign = new() { Type = FurnitureType.StreetSign, Position = new Vector2Int(Mathf.RoundToInt(pole.x - 0.5f), Mathf.RoundToInt(pole.y)), View = side > 0 ? crossing : back };
+                        if (IsOnLawn(sign, road)) {
+                            _plan.AddObject(sign);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Тумба слева от въезда во двор, стрела поперёк. Занята только клетка под тумбой, пройти можно и под стрелой
+        public void AddBarriers() {
+            const int most = 2, arm = 9;
+            const float chance = 0.6f, fromStreet = 5f, reach = 40f, straight = 0.02f, toKerb = 0.7f;
+            int added = 0;
+            foreach (RoadLine drive in _plan.Roads.Where(r => r.IsDrive && !r.IsPocket).OrderBy(_ => _random.Next()).ToList()) {
+                if (added >= most || !_random.Chance(chance)) {
+                    continue;
+                }
+
+                // Въезд там, где проезд начинается от улицы: в тупике шлагбаума не бывает
+                float length = CityCurve.GetLength(drive.Points);
+                bool isOpen = _random.Chance(0.4f);
+                List<float> places = new();
+                foreach (bool isEnd in new[] { false, true }) {
+                    Vector2 mouth = isEnd ? drive.Points[^1] : drive.Points[0];
+                    RoadLine street = _plan.Roads.Find(r => r.HasSidewalks && CityCurve.GetNearest(r.Points, mouth).distance < r.Width / 2f);
+                    if (street != null) {
+                        places.AddRange(Enumerable.Range(0, Mathf.FloorToInt(Mathf.Min(reach, length))).Select(i => isEnd ? length - i : i).Select(i => (float)i).Where(i => CityCurve.GetNearest(street.Points, CityCurve.GetPoint(drive.Points, i).point).distance > street.Reach + fromStreet));
+                    }
+                }
+
+                foreach (float along in places) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(drive.Points, along);
+                    if (Mathf.Abs(direction.x) > straight || _plan.Roads.Any(r => r != drive && !r.HasSidewalks && CityCurve.GetNearest(r.Points, point).distance < r.Reach + drive.Reach + 1f)) {
+                        continue;
+                    }
+
+                    bool isMirrored = _random.Chance(0.5f);
+                    if (TryAddBarrier(isMirrored) || TryAddBarrier(!isMirrored)) {
+                        added++;
+                        break;
+                    }
+
+                    bool TryAddBarrier(bool isFromRight) {
+                        float side = isFromRight ? 1f : -1f;
+                        Vector2Int cell = new(Mathf.RoundToInt(point.x + side * (drive.Width / 2f + toKerb)), Mathf.RoundToInt(point.y));
+                        RectInt under = new(isFromRight ? cell.x - arm : cell.x + 1, cell.y - 1, arm, 3), around = new(cell.x - 1, cell.y - 1, 3, 3);
+                        if (!around.GetCells().Concat(under.GetCells()).All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) || _plan.IsNearTrail(new RectInt(cell, Vector2Int.one), 1)) {
+                            return false;
+                        }
+
+                        _plan.AddObject(new FurniturePlan { Type = isOpen ? FurnitureType.BarrierOpen : FurnitureType.BarrierClosed, Position = cell, IsMirrored = isFromRight });
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // На полосе между бордюром и тротуаром, не на дорожке и не у чужого проезда
+        private bool IsOnLawn(FurniturePlan item, RoadLine road) {
+            RectInt area = item.Footprint;
+            return area.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) && item.Drawn.yMax <= _plan.Area.yMax && !_plan.Lots.Any(l => l.Overlaps(area)) && !_plan.IsNearTrail(area, 0) &&
+                   !_plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, area.center).distance < r.Reach + area.width / 2f) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(item.Drawn);
+        }
 
         private (RoadLine road, float along)? FindStreet(Vector2 place) {
             return _plan.Roads.Where(r => r.HasMarking).Select(r => (road: r, nearest: CityCurve.GetNearest(r.Points, place))).OrderBy(r => r.nearest.distance)
                 .Select(r => ((RoadLine, float)?)(r.road, r.nearest.along)).FirstOrDefault();
         }
 
-        private bool TryAddAlong(RoadLine road, float along, int side, System.Func<Side, FurniturePlan> create) {
+        private bool TryAddAlong(RoadLine road, float along, int side, System.Func<Side, FurniturePlan> create, System.Func<FurniturePlan, Vector2, Side, RoadLine, bool> place) {
             float length = CityCurve.GetLength(road.Points);
             for (int shift = 0; shift <= MaxShift; shift += Step) {
                 foreach (float at in new[] { along + shift, along - shift }) {
@@ -74,9 +210,9 @@ namespace LevelGeneration {
                         continue;
                     }
 
-                    Side place = isAcross ? normal.y > 0f ? Side.North : Side.South : normal.x > 0f ? Side.East : Side.West;
-                    FurniturePlan item = create(place);
-                    if (item != null && TryPlace(item, point, place, road)) {
+                    Side aside = isAcross ? normal.y > 0f ? Side.North : Side.South : normal.x > 0f ? Side.East : Side.West;
+                    FurniturePlan item = create(aside);
+                    if (item != null && place(item, point, aside, road)) {
                         Add(item);
                         return true;
                     }
@@ -84,6 +220,36 @@ namespace LevelGeneration {
             }
 
             return false;
+        }
+
+        // Между бордюром и тротуаром: автобус открывает двери прямо к ней. Под ней и вокруг плитка от бордюра до тротуара
+        private bool TryPlaceAtKerb(FurniturePlan item, Vector2 point, Side side, RoadLine road) {
+            const float gapAcross = 0.8f, gapBeside = 1.8f, maxSlant = 0.12f;
+            const int binGap = 2;
+            Vector2 away = side switch { Side.North => Vector2.up, Side.South => Vector2.down, Side.East => Vector2.right, _ => Vector2.left };
+            bool isAcross = away.y != 0f;
+            Vector2Int size = item.Footprint.size;
+            float depth = isAcross ? size.y : size.x, gap = isAcross ? gapAcross : gapBeside;
+            Vector2 direction = CityCurve.GetPoint(road.Points, CityCurve.GetNearest(road.Points, point).along).direction;
+            if (road.Lawn < depth + gap || Mathf.Min(Mathf.Abs(direction.x), Mathf.Abs(direction.y)) > maxSlant) {
+                return false;
+            }
+
+            // Клетка рисуется вокруг своей целой точки
+            item.Position = Vector2Int.RoundToInt(point + away * (road.Width / 2f + gap + depth / 2f) - (Vector2)size / 2f + Vector2.one / 2f);
+            RectInt area = item.Footprint;
+            RectInt wide = isAcross ? new RectInt(area.xMin - binGap - 1, area.yMin, area.width + 2 * binGap + 2, area.height) : new RectInt(area.xMin, area.yMin - binGap - 1, area.width, area.height + 2 * binGap + 2);
+            if (!wide.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) || !IsOnLawn(item, road) || _plan.IsNearTrail(wide, 1)) {
+                return false;
+            }
+
+            Vector2 along = isAcross ? Vector2.right : Vector2.up, middle = area.center - Vector2.one / 2f;
+            float half = (isAcross ? size.x : size.y) / 2f + binGap;
+            Vector2 kerb = middle + away * (road.Width / 2f - Mathf.Abs(Vector2.Dot(middle - point, away)));
+            Pave(kerb, kerb + away * (road.Lawn + road.Sidewalk / 2f), along, half);
+            // Урна со стороны, где нет таблички
+            TryAddBin(isAcross ? new Vector2Int(area.xMin - binGap, area.yMin + 1) : new Vector2Int(item.IsMirrored ? area.xMax - 1 : area.xMin, area.yMin - binGap));
+            return true;
         }
 
         // Отъезжает от середины улицы, пока не окажется за тротуаром

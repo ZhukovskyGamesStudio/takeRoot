@@ -57,7 +57,7 @@ namespace LevelGeneration {
         }
 
         private void CountCells() {
-            const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12, toLamp = 10, inLine = 3, poleHeight = 18;
+            const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12, toLamp = 10, inLine = 3, poleHeight = 18, trunk = 5;
             RectInt area = _plan.Area;
             _open = new CellCounter(area);
             _rooted = new CellCounter(area);
@@ -109,7 +109,9 @@ namespace LevelGeneration {
                 float length = CityCurve.GetLength(trail.Points);
                 foreach (Vector2Int cell in Enumerable.Range(0, Mathf.CeilToInt(length)).Select(i => Vector2Int.RoundToInt(CityCurve.GetPoint(trail.Points, i).point)).Distinct()) {
                     (trail.IsPaved ? _paved : _trails).Add(cell);
-                    _rooted.Add(new RectInt(cell.x - 2, cell.y - 1, 5, 4));
+                    // Ствол чуть ниже мощёной дорожки перечеркнул бы её
+                    int below = trail.IsPaved ? trunk : 1;
+                    _rooted.Add(new RectInt(cell.x - 2, cell.y - below, 5, below + 3));
                 }
             }
 

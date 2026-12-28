@@ -173,7 +173,7 @@ namespace LevelGeneration {
             TryAdd(FurnitureType.ChinUpBars, yard.xMin + 4, yard.yMin + 4);
             // Лицом к нам: сидящий видит площадку
             TryAdd(FurnitureType.Bench, yard.xMax - 4, yard.yMin + 6);
-            _plan.Surfaces.Add(new RectInt(yard.xMin + 1, yard.yMin + 1, yard.width - 1, yard.height - 1));
+            new SurfacePicker(_random, _plan).AddSmall(new RectInt(yard.xMin + 1, yard.yMin + 1, yard.width - 1, yard.height - 1));
             AddTrailToDrive(house, new Vector2(yard.xMin + 2, yard.yMin + 4));
         }
 
@@ -216,7 +216,7 @@ namespace LevelGeneration {
                 TryAdd(Toys[i], toy.x, toy.y, _random.Chance(0.5f));
                 int toyWidth = FurnitureShapes.Get(Toys[i]).Width;
                 RectInt surface = new(toy.x - 1, toy.y - 3, toyWidth + 2, 7);
-                _plan.Surfaces.Add(surface);
+                new SurfacePicker(_random, _plan).AddSmall(surface);
 
                 // Воспитатель сидит лицом к песочнице, за ней сбоку: с той или с другой стороны
                 int sandboxY = ground.yMax - pavilion.Depth - toyRow - 3 - _random.Range(0, 2);

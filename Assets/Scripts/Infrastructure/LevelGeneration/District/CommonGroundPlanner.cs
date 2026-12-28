@@ -26,6 +26,16 @@ namespace LevelGeneration {
         private readonly List<List<Vector2>> _mainTrails = new();
 
         private readonly List<RectInt> _sportsGrounds = new();
+        private readonly List<SportsKind> _sports = new();
+
+        // Чем занято спортивное поле. Земляное без покрытия и без линий
+        private enum SportsKind {
+            FootballGreen,
+            BasketballBlue,
+            BasketballAsphalt,
+            Dirt,
+            FootballRed
+        }
 
         public CommonGroundPlanner(Random random, DistrictPlan plan) {
             _random = random;
@@ -39,6 +49,7 @@ namespace LevelGeneration {
             }
 
             AddSportsGrounds();
+            AddTrainers();
             foreach (PlacedHouse house in _houses) {
                 AddMainTrail(house);
             }
@@ -58,61 +69,106 @@ namespace LevelGeneration {
             RemoveScraps();
             TrimEnds();
             OpenPockets();
+            AddCarpetRack();
         }
 
         // Площадки с воротами и турниками на пустых газонах. Ворота нарисованы только анфас, поэтому поле всегда длинной стороной вглубь
         private void AddSportsGrounds() {
-            const int step = 3, housesPerGround = 5, toHouse = 80, apart = 150, toWall = 6, toWindows = 20, tries = 20, besideGround = 8, open = 20;
-            Vector2Int size = new(24, 42);
+            const int housesPerGround = 5, toWindows = 20;
             for (int left = Mathf.CeilToInt(_houses.Count / (float)housesPerGround); left > 0; left--) {
+                SportsKind kind = PickSports();
+                // У ворот ширина нечётная, у щита чётная: так они встают на ось поля
+                Vector2Int size = new(kind is SportsKind.BasketballBlue or SportsKind.BasketballAsphalt ? 24 : 25, 42);
                 // Мяч не долетает до окон и дверей
-                List<RectInt> drawn = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - toWall, h.Drawn.yMin - toWindows, h.Drawn.width + 2 * toWall, h.Drawn.height + toWindows + 4)).ToList();
-                List<RectInt> places = new();
-                for (int x = _plan.Area.xMin + step; x + size.x < _plan.Area.xMax; x += step) {
-                    for (int y = _plan.Area.yMin + step; y + size.y < _plan.Area.yMax; y += step) {
-                        RectInt place = new(x, y, size.x, size.y);
-                        bool isSuitable = !drawn.Any(place.Overlaps) && !_plan.Houses.Any(h => h.Plot.Overlaps(place) || h.Grounds.Overlaps(place)) && _sportsGrounds.All(g => (g.center - place.center).magnitude > apart) && _houses.Any(h => (h.Area.center - place.center).magnitude < toHouse);
-                        if (isSuitable && !_plan.Playgrounds.Any(g => new RectInt(g.xMin - besideGround, g.yMin - besideGround, g.width + 2 * besideGround, g.height + 2 * besideGround).Overlaps(place)) && !_plan.IsNearRoad(place) && _plan.IsFree(place) && !_plan.IsNearTrail(place)) {
-                            places.Add(place);
-                        }
-                    }
-                }
-
-                // Без подхода площадку не ставят
-                // Сначала места, где и до глухой стены далеко
-                List<RectInt> walls = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - open, h.Drawn.yMin, h.Drawn.width + 2 * open, h.Drawn.height)).ToList();
-                foreach (RectInt place in places.OrderBy(p => walls.Any(p.Overlaps)).ThenBy(p => _houses.Min(h => (h.Area.center - p.center).magnitude) + _random.Range(0f, 6f)).Take(tries)) {
-                    if (TryAddApproach(place)) {
-                        AddSportsGround(place);
-                        break;
-                    }
+                if (FindGround(size, toWindows, kind != SportsKind.Dirt) is { } place) {
+                    AddSportsGround(place, kind);
                 }
             }
         }
 
+        // Во дворах рядом поля разные
+        private SportsKind PickSports() {
+            bool isRed = new SurfacePicker(_random, _plan).IsRedAllowed();
+            List<SportsKind> kinds = ((SportsKind[])System.Enum.GetValues(typeof(SportsKind))).Where(k => k != SportsKind.FootballRed || isRed).ToList();
+            List<SportsKind> left = kinds.Where(k => !_sports.Contains(k)).ToList();
+            SportsKind kind = _random.Pick(left.Count > 0 ? left : kinds.Where(k => k != SportsKind.BasketballAsphalt && k != _sports[^1]).ToList());
+            _sports.Add(kind);
+            return kind;
+        }
+
+        // Место на пустом газоне, к которому есть подход. Дорожку к нему прокладывает сразу
+        private RectInt? FindGround(Vector2Int size, int toWindows, bool isPaved) {
+            const int step = 3, toHouse = 80, apart = 150, toWall = 6, tries = 20, besideGround = 8, open = 20;
+            List<RectInt> drawn = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - toWall, h.Drawn.yMin - toWindows, h.Drawn.width + 2 * toWall, h.Drawn.height + toWindows + 4)).ToList();
+            List<RectInt> places = new();
+            for (int x = _plan.Area.xMin + step; x + size.x < _plan.Area.xMax; x += step) {
+                for (int y = _plan.Area.yMin + step; y + size.y < _plan.Area.yMax; y += step) {
+                    RectInt place = new(x, y, size.x, size.y);
+                    bool isSuitable = !drawn.Any(place.Overlaps) && !_plan.Houses.Any(h => h.Plot.Overlaps(place) || h.Grounds.Overlaps(place)) && _sportsGrounds.All(g => (g.center - place.center).magnitude > apart) && _houses.Any(h => (h.Area.center - place.center).magnitude < toHouse);
+                    if (isSuitable && !_plan.Playgrounds.Any(g => new RectInt(g.xMin - besideGround, g.yMin - besideGround, g.width + 2 * besideGround, g.height + 2 * besideGround).Overlaps(place)) && !_plan.IsNearRoad(place) && _plan.IsFree(place) && !_plan.IsNearTrail(place)) {
+                        places.Add(place);
+                    }
+                }
+            }
+
+            // Сначала места, где и до глухой стены далеко
+            List<RectInt> walls = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - open, h.Drawn.yMin, h.Drawn.width + 2 * open, h.Drawn.height)).ToList();
+            foreach (RectInt place in places.OrderBy(p => walls.Any(p.Overlaps)).ThenBy(p => _houses.Min(h => (h.Area.center - p.center).magnitude) + _random.Range(0f, 6f)).Take(tries)) {
+                if (TryAddApproach(place, isPaved)) {
+                    return place;
+                }
+            }
+
+            return null;
+        }
+
         // Дорожка от подъезда, улицы или другой дорожки
-        private bool TryAddApproach(RectInt place) {
-            const int nearest = 6;
+        private bool TryAddApproach(RectInt place, bool isPaved = true) {
+            const int nearest = 6, toField = 7;
             List<Vector2> starts = _houses.SelectMany(GetDoorsteps).Concat(_houses.SelectMany(GetStreetEnds)).Concat(_plan.Trails.Where(t => t.IsPaved).Select(t => CityCurve.GetPoint(t.Points, CityCurve.GetLength(t.Points) / 2f).point)).Distinct().ToList();
             List<Vector2> way = starts.OrderBy(d => (d - GetNearestEdge(place, d)).sqrMagnitude).Take(nearest).Select(d => FindWay(d, GetNearestEdge(place, d))).FirstOrDefault(w => w != null);
             if (way == null) {
                 return false;
             }
 
-            AddWay(way, TrailLine.Narrow, true);
+            if (!isPaved) {
+                // Без покрытия тропа доходит до вытоптанной земли
+                way.Add(new Vector2(Mathf.Clamp(way[^1].x, place.xMin + toField, place.xMax - toField), Mathf.Clamp(way[^1].y, place.yMin + toField, place.yMax - toField)));
+            }
+
+            AddWay(way, TrailLine.Narrow, isPaved);
             return true;
         }
 
-        private void AddSportsGround(RectInt ground) {
-            const int edge = 2, yard = 8;
+        private void AddSportsGround(RectInt ground, SportsKind kind) {
+            const int edge = 2;
             _sportsGrounds.Add(ground);
             _plan.Playgrounds.Add(ground);
-            _plan.Surfaces.Add(ground);
-            FurnitureShape goal = FurnitureShapes.Get(FurnitureType.GoalFar), bars = FurnitureShapes.Get(FurnitureType.ChinUpBars);
-            int goalX = ground.xMin + (ground.width - goal.Width) / 2, farY = ground.yMax - edge - goal.Depth, nearY = ground.yMin + yard;
-            _plan.AddObject(new FurniturePlan { Type = FurnitureType.GoalFar, Position = new Vector2Int(goalX, farY) });
-            _plan.AddObject(new FurniturePlan { Type = FurnitureType.GoalNear, Position = new Vector2Int(goalX, nearY) });
-            PublicGroundPlanner.AddFieldMarking(_plan, new RectInt(ground.xMin + edge, nearY, ground.width - 2 * edge, farY - nearY + 1), goalX, goal.Width);
+            FurnitureShape bars = FurnitureShapes.Get(FurnitureType.ChinUpBars);
+            RectInt field = SurfacePaint.GetField(ground);
+            if (kind != SportsKind.Dirt) {
+                _plan.Surfaces.Add(ground);
+                _plan.SurfaceKinds[ground] = kind switch { SportsKind.FootballGreen => SurfaceKind.FootballGreen, SportsKind.BasketballBlue => SurfaceKind.BasketballBlue, SportsKind.BasketballAsphalt => SurfaceKind.BasketballAsphalt, _ => SurfaceKind.RedRubber };
+            } else {
+                const float toEnd = 7f, radius = 9f;
+                _plan.AddWorn(new Vector2(ground.center.x, field.yMin + toEnd), new Vector2(ground.center.x, field.yMax - toEnd), radius);
+            }
+
+            if (kind is SportsKind.BasketballBlue or SportsKind.BasketballAsphalt) {
+                int hoopX = ground.xMin + (ground.width - FurnitureShapes.Get(FurnitureType.HoopFar).Width) / 2;
+                _plan.AddObject(new FurniturePlan { Type = FurnitureType.HoopFar, Position = new Vector2Int(hoopX, field.yMax) });
+                _plan.AddObject(new FurniturePlan { Type = FurnitureType.HoopNear, Position = new Vector2Int(hoopX, field.yMin - 1) });
+            } else {
+                // Штанги стоят на линии ворот
+                FurnitureShape goal = FurnitureShapes.Get(FurnitureType.GoalFar);
+                int goalX = ground.xMin + (ground.width - goal.Width) / 2;
+                _plan.AddObject(new FurniturePlan { Type = FurnitureType.GoalFar, Position = new Vector2Int(goalX, ground.yMax - edge - goal.Depth + 1) });
+                _plan.AddObject(new FurniturePlan { Type = FurnitureType.GoalNear, Position = new Vector2Int(goalX, field.yMin - 1) });
+                if (kind == SportsKind.FootballRed) {
+                    PublicGroundPlanner.AddFieldMarking(_plan, field, goalX, goal.Width);
+                }
+            }
+
             // Турник с одного края, лавка у другого, порядок на разных площадках разный
             int bench = FurnitureShapes.Get(FurnitureType.Bench).Width, last = ground.xMax - edge;
             bool isMirrored = _random.Chance(0.5f);
@@ -120,6 +176,49 @@ namespace LevelGeneration {
             foreach (int shift in _random.Chance(0.5f) ? new[] { 0 } : new[] { 0, bench + 2 }) {
                 _plan.AddObject(new FurniturePlan { Type = FurnitureType.Bench, Position = new Vector2Int(isMirrored ? ground.xMin + edge + shift : last - bench - shift, ground.yMin + edge) });
             }
+        }
+
+        // Три тренажёра одного цвета в ряд, одна такая площадка на несколько домов
+        private void AddTrainers() {
+            const int housesEnough = 3, toWindows = 9, edge = 2, views = 2, row = 3;
+            Vector2Int size = new(22, 8);
+            if (_houses.Count < housesEnough || FindGround(size, toWindows, true) is not { } ground) {
+                return;
+            }
+
+            _plan.Playgrounds.Add(ground);
+            new SurfacePicker(_random, _plan).AddTrainers(ground);
+            List<FurnitureType> trainers = new[] { FurnitureType.TrainerWalker, FurnitureType.TrainerPress, FurnitureType.TrainerBench }.OrderBy(_ => _random.Next()).ToList();
+            int view = _random.Next(views), gap = (size.x - 2 * edge - trainers.Sum(t => FurnitureShapes.Get(t).Width)) / (trainers.Count - 1), x = ground.xMin + edge;
+            foreach (FurnitureType trainer in trainers) {
+                _plan.AddObject(new FurniturePlan { Type = trainer, Position = new Vector2Int(x, ground.yMin + row), View = view, IsMirrored = trainer == FurnitureType.TrainerBench && _random.Chance(0.5f) });
+                x += FurnitureShapes.Get(trainer).Width + gap;
+            }
+        }
+
+        // Ковёр выбивают на траве недалеко от подъезда, в стороне от детей и дорожек. На клетку хватает одного
+        private void AddCarpetRack() {
+            const int reach = 40, step = 2, aside = 3, before = 5, behind = 6, toChildren = 8, toWall = 4, toWindows = 9;
+            FurnitureShape rack = FurnitureShapes.Get(FurnitureType.CarpetRack);
+            List<RectInt> taken = _plan.Playgrounds.Select(g => Widen(g, toChildren, toChildren)).Concat(_plan.Houses.Select(h => h.Plan.IsPrivate ? h.Plot : Widen(h.Drawn, toWall, toWindows))).Concat(_plan.Houses.Select(h => h.Grounds)).Concat(_plan.Gardens).ToList();
+            foreach (Vector2 door in _houses.SelectMany(GetDoorsteps).OrderBy(_ => _random.Next())) {
+                Vector2Int start = Vector2Int.RoundToInt(door);
+                foreach (Vector2Int shift in new RectInt(-reach, -reach, 2 * reach, 2 * reach).GetCells().Where(s => s.x % step == 0 && s.y % step == 0).OrderBy(s => s.sqrMagnitude)) {
+                    Vector2Int position = start + shift;
+                    RectInt wide = new(position.x - aside, position.y - before, rack.Width + 2 * aside, before + behind);
+                    if (taken.Any(wide.Overlaps) || !_plan.IsFree(wide)) {
+                        continue;
+                    }
+
+                    FurniturePlan item = new() { Type = FurnitureType.CarpetRack, Position = position };
+                    _plan.AddObject(item);
+                    Vector2 front = new(position.x + rack.Width / 2f - 0.5f, position.y - 1f);
+                    _plan.AddWorn(front + Vector2.left, front + Vector2.right, aside);
+                    return;
+                }
+            }
+
+            static RectInt Widen(RectInt area, int by, int below) => new(area.xMin - by, area.yMin - below, area.width + 2 * by, area.height + by + below);
         }
 
         // Если от крыльца уже идёт тропа через двор, короткая рядом с ней не нужна
@@ -221,7 +320,7 @@ namespace LevelGeneration {
 
         // Напротив дорожки в кармане и на стоянке не паркуются: иначе она выходит в дверцу машины
         private void OpenPockets() {
-            const float back = 3f, aside = 2.2f;
+            const float back = 3f, aside = 3.2f;
             const int across = 12;
             List<RoadLine> pockets = _plan.Roads.Where(r => r.IsPocket).ToList();
             HashSet<Vector2Int> open = new();
@@ -235,7 +334,7 @@ namespace LevelGeneration {
                     }
 
                     for (int i = 0; i < across; i++) {
-                        foreach (float side in new[] { -aside, 0f, aside }) {
+                        foreach (float side in new[] { -aside, -aside / 2f, 0f, aside / 2f, aside }) {
                             open.Add(Vector2Int.RoundToInt(end + way * i + Vector2.Perpendicular(way) * side));
                         }
                     }
@@ -350,12 +449,24 @@ namespace LevelGeneration {
 
         // Магазины, остановки и ларьки
         private IEnumerable<Vector2> GetErrands() {
-            return _plan.Houses.Where(h => h.Plan.IsShop || h.Plan.IsSupermarket).SelectMany(h => GetDoorsteps(h).Take(1)).Concat(_plan.Pavilions.Select(p => new Vector2(p.Footprint.center.x, p.Footprint.yMin - 2)));
+            return _plan.Houses.Where(h => h.Plan.IsShop || h.Plan.IsSupermarket).SelectMany(h => GetDoorsteps(h).Take(1)).Concat(_plan.Pavilions.Select(GetPavilionStep));
+        }
+
+        // Остановка у бордюра, к ней выходят на тротуар
+        private Vector2 GetPavilionStep(FurniturePlan pavilion) {
+            Vector2 center = pavilion.Footprint.center;
+            if (pavilion.Type is FurnitureType.Kiosk or FurnitureType.KioskModern) {
+                return new Vector2(center.x, pavilion.Footprint.yMin - 2);
+            }
+
+            RoadLine road = _plan.Roads.Where(r => r.HasSidewalks).OrderBy(r => CityCurve.GetNearest(r.Points, center).distance).First();
+            Vector2 point = CityCurve.GetPoint(road.Points, CityCurve.GetNearest(road.Points, center).along).point;
+            return point + (center - point).normalized * (road.Reach - 1f);
         }
 
         private IEnumerable<Vector2> GetTargets(PlacedHouse house) {
             return _plan.Houses.Where(h => h != house && !h.Plan.IsPrivate && !h.Plan.IsPublic && h.Plan.Scheme != HouseScheme.Transformer).SelectMany(h => h.Plan.IsApartments ? GetDoorsteps(h) : GetDoorsteps(h).Take(1))
-                .Concat(_plan.Pavilions.Select(p => new Vector2(p.Footprint.center.x, p.Footprint.yMin - 2)));
+                .Concat(_plan.Pavilions.Select(GetPavilionStep));
         }
 
         // Места, где со двора выходят на тротуар
