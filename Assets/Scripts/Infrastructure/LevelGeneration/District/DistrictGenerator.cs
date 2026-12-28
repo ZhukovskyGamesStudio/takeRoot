@@ -149,6 +149,7 @@ namespace LevelGeneration {
             AddYardLamps();
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
+            _plan.RemoveObjects(IsPoleBehindRoof);
             Vector2 center = _plan.Area.center;
             _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;
@@ -1036,6 +1037,9 @@ namespace LevelGeneration {
 
             static RectInt Widen(RectInt area, int by) => new(area.xMin - by, area.yMin - by, area.width + 2 * by, area.height + 2 * by);
         }
+
+        // Столб за домом торчал бы из-за крыши одной верхушкой
+        private bool IsPoleBehindRoof(FurniturePlan item) => item.Type is FurnitureType.PowerPole or FurnitureType.Lamppost or FurnitureType.TallLamp && _plan.Houses.Any(h => item.Position.y >= h.Area.yMax && h.Drawn.Contains(item.Position));
 
         // Деревья и фонари помещаются на карту целиком, вместе с кроной и землёй под ними: за её краем рисовать не на чем
         private bool IsCutByEdge(FurniturePlan item) {
