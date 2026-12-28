@@ -20,6 +20,7 @@ public class ConfigsProvider : IConfigsProvider {
     public FogOfWarConfig FogOfWarConfig { get; set; }
     public LevelGenerationConfig LevelGenerationConfig { get; set; }
     public LightingConfig LightingConfig { get; set; }
+    public WiresLensConfig WiresLensConfig { get; set; }
 
     public ConfigsProvider() {
         CacheConfigs();
@@ -39,6 +40,7 @@ public class ConfigsProvider : IConfigsProvider {
         FogOfWarConfig = Resources.LoadAll<FogOfWarConfig>("Configs").FirstOrDefault();
         LevelGenerationConfig = Resources.LoadAll<LevelGenerationConfig>("Configs").FirstOrDefault();
         LightingConfig = Resources.LoadAll<LightingConfig>("Configs").FirstOrDefault();
+        WiresLensConfig = Resources.LoadAll<WiresLensConfig>("Configs").FirstOrDefault();
 
         OccurenceMainConfig = Resources.LoadAll<OccurenceMainConfig>("Configs").FirstOrDefault();
         OccurenceConfigs = Resources.LoadAll<OccurenceConfig>("Configs/Occurencies").ToList();

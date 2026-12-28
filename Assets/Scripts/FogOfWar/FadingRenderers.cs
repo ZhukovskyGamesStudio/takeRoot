@@ -11,9 +11,13 @@ public class FadingRenderers {
     private readonly float _transparentAlpha;
     private float _alpha = 1f;
 
+    // Линия, у которой цвет записан в вершинах
+    private readonly Mesh _line;
+
     public bool IsTransparent { get; set; }
 
-    public FadingRenderers(IEnumerable<SpriteRenderer> renderers, float transparentAlpha = GhostAlpha) {
+    public FadingRenderers(IEnumerable<SpriteRenderer> renderers, float transparentAlpha = GhostAlpha, Mesh line = null) {
+        _line = line;
         _transparentAlpha = transparentAlpha;
         _renderers = renderers.ToArray();
     }
@@ -39,6 +43,10 @@ public class FadingRenderers {
             Color color = renderer.color;
             color.a = _alpha;
             renderer.color = color;
+        }
+
+        if (_line != null) {
+            _line.colors = _line.colors.Select(c => new Color(c.r, c.g, c.b, _alpha)).ToArray();
         }
     }
 }

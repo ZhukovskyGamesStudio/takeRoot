@@ -73,7 +73,7 @@ public class CoreEntryPoint : EntryPointBase {
 
         CommandPresenter commandPresenter = new(_commandView, Single<IJobCommandsInputHandlerService>(), Single<ICursorService>());
 
-        OverlaysPresenter overlaysPresenter = new OverlaysPresenter(_coreCanvasUi.OverlaysView, Single<IOverlayService>());
+        OverlaysPresenter overlaysPresenter = new OverlaysPresenter(_coreCanvasUi.OverlaysView, Single<IOverlayService>(), Single<INetworkService>());
 
         SelectionServicePresenter selectionPresenter = new(_infoPanelView, _settlerPanel, Single<IJobCommandsInputHandlerService>(),
             Single<ISelectionService>(), Single<IUpdateService>(), Single<INetworkService>());

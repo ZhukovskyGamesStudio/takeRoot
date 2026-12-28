@@ -138,7 +138,7 @@ namespace LevelGeneration {
 
             new CommonGroundPlanner(_random, _plan).PlanAll();
 
-            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => r.IsStreet && !r.HasSidewalks);
+            AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => PowerLinePlanner.HasPoles(_plan, r));
             AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks);
             // Навес контейнеров высокий: у гаражей, будок и стоянок он налезал бы на крышу и на машины, поэтому на это время место вокруг них занято
             List<RectInt> besideRoofs = _plan.Houses.Where(h => h.Plan.IsUtility).Select(h => h.Drawn).Concat(_plan.Lots).Select(r => new RectInt(r.xMin - TrashAside, r.yMin - TrashBelow, r.width + 2 * TrashAside, r.height + TrashBelow + TrashAside)).ToList();
@@ -150,6 +150,7 @@ namespace LevelGeneration {
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);
+            new PowerLinePlanner(_plan).ConnectAll(PoleDistance);
             Vector2 center = _plan.Area.center;
             _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;
@@ -898,7 +899,7 @@ namespace LevelGeneration {
                     for (float shift = 0f; shift < distance / 2f; shift += 2f) {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along + shift);
                         Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * side * (road.Reach + gap));
-                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && IsClearForLamp(cell) && TryAdd(type, cell.x, cell.y)) {
+                        if (!IsNearBench(cell) && !IsAtPlayground(cell) && IsClearForLamp(cell) && (type != FurnitureType.PowerPole || !IsBelowDoor(cell)) && TryAdd(type, cell.x, cell.y)) {
                             break;
                         }
                     }

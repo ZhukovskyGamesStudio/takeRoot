@@ -36,7 +36,7 @@ namespace LevelGeneration {
             }
 
             for (int x = position.x; x < position.x + shape.Width; x++) {
-                if (!_plan.Walls.Contains(new Vector2Int(x, position.y)) || IsHiddenByWall(new Vector2Int(x, position.y), shape.Bottom)) {
+                if (!_plan.Walls.Contains(new Vector2Int(x, position.y)) || !shape.IsLow && IsHiddenByWall(new Vector2Int(x, position.y), shape.Bottom)) {
                     return false;
                 }
             }

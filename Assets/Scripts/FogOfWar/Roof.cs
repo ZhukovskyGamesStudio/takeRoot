@@ -45,6 +45,9 @@ public class Roof : MonoBehaviour {
 
     public RectInt House { get; private set; }
 
+    // Провод, который приходит к дальнему краю крыши и пропадает вместе с ней
+    public Mesh Line { get; set; }
+
     // На столько клеток крыша поднята верхним этажом, который нарисован вместе с ней
     private int _lift;
 
@@ -138,6 +141,10 @@ public class Roof : MonoBehaviour {
         _isChanging = !Mathf.Approximately(_alpha, GetTargetAlpha(RoofStorey));
         Tilemap.color = new Color(1f, 1f, 1f, _alpha);
         SetAlpha(_eavesShadow, _shadowAlpha * _alpha);
+        if (Line != null) {
+            Line.colors = Line.colors.Select(c => new Color(c.r, c.g, c.b, _alpha)).ToArray();
+        }
+
         foreach ((SpriteRenderer detail, int storey) in _details) {
             float alpha = Mathf.MoveTowards(detail.color.a, GetTargetAlpha(storey), step);
             _isChanging |= !Mathf.Approximately(alpha, GetTargetAlpha(storey));

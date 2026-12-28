@@ -15,8 +15,15 @@ public class WallDecor : MonoBehaviour {
     public bool IsHiddenWithWall { get; private set; }
 
     [field: SerializeField]
+    [field: Tooltip("У самого пола: видно и на срезанной стене")]
+    public bool IsLow { get; private set; }
+
+    [field: SerializeField]
     [field: Tooltip("Светящиеся стёкла окна, если их видно с улицы")]
     public SpriteRenderer Glow { get; private set; }
+
+    // Провод, который приходит к предмету с улицы: над срезанным домом он просвечивает вместе с ним
+    public Mesh Line { get; set; }
 
     // Стоит не у стены: просвечивает, только пока в этих клетках кто-то есть
     public RectInt? CellsBehind { get; set; }

@@ -1,0 +1,52 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "WiresLensConfig", menuName = "Scriptable Objects/WiresLensConfig", order = 0)]
+public class WiresLensConfig : ScriptableObject {
+    [field: SerializeField]
+    [field: Tooltip("Номер — сумма сторон, куда идёт провод: вверх 1, вправо 2, вниз 4, влево 8")]
+    public List<Sprite> Wires { get; private set; } = new();
+
+    [field: SerializeField]
+    public Sprite Panel { get; private set; }
+
+    [field: SerializeField]
+    public Sprite Meter { get; private set; }
+
+    [field: SerializeField]
+    public Sprite Socket { get; private set; }
+
+    [field: SerializeField]
+    public Sprite BigSocket { get; private set; }
+
+    [field: SerializeField]
+    public Sprite Lamp { get; private set; }
+
+    [field: SerializeField]
+    [field: Tooltip("Прямой кабель без скобы, вверх и вправо")]
+    public Sprite PlainUp { get; private set; }
+
+    [field: SerializeField]
+    public Sprite PlainRight { get; private set; }
+
+    [field: SerializeField]
+    public Sprite Joint { get; private set; }
+
+    [field: SerializeField]
+    [field: Tooltip("Стояк на соседний этаж")]
+    public Sprite Riser { get; private set; }
+
+    [field: SerializeField]
+    [field: Tooltip("Не зависит от света")]
+    public Material Material { get; private set; }
+
+    [field: SerializeField]
+    [field: Tooltip("Затемнение всего, кроме проводов")]
+    public Color Dimming { get; private set; } = new(0.04f, 0.07f, 0.13f, 0.5f);
+
+    [field: SerializeField]
+    public Color StreetWire { get; private set; } = new(0.95f, 0.78f, 0.3f);
+
+    [field: SerializeField]
+    public Color DeviceCord { get; private set; } = new(0.75f, 0.8f, 0.88f);
+}

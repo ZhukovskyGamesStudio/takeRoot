@@ -19,6 +19,7 @@ public interface IConfigsProvider : IService {
     public FogOfWarConfig FogOfWarConfig { get; set; }
     public LevelGenerationConfig LevelGenerationConfig { get; set; }
     public LightingConfig LightingConfig { get; set; }
+    public WiresLensConfig WiresLensConfig { get; set; }
     public List<OccurenceConfig> OccurenceConfigs { get; set; }
     
     public OccurenceMainConfig OccurenceMainConfig { get; set; }

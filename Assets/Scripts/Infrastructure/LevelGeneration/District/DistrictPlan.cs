@@ -26,6 +26,9 @@ namespace LevelGeneration {
         public readonly List<GatePlan> Gates = new();
         public readonly List<PlacedHouse> Houses = new();
         public readonly List<FurniturePlan> Objects = new();
+
+        // Провода на столбах и вводы в дома
+        public readonly List<PowerLine> PowerLines = new();
         public readonly List<RectInt> Playgrounds = new();
 
         // Большие деревья с побелённым стволом

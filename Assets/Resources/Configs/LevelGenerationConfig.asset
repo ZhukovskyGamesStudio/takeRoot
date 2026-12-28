@@ -630,6 +630,16 @@ MonoBehaviour:
       Value: {fileID: 4857979564099559128, guid: 07d507d9ad3680842b4879e09b8b2017, type: 3}
     - Key: 202
       Value: {fileID: 4857979564099559128, guid: bc1e9d17a59216943b3a417e9adb2dce, type: 3}
+    - Key: 203
+      Value: {fileID: 4904022281247563331, guid: c90a69bb59b688f4fb632049b69ed411, type: 3}
+    - Key: 204
+      Value: {fileID: 4904022281247563331, guid: bcc2382320ce29448a4180b5e4c49fc6, type: 3}
+    - Key: 205
+      Value: {fileID: 4904022281247563331, guid: d46fe8b50fbbb684d95c95389290899f, type: 3}
+    - Key: 206
+      Value: {fileID: 4904022281247563331, guid: 682a669a0ddb8f945ac8431e1ca18ff1, type: 3}
+    - Key: 207
+      Value: {fileID: 4904022281247563331, guid: 767d3f4e0dff0f141b6791225161a277, type: 3}
   <Stairs>k__BackingField: {fileID: 2768912466084343582, guid: ec514f4a97d18b24284acec682fe8fc2, type: 3}
   <StairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: ca0ae81862a0aa14591c6b861bc11895, type: 3}
   <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}

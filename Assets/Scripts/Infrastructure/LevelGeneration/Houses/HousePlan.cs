@@ -20,6 +20,9 @@ namespace LevelGeneration {
         public IReadOnlyList<int> FrontWindows;
         public readonly List<WallItemPlan> WallItems = new();
         public readonly List<BalconyPlan> Balconies = new();
+
+        // Есть только у частных домов
+        public WiringPlan Wiring;
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
         public HouseScheme Scheme;

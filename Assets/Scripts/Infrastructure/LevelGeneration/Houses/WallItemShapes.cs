@@ -14,6 +14,9 @@ namespace LevelGeneration {
             Height = height;
         }
 
+        // У самого пола: видно и на срезанной стене
+        public bool IsLow => Bottom + Height <= 0.7f;
+
         public Rect GetArea(int x) => new(x, Bottom, Width, Height);
     }
 
@@ -43,7 +46,12 @@ namespace LevelGeneration {
             { WallItemType.LiftDoors, new WallItemShape(3, 0f, 4.6f) },
             { WallItemType.Radiator, new WallItemShape(3, 0f, 1.5f) },
             { WallItemType.Mailboxes, new WallItemShape(3, 2.2f, 1.91f) },
-            { WallItemType.CoatWall, new WallItemShape(2, 1.75f, 2.84f) }
+            { WallItemType.CoatWall, new WallItemShape(2, 1.75f, 2.84f) },
+            { WallItemType.Socket, new WallItemShape(1, 0.1f, 0.38f) },
+            { WallItemType.BigSocket, new WallItemShape(1, 0.1f, 0.5f) },
+            { WallItemType.ElectricPanel, new WallItemShape(1, 2.6f, 1.1f) },
+            { WallItemType.ElectricMeter, new WallItemShape(1, 2.1f, 2.6f) },
+            { WallItemType.ElectricMeterInGround, new WallItemShape(1, 0.1f, 3.4f) }
         };
 
         public static WallItemShape Get(WallItemType type) {
@@ -78,6 +86,13 @@ namespace LevelGeneration {
         // Обстановка квартир и подъездов: номера заданы явно
         Radiator = 200,
         Mailboxes,
-        CoatWall
+        CoatWall,
+        Socket,
+        BigSocket,
+        ElectricPanel,
+        ElectricMeter,
+
+        // Кабель приходит снизу, из-под земли
+        ElectricMeterInGround
     }
 }

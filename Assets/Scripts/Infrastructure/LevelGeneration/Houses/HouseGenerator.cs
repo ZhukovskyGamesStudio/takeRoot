@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Random = System.Random;
 
 namespace LevelGeneration {
@@ -22,10 +24,7 @@ namespace LevelGeneration {
                 SetHousehold(plan, household);
                 if (_furnisher.TryFurnish(plan) && (plan.Upper == null || _furnisher.TryFurnish(plan.Upper))) {
                     plan.Scheme = scheme;
-                    Decorate(plan);
-                    if (plan.Upper != null) {
-                        Decorate(plan.Upper);
-                    }
+                    Decorate(plan, isStreetOnNorth);
 
                     return plan;
                 }
@@ -41,11 +40,25 @@ namespace LevelGeneration {
             }
         }
 
-        private void Decorate(HousePlan plan) {
-            new WindowPlacer(plan).PlaceAll();
-            new CurtainsPlacer(_random).HangAll(plan);
-            new WallItemsPlacer(plan, _random).HangAll();
-            new CeilingLampsPlacer(plan, _random).PlaceAll();
+        private void Decorate(HousePlan house, bool isStreetOnNorth) {
+            List<WiringPlanner> wiring = house.AllStoreys.Select(p => new WiringPlanner(p, isStreetOnNorth)).ToList();
+            foreach (HousePlan plan in house.AllStoreys) {
+                new WindowPlacer(plan).PlaceAll();
+                new CurtainsPlacer(_random).HangAll(plan);
+                if (plan == house) {
+                    wiring[0].HangPanel();
+                }
+
+                new WallItemsPlacer(plan, _random).HangAll();
+                new CeilingLampsPlacer(plan, _random).PlaceAll();
+            }
+
+            wiring.ForEach(w => w.PlanWires());
+            if (house.Upper != null) {
+                WiringPlanner.AddRiser(house, house.Upper);
+            }
+
+            wiring.ForEach(w => w.ConnectAll());
         }
     }
 }

@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 476c544fc4e35a3469e13861f60e82be, type: 3}
+  m_Name: WiresLensConfig
+  m_EditorClassIdentifier: Assembly-CSharp::WiresLensConfig
+  <Wires>k__BackingField:
+  - {fileID: 0}
+  - {fileID: 21300000, guid: e96f9e127f8bac541a733761494c573d, type: 3}
+  - {fileID: 21300000, guid: 1e07bbffd16e4364a968137c74abb729, type: 3}
+  - {fileID: 21300000, guid: dfb118577860af64c9dabfc1033015aa, type: 3}
+  - {fileID: 21300000, guid: b2dfa07a21eb4a64588bf65aed9b7d65, type: 3}
+  - {fileID: 21300000, guid: 3f433dd48e935ac4889d62332add4cd6, type: 3}
+  - {fileID: 21300000, guid: 26db2900182dfbc428da72f1f5468fb7, type: 3}
+  - {fileID: 21300000, guid: a5856f41b29bdc94d96e85bcd7730ea1, type: 3}
+  - {fileID: 21300000, guid: a76d67ab8f23eab46a8b518fa7e3ee3f, type: 3}
+  - {fileID: 21300000, guid: 148afecf8d0409d44bb6641b6a64ca76, type: 3}
+  - {fileID: 21300000, guid: ae225762a5032c5419d8052041389124, type: 3}
+  - {fileID: 21300000, guid: 9962298389a41474f8486a32b5a23cd6, type: 3}
+  - {fileID: 21300000, guid: dbc05a4cb15993d4fbbcfb7d8d041f0b, type: 3}
+  - {fileID: 21300000, guid: f15b73b0804e73b428ee9f091dde4fbd, type: 3}
+  - {fileID: 21300000, guid: 335c0afc1f9a52049a1ecbbe14a8a8af, type: 3}
+  - {fileID: 21300000, guid: b44678e4524811b4cb0d3f9901a902b6, type: 3}
+  <Panel>k__BackingField: {fileID: 21300000, guid: 88ac4046c88e99b4e80697805448d01e, type: 3}
+  <Meter>k__BackingField: {fileID: 21300000, guid: 3e6d26feb51112642bf24c876ce1b2c7, type: 3}
+  <Socket>k__BackingField: {fileID: 21300000, guid: 05c4ada38e7fcb44f88f18ecaa756539, type: 3}
+  <BigSocket>k__BackingField: {fileID: 21300000, guid: 7ad6d4857eb1078479913cbaf02068ea, type: 3}
+  <Lamp>k__BackingField: {fileID: 21300000, guid: 88bfbf1d208f8ff4fbefdf01aebcec6a, type: 3}
+  <PlainUp>k__BackingField: {fileID: 21300000, guid: 7df4a1ae204b12b4b93b0343c7fd4cec, type: 3}
+  <PlainRight>k__BackingField: {fileID: 21300000, guid: 074b68c58c3fe6c47bc928904d928151, type: 3}
+  <Joint>k__BackingField: {fileID: 21300000, guid: a52d34e0304b747408f020d87552b29b, type: 3}
+  <Riser>k__BackingField: {fileID: 21300000, guid: a9e87545eba43294aaba067dd12c8105, type: 3}
+  <Material>k__BackingField: {fileID: 2100000, guid: a80846deafb9dea45bee7524f6fca544, type: 2}
+  <Dimming>k__BackingField: {r: 0.04, g: 0.07, b: 0.13, a: 0.5}
+  <StreetWire>k__BackingField: {r: 0.95, g: 0.78, b: 0.3, a: 1}
+  <DeviceCord>k__BackingField: {r: 0.75, g: 0.8, b: 0.88, a: 1}

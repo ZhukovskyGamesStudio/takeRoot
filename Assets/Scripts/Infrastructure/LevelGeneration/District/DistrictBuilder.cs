@@ -16,6 +16,8 @@ namespace LevelGeneration {
         // У домов выше пяти этажей плиты электрические
         private const int MaxWithGas = 5;
         private const int ZombieDistance = 45;
+        private const int PowerLineOrder = 1, PowerLineThickness = 3;
+        private static readonly Color PowerLineColor = new(0.13f, 0.13f, 0.15f);
         private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
 
         // Тёплая лампочка без абажура: заметно слабее дневного света из окна
@@ -28,7 +30,13 @@ namespace LevelGeneration {
         // Стены домов: на карту они попадают клетками, без объектов
         public HashSet<Vector2Int> Walls { get; } = new();
 
+        // Проводка домов по этажам и провода на улице
+        public List<HouseWires> Wires { get; } = new();
+        public IReadOnlyList<PowerLine> PowerLines => _plan.PowerLines;
+
         private readonly DistrictPlan _plan;
+        private readonly Dictionary<PlacedHouse, WallDecor> _meters = new();
+        private readonly Dictionary<PlacedHouse, Roof> _roofs = new();
         // Рисунков изгороди по одному на каждое соседство, и таких наборов несколько
 
         private HashSet<Vector2Int> _bushes, _flowers;
@@ -71,7 +79,46 @@ namespace LevelGeneration {
                 Spawn(item, Vector2Int.zero);
             }
 
+            DrawPowerLines();
             MoveCreatures();
+        }
+
+        // Провода висят выше крыш и деревьев, но под туманом
+        private void DrawPowerLines() {
+            PixelLine lines = new();
+            foreach (PowerLine line in _plan.PowerLines.Where(l => !l.IsUnderground)) {
+                if (line.House == null) {
+                    lines.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, 0f, line.Part);
+                } else if (_meters.TryGetValue(line.House, out WallDecor meter)) {
+                    float edge = GetHouseEdge(line);
+                    CreateDrop(line, 0f, edge);
+                    meter.Line = CreateDrop(line, edge, 1f);
+                } else {
+                    // Улица за домом: счётчика не видно, и без крыши провод обрывался бы в воздухе
+                    _roofs[line.House].Line = CreateDrop(line, 0f, 1f);
+                }
+            }
+
+            lines.Create("PowerLines", _root, _config.TileMaterial, PowerLineOrder);
+        }
+
+        private Mesh CreateDrop(PowerLine line, float start, float end) {
+            PixelLine drop = new();
+            drop.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, start, end);
+            MeshRenderer renderer = drop.Create("PowerLine", _root, _config.TileMaterial, PowerLineOrder);
+            Wires.Find(w => w.Position == line.House.Position).Drop.Add(renderer);
+            return renderer.GetComponent<MeshFilter>().sharedMesh;
+        }
+
+        // С какой доли длины провод висит уже над домом
+        private static float GetHouseEdge(PowerLine line) {
+            const int steps = 200;
+            int step = steps;
+            while (step > 0 && line.House.Area.Contains(Vector2Int.RoundToInt(line.GetPoint((step - 1) / (float)steps)))) {
+                step--;
+            }
+
+            return step / (float)steps;
         }
 
         public void SpawnOverNetwork() {
@@ -162,6 +209,7 @@ namespace LevelGeneration {
             }
 
             List<Roof> roofs = _yards.AddRoofs(house, style);
+            _roofs[house] = roofs[0];
             List<HousePlan> storeys = house.Plan.AllStoreys.ToList();
             for (int i = 1; i < storeys.Count; i++) {
                 Vector2Int position = GetPosition(house, i);
@@ -348,6 +396,10 @@ namespace LevelGeneration {
             Fill(_tilemaps[TilemapType.Floor], floor.Select(c => c + position), _config.Floor);
 
             Walls.UnionWith(plan.Walls.Select(c => c + position));
+            if (plan.Wiring != null) {
+                Wires.Add(new HouseWires { Plan = plan.Wiring, Position = position, Area = new RectInt(position, plan.Size) });
+            }
+
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
             Fill(_tilemaps[TilemapType.Other], walls[true], _config.StreetWall);
             Fill(_tilemaps[TilemapType.Other], walls[false], _config.InnerWall);
@@ -387,7 +439,11 @@ namespace LevelGeneration {
             }
 
             foreach (WallItemPlan item in plan.WallItems) {
-                decors.Add(SpawnDecor(_config.WallItems[item.Type], item.Position + position, StyleAt(item.Position).GetWallItem(item.Type)));
+                WallDecor decor = SpawnDecor(_config.WallItems[item.Type], item.Position + position, StyleAt(item.Position).GetWallItem(item.Type));
+                decors.Add(decor);
+                if (item.Type == WallItemType.ElectricMeter) {
+                    _meters[house] = decor;
+                }
             }
 
             foreach (FurniturePlan item in plan.Furniture) {
