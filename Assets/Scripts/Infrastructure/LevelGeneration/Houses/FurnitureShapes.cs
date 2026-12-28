@@ -135,7 +135,10 @@ namespace LevelGeneration {
             { FurnitureType.HoopNear, new FurnitureShape(4, 1, 10.32f) },
             { FurnitureType.TrainerWalker, new FurnitureShape(4, 2, 5.38f) },
             { FurnitureType.TrainerPress, new FurnitureShape(3, 2, 5.94f) },
-            { FurnitureType.TrainerBench, new FurnitureShape(5, 1, 3.63f) }
+            { FurnitureType.TrainerBench, new FurnitureShape(5, 1, 3.63f) },
+            { FurnitureType.BusStopGlass, new FurnitureShape(7, 3, 7.94f) },
+            { FurnitureType.BusStopGlassBack, new FurnitureShape(7, 3, 7.94f) },
+            { FurnitureType.BusStopGlassSide, new FurnitureShape(4, 5, 9.82f) }
         };
 
         // По номеру: спрашивают миллионы раз за одну клетку города
@@ -270,6 +273,9 @@ namespace LevelGeneration {
         HoopNear,
         TrainerWalker,
         TrainerPress,
-        TrainerBench
+        TrainerBench,
+        BusStopGlass,
+        BusStopGlassBack,
+        BusStopGlassSide
     }
 }
