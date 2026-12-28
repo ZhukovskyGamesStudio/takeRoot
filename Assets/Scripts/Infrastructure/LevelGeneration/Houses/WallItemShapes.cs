@@ -40,7 +40,10 @@ namespace LevelGeneration {
             { WallItemType.SchoolBoard, new WallItemShape(6, 1.9f, 2.38f) },
             { WallItemType.WallBars, new WallItemShape(2, 0.1f, 5.06f) },
             { WallItemType.BasketballHoop, new WallItemShape(3, 3.4f, 2.75f) },
-            { WallItemType.LiftDoors, new WallItemShape(3, 0f, 4.6f) }
+            { WallItemType.LiftDoors, new WallItemShape(3, 0f, 4.6f) },
+            { WallItemType.Radiator, new WallItemShape(3, 0f, 1.5f) },
+            { WallItemType.Mailboxes, new WallItemShape(3, 2.2f, 1.91f) },
+            { WallItemType.CoatWall, new WallItemShape(2, 1.75f, 2.84f) }
         };
 
         public static WallItemShape Get(WallItemType type) {
@@ -71,6 +74,10 @@ namespace LevelGeneration {
         SchoolBoard,
         WallBars,
         BasketballHoop,
-        LiftDoors
+        LiftDoors,
+        // Обстановка квартир и подъездов: номера заданы явно
+        Radiator = 200,
+        Mailboxes,
+        CoatWall
     }
 }

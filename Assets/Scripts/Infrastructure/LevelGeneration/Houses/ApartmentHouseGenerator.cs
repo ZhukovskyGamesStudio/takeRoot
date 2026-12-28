@@ -6,7 +6,7 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Дом из одинаковых секций с подъездами. Стены на всех этажах одни и те же, мебель в каждой квартире своя
     public class ApartmentHouseGenerator {
-        private const int MaxAttempts = 400;
+        private const int MaxAttempts = 400, AttemptsPerHousehold = 60;
         private const float ConditionersChance = 0.5f, ShopChance = 0.4f;
         private const int MaxWithoutLift = 5;
 
@@ -34,7 +34,7 @@ namespace LevelGeneration {
 
             HousePlan above = null;
             for (int storey = storeys - 1; storey >= 0; storey--) {
-                HousePlan plan = GenerateStorey(section, entrances, sections, storey, storey == storeys - 1);
+                HousePlan plan = GenerateStorey(section, entrances, sections, storey, above);
                 plan.IsLowRise = isLowRise;
                 plan.IsTall = storeys > MaxWithoutLift;
                 MakeBalconiesDiffer(plan, above);
@@ -61,35 +61,47 @@ namespace LevelGeneration {
             }
         }
 
-        private HousePlan GenerateStorey(ApartmentSection layout, Side entrances, int sections, int storey, bool isLast) {
+        private HousePlan GenerateStorey(ApartmentSection layout, Side entrances, int sections, int storey, HousePlan above) {
             HousePlan plan = new() { Size = layout.GetSize(sections), Scheme = HouseScheme.Apartments, Entrances = entrances, SectionLength = layout.SectionLength };
             for (int section = 0; section < sections; section++) {
-                System.Func<HousePlan>[] flats = layout.GetFlats(section, storey);
+                System.Func<Household, HousePlan>[] flats = layout.GetFlats(section, storey);
                 for (int i = 0; i < flats.Length; i++) {
-                    AddFlat(plan, flats[i], (storey * sections + section) * MaxFlats + i + 1);
+                    AddFlat(plan, above, flats[i], (storey * sections + section) * MaxFlats + i + 1);
                 }
 
-                layout.AddCommon(plan, section, storey, isLast);
+                layout.AddCommon(plan, section, storey, above == null);
             }
 
             plan.BuildWalls();
+            new CommonFurnisher(plan, new FurniturePlacer(plan, _random), _random).FurnishAll();
             new WindowPlacer(plan).PlaceAll();
             new CurtainsPlacer(_random).HangAll(plan);
             new WallItemsPlacer(plan, _random).HangAll(ConditionersChance);
+            new CeilingLampsPlacer(plan, _random).PlaceAll();
             return plan;
         }
 
-        private void AddFlat(HousePlan plan, System.Func<HousePlan> create, int number) {
+        private void AddFlat(HousePlan plan, HousePlan above, System.Func<Household, HousePlan> create, int number) {
+            Household household = Households.Pick(_random);
             for (int i = 0; i < MaxAttempts; i++) {
-                HousePlan flat = create();
+                // Этим жильцам в такой планировке не разместиться
+                if (i > 0 && i % AttemptsPerHousehold == 0) {
+                    household = Households.Pick(_random);
+                }
+
+                HousePlan flat = create(household);
+                flat.Household = household;
                 flat.Surroundings = new RectInt(Vector2Int.zero, plan.Size);
                 flat.BuildWalls();
                 if (!_furnisher.TryFurnish(flat)) {
                     continue;
                 }
 
+                int style = Households.PickStyle(household, _random, GetStylesNearby(plan, above, flat));
                 foreach (RoomPlan room in flat.Rooms) {
                     room.Flat = flat.IsShop ? 0 : number;
+                    room.Household = household;
+                    room.Style = style;
                     room.IsInShop = flat.IsShop;
                     plan.Rooms.Add(room);
                 }
@@ -106,6 +118,17 @@ namespace LevelGeneration {
             }
 
             throw new System.InvalidOperationException($"No furnished flat {number}");
+        }
+
+        // Отделка соседей по этажу и тех, кто живёт над этой квартирой
+        private static HashSet<int> GetStylesNearby(HousePlan plan, HousePlan above, HousePlan flat) {
+            HashSet<int> styles = plan.Rooms.Where(r => r.Flat > 0).Reverse().Select(r => r.Style).Distinct().Take(MaxFlats - 1).ToHashSet();
+            RoomPlan roomAbove = above?.GetRoom(flat.Rooms[0].Cells.First());
+            if (roomAbove is { Flat: > 0 }) {
+                styles.Add(roomAbove.Style);
+            }
+
+            return styles;
         }
     }
 }

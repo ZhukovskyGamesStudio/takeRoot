@@ -86,6 +86,32 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: befb2034197c4f2ba732a52ff9b4fa46, type: 3}
     - Key: 18
       Value: {fileID: 21300000, guid: cdfa425a31094afb8fb892a7bf5e7ce8, type: 3}
+    - Key: 200
+      Value: {fileID: 21300000, guid: a5620605eafd48618f1ba1f9341278f5, type: 3}
+    - Key: 201
+      Value: {fileID: 21300000, guid: a8ff454130f54a12a5e1b770964a97ad, type: 3}
+    - Key: 202
+      Value: {fileID: 21300000, guid: 0303f59c653b4ea9b712ebeeed19ecb1, type: 3}
+    - Key: 203
+      Value: {fileID: 21300000, guid: 07e5c3058bb94d4485d73cbeac52c5c8, type: 3}
+    - Key: 204
+      Value: {fileID: 21300000, guid: 32cc63e82b2c41d78a9c4900a892e41a, type: 3}
+    - Key: 205
+      Value: {fileID: 21300000, guid: ba26af2a5df4419295485c48dbdb92b4, type: 3}
+    - Key: 206
+      Value: {fileID: 21300000, guid: f1c360e163974ad88b2fa7b20338efc1, type: 3}
+    - Key: 207
+      Value: {fileID: 21300000, guid: 506797a1443d4c91a9dd883d5a24a57a, type: 3}
+    - Key: 208
+      Value: {fileID: 21300000, guid: ffd0fcd9cb2649538fcfb81db87cbd4e, type: 3}
+    - Key: 209
+      Value: {fileID: 21300000, guid: 6d48656870b24d77a7c08440f469bf2e, type: 3}
+    - Key: 210
+      Value: {fileID: 21300000, guid: ce29c2e4c6da40019f6836908d79e8fa, type: 3}
+    - Key: 215
+      Value: {fileID: 21300000, guid: d294c785eb3147f4964f9e78540b1ccb, type: 3}
+    - Key: 221
+      Value: {fileID: 21300000, guid: a9ed781dded34e39ae7fdba3cb0b8e93, type: 3}
   _wallItems:
     _serializedList:
     - Key: 0
@@ -110,6 +136,8 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: ffa174b15289213418983453f7c0c47d, type: 3}
     - Key: 12
       Value: {fileID: 21300000, guid: 7d7e11205ad15d346a12e5399d23bb60, type: 3}
+    - Key: 202
+      Value: {fileID: 21300000, guid: 72f2c8d17ca64217a47914b5ae8499cf, type: 3}
   <Facade>k__BackingField: {fileID: 11400000, guid: 6d4a39ba02734824982a7c3eb5ed0c29, type: 2}
   <Roof>k__BackingField:
   - {fileID: 21300000, guid: e6f3b0ab8e5eb30428d381cbaea0e678, type: 3}
@@ -144,6 +172,12 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ada77410984f81b42954affe7e4bf4e8, type: 3}
   - {fileID: 21300000, guid: af451c3375c90214cb0062f24ba2ff0d, type: 3}
   - {fileID: 21300000, guid: 7de7a2e6e0ad01b4d825364c4ede052e, type: 3}
+  <HasPitchedRoof>k__BackingField: 0
+  <HipRoof>k__BackingField:
+    Front: {fileID: 0}
+    EndOn: {fileID: 0}
+    Dormer: {fileID: 0}
+  <Balconies>k__BackingField: []
   <Canopy>k__BackingField: {fileID: 21300000, guid: 37352f48de106f34ead206250d48b97f, type: 3}
   <Fence>k__BackingField:
     Front:

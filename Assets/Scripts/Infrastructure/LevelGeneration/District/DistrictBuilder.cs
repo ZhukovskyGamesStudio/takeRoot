@@ -14,6 +14,10 @@ namespace LevelGeneration {
         private const int ZombieDistance = 45;
         private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
 
+        // Тёплая лампочка без абажура: заметно слабее дневного света из окна
+        private static readonly Color CeilingLampColor = new(0.55f, 0.49f, 0.4f);
+        private const float CeilingLampRadius = 7f;
+
         private readonly LevelGenerationConfig _config;
 
         // Стены домов: на карту они попадают клетками, без объектов
@@ -118,7 +122,7 @@ namespace LevelGeneration {
 
         // У каждой квартиры свои хозяева. Общее, фасад и крыша — как у всего дома
         private HouseStyle GetStyle(PlacedHouse house, RoomPlan room) {
-            return room is { IsInShop: true } ? _config.ShopBuilding : room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[(room.Flat * 5 + house.Position.x) % _config.Styles.Count];
+            return room is { IsInShop: true } ? _config.ShopBuilding : room == null || room.Flat == 0 ? GetStyle(house) : _config.Styles[room.Style % _config.Styles.Count];
         }
 
         private static RoomPlan FindRoomNear(HousePlan plan, Vector2Int cell) {
@@ -288,6 +292,10 @@ namespace LevelGeneration {
                 opening.Init(new RectInt(window.position + position, window.size));
             }
 
+            foreach (Vector2Int lamp in plan.CeilingLamps) {
+                SpawnCeilingLamp(lamp + position);
+            }
+
             foreach (WallItemPlan item in plan.WallItems) {
                 decors.Add(SpawnDecor(_config.WallItems[item.Type], item.Position + position, StyleAt(item.Position).GetWallItem(item.Type)));
             }
@@ -410,6 +418,16 @@ namespace LevelGeneration {
             TileBase[] tiles = new TileBase[positions.Length];
             System.Array.Fill(tiles, tile);
             tilemap.SetTiles(positions, tiles);
+        }
+
+        // Потолка сверху не видно, рисовать нечего, есть только свет
+        private void SpawnCeilingLamp(Vector2Int position) {
+            GameObject lamp = new("CeilingLamp");
+            lamp.SetActive(false);
+            lamp.transform.SetParent(_root, false);
+            lamp.transform.position = new Vector3(position.x, position.y);
+            lamp.AddComponent<LightSource>().Init(CeilingLampColor, CeilingLampRadius);
+            lamp.SetActive(true);
         }
 
         private void Spawn(FurniturePlan item, Vector2Int offset, HouseStyle style = null) {

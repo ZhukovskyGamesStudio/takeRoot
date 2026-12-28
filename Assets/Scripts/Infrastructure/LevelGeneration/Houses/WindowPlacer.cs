@@ -11,7 +11,10 @@ namespace LevelGeneration {
         private const int CornerDistance = 1;
 
         // С такой шириной наружной стены одно окно смотрелось бы одиноко
-        private const int TwoWindowsWidth = 10;
+        private const int TwoWindowsWidth = 9;
+
+        // В длинных залах окна через каждые три метра
+        private const int WideRoomWidth = 18, WideRoomStep = 6;
 
         // В школе и детском саду окна идут ровным рядом
         private const int PublicWindowStep = 5, DoorGap = 2;
@@ -105,10 +108,11 @@ namespace LevelGeneration {
                 return;
             }
 
-            int count = _plan.IsPublic || _plan.IsSupermarket ? Mathf.Max(1, Mathf.FloorToInt(width / PublicWindowStep)) : width >= TwoWindowsWidth && !isStairwell ? 2 : 1;
+            int count = _plan.IsPublic || _plan.IsSupermarket ? Mathf.Max(1, Mathf.FloorToInt(width / PublicWindowStep)) : width >= WideRoomWidth ? Mathf.FloorToInt(width / WideRoomStep) : width >= TwoWindowsWidth && !isStairwell ? 2 : 1;
             float[] centers = Enumerable.Range(0, count).Select(i => (i + 0.5f) / count).ToArray();
             foreach (float center in centers) {
-                int place = places.OrderBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - left - width * center)).First();
+                // Из двух равных мест то, что ближе к середине дома: так окна стоят друг под другом и зеркально
+                int place = places.OrderBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - left - width * center)).ThenBy(x => Mathf.Abs(x + WindowPlan.Width * 0.5f - _plan.Size.x * 0.5f)).First();
                 bool isTooClose = _plan.Windows.Any(w => w.Position.y == wallY && Mathf.Abs(w.Position.x - place) <= WindowPlan.Width);
                 if (!isTooClose) {
                     _plan.Windows.Add(new WindowPlan { Position = new Vector2Int(place, wallY), IsSeenFromOutside = isSeenFromOutside });

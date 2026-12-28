@@ -16,7 +16,9 @@ namespace LevelGeneration {
         private const float OutdoorGap = 1f;
         private const float MinOutdoorGap = 0.7f;
 
-        private static readonly WallItemType[] Pictures = { WallItemType.PictureLandscape, WallItemType.WallRug, WallItemType.Photos };
+        // Ковёр на стене держат только пенсионеры и сдают вместе с квартирой
+        private static readonly WallItemType[] Pictures = { WallItemType.PictureLandscape, WallItemType.Photos };
+        private static readonly WallItemType[] OldPictures = { WallItemType.WallRug, WallItemType.PictureLandscape, WallItemType.Photos };
         private static readonly WallItemType[] SmallPictures = { WallItemType.PictureFlowers, WallItemType.Photos, WallItemType.PictureLandscape };
         private static readonly WallItemType[] Shelves = { WallItemType.ShelfBooks, WallItemType.ShelfPlants };
         private static readonly WallItemType[] KitchenShelves = { WallItemType.ShelfDishes, WallItemType.ShelfJars };
@@ -37,31 +39,57 @@ namespace LevelGeneration {
 
         public void HangAll(float conditionerChance) {
             foreach (RoomPlan room in _plan.Rooms) {
-                HangInRoom(room);
-                if (_random.Chance(conditionerChance)) {
+                HangRadiators(room);
+                // Пока идёт ремонт, на стенах ничего нет, а уезжая, забрали всё, кроме кухонных шкафчиков
+                if (room.Household.IsLivedIn() || room.Type == RoomType.Kitchen) {
+                    HangInRoom(room);
+                }
+
+                if (room.Household.IsLivedIn() && _random.Chance(room.Household == Household.Pensioners ? conditionerChance * 0.3f : conditionerChance)) {
                     HangConditioner(room);
                 }
             }
         }
 
+        // Батарея под каждым окном. Из-за кровати или дивана она выглядывает, а за кухонной столешницей её не видно
+        private void HangRadiators(RoomPlan room) {
+            foreach (WindowPlan window in _plan.Windows) {
+                if (!window.IsSeenFromOutside && room.Cells.Contains(window.Position + Vector2Int.down) && !IsCovered(room, window)) {
+                    Add(WallItemType.Radiator, window.Position);
+                }
+            }
+        }
+
+        private bool IsCovered(RoomPlan room, WindowPlan window) {
+            return _plan.Furniture.Any(f => f.Footprint.yMax == window.Position.y && f.Footprint.xMin <= window.Position.x && f.Footprint.xMax >= window.Position.x + WindowPlan.Width && room.Cells.Contains(f.Footprint.position));
+        }
+
+        private static WallItemType[] GetPictures(RoomPlan room) => room.Household is Household.Pensioners or Household.Tenants ? OldPictures : Pictures;
+
         private void HangInRoom(RoomPlan room) {
+            // Любители фотографий и полок и те, у кого стены голые
+            float taste = room.Household switch { Household.Pensioners => 1.2f, Household.Family => 1f, Household.Couple => 0.7f, _ => 0.55f };
             switch (room.Type) {
                 case RoomType.Kitchen:
                     HangKitchenSet(room);
-                    Chance(0.6f, room, WallItemType.Clock);
-                    Chance(0.4f, room, Shelves[1]);
-                    Chance(0.4f, room, WallItemType.PictureFlowers);
+                    if (!room.Household.IsLivedIn()) {
+                        break;
+                    }
+
+                    Chance(0.6f * taste, room, WallItemType.Clock);
+                    Chance(0.4f * taste, room, Shelves[1]);
+                    Chance(0.4f * taste, room, WallItemType.PictureFlowers);
                     break;
                 case RoomType.LivingRoom:
-                    HangOver(0.9f, room, Pictures, FurnitureType.SofaFront, FurnitureType.TvTable);
-                    Chance(0.7f, room, PickNew(room, Pictures));
-                    Chance(0.6f, room, _random.Pick(Shelves));
-                    Chance(0.5f, room, WallItemType.Clock);
+                    HangOver(0.9f * taste, room, GetPictures(room), FurnitureType.SofaFront, FurnitureType.TvTable);
+                    Chance(0.7f * taste, room, PickNew(room, GetPictures(room)));
+                    Chance(0.6f * taste, room, _random.Pick(Shelves));
+                    Chance(0.5f * taste, room, WallItemType.Clock);
                     break;
                 case RoomType.Bedroom:
-                    HangOver(0.8f, room, Pictures.Append(WallItemType.ShelfBooks).ToArray(), Beds);
-                    Chance(0.5f, room, _random.Pick(Shelves));
-                    Chance(0.5f, room, PickNew(room, SmallPictures));
+                    HangOver(0.8f * taste, room, GetPictures(room).Append(WallItemType.ShelfBooks).ToArray(), Beds);
+                    Chance(0.5f * taste, room, _random.Pick(Shelves));
+                    Chance(0.5f * taste, room, PickNew(room, SmallPictures));
                     break;
                 case RoomType.Study:
                     HangOver(0.85f, room, new[] { WallItemType.ShelfBooks, WallItemType.Map }, FrontDesks);
@@ -73,8 +101,20 @@ namespace LevelGeneration {
                     TryHang(room, WallItemType.Mirror, NearSink(room));
                     Chance(0.75f, room, WallItemType.BathroomShelf);
                     break;
+                case RoomType.Toilet:
+                    Chance(0.35f, room, WallItemType.ShelfJars);
+                    Chance(0.25f, room, WallItemType.PictureFlowers);
+                    break;
+                case RoomType.Tambour:
+                    // Ящики на первом этаже, по секции на подъезд
+                    if (_plan.Passages.Any(p => p.IsEntrance)) {
+                        TryHang(room, WallItemType.Mailboxes);
+                    }
+
+                    break;
                 case RoomType.Hall:
                 case RoomType.Landing:
+                    HangOver(0.9f, room, new[] { WallItemType.CoatWall }, FurnitureType.ShoeBench);
                     Chance(0.6f, room, WallItemType.Mirror);
                     Chance(0.8f, room, PickNew(room, SmallPictures));
                     Chance(0.4f, room, PickNew(room, Pictures));
@@ -130,7 +170,11 @@ namespace LevelGeneration {
 
         // Вытяжка над плитой, над столешницей шкафчики в ряд, сколько влезет вокруг окна
         private void HangKitchenSet(RoomPlan room) {
-            FurniturePlan stove = Find(room, FurnitureType.KitchenStove).First(), counter = Find(room, FurnitureType.Kitchen).First();
+            FurniturePlan stove = Find(room, FurnitureType.KitchenStove).FirstOrDefault(), counter = Find(room, FurnitureType.Kitchen).FirstOrDefault();
+            if (stove == null || counter == null) {
+                return;
+            }
+
             Vector2Int overStove = new(stove.Footprint.xMin, stove.Footprint.yMax);
             if (_space.IsFree(room, WallItemType.KitchenHood, overStove, 0, 0f)) {
                 Add(WallItemType.KitchenHood, overStove);
@@ -193,8 +237,8 @@ namespace LevelGeneration {
 
         private bool TryHang(RoomPlan room, WallItemType type, Func<Vector2Int, float> preference = null) {
             List<Vector2Int> walls = _space.GetVisibleWalls(room).ToList();
-            // Кондиционер под потолком стену не загромождает
-            int filled = _plan.WallItems.Where(i => i.Type != WallItemType.Conditioner && walls.Contains(i.Position)).Sum(i => WallItemShapes.Get(i.Type).Width);
+            // Кондиционер под потолком и батарея под окном стену не загромождают
+            int filled = _plan.WallItems.Where(i => i.Type is not (WallItemType.Conditioner or WallItemType.Radiator) && walls.Contains(i.Position)).Sum(i => WallItemShapes.Get(i.Type).Width);
             bool isRoomLeft = room.Type == RoomType.Kitchen || type == WallItemType.Conditioner || filled + WallItemShapes.Get(type).Width <= walls.Count * MaxFilledPart;
             List<Vector2Int> places = walls.Where(w => _space.IsFree(room, type, w)).ToList();
             // В узкой комнате приходится вешать в самый угол

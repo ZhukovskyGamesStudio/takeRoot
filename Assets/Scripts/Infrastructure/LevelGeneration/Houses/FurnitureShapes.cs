@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -112,14 +113,51 @@ namespace LevelGeneration {
             { FurnitureType.ShadePavilion, new FurnitureShape(10, 4, 8.06f) },
             { FurnitureType.GoalFar, new FurnitureShape(7, 2, 5.56f) },
             { FurnitureType.GoalNear, new FurnitureShape(7, 2, 5.56f) },
-            { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) }
+            { FurnitureType.ChinUpBars, new FurnitureShape(7, 1, 4.56f) },
+            { FurnitureType.Armchair, new FurnitureShape(2, 2, 2.75f) },
+            { FurnitureType.ArmchairSide, new FurnitureShape(2, 2, 2.91f) },
+            { FurnitureType.Commode, new FurnitureShape(2, 1, 3f) },
+            { FurnitureType.ComputerDesk, new FurnitureShape(3, 1, 2.69f) },
+            { FurnitureType.MicrowaveCabinet, new FurnitureShape(2, 1, 3f) },
+            { FurnitureType.Crib, new FurnitureShape(3, 2, 3.03f) },
+            { FurnitureType.Hallway, new FurnitureShape(3, 1, 4.72f) },
+            { FurnitureType.ShoeBench, new FurnitureShape(2, 1, 1.75f) },
+            { FurnitureType.WardrobeSide, new FurnitureShape(1, 3, 6.69f) },
+            { FurnitureType.WallUnit, new FurnitureShape(5, 1, 3.44f) },
+            { FurnitureType.CommodeSide, new FurnitureShape(1, 2, 3.47f) },
+            { FurnitureType.CarpetClassic, new FurnitureShape(4, 3, 3f) },
+            { FurnitureType.CarpetModern, new FurnitureShape(4, 3, 2.97f) },
+            { FurnitureType.BathMat, new FurnitureShape(2, 1, 0.97f) },
+            { FurnitureType.Bicycle, new FurnitureShape(3, 1, 2.38f) },
+            { FurnitureType.CoffeeTable, new FurnitureShape(2, 1, 1.84f) },
+            { FurnitureType.Ficus, new FurnitureShape(1, 1, 2.53f) },
+            { FurnitureType.Sansevieria, new FurnitureShape(1, 1, 2.22f) },
+            { FurnitureType.Boxes, new FurnitureShape(2, 1, 2.28f) },
+            { FurnitureType.Stroller, new FurnitureShape(2, 1, 2.38f) },
+            { FurnitureType.MailboxesFloor, new FurnitureShape(3, 1, 3.22f) },
+            { FurnitureType.BunkBed, new FurnitureShape(2, 4, 7.31f) },
+            { FurnitureType.DryingRack, new FurnitureShape(3, 1, 3.09f) },
+            { FurnitureType.IroningBoard, new FurnitureShape(3, 1, 2.31f) },
+            { FurnitureType.Vacuum, new FurnitureShape(2, 1, 2.41f) },
+            { FurnitureType.Stepladder, new FurnitureShape(2, 1, 3.34f) },
+            { FurnitureType.Mattress, new FurnitureShape(2, 4, 3.91f) },
+            { FurnitureType.ShopCheckout, new FurnitureShape(4, 1, 3.56f) },
+            { FurnitureType.VegetableStand, new FurnitureShape(3, 2, 3.31f) },
+            { FurnitureType.FreezerChest, new FurnitureShape(4, 2, 3.56f) },
+            { FurnitureType.ShoppingBaskets, new FurnitureShape(1, 1, 1.91f) }
         };
+
+        // Лежит на полу: по нему ходят
+        public static bool IsFlat(FurnitureType type) {
+            return type is FurnitureType.Carpet or FurnitureType.CarpetClassic or FurnitureType.CarpetModern or FurnitureType.BathMat;
+        }
 
         // По номеру: спрашивают миллионы раз за одну клетку города
         private static readonly FurnitureShape[] ByNumber = GetByNumber();
 
         private static FurnitureShape[] GetByNumber() {
-            FurnitureShape[] shapes = new FurnitureShape[Enum.GetValues(typeof(FurnitureType)).Length];
+            // Номера идут с пропусками, поэтому длина по наибольшему, а не по количеству
+            FurnitureShape[] shapes = new FurnitureShape[(int)Shapes.Keys.Max() + 1];
             foreach ((FurnitureType type, FurnitureShape shape) in Shapes) {
                 shapes[(int)type] = shape;
             }
@@ -223,6 +261,38 @@ namespace LevelGeneration {
         ShadePavilion,
         GoalFar,
         GoalNear,
-        ChinUpBars
+        ChinUpBars,
+        // Обстановка квартир: номера заданы явно
+        Armchair = 200,
+        ArmchairSide,
+        Commode,
+        ComputerDesk,
+        MicrowaveCabinet,
+        Crib,
+        Hallway,
+        ShoeBench,
+        WardrobeSide,
+        WallUnit,
+        CommodeSide,
+        CarpetClassic,
+        CarpetModern,
+        BathMat,
+        Bicycle,
+        CoffeeTable,
+        Ficus,
+        Sansevieria,
+        Boxes,
+        Stroller,
+        MailboxesFloor,
+        BunkBed,
+        DryingRack,
+        IroningBoard,
+        Vacuum,
+        Stepladder,
+        Mattress,
+        ShopCheckout,
+        VegetableStand,
+        FreezerChest,
+        ShoppingBaskets
     }
 }

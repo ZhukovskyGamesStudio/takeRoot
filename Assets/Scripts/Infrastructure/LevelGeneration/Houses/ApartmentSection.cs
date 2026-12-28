@@ -6,7 +6,6 @@ namespace LevelGeneration {
     public abstract class ApartmentSection {
         public const int Length = 50, Depth = 29;
         protected const int DoorWidth = 2, ArchWidth = 3;
-        private const float NurseryChance = 0.35f;
 
         protected readonly Random Random;
 
@@ -20,13 +19,13 @@ namespace LevelGeneration {
 
         public abstract Vector2Int GetSize(int sections);
 
-        // Квартиры собираются по одной: в какой-то из попыток мебель помещается
-        public abstract System.Func<HousePlan>[] GetFlats(int section, int storey);
+        // Квартиры собираются по одной: в какой-то из попыток мебель помещается. Перегородки внутри хозяева ставят под себя
+        public abstract System.Func<Household, HousePlan>[] GetFlats(int section, int storey);
 
         public abstract void AddCommon(HousePlan plan, int section, int storey, bool isLast);
 
-        // Во второй комнате спальня, а иногда детская
-        protected RoomType PickSecondRoom() => Random.Chance(NurseryChance) ? RoomType.Study : RoomType.Bedroom;
+        // Во второй комнате почти всегда спят. Кабинет бывает у пары без детей
+        protected RoomType PickSecondRoom(Household household) => Random.Chance(household == Household.Couple ? 0.3f : 0.05f) ? RoomType.Study : RoomType.Bedroom;
 
         // Марши стоят друг за другом: с одного этажа поднимаются по дальнему, со следующего — по ближнему
         public static void AddFlights(HousePlan plan, Vector2Int near, int storey, bool isLast, int gap = 0) {

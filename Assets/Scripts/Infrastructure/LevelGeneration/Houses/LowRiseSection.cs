@@ -8,6 +8,9 @@ namespace LevelGeneration {
         public new const int Length = 34, Depth = 27;
         private const int ShopDepth = 8, RoomWidth = 10;
 
+        private const float PantryChance = 0.6f;
+        private const int PantryWidth = 3;
+
         private readonly int? _shop;
 
         // shop — после какой секции магазин
@@ -21,10 +24,10 @@ namespace LevelGeneration {
 
         public override Vector2Int GetSize(int sections) => new(GetLength(sections), Depth);
 
-        public override System.Func<HousePlan>[] GetFlats(int section, int storey) {
+        public override System.Func<Household, HousePlan>[] GetFlats(int section, int storey) {
             Frame left = new(section * Length, false), right = new(section * Length, true);
             bool isShopOnLeft = storey == 0 && _shop == section - 1, isShopOnRight = storey == 0 && _shop == section;
-            return new System.Func<HousePlan>[] { () => isShopOnLeft ? CreateFlatBehindShop(left) : CreateFlat(left), () => isShopOnRight ? CreateShop(right, (section + 1) * Length) : CreateFlat(right) };
+            return new System.Func<Household, HousePlan>[] { h => isShopOnLeft ? CreateFlatBehindShop(left) : CreateFlat(left, h), h => isShopOnRight ? CreateShop(right, (section + 1) * Length) : CreateFlat(right, h) };
         }
 
         public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
@@ -37,13 +40,23 @@ namespace LevelGeneration {
             AddFlights(plan, new Vector2Int(x + 14, 5), storey, isLast);
         }
 
-        private HousePlan CreateFlat(Frame frame) {
+        private HousePlan CreateFlat(Frame frame, Household household) {
             HousePlan flat = new();
             AddRoom(flat, RoomType.LivingRoom, frame.At(1, 1, RoomWidth, ShopDepth));
             AddRoom(flat, RoomType.Bathroom, frame.At(1, 10, 7, 4));
-            AddRoom(flat, RoomType.Hall, frame.At(1, 15, 16, 3), frame.At(9, 10, 2, 5), frame.At(11, 12, 6, 3));
+            // Глухой конец коридора часто отгорожен под кладовку
+            bool hasPantry = Random.Chance(PantryChance);
+            RectInt[] entrance = { frame.At(9, 10, 2, 5), frame.At(11, 12, 6, 3) };
+            if (hasPantry) {
+                AddRoom(flat, RoomType.Pantry, frame.At(1, 15, PantryWidth, 3));
+                AddPassage(flat, frame.At(PantryWidth + 1, 15, 1, 2));
+                AddRoom(flat, RoomType.Hall, frame.At(PantryWidth + 2, 15, 15 - PantryWidth, 3), entrance[0], entrance[1]);
+            } else {
+                AddRoom(flat, RoomType.Hall, frame.At(1, 15, 16, 3), entrance[0], entrance[1]);
+            }
+
             AddPassage(flat, frame.At(9, 9, DoorWidth, 1));
-            AddBack(flat, frame, PickSecondRoom());
+            AddBack(flat, frame, PickSecondRoom(household), hasPantry);
             return flat;
         }
 
@@ -52,15 +65,16 @@ namespace LevelGeneration {
             HousePlan flat = new();
             AddRoom(flat, RoomType.Bathroom, frame.At(1, 10, RoomWidth, 4));
             AddRoom(flat, RoomType.Hall, frame.At(1, 15, 16, 3), frame.At(12, 12, 5, 3));
-            AddBack(flat, frame, RoomType.LivingRoom);
+            AddBack(flat, frame, RoomType.LivingRoom, false);
             return flat;
         }
 
-        private void AddBack(HousePlan flat, Frame frame, RoomType room) {
+        private void AddBack(HousePlan flat, Frame frame, RoomType room, bool hasPantry) {
             AddRoom(flat, RoomType.Kitchen, frame.At(1, 19, 8, 7));
             AddRoom(flat, room, frame.At(10, 19, 7, 7));
-            AddPassage(flat, frame.At(Random.Range(2, 5), 14, DoorWidth, 1));
-            AddPassage(flat, frame.At(Random.Range(2, 6), 18, DoorWidth, 1));
+            int left = hasPantry ? PantryWidth + 2 : 2;
+            AddPassage(flat, frame.At(Random.Range(left, 6), 14, DoorWidth, 1));
+            AddPassage(flat, frame.At(Random.Range(left, 7), 18, DoorWidth, 1));
             AddPassage(flat, frame.At(Random.Chance(0.5f) ? 10 : 15, 18, DoorWidth, 1));
             AddPassage(flat, frame.At(12, 11, DoorWidth, 1), true);
         }
