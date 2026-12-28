@@ -65,9 +65,14 @@ namespace LevelGeneration {
             int pocketY = y - PocketShift;
             // Общий проезд лежит не по целым клеткам и может задеть карман краем: это не помеха.
             // У поворота проезда места меньше, тогда карман короче
+            // Где проезд сворачивает вниз, между ним и карманом остаётся газон: у вплотную стоящих торчал бы огрызок бордюра
+            const float lawn = 5f, step = 1f;
+            List<float> turns = roads.Concat(_plan.Roads.Where(r => !r.IsPocket)).SelectMany(r => Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(r.Points) / step)).Select(i => CityCurve.GetPoint(r.Points, i * step).point))
+                .Where(p => p.y < y - 2f && p.y > pocketY - PocketWidth).Select(p => p.x).ToList();
+            float reach = PocketWidth / 2f + HalfDrive + lawn;
             for (int count = Mathf.Min(MaxCars, (area.width - 14) / CarPlace); count > 1; count--) {
                 int length = count * CarPlace;
-                List<int> starts = Enumerable.Range(area.xMin + 7, area.width - 13 - length).Where(x => IsClear(new RectInt(x - 3, pocketY - 5, length + 6, 4))).ToList();
+                List<int> starts = Enumerable.Range(area.xMin + 7, area.width - 13 - length).Where(x => IsClear(new RectInt(x - 3, pocketY - 5, length + 6, 4)) && !turns.Any(t => t > x - reach && t < x + length + reach)).ToList();
                 if (starts.Count == 0) {
                     continue;
                 }

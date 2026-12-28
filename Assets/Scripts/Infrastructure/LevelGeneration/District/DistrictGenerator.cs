@@ -454,6 +454,13 @@ namespace LevelGeneration {
         }
 
         // Воротами и дверью всегда к нам. Перед гаражами асфальт
+        // Дом сарая бывает в соседней клетке: здесь такой стоял бы один посреди деревьев
+        private bool HasOwner(PlacedHouse shed) {
+            const int toApartments = 60;
+            Vector2Int place = shed.Position;
+            return _plan.Houses.Any(h => h.Plan.IsPrivate ? h.Plot.Contains(place) && h.Plot.Contains(shed.Area.max - Vector2Int.one) : h.Plan.IsApartments && (h.Area.center - place).magnitude < toApartments);
+        }
+
         private void AddUtility(CityBuilding building, CourtyardPlanner courtyards) {
             const float yardWidth = 5.4f, yardDistance = 3.2f, laneWidth = 6f;
             const int laneDistance = 5;
@@ -465,6 +472,10 @@ namespace LevelGeneration {
                 PlacedHouse house = new() { Plan = plan, Position = new Vector2Int(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), place.yMin), Street = Side.South, StyleNumber = _random.Range(0, ShedStyles - 1) };
                 if (!TryFit(house)) {
                     continue;
+                }
+
+                if (isSheds && !HasOwner(house)) {
+                    return;
                 }
 
                 // Гараж, к которому не подъехать, никому не нужен
@@ -733,14 +744,18 @@ namespace LevelGeneration {
                 int x = house.Position.x + entrance.Area.xMin - (PathWidth - entrance.Area.width) / 2;
                 // У дома торцом к нам от двери тамбура сначала вниз, потом вбок к проезду
                 int front = house.Plan.IsEndOn ? house.Position.y + entrance.Area.yMin : house.Area.yMin;
-                RectInt start = new(x, house.IsStreetOnNorth ? house.Area.yMax : front - PathWidth, PathWidth, PathWidth);
+                // Вбок от крыльца частного дома дорожка идёт ниже ступеней, иначе они её перегородили бы
+                const int belowSteps = 2;
+                bool isAside = house.Plan.IsPrivate && house.Street is Side.West or Side.East;
+                int drop = isAside && IsWayClear(house, new RectInt(x, front - PathWidth - belowSteps, PathWidth, PathWidth)) ? belowSteps : 0;
+                RectInt start = new(x, house.IsStreetOnNorth ? house.Area.yMax : front - PathWidth - drop, PathWidth, PathWidth);
                 Vector2Int step = house.Street switch { Side.North => Vector2Int.up, Side.South => Vector2Int.down, Side.West => Vector2Int.left, _ => Vector2Int.right };
                 List<Vector2Int> cells = start.GetCells().ToList();
                 for (int i = 1; i < MaxPathLength; i++) {
                     List<Vector2Int> row = new RectInt(start.position + step * i, start.size).GetCells().Where(c => !cells.Contains(c)).ToList();
                     if (row.All(c => !_plan.Area.Contains(c))) {
                         Vector2 first = start.center - Vector2.one / 2f;
-                        _plan.AddTrail(new List<Vector2> { new(first.x, house.IsStreetOnNorth ? start.yMin : start.yMax - 1), first, first + (Vector2)step * (i + PathWidth) }, house.Plan.IsPrivate ? TrailLine.Narrow : PavedPath, true);
+                        _plan.AddTrail(new List<Vector2> { new(first.x, house.IsStreetOnNorth ? start.yMin : start.yMax - 1 + drop), first, first + (Vector2)step * (i + PathWidth) }, house.Plan.IsPrivate ? TrailLine.Narrow : PavedPath, true);
                         break;
                     }
 
@@ -753,7 +768,7 @@ namespace LevelGeneration {
                     if (row.All(c => _plan.RoadCells.Contains(c) || _plan.Paths.Contains(c)) || !house.Plan.IsPrivate && _plan.RoadCells.Contains(Vector2Int.RoundToInt(start.center - Vector2.one / 2f) + step * (i + 1))) {
                         // До самого асфальта: обочина не ровная
                         Vector2 first = start.center - Vector2.one / 2f;
-                        Vector2 door = new(first.x, house.IsStreetOnNorth ? start.yMin : start.yMax - 1);
+                        Vector2 door = new(first.x, house.IsStreetOnNorth ? start.yMin : start.yMax - 1 + drop);
                         _plan.AddTrail(new List<Vector2> { door, first, first + (Vector2)step * (i + PathWidth) }, house.Plan.IsPrivate ? TrailLine.Narrow : PavedPath, true);
                         break;
                     }
@@ -763,6 +778,7 @@ namespace LevelGeneration {
 
                 _plan.Paths.UnionWith(cells);
                 if (cells.Count > 0) {
+                    _plan.Paths.UnionWith(new RectInt(x, front - drop, PathWidth, drop).GetCells());
                     continue;
                 }
 
@@ -791,6 +807,23 @@ namespace LevelGeneration {
                 _plan.AddTrail(new List<Vector2> { new(house.Area.xMin + depth, y), new(house.Area.xMax - 1 - depth, y) }, depth, true);
                 _plan.Paths.UnionWith(new RectInt(house.Area.xMin, house.Area.yMin - 5, house.Area.width, 5).GetCells().Where(_plan.IsFree).ToList());
             }
+        }
+
+        // Прямая дорожка отсюда вбок дойдёт до дороги или до края клетки
+        private bool IsWayClear(PlacedHouse house, RectInt start) {
+            Vector2Int step = house.Street == Side.West ? Vector2Int.left : Vector2Int.right;
+            for (int i = 0; i < MaxPathLength; i++) {
+                List<Vector2Int> cells = new RectInt(start.position + step * i, start.size).GetCells().ToList();
+                if (i > 0 && (cells.All(c => !_plan.Area.Contains(c)) || cells.All(_plan.RoadCells.Contains))) {
+                    return true;
+                }
+
+                if (cells.Any(c => c.y < _plan.Area.yMin || IsBehindFence(house, c) || _plan.IsBuilt(c) && !_plan.RoadCells.Contains(c) && !_plan.Paths.Contains(c))) {
+                    return false;
+                }
+            }
+
+            return false;
         }
 
         // Мимо стоянки от тротуара до мощёной полосы у входа

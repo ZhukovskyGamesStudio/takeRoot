@@ -169,12 +169,19 @@ namespace LevelGeneration {
                 }
             }
 
-            // Турник с одного края, лавка у другого, порядок на разных площадках разный
-            int bench = FurnitureShapes.Get(FurnitureType.Bench).Width, last = ground.xMax - edge;
+            // Турник с одного края, лавки на траве вдоль длинной стороны
+            int last = ground.xMax - edge;
             bool isMirrored = _random.Chance(0.5f);
             _plan.AddObject(new FurniturePlan { Type = FurnitureType.ChinUpBars, Position = new Vector2Int(isMirrored ? last - bars.Width : ground.xMin + edge, ground.yMin + edge) });
-            foreach (int shift in _random.Chance(0.5f) ? new[] { 0 } : new[] { 0, bench + 2 }) {
-                _plan.AddObject(new FurniturePlan { Type = FurnitureType.Bench, Position = new Vector2Int(isMirrored ? ground.xMin + edge + shift : last - bench - shift, ground.yMin + edge) });
+            FurnitureShape bench = FurnitureShapes.Get(FurnitureType.Bench);
+            const int apart = 8;
+            int middle = Mathf.RoundToInt(ground.center.y);
+            foreach (int x in new[] { ground.xMin - 1 - bench.Width, ground.xMax + 1 }.OrderBy(_ => _random.Next())) {
+                List<FurniturePlan> benches = new[] { middle - apart / 2, middle + apart / 2 }.Select(y => new FurniturePlan { Type = FurnitureType.Bench, Position = new Vector2Int(x, y) }).ToList();
+                if (benches.All(b => _plan.IsFree(b.Footprint) && !_plan.IsNearTrail(b.Footprint, 1) && !_plan.Houses.Any(h => h.Drawn.Overlaps(b.Footprint)))) {
+                    benches.ForEach(_plan.AddObject);
+                    break;
+                }
             }
         }
 

@@ -82,10 +82,14 @@ namespace LevelGeneration {
                 (left, right) = (Mathf.Min(left, edge), Mathf.Max(right, edge));
             }
 
+            // Дальний от улицы край шире: там урна
+            const int forBin = 2;
+            bool isBinRight = street.x < center.x;
+            (left, right) = isBinRight ? (left, right + forBin) : (left - forBin, right);
             RectInt front = new(left, area.yMin - depth, right - left + 1, depth);
             if (front.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c))) {
                 Pave(new Vector2(left + 0.5f, area.yMin - depth / 2f), new Vector2(right - 0.5f, area.yMin - depth / 2f), Vector2.up, depth / 2f);
-                TryAddBin(new Vector2Int(street.x < center.x ? area.xMax : area.xMin - 1, area.yMin));
+                TryAddBin(new Vector2Int(isBinRight ? area.xMax : area.xMin - 1, area.yMin - 1));
             }
         }
 
@@ -146,37 +150,43 @@ namespace LevelGeneration {
                 // Въезд там, где проезд начинается от улицы: в тупике шлагбаума не бывает
                 float length = CityCurve.GetLength(drive.Points);
                 bool isOpen = _random.Chance(0.4f);
-                List<float> places = new();
+                List<List<float>> mouths = new();
                 foreach (bool isEnd in new[] { false, true }) {
                     Vector2 mouth = isEnd ? drive.Points[^1] : drive.Points[0];
                     RoadLine street = _plan.Roads.Find(r => r.HasSidewalks && CityCurve.GetNearest(r.Points, mouth).distance < r.Width / 2f);
                     if (street != null) {
-                        places.AddRange(Enumerable.Range(0, Mathf.FloorToInt(Mathf.Min(reach, length))).Select(i => isEnd ? length - i : i).Select(i => (float)i).Where(i => CityCurve.GetNearest(street.Points, CityCurve.GetPoint(drive.Points, i).point).distance > street.Reach + fromStreet));
+                        mouths.Add(Enumerable.Range(0, Mathf.FloorToInt(Mathf.Min(reach, length))).Select(i => isEnd ? length - i : i).Select(i => (float)i).Where(i => CityCurve.GetNearest(street.Points, CityCurve.GetPoint(drive.Points, i).point).distance > street.Reach + fromStreet).ToList());
                     }
                 }
 
-                foreach (float along in places) {
+                // Со второго въезда двор тоже закрыт, иначе в шлагбауме нет смысла
+                List<FurniturePlan> barriers = mouths.Select(FindBarrier).ToList();
+                bool isApart = barriers.Count < 2 || barriers.All(b => b != null) && (barriers[0].Position - barriers[1].Position).magnitude > 2 * arm;
+                if (barriers.Count > 0 && barriers.All(b => b != null) && isApart && added + barriers.Count <= most) {
+                    barriers.ForEach(_plan.AddObject);
+                    added += barriers.Count;
+                }
+
+                FurniturePlan FindBarrier(List<float> places) => places.Select(FindBarrierAt).FirstOrDefault(b => b != null);
+
+                FurniturePlan FindBarrierAt(float along) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(drive.Points, along);
                     if (Mathf.Abs(direction.x) > straight || _plan.Roads.Any(r => r != drive && !r.HasSidewalks && CityCurve.GetNearest(r.Points, point).distance < r.Reach + drive.Reach + 1f)) {
-                        continue;
+                        return null;
                     }
 
                     bool isMirrored = _random.Chance(0.5f);
-                    if (TryAddBarrier(isMirrored) || TryAddBarrier(!isMirrored)) {
-                        added++;
-                        break;
-                    }
+                    return Create(isMirrored) ?? Create(!isMirrored);
 
-                    bool TryAddBarrier(bool isFromRight) {
+                    FurniturePlan Create(bool isFromRight) {
                         float side = isFromRight ? 1f : -1f;
                         Vector2Int cell = new(Mathf.RoundToInt(point.x + side * (drive.Width / 2f + toKerb)), Mathf.RoundToInt(point.y));
                         RectInt under = new(isFromRight ? cell.x - arm : cell.x + 1, cell.y - 1, arm, 3), around = new(cell.x - 1, cell.y - 1, 3, 3);
                         if (!around.GetCells().Concat(under.GetCells()).All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) || _plan.IsNearTrail(new RectInt(cell, Vector2Int.one), 1)) {
-                            return false;
+                            return null;
                         }
 
-                        _plan.AddObject(new FurniturePlan { Type = isOpen ? FurnitureType.BarrierOpen : FurnitureType.BarrierClosed, Position = cell, IsMirrored = isFromRight });
-                        return true;
+                        return new FurniturePlan { Type = isOpen ? FurnitureType.BarrierOpen : FurnitureType.BarrierClosed, Position = cell, IsMirrored = isFromRight };
                     }
                 }
             }
@@ -225,6 +235,7 @@ namespace LevelGeneration {
         private bool TryPlaceAtKerb(FurniturePlan item, Vector2 point, Side side, RoadLine road) {
             const float gapAcross = 0.8f, gapBeside = 1.8f, under = 1f;
             const int binGap = 2;
+            const float toCorner = 6f;
             Vector2 away = side switch { Side.North => Vector2.up, Side.South => Vector2.down, Side.East => Vector2.right, _ => Vector2.left };
             bool isAcross = away.y != 0f;
             Vector2Int size = item.Footprint.size;
@@ -233,6 +244,11 @@ namespace LevelGeneration {
             float slant = Mathf.Min(Mathf.Abs(direction.x), Mathf.Abs(direction.y)) * (isAcross ? size.x : size.y) / 2f;
             float depth = isAcross ? size.y : size.x, gap = (isAcross ? gapAcross : gapBeside) + slant;
             if (road.Lawn < depth + gap) {
+                return false;
+            }
+
+            // Автобус у остановки не перекрывает въезд во двор
+            if (_plan.Roads.Any(r => r != road && !r.IsPocket && CityCurve.GetNearest(r.Points, point).distance < r.Reach + (isAcross ? size.x : size.y) / 2f + toCorner)) {
                 return false;
             }
 

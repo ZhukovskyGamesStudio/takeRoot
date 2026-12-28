@@ -22,6 +22,7 @@ namespace LevelGeneration {
 
         private readonly Random _random = new(0);
         private readonly FlatRoofFurnisher _roofs;
+        private readonly Dictionary<(Sprite sprite, int width), Sprite> _cuts = new();
         private int _sign;
 
         public YardBuilder(LevelGenerationConfig config, Transform root) {
@@ -332,13 +333,17 @@ namespace LevelGeneration {
             GridObject spawned = Object.Instantiate(_config.Fence, new Vector3(area.xMin, area.yMin), Quaternion.identity, _root);
             spawned.SetFootprint(new RectInt(0, 0, area.width, area.height));
             List<Sprite> front = GetFenceFront(area, sprites.Front);
+            const float pixel = 1f / 32f;
+            bool isSectioned = IsSectioned(sprites.Front);
             foreach (Vector2Int cell in area.GetCells()) {
-                AddPart(spawned.transform, cell, front[cell.x - area.xMin]);
+                if (isSectioned && cell.x == area.xMin) {
+                    AddLeftEnd(spawned.transform, cell, front[0]);
+                } else {
+                    AddPart(spawned.transform, cell, front[cell.x - area.xMin]);
+                }
             }
 
             // Столб на самом краю, поверх досок: он закрывает срез последней
-            const float pixel = 1f / 32f;
-            bool isSectioned = IsSectioned(sprites.Front);
             AddPart(spawned.transform, area.min + (isSectioned ? new Vector2(-10f, -1f) * pixel : Vector2.zero), sprites.Post);
             if (area.size != Vector2Int.one) {
                 AddPart(spawned.transform, area.max - Vector2.one + (isSectioned ? new Vector2(11f, -1f) * pixel : Vector2.zero), sprites.Post);
@@ -375,6 +380,28 @@ namespace LevelGeneration {
             }
 
             return front;
+        }
+
+        // Первую доску столб закрывает не целиком: вместо неё между столбом и второй доской видны только прожилины
+        private void AddLeftEnd(Transform parent, Vector2Int cell, Sprite sprite) {
+            // Столбец, где у всех секций просвет, и столбцы до него, которые столб не закрывает
+            const int gap = 13, open = 2;
+            const float pixel = 1f / 32f;
+            AddPart(parent, cell, Cut(sprite, gap, Mathf.RoundToInt(sprite.rect.width) - gap));
+            for (int i = 1; i <= open; i++) {
+                AddPart(parent, cell + Vector2.left * (i * pixel), Cut(sprite, gap, 1));
+            }
+        }
+
+        // Часть рисунка на своём месте
+        private Sprite Cut(Sprite sprite, int from, int width) {
+            if (!_cuts.TryGetValue((sprite, width), out Sprite cut)) {
+                Rect rect = new(sprite.rect.x + from, sprite.rect.y, width, sprite.rect.height);
+                cut = Sprite.Create(sprite.texture, rect, new Vector2((sprite.pivot.x - from) / width, sprite.pivot.y / sprite.rect.height), sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                _cuts[(sprite, width)] = cut;
+            }
+
+            return cut;
         }
 
         // Участки уходят и ниже нуля, поэтому обычного остатка мало

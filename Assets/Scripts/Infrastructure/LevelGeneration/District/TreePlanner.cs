@@ -80,6 +80,12 @@ namespace LevelGeneration {
                     _open.Add(porch);
                 }
 
+                // И перед крыльцом частного дома: крона не ложится на ступени
+                const int porchDepth = 6, porchSide = 2;
+                foreach (RectInt door in house.Plan.Passages.Where(p => house.Plan.IsPrivate && !house.IsStreetOnNorth && p.IsEntrance).Select(p => p.Area)) {
+                    _open.Add(new RectInt(house.Position.x + door.xMin - porchSide, house.Position.y + door.yMin - porchDepth, door.width + 2 * porchSide, porchDepth));
+                }
+
                 // Край крыши не режет ни корни, ни вытоптанный круг
                 _rooted.Add(new RectInt(house.Drawn.xMin - toFence, house.Drawn.yMin, house.Drawn.width + 2 * toFence, house.Drawn.height));
             }

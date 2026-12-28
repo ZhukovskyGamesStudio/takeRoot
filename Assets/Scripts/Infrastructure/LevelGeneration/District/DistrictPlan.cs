@@ -21,6 +21,9 @@ namespace LevelGeneration {
         public readonly HashSet<Vector2Int> Paths = new();
         public readonly List<TrailLine> Trails = new();
         public readonly List<FencePlan> Fences = new();
+
+        // Калитки и ворота в заборах частных домов
+        public readonly List<GatePlan> Gates = new();
         public readonly List<PlacedHouse> Houses = new();
         public readonly List<FurniturePlan> Objects = new();
         public readonly List<RectInt> Playgrounds = new();
@@ -80,7 +83,7 @@ namespace LevelGeneration {
         }
 
         // Проход в готовом заборе. Обрубки короче пары клеток не остаются
-        public void OpenFence(Vector2Int cell, int width) {
+        public RectInt OpenFence(Vector2Int cell, int width) {
             const int shortest = 3;
             FencePlan fence = Fences.Find(f => f.Area.Contains(cell));
             RectInt area = fence.Area;
@@ -90,11 +93,31 @@ namespace LevelGeneration {
             foreach (RectInt part in new[] { new RectInt(area.xMin, area.y, left - area.xMin, 1), new RectInt(right, area.y, area.xMax - right, 1) }.Where(p => p.width >= shortest)) {
                 AddFence(new FencePlan { Area = part, Owner = fence.Owner });
             }
+
+            return new RectInt(left, area.y, right - left, 1);
         }
 
         public void AddObject(FurniturePlan item) {
             Objects.Add(item);
             _occupied.UnionWith(item.Footprint.GetCells());
+        }
+
+        public void AddGate(GatePlan gate) {
+            FurnitureType type = gate.IsCar ? gate.IsOpen ? FurnitureType.CarGateOpen : FurnitureType.CarGateClosed : gate.IsOpen ? FurnitureType.WicketOpen : FurnitureType.WicketClosed;
+            gate.Item = new FurniturePlan { Type = type, Position = gate.Area.min, View = gate.Owner.FenceNumber % GatePlan.Kinds };
+            AddObject(gate.Item);
+            if (!Gates.Contains(gate)) {
+                Gates.Add(gate);
+            }
+        }
+
+        // Где створке открываться некуда, остаётся пустой проём
+        public void OpenGate(GatePlan gate) {
+            RemoveObjects(o => o == gate.Item);
+            gate.IsOpen = true;
+            if (gate.CanOpen) {
+                AddGate(gate);
+            }
         }
 
         public void RemoveObjects(System.Func<FurniturePlan, bool> isExtra) {
@@ -310,6 +333,20 @@ namespace LevelGeneration {
     }
 
     // Прямой кусок забора вдоль улицы. Цвет — как в стиле дома, которому он принадлежит.
+    // Проём в заборе. Закрытая створка — препятствие, у открытой занята только клетка у петли
+    public class GatePlan {
+        // Дерево, зелёный и белый: в том же порядке заборы в конфиге
+        public const int Kinds = 3;
+
+        public RectInt Area;
+        public bool IsCar, IsOpen;
+        public PlacedHouse Owner;
+        public FurniturePlan Item;
+
+        // Створки открываются вверх по экрану: где улица сверху, они висели бы над обочиной
+        public bool CanOpen => !Owner.IsStreetOnNorth;
+    }
+
     public class FencePlan {
         public RectInt Area;
         public PlacedHouse Owner;
