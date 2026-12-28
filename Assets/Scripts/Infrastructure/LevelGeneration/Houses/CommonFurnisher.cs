@@ -6,9 +6,10 @@ namespace LevelGeneration {
     public class CommonFurnisher : RoomFurnisher {
         private const float TambourChance = 0.75f, SecondThingChance = 0.45f;
         private const int WallGap = 3;
+        private const float StrollerChance = 0.25f, LadderChance = 0.08f;
         private const float ChairChance = 0.3f, BicycleChance = 0.3f, PlantChance = 0.6f;
 
-        private static readonly FurnitureType[] Stored = { FurnitureType.ShoeBench, FurnitureType.HumanShelfes, FurnitureType.Bicycle, FurnitureType.Bicycle, FurnitureType.Boxes, FurnitureType.Drawer };
+        private static readonly FurnitureType[] Stored = { FurnitureType.ShoeBench, FurnitureType.Stroller, FurnitureType.Stroller, FurnitureType.Bicycle, FurnitureType.Boxes, FurnitureType.Drawer };
 
         public CommonFurnisher(HousePlan plan, FurniturePlacer placer, Random random) : base(plan, placer, random) { }
 
@@ -28,6 +29,17 @@ namespace LevelGeneration {
                 return true;
             }
 
+            // Почтовые ящики на первом этаже каждого подъезда: у дальней стены, а если там двери и лестница, то стойкой у боковой
+            if (Plan.Passages.Any(p => p.IsEntrance)) {
+                FurnitureGroup atSide = new FurnitureGroup().Add(FurnitureType.MailboxesFloor, 0, 0, Side.West).KeepClear(0, -1, 3);
+                if (!Placer.TryPlace(room, FurnitureSets.AtBackWall(FurnitureType.MailboxesFloor))) {
+                    TryPlaceAnySide(room, atSide, p => p.y < room.Bounds.yMin + WallGap ? float.NegativeInfinity : 0f);
+                }
+
+                Chance(StrollerChance, room, FurnitureSets.AtBackWall(FurnitureType.Stroller));
+            }
+
+            Chance(LadderChance, room, FurnitureSets.AtBackWall(FurnitureType.Stepladder));
             // Стул для курильщика, велосипед и цветок, который дома разросся
             // У ближней стены его ножки закрыла бы плита соседней кухни, и он стоял бы как на ней
             Chance(ChairChance, room, new FurnitureGroup().Add(FurnitureType.ChairSide, 0, 0, Side.West), p => p.y < room.Bounds.yMin + WallGap ? float.NegativeInfinity : 0f);

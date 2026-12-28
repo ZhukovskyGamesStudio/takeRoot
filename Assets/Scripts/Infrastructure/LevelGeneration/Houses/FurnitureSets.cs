@@ -166,6 +166,16 @@ namespace LevelGeneration {
             return drawers > 1 ? group.Add(FurnitureType.Drawer, 5, 3, Side.North).KeepClear(5, 0, 1, 3) : group;
         }
 
+        // Двухъярусная кровать: спереди место для лесенки
+        public static FurnitureGroup BunkBed() {
+            return new FurnitureGroup().Add(FurnitureType.BunkBed, 1, 1, Side.East).KeepClear(0, 1, 1, 4).KeepClear(1, 0, 2);
+        }
+
+        // Матрас прямо на полу
+        public static FurnitureGroup Mattress() {
+            return new FurnitureGroup().Add(FurnitureType.Mattress, 1, 0, Side.East).KeepClear(0, 0, 1, 4);
+        }
+
         // Боком к стене, подход только с одной стороны
         public static FurnitureGroup SingleBed(bool hasDrawer) {
             FurnitureGroup group = new FurnitureGroup().Add(FurnitureType.Bed, 1, 0, Side.East).KeepClear(0, 0, 1, 3);

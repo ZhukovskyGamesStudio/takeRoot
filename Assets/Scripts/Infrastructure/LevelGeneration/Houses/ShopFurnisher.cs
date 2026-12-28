@@ -39,30 +39,58 @@ namespace LevelGeneration {
             return true;
         }
 
-        // Самообслуживание: ряды полок с проходами, в ближнем ряду витрины, кассы сбоку от входа
+        // Самообслуживание: ряды полок с проходами, в ближнем ряду холодильники и овощи, кассы между ними и выходом
         private bool TryFurnishSupermarket(RoomPlan room) {
-            const int rowStep = 6, block = 12, aisle = 3, tillRow = 3, tillStep = 6, tills = 3;
+            const int rowStep = 6, block = 12, aisle = 3;
             RectInt area = room.Bounds;
             AddShelvesAtBackWall(area);
             int count = (area.width - aisle) / (block + aisle), left = area.xMin + (area.width - count * block - (count - 1) * aisle) / 2;
             bool isTillOnLeft = Random.Chance(0.5f);
+            // Один ряд полок короче остальных: там разложили акцию
+            int shortBlock = Random.Next(count);
             for (int row = 1; row <= 2; row++) {
-                Queue<int> shelves = new(Repeat(Shuffled(ShelfViews))), fridges = new(Repeat(Shuffled(FridgeViews)));
+                Queue<int> shelves = new(Repeat(Shuffled(ShelfViews)));
                 for (int i = 0; i < count; i++) {
-                    FurnitureType type = row == 2 && i == (isTillOnLeft ? count - 1 : 0) ? FurnitureType.ShopFridge : FurnitureType.ShopShelf;
-                    int width = FurnitureShapes.Get(type).Width;
-                    for (int x = 0; x < block; x += width) {
-                        Plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(left + i * (block + aisle) + x, area.yMax - 1 - row * rowStep), View = type == FurnitureType.ShopFridge ? fridges.Dequeue() : shelves.Dequeue() });
+                    // Считая от стены с кассами
+                    int fromTills = isTillOnLeft ? i : count - 1 - i;
+                    Vector2Int place = new(left + i * (block + aisle), area.yMax - 1 - row * rowStep);
+                    if (row == 1 || fromTills == 0) {
+                        AddRow(place, Enumerable.Repeat(FurnitureType.ShopShelf, row == 1 && i == shortBlock ? 3 : 4), shelves);
+                    } else if (fromTills == 1) {
+                        AddRow(place, new[] { FurnitureType.ShopFridge, FurnitureType.ShopFridge, FurnitureType.FreezerChest }, new Queue<int>(Repeat(Shuffled(FridgeViews))));
+                    } else {
+                        AddRow(place, Enumerable.Repeat(FurnitureType.VegetableStand, 3), null);
                     }
                 }
             }
 
-            for (int i = 0; i < tills; i++) {
-                int x = isTillOnLeft ? area.xMin + 2 + i * tillStep : area.xMax - 2 - i * tillStep - FurnitureShapes.Get(FurnitureType.ShopCounter).Width;
-                Plan.Furniture.Add(new FurniturePlan { Type = FurnitureType.ShopCounter, Position = new Vector2Int(x, area.yMin + tillRow) });
+            AddTills(area, isTillOnLeft);
+            return true;
+        }
+
+        private void AddRow(Vector2Int place, IEnumerable<FurnitureType> types, Queue<int> views) {
+            int x = place.x;
+            foreach (FurnitureType type in types) {
+                bool hasViews = type is FurnitureType.ShopShelf or FurnitureType.ShopFridge;
+                Plan.Furniture.Add(new FurniturePlan { Type = type, Position = new Vector2Int(x, place.y), View = hasViews ? views.Dequeue() : 0 });
+                x += FurnitureShapes.Get(type).Width;
+            }
+        }
+
+        // Две кассы у выхода, за ними прилавок с весами, по другую сторону двери корзины
+        private void AddTills(RectInt area, bool isTillOnLeft) {
+            const int tillRow = 3, tillStep = 6, fromDoor = 3;
+            List<RectInt> doors = Plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area).ToList();
+            int doorLeft = doors.Min(d => d.xMin), doorRight = doors.Max(d => d.xMax);
+            FurnitureType[] tills = { FurnitureType.ShopCheckout, FurnitureType.ShopCheckout, FurnitureType.ShopCounter };
+            for (int i = 0; i < tills.Length; i++) {
+                int width = FurnitureShapes.Get(tills[i]).Width, x = isTillOnLeft ? doorLeft - fromDoor - width - i * tillStep : doorRight + fromDoor + i * tillStep;
+                Plan.Furniture.Add(new FurniturePlan { Type = tills[i], Position = new Vector2Int(x, area.yMin + tillRow) });
             }
 
-            return true;
+            for (int i = 0; i < 2; i++) {
+                Plan.Furniture.Add(new FurniturePlan { Type = FurnitureType.ShoppingBaskets, Position = new Vector2Int(isTillOnLeft ? doorRight + 1 + i : doorLeft - 2 - i, area.yMin + 1) });
+            }
         }
 
         private void AddShelvesAtBackWall(RectInt area) {

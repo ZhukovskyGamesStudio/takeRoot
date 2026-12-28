@@ -97,7 +97,7 @@ namespace LevelGeneration {
 
         private bool CanPlace(RoomPlan room, FurnitureGroup group, Vector2Int position) {
             foreach (FurniturePlan item in group.Items) {
-                bool isFlat = FurnitureShapes.IsFlat(item.Type), isBed = item.Type is FurnitureType.Bed or FurnitureType.BedDouble;
+                bool isFlat = FurnitureShapes.IsFlat(item.Type), isBed = item.Type is FurnitureType.Bed or FurnitureType.BedDouble or FurnitureType.BunkBed or FurnitureType.Mattress;
                 RectInt footprint = GetFootprint(item, position);
                 foreach (Vector2Int cell in footprint.GetCells()) {
                     if (!room.Cells.Contains(cell) || _occupied.Contains(cell) || _hidden.Contains(cell) || !isFlat && _clear.Contains(cell) || isBed && _doorways.Contains(cell)) {

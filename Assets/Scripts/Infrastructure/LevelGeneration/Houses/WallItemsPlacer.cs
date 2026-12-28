@@ -112,13 +112,6 @@ namespace LevelGeneration {
                     Chance(0.35f, room, WallItemType.ShelfJars);
                     Chance(0.25f, room, WallItemType.PictureFlowers);
                     break;
-                case RoomType.Tambour:
-                    // Ящики на первом этаже, по секции на подъезд
-                    if (_plan.Passages.Any(p => p.IsEntrance)) {
-                        TryHang(room, WallItemType.Mailboxes);
-                    }
-
-                    break;
                 case RoomType.Hall:
                 case RoomType.Landing:
                     HangOver(0.9f, room, new[] { WallItemType.CoatWall }, FurnitureType.ShoeBench);
