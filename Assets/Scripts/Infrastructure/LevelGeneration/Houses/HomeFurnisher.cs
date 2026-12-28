@@ -66,7 +66,7 @@ namespace LevelGeneration {
             }
 
             if (_household == Household.Renovation) {
-                Chance(0.45f, room, FurnitureSets.AtBackWall(FurnitureType.Stepladder));
+                Chance(HasInFlat(FurnitureType.Stepladder) ? 0f : 0.45f, room, FurnitureSets.AtBackWall(FurnitureType.Stepladder));
             }
 
             for (int i = Random.Range(_household == Household.Renovation ? 1 : 0, 2); i > 0; i--) {
@@ -106,7 +106,7 @@ namespace LevelGeneration {
             Chance(_household is Household.Pensioners or Household.Tenants ? 0.2f : 0.05f, room, FurnitureSets.AtBackWall(FurnitureType.HumanShelfes));
             Chance(0.08f, room, FurnitureSets.AtBackWall(FurnitureType.Bicycle));
             Chance(_household is Household.Family or Household.Couple ? 0.2f : 0f, room, FurnitureSets.AtBackWall(FurnitureType.Stroller), NearDoor);
-            Chance(0.12f, room, FurnitureSets.AtBackWall(FurnitureType.Vacuum));
+            Chance(HasInFlat(FurnitureType.Vacuum) ? 0f : 0.12f, room, FurnitureSets.AtBackWall(FurnitureType.Vacuum));
             FurnitureType matType = Random.Chance(0.6f) ? FurnitureType.BathMat : FurnitureType.Carpet;
             Vector2Int mat = new(entrance.Area.xMin, room.Cells.Contains(entrance.Area.position + Vector2Int.up) ? entrance.Area.y + 1 : entrance.Area.y - FurnitureShapes.Get(matType).Depth);
             if (Random.Chance(0.8f)) {
@@ -213,13 +213,15 @@ namespace LevelGeneration {
 
             int chairs = _household switch { Household.Family => 3, Household.Couple => 2, Household.Tenants => 1, _ => 2 };
             FurnitureGroup middle = FurnitureSets.DiningTable(chairs), atWall = FurnitureSets.DiningTableAtWall(chairs), small = FurnitureSets.SmallTable(chairs);
-            // Между спинкой стула и плитой надо открыть духовку
-            float AwayFromStove(Vector2Int position) => -4f * Mathf.Max(0, position.y + 6 - room.Bounds.yMax);
+            // Между спинкой стула и плитой надо открыть духовку. Где на это нет места, стулья стоят только сбоку от стола
+            float AwayFromStove(Vector2Int position) => position.y + 6 > room.Bounds.yMax ? float.NegativeInfinity : 0f;
             Func<Vector2Int, float> center = CloseToCenter(room, 5, 3);
             bool isInMiddle = room.Cells.Count >= BigKitchen || Random.Chance(_household switch { Household.Family => 0.6f, Household.Couple => 0.4f, _ => 0.2f });
             bool isTablePlaced = isInMiddle && Placer.TryPlace(room, middle, p => center(p) + AwayFromStove(p))
                 || (_household is Household.Students or Household.Tenants || Random.Chance(0.4f) ? new[] { small, atWall } : new[] { atWall, small }).Any(t => TryPlaceAnySide(room, t, AwayFromStove))
-                || Placer.TryPlace(room, middle, p => center(p) + AwayFromStove(p));
+                || Placer.TryPlace(room, middle, p => center(p) + AwayFromStove(p))
+                || Placer.TryPlace(room, FurnitureSets.DiningTable(2), p => center(p) - 4f * Mathf.Max(0, p.y + 5 - room.Bounds.yMax))
+                || TryPlaceFirst(room, FurnitureSets.DiningTableAtWall(1), FurnitureSets.SmallTable(1));
             Chance(_household == Household.Pensioners ? 0.35f : 0.7f, room, FurnitureSets.AtBackWall(FurnitureType.MicrowaveCabinet));
             return isTablePlaced;
         }
@@ -376,7 +378,7 @@ namespace LevelGeneration {
             }
 
             bool isShelfPlaced = Placer.TryPlace(room, new FurnitureGroup().Add(FurnitureType.HumanShelfes, 0, 0, Side.North));
-            Chance(0.4f, room, FurnitureSets.InCorner(FurnitureType.Vacuum));
+            Chance(HasInFlat(FurnitureType.Vacuum) ? 0f : 0.4f, room, FurnitureSets.InCorner(FurnitureType.Vacuum));
             return isShelfPlaced || TryPlaceAnySide(room, FurnitureSets.InCorner(FurnitureType.Boxes)) || TryPlaceAnySide(room, FurnitureSets.InCorner(FurnitureType.HumanCrate));
         }
 

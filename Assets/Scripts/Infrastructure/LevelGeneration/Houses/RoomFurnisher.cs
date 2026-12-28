@@ -48,6 +48,9 @@ namespace LevelGeneration {
             return position => places.Count == 0 ? 0f : -0.6f * places.Min(s => Vector2.Distance(s, position));
         }
 
+        // Одного такого предмета квартире хватает
+        protected bool HasInFlat(FurnitureType type) => Plan.Furniture.Any(f => f.Type == type);
+
         protected bool Has(RoomPlan room, params FurnitureType[] types) {
             return Plan.Furniture.Any(f => types.Contains(f.Type) && room.Cells.Contains(f.Footprint.position));
         }

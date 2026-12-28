@@ -101,6 +101,17 @@ namespace LevelGeneration {
             List<RangeInt> gaps = Enumerable.Range(0, edges.Length / 2).Select(i => new RangeInt(edges[i * 2], edges[i * 2 + 1] - edges[i * 2])).ToList();
             int shelfWidth = FurnitureShapes.Get(FurnitureType.ShopShelf).Width;
             List<RangeInt> wide = gaps.Where(g => g.length >= shelfWidth).ToList();
+            // Высокие полки закрыли бы комнату соседей за стеной
+            List<RangeInt> low = wide.Where(g => Plan.GetRoom(new Vector2Int(g.start + g.length / 2, area.yMax + 1)) == null).ToList();
+            foreach (RangeInt gap in low) {
+                AddLowGoods(gap, area.yMax - 2, doors.Any(d => d.xMax == gap.start));
+            }
+
+            wide = wide.Except(low).ToList();
+            if (wide.Count == 0) {
+                return;
+            }
+
             RangeInt withCooler = wide[Random.Next(wide.Count)];
             foreach (RangeInt gap in wide) {
                 int count = gap.length / shelfWidth;
@@ -115,6 +126,18 @@ namespace LevelGeneration {
                     });
                 }
             }
+        }
+
+        // Развалы с овощами и ларь с заморозкой, у двери остаётся свободная клетка
+        private void AddLowGoods(RangeInt gap, int y, bool isDoorOnLeft) {
+            int stand = FurnitureShapes.Get(FurnitureType.VegetableStand).Width, freezer = FurnitureShapes.Get(FurnitureType.FreezerChest).Width;
+            List<FurnitureType> types = Enumerable.Repeat(FurnitureType.VegetableStand, Mathf.Min(2, gap.length / stand)).ToList();
+            if (gap.length >= types.Count * stand + freezer) {
+                types.Add(FurnitureType.FreezerChest);
+            }
+
+            int width = types.Sum(t => FurnitureShapes.Get(t).Width);
+            AddRow(new Vector2Int(isDoorOnLeft ? gap.end - width : gap.start, y), types, null);
         }
 
         // Стеллажи и ящики вдоль стен, в большом складе кучи товара на поддонах

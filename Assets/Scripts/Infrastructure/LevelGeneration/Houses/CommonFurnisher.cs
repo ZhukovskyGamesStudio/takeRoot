@@ -9,7 +9,7 @@ namespace LevelGeneration {
         private const float StrollerChance = 0.25f, LadderChance = 0.08f;
         private const float ChairChance = 0.3f, BicycleChance = 0.3f, PlantChance = 0.6f;
 
-        private static readonly FurnitureType[] Stored = { FurnitureType.ShoeBench, FurnitureType.Stroller, FurnitureType.Stroller, FurnitureType.Bicycle, FurnitureType.Boxes, FurnitureType.Drawer };
+        private static readonly FurnitureType[] Stored = { FurnitureType.ShoeBench, FurnitureType.Stroller, FurnitureType.Stroller, FurnitureType.Bicycle, FurnitureType.Boxes };
 
         public CommonFurnisher(HousePlan plan, FurniturePlacer placer, Random random) : base(plan, placer, random) { }
 
