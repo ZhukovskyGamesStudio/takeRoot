@@ -981,6 +981,7 @@ namespace LevelGeneration {
             Vector2Int size = new(FurnitureShapes.Get(FurnitureType.TrashSite).Width, FurnitureShapes.Get(FurnitureType.TrashSite).Depth);
             int left = Mathf.Max(1, Mathf.RoundToInt(_plan.Houses.Count(h => h.Plan.IsApartments) / housesPerSite));
             List<Vector2> sites = new();
+            List<RectInt> poles = _plan.Objects.Where(o => o.Type is FurnitureType.PowerPole or FurnitureType.Lamppost or FurnitureType.TallLamp).Select(o => o.Footprint).ToList();
             // Сначала дворовые проезды, к улице баки выносят, только если во дворе места нет
             foreach ((bool isDrive, int toHouse) in new[] { (true, 30), (true, 24), (true, 18), (false, 30), (false, 18), (true, 12), (false, 12), (true, 8), (false, 8) }) {
                 // Совсем вплотную только там, где иначе не было бы ни одной площадки
@@ -1008,7 +1009,10 @@ namespace LevelGeneration {
                             };
                             RectInt place = new(cell.x - 1, cell.y - front, size.x + 2, size.y + 1 + front);
                             bool isOnGrass = !isBeside && gap > 0f && !new RectInt(cell.x, cell.y - 1, size.x, 1).GetCells().All(_plan.Paths.Contains);
-                            if (isOnGrass || sites.Any(s => Vector2.Distance(s, cell) < apart) || near.Any(place.Overlaps) || !_plan.IsFree(place)) {
+                            // Столб не стоит в подъезде к бакам
+                            RectInt drive = new() { min = new Vector2Int(Mathf.FloorToInt(Mathf.Min(point.x, cell.x)) - 1, cell.y - front - 1), max = new Vector2Int(Mathf.CeilToInt(Mathf.Max(point.x, cell.x + size.x)) + 1, cell.y + 1) };
+                            bool isAtPole = isBeside && poles.Any(drive.Overlaps);
+                            if (isOnGrass || isAtPole || sites.Any(s => Vector2.Distance(s, cell) < apart) || near.Any(place.Overlaps) || !_plan.IsFree(place)) {
                                 continue;
                             }
 
