@@ -67,7 +67,7 @@ namespace LevelGeneration {
             RectInt cells = roof.Cells;
             for (int x = cells.xMin + step / 2; x < cells.xMax - 5; x += step) {
                 Add(_config.RoofVent, new Vector2Int(x + _random.Range(-3, 3), (cells.yMin + cells.yMax) / 2 + _random.Range(-3, 3)), new Vector2Int(-3, 0), new Vector2Int(6, 4));
-                Vector2Int pipe = new(x + _random.Range(6, 16), cells.yMin + _random.Range(Edge + 2, cells.height - Edge - 4));
+                Vector2Int pipe = new(Mathf.Min(x + _random.Range(6, 16), cells.xMax - Edge - 2), cells.yMin + _random.Range(Edge + 2, cells.height - Edge - 4));
                 if (IsFree(new RectInt(pipe - Vector2Int.right, new Vector2Int(2, 3)))) {
                     Add(_config.RoofPipe, pipe, Vector2Int.left, new Vector2Int(2, 3));
                 }
