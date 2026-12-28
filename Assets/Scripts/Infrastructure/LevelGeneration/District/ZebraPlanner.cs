@@ -7,16 +7,17 @@ namespace LevelGeneration {
     public class ZebraPlanner {
         public const float Width = 5f;
 
-        private const float Step = 0.5f;
+        private const float Step = 0.5f, YardDistance = 36f;
 
         private readonly DistrictPlan _plan;
 
         public ZebraPlanner(DistrictPlan plan) => _plan = plan;
 
         public void PlanAll() {
-            foreach (RoadLine road in _plan.Roads.Where(IsWide).ToList()) {
+            // Сначала большие улицы: у дворового перекрёстка рядом с ними своя зебра уже не нужна
+            foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks).OrderByDescending(r => r.Width).ToList()) {
                 List<float> places = new();
-                foreach (RoadLine other in _plan.Roads.Where(r => r != road && (IsWide(r) || road.HasMarking && r.HasSidewalks)).ToList()) {
+                foreach (RoadLine other in _plan.Roads.Where(r => r != road && r.HasSidewalks).ToList()) {
                     AddAtCrossing(road, other, places);
                 }
 
@@ -26,8 +27,25 @@ namespace LevelGeneration {
             }
         }
 
-        // Во дворах и на узких проездах переходов не рисуют
-        private static bool IsWide(RoadLine road) => road.HasSidewalks && road.Width > 10f;
+        // Между остановками по разные стороны улицы, если рядом ещё нет перехода
+        public void AddBetween(RoadLine road, float from, float to) {
+            const float reach = 40f, maxShift = 16f;
+            float middle = (from + to) / 2f, length = CityCurve.GetLength(road.Points);
+            List<float> places = _plan.Zebras.GetValueOrDefault(road) ?? new List<float>();
+            if (places.Any(p => Mathf.Abs(p - middle) < reach)) {
+                return;
+            }
+
+            for (float shift = 0f; shift <= maxShift; shift++) {
+                foreach (float along in new[] { middle + shift, middle - shift }) {
+                    if (along > 0f && along < length && TryAdd(road, along)) {
+                        places.Add(along);
+                        _plan.Zebras[road] = places;
+                        return;
+                    }
+                }
+            }
+        }
 
         // Тротуар одной улицы переходит через другую
         private void AddAtCrossing(RoadLine road, RoadLine other, List<float> places) {
@@ -50,12 +68,20 @@ namespace LevelGeneration {
                 // Напротив выходит чужой проезд: переход чуть дальше от перекрёстка
                 for (float shift = 0f; shift <= maxShift; shift++) {
                     float along = i * Step + (isLeaving ? shift : -shift);
-                    if (along > 0f && along < length && places.All(p => Mathf.Abs(p - along) > apart) && TryAdd(road, along)) {
+                    if (along > 0f && along < length && places.All(p => Mathf.Abs(p - along) > (IsNarrow(road) ? YardDistance : apart)) && !(IsNarrow(road) && IsNearOther(road, along)) && TryAdd(road, along)) {
                         places.Add(along);
                         break;
                     }
                 }
             }
+        }
+
+        private static bool IsNarrow(RoadLine road) => road.Width < 10f;
+
+        // У перекрёстка дворовых улиц хватает одного перехода
+        private bool IsNearOther(RoadLine road, float along) {
+            Vector2 point = CityCurve.GetPoint(road.Points, along).point;
+            return _plan.Zebras.Where(z => IsNarrow(z.Key)).Any(z => z.Value.Any(a => Vector2.Distance(CityCurve.GetPoint(z.Key.Points, a).point, point) < YardDistance));
         }
 
         private bool TryAdd(RoadLine road, float along) {

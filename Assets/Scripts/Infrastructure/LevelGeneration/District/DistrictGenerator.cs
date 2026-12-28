@@ -459,9 +459,11 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                // Гараж, к которому не подъехать, никому не нужен
-                List<Vector2> lane = isGarages ? courtyards.FindLane(house, house.Area.yMin - laneDistance) : null;
-                if (isGarages && lane == null && !new RectInt(house.Area.xMin, house.Area.yMin - 2 * laneDistance, house.Area.width, 2 * laneDistance).GetCells().Any(_plan.RoadCells.Contains)) {
+                // Гараж, к которому не подъехать, никому не нужен. Перед длинным рядом город уже провёл общий проезд
+                RectInt front = new(house.Area.xMin, house.Area.yMin - laneDistance - 2, house.Area.width, 1);
+                bool isAtDrive = isGarages && front.GetCells().Count(_plan.RoadCells.Contains) > front.width / 2;
+                List<Vector2> lane = isGarages && !isAtDrive ? courtyards.FindLane(house, house.Area.yMin - laneDistance) : null;
+                if (isGarages && !isAtDrive && lane == null && !new RectInt(house.Area.xMin, house.Area.yMin - 2 * laneDistance, house.Area.width, 2 * laneDistance).GetCells().Any(_plan.RoadCells.Contains)) {
                     continue;
                 }
 

@@ -20,8 +20,14 @@ namespace LevelGeneration {
         private const int LotGapBelow = 8, LotGapAbove = 5, ToHouse = 3;
         private const float LotsPerHectare = 0.8f, LotDistance = 34f, MaxToHouse = 40f;
 
-        private static readonly Vector2Int ShopSize = new(12, 10);
-        private const float ShopDistance = 210f, GardenDistance = 260f;
+        public static readonly Vector2Int ShopSize = new(12, 10);
+        private const float ShopDistance = 120f, GardenDistance = 260f;
+
+        // Гаражи одним рядом, перед воротами общий проезд
+        private const int GarageDepth = 6, Box = 4;
+        private const float RowsPerHectare = 1f, RowDistance = 48f;
+        private static readonly Vector2Int BoothSize = new(6, 6);
+        private const float BoothDistance = 75f;
 
         private readonly Random _random;
         private readonly CityPlan _plan;
@@ -63,6 +69,9 @@ namespace LevelGeneration {
             }
 
             AddLots();
+            AddShops();
+            AddBooths();
+            AddGarages();
             AddGreens();
         }
 
@@ -367,6 +376,125 @@ namespace LevelGeneration {
             return best;
         }
 
+        // Магазинчик лицом к улице, у самого тротуара
+        private void AddShops() {
+            const int toWalk = 7, side = 3, behind = 4;
+            foreach (Vector2 point in GetPlacesAbove(_plan.Streets.Where(s => s.Kind != StreetKind.Main).Select(s => (s.Points, s.Width)))) {
+                RectInt shop = new(Mathf.RoundToInt(point.x) - ShopSize.x / 2, Mathf.CeilToInt(point.y) + toWalk, ShopSize.x, ShopSize.y);
+                if (IsSpotFree(shop, side, behind, 1) && !_plan.Buildings.Any(b => b.Kind is BuildingKind.Shop or BuildingKind.Supermarket && Vector2.Distance(b.Area.center, shop.center) < ShopDistance)) {
+                    _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Shop, Area = shop, Name = "Продукты" });
+                    TakeSpot(shop);
+                }
+            }
+        }
+
+        // Одна будка питает весь двор, электрики подъезжают к самым дверям
+        private void AddBooths() {
+            const int toDrive = 3, side = 3;
+            foreach (Vector2 point in GetPlacesAbove(_plan.Drives.Select(d => (d.Points, DriveWidth)))) {
+                RectInt booth = new(Mathf.RoundToInt(point.x) - BoothSize.x / 2, Mathf.CeilToInt(point.y) + toDrive, BoothSize.x, BoothSize.y);
+                if (IsSpotFree(booth, side, side, 0) && !_plan.Buildings.Any(b => b.Kind == BuildingKind.Transformer && Vector2.Distance(b.Area.center, booth.center) < BoothDistance)) {
+                    _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Transformer, Area = booth });
+                    TakeSpot(booth);
+                }
+            }
+        }
+
+        // Верхний край дороги там, где она идёт ровно поперёк. Вперемешку
+        private List<Vector2> GetPlacesAbove(IEnumerable<(List<Vector2> points, float width)> roads) {
+            const float step = 6f, flat = 0.98f, probe = 12f;
+            List<Vector2> places = new();
+            foreach ((List<Vector2> points, float width) in roads.Where(r => _roads.Contains(r.points))) {
+                float length = CityCurve.GetLength(points);
+                for (float along = step; along < length; along += step) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(points, along);
+                    if (Mathf.Abs(direction.x) > flat && _plan.Ground.GetRegion(point + Vector2.up * probe) == _region.Id) {
+                        places.Add(point + Vector2.up * width / 2f);
+                    }
+                }
+            }
+
+            return places.OrderBy(_ => _random.Next()).ToList();
+        }
+
+        private bool IsSpotFree(RectInt spot, int side, int behind, int below) {
+            RectInt wide = new(spot.xMin - side, spot.yMin - below, spot.width + 2 * side, spot.height + below + behind);
+            return CityCells.IsInOneCell(wide) && _plan.Ground.IsFree(wide, Blockers, _region.Id) && !_houses.Any(h => h.Overlaps(wide)) && !IsAtPorches(wide);
+        }
+
+        private void TakeSpot(RectInt spot) {
+            _plan.Ground.DrawRect(spot, GroundFlags.Building);
+            _houses.Add(new RectInt(spot.position, spot.size + Vector2Int.up * CityCells.GetOverhang(1)));
+        }
+
+        // Ряд встаёт в пустоту за домами: подальше от подъездов и поближе к дороге, до которой дотягивается его проезд
+        private void AddGarages() {
+            const int step = 5, aside = 4, behind = 5, apron = 8;
+            const float toDrive = 4.3f, maxExit = 45f, scatter = 25f;
+            int[] boxes = { 13, 11, 9, 7, 5 };
+            int left = Mathf.Max(1, Mathf.RoundToInt(_region.Hectares * RowsPerHectare));
+            foreach (int count in boxes) {
+                List<(RectInt row, float order)> places = new();
+                Vector2Int size = new(count * Box, GarageDepth);
+                for (int y = Mathf.FloorToInt(_region.Min.y); y + size.y < _region.Max.y; y += step) {
+                    for (int x = Mathf.FloorToInt(_region.Min.x); x + size.x < _region.Max.x; x += step) {
+                        RectInt row = new(x, y, size.x, size.y);
+                        if (IsSpotFree(row, aside, behind, apron)) {
+                            places.Add((row, _random.Range(0f, scatter)));
+                        }
+                    }
+                }
+
+                foreach ((RectInt row, _) in places.OrderBy(p => p.order)) {
+                    if (left <= 0) {
+                        return;
+                    }
+
+                    if (_plan.Buildings.Any(b => b.Kind == BuildingKind.Garage && Vector2.Distance(b.Area.center, row.center) < RowDistance) || FindGarageDrive(row, row.yMin - toDrive, maxExit) is not { } points) {
+                        continue;
+                    }
+
+                    CityDrive drive = new() { Points = points };
+                    _plan.Drives.Add(drive);
+                    _roads.Add(points);
+                    _plan.Ground.DrawLine(points, DriveWidth, GroundFlags.Street);
+                    _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Garage, Area = row });
+                    TakeSpot(row);
+                    left--;
+                }
+            }
+        }
+
+        // Перед домом подъезды, там гаражам не место
+        private bool IsAtPorches(RectInt wide) {
+            const int front = 12;
+            return _plan.Buildings.Any(b => CityCells.IsApartments(b) && !CityCells.IsEndOn(b) && new RectInt(b.Area.xMin, b.Area.yMin - front, b.Area.width, front).Overlaps(wide));
+        }
+
+        // Вдоль всех ворот и до дороги: прямо или свернув за углом ряда. Лучше насквозь
+        private List<Vector2> FindGarageDrive(RectInt row, float y, float maxExit) {
+            const float beyond = 3f, inset = 2f;
+            List<Vector2> own = new() { new(row.xMin, y), new(row.xMax, y) };
+            List<Vector2>[] exits = new List<Vector2>[2];
+            foreach (int side in new[] { 0, 1 }) {
+                Vector2 way = side == 0 ? Vector2.left : Vector2.right, corner = new(side == 0 ? row.xMin - beyond : row.xMax + beyond, y);
+                foreach (Vector2 step in new[] { way, Vector2.down, Vector2.up }) {
+                    if (FindRoad(corner, step, own, maxExit) is { } found && !_plan.IsNearJunction(found) && (exits[side] == null || (found - corner).magnitude < CityCurve.GetLength(exits[side]))) {
+                        exits[side] = new List<Vector2> { corner, found };
+                    }
+                }
+            }
+
+            if (exits[0] == null && exits[1] == null) {
+                return null;
+            }
+
+            List<Vector2> points = new();
+            points.AddRange(exits[0] != null ? Enumerable.Reverse(exits[0]) : new[] { new Vector2(row.xMin + inset, y) });
+            points.AddRange(exits[1] ?? new List<Vector2> { new(row.xMax - inset, y) });
+            return points;
+        }
+
         // От больших пустот к маленьким
         private void AddGreens() {
             const int step = 6, gap = 2;
@@ -385,7 +513,7 @@ namespace LevelGeneration {
 
         private void AddGreen(RectInt place) {
             const int shopSpace = 22, gardenSpace = 30;
-            if (Mathf.Min(place.width, place.height) >= shopSpace && _random.Chance(0.5f) && TryAddShop(place)) {
+            if (Mathf.Min(place.width, place.height) >= shopSpace && TryAddShop(place)) {
                 return;
             }
 
