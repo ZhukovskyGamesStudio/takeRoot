@@ -22,20 +22,35 @@ namespace LevelGeneration {
             return new FurnitureGroup().Add(type, 1, 0, Side.East).KeepClear(0, 0, 1, FurnitureShapes.Get(type).Depth);
         }
 
-        // Ящики и коробки ставят в угол, не думая о подходе
-        public static FurnitureGroup InCorner(FurnitureType type) => new FurnitureGroup().Add(type, 0, 0, Side.West);
+        // Шкаф боком: дверцы распахиваются, и мимо него ещё надо пройти
+        public static FurnitureGroup SideWardrobe() {
+            return new FurnitureGroup().Add(FurnitureType.WardrobeSide, 2, 0, Side.East).KeepClear(0, 0, 2, 3);
+        }
 
-        // Ящики на поддоне, дальний ряд выглядывает из-за ближнего. Вокруг проходит тележка
+        // Ящики и коробки ставят к боковой стене вплотную друг к другу, подойти можно со стороны комнаты
+        public static FurnitureGroup InCorner(FurnitureType type) {
+            FurnitureShape shape = FurnitureShapes.Get(type);
+            return new FurnitureGroup().Add(type, 0, 0, Side.West).KeepClear(shape.Width, 0, 1, shape.Depth);
+        }
+
+        // Ящики на поддонах: длинный ряд или два коротких, чтобы в середине не остался недоступный. Спереди проходит тележка, с боков человек
         public static FurnitureGroup Pallet(Random random) {
-            FurnitureGroup group = new FurnitureGroup().Add(FurnitureType.HumanCrate, 0, 1).Add(FurnitureType.HumanCrate, 2, 1).KeepClear(-1, -1, 6).KeepClear(-1, 0, 1, 2).KeepClear(4, 0, 1, 2);
-            group.Add(FurnitureType.HumanCrate, random.Range(0, 2), 0);
-            return group;
+            FurnitureGroup group = new();
+            int rows = random.Range(1, 2), columns = rows == 2 ? 2 : random.Range(2, 4);
+            for (int row = 0; row < rows; row++) {
+                int first = row == 0 ? random.Range(0, 1) : 0, last = row == 0 ? columns - random.Range(0, 1) : columns;
+                for (int column = first; column < Mathf.Max(first + 1, last); column++) {
+                    group.Add(FurnitureType.HumanCrate, column * 2, row);
+                }
+            }
+
+            return group.KeepClear(0, -2, columns * 2, 2).KeepClear(-1, 0, 1, rows).KeepClear(columns * 2, 0, 1, rows);
         }
 
         public static FurnitureGroup Flat(FurnitureType type) => new FurnitureGroup().Add(type);
 
         // Диван напротив телевизора, а в глубокой комнате посередине, лицом к нему
-        public static FurnitureGroup SofaAndTv(RoomPlan room, bool hasCarpet) {
+        public static FurnitureGroup SofaAndTv(RoomPlan room, FurnitureType? rug, bool hasTable) {
             int distance = Mathf.Clamp(room.Bounds.height - TvDepth - SofaDepth, MinDistanceToTv, MaxDistanceToTv);
             if (room.Bounds.height > TvDepth + MaxDistanceToTv + SofaDepth) {
                 distance = MaxDistanceToTv - 1;
@@ -45,16 +60,42 @@ namespace LevelGeneration {
                 .Add(FurnitureType.TvTableBack, 0, 0, Side.South)
                 .Add(FurnitureType.SofaFront, 0, TvDepth + distance)
                 .KeepClear(0, TvDepth, 4, distance);
-            return hasCarpet ? group.Add(FurnitureType.Carpet, 1, TvDepth + distance - 3) : group;
+            if (hasTable) {
+                group.Add(FurnitureType.CoffeeTable, 1, TvDepth + distance - 2);
+            }
+
+            return AddRug(group, rug, 0, TvDepth + distance - 3);
         }
 
         // Телевизор у дальней стены, диван у боковой
-        public static FurnitureGroup SofaByTv(Random random, bool hasCarpet) {
+        public static FurnitureGroup SofaByTv(Random random, FurnitureType? rug, bool hasTable) {
             FurnitureGroup group = new FurnitureGroup()
                 .Add(FurnitureType.TvTable, 2, 5, Side.North)
                 .Add(random.Pick(SideSofas), 6, 0, Side.East)
                 .KeepClear(2, 1, 4, 4);
-            return hasCarpet ? group.Add(FurnitureType.Carpet, 3, 0) : group;
+            if (hasTable) {
+                group.Add(FurnitureType.CoffeeTable, 3, 1);
+            }
+
+            return AddRug(group, rug, 2, 0);
+        }
+
+        // Стенка во всю дальнюю стену, диван сбоку от неё
+        public static FurnitureGroup SofaByWallUnit(Random random, FurnitureType? rug, bool hasTable) {
+            FurnitureGroup group = new FurnitureGroup()
+                .Add(FurnitureType.WallUnit, 0, 5, Side.North)
+                .Add(random.Pick(SideSofas), 6, 0, Side.East)
+                .KeepClear(1, 1, 5, 4);
+            if (hasTable) {
+                group.Add(FurnitureType.CoffeeTable, 3, 1);
+            }
+
+            return AddRug(group, rug, 2, 0);
+        }
+
+        // Большой ковёр шириной с диван, маленький по его середине
+        private static FurnitureGroup AddRug(FurnitureGroup group, FurnitureType? rug, int x, int y) {
+            return rug == null ? group : group.Add(rug.Value, rug == FurnitureType.Carpet ? x + 1 : x, y);
         }
 
         // Плита, столешница с мойкой и холодильник в одном углу: рабочий треугольник, как в любой кухне
@@ -100,6 +141,15 @@ namespace LevelGeneration {
             return new FurnitureGroup().Add(random.Pick(FrontDesks), 0, 1, Side.North).Add(FurnitureType.ChairSide, 1, 0).KeepClear(0, 0);
         }
 
+        // Кресло не втискивают между шкафом и тумбой: с боков остаётся по клетке
+        public static FurnitureGroup FrontArmchair() {
+            return new FurnitureGroup().Add(FurnitureType.Armchair, 1, 1, Side.North).KeepClear(0, 0, 4).KeepClear(0, 1, 1, 2).KeepClear(3, 1, 1, 2);
+        }
+
+        public static FurnitureGroup SideArmchair() {
+            return new FurnitureGroup().Add(FurnitureType.ArmchairSide, 1, 1, Side.East).KeepClear(0, 0, 1, 4).KeepClear(1, 0, 2).KeepClear(1, 3, 2);
+        }
+
         public static FurnitureGroup ComputerDesk() {
             return new FurnitureGroup().Add(FurnitureType.ComputerDesk, 0, 1, Side.North).Add(FurnitureType.ChairSide, 1, 0).KeepClear(0, 0);
         }
@@ -114,6 +164,16 @@ namespace LevelGeneration {
             }
 
             return drawers > 1 ? group.Add(FurnitureType.Drawer, 5, 3, Side.North).KeepClear(5, 0, 1, 3) : group;
+        }
+
+        // Двухъярусная кровать: спереди место для лесенки
+        public static FurnitureGroup BunkBed() {
+            return new FurnitureGroup().Add(FurnitureType.BunkBed, 1, 1, Side.East).KeepClear(0, 1, 1, 4).KeepClear(1, 0, 2);
+        }
+
+        // Матрас прямо на полу
+        public static FurnitureGroup Mattress() {
+            return new FurnitureGroup().Add(FurnitureType.Mattress, 1, 0, Side.East).KeepClear(0, 0, 1, 4);
         }
 
         // Боком к стене, подход только с одной стороны

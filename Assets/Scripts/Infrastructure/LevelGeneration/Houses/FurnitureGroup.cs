@@ -32,6 +32,8 @@ namespace LevelGeneration {
                 // Спереди предметы симметричны, отражать нужно только нарисованные сбоку
                 bool isSideView = item.Wall is Side.West or Side.East || item.IsMirrored || 
                                   item.Type is FurnitureType.ChairSide or FurnitureType.Kitchen or FurnitureType.Drawer;
+                // На ящиках номера квартир, в отражении их не прочесть
+                isSideView &= item.Type != FurnitureType.MailboxesFloor;
                 mirrored.Add(item.Type, width - item.Footprint.xMax, item.Position.y, wall, isSideView && !item.IsMirrored);
             }
 

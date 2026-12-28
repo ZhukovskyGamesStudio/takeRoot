@@ -316,6 +316,43 @@ def fix_details(folder, wood):
             save(deepen_shadows(Image.open(f"{folder}/{name}.png"), source), folder, name)
 
 
+def straighten_kitchen(folder, source=None):
+    """Гарнитур без углового плеча: рядом стоит холодильник, и плечо торчало из-под него обрубком. На его месте ещё одна дверца."""
+    im = Image.open(source or f"{folder}/kitchen.png").convert("RGBA")
+    out = im.copy()
+    # Дверца уже плеча, поэтому гладкая середина повторяется
+    columns = list(range(88, 101)) + [100] * 4 + list(range(101, 117))
+    for i, column in enumerate(columns):
+        for y in range(34, im.height):
+            out.putpixel((154 + i, y), im.getpixel((column, y)))
+    # Правый край как левый: у столешницы свой контур, у тумбы свой
+    for y in range(34, 86):
+        out.putpixel((186, y), im.getpixel((0, y) if y < 37 else (116, 60)))
+    # Кромка столешницы раньше обрывалась у плеча
+    for x in range(150, 154):
+        for y in range(32, 38):
+            out.putpixel((x, y), im.getpixel((100, y)))
+    # Стык с ящиками как у соседней дверцы, кроме рядов, где в него упираются линии ящиков
+    for y in range(38, 86):
+        out.putpixel((153, y), im.getpixel((153 if y in (51, 52, 65, 66) else 116, y)))
+    # Торец бортика был на конце плеча
+    for x in range(183, 187):
+        for y in range(29, 34):
+            out.putpixel((x, y), im.getpixel((x, y + 41)))
+    save(out, folder, "kitchen_straight")
+    copy_meta(source or f"{folder}/kitchen.png", f"{folder}/kitchen_straight.png")
+
+
+def classic():
+    """Нарисованная мебель как есть, но боковые диваны и кресло того же цвета, что и передний диван."""
+    folder = f"{OUT}/Classic"
+    for path in ("sofa_2", "sofa_3", "../Generated/Furniture/armchair_side"):
+        name = os.path.basename(path)
+        save(recolor(Image.open(f"{FURNITURE}/{path}.png").convert("RGBA"), [(28, 60, 0.6, 1, tint(250, 0.42, 0.87))]), folder, name)
+        copy_meta(f"{FURNITURE}/{path}.png", f"{folder}/{name}.png")
+    straighten_kitchen(folder, f"{FURNITURE}/kitchen.png")
+
+
 def furniture(style, wood, fabric, kitchen=None):
     f = FABRICS[fabric]
     folder = f"{OUT}/{style}"
@@ -356,6 +393,8 @@ def furniture(style, wood, fabric, kitchen=None):
 
     for name in ("sofa_1", "../Generated/Furniture/armchair"):
         paint(name, [(225, 265, 0.2, 0.5, tint(*f["sofa"]))])
+    has_kitchen = os.path.exists(f"{folder}/kitchen.png")
+    straighten_kitchen(folder, None if has_kitchen else f"{FURNITURE}/kitchen.png")
     # Боковые диваны жёлтые и насыщенные: приводим к тому же цвету, что и передний
     hue, saturation, value = f["sofa"]
     for name in ("sofa_2", "sofa_3", "../Generated/Furniture/armchair_side"):
@@ -371,6 +410,7 @@ def furniture(style, wood, fabric, kitchen=None):
 if __name__ == "__main__":
     wallpapers()
     floors()
+    classic()
     furniture("Granny", None, "red")
     furniture("Country", "oak", "green")
     furniture("Seaside", "white", "blue")

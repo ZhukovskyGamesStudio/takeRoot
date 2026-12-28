@@ -91,6 +91,18 @@ def add_missing(name, like="Seaside"):
     open(f"{STYLES}/{name}.asset", "w", encoding="utf-8", newline="\n").write(target)
 
 
+def set_furniture(asset, folder, entries):
+    """entries: номер FurnitureType -> файл из папки стиля."""
+    path = f"{STYLES}/{asset}.asset"
+    text = open(path, encoding="utf-8").read()
+    for key, file in entries.items():
+        value = f"    - Key: {key}\n      Value: {{fileID: 21300000, guid: {guid(f'{OUT}/{folder}/{file}.png')}, type: 3}}\n"
+        block = re.search(r"  _furniture:\n    _serializedList:.*?\n(?=  \S)", text, flags=re.S).group(0)
+        old = re.search(rf"    - Key: {key}\n      Value: .*\n", block)
+        text = text.replace(block, block.replace(old.group(0), value) if old else block.replace("_serializedList: []\n", "_serializedList:\n") + value)
+    open(path, "w", encoding="utf-8", newline="\n").write(text)
+
+
 if __name__ == "__main__":
     for new in ("twigs_white", "plain_white", "leaves_beige", "stripes_yellow", "plain_mint", "check_blue", "tiles_blue", "tiles_sand", "plaster"):
         wallpaper(new)
@@ -103,3 +115,9 @@ if __name__ == "__main__":
     style("Bare", "plaster", {KITCHEN: "plaster", BATHROOM: "plaster"}, "concrete", {KITCHEN: "concrete", BATHROOM: "concrete"}, furniture=False)
     for painted in ("Fresh", "Beige", "Rental", "Mint"):
         add_missing(painted)
+    # Кухня с холодильником рядом, диваны и кресло одного цвета
+    for home in ("Classic", "Granny", "Seaside", "Seventies", "Country", "Modern", "Fresh", "Beige", "Rental", "Mint"):
+        set_furniture(home, home, {15: "kitchen_straight"})
+    set_furniture("Bare", "Classic", {15: "kitchen_straight"})
+    for plain in ("Classic", "Bare", "Shop", "Supermarket", "Utility"):
+        set_furniture(plain, "Classic", {31: "sofa_2", 32: "sofa_3", 201: "armchair_side"})
