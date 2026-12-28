@@ -14,8 +14,11 @@ namespace LevelGeneration {
         private const int SpareSocketDistance = 4;
         private const float SocketGap = 0.1f;
 
-        // Над дверью провод ведут, только если иначе большой крюк
-        private const float StepCost = 1f, PassageCost = 5f;
+        // На экране спуск к розетке не должен проходить через лампу или вплотную к другой розетке
+        private const float OverlapPenalty = 5f;
+
+        // До лампы провод лучше вести вбок: идущий вниз по экрану похож на спуск по стене
+        private const int LampStraightPenalty = 2;
 
         private static readonly Vector2Int[] Steps = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
@@ -67,7 +70,7 @@ namespace LevelGeneration {
             }
 
             foreach (Vector2Int lamp in _plan.CeilingLamps) {
-                AddPoint(WirePointType.Lamp, lamp, 0f, true);
+                AddPoint(WirePointType.Lamp, lamp, WiringPlan.RunHeight, true);
             }
         }
 
@@ -76,9 +79,9 @@ namespace LevelGeneration {
             WirePoint panel = lower.Wiring.Points.Find(p => p.Type == WirePointType.Panel);
             List<WirePoint> points = lower.Wiring.Points.Concat(upper.Wiring.Points).ToList();
             Vector2Int riser = lower.Walls.Where(w => upper.Walls.Contains(w) && !points.Any(p => IsTooClose(p, w))).OrderBy(w => (w - panel.Position).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First();
-            foreach (HousePlan plan in new[] { lower, upper }) {
-                plan.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser });
-            }
+            // Снизу он уходит в потолок, наверху выходит из пола
+            lower.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser, Height = WiringPlan.RunHeight });
+            upper.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser });
         }
 
         // Значки в линзе не должны закрывать друг друга, а ящики шириной почти с клетку
@@ -100,7 +103,7 @@ namespace LevelGeneration {
                 Lay(end);
             }
 
-            _wiring.Overhead.UnionWith(_wiring.Wires.Keys.Where(c => !_plan.Walls.Contains(c)));
+            _wiring.Overhead.UnionWith(_wiring.Wires.Keys.Where(c => !_plan.Walls.Contains(c) && !_plan.IsPassage(c)));
         }
 
         private void AddPoint(WirePointType type, Vector2Int position, float height, bool isSeen, FurniturePlan device = null) {
@@ -117,15 +120,22 @@ namespace LevelGeneration {
             const float gap = 0.3f;
             List<Vector2Int> facade = _isStreetOnNorth ? new List<Vector2Int>() : _plan.Walls.Where(w => _space.IsFreeOutside(WallItemType.ElectricMeter, w, gap) && !IsAtPorch(w)).ToList();
             if (facade.Count == 0) {
+                const int toPanel = 3;
                 Vector2Int outside = _isStreetOnNorth ? Vector2Int.up : Vector2Int.down;
-                Vector2Int outer = _plan.Walls.Where(w => w != panel && !_plan.IsInside(w + outside)).OrderBy(w => (w - panel).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First();
-                AddPoint(WirePointType.Meter, outer, 0f, false);
+                Vector2Int outer = _plan.Walls.Where(w => w != panel && !_plan.IsInside(w + outside)).OrderBy(w => IsNearPassage(w) || (w - panel).sqrMagnitude < toPanel * toPanel).ThenBy(w => (w - panel).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First();
+                AddPoint(WirePointType.Meter, outer, WallItemShapes.Get(WallItemType.ElectricMeter).Bottom, false);
                 return;
             }
 
             Vector2Int place = facade.OrderBy(IsCorner).ThenBy(w => (w - panel).sqrMagnitude).ThenBy(w => w.x).First();
             _plan.WallItems.Add(new WallItemPlan { Type = WallItemType.ElectricMeter, Position = place });
             AddPoint(WirePointType.Meter, place, WallItemShapes.Get(WallItemType.ElectricMeter).Bottom, true);
+        }
+
+        // Кабель от счётчика поднимается в соседней клетке, а в проёме ему держаться не на чем
+        private bool IsNearPassage(Vector2Int wall) {
+            const int gap = 2;
+            return Enumerable.Range(-gap, gap * 2 + 1).Any(x => !_plan.Walls.Contains(wall + Vector2Int.right * x));
         }
 
         private bool IsCorner(Vector2Int wall) {
@@ -172,7 +182,7 @@ namespace LevelGeneration {
             float bestCost = float.MaxValue;
             foreach (Vector2Int wall in _plan.Walls.Where(w => !taken.Contains(w) && Steps.Any(s => room.Cells.Contains(w + s))).OrderBy(w => w.y).ThenBy(w => w.x)) {
                 bool isSeen = room.Cells.Contains(wall + Vector2Int.down) && _space.IsFree(room, item, wall, 0, SocketGap);
-                float cost = getDistance(wall) + (isSeen ? 0f : HiddenSocketPenalty);
+                float cost = getDistance(wall) + (isSeen ? 0f : HiddenSocketPenalty) + (IsOverlapping(wall) ? OverlapPenalty : 0f);
                 if (cost < bestCost) {
                     (best, isBestSeen, bestCost) = (wall, isSeen, cost);
                 }
@@ -187,6 +197,11 @@ namespace LevelGeneration {
             }
 
             AddPoint(type, place, 0f, isBestSeen, device);
+
+            bool IsOverlapping(Vector2Int wall) {
+                return taken.Contains(wall + Vector2Int.left) || taken.Contains(wall + Vector2Int.right)
+                    || _plan.CeilingLamps.Any(l => l.x == wall.x && wall.y >= l.y && wall.y <= l.y + WiringPlan.RunHeight);
+            }
         }
 
         private IEnumerable<WirePoint> GetSockets(RoomPlan room) {
@@ -205,9 +220,10 @@ namespace LevelGeneration {
 
         // К лампе провод идёт над потолком от ближайшей стены
         private Vector2Int LeadToWall(Vector2Int lamp) {
-            for (int distance = 1;; distance++) {
+            for (int length = 1;; length++) {
                 foreach (Vector2Int step in Steps) {
-                    if (!_plan.Walls.Contains(lamp + step * distance)) {
+                    int distance = step.x != 0 ? length : length - LampStraightPenalty;
+                    if (distance < 1 || !_plan.Walls.Contains(lamp + step * distance)) {
                         continue;
                     }
 
@@ -251,7 +267,7 @@ namespace LevelGeneration {
                 foreach (Vector2Int step in Steps) {
                     Vector2Int neighbour = current + step;
                     bool isPassage = _plan.IsPassage(neighbour);
-                    float cost = costs[current] + (isPassage ? PassageCost : StepCost);
+                    float cost = costs[current] + 1f;
                     if ((isPassage || _plan.Walls.Contains(neighbour)) && !done.Contains(neighbour) && cost < costs.GetValueOrDefault(neighbour, float.MaxValue)) {
                         costs[neighbour] = cost;
                         next[neighbour] = current;

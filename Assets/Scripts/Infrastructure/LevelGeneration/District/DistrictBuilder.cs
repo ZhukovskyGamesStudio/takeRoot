@@ -106,7 +106,7 @@ namespace LevelGeneration {
             PixelLine drop = new();
             drop.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, start, end);
             MeshRenderer renderer = drop.Create("PowerLine", _root, _config.TileMaterial, PowerLineOrder);
-            Wires.Find(w => w.Position == line.House.Position).Drop.Add(renderer);
+            Wires.Find(w => w.Position == line.House.Position).IsFromPole = true;
             return renderer.GetComponent<MeshFilter>().sharedMesh;
         }
 
@@ -397,7 +397,7 @@ namespace LevelGeneration {
 
             Walls.UnionWith(plan.Walls.Select(c => c + position));
             if (plan.Wiring != null) {
-                Wires.Add(new HouseWires { Plan = plan.Wiring, Position = position, Area = new RectInt(position, plan.Size) });
+                Wires.Add(new HouseWires { House = plan, Position = position, Area = new RectInt(position, plan.Size) });
             }
 
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);

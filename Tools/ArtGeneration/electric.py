@@ -242,6 +242,19 @@ def cables():
         c.save(f"cable_{sides}", flat="план стены в линзе")
 
 
+def cable_plug():
+    """Спуск, который кончается за розеткой: она висит ниже середины клетки."""
+    cable = Image.open(f"{OUT}/cable_5_plain.png").convert("RGBA")
+    plug = Image.new("RGBA", cable.size, (0, 0, 0, 0))
+    plug.paste(cable.crop((0, 0, 32, 22)), (0, 0))
+    plug.save(f"{OUT}/cable_plug.png")
+
+
+def cable_box():
+    """Распаечная коробка без кабеля: на боковой стене спуск сливается с магистралью, и развилку видно только по ней."""
+    Image.open(f"{OUT}/cable_15.png").convert("RGBA").crop((8, 8, 24, 24)).save(f"{OUT}/cable_box.png")
+
+
 def paint(c, x, y, across, line, low, body, light):
     """Плоский кабель поперёк: две жилы, между ними ложбинка. Без неё он похож на водопроводную трубу. across — расстояние от середины к свету."""
     if abs(across) <= 3:
@@ -273,6 +286,8 @@ if __name__ == "__main__":
     meter_icon()
     riser()
     cables()
+    cable_plug()
+    cable_box()
     bulb()
     joint()
     copies()

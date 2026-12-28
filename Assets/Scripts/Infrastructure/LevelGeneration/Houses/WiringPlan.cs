@@ -5,11 +5,14 @@ using UnityEngine;
 namespace LevelGeneration {
     // Проводка одного этажа: где провод идёт внутри стен и что к нему подключено
     public class WiringPlan {
+        // Провода ведут под потолком, над дверями, и к розеткам, щитку и выключателям спускают вниз
+        public const int RunHeight = 5;
+
         // По каким клеткам идёт провод и в какие соседние клетки он из них продолжается
         public readonly Dictionary<Vector2Int, WireSides> Wires = new();
         public readonly List<WirePoint> Points = new();
 
-        // Клетки, где провод идёт не в стене, а над дверью или по потолку к лампе
+        // Клетки, где провод идёт не в стене, а по потолку к лампе
         public readonly HashSet<Vector2Int> Overhead = new();
 
         public void Connect(Vector2Int from, Vector2Int to) {
@@ -30,7 +33,7 @@ namespace LevelGeneration {
         // Клетка стены, а у лампы — клетка пола под ней
         public Vector2Int Position;
 
-        // На сколько клеток выше пола. Провод поднимается туда по стене
+        // На сколько клеток выше пола. Провод спускается сюда из-под потолка
         public float Height;
 
         // Чей это прибор, если точка сделана под него

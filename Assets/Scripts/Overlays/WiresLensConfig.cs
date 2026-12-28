@@ -30,6 +30,14 @@ public class WiresLensConfig : ScriptableObject {
     public Sprite PlainRight { get; private set; }
 
     [field: SerializeField]
+    [field: Tooltip("Конец спуска за розеткой")]
+    public Sprite Plug { get; private set; }
+
+    [field: SerializeField]
+    [field: Tooltip("Распаечная коробка")]
+    public Sprite Box { get; private set; }
+
+    [field: SerializeField]
     public Sprite Joint { get; private set; }
 
     [field: SerializeField]
@@ -43,6 +51,13 @@ public class WiresLensConfig : ScriptableObject {
     [field: SerializeField]
     [field: Tooltip("Затемнение всего, кроме проводов")]
     public Color Dimming { get; private set; } = new(0.04f, 0.07f, 0.13f, 0.5f);
+
+    [field: SerializeField]
+    [field: Tooltip("Силуэт срезанной стены: сама стена и её верх")]
+    public Color Wall { get; private set; } = new(0.4f, 0.55f, 0.8f, 0.16f);
+
+    [field: SerializeField]
+    public Color WallTop { get; private set; } = new(0.5f, 0.65f, 0.9f, 0.34f);
 
     [field: SerializeField]
     public Color StreetWire { get; private set; } = new(0.95f, 0.78f, 0.3f);
