@@ -409,7 +409,7 @@ namespace LevelGeneration {
             List<RectInt> gates = openings.Where(o => runs.Any(r => r.width >= shortest && r.xMax == o.xMin) && runs.Any(r => r.width >= shortest && r.xMin == o.xMax)).ToList();
             // Дом у самой улицы закрывает участок сам, а кусок забора между ним и изгородью остался бы обрывком
             const int stub = 9;
-            foreach (RectInt run in runs.Where(r => !isAtHouse || !isFront && r.width >= stub)) {
+            foreach (RectInt run in runs.Where(r => !isAtHouse || !isFront && y > area.yMin && r.width >= stub)) {
                 if (run.width >= shortest && gates.Any(g => run.xMax == g.xMin || run.xMin == g.xMax)) {
                     _plan.AddFence(new FencePlan { Area = run, Owner = house });
                 } else {
