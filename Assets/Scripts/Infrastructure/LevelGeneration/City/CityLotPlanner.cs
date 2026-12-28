@@ -152,7 +152,7 @@ namespace LevelGeneration {
 
         // Проезд идёт дальше до ближайшей дороги, иначе кончается стоянкой, а в тесном месте площадкой для разворота
         private void FinishDrive(CityDrive drive) {
-            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f, maxAhead = 45f;
+            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f;
             const int atLot = 10;
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
@@ -195,20 +195,6 @@ namespace LevelGeneration {
                     }
                 }
             }
-
-            // Развернуться негде: лучше выехать у самого перекрёстка, чем кончиться в траве
-            if (FindAhead(end, way, points, maxAhead) is { } exit) {
-                points.Add(exit);
-                _plan.Ground.DrawLine(new List<Vector2> { end, exit }, DriveWidth, GroundFlags.Street);
-            }
-        }
-
-        // Ближайшая дорога впереди, можно чуть наискосок
-        private Vector2? FindAhead(Vector2 end, Vector2 way, List<Vector2> own, float maxLength) {
-            const float ahead = 0.95f, wall = 4f;
-            return _roads.Where(r => r != own).Select(r => CityCurve.GetPoint(r, CityCurve.GetNearest(r, end).along).point)
-                .Where(p => (p - end).magnitude < maxLength && Vector2.Dot((p - end).normalized, way) > ahead && IsPassable(end, p, wall))
-                .OrderBy(p => (p - end).sqrMagnitude).Select(p => (Vector2?)p).FirstOrDefault();
         }
 
         // Разрезанный границей клетки разворот выглядел бы обрубком дороги

@@ -285,14 +285,39 @@ namespace LevelGeneration {
                 street.Points.Reverse();
             }
 
+            CutOvershoots();
             JoinEnds();
             TrimDrives();
+            LeadDrivesOn();
             CityReach reach = _plan.Ground.FindReach(_plan.Center);
             _plan.Streets.RemoveAll(s => !s.Points.Any(reach.Contains));
             _plan.Buildings.RemoveAll(b => b.Kind is BuildingKind.PrivateHouse or BuildingKind.Shed && !HasRoad(b, reach));
             Dictionary<int, int> houses = _plan.Buildings.Where(b => b.Kind == BuildingKind.PrivateHouse).GroupBy(b => _plan.Ground.GetRegion(b.Area.center)).ToDictionary(g => g.Key, g => g.Count());
             foreach (CityRegion region in _private.Where(r => houses.GetValueOrDefault(r.Id) < r.Hectares)) {
                 _plan.Ground.SetBlock(region, BlockKind.Field);
+            }
+        }
+
+        // Улица, проскочившая перекрёсток на несколько метров, кончается на нём
+        private void CutOvershoots() {
+            const float maxTail = 16f, step = 1f, touch = 1f;
+            foreach (CityStreet street in _plan.Streets) {
+                List<List<Vector2>> others = _plan.Streets.Where(s => s != street).Select(s => s.Points).ToList();
+                foreach (bool isStart in new[] { true, false }) {
+                    float length = CityCurve.GetLength(street.Points);
+                    for (float tail = 0f; tail <= maxTail && tail < length / 2f; tail += step) {
+                        Vector2 point = CityCurve.GetPoint(street.Points, isStart ? tail : length - tail).point;
+                        if (!others.Any(o => CityCurve.IsNear(o, point, touch))) {
+                            continue;
+                        }
+
+                        if (tail > touch) {
+                            street.Points = CityCurve.Cut(street.Points, isStart ? tail : 0f, isStart ? length : length - tail);
+                        }
+
+                        break;
+                    }
+                }
             }
         }
 
@@ -363,6 +388,41 @@ namespace LevelGeneration {
                     drive.Points.AddRange(rest);
                 }
             }
+        }
+
+        // Проезд, которому немного не хватило до соседнего двора, доходит туда, можно чуть наискосок
+        private void LeadDrivesOn() {
+            const float maxLength = 45f, minLength = 14f, ahead = 0.95f, joint = 2.5f, width = 6f;
+            List<List<Vector2>> roads = _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).ToList();
+            foreach (List<Vector2> points in _plan.Drives.Select(d => d.Points).Where(p => CityCurve.GetLength(p) > minLength)) {
+                foreach (bool isStart in new[] { true, false }) {
+                    Vector2 end = isStart ? points[0] : points[^1], way = (end - (isStart ? points[1] : points[^2])).normalized;
+                    if (roads.Any(r => r != points && CityCurve.IsNear(r, end, joint))) {
+                        continue;
+                    }
+
+                    List<Vector2> exits = roads.Where(r => r != points && CityCurve.IsNear(r, end, maxLength)).Select(r => CityCurve.GetPoint(r, CityCurve.GetNearest(r, end).along).point)
+                        .Where(p => Vector2.Dot((p - end).normalized, way) > ahead && IsPassable(end, p)).OrderBy(p => (p - end).sqrMagnitude).ToList();
+                    if (exits.Count > 0) {
+                        points.Insert(isStart ? 0 : points.Count, exits[0]);
+                        _plan.Ground.DrawLine(new List<Vector2> { end, exits[0] }, width, GroundFlags.Street);
+                    }
+                }
+            }
+        }
+
+        private bool IsPassable(Vector2 from, Vector2 to) {
+            const float wall = 4f;
+            const GroundFlags solid = GroundFlags.Building | GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track;
+            Vector2 aside = Vector2.Perpendicular((to - from).normalized) * wall;
+            for (float along = 0f; along < (to - from).magnitude; along++) {
+                Vector2 point = Vector2.MoveTowards(from, to, along);
+                if (_plan.Ground.Has(point, solid) || _plan.Ground.Has(point + aside, solid) || _plan.Ground.Has(point - aside, solid)) {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private bool IsNeeded(Vector2 point, List<Vector2> own, List<List<Vector2>> roads) {
