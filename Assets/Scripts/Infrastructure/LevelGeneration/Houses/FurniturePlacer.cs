@@ -135,12 +135,22 @@ namespace LevelGeneration {
                 }
 
                 bool isBehindWall = !room.Cells.Contains(cell) && !_plan.Walls.Contains(cell) && _plan.IsInside(cell);
-                if (isBehindWall && top - room.Bounds.yMax - 1 > MaxHeightOverWall) {
+                if (isBehindWall && top - GetWallAbove(room, item, position, cell.x) - 1 > MaxHeightOverWall) {
                     return false;
                 }
             }
 
             return true;
+        }
+
+        // Ближайшая стена над предметом: у комнаты углом её край не там, где край всей комнаты
+        private static int GetWallAbove(RoomPlan room, FurniturePlan item, Vector2Int position, int x) {
+            int y = GetFootprint(item, position).yMax;
+            while (room.Cells.Contains(new Vector2Int(x, y))) {
+                y++;
+            }
+
+            return y;
         }
 
         // Рисунок высокого шкафа боком поднимается над его местом. Будь там проём в боковой стене, казалось бы, что шкаф его загородил
