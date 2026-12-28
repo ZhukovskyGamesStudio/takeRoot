@@ -20,7 +20,7 @@ namespace LevelGeneration {
 
         private const int SideGap = 5, ApartmentsSideGap = 4, FrontGap = 7, ApartmentsFrontGap = 5;
 
-        private const int ShopMargin = 8;
+        private const int ShopMargin = 8, TrashAside = 3, TrashBelow = 7;
         private const int PathWidth = 4, MaxPathLength = 60;
         private const float PavedPath = 1.6f;
 
@@ -139,7 +139,12 @@ namespace LevelGeneration {
 
             AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => r.IsStreet && !r.HasSidewalks);
             AddAlongRoads(FurnitureType.Lamppost, LampDistance, -1, r => r.HasSidewalks);
+            // Навес контейнеров высокий: у гаражей, будок и стоянок он налезал бы на крышу и на машины, поэтому на это время место вокруг них занято
+            List<RectInt> besideRoofs = _plan.Houses.Where(h => h.Plan.IsUtility).Select(h => h.Drawn).Concat(_plan.Lots).Select(r => new RectInt(r.xMin - TrashAside, r.yMin - TrashBelow, r.width + 2 * TrashAside, r.height + TrashBelow + TrashAside)).ToList();
+            int gardens = _plan.Gardens.Count;
+            _plan.Gardens.AddRange(besideRoofs);
             AddGarbage();
+            _plan.Gardens.RemoveRange(gardens, besideRoofs.Count);
             AddYardLamps();
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
