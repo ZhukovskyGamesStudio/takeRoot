@@ -379,7 +379,9 @@ namespace LevelGeneration {
             HashSet<Vector2Int> hedges = _plan.Objects.Where(o => o.Type == FurnitureType.Bush).SelectMany(o => o.Footprint.GetCells()).ToHashSet();
             // Дом у самой улицы сам закрывает участок, а во двор проходят сбоку от него
             RectInt area = house.Area;
-            bool isAtHouse = y >= area.yMin - narrow && y < area.yMax + narrow;
+            // Ступени выступают вперёд: забор сразу перед ними упёрся бы в крыльцо
+            const int steps = 4;
+            bool isAtHouse = y >= area.yMin - (isFront ? steps : narrow) && y < area.yMax + narrow;
             // Сосед уже огородил ту же межу, пусть и на клетку в стороне
             const int sameBorder = 3;
             List<FencePlan> ready = isFront ? new List<FencePlan>() : _plan.Fences.Where(f => f.Owner.Plan.IsPrivate && Mathf.Abs(f.Area.y - row) <= sameBorder).ToList();
