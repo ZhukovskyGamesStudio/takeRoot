@@ -34,7 +34,7 @@ public class SelectionServicePresenter : IDisposable, IUpdatable {
                 _infoPanelView.SetData((InfoDataCombined)data);
             }
           
-        } else if (selectable is CommandTargetSelectable) {
+        } else if (selectable is CommandTargetSelectable or ElectricPanel) {
             _settlerPanel.gameObject.SetActive(false);
             _infoPanelView.gameObject.SetActive(selectable != null);
             _infoPanelView.SetData((InfoDataCombined)selectable.GetData(_networkService.MyRace.Value));

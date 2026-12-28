@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -221,7 +222,7 @@ namespace LevelGeneration {
             plant.flipX = _random.Chance(0.5f);
         }
 
-        public void AddPorch(PlacedHouse house, PassagePlan entrance, HouseStyle style) {
+        public void AddPorch(PlacedHouse house, PassagePlan entrance, HouseStyle style, IObservable<bool> power) {
             Vector2Int door = entrance.Area.position + house.Position;
             if (house.Plan.IsSupermarket) {
                 if (!entrance.IsMirrored) {
@@ -253,7 +254,7 @@ namespace LevelGeneration {
             bool isFacingUs = !house.IsStreetOnNorth;
             if (house.Plan.IsWorkshopEntrance(entrance)) {
                 if (isFacingUs) {
-                    AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
+                    AddPorchLamp(door + Vector2Int.right * entrance.Area.width, power);
                 }
 
                 return;
@@ -270,7 +271,7 @@ namespace LevelGeneration {
                 AddDecor(_config.PorchCanopy, left, style.Canopy);
             }
 
-            AddDecor(_config.PorchLamp, door + Vector2Int.right * entrance.Area.width);
+            AddPorchLamp(door + Vector2Int.right * entrance.Area.width, power);
             int number = house.Number / 2;
             bool isFirst = entrance == house.Plan.Passages.Find(p => p.IsEntrance && !p.IsToShop);
             if (isFirst && number < _config.HouseNumbers.Count && house.Plan.IsEndOn) {
@@ -431,8 +432,18 @@ namespace LevelGeneration {
             }
         }
 
-        private void AddDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {
-            FurnitureView.SetSprite(Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root), sprite);
+        // Без щитка фонарь от автоматов не зависит, а со щитком всегда исправен: игрок видит в линзе, что ток до него доходит
+        private void AddPorchLamp(Vector2Int position, IObservable<bool> power) {
+            WallDecor lamp = AddDecor(_config.PorchLamp, position);
+            if (power != null) {
+                lamp.GetComponent<AutoLamp>().Connect(power, true);
+            }
+        }
+
+        private WallDecor AddDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {
+            WallDecor decor = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            FurnitureView.SetSprite(decor, sprite);
+            return decor;
         }
     }
 }

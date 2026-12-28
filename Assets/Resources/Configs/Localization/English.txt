@@ -315,3 +315,15 @@
 выберите растение в меню фермы	pick a plant in the farming menu
 рост {0}%	growth {0}%
 вода {0}%	water {0}%
+электрощиток	electrical panel
+автоматы переключает поселенец: нажмите на нужный	a settler flips the breakers: click the one you need
+весь дом	whole house
+свет	lights
+розетки	sockets
+кухня и ванная	kitchen and bathroom
+плита	stove
+второй этаж	upper floor
+включён	on
+выключен	off
+нет тока	no power
+ждёт поселенца	waiting for a settler

@@ -12,16 +12,19 @@ namespace Settlers.UI.Commands {
 		private readonly ITacticalService _tacticalService;
 		private readonly INetworkService _network;
 		private readonly IExplorationService _exploration;
+		private readonly IHousePowerService _power;
 		private readonly IDisposable _selectionSubscription;
 
 		public TacticalPresenter(TacticalView tacticalView, ISelectionService selection, ITacticalService tacticalService, INetworkService network,
-			IExplorationService exploration) {
+			IExplorationService exploration, IHousePowerService power) {
 			_tacticalView = tacticalView;
 			_selection = selection;
 			_tacticalService = tacticalService;
 			_network = network;
 			_exploration = exploration;
-			_exploration.OnOrderRefused += ShowExploreRefusal;
+			_power = power;
+			_exploration.OnOrderRefused += ShowRefusal;
+			_power.OnOrderRefused += ShowRefusal;
 			_tacticalView.Init(OnChange);
 			_tacticalView.TacticalDescription.SetLocalized(_tacticalView.TacticalDescription.text);
 			_selectionSubscription = _selection.SelectedReactive.Subscribe(_ => OnSelectionChange());
@@ -33,7 +36,7 @@ namespace Settlers.UI.Commands {
 			_tacticalView.ShowOrderMarker(position, isAccepted);
 		}
 
-		private void ShowExploreRefusal(Vector2Int cell) {
+		private void ShowRefusal(Vector2Int cell) {
 			ShowOrderMarker(cell, false);
 		}
 
@@ -66,7 +69,8 @@ namespace Settlers.UI.Commands {
 			_selectionSubscription.Dispose();
 			_tacticalService.OnTacticalChanged -= SwitchMode;
 			_tacticalService.OnOrderGiven -= ShowOrderMarker;
-			_exploration.OnOrderRefused -= ShowExploreRefusal;
+			_exploration.OnOrderRefused -= ShowRefusal;
+			_power.OnOrderRefused -= ShowRefusal;
 		}
 	}
 }

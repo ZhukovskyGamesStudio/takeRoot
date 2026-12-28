@@ -41,7 +41,7 @@ namespace LevelGeneration {
         }
 
         private void Decorate(HousePlan house, bool isStreetOnNorth) {
-            List<WiringPlanner> wiring = house.AllStoreys.Select(p => new WiringPlanner(p, isStreetOnNorth)).ToList();
+            List<WiringPlanner> wiring = house.AllStoreys.Select(p => new WiringPlanner(p, isStreetOnNorth, p != house)).ToList();
             foreach (HousePlan plan in house.AllStoreys) {
                 new WindowPlacer(plan).PlaceAll();
                 new CurtainsPlacer(_random).HangAll(plan);

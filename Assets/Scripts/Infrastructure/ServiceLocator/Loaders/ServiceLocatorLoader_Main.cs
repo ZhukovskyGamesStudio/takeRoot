@@ -91,6 +91,8 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<ISettlersService>(new SettlersService());
         _services.RegisterSingle<IExplorationService>(new ExplorationService(_services.Single<INetworkService>(),
             _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<IConfigsProvider>()));
+        _services.RegisterSingle<IHousePowerService>(new HousePowerService(_services.Single<INetworkService>(),
+            _services.Single<ISettlersService>(), _services.Single<IGridService>()));
         _services.RegisterSingle<IJobCommandsInputHandlerService>(new JobCommandsInputHandlerService(_services.Single<IInputService>(),
             _services.Single<IPhysicsService>(), _services.Single<IUpdateService>(),_services.Single<INetworkService>(),
             _services.Single<IExplorationService>()));

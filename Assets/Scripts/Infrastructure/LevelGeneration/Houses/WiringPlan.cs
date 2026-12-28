@@ -15,6 +15,12 @@ namespace LevelGeneration {
         // Клетки, где провод идёт не в стене, а по потолку к лампе
         public readonly HashSet<Vector2Int> Overhead = new();
 
+        // Ток каких автоматов идёт по проводу в этой клетке
+        public readonly Dictionary<Vector2Int, Circuits> Loads = new();
+
+        // Из какой розетки работает прибор
+        public readonly Dictionary<FurniturePlan, WirePoint> Devices = new();
+
         public void Connect(Vector2Int from, Vector2Int to) {
             WireSides side = GetSide(to - from);
             Wires[from] = Wires.GetValueOrDefault(from) | side;
@@ -41,6 +47,9 @@ namespace LevelGeneration {
 
         // Розетку видно в комнате: она на той стене, что смотрит на нас
         public bool IsSeen;
+
+        // Какой автомат её отключает
+        public Circuits Circuit;
     }
 
     public enum WirePointType {
@@ -57,7 +66,31 @@ namespace LevelGeneration {
         Fixed,
 
         // Стояк на соседний этаж
-        Riser
+        Riser,
+
+        // Фонарь у крыльца
+        WallLamp
+    }
+
+    // Автоматы в щитке частного дома. В проводе может идти ток сразу нескольких
+    [Flags]
+    public enum Circuits {
+        None = 0,
+
+        // Вводной: через него идёт весь ток дома
+        Main = 1,
+        Lamps = 2,
+        Sockets = 4,
+
+        // Розетки кухни и ванной
+        Kitchen = 8,
+        Stove = 16,
+
+        // Второй этаж целиком
+        Upper = 32,
+
+        // Не автомат: провод от столба до щитка, под током всегда
+        Street = 64
     }
 
     [Flags]

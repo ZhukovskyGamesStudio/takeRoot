@@ -12,6 +12,9 @@ namespace LevelGeneration {
         // Розетку лучше поставить на видной стене, даже если до неё чуть дальше
         private const float HiddenSocketPenalty = 2.5f;
         private const int SpareSocketDistance = 4;
+
+        // Середина фонаря у крыльца над полом
+        private const float PorchLampHeight = 2.56f;
         private const float SocketGap = 0.1f;
 
         // На экране спуск к розетке не должен проходить через лампу или вплотную к другой розетке
@@ -29,11 +32,15 @@ namespace LevelGeneration {
         // Всё, до чего ток уже доходит от щитка
         private readonly HashSet<Vector2Int> _connected = new();
 
+        // Весь второй этаж на одном автомате
+        private readonly bool _isUpper;
+
         // У дома, чья улица позади, провод с неё приходит к задней стене, и счётчика отсюда не видно
         private readonly bool _isStreetOnNorth;
 
-        public WiringPlanner(HousePlan plan, bool isStreetOnNorth) {
+        public WiringPlanner(HousePlan plan, bool isStreetOnNorth, bool isUpper) {
             _plan = plan;
+            _isUpper = isUpper;
             _isStreetOnNorth = isStreetOnNorth;
             _space = new WallSpace(plan);
         }
@@ -56,8 +63,12 @@ namespace LevelGeneration {
         public void PlanWires() {
             _plan.Wiring = _wiring;
             if (_plan.WallItems.Find(i => i.Type == WallItemType.ElectricPanel) is { } panel) {
-                AddPoint(WirePointType.Panel, panel.Position, GetMiddle(panel.Type), true);
+                AddPoint(WirePointType.Panel, panel.Position, GetMiddle(panel.Type), true, Circuits.Street);
                 HangMeter(panel.Position);
+            }
+
+            foreach (Vector2Int lamp in GetPorchLamps(_plan, _isStreetOnNorth)) {
+                AddPoint(WirePointType.WallLamp, lamp, PorchLampHeight, false, Circuits.Lamps);
             }
 
             foreach (RoomPlan room in _plan.Rooms) {
@@ -66,12 +77,17 @@ namespace LevelGeneration {
             }
 
             foreach (WallItemPlan item in _plan.WallItems.Where(i => i.Type is WallItemType.Conditioner or WallItemType.KitchenHood)) {
-                AddPoint(WirePointType.Fixed, item.Position, GetMiddle(item.Type), true);
+                AddPoint(WirePointType.Fixed, item.Position, GetMiddle(item.Type), true, item.Type == WallItemType.KitchenHood ? Circuits.Kitchen : Circuits.Sockets);
             }
 
             foreach (Vector2Int lamp in _plan.CeilingLamps) {
-                AddPoint(WirePointType.Lamp, lamp, WiringPlan.RunHeight, true);
+                AddPoint(WirePointType.Lamp, lamp, WiringPlan.RunHeight, true, Circuits.Lamps);
             }
+        }
+
+        // Фонари справа от входов, если вход смотрит на нас
+        public static IEnumerable<Vector2Int> GetPorchLamps(HousePlan plan, bool isStreetOnNorth) {
+            return isStreetOnNorth ? Enumerable.Empty<Vector2Int>() : plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area.position + Vector2Int.right * p.Area.width);
         }
 
         // Стояк идёт там, где стены обоих этажей друг над другом, ближе к щитку. Лестницу он обходит
@@ -80,8 +96,8 @@ namespace LevelGeneration {
             List<WirePoint> points = lower.Wiring.Points.Concat(upper.Wiring.Points).ToList();
             Vector2Int riser = lower.Walls.Where(w => upper.Walls.Contains(w) && !points.Any(p => IsTooClose(p, w))).OrderBy(w => (w - panel.Position).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First();
             // Снизу он уходит в потолок, наверху выходит из пола
-            lower.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser, Height = WiringPlan.RunHeight });
-            upper.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser });
+            lower.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser, Height = WiringPlan.RunHeight, Circuit = Circuits.Upper });
+            upper.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser, Circuit = Circuits.Upper });
         }
 
         // Значки в линзе не должны закрывать друг друга, а ящики шириной почти с клетку
@@ -104,10 +120,39 @@ namespace LevelGeneration {
             }
 
             _wiring.Overhead.UnionWith(_wiring.Wires.Keys.Where(c => !_plan.Walls.Contains(c) && !_plan.IsPassage(c)));
+            SetLoads(source.Position);
         }
 
-        private void AddPoint(WirePointType type, Vector2Int position, float height, bool isSeen, FurniturePlan device = null) {
-            _wiring.Points.Add(new WirePoint { Type = type, Position = position, Height = height, IsSeen = isSeen, Device = device });
+        // От каждой точки обратно к щитку: по этим клеткам идёт её ток
+        private void SetLoads(Vector2Int source) {
+            Dictionary<Vector2Int, Vector2Int> previous = new() { [source] = source };
+            Queue<Vector2Int> queue = new();
+            queue.Enqueue(source);
+            while (queue.Count > 0) {
+                Vector2Int cell = queue.Dequeue();
+                foreach (Vector2Int step in Steps) {
+                    if ((_wiring.Wires[cell] & WiringPlan.GetSide(step)) != 0 && previous.TryAdd(cell + step, cell)) {
+                        queue.Enqueue(cell + step);
+                    }
+                }
+            }
+
+            foreach (WirePoint point in _wiring.Points) {
+                Vector2Int cell = point.Position;
+                Add(cell);
+                while (cell != source) {
+                    cell = previous[cell];
+                    Add(cell);
+                }
+
+                void Add(Vector2Int at) => _wiring.Loads[at] = _wiring.Loads.GetValueOrDefault(at) | point.Circuit;
+            }
+        }
+
+        private WirePoint AddPoint(WirePointType type, Vector2Int position, float height, bool isSeen, Circuits circuit, FurniturePlan device = null) {
+            WirePoint point = new() { Type = type, Position = position, Height = height, IsSeen = isSeen, Device = device, Circuit = _isUpper ? Circuits.Upper : circuit };
+            _wiring.Points.Add(point);
+            return point;
         }
 
         private static float GetMiddle(WallItemType type) {
@@ -123,13 +168,13 @@ namespace LevelGeneration {
                 const int toPanel = 3;
                 Vector2Int outside = _isStreetOnNorth ? Vector2Int.up : Vector2Int.down;
                 Vector2Int outer = _plan.Walls.Where(w => w != panel && !_plan.IsInside(w + outside)).OrderBy(w => IsNearPassage(w) || (w - panel).sqrMagnitude < toPanel * toPanel).ThenBy(w => (w - panel).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First();
-                AddPoint(WirePointType.Meter, outer, WallItemShapes.Get(WallItemType.ElectricMeter).Bottom, false);
+                AddPoint(WirePointType.Meter, outer, WallItemShapes.Get(WallItemType.ElectricMeter).Bottom, false, Circuits.Street);
                 return;
             }
 
             Vector2Int place = facade.OrderBy(IsCorner).ThenBy(w => (w - panel).sqrMagnitude).ThenBy(w => w.x).First();
             _plan.WallItems.Add(new WallItemPlan { Type = WallItemType.ElectricMeter, Position = place });
-            AddPoint(WirePointType.Meter, place, WallItemShapes.Get(WallItemType.ElectricMeter).Bottom, true);
+            AddPoint(WirePointType.Meter, place, WallItemShapes.Get(WallItemType.ElectricMeter).Bottom, true, Circuits.Street);
         }
 
         // Кабель от счётчика поднимается в соседней клетке, а в проёме ему держаться не на чем
@@ -151,9 +196,10 @@ namespace LevelGeneration {
         private void PlugDevices(RoomPlan room) {
             foreach (FurniturePlan device in _plan.Furniture.Where(f => IsElectric(f.Type) && room.Cells.Contains(f.Footprint.position)).OrderByDescending(f => f.Type == FurnitureType.KitchenStove)) {
                 WirePointType type = device.Type == FurnitureType.KitchenStove ? WirePointType.BigSocket : WirePointType.Socket;
-                bool isPlugged = type == WirePointType.Socket && GetSockets(room).Any(s => s.Type == type && GetDistance(device.Footprint, s.Position) <= CordLength);
-                if (!isPlugged) {
-                    AddSocket(room, type, w => GetDistance(device.Footprint, w), device);
+                WirePoint socket = type == WirePointType.BigSocket ? null : GetSockets(room).Where(s => s.Type == type && GetDistance(device.Footprint, s.Position) <= CordLength).OrderBy(s => GetDistance(device.Footprint, s.Position)).FirstOrDefault();
+                socket ??= AddSocket(room, type, w => GetDistance(device.Footprint, w), device);
+                if (socket != null) {
+                    _wiring.Devices[device] = socket;
                 }
             }
         }
@@ -174,9 +220,9 @@ namespace LevelGeneration {
             }
         }
 
-        private void AddSocket(RoomPlan room, WirePointType type, System.Func<Vector2Int, float> getDistance, FurniturePlan device) {
+        private WirePoint AddSocket(RoomPlan room, WirePointType type, System.Func<Vector2Int, float> getDistance, FurniturePlan device) {
             WallItemType item = type == WirePointType.BigSocket ? WallItemType.BigSocket : WallItemType.Socket;
-            HashSet<Vector2Int> taken = _wiring.Points.Where(p => p.Type is WirePointType.Socket or WirePointType.BigSocket or WirePointType.Panel or WirePointType.Meter).Select(p => p.Position).ToHashSet();
+            HashSet<Vector2Int> taken = _wiring.Points.Where(p => p.Type is WirePointType.Socket or WirePointType.BigSocket or WirePointType.Panel or WirePointType.Meter or WirePointType.WallLamp).Select(p => p.Position).ToHashSet();
             Vector2Int? best = null;
             bool isBestSeen = false;
             float bestCost = float.MaxValue;
@@ -189,14 +235,15 @@ namespace LevelGeneration {
             }
 
             if (best is not { } place) {
-                return;
+                return null;
             }
 
             if (isBestSeen) {
                 _plan.WallItems.Add(new WallItemPlan { Type = item, Position = place });
             }
 
-            AddPoint(type, place, 0f, isBestSeen, device);
+            Circuits circuit = type == WirePointType.BigSocket ? Circuits.Stove : room.Type is RoomType.Kitchen or RoomType.Bathroom or RoomType.Toilet ? Circuits.Kitchen : Circuits.Sockets;
+            return AddPoint(type, place, 0f, isBestSeen, circuit, device);
 
             bool IsOverlapping(Vector2Int wall) {
                 return taken.Contains(wall + Vector2Int.left) || taken.Contains(wall + Vector2Int.right)

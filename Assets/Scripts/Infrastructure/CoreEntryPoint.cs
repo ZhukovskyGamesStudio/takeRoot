@@ -95,7 +95,7 @@ public class CoreEntryPoint : EntryPointBase {
 
         TacticalPresenter tacticalPresenter = new TacticalPresenter(_tacticalView,
             Single<ISelectionService>(), Single<ITacticalService>(), Single<INetworkService>(),
-            ServiceLocator.Container.Single<IExplorationService>());
+            Single<IExplorationService>(), Single<IHousePowerService>());
     }
 
     private TService Single<TService>() where TService : IService {

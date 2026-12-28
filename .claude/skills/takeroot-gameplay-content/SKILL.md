@@ -56,6 +56,13 @@ Occurence = **режиссёр эмерджентных угроз** (не пу�
 
 ⚠️ `Shoot/*` и `Tactical/*` — **legacy ECS** на `ObsoleteCoreEntryPoint`. Турель: префаб `TurretEntity`/`ECSEntity` с `Shooter`/`Turret` + `TacticalInteractable` + `Gridable` + `Animator` + спавн-точкой снаряда + `RandomProjectileSelector`. Поток снаряда — через Animator-события; цели захардкожены на `AI.Zombie`. Электрообъект: добавь `ElectricityLevel` (+ опц. `Progress`/`DirectChargeCable`).
 
+## Ток в домах
+
+Только частные дома сгенерированного города. `HousePower` — щиток: какие автоматы (`Circuits`) есть и какие включены, `Watch(автомат)` даёт поток «есть ли ток». `DistrictBuilder` подключает к нему потолочные лампы, фонарь у крыльца и всё, у чего есть `AutoLamp` (торшер, телевизор). **Новый прибор:** тип в `WiringPlanner.IsElectric`, а в `DistrictBuilder.DrawStorey` передай ему `power.Watch(socket.Circuit)`.
+- Автомат переключает поселенец: клик по щитку (`ElectricPanel`) → окно `PanelInfoPart` → `IHousePowerService.Order` → `Job_SwitchBreakers`.
+- По сети состояние не передаётся: сгенерированный город открыт только в соло.
+- Холодильник, плита, стиралка, микроволновка и компьютер подключены, но сами ничего не делают. В квартирах, магазинах и школах щитков нет, свет там горит всегда.
+
 ## Кросс-режущее
 
 - `IConfigsProvider` — единая регистрация всех SO-списков контента.

@@ -19,6 +19,9 @@ public class InfoPanelView : MonoBehaviour {
     private FarmingInfoPart _farmingInfoPart;
 
     [SerializeField]
+    private PanelInfoPart _panelInfoPart;
+
+    [SerializeField]
     private Button _openResearchButton;
 
     public event Action OnOpenResearch;
@@ -33,6 +36,12 @@ public class InfoPanelView : MonoBehaviour {
             _farmingInfoPart.SetData(data.FarmingPlot);
         } else {
             _farmingInfoPart.Disable();
+        }
+
+        if (data.Panel != null) {
+            _panelInfoPart.SetData(data.Panel);
+        } else {
+            _panelInfoPart.Disable();
         }
 
         _mainInfoPart.SetData(data.MainInfoData);

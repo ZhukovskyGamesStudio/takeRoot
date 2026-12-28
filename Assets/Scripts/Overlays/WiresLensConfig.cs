@@ -64,4 +64,12 @@ public class WiresLensConfig : ScriptableObject {
 
     [field: SerializeField]
     public Color DeviceCord { get; private set; } = new(0.75f, 0.8f, 0.88f);
+
+    [field: SerializeField]
+    [field: Tooltip("Во что красится всё, до чего не доходит ток")]
+    public Color Dead { get; private set; } = new(0.38f, 0.42f, 0.52f);
+
+    [field: SerializeField]
+    [field: Tooltip("У шнура нет обводки, поэтому он светлее остального")]
+    public Color DeadCord { get; private set; } = new(0.49f, 0.54f, 0.65f);
 }

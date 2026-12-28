@@ -5,5 +5,6 @@ public class InfoDataCombined {
     public BuildingBlueprint Blueprint;
     public CraftingStationData CraftingStation;
     public FarmingPlot FarmingPlot;
+    public HousePower Panel;
     public bool IsResearchStation;
 }

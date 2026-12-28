@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using UniRx;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -35,6 +37,7 @@ namespace LevelGeneration {
         public IReadOnlyList<PowerLine> PowerLines => _plan.PowerLines;
 
         private readonly DistrictPlan _plan;
+        private readonly Dictionary<PlacedHouse, HousePower> _powers = new();
         private readonly Dictionary<PlacedHouse, WallDecor> _meters = new();
         private readonly Dictionary<PlacedHouse, Roof> _roofs = new();
         // Рисунков изгороди по одному на каждое соседство, и таких наборов несколько
@@ -205,7 +208,7 @@ namespace LevelGeneration {
             DrawStorey(house.Plan, house, 0);
             _yards.SetOnGround(house);
             foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
-                _yards.AddPorch(house, entrance, style);
+                _yards.AddPorch(house, entrance, style, _powers.GetValueOrDefault(house)?.Watch(Circuits.Lamps));
             }
 
             List<Roof> roofs = _yards.AddRoofs(house, style);
@@ -396,8 +399,13 @@ namespace LevelGeneration {
             Fill(_tilemaps[TilemapType.Floor], floor.Select(c => c + position), _config.Floor);
 
             Walls.UnionWith(plan.Walls.Select(c => c + position));
-            if (plan.Wiring != null) {
-                Wires.Add(new HouseWires { House = plan, Position = position, Area = new RectInt(position, plan.Size) });
+            if (storey == 0 && plan.Wiring != null) {
+                _powers[house] = new HousePower(plan, position);
+            }
+
+            HousePower power = _powers.GetValueOrDefault(house);
+            if (power != null) {
+                Wires.Add(new HouseWires { House = plan, Power = power, Position = position, Area = new RectInt(position, plan.Size) });
             }
 
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
@@ -435,7 +443,7 @@ namespace LevelGeneration {
             }
 
             foreach (Vector2Int lamp in plan.CeilingLamps) {
-                SpawnCeilingLamp(lamp + position);
+                SpawnCeilingLamp(lamp + position, power?.Watch(storey == 0 ? Circuits.Lamps : Circuits.Upper));
             }
 
             foreach (WallItemPlan item in plan.WallItems) {
@@ -444,10 +452,17 @@ namespace LevelGeneration {
                 if (item.Type == WallItemType.ElectricMeter) {
                     _meters[house] = decor;
                 }
+
+                if (decor.TryGetComponent(out ElectricPanel panel)) {
+                    panel.Init(power);
+                }
             }
 
             foreach (FurniturePlan item in plan.Furniture) {
-                Spawn(item, position, StyleAt(item.Footprint.position));
+                GridObject spawned = Spawn(item, position, StyleAt(item.Footprint.position));
+                if (power != null && plan.Wiring.Devices.TryGetValue(item, out WirePoint socket) && spawned.TryGetComponent(out AutoLamp lamp)) {
+                    lamp.Connect(power.Watch(socket.Circuit));
+                }
             }
 
             return decors;
@@ -562,21 +577,22 @@ namespace LevelGeneration {
         private static void Fill(Tilemap tilemap, IEnumerable<Vector2Int> cells, TileBase tile) {
             Vector3Int[] positions = cells.Distinct().Select(c => (Vector3Int)c).ToArray();
             TileBase[] tiles = new TileBase[positions.Length];
-            System.Array.Fill(tiles, tile);
+            Array.Fill(tiles, tile);
             tilemap.SetTiles(positions, tiles);
         }
 
         // Потолка сверху не видно, рисовать нечего, есть только свет
-        private void SpawnCeilingLamp(Vector2Int position) {
+        private void SpawnCeilingLamp(Vector2Int position, IObservable<bool> power) {
             GameObject lamp = new("CeilingLamp");
             lamp.SetActive(false);
             lamp.transform.SetParent(_root, false);
             lamp.transform.position = new Vector3(position.x, position.y);
             lamp.AddComponent<LightSource>().Init(CeilingLampColor, CeilingLampRadius);
             lamp.SetActive(true);
+            power?.Subscribe(lamp.SetActive).AddTo(lamp);
         }
 
-        private void Spawn(FurniturePlan item, Vector2Int offset, HouseStyle style = null) {
+        private GridObject Spawn(FurniturePlan item, Vector2Int offset, HouseStyle style = null) {
             GridObject prefab = _config.Prefabs[item.Type];
             Vector2Int position = item.Position + offset;
             GridObject spawned = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
@@ -622,10 +638,11 @@ namespace LevelGeneration {
                     FurnitureView.Mirror(spawned, shape.Width);
                 }
 
-                return;
+                return spawned;
             }
 
             FurnitureView.Align(spawned, item, shape.Width);
+            return spawned;
         }
 
         // Сначала середины клумб, потом кончающиеся слева, справа и с обеих сторон. У отражённого рисунка стороны меняются местами
