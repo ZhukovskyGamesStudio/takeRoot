@@ -103,6 +103,11 @@ namespace LevelGeneration {
                     _rooted.Add(new RectInt(item.Position.x - inLine - 1, item.Position.y - toLamp, 2 * inLine + 2 + (item.Type == FurnitureType.TallLamp ? inLine : 0), toLamp + (item.Type == FurnitureType.TallLamp ? poleHeight : toLamp) + 1));
                 }
 
+                if (item.Type == FurnitureType.Clothesline) {
+                    _open.Add(item.Drawn);
+                    _rooted.Add(new RectInt(item.Drawn.xMin - 2, item.Drawn.yMin, item.Drawn.width + 4, item.Drawn.height + 2));
+                }
+
                 // Стволом не жмутся к изгороди, лавке и сушилке
                 _rooted.Add(new RectInt(item.Footprint.xMin - 2, item.Footprint.yMin - 2, item.Footprint.width + 4, item.Footprint.height + 4));
             }
