@@ -7,13 +7,18 @@ namespace LevelGeneration {
     public class PlotPlanner {
         // Метров десять в стороны и тридцать в глубину, как на настоящих шести сотках
         private const int MaxSide = 14, MaxBack = 46, MaxFront = 24;
+
+        // Метр обочины вдоль края клетки: улица бывает уже за ним, и к калитке подходят отсюда
+        private const int Verge = 2;
         private static readonly Side[] Sides = { Side.South, Side.North, Side.West, Side.East };
 
         private readonly DistrictPlan _plan;
+        private readonly RectInt _land;
         private readonly HashSet<Vector2Int> _taken = new();
 
         public PlotPlanner(DistrictPlan plan) {
             _plan = plan;
+            _land = new RectInt(plan.Area.position + Vector2Int.one * Verge, plan.Area.size - Vector2Int.one * (2 * Verge));
         }
 
         public void Divide() {
@@ -48,7 +53,7 @@ namespace LevelGeneration {
             RectInt plot = house.Plot;
             for (int depth = 0; depth <= maxGap; depth++) {
                 RectInt strip = GetStrip(plot, side);
-                bool isBlocked = strip.GetCells().Any(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c) || _taken.Contains(c));
+                bool isBlocked = strip.GetCells().Any(c => !_land.Contains(c) || _plan.RoadCells.Contains(c) || _taken.Contains(c));
                 if (!isBlocked) {
                     plot.SetMinMax(Vector2Int.Min(plot.min, strip.min), Vector2Int.Max(plot.max, strip.max));
                     continue;
@@ -65,7 +70,7 @@ namespace LevelGeneration {
 
         private bool TryGrow(PlacedHouse house, Side side) {
             RectInt plot = house.Plot, strip = GetStrip(plot, side);
-            if (GetDistance(house, side) >= GetLimit(house, side) || strip.GetCells().Any(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c) || _taken.Contains(c))) {
+            if (GetDistance(house, side) >= GetLimit(house, side) || strip.GetCells().Any(c => !_land.Contains(c) || _plan.RoadCells.Contains(c) || _taken.Contains(c))) {
                 return false;
             }
 

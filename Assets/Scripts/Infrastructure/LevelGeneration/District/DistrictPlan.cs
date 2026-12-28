@@ -76,6 +76,19 @@ namespace LevelGeneration {
             return true;
         }
 
+        // Проход в готовом заборе. Обрубки короче пары клеток не остаются
+        public void OpenFence(Vector2Int cell, int width) {
+            const int shortest = 3;
+            FencePlan fence = Fences.Find(f => f.Area.Contains(cell));
+            RectInt area = fence.Area;
+            int left = Mathf.Clamp(cell.x - width / 2, area.xMin, Mathf.Max(area.xMin, area.xMax - width)), right = Mathf.Min(left + width, area.xMax);
+            Fences.Remove(fence);
+            _built.ExceptWith(area.GetCells());
+            foreach (RectInt part in new[] { new RectInt(area.xMin, area.y, left - area.xMin, 1), new RectInt(right, area.y, area.xMax - right, 1) }.Where(p => p.width >= shortest)) {
+                AddFence(new FencePlan { Area = part, Owner = fence.Owner });
+            }
+        }
+
         public void AddObject(FurniturePlan item) {
             Objects.Add(item);
             _occupied.UnionWith(item.Footprint.GetCells());

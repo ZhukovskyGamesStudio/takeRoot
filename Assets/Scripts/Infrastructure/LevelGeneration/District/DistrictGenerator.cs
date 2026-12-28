@@ -127,6 +127,7 @@ namespace LevelGeneration {
             }
 
             new YardPlanner(_random, _plan).PlanAll();
+            new GatePlanner(_plan).OpenAll();
             foreach (PlacedHouse house in apartments) {
                 courtyards.AddCars(house);
                 courtyards.AddPlayground(house);

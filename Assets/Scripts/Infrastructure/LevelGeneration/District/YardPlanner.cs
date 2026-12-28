@@ -208,7 +208,7 @@ namespace LevelGeneration {
         // Сосед сзади уже поставил свой забор — второй вплотную не нужен. Калитка и въезд — там, где забор пересекает дорожки
         private void AddFenceRow(PlacedHouse house, int y) {
             int start = house.Plot.xMin + 1, end = house.Plot.xMax - 1;
-            const int reach = 12, inside = 6;
+            const int reach = 12, inside = 6, narrow = 2, passage = 3;
             // Угол закрыт: забор кончается вровень с крайней изгородью, своей или соседской, даже если она чуть дальше или ближе межи
             List<RectInt> bushes = _hedges.Where(b => b.yMax >= y - 1 && b.yMin <= y + 2).ToList();
             List<int> left = bushes.Select(b => b.xMin).Where(x => x - house.Plot.xMin is >= -reach and <= inside).ToList();
@@ -217,9 +217,12 @@ namespace LevelGeneration {
             end = right.Count > 0 ? right.Max() : end;
 
             HashSet<Vector2Int> hedges = _plan.Objects.Where(o => o.Type == FurnitureType.Bush).SelectMany(o => o.Footprint.GetCells()).ToHashSet();
+            // Дом у самой улицы сам закрывает участок, а во двор проходят сбоку от него
+            RectInt area = house.Area;
+            bool isAtHouse = y >= area.yMin - narrow && y < area.yMax + narrow;
             for (int x = start; x <= end; x++) {
                 // Вплотную к обочине, за ларьком и остановкой забор целый, если сам на них не попал. В изгородь он упирается
-                bool isBroken = x == end || Enumerable.Range(y - 1, 3).Select(row => new Vector2Int(x, row)).Any(c => !_plan.IsFree(c) && (c.y == y || !hedges.Contains(c) && !_plan.RoadCells.Contains(c) && !_plan.Pavilions.Any(p => p.Footprint.Contains(c))));
+                bool isBroken = x == end || isAtHouse && x >= area.xMin - passage && x < area.xMax + passage || Enumerable.Range(y - 1, 3).Select(row => new Vector2Int(x, row)).Any(c => !_plan.IsFree(c) && (c.y == y || !hedges.Contains(c) && !_plan.RoadCells.Contains(c) && !_plan.Pavilions.Any(p => p.Footprint.Contains(c))));
                 if (isBroken) {
                     AddFence(house, new RectInt(start, y, x - start, 1));
                     start = x + 1;
@@ -399,7 +402,11 @@ namespace LevelGeneration {
                         continue;
                     }
 
-                    TryAdd(FurnitureType.Bush, house.Position.x + column, GetFacade(house, column) - bush.Depth - _random.Range(0, 1));
+                    // У дома на самой улице куст перекрыл бы обочину
+                    int y = GetFacade(house, column) - bush.Depth - _random.Range(0, 1);
+                    if (y >= house.Plot.yMin) {
+                        TryAdd(FurnitureType.Bush, house.Position.x + column, y);
+                    }
                 }
             }
         }
