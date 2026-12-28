@@ -176,7 +176,9 @@ namespace LevelGeneration {
             { FurnitureType.BarrierClosed, new FurnitureShape(1, 1, 3.07f) },
             { FurnitureType.BarrierOpen, new FurnitureShape(1, 1, 10.69f) },
             { FurnitureType.WicketClosed, new FurnitureShape(2, 1, 1.88f) },
-            { FurnitureType.WicketOpen, new FurnitureShape(1, 1, 3.41f) }
+            { FurnitureType.WicketOpen, new FurnitureShape(1, 1, 3.41f) },
+            { FurnitureType.CarGateClosed, new FurnitureShape(7, 1, 1.88f) },
+            { FurnitureType.CarGateOpen, new FurnitureShape(1, 1, 4.78f) }
         };
 
         // Лежит на полу: по нему ходят
@@ -358,6 +360,8 @@ namespace LevelGeneration {
         BarrierClosed,
         BarrierOpen,
         WicketClosed,
-        WicketOpen
+        WicketOpen,
+        CarGateClosed,
+        CarGateOpen
     }
 }
