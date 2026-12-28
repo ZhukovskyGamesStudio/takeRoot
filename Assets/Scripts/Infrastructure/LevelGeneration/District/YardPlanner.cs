@@ -226,23 +226,15 @@ namespace LevelGeneration {
             }
         }
 
-        // Сплошная от забора до забора, разрыв только у дорожек. У запущенного двора один пролом
+        // Сплошная от забора до забора, разрыв только у дорожек: любой другой читается как калитка в никуда
         private void AddBorder(PlacedHouse house, int x, int inward, List<PlacedHouse> neighbours) {
-            const float breakChance = 0.5f;
             // Обочина местами заходит на край участка: тогда вся изгородь на клетку ближе к дому, а не с дырой
-            const int maxShift = 4, toEnd = 3;
+            const int maxShift = 4;
             FurnitureShape bush = FurnitureShapes.Get(FurnitureType.Bush);
             // Межа соседа снизу или сверху уже стоит почти на этой линии — продолжаем её
             List<int> columns = _hedges.Where(h => Mathf.Abs(h.xMin - x + 1) <= maxShift && h.yMax >= house.Plot.yMin - 1 && h.yMin <= house.Plot.yMax + 1).Select(h => h.xMin)
                 .Concat(new[] { x - 1, x - 1 + inward }).Distinct().ToList();
             (int column, List<int> rows) = columns.Select(c => (c, GetBorderRows(c, house.Plot, neighbours))).OrderByDescending(r => r.Item2.Count).First();
-            if (house.Yard == YardCharacter.Neglected && _random.Chance(breakChance)) {
-                List<int> middle = rows.Where(y => Enumerable.Range(1, toEnd).All(i => rows.Contains(y - i * bush.Depth) && rows.Contains(y + i * bush.Depth))).ToList();
-                if (middle.Count > 0) {
-                    rows.Remove(_random.Pick(middle));
-                }
-            }
-
             _plan.AddBorder(column, rows);
             _hedges.AddRange(rows.Select(y => new RectInt(column, y, bush.Width, bush.Depth)));
         }

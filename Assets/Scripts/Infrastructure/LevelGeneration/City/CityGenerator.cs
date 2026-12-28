@@ -286,6 +286,7 @@ namespace LevelGeneration {
             }
 
             JoinEnds();
+            TrimDrives();
             CityReach reach = _plan.Ground.FindReach(_plan.Center);
             _plan.Streets.RemoveAll(s => !s.Points.Any(reach.Contains));
             _plan.Buildings.RemoveAll(b => b.Kind is BuildingKind.PrivateHouse or BuildingKind.Shed && !HasRoad(b, reach));
@@ -322,6 +323,72 @@ namespace LevelGeneration {
                     }
                 }
             }
+        }
+
+        // Проезд кончается у последнего подъезда, стоянки или перекрёстка, а не в траве за ними
+        private void TrimDrives() {
+            const float step = 1f, maxPoke = 13f, cap = 3f, minLength = 12f, turnaround = 14f, joint = 2.5f;
+            List<List<Vector2>> roads = _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).ToList();
+            foreach (CityDrive drive in _plan.Drives.Where(d => CityCurve.GetLength(d.Points) > turnaround).ToList()) {
+                foreach (bool isStart in new[] { true, false }) {
+                    float length = CityCurve.GetLength(drive.Points), tail = 0f;
+                    while (tail < length && !IsNeeded(CityCurve.GetPoint(drive.Points, isStart ? tail : length - tail).point, drive.Points, roads)) {
+                        tail += step;
+                    }
+
+                    // Конец, который едва зашёл в соседнюю клетку, выглядит там обрубком
+                    Vector2 end = CityCurve.GetPoint(drive.Points, isStart ? tail : length - tail).point;
+                    if (!roads.Any(r => r != drive.Points && CityCurve.IsNear(r, end, joint)) && !_plan.Buildings.Any(b => b.Kind == BuildingKind.Parking && IsServed(b, end))) {
+                        for (float more = step; more <= maxPoke && tail + more < length; more += step) {
+                            Vector2 point = CityCurve.GetPoint(drive.Points, isStart ? tail + more : length - tail - more).point;
+                            if (CityCells.GetCell(point) != CityCells.GetCell(end)) {
+                                tail = Mathf.Min(length, tail + more + cap);
+                                break;
+                            }
+                        }
+                    }
+
+                    if (tail < step) {
+                        continue;
+                    }
+
+                    if (length - tail < minLength) {
+                        _plan.Drives.Remove(drive);
+                        roads.Remove(drive.Points);
+                        break;
+                    }
+
+                    List<Vector2> rest = CityCurve.Cut(drive.Points, isStart ? tail : 0f, isStart ? length : length - tail);
+                    drive.Points.Clear();
+                    drive.Points.AddRange(rest);
+                }
+            }
+        }
+
+        private bool IsNeeded(Vector2 point, List<Vector2> own, List<List<Vector2>> roads) {
+            const float joint = 2.5f;
+            return !_plan.Ground.Contains(point) || roads.Any(r => r != own && CityCurve.IsNear(r, point, joint)) || _plan.Buildings.Any(b => IsServed(b, point));
+        }
+
+        // Подъезды дома длинной стороной к нам внизу, у стоящего торцом сбоку. Въезд на стоянку сверху или снизу
+        private static bool IsServed(CityBuilding building, Vector2 point) {
+            const float reach = 14f, beside = 3f, toPorch = 5f, toBuilding = 12f;
+            RectInt area = building.Area;
+            bool isAlong = point.x > area.xMin - beside && point.x < area.xMax + beside;
+            if (building.Kind == BuildingKind.Parking) {
+                return isAlong && point.y > area.yMin - toBuilding && point.y < area.yMax + toBuilding;
+            }
+
+            if (!CityCells.IsApartments(building)) {
+                return point.x > area.xMin - toBuilding && point.x < area.xMax + toBuilding && point.y > area.yMin - toBuilding && point.y < area.yMax + toBuilding;
+            }
+
+            if (!CityCells.IsEndOn(building)) {
+                return isAlong && point.y > area.yMin - reach && point.y < area.yMin;
+            }
+
+            bool isWest = point.x < area.xMin && point.x > area.xMin - reach, isEast = point.x > area.xMax && point.x < area.xMax + reach;
+            return point.y > area.yMin + toPorch && point.y < area.yMax - toPorch && (isWest && building.Yard != Side.East || isEast && building.Yard != Side.West);
         }
 
         // Хвостик за последним перекрёстком никуда не ведёт

@@ -152,7 +152,7 @@ namespace LevelGeneration {
 
         // Проезд идёт дальше до ближайшей дороги, иначе кончается стоянкой, а в тесном месте площадкой для разворота
         private void FinishDrive(CityDrive drive) {
-            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f;
+            const float maxLoop = 75f, turnaround = 6f, oneSided = 1.5f, wall = 5.4f, maxTurnBack = 32f, backStep = 4f, maxStraight = 45f;
             const int atLot = 10;
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
@@ -182,7 +182,7 @@ namespace LevelGeneration {
 
                 foreach ((Vector2 from, Vector2 to) in new[] { (-aside, aside), (Vector2.zero, aside * oneSided), (Vector2.zero, -aside * oneSided) }) {
                     Vector2 margin = (to - from).normalized * wall, start = from == Vector2.zero ? margin : from - margin;
-                    if (!IsBehindHouse(center + to) && IsPassable(center + start, center + to + margin)) {
+                    if (IsInOneCell(center + from, center + to, way) && !IsBehindHouse(center + to) && IsPassable(center + start, center + to + margin)) {
                         // За разворотом проезду делать нечего, если там нет подъездов
                         if (back > 0f && !HasHouseBeside(center, end)) {
                             points[^1] = center;
@@ -195,6 +195,20 @@ namespace LevelGeneration {
                     }
                 }
             }
+
+            // Развернуться негде: лучше выехать у самого перекрёстка, чем кончиться в траве
+            if (FindRoad(end, way, points, maxStraight) is { } exit) {
+                points.Add(exit);
+                _plan.Ground.DrawLine(new List<Vector2> { end, exit }, DriveWidth, GroundFlags.Street);
+            }
+        }
+
+        // Разрезанный границей клетки разворот выглядел бы обрубком дороги
+        private static bool IsInOneCell(Vector2 from, Vector2 to, Vector2 way) {
+            const float edge = 4f;
+            Vector2 side = (to - from).normalized * edge, back = way * edge;
+            Vector2Int cell = CityCells.GetCell(from - side - back);
+            return new[] { from - side + back, to + side - back, to + side + back }.All(p => CityCells.GetCell(p) == cell);
         }
 
         // Верхние этажи нарисованы выше дома и закрывают землю за ним
