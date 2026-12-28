@@ -226,7 +226,7 @@ namespace LevelGeneration {
 
                 int shift = _random.Range(isBig ? -6 : -3, isBig ? 6 : 3);
                 Add(place, FurnitureType.Sandbox, size.x / 2 - 2 + shift, _random.Range(0, 1), isMirrored);
-                if (isBig) {
+                if (isBig && _plan.Objects.All(o => o.Type != FurnitureType.CarpetRack)) {
                     int rack = shift > 0 ? _random.Range(0, 1) : size.x - 6 - _random.Range(0, 1);
                     Add(place, FurnitureType.CarpetRack, rack, _random.Range(0, 2), isMirrored);
                 }

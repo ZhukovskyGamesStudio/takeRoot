@@ -57,7 +57,7 @@ namespace LevelGeneration {
         }
 
         private void CountCells() {
-            const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12, toLamp = 10, inLine = 3;
+            const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12, toLamp = 10, inLine = 3, poleHeight = 18;
             RectInt area = _plan.Area;
             _open = new CellCounter(area);
             _rooted = new CellCounter(area);
@@ -94,7 +94,7 @@ namespace LevelGeneration {
 
                 if (item.Type is FurnitureType.Lamppost or FurnitureType.TallLamp) {
                     // Ствол и столб друг за другом срослись бы в один предмет
-                    _rooted.Add(new RectInt(item.Position.x - inLine - 1, item.Position.y - toLamp, 2 * inLine + 2, 2 * toLamp + 1));
+                    _rooted.Add(new RectInt(item.Position.x - inLine - 1, item.Position.y - toLamp, 2 * inLine + 2 + (item.Type == FurnitureType.TallLamp ? inLine : 0), toLamp + (item.Type == FurnitureType.TallLamp ? poleHeight : toLamp) + 1));
                 }
 
                 // Стволом не жмутся к изгороди, лавке и сушилке
@@ -257,7 +257,7 @@ namespace LevelGeneration {
 
         // Сначала взрослое дерево нужной породы, потом другое. Где высокому тесно, растёт дерево пониже
         private bool TryAddFirst(Vector2Int cell, float distance, int main, bool isSmallAllowed) {
-            const float other = 0.25f;
+            const float other = 0.25f, twins = 15f;
             // Дальше проверки зависят от породы, а это общее
             if (!CanRoot(cell) || IsCrowded(cell, distance)) {
                 return false;
@@ -268,7 +268,13 @@ namespace LevelGeneration {
                 return true;
             }
 
-            return isSmallAllowed && (TryAddAny(FurnitureType.Birch, 0) || TryAddAny(FurnitureType.RegularTree, FirstLime) || _random.Chance(other) && TryAdd(FurnitureType.YoungTree, 0, cell, distance));
+            return isSmallAllowed && (TryAddAny(FurnitureType.Birch, 0) || TryAddLime() || _random.Chance(other) && TryAdd(FurnitureType.YoungTree, 0, cell, distance));
+
+            // Лип всего два рисунка: в ряд они встали бы одинаковыми шарами, лучше просвет
+            bool TryAddLime() {
+                int view = ChooseView(FurnitureType.RegularTree, FirstLime, cell);
+                return GetTwinDistance(FurnitureType.RegularTree, view, cell) >= twins && TryAdd(FurnitureType.RegularTree, view, cell, distance);
+            }
 
             bool TryAddAny(FurnitureType type, int from) => TryAdd(type, ChooseView(type, from, cell), cell, distance);
         }

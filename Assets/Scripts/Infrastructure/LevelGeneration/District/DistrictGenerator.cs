@@ -641,7 +641,7 @@ namespace LevelGeneration {
         // Лавка и урна у стены по сторонам крыльца
         private void AddPorchThings(PlacedHouse shop, RectInt door) {
             const int gap = 3;
-            int x = shop.Position.x + door.xMin, y = shop.Area.yMin - 1;
+            int x = shop.Position.x + door.xMin, y = shop.Area.yMin - (shop.Plan.IsApartments ? 3 : 1);
             bool isMirrored = _random.Chance(0.5f);
             int Beside(FurnitureType type, bool isLeft) => isLeft ? x - gap - FurnitureShapes.Get(type).Width : x + door.width + gap;
             TryAdd(FurnitureType.Bench, Beside(FurnitureType.Bench, isMirrored), y);
