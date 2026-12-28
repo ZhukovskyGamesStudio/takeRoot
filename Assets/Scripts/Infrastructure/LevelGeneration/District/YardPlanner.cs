@@ -537,23 +537,51 @@ namespace LevelGeneration {
                     int edge = up > 0 ? hedge.yMax : hedge.yMin - 1;
                     int gap = Enumerable.Range(0, longest).TakeWhile(i => new RectInt(hedge.xMin, edge + up * i, bush.Width, 1).GetCells().All(_plan.IsFree) && !IsSolid(edge + up * i)).Count();
                     bool isClosed = IsSolid(edge + up * gap);
+                    if (!isClosed || gap < bush.Depth) {
+                        continue;
+                    }
+
+                    int from = up > 0 ? edge : edge - gap + 1, middle = edge + up * gap / 2;
+                    HashSet<Vector2Int> closing = new RectInt(hedge.xMin, from, bush.Width, gap).GetCells().ToHashSet();
                     // Рядом с изгородью соседа вторая заперла бы ничью полосу
-                    int middle = edge + up * gap / 2;
-                    bool isPocket = _hedges.Any(h => middle >= h.yMin && middle < h.yMax && (h.xMin >= hedge.xMax && h.xMin <= hedge.xMin + HedgeReach && IsNobodys(hedge.xMax, h.xMin, middle) || h.xMax <= hedge.xMin && h.xMin >= hedge.xMin - HedgeReach && IsNobodys(h.xMax, hedge.xMin, middle)));
-                    if (!isClosed || isPocket || gap < bush.Depth) {
+                    if (IsPocket(new Vector2Int(hedge.xMin - 1, middle), solid, closing) || IsPocket(new Vector2Int(hedge.xMax, middle), solid, closing)) {
                         continue;
                     }
 
                     // При нечётной длине последний куст заходит на соседний
-                    int from = up > 0 ? edge : edge - gap + 1;
                     List<int> rows = Enumerable.Range(0, (gap + 1) / bush.Depth).Select(i => Mathf.Min(from + i * bush.Depth, from + gap - bush.Depth)).ToList();
                     _plan.AddBorder(hedge.xMin, rows);
                     _hedges.AddRange(rows.Select(y => new RectInt(hedge.xMin, y, bush.Width, bush.Depth)));
-                    solid.UnionWith(new RectInt(hedge.xMin, from, bush.Width, gap).GetCells());
+                    solid.UnionWith(closing);
 
                     bool IsSolid(int y) => new RectInt(hedge.xMin - 1, y, bush.Width + 2, 1).GetCells().Any(solid.Contains);
                 }
             }
+        }
+
+        // С этой клетки уходить некуда: огорожено со всех сторон и меньше самого тесного двора
+        private bool IsPocket(Vector2Int start, HashSet<Vector2Int> solid, HashSet<Vector2Int> closing) {
+            const int smallest = 500;
+            if (solid.Contains(start)) {
+                return false;
+            }
+
+            HashSet<Vector2Int> seen = new() { start };
+            Queue<Vector2Int> queue = new(seen);
+            while (queue.Count > 0) {
+                Vector2Int cell = queue.Dequeue();
+                if (seen.Count >= smallest || !_plan.Area.Contains(cell) || _plan.RoadCells.Contains(cell)) {
+                    return false;
+                }
+
+                foreach (Vector2Int next in new[] { cell + Vector2Int.up, cell + Vector2Int.down, cell + Vector2Int.left, cell + Vector2Int.right }) {
+                    if (!solid.Contains(next) && !closing.Contains(next) && seen.Add(next)) {
+                        queue.Enqueue(next);
+                    }
+                }
+            }
+
+            return true;
         }
 
         // Сплошная от забора до забора, разрыв только у дорожек: любой другой читается как калитка в никуда

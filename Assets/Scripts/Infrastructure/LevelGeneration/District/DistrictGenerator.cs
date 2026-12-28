@@ -977,7 +977,7 @@ namespace LevelGeneration {
         // Открытая сторона смотрит вниз: над проездом стоят вплотную или сразу за тротуаром, а сбоку перед ними мощёная площадка
         private void AddGarbage() {
             const float toCrossing = 14f, apart = 110f, housesPerSite = 2.5f, step = 3f, maxSlope = 0.2f, atKerb = 1f, behindFootway = 3f;
-            const int toPlayground = 30, yard = 4;
+            const int toPlayground = 30, yard = 4, toRack = 6;
             Vector2Int size = new(FurnitureShapes.Get(FurnitureType.TrashSite).Width, FurnitureShapes.Get(FurnitureType.TrashSite).Depth);
             int left = Mathf.Max(1, Mathf.RoundToInt(_plan.Houses.Count(h => h.Plan.IsApartments) / housesPerSite));
             List<Vector2> sites = new();
@@ -988,7 +988,8 @@ namespace LevelGeneration {
                     return;
                 }
 
-                List<RectInt> near = _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop).Select(h => Widen(h.Drawn, toHouse)).Concat(_plan.Playgrounds.Select(p => Widen(p, toPlayground))).Concat(_plan.Houses.Select(h => h.Plot)).Concat(_plan.Gardens).ToList();
+                List<RectInt> near = _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop).Select(h => Widen(h.Drawn, toHouse)).Concat(_plan.Playgrounds.Select(p => Widen(p, toPlayground))).Concat(_plan.Houses.Select(h => h.Plot)).Concat(_plan.Gardens)
+                    .Concat(_plan.Objects.Where(o => o.Type == FurnitureType.CarpetRack).Select(o => Widen(o.Drawn, toRack))).ToList();
                 foreach (RoadLine road in _plan.Roads.Where(r => !r.IsTrack && !r.IsPocket && r.IsDrive == isDrive).OrderBy(_ => _random.Next())) {
                     float length = CityCurve.GetLength(road.Points);
                     for (float along = size.x / 2f; along < length - size.x / 2f; along += step) {

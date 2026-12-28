@@ -633,7 +633,7 @@ namespace LevelGeneration {
 
         // Вдоль бордюра там, где улица идёт почти ровно или почти прямо вглубь: наискось машины не нарисованы. С одной стороны, иначе между рядами не проехать
         private void ParkAlongStreets() {
-            const float step = 13f, chance = 0.55f, maxSlope = 0.12f, toKerb = 2.4f, minWidth = 10f, toCrossing = 10f;
+            const float step = 13f, chance = 0.55f, maxSlope = 0.12f, toKerb = 2.4f, minWidth = 10f, toCrossing = 10f, toZebra = 10f;
             foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks && r.Width > minWidth)) {
                 float length = CityCurve.GetLength(road.Points);
                 int side = _random.Chance(0.5f) ? 1 : -1;
@@ -651,7 +651,9 @@ namespace LevelGeneration {
                     RectInt wide = new(position.x - 1, position.y - 1, size.x + 2, size.y + 3);
                     bool isAtHouses = _plan.Houses.Any(h => (h.Area.center - place).magnitude < 60f), isAtStop = _plan.Pavilions.Any(p => (p.Footprint.center - place).magnitude < 26f);
                     bool isAtCrossing = _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, place).distance < r.Reach + CarAcross.x / 2f + toCrossing);
-                    if (isAtHouses && !isAtStop && !isAtCrossing && wide.GetCells().All(_plan.IsWalkable)) {
+                    // Ближе пяти метров к переходу не ставят
+                    bool isAtZebra = _plan.Zebras.TryGetValue(road, out List<float> zebras) && zebras.Any(z => Mathf.Abs(z - along) < (ZebraPlanner.Width + (isAlong ? size.y : size.x)) / 2f + toZebra);
+                    if (isAtHouses && !isAtZebra && !isAtStop && !isAtCrossing && wide.GetCells().All(_plan.IsWalkable)) {
                         // Движение правостороннее: у верхнего бордюра машина стоит капотом влево, у левого — носом к нам
                         previous = isAlong ? CityCars.CreateAlong(_random, position, place.x < point.x, previous) : CityCars.CreateAcross(_random, position, previous);
                         previous.IsMirrored = !isAlong && place.y > point.y;
