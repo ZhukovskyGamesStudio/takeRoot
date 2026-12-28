@@ -8,7 +8,7 @@ namespace LevelGeneration {
         // Продолжает дорожку у подъездов: от неё до середины проезда столько же
         private const float ToDrive = 5.15f;
 
-        private const float Shortest = 4f;
+        private const float Shortest = 4f, Contact = 3f;
         private const float HalfWidth = CommonGroundPlanner.FootwayHalfWidth;
 
         private readonly DistrictPlan _plan;
@@ -21,6 +21,8 @@ namespace LevelGeneration {
                     AddAlong(Shift(drive.Points, side * ToDrive));
                 }
             }
+
+            CutCorners();
         }
 
         // На прямом углу дорожка тоже поворачивает углом, а не срезает его по асфальту
@@ -42,10 +44,24 @@ namespace LevelGeneration {
             float length = CityCurve.GetLength(line), start = 0f;
             Vector2? from = null;
             bool isFromTrail = false, isBroken = true;
-            List<List<Vector2>> ways = new();
+            TrailLine last = null;
+            List<(List<Vector2> way, TrailLine from, TrailLine to)> ways = new();
             for (float along = 0f; along <= length; along++) {
                 Vector2 point = CityCurve.GetPoint(line, along).point;
-                Vector2? trail = FindTrail(point);
+                Vector2? trail = null;
+                TrailLine met = FindTrail(point);
+                if (met != null && FindCrossing(line, along, met) is { } crossing) {
+                    // Дорожка от подъезда пересекает тротуар: стык точно на пересечении, и тротуар нигде не сужается
+                    for (float before = along; before < crossing; before++) {
+                        isBroken |= !IsClear(CityCurve.GetPoint(line, before).point);
+                    }
+
+                    along = crossing;
+                    trail = point = CityCurve.GetPoint(line, along).point;
+                } else if (met != null) {
+                    trail = CityCurve.GetPoint(met.Points, CityCurve.GetNearest(met.Points, point).along).point;
+                }
+
                 if (trail == null && !IsEnd(point)) {
                     isBroken |= !IsClear(point);
                     continue;
@@ -56,18 +72,46 @@ namespace LevelGeneration {
                     way.Insert(0, first);
                     way.Add(trail ?? point);
                     if (!IsDouble(way)) {
-                        ways.Add(way);
+                        ways.Add((way, last, met));
                     }
                 }
 
-                (from, isFromTrail, start, isBroken) = (trail ?? point, trail != null, along, false);
+                (from, isFromTrail, start, isBroken, last) = (trail ?? point, trail != null, along, false, met);
             }
 
-            foreach (List<Vector2> way in ways) {
-                _plan.AddTrail(way, HalfWidth, true);
-                _plan.Trails[^1].IsAtKerb = true;
-                _plan.Paths.UnionWith(_plan.Trails[^1].GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
+            foreach ((List<Vector2> way, TrailLine first, TrailLine second) in ways) {
+                CutTail(first, way[0]);
+                CutTail(second, way[^1]);
+                AddFootway(way);
             }
+        }
+
+        // Два проезда сошлись наискосок, и скругление асфальта съедает угол тротуара: угол срезается по газону
+        private void CutCorners() {
+            const float near = 3.5f, leg = 4f, sharpest = -0.2f, straight = -0.97f;
+            List<TrailLine> footways = _plan.Trails.Where(t => t.IsAtKerb).ToList();
+            foreach (TrailLine footway in footways) {
+                float length = CityCurve.GetLength(footway.Points);
+                foreach (bool isStart in new[] { true, false }) {
+                    Vector2 end = isStart ? footway.Points[0] : footway.Points[^1], from = CityCurve.GetPoint(footway.Points, isStart ? leg : length - leg).point;
+                    foreach (TrailLine other in footways.Where(t => t != footway && CityCurve.IsNear(t.Points, end, near))) {
+                        float along = CityCurve.GetNearest(other.Points, end).along, whole = CityCurve.GetLength(other.Points);
+                        foreach (float target in new[] { along - leg, along + leg }.Where(a => a >= 0f && a <= whole)) {
+                            Vector2 to = CityCurve.GetPoint(other.Points, target).point;
+                            float turn = Vector2.Dot((from - end).normalized, (to - end).normalized);
+                            if (turn < sharpest && turn > straight && IsClear(Vector2.Lerp(from, to, 0.5f))) {
+                                AddFootway(new List<Vector2> { from, to });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void AddFootway(List<Vector2> way) {
+            _plan.AddTrail(way, HalfWidth, true);
+            _plan.Trails[^1].IsAtKerb = true;
+            _plan.Paths.UnionWith(_plan.Trails[^1].GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
         }
 
         // Рядом у стены уже идёт дорожка этого же дома
@@ -77,10 +121,35 @@ namespace LevelGeneration {
             return Enumerable.Range(0, count).Count(i => _plan.Trails.Any(t => t.IsPaved && CityCurve.IsNear(t.Points, CityCurve.GetPoint(way, (i + 0.5f) * step).point, beside))) > Mathf.Max(count * most, 2f * beside / step);
         }
 
-        private Vector2? FindTrail(Vector2 point) {
-            const float contact = 3f;
-            TrailLine trail = _plan.Trails.Find(t => t.IsPaved && CityCurve.IsNear(t.Points, point, contact));
-            return trail == null ? null : CityCurve.GetPoint(trail.Points, CityCurve.GetNearest(trail.Points, point).along).point;
+        private TrailLine FindTrail(Vector2 point) => _plan.Trails.Find(t => t.IsPaved && CityCurve.IsNear(t.Points, point, Contact));
+
+        // Где тротуар пересекает дорожку, если пересекает
+        private static float? FindCrossing(List<Vector2> line, float along, TrailLine trail) {
+            const float step = 0.25f, crossed = 0.3f;
+            float best = crossed, length = CityCurve.GetLength(line);
+            float? found = null;
+            for (float ahead = 0f; ahead <= 3f * Contact && along + ahead <= length; ahead += step) {
+                float distance = CityCurve.GetNearest(trail.Points, CityCurve.GetPoint(line, along + ahead).point).distance;
+                if (distance < best) {
+                    (best, found) = (distance, along + ahead);
+                }
+            }
+
+            return found;
+        }
+
+        // Дорожка кончается на тротуаре, а не тянется дальше по дуге до асфальта
+        private static void CutTail(TrailLine trail, Vector2 joint) {
+            const float onTrail = 0.4f, longest = 12f, shortest = 2f;
+            if (trail == null || trail.IsAtKerb) {
+                return;
+            }
+
+            (float distance, float along) = CityCurve.GetNearest(trail.Points, joint);
+            float inner = along - trail.HalfWidth + HalfWidth, tail = CityCurve.GetLength(trail.Points) - along;
+            if (distance < onTrail && tail > 0f && tail < longest && inner > shortest) {
+                trail.Points = CityCurve.Cut(trail.Points, 0f, inner);
+            }
         }
 
         // Уже на тротуаре улицы или за краем клетки

@@ -15,7 +15,7 @@ namespace LevelGeneration {
         private const float TownRadius = 2350f;
         // В городах у Москвы и Питера без асфальта осталась одна улица из пяти
         private const float DirtChance = 0.35f;
-        private const float PeoplePerHectare = 200f, MaxInFlats = 29800f;
+        private const float PeoplePerHectare = 200f, MaxInFlats = 29600f;
         private const float PeoplePerPrivateHectare = 14f;
         private const int SparePopulation = 250, MinInPrivate = 600;
         private const float IndustryHectares = 130f, MaxBuiltUpHectares = 48f;
@@ -169,7 +169,7 @@ namespace LevelGeneration {
             Vector2 suburb = _regions.Where(r => IsForApartments(r) && Vector2.Distance(r.Center, factory) > 900f).OrderBy(r => Mathf.Abs(Vector2.Distance(r.Center, _plan.Center) - 1050f) + _random.Range(0f, 300f))
                 .Select(r => r.Center).DefaultIfEmpty(_plan.Center).First();
             bool hasPanels = _random.Chance(0.85f);
-            int population = _random.Range(28800, 29200), microdistricts = 0;
+            int population = _random.Range(28500, 28900), microdistricts = 0;
             List<CityRegion> waiting = _regions.Where(IsForApartments).OrderBy(r => GetApartmentDistance(r.Center)).ToList();
             while (_plan.Population < population && TakeBesideTown(waiting) is { } region) {
 

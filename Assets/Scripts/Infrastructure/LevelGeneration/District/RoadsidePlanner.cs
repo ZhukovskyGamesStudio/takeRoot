@@ -30,8 +30,28 @@ namespace LevelGeneration {
                 return;
             }
 
-            TryAddAlong(street.road, street.along, 1, GetStop);
-            TryAddAlong(street.road, street.along + OppositeShift, -1, GetStop);
+            float? here = TryAddAlong(street.road, street.along, 1, GetStop), opposite = TryAddAlong(street.road, street.along + OppositeShift, -1, GetStop);
+            foreach ((float? along, int side) in new[] { (here, 1), (opposite, -1) }) {
+                if (along is { } stop) {
+                    AddLanding(street.road, stop, side);
+                }
+            }
+
+            if (here is { } from && opposite is { } to) {
+                new ZebraPlanner(_plan).AddBetween(street.road, from, to);
+            }
+        }
+
+        // Из автобуса выходят на плитку, а не на газон с деревьями
+        private void AddLanding(RoadLine road, float along, int side) {
+            const float halfWidth = 3.5f, narrow = 1f;
+            if (road.Lawn < narrow) {
+                return;
+            }
+
+            (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+            Vector2 aside = Vector2.Perpendicular(direction) * side;
+            _plan.AddTrail(new List<Vector2> { point + aside * (road.Width / 2f), point + aside * Mathf.Max(road.Width / 2f + 1f, road.Reach - halfWidth - ZebraPlanner.ToEdge) }, halfWidth, true);
         }
 
         // Ларёк бывает только у тротуара: посреди травы к нему никто не подойдёт
@@ -42,7 +62,7 @@ namespace LevelGeneration {
             }
 
             int side = _random.Chance(0.5f) ? 1 : -1;
-            if (!TryAddAlong(street.road, street.along, side, GetKiosk)) {
+            if (TryAddAlong(street.road, street.along, side, GetKiosk) == null) {
                 TryAddAlong(street.road, street.along, -side, GetKiosk);
             }
         }
@@ -59,7 +79,8 @@ namespace LevelGeneration {
                 .Select(r => ((RoadLine, float)?)(r.road, r.nearest.along)).FirstOrDefault();
         }
 
-        private bool TryAddAlong(RoadLine road, float along, int side, System.Func<Side, FurniturePlan> create) {
+        // null — места не нашлось
+        private float? TryAddAlong(RoadLine road, float along, int side, System.Func<Side, FurniturePlan> create) {
             float length = CityCurve.GetLength(road.Points);
             for (int shift = 0; shift <= MaxShift; shift += Step) {
                 foreach (float at in new[] { along + shift, along - shift }) {
@@ -78,12 +99,12 @@ namespace LevelGeneration {
                     FurniturePlan item = create(place);
                     if (item != null && TryPlace(item, point, place, road)) {
                         Add(item);
-                        return true;
+                        return at;
                     }
                 }
             }
 
-            return false;
+            return null;
         }
 
         // Отъезжает от середины улицы, пока не окажется за тротуаром
@@ -109,7 +130,7 @@ namespace LevelGeneration {
         // Крыша дома, нарисованная за ним, закрыла бы павильон, и сам он не закрывает соседний
         private bool IsFree(FurniturePlan item) {
             RectInt area = item.Footprint, drawn = item.Drawn;
-            return drawn.yMax <= _plan.Area.yMax && _plan.IsFree(area) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(drawn);
+            return drawn.yMax <= _plan.Area.yMax && _plan.IsFree(area) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(drawn) && !_plan.Objects.Any(o => CityCars.IsCar(o.Type) && o.Drawn.Overlaps(drawn));
         }
 
         private void Add(FurniturePlan item) {
