@@ -138,7 +138,8 @@ namespace LevelGeneration {
             { FurnitureType.TrainerBench, new FurnitureShape(5, 1, 3.63f) },
             { FurnitureType.BusStopGlass, new FurnitureShape(7, 3, 7.94f) },
             { FurnitureType.BusStopGlassBack, new FurnitureShape(7, 3, 7.94f) },
-            { FurnitureType.BusStopGlassSide, new FurnitureShape(4, 5, 9.82f) }
+            { FurnitureType.BusStopGlassSide, new FurnitureShape(4, 5, 9.82f) },
+            { FurnitureType.KioskModern, new FurnitureShape(7, 4, 9.38f) }
         };
 
         // По номеру: спрашивают миллионы раз за одну клетку города
@@ -276,6 +277,7 @@ namespace LevelGeneration {
         TrainerBench,
         BusStopGlass,
         BusStopGlassBack,
-        BusStopGlassSide
+        BusStopGlassSide,
+        KioskModern
     }
 }
