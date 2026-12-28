@@ -90,6 +90,13 @@ namespace LevelGeneration {
             return false;
         }
 
+        // Вещь оказалась лишней, на её место можно ставить другую
+        public void Remove(FurniturePlan item) {
+            _plan.Furniture.Remove(item);
+            _occupied.ExceptWith(item.Footprint.GetCells());
+            _hidden.ExceptWith(GetHiddenCells(item, Vector2Int.zero));
+        }
+
         // Ближе к середине свободного места, а не вплотную к стенам
         public float GetDistanceToWalls(RoomPlan room, RectInt area) {
             return Mathf.Min(area.xMin - room.Bounds.xMin, room.Bounds.xMax - area.xMax, area.yMin - room.Bounds.yMin, room.Bounds.yMax - area.yMax);
