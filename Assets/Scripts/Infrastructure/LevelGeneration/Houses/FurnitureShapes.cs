@@ -141,10 +141,10 @@ namespace LevelGeneration {
             { FurnitureType.Vacuum, new FurnitureShape(2, 1, 2.41f) },
             { FurnitureType.Stepladder, new FurnitureShape(2, 1, 3.34f) },
             { FurnitureType.Mattress, new FurnitureShape(2, 4, 3.91f) },
-            { FurnitureType.ShopCheckout, new FurnitureShape(4, 1, 3.31f) },
-            { FurnitureType.VegetableStand, new FurnitureShape(3, 2, 3.16f) },
-            { FurnitureType.FreezerChest, new FurnitureShape(4, 2, 3.31f) },
-            { FurnitureType.ShoppingBaskets, new FurnitureShape(1, 1, 1.75f) }
+            { FurnitureType.ShopCheckout, new FurnitureShape(4, 1, 3.56f) },
+            { FurnitureType.VegetableStand, new FurnitureShape(3, 2, 3.31f) },
+            { FurnitureType.FreezerChest, new FurnitureShape(4, 2, 3.56f) },
+            { FurnitureType.ShoppingBaskets, new FurnitureShape(1, 1, 1.91f) }
         };
 
         // Лежит на полу: по нему ходят
