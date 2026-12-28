@@ -21,6 +21,8 @@ namespace LevelGeneration {
                     AddAlong(Shift(drive.Points, side * ToDrive));
                 }
             }
+
+            CutCorners();
         }
 
         // На прямом углу дорожка тоже поворачивает углом, а не срезает его по асфальту
@@ -80,10 +82,36 @@ namespace LevelGeneration {
             foreach ((List<Vector2> way, TrailLine first, TrailLine second) in ways) {
                 CutTail(first, way[0]);
                 CutTail(second, way[^1]);
-                _plan.AddTrail(way, HalfWidth, true);
-                _plan.Trails[^1].IsAtKerb = true;
-                _plan.Paths.UnionWith(_plan.Trails[^1].GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
+                AddFootway(way);
             }
+        }
+
+        // Два проезда сошлись наискосок, и скругление асфальта съедает угол тротуара: угол срезается по газону
+        private void CutCorners() {
+            const float near = 3.5f, leg = 4f, sharpest = -0.2f, straight = -0.97f;
+            List<TrailLine> footways = _plan.Trails.Where(t => t.IsAtKerb).ToList();
+            foreach (TrailLine footway in footways) {
+                float length = CityCurve.GetLength(footway.Points);
+                foreach (bool isStart in new[] { true, false }) {
+                    Vector2 end = isStart ? footway.Points[0] : footway.Points[^1], from = CityCurve.GetPoint(footway.Points, isStart ? leg : length - leg).point;
+                    foreach (TrailLine other in footways.Where(t => t != footway && CityCurve.IsNear(t.Points, end, near))) {
+                        float along = CityCurve.GetNearest(other.Points, end).along, whole = CityCurve.GetLength(other.Points);
+                        foreach (float target in new[] { along - leg, along + leg }.Where(a => a >= 0f && a <= whole)) {
+                            Vector2 to = CityCurve.GetPoint(other.Points, target).point;
+                            float turn = Vector2.Dot((from - end).normalized, (to - end).normalized);
+                            if (turn < sharpest && turn > straight && IsClear(Vector2.Lerp(from, to, 0.5f))) {
+                                AddFootway(new List<Vector2> { from, to });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void AddFootway(List<Vector2> way) {
+            _plan.AddTrail(way, HalfWidth, true);
+            _plan.Trails[^1].IsAtKerb = true;
+            _plan.Paths.UnionWith(_plan.Trails[^1].GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
         }
 
         // Рядом у стены уже идёт дорожка этого же дома

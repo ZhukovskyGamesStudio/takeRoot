@@ -10,7 +10,7 @@ namespace LevelGeneration {
         // Скруглённый конец мощёной дорожки не вылезает за дальний край тротуара
         public const float ToEdge = 0.2f;
 
-        private const float Step = 0.5f, YardDistance = 36f;
+        private const float Step = 0.5f, YardDistance = 36f, Apart = 50f;
 
         private readonly DistrictPlan _plan;
 
@@ -20,8 +20,12 @@ namespace LevelGeneration {
             // Сначала большие улицы: у дворового перекрёстка рядом с ними своя зебра уже не нужна
             foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks).OrderByDescending(r => r.Width).ToList()) {
                 List<float> places = new();
-                foreach (RoadLine other in _plan.Roads.Where(r => r != road && r.HasSidewalks).ToList()) {
+                foreach (RoadLine other in _plan.Roads.Where(r => r != road && r.HasSidewalks).OrderByDescending(r => r.HasMarking).ToList()) {
                     AddAtCrossing(road, other, places);
+                }
+
+                if (!places.Any(p => _plan.Area.Contains(Vector2Int.RoundToInt(CityCurve.GetPoint(road.Points, p).point)))) {
+                    AddLonely(road, places);
                 }
 
                 if (places.Count > 0) {
@@ -30,12 +34,37 @@ namespace LevelGeneration {
             }
         }
 
+        // На длинной улице без перекрёстков переход напротив магазина, у въезда во двор или посередине
+        private void AddLonely(RoadLine road, List<float> places) {
+            const float shortest = 100f, toShop = 60f, toJunction = 14f, maxShift = 24f;
+            const int margin = 12;
+            RectInt inner = new(_plan.Area.xMin + margin, _plan.Area.yMin + margin, _plan.Area.width - 2 * margin, _plan.Area.height - 2 * margin);
+            List<float> inside = Enumerable.Range(0, Mathf.FloorToInt(CityCurve.GetLength(road.Points)) + 1).Select(i => (float)i).Where(a => inner.Contains(Vector2Int.RoundToInt(CityCurve.GetPoint(road.Points, a).point))).ToList();
+            if (inside.Count < shortest || IsNarrow(road)) {
+                return;
+            }
+
+            List<float> targets = _plan.Houses.Where(h => h.Plan.IsShop).Select(h => new Vector2(h.Area.center.x, h.Area.yMin)).Select(d => CityCurve.GetNearest(road.Points, d)).Where(n => n.distance < toShop).OrderBy(n => n.distance).Select(n => n.along).ToList();
+            targets.AddRange(_plan.Roads.Where(r => r != road && !r.IsPocket && !r.IsYard).SelectMany(r => new[] { r.Points[0], r.Points[^1] }).Select(p => CityCurve.GetNearest(road.Points, p)).Where(n => n.distance < road.Width).Select(n => n.along + toJunction));
+            targets.Add(inside[inside.Count / 2]);
+            foreach (float target in targets) {
+                for (float shift = 0f; shift <= maxShift; shift++) {
+                    foreach (float along in new[] { target + shift, target - shift }) {
+                        if (along >= inside[0] && along <= inside[^1] && TryAdd(road, along)) {
+                            places.Add(along);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
         // Между остановками по разные стороны улицы, если рядом ещё нет перехода
         public void AddBetween(RoadLine road, float from, float to) {
-            const float reach = 40f, maxShift = 16f;
+            const float maxShift = 16f;
             float middle = (from + to) / 2f, length = CityCurve.GetLength(road.Points);
             List<float> places = _plan.Zebras.GetValueOrDefault(road) ?? new List<float>();
-            if (places.Any(p => Mathf.Abs(p - middle) < reach)) {
+            if (places.Any(p => Mathf.Abs(p - middle) < Apart)) {
                 return;
             }
 
@@ -52,7 +81,9 @@ namespace LevelGeneration {
 
         // Тротуар одной улицы переходит через другую
         private void AddAtCrossing(RoadLine road, RoadLine other, List<float> places) {
-            const float meeting = 1.5f, apart = 2f * Width, maxShift = 8f;
+            const float meeting = 1.5f, maxShift = 8f;
+            // Через большой перекрёсток переходят с обеих сторон, а у дворового хватает одного перехода
+            float apart = road.HasMarking && other.HasMarking ? 2f * Width : Apart;
             float target = other.Width / 2f + other.Lawn + other.Sidewalk / 2f, length = CityCurve.GetLength(road.Points);
             Vector2[] samples = Enumerable.Range(0, Mathf.FloorToInt(length / Step) + 1).Select(i => CityCurve.GetPoint(road.Points, i * Step).point).ToArray();
             (Vector2 min, Vector2 max) = CityCurve.GetBounds(other.Points);
@@ -71,7 +102,7 @@ namespace LevelGeneration {
                 // Напротив выходит чужой проезд: переход чуть дальше от перекрёстка
                 for (float shift = 0f; shift <= maxShift; shift++) {
                     float along = i * Step + (isLeaving ? shift : -shift);
-                    if (along > 0f && along < length && places.All(p => Mathf.Abs(p - along) > (IsNarrow(road) ? YardDistance : apart)) && !(IsNarrow(road) && IsNearOther(road, along)) && TryAdd(road, along)) {
+                    if (along > 0f && along < length && places.All(p => Mathf.Abs(p - along) > apart) && !(IsNarrow(road) && IsNearOther(road, along)) && TryAdd(road, along)) {
                         places.Add(along);
                         break;
                     }

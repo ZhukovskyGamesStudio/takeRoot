@@ -9,6 +9,9 @@ namespace LevelGeneration {
         // Проезд в четыре метра, до подъездов остаются лавочки и палисадник
         public const float DriveWidth = 8f;
         private const float PocketWidth = 7f;
+
+        // Между торцом кармана и поворотом проезда остаётся газон, а не полоска из двух бордюров
+        private const int PocketEnd = 10, SidePocketEnd = 13;
         private const int DriveDistance = 10, HalfDrive = 5, PocketShift = 5;
         // Колеи грунтовки, до которых доходит асфальт
         private const float DirtRutsWidth = 2.7f;
@@ -67,7 +70,7 @@ namespace LevelGeneration {
             // У поворота проезда места меньше, тогда карман короче
             for (int count = Mathf.Min(MaxCars, (area.width - 14) / CarPlace); count > 1; count--) {
                 int length = count * CarPlace;
-                List<int> starts = Enumerable.Range(area.xMin + 7, area.width - 13 - length).Where(x => IsClear(new RectInt(x - 3, pocketY - 5, length + 6, 4))).ToList();
+                List<int> starts = Enumerable.Range(area.xMin + 7, area.width - 13 - length).Where(x => IsClear(new RectInt(x - PocketEnd, pocketY - 5, length + 2 * PocketEnd, 4))).ToList();
                 if (starts.Count == 0) {
                     continue;
                 }
@@ -121,7 +124,7 @@ namespace LevelGeneration {
             int start = area.yMin + _random.Range(margin, area.height - margin - length), pocketX = x + GetOutside(house) * SidePocketShift;
             int half = Mathf.CeilToInt(SidePocketWidth / 2f) + 1;
             int inner = x + GetOutside(house) * (HalfDrive + 1), outer = pocketX + GetOutside(house) * half;
-            if (IsClear(new RectInt(Mathf.Min(inner, outer), start - 3, Mathf.Abs(outer - inner), length + 6))) {
+            if (IsClear(new RectInt(Mathf.Min(inner, outer), start - SidePocketEnd, Mathf.Abs(outer - inner), length + 2 * SidePocketEnd))) {
                 roads.Add(new RoadLine { Points = new List<Vector2> { new(pocketX, start), new(pocketX, start + length) }, Width = SidePocketWidth, IsPocket = true, IsDrive = true, Name = house.StreetName });
                 for (int i = 1; i < count; i++) {
                     _plan.Markings.Add(new Rect(pocketX - 5.5f, start + i * SideCarPlace - 0.6f, 11f, LineWidth));
