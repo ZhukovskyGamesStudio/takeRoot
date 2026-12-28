@@ -13,9 +13,10 @@ namespace LevelGeneration {
             _plan = plan;
         }
 
-        public void Plan(RectInt area) {
+        // false — место уже чем-то занято
+        public bool Plan(RectInt area) {
             if (!_plan.IsFree(area)) {
-                return;
+                return false;
             }
 
             _plan.Gardens.Add(area);
@@ -29,6 +30,7 @@ namespace LevelGeneration {
 
             AddCenter(center);
             AddBenches(ring, center);
+            return true;
         }
 
         // Аллея выходит на соседний тротуар, если он рядом, иначе кончается на кольце

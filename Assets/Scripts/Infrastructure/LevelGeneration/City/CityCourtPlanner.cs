@@ -120,13 +120,18 @@ namespace LevelGeneration {
                 }
 
                 _style = _random.Range(0, Styles - 1);
-                for (int x = place.xMin; x + size.Depth <= place.xMax; x += step) {
-                    Vector2 top = new(x + size.Depth / 2f + SideDriveDistance, place.yMax), bottom = new(top.x, place.yMin);
+                for (int x = place.xMin, i = 0; x + size.Depth <= place.xMax; x += step, i++) {
+                    RectInt house = new(x, place.yMin, size.Depth, length);
+                    if (i % 2 == 1 && _random.Range(MinShift, MaxShift) is var shift && IsFreeBehind(house, shift, size.Overhang)) {
+                        house.y += shift;
+                    }
+
+                    Vector2 top = new(x + size.Depth / 2f + SideDriveDistance, house.yMax), bottom = new(top.x, place.yMin);
                     if (IsAtEdge(x) || !TryAddExit(new[] { (top, bottom, Vector2.down), (bottom, top, Vector2.up) })) {
                         continue;
                     }
 
-                    _houses.Add(new CourtHouse { Area = new RectInt(x, place.yMin, size.Depth, length), Storeys = storeys, Style = _style, Yard = Side.East });
+                    _houses.Add(new CourtHouse { Area = house, Storeys = storeys, Style = _style, Yard = Side.East });
                     _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
                 }
 
@@ -361,10 +366,15 @@ namespace LevelGeneration {
 
         // Сзади свободно, а улица остаётся у подъездов
         private bool CanShift(RectInt area, int shift, int overhang) {
-            const int maxToStreet = 11, far = 16, aside = 2;
+            const int maxToStreet = 11, far = 16;
             int toStreet = Enumerable.Range(1, far).FirstOrDefault(i => _plan.Ground.Has(new Vector2(area.center.x, area.yMin - i), GroundFlags.Street));
+            return toStreet + shift <= maxToStreet && IsFreeBehind(area, shift, overhang);
+        }
+
+        private bool IsFreeBehind(RectInt area, int shift, int overhang) {
+            const int aside = 2;
             RectInt behind = new(area.xMin - aside, area.yMax + 1, area.width + 2 * aside, shift + overhang);
-            return toStreet + shift <= maxToStreet && _plan.Ground.IsFree(behind, Solid, _region.Id) && !_houses.Any(h => h.Area.yMin > area.yMin && h.Area.Overlaps(behind));
+            return _plan.Ground.IsFree(behind, Solid, _region.Id) && !_houses.Any(h => h.Area.yMin > area.yMin && h.Area.Overlaps(behind));
         }
 
         // Дома торцом к нам друг за другом. Верх переднего закрывает землю до следующего

@@ -815,8 +815,7 @@ namespace LevelGeneration {
             GardenPlanner gardens = new(_plan);
             foreach (CityGreen green in _city.Greens.Where(g => g.Area.Overlaps(_cityArea))) {
                 RectInt area = new(Vector2Int.RoundToInt(ToTiles(green.Area.min)), green.Area.size * Tiles);
-                if (green.IsGarden) {
-                    gardens.Plan(area);
+                if (green.IsGarden && gardens.Plan(area)) {
                     continue;
                 }
 

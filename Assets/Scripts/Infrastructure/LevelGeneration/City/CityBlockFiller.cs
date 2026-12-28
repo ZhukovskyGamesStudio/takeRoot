@@ -205,7 +205,7 @@ namespace LevelGeneration {
         }
 
         private int ChooseStoreys(BlockKind block) => block switch {
-            BlockKind.OldCenter => PickStoreys((2, 20), (3, 20), (4, 20), (5, 18), (9, 22)),
+            BlockKind.OldCenter => PickStoreys((2, 20), (3, 20), (4, 18), (5, 14), (9, 28)),
             BlockKind.LowRise => PickStoreys((2, 50), (3, 20), (4, 10), (5, 20)),
             BlockKind.Panel => PickStoreys((9, 90), (5, 10)),
             _ => PickStoreys((9, 95), (5, 2), (4, 3))
