@@ -130,7 +130,7 @@ namespace LevelGeneration {
         // Крыша дома, нарисованная за ним, закрыла бы павильон, и сам он не закрывает соседний
         private bool IsFree(FurniturePlan item) {
             RectInt area = item.Footprint, drawn = item.Drawn;
-            return drawn.yMax <= _plan.Area.yMax && _plan.IsFree(area) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(drawn);
+            return drawn.yMax <= _plan.Area.yMax && _plan.IsFree(area) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(drawn) && !_plan.Objects.Any(o => CityCars.IsCar(o.Type) && o.Drawn.Overlaps(drawn));
         }
 
         private void Add(FurniturePlan item) {
