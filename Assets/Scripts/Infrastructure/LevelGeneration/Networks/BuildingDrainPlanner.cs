@@ -6,7 +6,7 @@ namespace LevelGeneration {
     // Канализация: сливы приборов, стояки и выпуски
     public static class BuildingDrainPlanner {
         // Чужую трубу лучше обойти, чем слиться с ней в общей стене
-        private const int TakenCost = 6;
+        private const int TakenCost = 20;
 
         public static void Plan(HousePlan house) {
             HouseNetworkBuilder network = new(house, NetworkKind.Sewer);
@@ -48,7 +48,8 @@ namespace LevelGeneration {
 
             StoreyMap map = network.Storeys[storey];
             Dictionary<Vector2Int, WireSides> taken = network.At(storey).Lines;
-            PipeRouter router = new(map, stack.Position, c => map.GetCost(c, points[0].Room.Flat) + (taken.ContainsKey(c) ? TakenCost : 0));
+            System.Func<Vector2Int, int> getCost = DrainStack.GetCost(map, points[0].Room.Flat);
+            PipeRouter router = new(map, stack.Position, c => getCost(c) + (taken.ContainsKey(c) ? TakenCost : 0));
             foreach (DrainPoint point in points) {
                 router.Lay(point.Position);
                 network.AddNode(storey, HouseNodeType.Drain, point.Position, point.Room.Flat).Device = point.Device;
