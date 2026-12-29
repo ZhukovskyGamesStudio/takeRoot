@@ -108,7 +108,7 @@ namespace LevelGeneration {
 
         private static WiringPlan PlanFlat(StoreyParts storey, HousePart flat, Vector2Int board, HashSet<Vector2Int> taken) {
             WallSpace space = new(flat.Plan);
-            RoomWiring wiring = new(flat.Plan, space, flat.Flat, reserved: taken) { UnderFloor = storey.Plan.Wiring.Under };
+            RoomWiring wiring = new(flat.Plan, space, flat.Flat, reserved: taken) { UnderFloor = BasementNetworksPlanner.HasMains(storey.Plan) ? new Dictionary<Vector2Int, WireSides>() : storey.Plan.Wiring.Under };
             Vector2Int? place = BoardPlaces.FindPanel(flat.Plan, space, flat.Entrance, true);
             if (place is { } position) {
                 flat.Plan.WallItems.Add(new WallItemPlan { Type = WallItemType.ElectricPanel, Position = position });

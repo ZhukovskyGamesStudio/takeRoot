@@ -21,7 +21,9 @@ namespace LevelGeneration {
         }
 
         public void Plan() {
-            if (new HeatNodePlacer(_network, _axes, _mains[0], _mains[1]).Place() is not { } node) {
+            // В доме с подвалом узел стоит там, оттуда и ввод, и магистрали
+            Vector2Int? node = BasementNetworksPlanner.HasMains(_network.House) ? null : new HeatNodePlacer(_network, _axes, _mains[0], _mains[1]).Place();
+            if (node == null && !BasementNetworksPlanner.HasMains(_network.House)) {
                 return;
             }
 
@@ -37,7 +39,9 @@ namespace LevelGeneration {
 
             List<Vector2Int> places = risers.Select(r => r.Position).ToList();
             places.AddRange(new TowelRailPlacer(_network).PlaceOnRisers(places));
-            LayMains(node, places);
+            if (node is { } source) {
+                LayMains(source, places);
+            }
         }
 
         private void LayMains(Vector2Int node, IEnumerable<Vector2Int> risers) {

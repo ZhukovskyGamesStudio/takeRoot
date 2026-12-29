@@ -13,6 +13,9 @@ namespace LevelGeneration {
         // Середина клетки — целые координаты, на экране точка стоит в (x, y + z)
         public Vector3[] Way;
         public PipeEnd Start, End;
+
+        // В земле: под полом подвала или там, где подвала под домом нет. Видно только в линзе
+        public bool IsBuried;
     }
 
     public enum PipeThickness {

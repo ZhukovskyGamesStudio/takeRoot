@@ -1,8 +1,177 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
 namespace LevelGeneration {
-    // Переносит разводку из-под пола первого этажа в подвал: магистрали, стояки, вводы и выпуски
-    public static class BasementNetworksPlanner {
-        // house — первый этаж, у которого есть Basement
+    // Переносит разводку из-под пола первого этажа в подвал: магистрали вдоль прохода, ветки к стоякам, вводы и выпуски.
+    // Всё висит на стене прохода одно над другим, а в доме торцом, где эта стена боковая, рядом под потолком
+    public class BasementNetworksPlanner {
+        // Стояк подачи и обратки, холодной и горячей: в стороны от середины клетки
+        public const float PairShift = 6f / 32f;
+
+        // Два толстых ввода рядом
+        private const float InletShift = 10f / 32f;
+        private const float InletHeight = 3.25f, InletLead = 1.75f;
+
+        public const float Ceiling = WallsView.FULL_WALL_HEIGHT;
+
+        private readonly HousePlan _house, _basement;
+        private readonly BasementAxes _axes;
+        private readonly BasementRouter _router;
+        private readonly BasementMain _power, _telecom, _feed, _return, _hot, _cold;
+
+        // house — первый этаж. В погребе частного дома магистралей нет, и трубы там остаются под полом
+        public static bool HasMains(HousePlan house) => house.Basement != null && house.Basement.Mains.size != Vector2Int.zero;
+
         public static void Plan(HousePlan house) {
+            if (HasMains(house)) {
+                new BasementNetworksPlanner(house).PlanAll();
+            }
+        }
+
+        private BasementNetworksPlanner(HousePlan house) {
+            _house = house;
+            _basement = house.Basement;
+            _axes = new BasementAxes(house);
+            _router = new BasementRouter(_basement, _axes);
+            _power = CreateMain(NetworkKind.LowVoltage, false, 172, 8);
+            _telecom = CreateMain(NetworkKind.Telecom, false, 158, 24);
+            _feed = CreateMain(NetworkKind.Heat, false, 138, 44);
+            _return = CreateMain(NetworkKind.Heat, true, 118, 64);
+            _hot = CreateMain(NetworkKind.HotWater, false, 102, 82);
+            _cold = CreateMain(NetworkKind.ColdWater, false, 90, 98);
+        }
+
+        // height — на стене, aside — от неё, если трубы лежат рядом. Всё в точках
+        private BasementMain CreateMain(NetworkKind kind, bool isReturn, int height, int aside) {
+            const int above = 139, onWall = 6, front = 16;
+            BasementMain main = _axes.IsUpright ? new BasementMain(kind, isReturn, PipeThickness.Big, _axes.GetAcross(aside), above / 32f)
+                : new BasementMain(kind, isReturn, PipeThickness.Big, _axes.GetAcross(onWall), height / 32f, _axes.GetAcross(front));
+            RectInt mains = _basement.Mains;
+            _router.Reserve(main, _axes.GetAlong(mains.min), _axes.GetAlong(mains.max));
+            return main;
+        }
+
+        private void PlanAll() {
+            new BasementDrains(_house, _axes, _router).LayAll();
+            BasementHeat heat = new(_axes, _router, _feed, _return, GetRisers(NetworkKind.Heat), _house.Plumbing.Feeds.Select(f => f.Position));
+            ConnectInlets(heat);
+            heat.LayAll();
+            foreach ((Vector2Int position, bool hasHot) in FromFar(_house.Plumbing.Feeds, f => f.Position)) {
+                _router.AddBranch(_cold, new PipeStart(_axes.ToAxes(position, Ceiling) + Vector3.right * PairShift, PipeEnd.Ceiling), PipeThickness.Thin);
+                if (hasHot) {
+                    _router.AddBranch(_hot, new PipeStart(_axes.ToAxes(position, Ceiling) + Vector3.left * PairShift, PipeEnd.Ceiling), PipeThickness.Thin);
+                }
+            }
+
+            foreach (WirePoint riser in FromFar(_house.Wiring.Points.Where(p => p.Type == WirePointType.Riser), p => p.Position)) {
+                _router.AddBranch(_power, new PipeStart(_axes.ToAxes(riser.Position, Ceiling), PipeEnd.Ceiling), PipeThickness.Cable);
+            }
+
+            foreach (Vector2Int riser in FromFar(GetRisers(NetworkKind.Telecom), r => r)) {
+                _router.AddBranch(_telecom, new PipeStart(_axes.ToAxes(riser, Ceiling), PipeEnd.Ceiling), PipeThickness.Cable);
+            }
+
+            foreach (BasementMain main in new[] { _power, _telecom, _feed, _return, _hot, _cold }) {
+                _router.Finish(main);
+            }
+
+            new BasementEarth(_basement, _axes).AddAll(_router.Pipes);
+            MoveNetworks();
+        }
+
+        private List<Vector2Int> GetRisers(NetworkKind kind) => _house.Networks.Find(n => n.Kind == kind)?.Nodes.Where(n => n.Type == HouseNodeType.Riser).Select(n => n.Position).ToList() ?? new List<Vector2Int>();
+
+        // Сначала дальние от магистралей: те, что ближе, подключатся к их веткам
+        private IEnumerable<T> FromFar<T>(IEnumerable<T> items, System.Func<T, Vector2Int> getCell) {
+            float wall = _axes.GetAcross(0);
+            return items.OrderByDescending(i => Mathf.Abs(_axes.ToAxes(getCell(i), 0f).y - wall)).ThenBy(i => _axes.GetAlong(getCell(i))).ToList();
+        }
+
+        // Все вводы приходят к узлу в подвале, а ток — под свой щит
+        private void ConnectInlets(BasementHeat heat) {
+            _house.Inlets.RemoveAll(i => i.Kind != NetworkKind.Sewer);
+            FurniturePlan substation = Find(FurnitureType.HeatSubstation), meter = Find(FurnitureType.WaterMeterNode), pump = Find(FurnitureType.WaterPump), rack = Find(FurnitureType.TelecomRack);
+            RectInt utility = _basement.Rooms.Find(r => r.Type == RoomType.BasementUtility)?.Bounds ?? _basement.Mains;
+            Vector2Int place = Vector2Int.FloorToInt(utility.center);
+            if (GetRisers(NetworkKind.Heat).Count > 0) {
+                HouseInlet inlet = AddInlet(NetworkKind.Heat, substation?.Position + Vector2Int.one ?? place);
+                PipeStart feed = GetStart(inlet, -InletShift), back = GetStart(inlet, InletShift);
+                if (substation != null) {
+                    heat.Connect(substation, feed, back);
+                } else {
+                    _router.AddBranch(_feed, feed, PipeThickness.Big);
+                    _router.AddBranch(_return, back, PipeThickness.Big);
+                }
+            }
+
+            PipeStart cold = GetStart(AddInlet(NetworkKind.ColdWater, meter?.Position ?? place));
+            foreach (FurniturePlan device in new[] { meter, pump }.Where(d => d != null)) {
+                _router.Connect(NetworkKind.ColdWater, false, PipeThickness.Big, cold, _axes.ToAxes(BasementDevice.GetInput(device)));
+                cold = new PipeStart(_axes.ToAxes(BasementDevice.GetOutput(device)), PipeEnd.Device);
+            }
+
+            _router.AddBranch(_cold, cold, PipeThickness.Big);
+            if (_house.Plumbing.Feeds.Any(f => f.HasHot)) {
+                _router.AddBranch(_hot, GetStart(AddInlet(NetworkKind.HotWater, place)), PipeThickness.Big);
+            }
+
+            ConnectBoard();
+            if (GetRisers(NetworkKind.Telecom).Count > 0) {
+                PipeStart cable = GetStart(AddInlet(NetworkKind.Telecom, rack?.Position ?? GetRisers(NetworkKind.Telecom)[0]));
+                if (rack != null) {
+                    _router.Connect(NetworkKind.Telecom, false, PipeThickness.Cable, cable, _axes.ToAxes(BasementDevice.GetInput(rack)));
+                    cable = new PipeStart(_axes.ToAxes(BasementDevice.GetOutput(rack)), PipeEnd.Device);
+                }
+
+                _router.AddBranch(_telecom, cable, PipeThickness.Cable);
+            }
+        }
+
+        // Кабель с улицы поднимается к вводному щиту первого этажа, а от щита спускается в лоток
+        private void ConnectBoard() {
+            Vector2Int board = _house.Wiring.Points.Find(p => p.Type == WirePointType.MainBoard).Position, output = board + Vector2Int.right * (WallItemShapes.Get(WallItemType.MainBoard).Width - 1);
+            _router.Connect(NetworkKind.LowVoltage, false, PipeThickness.Cable, GetStart(AddInlet(NetworkKind.LowVoltage, board)), _axes.ToAxes(board, Ceiling), PipeEnd.Ceiling);
+            _router.AddBranch(_power, new PipeStart(_axes.ToAxes(output, Ceiling), PipeEnd.Ceiling), PipeThickness.Cable);
+        }
+
+        private HouseInlet AddInlet(NetworkKind kind, Vector2Int near) => Inlets.Add(_house, kind, Inlets.GetSide(_house), _axes.GetAlong(near));
+
+        // Труба выходит из наружной стены и поднимается под потолок, не задевая ту, что идёт вдоль этой стены
+        private PipeStart GetStart(HouseInlet inlet, float shift = 0f) {
+            const float toWall = 0.5f;
+            Vector3 wall = _axes.ToAxes(inlet.Position, InletHeight) + Vector3.right * shift;
+            int inward = _axes.GetInward(wall.y);
+            return new PipeStart(wall + Vector3.up * (inward * InletLead), PipeEnd.Wall, wall + Vector3.up * (inward * toWall));
+        }
+
+        private FurniturePlan Find(FurnitureType type) => _basement.Furniture.Find(f => f.Type == type);
+
+        // Под полом первого этажа больше ничего нет, а вводы видно в подвале
+        private void MoveNetworks() {
+            foreach (HouseNetwork network in _house.Networks) {
+                network.Under.Clear();
+                if (_house.Inlets.All(i => i.Kind != network.Kind)) {
+                    continue;
+                }
+
+                network.Nodes.RemoveAll(n => n.Type == HouseNodeType.Inlet);
+                HouseNetwork own = _basement.Networks.Find(n => n.Kind == network.Kind);
+                if (own == null) {
+                    _basement.Networks.Add(own = new HouseNetwork { Kind = network.Kind });
+                }
+
+                own.Nodes.AddRange(_house.Inlets.Where(i => i.Kind == network.Kind).Select(i => new HouseNode { Type = HouseNodeType.Inlet, Position = i.Position }));
+                if (network.Kind == NetworkKind.Heat && Find(FurnitureType.HeatSubstation) is { } substation) {
+                    own.Nodes.Add(new HouseNode { Type = HouseNodeType.HeatNode, Position = substation.Position, Device = substation, Height = BasementDevice.GetTop(substation) });
+                }
+            }
+
+            _house.Wiring.Under.Clear();
+            _house.Plumbing.ColdUnder.Clear();
+            _house.Plumbing.HotUnder.Clear();
+            _house.Plumbing.Points.RemoveAll(p => p.Type == PipePointType.Inlet);
+            _basement.Plumbing = new PlumbingPlan();
         }
     }
 }
