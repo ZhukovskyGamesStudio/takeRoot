@@ -8,10 +8,12 @@ namespace LevelGeneration {
     public class BasementNetworksPlanner {
         // Стояк подачи и обратки, холодной и горячей: в стороны от середины клетки
         public const float PairShift = 6f / 32f;
-        private const float AroundSewer = 8f / 32f;
+        private const float AroundSewer = 10f / 32f, AroundSewerCrowded = 8f / 32f;
 
         // Два толстых ввода рядом
         private const float InletShift = 10f / 32f;
+        // Ввод, который упрётся во что-то сразу за стеной, хуже любого другого
+        private const int Blocked = 1000, Detour = 5;
         private const float InletHeight = 3.25f, InletLead = 1.75f;
 
         public const float Ceiling = WallsView.FULL_WALL_HEIGHT;
@@ -33,6 +35,7 @@ namespace LevelGeneration {
         private BasementNetworksPlanner(HousePlan house) {
             _house = house;
             _basement = house.Basement;
+            MoveRack();
             _axes = new BasementAxes(house);
             _router = new BasementRouter(_basement, _axes);
             _power = CreateMain(NetworkKind.LowVoltage, false, 172, 22);
@@ -53,10 +56,27 @@ namespace LevelGeneration {
             return main;
         }
 
+        // Стояк опускается в стене перед комнатой и на экране закрыл бы высокий шкаф связи: шкаф встаёт вдоль своей стены чуть в стороне
+        private void MoveRack() {
+            if (Find(FurnitureType.TelecomRack) is not { } rack || _basement.Rooms.Find(r => r.Cells.Contains(rack.Position)) is not { } room) {
+                return;
+            }
+
+            int width = rack.Footprint.width, y = rack.Position.y, start = rack.Position.x;
+            List<Vector2Int> risers = new[] { NetworkKind.Heat, NetworkKind.Sewer, NetworkKind.Telecom }.SelectMany(GetRisers).Concat(_house.Plumbing.Feeds.Select(f => f.Position))
+                .Concat(_house.Wiring.Points.Where(p => p.Type is WirePointType.Riser or WirePointType.MainBoard).Select(p => p.Position)).Where(r => r.y < y && r.y > y - Ceiling).ToList();
+            HashSet<Vector2Int> taken = _basement.Furniture.Where(f => f != rack).SelectMany(f => f.Footprint.GetCells()).Concat(_basement.WallItems.Select(i => i.Position + Vector2Int.down)).ToHashSet();
+            bool IsFree(int x) => Enumerable.Range(x, width).Select(i => new Vector2Int(i, y)).All(c => room.Cells.Contains(c) && !taken.Contains(c) && !_basement.IsPassage(c + Vector2Int.up) && !_basement.IsPassage(c + Vector2Int.left) && !_basement.IsPassage(c + Vector2Int.right));
+            // Стояки одной клетки расходятся в стороны почти на полклетки
+            int CountRisers(int x) => risers.Count(r => r.x >= x - 1 && r.x <= x + width);
+            int place = Enumerable.Range(room.Bounds.xMin, room.Bounds.width).Where(x => x == start || IsFree(x)).OrderBy(CountRisers).ThenBy(x => Mathf.Abs(x - start)).First();
+            rack.Position = new Vector2Int(place, y);
+        }
+
         private void PlanAll() {
             ReserveRisers();
             // Трубы вдоль стен занимают место раньше, чем через них пойдут ветки
-            BasementHeat heat = new(_axes, _router, _feed, _return, GetRisers(NetworkKind.Heat), _house.Plumbing.Feeds.Select(f => f.Position).Concat(GetRisers(NetworkKind.Sewer)), Find(FurnitureType.HeatSubstation));
+            BasementHeat heat = new(_axes, _router, _feed, _return, GetRisers(NetworkKind.Heat), GetHeatShift, Find(FurnitureType.HeatSubstation));
             BasementDrains drains = new(_house, _axes, _router);
             drains.LayAll();
             ConnectInlets(heat);
@@ -104,8 +124,25 @@ namespace LevelGeneration {
 
         // Между холодной и горячей может стоять канализация
         private Vector3 GetWaterTop(Vector2Int riser, bool isHot) {
-            float shift = GetRisers(NetworkKind.Sewer).Contains(riser) ? AroundSewer : PairShift;
-            return _axes.ToAxes(riser, Ceiling) + Vector3.right * (isHot ? -shift : shift);
+            float shift = !GetRisers(NetworkKind.Sewer).Contains(riser) ? PairShift : IsCrowded(riser) ? AroundSewerCrowded : AroundSewer;
+            return _axes.ToAxes(riser, Ceiling) + GetAside(riser) * (isHot ? -shift : shift);
+        }
+
+        // Полотенцесушитель стоит на стояке рядом с водой и канализацией: пара труб отопления по сторонам от них
+        private Vector3 GetHeatShift(Vector2Int riser) {
+            const float aroundWater = 15f / 32f, aroundAll = 18f / 32f, crowded = 13f / 32f;
+            bool hasSewer = GetRisers(NetworkKind.Sewer).Contains(riser), hasWater = _house.Plumbing.Feeds.Any(f => f.Position == riser);
+            return GetAside(riser) * (hasWater && IsCrowded(riser) ? crowded : hasSewer && hasWater ? aroundAll : hasWater ? aroundWater : hasSewer ? AroundSewer : PairShift);
+        }
+
+        // В соседней клетке тоже стояки отопления: всем тесно
+        private bool IsCrowded(Vector2Int riser) => GetRisers(NetworkKind.Heat).Any(r => (r - riser).sqrMagnitude == 1);
+
+        // В какую сторону раздвигать стояки одной клетки: вдоль стены, в которой они стоят. У дома торцом
+        // четыре трубы в боковой стене на экране встали бы столбиком, поэтому их раздвигают поперёк
+        private Vector3 GetAside(Vector2Int riser) {
+            bool isAcross = _axes.IsUpright && (_house.Plumbing.Feeds.Any(f => f.Position == riser) || _house.Walls.Contains(riser + Vector2Int.left) || _house.Walls.Contains(riser + Vector2Int.right));
+            return isAcross ? Vector3.up : Vector3.right;
         }
 
         private List<Vector2Int> GetRisers(NetworkKind kind) => _house.Networks.Find(n => n.Kind == kind)?.Nodes.Where(n => n.Type == HouseNodeType.Riser).Select(n => n.Position).ToList() ?? new List<Vector2Int>();
@@ -127,7 +164,7 @@ namespace LevelGeneration {
                 HouseInlet inlet = AddInlet(NetworkKind.Heat, substation?.Position + Vector2Int.one ?? place);
                 PipeStart feed = GetStart(inlet, -InletShift), back = GetStart(inlet, InletShift);
                 if (substation != null) {
-                    heat.Connect(substation, _axes.IsUpright ? feed : GetStart(inlet, BasementDevice.GetInput(substation)), _axes.IsUpright ? back : GetStart(inlet, BasementDevice.GetInput(substation, 1)));
+                    heat.Connect(substation, feed, back);
                 } else {
                     _router.AddBranch(_feed, feed, PipeThickness.Big);
                     _router.AddBranch(_return, back, PipeThickness.Big);
@@ -177,7 +214,21 @@ namespace LevelGeneration {
             _router.AddBranch(_power, new PipeStart(_axes.ToAxes(new Vector3(board.x + output, board.y, Ceiling)), PipeEnd.Ceiling), PipeThickness.Cable);
         }
 
-        private HouseInlet AddInlet(NetworkKind kind, Vector2Int near) => Inlets.Add(_house, kind, Inlets.GetSide(_house), _axes.GetAlong(near), isFree: c => _router.IsFree(GetWall(c), GetWall(c, InletLead)));
+        private HouseInlet AddInlet(NetworkKind kind, Vector2Int near) => Inlets.Add(_house, kind, Inlets.GetSide(_house), _axes.GetAlong(near), getPenalty: c => (_router.IsFree(GetWall(c), GetWall(c, InletLead)) ? 0 : Blocked) + CountHidden(c, near, kind == NetworkKind.Heat) + (kind == NetworkKind.LowVoltage ? CountRisers(c, near) * Detour : 0));
+
+        // Кабель к щиту идёт в толще стены, стояки отопления в ней же
+        private int CountRisers(Vector2Int from, Vector2Int to) {
+            float a = _axes.GetAlong(from), b = _axes.GetAlong(to), wall = GetWall(from).y;
+            return GetRisers(NetworkKind.Heat).Count(r => Mathf.Abs(_axes.ToAxes(r, 0f).y - wall) < 1f && _axes.GetAlong(r) >= Mathf.Min(a, b) && _axes.GetAlong(r) <= Mathf.Max(a, b));
+        }
+
+        // Трубы пойдут мимо оборудования и дверей, а не перед ними. Двум толстым трубам рядом ещё и марш не обойти
+        private int CountHidden(Vector2Int inlet, Vector2Int near, bool isPair) {
+            Vector3 from = GetWall(inlet, InletLead);
+            from.z = BasementRouter.LowestAbove;
+            Vector3 to = new(from.x, _axes.ToAxes(near, 0f).y, from.z);
+            return new[] { -InletShift, InletShift }.Select(s => Vector3.right * s).Sum(s => _router.CountHidden(from + s, to + s) + (!isPair || _router.IsFree(from + s, to + s) ? 0 : Detour));
+        }
 
         // Труба выходит из наружной стены и поднимается под потолок, не задевая ту, что идёт вдоль этой стены
         private PipeStart GetStart(HouseInlet inlet, float shift = 0f) {

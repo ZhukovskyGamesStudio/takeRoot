@@ -5,8 +5,8 @@ using UnityEngine;
 namespace LevelGeneration {
     // Канализация: сливы приборов, стояки и выпуски
     public static class BuildingDrainPlanner {
-        // Чужую трубу лучше обойти, чем слиться с ней в общей стене
-        private const int TakenCost = 20;
+        // Чужую трубу лучше обойти, чем слиться с ней в общей стене. Если вместе они замкнутся в кольцо — обойти любой ценой
+        private static readonly int[] TakenCosts = { 6, 20, 60 };
 
         public static void Plan(HousePlan house) {
             HouseNetworkBuilder network = new(house, NetworkKind.Sewer);
@@ -49,13 +49,38 @@ namespace LevelGeneration {
             StoreyMap map = network.Storeys[storey];
             Dictionary<Vector2Int, WireSides> taken = network.At(storey).Lines;
             System.Func<Vector2Int, int> getCost = DrainStack.GetCost(map, points[0].Room.Flat);
-            PipeRouter router = new(map, stack.Position, c => getCost(c) + (taken.ContainsKey(c) ? TakenCost : 0));
+            PipeRouter router = null;
+            foreach (int takenCost in TakenCosts) {
+                router = new PipeRouter(map, stack.Position, c => getCost(c) + (taken.ContainsKey(c) ? takenCost : 0));
+                points.ForEach(p => router.Lay(p.Position));
+                if (!HasLoop(taken, router.Lines)) {
+                    break;
+                }
+            }
+
             foreach (DrainPoint point in points) {
-                router.Lay(point.Position);
                 network.AddNode(storey, HouseNodeType.Drain, point.Position, point.Room.Flat).Device = point.Device;
             }
 
             network.AddLines(storey, router.Lines);
+        }
+
+        // Своя разводка — дерево, и уложенное раньше — тоже. Кольцо выходит, если они встретились дважды
+        private static bool HasLoop(Dictionary<Vector2Int, WireSides> taken, Dictionary<Vector2Int, WireSides> lines) {
+            Dictionary<Vector2Int, WireSides> all = lines.ToDictionary(l => l.Key, l => l.Value | taken.GetValueOrDefault(l.Key));
+            // Дальше своих клеток дойдём только по тем, что к ним примыкают
+            Queue<Vector2Int> queue = new(all.Keys);
+            while (queue.Count > 0) {
+                Vector2Int cell = queue.Dequeue();
+                foreach (Vector2Int near in StoreyMap.Steps.Where(s => (all[cell] & WireSidesExtensions.GetSide(s)) != 0).Select(s => cell + s).Where(c => !all.ContainsKey(c))) {
+                    all[near] = taken[near];
+                    queue.Enqueue(near);
+                }
+            }
+
+            // Всё это один кусок: концов у его клеток вдвое больше, чем стыков
+            int sides = all.Values.Sum(v => StoreyMap.Steps.Count(s => (v & WireSidesExtensions.GetSide(s)) != 0));
+            return sides / 2 >= all.Count;
         }
 
         private static IEnumerable<DrainPoint> FindPoints(HouseNetworkBuilder network, int storey) {

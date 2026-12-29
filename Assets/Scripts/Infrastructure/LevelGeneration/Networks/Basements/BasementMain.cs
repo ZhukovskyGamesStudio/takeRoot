@@ -15,6 +15,9 @@ namespace LevelGeneration {
         // Висит на стене прохода: ветки спускаются перед соседними трубами той же стены, а не прямо на неё
         public readonly bool IsOnWall;
 
+        // Место, занятое вдоль дома: дальше него труба не тянется
+        public (float From, float To) Place;
+
         // Ветки: стояк по соседству подключается к ближней из них, а не тянет свою
         public readonly List<BasementPipe> Branches = new();
 

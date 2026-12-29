@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LevelGeneration {
     // Канализационный стояк и всё, что в него сливает на всех этажах: санузел, кухня или то и другое, если они за одной стеной
     public class DrainStack {
-        private const float BadPlace = 30f, OuterWall = 12f, SamePlace = 1.5f, NearOther = 6f, SharedWall = 5f, BesideDoor = 2f;
+        private const float BadPlace = 30f, OuterWall = 12f, SamePlace = 1.5f, NearOther = 6f, SharedWall = 5f, BesideDoor = 2f, LooksLoop = 25f;
 
         private const int TooFar = 40, DoorCost = 6;
 
@@ -79,6 +79,12 @@ namespace LevelGeneration {
         // Канализация под порогом не проходит, пока её можно провести иначе
         public static System.Func<Vector2Int, int> GetCost(StoreyMap map, int flat) => c => map.GetCost(c, flat) + (map.IsPassage(c) ? DoorCost : 0);
 
+        // Стояк на экране идёт вверх мимо прибора за ним, а труба к прибору — в обход комнаты: вместе похоже на кольцо
+        private static bool IsLikeLoop(Vector2Int toDevice, int cost) {
+            const int around = 4;
+            return toDevice.y > 1 && toDevice.y <= WallsView.FULL_WALL_HEIGHT && Mathf.Abs(toDevice.x) <= 1 && cost > toDevice.y + around;
+        }
+
         private void Place(HouseNetworkBuilder network, List<Vector2Int> others) {
             int top = Top;
             StoreyMap map = network.Storeys[top];
@@ -89,6 +95,7 @@ namespace LevelGeneration {
             float GetScore(Vector2Int cell) {
                 float score = ways.Sum(w => w.Costs.GetValueOrDefault(cell, TooFar) * w.Point.Weight) / weight;
                 score += _points.Any(p => p.Position == cell) ? SamePlace : 0f;
+                score += ways.Any(w => IsLikeLoop(w.Point.Position - cell, w.Costs.GetValueOrDefault(cell, TooFar))) ? LooksLoop : 0f;
                 score += others.Any(o => (o - cell).sqrMagnitude <= 1) ? NearOther : 0f;
                 score += StoreyMap.Steps.Any(s => IsOutside(map, cell + s)) ? OuterWall : 0f;
                 score += map.IsForeign(cell, flat) ? BadPlace : flat > 0 && map.IsShared(cell, flat) ? SharedWall : 0f;

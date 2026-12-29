@@ -22,6 +22,14 @@ namespace LevelGeneration {
             return Flanges.ContainsKey(device.Type) ? GetPoint(device, 0).z - gap : FurnitureShapes.Get(device.Type).Height - device.Footprint.height;
         }
 
+        public static bool HasFlanges(FurniturePlan device) => Flanges.ContainsKey(device.Type);
+
+        // Сколько клеток рисунка трубы не загораживают. На сами патрубки они садятся
+        public static float GetDrawnTop(FurniturePlan device) {
+            const int flange = 10;
+            return (Flanges[device.Type].Top - flange) / 32f;
+        }
+
         private static Vector3 GetPoint(FurniturePlan device, int pixel) {
             RectInt place = device.Footprint;
             float x = place.xMin - 0.5f + (device.IsMirrored ? place.width * 32 - pixel : pixel) / 32f, y = place.center.y - 0.5f;
