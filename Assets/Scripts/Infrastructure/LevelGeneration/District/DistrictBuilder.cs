@@ -443,6 +443,7 @@ namespace LevelGeneration {
             HouseElectricity power = AddWires(plan, house, storey);
             HousePlumbing water = AddPipes(plan, house, storey);
             AddNetworks(plan, house, position);
+            DrainPipesView.Create(plan, position, _root, _config, house.Plan.IsApartments && !house.Plan.IsTall);
 
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
             Fill(_tilemaps[TilemapType.Other], walls[true], _config.StreetWall);

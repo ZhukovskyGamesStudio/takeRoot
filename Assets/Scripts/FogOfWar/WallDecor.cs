@@ -28,6 +28,12 @@ public class WallDecor : MonoBehaviour {
     // Стоит не у стены: просвечивает, только пока в этих клетках кто-то есть
     public RectInt? CellsBehind { get; set; }
 
+    // Для того, что собирают в коде: сколько клеток стены закрывает и чем рисуется
+    public void Init(int width, Mesh line) {
+        _width = width;
+        Line = line;
+    }
+
     public IEnumerable<Vector2Int> GetWallCells() {
         Vector2Int left = Vector2Int.RoundToInt(transform.position);
         for (int x = 0; x < _width; x++) {
