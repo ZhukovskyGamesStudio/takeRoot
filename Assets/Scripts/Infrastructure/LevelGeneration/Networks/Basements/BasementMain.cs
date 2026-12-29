@@ -7,13 +7,13 @@ namespace LevelGeneration {
     // Здесь и в раскладке x — вдоль магистралей, y — поперёк дома, z — вверх
     public class BasementMain {
         // Лежак канализации опускается к выпуску ступенькой через каждые столько клеток
-        private const float StepLength = 6f, StepDrop = 4f / 32f;
+        private const float StepLength = 3f, StepDrop = 2f / 32f;
 
         public readonly BasementPipe Pipe;
         public readonly float Across, Height;
 
-        // Где поперёк дома к ней спускаются ветки: перед соседними трубами той же стены. null — прямо над ней
-        public readonly float? Front;
+        // Висит на стене прохода: ветки спускаются перед соседними трубами той же стены, а не прямо на неё
+        public readonly bool IsOnWall;
 
         // Ветки: стояк по соседству подключается к ближней из них, а не тянет свою
         public readonly List<BasementPipe> Branches = new();
@@ -26,15 +26,18 @@ namespace LevelGeneration {
         public float Min => _taps.Min();
         public float Max => _taps.Max();
 
-        public BasementMain(NetworkKind kind, bool isReturn, PipeThickness thickness, float across, float height, float? front = null, float? outlet = null) {
+        public BasementMain(NetworkKind kind, bool isReturn, PipeThickness thickness, float across, float height, bool isOnWall = false, float? outlet = null) {
             Pipe = new BasementPipe { Kind = kind, IsReturn = isReturn, Thickness = thickness };
             Across = across;
             Height = height;
-            Front = front;
+            IsOnWall = isOnWall;
             _outlet = outlet;
         }
 
         public void AddTap(float along) => _taps.Add(along);
+
+        // Куда легли ветки, известно только в конце
+        public void TakeTaps() => _taps.AddRange(Branches.SelectMany(b => new[] { b.Way[0], b.Way[^1] }).Where(p => p.y == Across && p.z == GetHeight(p.x)).Select(p => p.x));
 
         public Vector3 GetPoint(float along) => new(along, Across, GetHeight(along));
 
