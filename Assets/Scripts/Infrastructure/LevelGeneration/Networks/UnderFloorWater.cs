@@ -7,6 +7,7 @@ namespace LevelGeneration {
     public static class UnderFloorWater {
         public static void Lay(HousePlan house, IReadOnlyCollection<WaterColumn> columns) {
             house.Plumbing ??= new PlumbingPlan();
+            house.Plumbing.Feeds.AddRange(columns.Select(c => (c.Bottom, c.HasHot)));
             List<Vector2Int> cold = columns.Select(c => c.Bottom).ToList(), hot = columns.Where(c => c.HasHot).Select(c => c.Bottom).ToList();
             int trunk = UnderFloor.GetTrunk(house.IsEndOn, cold);
             // Ввод ближе к середине дома: до крайних стояков одинаково далеко

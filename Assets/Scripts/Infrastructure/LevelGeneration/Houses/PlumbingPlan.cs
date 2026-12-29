@@ -11,6 +11,9 @@ namespace LevelGeneration {
         // Под полом первого этажа: от ввода к стоякам, а в частном доме к водомеру. Стены им не нужны
         public readonly Dictionary<Vector2Int, WireSides> ColdUnder = new(), HotUnder = new();
 
+        // Куда вода приходит снизу: стояк, а если всё на первом этаже, то счётчик. По ним её ведёт подвал
+        public readonly List<(Vector2Int Position, bool HasHot)> Feeds = new();
+
         // Те же трубы по квартирам, ключ — PipePoint.Flat: в одной стене трубы соседей лежат рядом. Начинаются у стояка
         public readonly Dictionary<int, PlumbingPlan> Flats = new();
     }
