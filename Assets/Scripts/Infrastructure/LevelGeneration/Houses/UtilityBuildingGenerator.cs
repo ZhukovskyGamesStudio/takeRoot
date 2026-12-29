@@ -4,7 +4,7 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Одноэтажные постройки с плоской крышей: ряд гаражей, трансформаторная будка и магазин
+    // Одноэтажные постройки с плоской крышей: ряд гаражей, трансформаторная будка, тепловой пункт и магазин
     public class UtilityBuildingGenerator {
         private const int MaxAttempts = 50;
 
@@ -15,6 +15,9 @@ namespace LevelGeneration {
         // Клеть два с половиной на три метра, между клетями стена
         private const int ShedWidth = 5, ShedDepth = 6, ShedDoorWidth = 2, ShedDoors = 3;
         private const int TransformerWidth = 9, TransformerDepth = 6, TransformerDoorWidth = 2;
+
+        // Двенадцать на восемь метров вместе со стенами
+        private const int HeatPointWidth = 22, HeatPointDepth = 14, HeatPointDoorWidth = 2;
 
         // Ворота красят хозяева, соседние одного цвета редкость
         private const int GateColors = 4;
@@ -74,6 +77,21 @@ namespace LevelGeneration {
             });
         }
 
+        // Одно помещение: у дальней стены теплообменники, у боковых насосы
+        public HousePlan GenerateHeatPoint() {
+            return Generate(() => {
+                HousePlan plan = new() { Scheme = HouseScheme.HeatPoint, Size = new Vector2Int(HeatPointWidth + 2, HeatPointDepth + 2) };
+                plan.Rooms.Add(new RoomPlan(RoomType.HeatPoint, new[] { new RectInt(1, 1, HeatPointWidth, HeatPointDepth) }));
+                int door = _random.Range(5, HeatPointWidth - 5);
+                plan.Passages.Add(new PassagePlan { Area = new RectInt(door, 0, HeatPointDoorWidth, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.HeatPointDoor });
+                return plan;
+            }, TryFurnishHeatPoint);
+        }
+
+        private bool TryFurnishHeatPoint(HousePlan plan) {
+            return new UtilityFurnisher(plan, new FurniturePlacer(plan, _random), _random).TryFurnish(plan.Rooms[0]);
+        }
+
         // Впереди торговый зал во всю ширину, сзади склад и комната персонала
         public HousePlan GenerateShop() {
             return Generate(() => {
@@ -115,11 +133,11 @@ namespace LevelGeneration {
             });
         }
 
-        private HousePlan Generate(System.Func<HousePlan> create) {
+        private HousePlan Generate(System.Func<HousePlan> create, System.Func<HousePlan, bool> tryFurnish = null) {
             foreach (int _ in Enumerable.Range(0, MaxAttempts)) {
                 HousePlan plan = create();
                 plan.BuildWalls();
-                if (_furnisher.TryFurnish(plan)) {
+                if (tryFurnish?.Invoke(plan) ?? _furnisher.TryFurnish(plan)) {
                     new WindowPlacer(plan).PlaceAll();
                     new WallItemsPlacer(plan, _random).HangAll(0f);
                     new CeilingLampsPlacer(plan, _random).PlaceAll();
