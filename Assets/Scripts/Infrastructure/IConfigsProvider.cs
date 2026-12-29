@@ -21,6 +21,7 @@ public interface IConfigsProvider : IService {
     public LightingConfig LightingConfig { get; set; }
     public WiresLensConfig WiresLensConfig { get; set; }
     public PipesLensConfig PipesLensConfig { get; set; }
+    public NetworksLensConfig NetworksLensConfig { get; set; }
     public List<OccurenceConfig> OccurenceConfigs { get; set; }
     
     public OccurenceMainConfig OccurenceMainConfig { get; set; }

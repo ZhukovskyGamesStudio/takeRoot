@@ -306,5 +306,24 @@ namespace LevelGeneration {
 
         [field: SerializeField]
         public Sprite GasRiser { get; private set; }
+
+        [field: Header("Городские сети")]
+        [field: SerializeField]
+        [field: Tooltip("Люки по сетям, которым принадлежат колодцы")]
+        public AYellowpaper.SerializedCollections.SerializedDictionary<NetworkKind, HatchSprites> Hatches { get; private set; } = new();
+
+        [field: SerializeField]
+        [field: Tooltip("Ливневая решётка у бордюра: улица поперёк экрана и вдоль")]
+        public Sprite DrainGrate { get; private set; }
+
+        [field: SerializeField]
+        public Sprite DrainGrateSide { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Что выбирается на месте колодца и тепловой камеры, если в них есть задвижка")]
+        public SwitchPanel Manhole { get; private set; }
+
+        [field: SerializeField]
+        public SwitchPanel HeatChamber { get; private set; }
     }
 }

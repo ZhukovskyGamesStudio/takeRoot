@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using LevelGeneration;
 using UnityEngine;
@@ -6,7 +8,7 @@ using UnityEngine.Tilemaps;
 using LensTile = UnityEngine.Tilemaps.Tile;
 
 // Линза того, что спрятано в стенах и под землёй: всё вокруг темнеет, от срезанных стен остаются силуэты, а провода или трубы
-// видно поверх. Только там, где свои уже побывали
+// видно поверх. Только там, где свои уже побывали. Этаж строится, когда в него впервые заглянули
 public abstract class HouseLens {
     // Туман рисуется на тысячном слое, линза над ним
     protected const int DimmingOrder = 1010, WallOrder = 1011, StreetOrder = 1012, LineOrder = 1013, CordOrder = 1014, PointOrder = 1015;
@@ -18,6 +20,9 @@ public abstract class HouseLens {
     protected const float HiddenAlpha = 0.45f;
     protected const int StreetThickness = 3;
 
+    // Насколько у навесных предметов рисунок ниже середины клетки
+    protected const float WallItemShift = 0.28f;
+
     protected static readonly WireSides[] AllSides = { WireSides.Up, WireSides.Right, WireSides.Down, WireSides.Left };
 
     // Высота дверного проёма
@@ -26,6 +31,13 @@ public abstract class HouseLens {
     // Уличная линия открывается кусками такой длины, под землёй она штрихами
     private const float StreetPiece = 2f;
     private const int Dash = 14;
+    private const int StreetSquare = 32;
+
+    // Сколько можно обновлять за раз, остальное ждёт следующего
+    private const double RefreshMilliseconds = 1.5;
+
+    // Разведанное место не бывает уже трёх клеток: вместе с полом открываются стены вокруг него
+    private const int ExploredStep = 3;
 
     protected class Part {
         public Vector2Int Cell;
@@ -41,72 +53,336 @@ public abstract class HouseLens {
         // Прибор стоит за стеной с розеткой: пока она целая, шнура не видно
         public bool IsBehindWall;
 
-        public virtual void Repaint() { }
+        // Цвет зависит от того, есть ли ток или вода и открыт ли кран
+        public Func<Color> GetColor;
+        private Color? _shown;
+
+        public void Repaint() {
+            if (GetColor == null) {
+                return;
+            }
+
+            Color color = GetColor();
+            if (color != _shown) {
+                _shown = color;
+                Paint(Renderer, color);
+            }
+        }
+    }
+
+    protected class LensCell {
+        // Чей это провод или труба: по этой клетке решается, видно ли их
+        public Vector2Int Source;
+        public WireSides Sides;
+        public TileBase Shown;
+    }
+
+    // Линии одного вида на этаже. Третье число клетки разделяет то, что идёт в разных стенах: на экране они перекрываются, но не соединены
+    protected class CellLayer {
+        public Tilemap Tilemap;
+        public Func<Vector3Int, LensCell, TileBase> GetTile;
+        public readonly Dictionary<Vector3Int, LensCell> Cells = new();
     }
 
     // Клетка силуэта: какая стена её закрывает, если смотреть спереди
     private class WallCell {
         public Vector2Int Source;
-        public RectInt Area;
         public bool IsTop, IsShown;
+    }
+
+    // Один этаж одного дома
+    protected class StoreyView : ILensView {
+        private readonly HouseLens _lens;
+        private readonly List<HouseStorey> _owners;
+        private readonly Dictionary<Vector2Int, WallCell> _wallCells = new();
+        private readonly List<CellLayer> _layers = new();
+        private readonly List<Part> _parts = new();
+        private Tilemap _walls;
+        private GameObject _root;
+
+        public RectInt Area => _owners[0].Area;
+
+        // owners — всё, что линза показывает на этом этаже: у каждой квартиры своё
+        public StoreyView(HouseLens lens, List<HouseStorey> owners) {
+            _lens = lens;
+            _owners = owners;
+        }
+
+        public void Refresh() {
+            if (_lens.IsCovered(Area) || _root == null && !_lens.IsExplored(Area)) {
+                if (_root != null) {
+                    _root.SetActive(false);
+                }
+
+                return;
+            }
+
+            if (_root == null) {
+                Build();
+            }
+
+            _root.SetActive(true);
+            foreach (CellLayer layer in _layers) {
+                foreach ((Vector3Int position, LensCell cell) in layer.Cells) {
+                    TileBase tile = _lens._fog.IsOpened(cell.Source) ? layer.GetTile(position, cell) : null;
+                    if (tile != cell.Shown) {
+                        cell.Shown = tile;
+                        layer.Tilemap.SetTile(position, tile);
+                    }
+                }
+            }
+
+            // Срезанная стена стоит силуэтом, иначе линия на ней висит посреди комнаты
+            foreach ((Vector2Int cell, WallCell wall) in _wallCells) {
+                bool isShown = _lens._fog.IsOpened(wall.Source) && !_lens._fog.IsWallFull(wall.Source);
+                if (isShown != wall.IsShown) {
+                    wall.IsShown = isShown;
+                    _walls.SetTile((Vector3Int)cell, !isShown ? null : wall.IsTop ? _lens._wallTop : _lens._wall);
+                }
+            }
+
+            _lens.RefreshParts(_parts);
+        }
+
+        public CellLayer AddLayer(string name, int order, Vector2 shift, Func<Vector3Int, LensCell, TileBase> getTile) {
+            CellLayer layer = new() { Tilemap = _lens.CreateTilemap(name, order, _root.transform, shift), GetTile = getTile };
+            _layers.Add(layer);
+            return layer;
+        }
+
+        public void AddLine(PixelLine line, string name, int order, Part part) {
+            part.Renderer = line.Create(name, _root.transform, _lens._config.Material, order);
+            _parts.Add(part);
+        }
+
+        public SpriteRenderer AddIcon(Sprite sprite, Vector2 position, Part part) {
+            SpriteRenderer icon = _lens.CreateIcon(sprite, _root.transform);
+            icon.transform.position = position;
+            part.Renderer = icon;
+            _parts.Add(part);
+            return icon;
+        }
+
+        private void Build() {
+            _root = new GameObject("Storey");
+            _root.transform.SetParent(_lens._root.transform, false);
+            _walls = _lens.CreateTilemap("Walls", WallOrder, _root.transform);
+            AddWalls(_owners[0]);
+            foreach (HouseStorey owner in _owners) {
+                _lens.AddStorey(this, owner);
+            }
+        }
+
+        private void AddWalls(HouseStorey house) {
+            HashSet<Vector2Int> walls = house.House.Walls, passages = house.House.Passages.SelectMany(p => p.Area.GetCells()).ToHashSet();
+            foreach (Vector2Int cell in walls.Concat(passages).SelectMany(c => Enumerable.Range(0, WallsView.FULL_WALL_HEIGHT + 1).Select(i => c + Vector2Int.up * i)).Distinct()) {
+                // Ближняя к зрителю стена закрывает дальние, а сквозь проём их видно
+                for (int height = WallsView.FULL_WALL_HEIGHT; height >= 0; height--) {
+                    Vector2Int source = cell + Vector2Int.down * height;
+                    if (walls.Contains(source) || height >= DoorHeight && passages.Contains(source)) {
+                        _wallCells[cell + house.Position] = new WallCell { Source = GetWall(source) + house.Position, IsTop = height == WallsView.FULL_WALL_HEIGHT };
+                        break;
+                    }
+                }
+            }
+
+            // Стена над проёмом срезается вместе с той, что рядом
+            Vector2Int GetWall(Vector2Int cell) {
+                Vector2Int step = passages.Contains(cell + Vector2Int.up) || walls.Contains(cell + Vector2Int.up) ? Vector2Int.down : Vector2Int.left;
+                while (passages.Contains(cell)) {
+                    cell += step;
+                }
+
+                return cell;
+            }
+        }
+    }
+
+    // Провода на столбах в одном квадрате улицы
+    private class StreetView : ILensView {
+        private readonly HouseLens _lens;
+
+        public readonly List<Part> Parts = new();
+        public RectInt Area { get; }
+
+        public StreetView(HouseLens lens, RectInt area) {
+            _lens = lens;
+            Area = area;
+        }
+
+        public void Refresh() => _lens.RefreshParts(Parts);
     }
 
     private readonly LensConfig _config;
     private readonly IFogOfWarService _fog;
     private readonly RectInt _map;
     private readonly GameObject _root;
-    private readonly Tilemap _walls;
     private readonly LensTile _wall, _wallTop;
-    private readonly Dictionary<Vector2Int, WallCell> _wallCells = new();
-    private readonly List<Part> _parts = new();
+    private readonly List<ILensView> _views = new();
+    private readonly Dictionary<Vector2Int, StreetView> _streets = new();
     private readonly Dictionary<RectInt, bool> _covered = new();
+    private readonly Stopwatch _watch = new();
+
+    // Этажи, которые с включения линзы ещё не попадали на экран: строить их рано
+    private readonly HashSet<ILensView> _waiting = new();
+    private int _next;
 
     protected HouseLens(string name, LensConfig config, IFogOfWarService fog, RectInt map) {
         _config = config;
         _fog = fog;
         _map = map;
         _root = new GameObject(name);
+        _root.SetActive(false);
         AddDimming(map);
         Sprite pixel = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.one / 2f, 1f, 0, SpriteMeshType.FullRect);
         _wall = CreateTile(pixel, config.Wall);
         _wallTop = CreateTile(pixel, config.WallTop);
-        _walls = CreateTilemap("Walls", WallOrder);
     }
-
-    public bool IsActive => _root.activeSelf;
 
     public void SetActive(bool isActive) {
         _root.SetActive(isActive);
         if (isActive) {
-            Refresh();
+            _covered.Clear();
+            _waiting.Clear();
+            RectInt screen = GetScreen();
+            foreach (ILensView view in _views) {
+                if (view is StoreyView && !view.Area.Overlaps(screen)) {
+                    _waiting.Add(view);
+                } else {
+                    view.Refresh();
+                }
+            }
         }
     }
 
-    // Под целой крышей и в неразведанных комнатах ничего не показывается
+    // Под целой крышей и в неразведанных комнатах ничего не показывается. Обновляется только то, что на экране, и сколько успеется: по кругу, с того места, где остановились
     public void Refresh() {
         _covered.Clear();
-        RefreshLines();
+        _watch.Restart();
+        RectInt screen = GetScreen();
+        foreach (ILensView view in _waiting.Where(v => v.Area.Overlaps(screen)).ToList()) {
+            view.Refresh();
+            _waiting.Remove(view);
+        }
 
-        // Срезанная стена стоит силуэтом, иначе линия на ней висит посреди комнаты
-        foreach ((Vector2Int cell, WallCell wall) in _wallCells) {
-            bool isShown = IsShown(wall.Source, wall.Area) && !_fog.IsWallFull(wall.Source);
-            if (isShown != wall.IsShown) {
-                wall.IsShown = isShown;
-                _walls.SetTile((Vector3Int)cell, !isShown ? null : wall.IsTop ? _wallTop : _wall);
+        for (int i = 0; i < _views.Count && _watch.Elapsed.TotalMilliseconds < RefreshMilliseconds; i++) {
+            _next = (_next + 1) % _views.Count;
+            if (_views[_next].Area.Overlaps(screen)) {
+                _views[_next].Refresh();
+            }
+        }
+    }
+
+    // Нарисовать то, что принадлежит одному хозяину на одном этаже
+    protected abstract void AddStorey(StoreyView view, HouseStorey storey);
+
+    protected void AddStoreys(IEnumerable<HouseStorey> storeys) {
+        _views.AddRange(storeys.GroupBy(s => s.Position).Select(g => new StoreyView(this, g.ToList())));
+    }
+
+    // Подземные линии города с колодцами и камерами
+    protected void AddNetworks(NetworksLensConfig config, DistrictUtilities utilities, params NetworkKind[] kinds) {
+        if (utilities != null) {
+            _views.AddRange(new StreetNetworks(config, utilities, kinds, _map, _root.transform, IsShown).Views);
+        }
+    }
+
+    protected void AddPieces(StreetLine line, Color color, Func<Color> getColor, bool? isUnderRoof = null, bool isInHouse = false) {
+        int pieces = Mathf.CeilToInt(Vector2.Distance(line.From, line.To) * line.Part / StreetPiece);
+        for (int i = 0; i < pieces; i++) {
+            float start = line.Part * i / pieces, end = line.Part * (i + 1) / pieces;
+            Vector2Int cell = Vector2Int.RoundToInt(line.GetPoint((start + end) / 2f));
+            if (_map.Contains(cell)) {
+                PixelLine piece = new();
+                piece.Add(line.From, line.To, line.Sag, color, StreetThickness, start, end, line.IsUnderground ? Dash : 0);
+                AddOnStreet(piece, new Part { Cell = cell, Area = line.House?.Area ?? default, IsUnderRoof = isUnderRoof, IsStreet = !isInHouse, GetColor = getColor });
+            }
+        }
+    }
+
+    protected void AddOnStreet(PixelLine line, Part part) {
+        Vector2Int square = Vector2Int.FloorToInt((Vector2)part.Cell / StreetSquare);
+        if (!_streets.TryGetValue(square, out StreetView street)) {
+            _streets[square] = street = new StreetView(this, new RectInt(square * StreetSquare, Vector2Int.one * StreetSquare));
+            _views.Add(street);
+        }
+
+        part.Renderer = line.Create("Street", _root.transform, _config.Material, StreetOrder);
+        street.Parts.Add(part);
+    }
+
+    protected static Vector2Int GetStep(WireSides side) {
+        return side switch { WireSides.Up => Vector2Int.up, WireSides.Right => Vector2Int.right, WireSides.Down => Vector2Int.down, _ => Vector2Int.left };
+    }
+
+    // Клетка на экране: высота над полом поднимает её вверх
+    protected static Vector3Int GetScreenCell(Vector2Int source, int height) => new(source.x, source.y + height, source.y % Layers);
+
+    // Клетки линии от начала до щита или крана, вместе с ним
+    protected static HashSet<Vector2Int> GetCellsBefore(Dictionary<Vector2Int, WireSides> line, Vector2Int start, Vector2Int end) {
+        HashSet<Vector2Int> cells = new();
+        Queue<Vector2Int> queue = new();
+        if (line.ContainsKey(start)) {
+            cells.Add(start);
+            queue.Enqueue(start);
+        }
+
+        while (queue.Count > 0) {
+            Vector2Int cell = queue.Dequeue();
+            if (cell == end) {
+                continue;
+            }
+
+            foreach (WireSides side in AllSides) {
+                Vector2Int next = cell + GetStep(side);
+                if ((line[cell] & side) != 0 && line.ContainsKey(next) && cells.Add(next)) {
+                    queue.Enqueue(next);
+                }
             }
         }
 
-        foreach (Part part in _parts) {
-            bool isRightRoof = part.IsUnderRoof == null || IsCovered(part.Area) == part.IsUnderRoof;
-            bool isHidden = part.IsBehindWall && _fog.IsWallFull(part.Cell);
-            part.Repaint();
-            part.Renderer.enabled = isRightRoof && !isHidden && (part.IsStreet ? _fog.IsOpened(part.Cell) : IsShown(part.Cell, part.Area));
-        }
+        return cells;
     }
 
-    protected abstract void RefreshLines();
+    // Линии соседних квартир в общей стене лежат рядом, а не друг на друге. У частного дома и подъезда сдвига нет
+    protected static Vector2 GetFlatShift(HouseStorey storey, int pixels) {
+        return storey.Flat == 0 ? Vector2.zero : Vector2.one * ((storey.Flat % 2 == 0 ? pixels : -pixels) / 32f);
+    }
 
-    protected bool IsShown(Vector2Int cell, RectInt area) => !IsCovered(area) && _fog.IsOpened(cell);
+    protected static Vector2 Snap(Vector2 position) {
+        const float pixels = 32f;
+        return new Vector2(Mathf.Round(position.x * pixels), Mathf.Round(position.y * pixels)) / pixels;
+    }
+
+    protected static LensTile CreateTile(Sprite sprite, Color color) {
+        LensTile tile = ScriptableObject.CreateInstance<LensTile>();
+        tile.sprite = sprite;
+        tile.color = color;
+        return tile;
+    }
+
+    protected static List<LensTile> CreateTiles(IEnumerable<Sprite> sprites, Color color, float alpha = 1f) {
+        color.a *= alpha;
+        return sprites.Select(s => CreateTile(s, color)).ToList();
+    }
+
+    // Те же рисунки, но прямые куски без креплений
+    protected static List<Sprite> GetPlain(List<Sprite> sprites, Sprite up, Sprite right) {
+        List<Sprite> plain = sprites.ToList();
+        plain[(int)(WireSides.Up | WireSides.Down)] = up;
+        plain[(int)(WireSides.Left | WireSides.Right)] = right;
+        return plain;
+    }
+
+    // С запасом: стены выше своих клеток, а камера успевает сдвинуться
+    private static RectInt GetScreen() {
+        const int margin = 12;
+        Camera camera = Camera.main;
+        Vector2 half = new Vector2(camera!.orthographicSize * camera.aspect, camera.orthographicSize) + Vector2.one * margin;
+        return new RectInt(Vector2Int.FloorToInt((Vector2)camera.transform.position - half), Vector2Int.CeilToInt(half * 2f));
+    }
+
+    private bool IsShown(Vector2Int cell, RectInt? house) => (house == null || !IsCovered(house.Value)) && _fog.IsOpened(cell);
 
     private bool IsCovered(RectInt area) {
         if (!_covered.TryGetValue(area, out bool isCovered)) {
@@ -116,66 +392,37 @@ public abstract class HouseLens {
         return isCovered;
     }
 
-    protected void AddWalls(HouseStorey house) {
-        HashSet<Vector2Int> walls = house.House.Walls;
-        List<Vector2Int> cells = walls.Concat(house.House.Passages.SelectMany(p => p.Area.GetCells())).ToList();
-        foreach (Vector2Int cell in cells.SelectMany(c => Enumerable.Range(0, WallsView.FULL_WALL_HEIGHT + 1).Select(i => c + Vector2Int.up * i)).Distinct()) {
-            // Ближняя к зрителю стена закрывает дальние, а сквозь проём их видно
-            for (int height = WallsView.FULL_WALL_HEIGHT; height >= 0; height--) {
-                Vector2Int source = cell + Vector2Int.down * height;
-                if (walls.Contains(source) || (height >= DoorHeight && house.House.IsPassage(source))) {
-                    _wallCells[cell + house.Position] = new WallCell { Source = GetWall(source) + house.Position, Area = house.Area, IsTop = height == WallsView.FULL_WALL_HEIGHT };
-                    break;
+    private bool IsExplored(RectInt area) {
+        for (int x = area.xMin; x < area.xMax; x += ExploredStep) {
+            for (int y = area.yMin; y < area.yMax; y += ExploredStep) {
+                if (_fog.IsOpened(new Vector2Int(x, y))) {
+                    return true;
                 }
             }
         }
 
-        // Стена над проёмом срезается вместе с той, что рядом
-        Vector2Int GetWall(Vector2Int cell) {
-            Vector2Int step = house.House.IsPassage(cell + Vector2Int.up) || walls.Contains(cell + Vector2Int.up) ? Vector2Int.down : Vector2Int.left;
-            while (house.House.IsPassage(cell)) {
-                cell += step;
-            }
+        return false;
+    }
 
-            return cell;
+    private void RefreshParts(List<Part> parts) {
+        foreach (Part part in parts) {
+            bool isRightRoof = part.IsUnderRoof == null || IsCovered(part.Area) == part.IsUnderRoof;
+            bool isHidden = part.IsBehindWall && _fog.IsWallFull(part.Cell);
+            bool isShown = isRightRoof && !isHidden && IsShown(part.Cell, part.IsStreet ? null : part.Area);
+            part.Renderer.enabled = isShown;
+            if (isShown) {
+                part.Repaint();
+            }
         }
     }
 
-    protected void AddPart(Part part) => _parts.Add(part);
-
-    protected void AddPieces(StreetLine line, Color color, bool? isUnderRoof = null, bool isInHouse = false) {
-        int pieces = Mathf.CeilToInt(Vector2.Distance(line.From, line.To) * line.Part / StreetPiece);
-        for (int i = 0; i < pieces; i++) {
-            float start = line.Part * i / pieces, end = line.Part * (i + 1) / pieces;
-            Vector2Int cell = Vector2Int.RoundToInt(line.GetPoint((start + end) / 2f));
-            if (!_map.Contains(cell)) {
-                continue;
-            }
-
-            PixelLine piece = new();
-            piece.Add(line.From, line.To, line.Sag, color, StreetThickness, start, end, line.IsUnderground ? Dash : 0);
-            AddPart(new Part { Cell = cell, Area = line.House?.Area ?? default, IsUnderRoof = isUnderRoof, IsStreet = !isInHouse, Renderer = CreateLine(piece, "Street", StreetOrder) });
-        }
-    }
-
-    protected MeshRenderer CreateLine(PixelLine line, string name, int order) => line.Create(name, _root.transform, _config.Material, order);
-
-    protected SpriteRenderer CreateIcon(Sprite sprite) {
+    private SpriteRenderer CreateIcon(Sprite sprite, Transform parent) {
         SpriteRenderer icon = new GameObject(sprite.name).AddComponent<SpriteRenderer>();
-        icon.transform.SetParent(_root.transform, false);
+        icon.transform.SetParent(parent, false);
         icon.sprite = sprite;
         icon.sharedMaterial = _config.Material;
         icon.sortingOrder = PointOrder;
         return icon;
-    }
-
-    protected static Vector2Int GetStep(WireSides side) {
-        return side switch { WireSides.Up => Vector2Int.up, WireSides.Right => Vector2Int.right, WireSides.Down => Vector2Int.down, _ => Vector2Int.left };
-    }
-
-    protected static Vector2 Snap(Vector2 position) {
-        const float pixels = 32f;
-        return new Vector2(Mathf.Round(position.x * pixels), Mathf.Round(position.y * pixels)) / pixels;
     }
 
     private void AddDimming(RectInt map) {
@@ -189,9 +436,9 @@ public abstract class HouseLens {
         dimming.transform.localScale = new Vector3(map.width, map.height, 1f);
     }
 
-    protected Tilemap CreateTilemap(string name, int order, Vector2 shift = default) {
+    private Tilemap CreateTilemap(string name, int order, Transform parent, Vector2 shift = default) {
         Grid grid = new GameObject(name).AddComponent<Grid>();
-        grid.transform.SetParent(_root.transform, false);
+        grid.transform.SetParent(parent, false);
         grid.transform.position = shift;
         Tilemap tilemap = new GameObject("Tilemap", typeof(Tilemap), typeof(TilemapRenderer)).GetComponent<Tilemap>();
         tilemap.transform.SetParent(grid.transform, false);
@@ -204,19 +451,12 @@ public abstract class HouseLens {
     }
 
     // Линия из пикселей хранит цвет в самой сетке, а не в материале
-    protected static void Paint(Renderer renderer, Color color) {
+    private static void Paint(Renderer renderer, Color color) {
         if (renderer is SpriteRenderer sprite) {
             sprite.color = color;
         } else {
             Mesh mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
             mesh.SetColors(Enumerable.Repeat(color, mesh.vertexCount).ToList());
         }
-    }
-
-    protected static LensTile CreateTile(Sprite sprite, Color color) {
-        LensTile tile = ScriptableObject.CreateInstance<LensTile>();
-        tile.sprite = sprite;
-        tile.color = color;
-        return tile;
     }
 }

@@ -8,7 +8,7 @@ public class PanelInfoPart : MonoBehaviour {
     private BreakerLineView _linePrefab;
 
     [SerializeField]
-    private Transform _linesContainer;
+    private RectTransform _linesContainer;
 
     private readonly List<BreakerLineView> _lines = new();
     private IHouseSwitchService _service;
@@ -26,10 +26,12 @@ public class PanelInfoPart : MonoBehaviour {
             _lines[i].gameObject.SetActive(i < switches.Count);
             if (i < switches.Count) {
                 IHouseSwitch target = switches[i];
-                _lines[i].Init(target.NameKey, () => _service.Order(target));
+                _lines[i].Init(target.NameKey, target.Number, () => _service.Order(target));
             }
         }
 
+        // Список прошлого щита могли прокрутить
+        _linesContainer.anchoredPosition = Vector2.zero;
         UpdateData();
     }
 

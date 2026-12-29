@@ -1,11 +1,16 @@
 using LevelGeneration;
 
-// Проводка одного этажа дома, поставленного на карту
+// Проводка одного хозяина на одном этаже дома, поставленного на карту
 public class HouseWires : HouseStorey {
-    // Щиток у всех этажей один
+    // У частного дома щиток на все этажи один
     public HousePower Power;
 
-    public WiringPlan Plan => House.Wiring;
+    // Вводной щит всего дома
+    public HousePower Main;
+    public WiringPlan Plan;
+
+    // Рисует ещё и кабели под полом, они на весь дом одни
+    public bool HasUnder;
 
     // Провод приходит от столба, а не из-под земли
     public bool IsFromPole;

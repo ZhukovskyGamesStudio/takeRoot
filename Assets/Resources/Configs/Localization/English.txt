@@ -339,3 +339,37 @@
 есть вода	has water
 только холодная	cold only
 нет воды	no water
+квартира {0}	apartment {0}
+свет, этаж {0}	lights, floor {0}
+розетки, этаж {0}	sockets, floor {0}
+кухня, этаж {0}	kitchen, floor {0}
+плита, этаж {0}	stove, floor {0}
+магазин {0}	shop {0}
+вся квартира	whole apartment
+весь магазин	whole shop
+кран квартиры	apartment valve
+линии к домам	lines to houses
+уличное освещение	street lighting
+отопление	heating
+горячая вода	hot water
+газ	gas
+отопление дома	house heating
+задвижка	valve
+выключено	off
+включено	on
+закрыто	closed
+открыто	open
+нет тепла	no heat
+нет газа	no gas
+вводный щит	main switchboard
+щит на площадке	landing switchboard
+узел ввода тепла	heat inlet
+подстанция	substation
+шкаф газа	gas cabinet
+колодец	manhole
+тепловая камера	heat chamber
+теплообменник	heat exchanger
+насосы	pumps
+дверь теплового пункта	heat point door
+рубильники переключает поселенец: нажмите на нужный	a settler flips the switches: click the one you need
+задвижки перекрывает поселенец: нажмите на нужную	a settler turns the valves: click the one you need

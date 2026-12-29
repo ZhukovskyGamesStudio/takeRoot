@@ -39,13 +39,19 @@ namespace LevelGeneration {
         public List<HouseWires> Wires { get; } = new();
         public IReadOnlyList<StreetLine> PowerLines => _plan.PowerLines;
 
-        // Водопровод домов по этажам и под улицами
+        // Водопровод домов по этажам
         public List<HousePipes> Pipes { get; } = new();
         public IReadOnlyList<StreetLine> WaterLines => _plan.WaterLines;
 
+        // Отопление, стоки, газ и связь домов по этажам
+        public List<HouseNetworkStorey> Networks { get; } = new();
+
+        // Сети улицы и всё, что от них зависит
+        public DistrictUtilities Utilities { get; }
+
         private readonly DistrictPlan _plan;
-        private readonly Dictionary<PlacedHouse, HousePower> _powers = new();
-        private readonly Dictionary<PlacedHouse, HouseWater> _waters = new();
+        private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
+        private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();
         private readonly Dictionary<PlacedHouse, WallDecor> _meters = new();
         private readonly Dictionary<PlacedHouse, Roof> _roofs = new();
         // Рисунков изгороди по одному на каждое соседство, и таких наборов несколько
@@ -58,6 +64,7 @@ namespace LevelGeneration {
         private readonly Transform _root;
         private readonly Tilemap _houseFloors, _wallpapers;
         private readonly YardBuilder _yards;
+        private readonly UtilityNodesBuilder _nodes;
 
         public DistrictBuilder(LevelGenerationConfig config, PreparedDistrict district) {
             _config = config;
@@ -73,6 +80,8 @@ namespace LevelGeneration {
             _houseFloors.GetComponent<TilemapRenderer>().sortingOrder = HouseFloorOrder;
             _wallpapers = CreateWallpapers();
             _yards = new YardBuilder(config, _root);
+            Utilities = new DistrictUtilities(_plan.Networks);
+            _nodes = new UtilityNodesBuilder(config, _plan, Utilities, _root);
         }
 
         public void Build() {
@@ -87,8 +96,10 @@ namespace LevelGeneration {
             }
 
             foreach (FurniturePlan item in _plan.Objects) {
-                Spawn(item, Vector2Int.zero);
+                _nodes.Connect(Spawn(item, Vector2Int.zero), item);
             }
+
+            _nodes.AddHatches();
 
             DrawPowerLines();
             MoveCreatures();
@@ -117,7 +128,10 @@ namespace LevelGeneration {
             PixelLine drop = new();
             drop.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, start, end);
             MeshRenderer renderer = drop.Create("PowerLine", _root, _config.TileMaterial, PowerLineOrder);
-            Wires.Find(w => w.Position == line.House.Position).IsFromPole = true;
+            foreach (HouseWires wires in Wires.Where(w => w.Position == line.House.Position)) {
+                wires.IsFromPole = true;
+            }
+
             return renderer.GetComponent<MeshFilter>().sharedMesh;
         }
 
@@ -216,7 +230,9 @@ namespace LevelGeneration {
             DrawStorey(house.Plan, house, 0);
             _yards.SetOnGround(house);
             foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
-                _yards.AddPorch(house, entrance, style, _powers.GetValueOrDefault(house)?.Watch(Circuits.Lamps));
+                int built = _root.childCount;
+                _yards.AddPorch(house, entrance, style, null);
+                ConnectPorchLamps(house, built);
             }
 
             List<Roof> roofs = _yards.AddRoofs(house, style);
@@ -407,24 +423,9 @@ namespace LevelGeneration {
             Fill(_tilemaps[TilemapType.Floor], floor.Select(c => c + position), _config.Floor);
 
             Walls.UnionWith(plan.Walls.Select(c => c + position));
-            if (storey == 0 && plan.Wiring != null) {
-                _powers[house] = new HousePower(plan, position);
-            }
-
-            HousePower power = _powers.GetValueOrDefault(house);
-            if (power != null) {
-                Wires.Add(new HouseWires { House = plan, Power = power, Position = position, Area = new RectInt(position, plan.Size) });
-            }
-
-            HouseWater water = null;
-            if (plan.Plumbing != null) {
-                if (!_waters.TryGetValue(house, out water)) {
-                    _waters[house] = water = new HouseWater();
-                }
-
-                water.AddStorey(plan, position);
-                Pipes.Add(new HousePipes { House = plan, Water = water, Position = position, Area = new RectInt(position, plan.Size) });
-            }
+            HouseElectricity power = AddWires(plan, house, storey);
+            HousePlumbing water = AddPipes(plan, house, storey);
+            AddNetworks(plan, house, position);
 
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
             Fill(_tilemaps[TilemapType.Other], walls[true], _config.StreetWall);
@@ -461,7 +462,7 @@ namespace LevelGeneration {
             }
 
             foreach (Vector2Int lamp in plan.CeilingLamps) {
-                SpawnCeilingLamp(lamp + position, power?.Watch(storey == 0 ? Circuits.Lamps : Circuits.Upper));
+                SpawnCeilingLamp(lamp + position, power == null ? null : WatchLamp(power, plan, storey, lamp, WirePointType.Lamp));
             }
 
             foreach (WallItemPlan item in plan.WallItems) {
@@ -472,39 +473,132 @@ namespace LevelGeneration {
                 }
 
                 if (decor.TryGetComponent(out SwitchPanel panel)) {
-                    panel.Init(item.Position + position, item.Type == WallItemType.Boiler ? water.Common : power.Breakers);
+                    InitPanel(panel, item, house, plan, position);
                 }
             }
 
             foreach (FurniturePlan item in plan.Furniture) {
                 GridObject spawned = Spawn(item, position, StyleAt(item.Footprint.position));
-                if (power != null && plan.Wiring.Devices.TryGetValue(item, out WirePoint socket) && spawned.TryGetComponent(out AutoLamp lamp)) {
-                    lamp.Connect(power.Watch(socket.Circuit));
+                if (power != null && spawned.TryGetComponent(out AutoLamp lamp)) {
+                    // Лампа без своей розетки гаснет вместе со всей квартирой
+                    lamp.Connect(plan.Wiring.Devices.TryGetValue(item, out WirePoint socket)
+                        ? power.Get(storey, socket.Flat).Watch(socket.Circuit)
+                        : power.Get(storey, plan.GetRoom(item.Footprint.position)?.Flat ?? 0).Watch(Circuits.Main));
                 }
 
                 if (water?.GetValve(item) is { } valve) {
                     spawned.gameObject.AddComponent<HouseTap>().Init(valve);
                 }
+
+                _nodes.ConnectInside(spawned, item, house, position);
             }
 
             if (power != null) {
-                PlaceSockets(plan, position, power);
+                PlaceSockets(plan, position, power, storey);
             }
 
-            if (water != null && plan.Plumbing.Points.Find(p => p.Type == PipePointType.Meter) is { } waterMeter) {
-                Vector2Int cell = waterMeter.Position + position;
-                Object.Instantiate(_config.WaterMeter, new Vector3(cell.x, cell.y), Quaternion.identity, _root).Init(cell, water.Common);
+            foreach (PipePoint meter in plan.Plumbing?.Points.Where(p => p.Type == PipePointType.Meter) ?? Enumerable.Empty<PipePoint>()) {
+                Vector2Int cell = meter.Position + position;
+                Object.Instantiate(_config.WaterMeter, new Vector3(cell.x, cell.y), Quaternion.identity, _root).Init(cell, water.Get(meter.Flat).Common);
             }
 
             return decors;
         }
 
+        // null, если проводки в доме нет
+        private HouseElectricity AddWires(HousePlan plan, PlacedHouse house, int storey) {
+            if (storey == 0 && plan.Wiring != null) {
+                _powers[house] = new HouseElectricity(plan, i => GetPosition(house, i), Utilities.Watch(house, NetworkKind.LowVoltage));
+            }
+
+            HouseElectricity power = _powers.GetValueOrDefault(house);
+            if (power == null || plan.Wiring == null) {
+                return null;
+            }
+
+            Vector2Int position = GetPosition(house, storey);
+            bool isFirst = storey == 0;
+            foreach ((int flat, WiringPlan wiring) in FlatPlans.Get(plan.Wiring)) {
+                Wires.Add(new HouseWires { House = plan, Flat = flat, Power = power.Get(storey, flat), Main = power.Main, Plan = wiring, HasUnder = isFirst, Position = position, Area = new RectInt(position, plan.Size) });
+                isFirst = false;
+            }
+
+            return power;
+        }
+
+        // null, если водопровода на этаже нет
+        private HousePlumbing AddPipes(HousePlan plan, PlacedHouse house, int storey) {
+            if (plan.Plumbing == null) {
+                return null;
+            }
+
+            if (!_waters.TryGetValue(house, out HousePlumbing water)) {
+                IReadOnlyReactiveProperty<bool> cold = Utilities.Watch(house, NetworkKind.ColdWater);
+                // Без котла и без горячей воды с улицы её греет свой водонагреватель
+                IReadOnlyReactiveProperty<bool> hot = house.Plan.IsPrivate ? null : house.Plan.Inlets.Any(i => i.Kind == NetworkKind.HotWater) ? Utilities.Watch(house, NetworkKind.HotWater) : cold;
+                _waters[house] = water = new HousePlumbing(cold, hot, Utilities.Watch(house, NetworkKind.Gas));
+            }
+
+            Vector2Int position = GetPosition(house, storey);
+            water.AddStorey(plan, position);
+            bool isFirst = storey == 0;
+            foreach ((int flat, PlumbingPlan pipes) in FlatPlans.Get(plan.Plumbing)) {
+                Pipes.Add(new HousePipes { House = plan, Flat = flat, Water = water.Get(flat), Plan = pipes, HasUnder = isFirst, Position = position, Area = new RectInt(position, plan.Size) });
+                isFirst = false;
+            }
+
+            return water;
+        }
+
+        private void AddNetworks(HousePlan plan, PlacedHouse house, Vector2Int position) {
+            foreach (HouseNetwork network in plan.Networks) {
+                // Частный дом топит газовый котёл
+                NetworkKind supply = network.Kind == NetworkKind.Heat && house.Plan.IsPrivate ? NetworkKind.Gas : network.Kind;
+                NetworkNode inlet = Utilities.GetInlet(house, supply);
+                Networks.Add(new HouseNetworkStorey { House = plan, Plan = network, IsLive = Utilities.Watch(house, supply), IsClosed = () => inlet != null && !Utilities.Flow.IsOpen(inlet, supply), Position = position, Area = new RectInt(position, plan.Size) });
+            }
+        }
+
+        // Лампа берёт ток от того автомата, к которому её подключили
+        private static IObservable<bool> WatchLamp(HouseElectricity power, HousePlan plan, int storey, Vector2Int cell, WirePointType type) {
+            WirePoint point = plan.Wiring.Points.Find(p => p.Type == type && p.Position == cell);
+            return point == null ? power.Main.Watch(Circuits.Main) : power.Get(storey, point.Flat).Watch(point.Circuit);
+        }
+
+        // Фонари у входов: у магазина в жилом доме свой щиток. Без щитка фонарь от автоматов не зависит, а со щитком всегда исправен: игрок видит в линзе, что ток до него доходит
+        private void ConnectPorchLamps(PlacedHouse house, int first) {
+            if (!_powers.TryGetValue(house, out HouseElectricity power)) {
+                return;
+            }
+
+            for (int i = first; i < _root.childCount; i++) {
+                if (_root.GetChild(i).TryGetComponent(out AutoLamp lamp)) {
+                    lamp.Connect(WatchLamp(power, house.Plan, 0, Vector2Int.RoundToInt(lamp.transform.position) - house.Position, WirePointType.WallLamp), true);
+                }
+            }
+        }
+
+        private void InitPanel(SwitchPanel panel, WallItemPlan item, PlacedHouse house, HousePlan plan, Vector2Int position) {
+            Vector2Int cell = item.Position + position;
+            switch (item.Type) {
+                case WallItemType.HeatNode:
+                    _nodes.ConnectHeatNode(panel, house, cell, WallItemShapes.Get(item.Type).Width);
+                    break;
+                case WallItemType.Boiler:
+                    panel.Init(cell, _waters[house].Get(plan.Plumbing.Points.Find(p => p.Type == PipePointType.Boiler).Flat).Common);
+                    break;
+                default:
+                    panel.Init(cell, _powers[house].GetSwitches(cell));
+                    break;
+            }
+        }
+
         // В занятые приборами розетки робот не включится
-        private void PlaceSockets(HousePlan plan, Vector2Int position, HousePower power) {
+        private void PlaceSockets(HousePlan plan, Vector2Int position, HouseElectricity power, int storey) {
             foreach (WirePoint point in plan.Wiring.Points.Where(p => p.Type == WirePointType.Socket && !plan.Wiring.Devices.ContainsValue(p) && HouseSocket.HasPlace(plan, p))) {
                 Vector2Int cell = point.Position + position;
                 HouseSocket socket = Object.Instantiate(_config.Socket, new Vector3(cell.x, cell.y - SocketShift), Quaternion.identity, _root);
-                socket.Init(power, plan, point, position);
+                socket.Init(power.Get(storey, point.Flat), plan, point, position);
             }
         }
 

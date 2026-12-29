@@ -41,7 +41,7 @@ public class CommandTargetSelectable : Selectable {
         }
 
         if (TryGetComponent(out HouseTap tap)) {
-            res.Switches = new[] { tap.Valve };
+            res.Switches = tap.Switches;
         }
 
         res.IsResearchStation = TryGetComponent(out ResearchStation _);

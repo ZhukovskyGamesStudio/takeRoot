@@ -1,10 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// То, что поселенец переключает в доме руками: автомат в щитке или водопроводный кран
+// То, что поселенец переключает руками: автомат в щитке, водопроводный кран или задвижка на улице
 public interface IHouseSwitch {
     string NameKey { get; }
     string StateKey { get; }
+
+    // Номер квартиры или магазина в названии, 0 — его там нет
+    int Number { get; }
 
     // Клетка стены. Всё, что в одной клетке, переключают за один подход
     Vector2Int Place { get; }

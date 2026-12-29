@@ -7,6 +7,12 @@ namespace LevelGeneration {
         // По каким клеткам идёт труба и куда из них продолжается
         public readonly Dictionary<Vector2Int, WireSides> Cold = new(), Hot = new();
         public readonly List<PipePoint> Points = new();
+
+        // Под полом первого этажа: от ввода к стоякам, а в частном доме к водомеру. Стены им не нужны
+        public readonly Dictionary<Vector2Int, WireSides> ColdUnder = new(), HotUnder = new();
+
+        // Те же трубы по квартирам, ключ — PipePoint.Flat: в одной стене трубы соседей лежат рядом. Начинаются у стояка
+        public readonly Dictionary<int, PlumbingPlan> Flats = new();
     }
 
     public class PipePoint {

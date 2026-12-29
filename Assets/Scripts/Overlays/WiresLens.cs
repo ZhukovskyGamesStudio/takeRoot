@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using LevelGeneration;
@@ -5,11 +6,8 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 using WireTile = UnityEngine.Tilemaps.Tile;
 
-// Линза проводов: всё вокруг темнеет, а поверх видно проводку внутри стен. Только там, где свои уже побывали
+// Линза проводов: всё вокруг темнеет, а поверх видно проводку внутри стен и кабели под улицей. Только там, где свои уже побывали
 public class WiresLens : HouseLens {
-    // Насколько у навесных предметов рисунок ниже середины клетки
-    private const float WallItemShift = 0.28f;
-
     // Середина розетки ниже середины клетки
     private const float SocketShift = 0.22f;
 
@@ -17,86 +15,56 @@ public class WiresLens : HouseLens {
     private const float MeterBottom = 1.6f, MeterTop = 3f, HookHeight = 4f;
     private const int CordThickness = 2;
     private const float CordBend = 0.22f;
+    private const int FlatShift = 3;
 
-    // Цвет зависит от того, есть ли ток
-    private class WirePart : Part {
-        // null — провод на улице, под током всегда
-        public HousePower Power;
-        public Circuits Load;
-        public Color Color, DeadColor;
-        private bool _isDead;
+    private const WireSides Vertical = WireSides.Up | WireSides.Down, Horizontal = WireSides.Left | WireSides.Right;
 
-        public override void Repaint() {
-            bool isDead = Power?.IsLive(Load) == false;
-            if (isDead != _isDead) {
-                _isDead = isDead;
-                Paint(Renderer, isDead ? DeadColor : Color);
-            }
-        }
-    }
-
-    private class WireCell {
-        // Чей это провод: по этой клетке решается, виден ли он
-        public Vector2Int Source;
-        public RectInt Area;
-        public WireSides Sides;
+    private class WireCell : LensCell {
         public bool IsOverhead, IsPlug;
         public HousePower Power;
         public Circuits Load;
         public readonly Dictionary<WireSides, Circuits> SideLoads = new();
-        public TileBase Shown;
-        public WireSides ShownEnds;
     }
 
-    // Рисунки кабеля одного цвета: со скобой, без неё, по потолку и конец в розетке
+    // Рисунки кабеля одного цвета: со скобой, без неё, по потолку или под полом и конец в розетке
     private class WireTiles {
-        public List<WireTile> Clamped, Plain, Overhead;
+        public List<WireTile> Clamped, Plain, Hidden;
         public WireTile Plug;
     }
 
     private readonly WiresLensConfig _config;
-    private readonly Tilemap _wires, _ends;
+    private readonly DistrictUtilities _utilities;
     private readonly WireTiles _live, _dead;
     private readonly Dictionary<WireSides, WireTile> _deadEnds;
 
-    // Клетка на экране, а третье число разделяет провода разных стен: они перекрываются, но не соединены
-    private readonly Dictionary<Vector3Int, WireCell> _cells = new();
+    // Дома, к которым провод уже нарисован от столба или по старой подземной линии
+    private readonly HashSet<Vector2Int> _connected;
 
-    public WiresLens(WiresLensConfig config, IFogOfWarService fog, RectInt map, IEnumerable<HouseWires> houses, IEnumerable<StreetLine> street) : base("WiresLens", config, fog, map) {
+    public WiresLens(WiresLensConfig config, NetworksLensConfig networks, IFogOfWarService fog, RectInt map, IEnumerable<HouseWires> houses, IReadOnlyList<StreetLine> street, DistrictUtilities utilities) : base("WiresLens", config, fog, map) {
         _config = config;
+        _utilities = utilities;
         _live = CreateTiles(Color.white);
         _dead = CreateTiles(config.Dead);
         _deadEnds = AllSides.ToDictionary(s => s, CreateDeadEnd);
-        _wires = CreateTilemap("Wires", LineOrder);
-        _ends = CreateTilemap("DeadEnds", CordOrder);
-        foreach (HouseWires house in houses) {
-            AddWalls(house);
-            AddHouse(house);
-        }
-
+        _connected = street.Where(l => l.House != null).Select(l => l.House.Position).ToHashSet();
+        AddStoreys(houses);
+        AddNetworks(networks, utilities, NetworkKind.LowVoltage, NetworkKind.MidVoltage, NetworkKind.Lighting);
         foreach (StreetLine line in street) {
             AddStreetWire(line);
         }
-
-        SetActive(false);
     }
 
-    protected override void RefreshLines() {
-        foreach ((Vector3Int cell, WireCell wire) in _cells) {
-            TileBase tile = IsShown(wire.Source, wire.Area) ? GetTile(cell, wire) : null;
-            if (tile != wire.Shown) {
-                wire.Shown = tile;
-                _wires.SetTile(cell, tile);
-            }
-
-            WireSides ends = tile == null ? WireSides.None : GetDeadEnds(wire);
-            if (ends != wire.ShownEnds) {
-                wire.ShownEnds = ends;
-                foreach (WireSides side in AllSides) {
-                    _ends.SetTile(new Vector3Int(cell.x, cell.y, cell.z + Layers * (int)side), (ends & side) != 0 ? _deadEnds[side] : null);
-                }
-            }
+    protected override void AddStorey(StoreyView view, HouseStorey storey) {
+        HouseWires house = (HouseWires)storey;
+        Vector2 shift = GetFlatShift(house, FlatShift);
+        CellLayer wires = view.AddLayer("Wires", LineOrder, shift, (position, cell) => GetTile(position, (WireCell)cell));
+        if (house.HasUnder) {
+            AddUnder(view, house, wires);
         }
+
+        AddWires(view, house, wires);
+        AddBoxes(view, house, wires);
+        AddDeadEnds(view.AddLayer("DeadEnds", CordOrder, shift, (position, cell) => GetDeadEnd(wires, position)), wires);
     }
 
     // Скобы через клетку, иначе на длинной стене выходит линейка
@@ -106,46 +74,91 @@ public class WiresLens : HouseLens {
             return set.Plug;
         }
 
-        List<WireTile> tiles = wire.IsOverhead ? set.Overhead : (cell.x + cell.y) % 2 == 0 ? set.Clamped : set.Plain;
+        List<WireTile> tiles = wire.IsOverhead ? set.Hidden : (cell.x + cell.y) % 2 == 0 ? set.Clamped : set.Plain;
         return tiles[(int)wire.Sides];
     }
 
-    private void AddHouse(HouseWires house) {
+    private void AddWires(StoreyView view, HouseWires house, CellLayer layer) {
         foreach ((Vector2Int cell, WireSides sides) in house.Plan.Wires) {
             Circuits load = house.Plan.Loads[cell];
-            WireCell wire = Join(cell + house.Position, WiringPlan.RunHeight, house, load, WireSides.None);
+            WireCell wire = Join(layer, cell + house.Position, WiringPlan.RunHeight, house.Power, load, WireSides.None);
             wire.IsOverhead = house.Plan.Overhead.Contains(cell);
             foreach (WireSides side in AllSides.Where(s => (sides & s) != 0)) {
                 // К щитку ток идёт весь, а от него только тот, что нужен дальше
-                Join(cell + house.Position, WiringPlan.RunHeight, house, load & house.Plan.Loads[cell + GetStep(side)], side);
+                Join(layer, cell + house.Position, WiringPlan.RunHeight, house.Power, load & house.Plan.Loads[cell + GetStep(side)], side);
             }
         }
 
         foreach (WirePoint point in house.Plan.Points) {
             Vector2Int cell = house.Position + point.Position;
+            // Вводной щит питается с улицы, а не от автомата, который в нём стоит
+            HousePower power = point.Type == WirePointType.MainBoard ? house.Main : house.Power;
             // На боковой стене спуск сливается с магистралью, и развилку видно только по коробке
             if (point.Height < WiringPlan.RunHeight && (house.Plan.Wires.GetValueOrDefault(point.Position) & WireSides.Down) != 0) {
-                AddIcon(new WirePoint { Height = WiringPlan.RunHeight, Circuit = house.Plan.Loads[point.Position] }, _config.Box, cell, house);
+                AddIcon(view, house, _config.Box, Snap(cell - (Vector2)_config.Box.bounds.center) + Vector2.up * WiringPlan.RunHeight, cell, house.Power, house.Plan.Loads[point.Position]);
             }
 
             // У фонаря кабель тоже кончается в самом приборе
             bool isSocket = point.Type is WirePointType.Socket or WirePointType.BigSocket or WirePointType.WallLamp;
             if (point.Type == WirePointType.Meter && house.IsFromPole) {
-                BypassHook(house, cell, Mathf.RoundToInt(point.Height));
-            } else {
-                AddDrop(cell, house, point.Circuit, Mathf.RoundToInt(point.Height)).IsPlug = isSocket;
+                BypassHook(layer, house, cell, Mathf.RoundToInt(point.Height));
+            } else if (house.Plan.Wires.ContainsKey(point.Position)) {
+                AddDrop(layer, cell, house.Power, point.Circuit, Mathf.RoundToInt(point.Height)).IsPlug = isSocket;
             }
 
-            AddIcon(point, GetSprite(point.Type), cell, house);
+            if (point.Type == WirePointType.Meter && !_connected.Contains(house.Position)) {
+                AddRiseToMeter(view, house, cell);
+            }
+
+            AddPoint(view, house, point, cell, power);
             if (point.Device != null) {
                 Vector2 plug = GetPlug(point, house.Position), socket = cell + Vector2.down * SocketShift;
                 // Если прибор точно за розеткой, провисание не видно, и шнур выгнут вбок
                 Vector2 bend = Mathf.Abs(plug.x - cell.x) < CordBend ? Vector2.right * CordBend : Vector2.down * 0.2f;
                 PixelLine cord = new();
                 cord.AddBent(socket, plug, bend, _config.DeviceCord, CordThickness);
-                AddPart(new WirePart { Cell = cell, Area = house.Area, Power = house.Power, Load = point.Circuit, Color = _config.DeviceCord, DeadColor = _config.DeadCord, IsBehindWall = point.Device.Footprint.yMin > point.Position.y, Renderer = CreateLine(cord, "Cord", CordOrder) });
+                Color GetCordColor() => power.IsLive(point.Circuit) ? _config.DeviceCord : _config.DeadCord;
+                view.AddLine(cord, "Cord", CordOrder, new Part { Cell = cell, Area = house.Area, IsBehindWall = point.Device.Footprint.yMin > point.Position.y, GetColor = GetCordColor });
             }
         }
+    }
+
+    // Кабели под полом: от ввода к щиту и от него к стоякам. По стене они поднимаются снизу
+    private void AddUnder(StoreyView view, HouseWires house, CellLayer wires) {
+        Dictionary<Vector2Int, WireSides> under = house.House.Wiring.Under;
+        if (under.Count == 0) {
+            return;
+        }
+
+        CellLayer layer = view.AddLayer("Under", LineOrder, Vector2.zero, (position, cell) => GetTile(position, (WireCell)cell));
+        List<WirePoint> points = house.House.Wiring.Points;
+        WirePoint board = points.Find(p => p.Type == WirePointType.MainBoard) ?? points.Find(p => p.Type == WirePointType.Panel);
+        HouseInlet inlet = house.House.Inlets.Find(i => i.Kind == NetworkKind.LowVoltage);
+        HashSet<Vector2Int> street = inlet == null || board == null ? new HashSet<Vector2Int>() : GetCellsBefore(under, inlet.Position, board.Position);
+        foreach ((Vector2Int cell, WireSides sides) in under) {
+            Join(layer, cell + house.Position, 0, house.Main, street.Contains(cell) ? Circuits.Street : Circuits.Main, sides).IsOverhead = true;
+        }
+
+        foreach (WirePoint point in points.Where(p => under.ContainsKey(p.Position) && (p == board || p.Type == WirePointType.Riser))) {
+            Circuits load = point == board ? Circuits.Street : Circuits.Main;
+            for (int i = 0; i < Mathf.RoundToInt(point.Height); i++) {
+                Join(wires, point.Position + house.Position, i, house.Main, load, WireSides.Up);
+                Join(wires, point.Position + house.Position, i + 1, house.Main, load, WireSides.Down);
+            }
+        }
+    }
+
+    // На боковой стене спуск с дальней клетки ложится на угол ближней. Рисунки угла и прямого кабеля не совпадают, и стык закрывает коробка
+    private void AddBoxes(StoreyView view, HouseWires house, CellLayer wires) {
+        foreach (IGrouping<Vector2Int, WireCell> place in wires.Cells.GroupBy(c => (Vector2Int)c.Key, c => (WireCell)c.Value).Where(g => g.Count() > 1)) {
+            WireCell corner = place.FirstOrDefault(c => !c.IsOverhead && IsCorner(c.Sides));
+            WireCell straight = place.FirstOrDefault(c => !c.IsOverhead && c != corner && c.Sides is Vertical or Horizontal);
+            if (corner != null && straight != null) {
+                AddIcon(view, house, _config.Box, Snap(place.Key - (Vector2)_config.Box.bounds.center), corner.Source, corner.Power, corner.Load | straight.Load);
+            }
+        }
+
+        static bool IsCorner(WireSides sides) => (sides & Vertical) is WireSides.Up or WireSides.Down && (sides & Horizontal) is WireSides.Left or WireSides.Right;
     }
 
     // Шнур приходит к ближнему боку прибора. У стола и тумбы под телевизором прибор посередине, у торшера — подставка
@@ -162,59 +175,64 @@ public class WiresLens : HouseLens {
         return house + new Vector2(x, device.yMax - 0.5f);
     }
 
-    private void AddIcon(WirePoint point, Sprite sprite, Vector2Int cell, HouseWires house) {
-        SpriteRenderer icon = CreateIcon(sprite);
+    private void AddPoint(StoreyView view, HouseWires house, WirePoint point, Vector2Int cell, HousePower power) {
+        Sprite sprite = GetSprite(point.Type);
         // Розетки, щиток и счётчик — ровно там, где они висят, остальное — на самом проводе
-        bool isItem = sprite != _config.Box && point.Type is WirePointType.Socket or WirePointType.BigSocket or WirePointType.Panel or WirePointType.Meter;
-        icon.transform.position = isItem ? cell + Vector2.down * WallItemShift : Snap(cell - (Vector2)icon.sprite.bounds.center) + Vector2.up * (point.Type == WirePointType.WallLamp ? point.Height : Mathf.Round(point.Height));
-        AddPart(new WirePart { Cell = cell, Area = house.Area, Power = house.Power, Load = point.Circuit, Color = Color.white, DeadColor = _config.Dead, Renderer = icon });
+        bool isItem = point.Type is WirePointType.Socket or WirePointType.BigSocket or WirePointType.Panel or WirePointType.Meter;
+        Vector2 place = isItem ? cell + Vector2.down * WallItemShift : Snap(cell - (Vector2)sprite.bounds.center) + Vector2.up * (point.Type == WirePointType.WallLamp ? point.Height : Mathf.Round(point.Height));
+        AddIcon(view, house, sprite, place, cell, power, point.Circuit);
+    }
+
+    private void AddIcon(StoreyView view, HouseWires house, Sprite sprite, Vector2 position, Vector2Int cell, HousePower power, Circuits load) {
+        view.AddIcon(sprite, position, new Part { Cell = cell, Area = house.Area, GetColor = () => power.IsLive(load) ? Color.white : _config.Dead });
     }
 
     // Спуск по стене из-под потолка. Возвращает его нижнюю клетку
-    private WireCell AddDrop(Vector2Int cell, HouseWires house, Circuits load, int height) {
+    private static WireCell AddDrop(CellLayer layer, Vector2Int cell, HousePower power, Circuits load, int height) {
         for (int i = WiringPlan.RunHeight; i > height; i--) {
-            Join(cell, i, house, load, WireSides.Down);
-            Join(cell, i - 1, house, load, WireSides.Up);
+            Join(layer, cell, i, power, load, WireSides.Down);
+            Join(layer, cell, i - 1, power, load, WireSides.Up);
         }
 
-        return Join(cell, height, house, load, WireSides.None);
+        return Join(layer, cell, height, power, load, WireSides.None);
     }
 
     // Над счётчиком висит крюк с проводом от столба, поэтому домашний кабель выходит из ящика вбок и поднимается рядом
-    private void BypassHook(HouseWires house, Vector2Int cell, int height) {
+    private static void BypassHook(CellLayer layer, HouseWires house, Vector2Int cell, int height) {
         const Circuits load = Circuits.Street;
-        WireCell run = Join(cell, WiringPlan.RunHeight, house, load, WireSides.None);
+        WireCell run = Join(layer, cell, WiringPlan.RunHeight, house.Power, load, WireSides.None);
         bool isLeftWall = IsWall(Vector2Int.left), isRightWall = IsWall(Vector2Int.right);
         WireSides walls = (isLeftWall ? WireSides.Left : WireSides.None) | (isRightWall ? WireSides.Right : WireSides.None);
         // Лучше туда, куда кабель и так идёт
         WireSides sides = (run.Sides & walls) != WireSides.None ? run.Sides & walls : walls;
         WireSides aside = (sides & WireSides.Left) != 0 ? WireSides.Left : sides & WireSides.Right;
         if (aside == WireSides.None) {
-            AddDrop(cell, house, load, height);
+            AddDrop(layer, cell, house.Power, load, height);
             return;
         }
 
         Vector2Int next = cell + (aside == WireSides.Left ? Vector2Int.left : Vector2Int.right);
         WireSides back = aside == WireSides.Left ? WireSides.Right : WireSides.Left;
-        Join(cell, height, house, load, aside);
-        Join(cell, WiringPlan.RunHeight, house, load, aside);
-        Join(next, WiringPlan.RunHeight, house, load, back);
-        AddDrop(next, house, load, height).Sides |= back;
+        Join(layer, cell, height, house.Power, load, aside);
+        Join(layer, cell, WiringPlan.RunHeight, house.Power, load, aside);
+        Join(layer, next, WiringPlan.RunHeight, house.Power, load, back);
+        AddDrop(layer, next, house.Power, load, height).Sides |= back;
         // Кабель здесь кончался, и над счётчиком он больше не нужен
         if (run.Sides == aside) {
             run.Sides = WireSides.None;
-            Join(next, WiringPlan.RunHeight, house, load, WireSides.None).Sides &= ~back;
+            Join(layer, next, WiringPlan.RunHeight, house.Power, load, WireSides.None).Sides &= ~back;
         }
 
         bool IsWall(Vector2Int step) => house.House.Walls.Contains(cell - house.Position + step);
     }
 
-    private WireCell Join(Vector2Int source, int height, HouseWires house, Circuits load, WireSides sides) {
-        Vector3Int cell = new(source.x, source.y + height, source.y % Layers);
-        if (!_cells.TryGetValue(cell, out WireCell wire)) {
-            _cells[cell] = wire = new WireCell { Source = source, Area = house.Area, Power = house.Power };
+    private static WireCell Join(CellLayer layer, Vector2Int source, int height, HousePower power, Circuits load, WireSides sides) {
+        Vector3Int cell = GetScreenCell(source, height);
+        if (!layer.Cells.TryGetValue(cell, out LensCell found)) {
+            layer.Cells[cell] = found = new WireCell { Source = source, Power = power };
         }
 
+        WireCell wire = (WireCell)found;
         wire.Sides |= sides;
         wire.Load |= load;
         foreach (WireSides side in AllSides.Where(s => (sides & s) != 0)) {
@@ -224,20 +242,20 @@ public class WiresLens : HouseLens {
         return wire;
     }
 
-    // Ветки без тока, которые отходят от живого провода. Тёмные они сразу от коробки
-    private static WireSides GetDeadEnds(WireCell wire) {
-        WireSides ends = WireSides.None;
-        if (wire.IsOverhead || !wire.Power.IsLive(wire.Load)) {
-            return ends;
-        }
-
-        foreach ((WireSides side, Circuits load) in wire.SideLoads) {
-            if ((wire.Sides & side) != 0 && !wire.Power.IsLive(load)) {
-                ends |= side;
+    // Ветки, которые могут остаться без тока, когда провод рядом живой. Тёмные они сразу от коробки
+    private static void AddDeadEnds(CellLayer ends, CellLayer wires) {
+        foreach ((Vector3Int position, LensCell cell) in wires.Cells) {
+            WireCell wire = (WireCell)cell;
+            foreach ((WireSides side, Circuits load) in wire.SideLoads.Where(s => !wire.IsOverhead && (wire.Sides & s.Key) != 0 && s.Value != wire.Load)) {
+                ends.Cells[position + new Vector3Int(0, 0, Layers * (int)side)] = new LensCell { Source = wire.Source, Sides = side };
             }
         }
+    }
 
-        return ends;
+    private TileBase GetDeadEnd(CellLayer wires, Vector3Int position) {
+        WireSides side = (WireSides)(position.z / Layers);
+        WireCell wire = (WireCell)wires.Cells[new Vector3Int(position.x, position.y, position.z % Layers)];
+        return wire.Power.IsLive(wire.Load) && !wire.Power.IsLive(wire.SideLoads[side]) ? _deadEnds[side] : null;
     }
 
     // Край прямого кабеля от коробки до границы клетки
@@ -260,15 +278,16 @@ public class WiresLens : HouseLens {
     }
 
     private void AddStreetWire(StreetLine line) {
-        WirePoint meter = line.House?.Plan.Wiring.Points.Find(p => p.Type == WirePointType.Meter);
+        Func<Color> getColor = GetStreetColor(line);
+        WirePoint meter = line.House?.Plan.Wiring?.Points.Find(p => p.Type == WirePointType.Meter);
         if (meter == null) {
-            AddPieces(line, _config.StreetWire);
+            AddPieces(line, _config.StreetWire, getColor);
             return;
         }
 
         Vector2Int wall = line.House.Position + meter.Position;
         if (line.IsUnderground) {
-            AddPieces(line, _config.StreetWire);
+            AddPieces(line, _config.StreetWire, getColor);
             // Последний кусок приходит под стену, оттуда труба поднимается к ящику
             if (line.To == wall) {
                 AddOnWall(line.To, wall + Vector2.up * MeterBottom);
@@ -278,12 +297,12 @@ public class WiresLens : HouseLens {
         }
 
         if (meter.IsSeen) {
-            AddPieces(line, _config.StreetWire);
+            AddPieces(line, _config.StreetWire, getColor);
         } else {
             // Улица за домом: пока крыша цела, провод уходит за неё, а без крыши видно, как он приходит к задней стене
-            AddPieces(line, _config.StreetWire, true);
+            AddPieces(line, _config.StreetWire, getColor, true);
             line = new StreetLine { From = line.From, To = new Vector2(line.To.x, wall.y + HookHeight), Sag = line.Sag, Part = line.Part, House = line.House };
-            AddPieces(line, _config.StreetWire, false);
+            AddPieces(line, _config.StreetWire, getColor, false);
         }
 
         AddOnWall(line.To, new Vector2(line.To.x, wall.y + MeterTop));
@@ -291,8 +310,30 @@ public class WiresLens : HouseLens {
         void AddOnWall(Vector2 from, Vector2 to) {
             PixelLine wire = new();
             wire.Add(from, to, 0f, _config.StreetWire, StreetThickness);
-            AddPart(new Part { Cell = wall, Area = line.House.Area, Renderer = CreateLine(wire, "StreetWire", StreetOrder) });
+            AddOnStreet(wire, new Part { Cell = wall, Area = line.House.Area, GetColor = getColor });
         }
+    }
+
+    // Ввод зависит от своего дома, а провод вдоль улицы — от линии, которая по этим столбам идёт
+    private Func<Color> GetStreetColor(StreetLine line) {
+        if (_utilities == null) {
+            return null;
+        }
+
+        if (line.House != null) {
+            NetworkNode inlet = _utilities.GetInlet(line.House, NetworkKind.LowVoltage);
+            return inlet == null ? null : () => _utilities.Flow.IsLive(inlet, NetworkKind.LowVoltage) ? _config.StreetWire : _config.Dead;
+        }
+
+        NetworkLine found = StreetNetworks.FindOverhead(_utilities.Networks, line);
+        return found == null ? null : () => _utilities.Flow.IsLive(found) ? _config.StreetWire : _config.Dead;
+    }
+
+    // Кабель под землёй кончается у стены, дальше труба поднимается к ящику счётчика
+    private void AddRiseToMeter(StoreyView view, HouseWires house, Vector2Int cell) {
+        PixelLine wire = new();
+        wire.Add(cell, cell + Vector2.up * MeterBottom, 0f, _config.StreetWire, StreetThickness);
+        view.AddLine(wire, "StreetWire", StreetOrder, new Part { Cell = cell, Area = house.Area, GetColor = () => house.Power.IsLive(Circuits.Street) ? _config.StreetWire : _config.Dead });
     }
 
     private Sprite GetSprite(WirePointType type) {
@@ -303,20 +344,18 @@ public class WiresLens : HouseLens {
             WirePointType.BigSocket => _config.BigSocket,
             WirePointType.Lamp or WirePointType.WallLamp => _config.Lamp,
             WirePointType.Riser => _config.Riser,
+            WirePointType.MainBoard => _config.MainBoard,
+            WirePointType.FloorBoard => _config.FloorBoard,
             _ => _config.Joint
         };
     }
 
     private WireTiles CreateTiles(Color color) {
-        List<Sprite> plain = _config.Wires.ToList();
-        plain[(int)(WireSides.Up | WireSides.Down)] = _config.PlainUp;
-        plain[(int)(WireSides.Left | WireSides.Right)] = _config.PlainRight;
-        Color overhead = color;
-        overhead.a *= HiddenAlpha;
+        List<Sprite> plain = GetPlain(_config.Wires, _config.PlainUp, _config.PlainRight);
         return new WireTiles {
-            Clamped = _config.Wires.Select(s => CreateTile(s, color)).ToList(),
-            Plain = plain.Select(s => CreateTile(s, color)).ToList(),
-            Overhead = plain.Select(s => CreateTile(s, overhead)).ToList(),
+            Clamped = CreateTiles(_config.Wires, color),
+            Plain = CreateTiles(plain, color),
+            Hidden = CreateTiles(plain, color, HiddenAlpha),
             Plug = CreateTile(_config.Plug, color)
         };
     }

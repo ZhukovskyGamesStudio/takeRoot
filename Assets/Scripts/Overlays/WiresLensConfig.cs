@@ -11,6 +11,13 @@ public class WiresLensConfig : LensConfig {
     public Sprite Panel { get; private set; }
 
     [field: SerializeField]
+    [field: Tooltip("Вводной щит дома и щит на лестничной площадке")]
+    public Sprite MainBoard { get; private set; }
+
+    [field: SerializeField]
+    public Sprite FloorBoard { get; private set; }
+
+    [field: SerializeField]
     public Sprite Meter { get; private set; }
 
     [field: SerializeField]

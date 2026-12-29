@@ -1,0 +1,205 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52d47165a189ffa46bbcffb9c9c4ab90, type: 3}
+  m_Name: NetworksLensConfig
+  m_EditorClassIdentifier: Assembly-CSharp::NetworksLensConfig
+  <Material>k__BackingField: {fileID: 2100000, guid: a80846deafb9dea45bee7524f6fca544, type: 2}
+  <Dimming>k__BackingField: {r: 0.04, g: 0.07, b: 0.13, a: 0.5}
+  <Wall>k__BackingField: {r: 0.4, g: 0.55, b: 0.8, a: 0.16}
+  <WallTop>k__BackingField: {r: 0.5, g: 0.65, b: 0.9, a: 0.34}
+  <Styles>k__BackingField:
+    _serializedList:
+    - Key: 0
+      Value:
+        <Color>k__BackingField: {r: 0.92156863, g: 0.37254903, b: 0.49019608, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField: []
+        <PlainUp>k__BackingField: {fileID: 0}
+        <PlainRight>k__BackingField: {fileID: 0}
+    - Key: 1
+      Value:
+        <Color>k__BackingField: {r: 1, g: 0.49019608, b: 0.3137255, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField: []
+        <PlainUp>k__BackingField: {fileID: 0}
+        <PlainRight>k__BackingField: {fileID: 0}
+    - Key: 2
+      Value:
+        <Color>k__BackingField: {r: 1, g: 0.92156863, b: 0.50980395, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField: []
+        <PlainUp>k__BackingField: {fileID: 0}
+        <PlainRight>k__BackingField: {fileID: 0}
+    - Key: 3
+      Value:
+        <Color>k__BackingField: {r: 0.74509805, g: 0.92156863, b: 0.5882353, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField: []
+        <PlainUp>k__BackingField: {fileID: 0}
+        <PlainRight>k__BackingField: {fileID: 0}
+    - Key: 4
+      Value:
+        <Color>k__BackingField: {r: 0.47058824, g: 0.8627451, b: 0.78431374, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField:
+        - {fileID: 0}
+        - {fileID: 21300000, guid: f56e6a2a422ed0f468252df4d5519d07, type: 3}
+        - {fileID: 21300000, guid: de942993ba3db6249a9653eef3904803, type: 3}
+        - {fileID: 21300000, guid: c256d75488258f541941b4bbf61908d1, type: 3}
+        - {fileID: 21300000, guid: 48bbe4b7fde769e4e8688b61483c9486, type: 3}
+        - {fileID: 21300000, guid: 227e7d0e92024ad40a342c1616387c30, type: 3}
+        - {fileID: 21300000, guid: 00b48a1791465f84885fec66b8d9ed9f, type: 3}
+        - {fileID: 21300000, guid: dfb31f4b80def1442b2918f183d9c406, type: 3}
+        - {fileID: 21300000, guid: d2e685c4e1a974941b331d9a38b28e84, type: 3}
+        - {fileID: 21300000, guid: a10c0442ed60a984480d2ed69095dcc7, type: 3}
+        - {fileID: 21300000, guid: 97c19c08e2ea04b45bbd06d4cb16e9c2, type: 3}
+        - {fileID: 21300000, guid: 6bd8dc431f6ea7743af02026b5c08fc8, type: 3}
+        - {fileID: 21300000, guid: abd9dea6620f18d4a89c3d6cc06f17bf, type: 3}
+        - {fileID: 21300000, guid: 8fbcb03a3fc1b6745a7ad7951f807abe, type: 3}
+        - {fileID: 21300000, guid: b9a2388a50450c846b53969356142242, type: 3}
+        - {fileID: 21300000, guid: b937c53b281de6949ba6acce0c6a8715, type: 3}
+        <PlainUp>k__BackingField: {fileID: 21300000, guid: 86267e9eba5f9a5428b6a88e6fa1cd4e, type: 3}
+        <PlainRight>k__BackingField: {fileID: 21300000, guid: 7acac4478bea11c4e949b97af9db1520, type: 3}
+    - Key: 5
+      Value:
+        <Color>k__BackingField: {r: 1, g: 0.4117647, b: 0.3529412, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField:
+        - {fileID: 0}
+        - {fileID: 21300000, guid: f56e6a2a422ed0f468252df4d5519d07, type: 3}
+        - {fileID: 21300000, guid: de942993ba3db6249a9653eef3904803, type: 3}
+        - {fileID: 21300000, guid: c256d75488258f541941b4bbf61908d1, type: 3}
+        - {fileID: 21300000, guid: 48bbe4b7fde769e4e8688b61483c9486, type: 3}
+        - {fileID: 21300000, guid: 227e7d0e92024ad40a342c1616387c30, type: 3}
+        - {fileID: 21300000, guid: 00b48a1791465f84885fec66b8d9ed9f, type: 3}
+        - {fileID: 21300000, guid: dfb31f4b80def1442b2918f183d9c406, type: 3}
+        - {fileID: 21300000, guid: d2e685c4e1a974941b331d9a38b28e84, type: 3}
+        - {fileID: 21300000, guid: a10c0442ed60a984480d2ed69095dcc7, type: 3}
+        - {fileID: 21300000, guid: 97c19c08e2ea04b45bbd06d4cb16e9c2, type: 3}
+        - {fileID: 21300000, guid: 6bd8dc431f6ea7743af02026b5c08fc8, type: 3}
+        - {fileID: 21300000, guid: abd9dea6620f18d4a89c3d6cc06f17bf, type: 3}
+        - {fileID: 21300000, guid: 8fbcb03a3fc1b6745a7ad7951f807abe, type: 3}
+        - {fileID: 21300000, guid: b9a2388a50450c846b53969356142242, type: 3}
+        - {fileID: 21300000, guid: b937c53b281de6949ba6acce0c6a8715, type: 3}
+        <PlainUp>k__BackingField: {fileID: 21300000, guid: 86267e9eba5f9a5428b6a88e6fa1cd4e, type: 3}
+        <PlainRight>k__BackingField: {fileID: 21300000, guid: 7acac4478bea11c4e949b97af9db1520, type: 3}
+    - Key: 6
+      Value:
+        <Color>k__BackingField: {r: 1, g: 0.5019608, b: 0.41960785, a: 1}
+        <Shift>k__BackingField: {x: -0.125, y: 0.125}
+        <Lines>k__BackingField: []
+        <PlainUp>k__BackingField: {fileID: 0}
+        <PlainRight>k__BackingField: {fileID: 0}
+    - Key: 7
+      Value:
+        <Color>k__BackingField: {r: 0.41960785, g: 0.72156864, b: 1, a: 1}
+        <Shift>k__BackingField: {x: 0.125, y: -0.125}
+        <Lines>k__BackingField: []
+        <PlainUp>k__BackingField: {fileID: 0}
+        <PlainRight>k__BackingField: {fileID: 0}
+    - Key: 8
+      Value:
+        <Color>k__BackingField: {r: 0.8392157, g: 0.6666667, b: 0.4117647, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField:
+        - {fileID: 0}
+        - {fileID: 21300000, guid: 251cbc426ccd789429bdb1a52bc1aea1, type: 3}
+        - {fileID: 21300000, guid: b54978e3bafd8c74c99ece9c934dc7b0, type: 3}
+        - {fileID: 21300000, guid: f6b387e5e3d53c74aa8a8df909424bc7, type: 3}
+        - {fileID: 21300000, guid: 6019dd6dbf26526418f5b836ae7fef7b, type: 3}
+        - {fileID: 21300000, guid: 8c24536d107f5084a9648d7fcce572f7, type: 3}
+        - {fileID: 21300000, guid: f356d4ae777b120408a89b70fe4297a1, type: 3}
+        - {fileID: 21300000, guid: c248860b3bed7cd44989938bf7ab1915, type: 3}
+        - {fileID: 21300000, guid: ecf3ad20e56602140baeeabc8c4b2fad, type: 3}
+        - {fileID: 21300000, guid: fead87e97317c1044887301047de9d19, type: 3}
+        - {fileID: 21300000, guid: ba2123bef25b7304a9b07bc55db5c2af, type: 3}
+        - {fileID: 21300000, guid: 4048d8623030bc048895d23e53d603ab, type: 3}
+        - {fileID: 21300000, guid: cf949a3d860f50b4c8f3f66cca5dee91, type: 3}
+        - {fileID: 21300000, guid: d26725eb9e11f55478189400dff6ac9f, type: 3}
+        - {fileID: 21300000, guid: 315b15303c467dc4f854ad96c9d1d100, type: 3}
+        - {fileID: 21300000, guid: 11c2d5f556651aa4aa1877ca64303118, type: 3}
+        <PlainUp>k__BackingField: {fileID: 21300000, guid: 26ddc224664420e4b942029a6f193afe, type: 3}
+        <PlainRight>k__BackingField: {fileID: 21300000, guid: aee0c6054cb3dbc4eb6efbf7f2d7f4b3, type: 3}
+    - Key: 9
+      Value:
+        <Color>k__BackingField: {r: 0.47058824, g: 0.6862745, b: 0.74509805, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField: []
+        <PlainUp>k__BackingField: {fileID: 0}
+        <PlainRight>k__BackingField: {fileID: 0}
+    - Key: 10
+      Value:
+        <Color>k__BackingField: {r: 1, g: 0.74509805, b: 0.19607843, a: 1}
+        <Shift>k__BackingField: {x: 0, y: 0}
+        <Lines>k__BackingField:
+        - {fileID: 0}
+        - {fileID: 21300000, guid: f56e6a2a422ed0f468252df4d5519d07, type: 3}
+        - {fileID: 21300000, guid: de942993ba3db6249a9653eef3904803, type: 3}
+        - {fileID: 21300000, guid: c256d75488258f541941b4bbf61908d1, type: 3}
+        - {fileID: 21300000, guid: 48bbe4b7fde769e4e8688b61483c9486, type: 3}
+        - {fileID: 21300000, guid: 227e7d0e92024ad40a342c1616387c30, type: 3}
+        - {fileID: 21300000, guid: 00b48a1791465f84885fec66b8d9ed9f, type: 3}
+        - {fileID: 21300000, guid: dfb31f4b80def1442b2918f183d9c406, type: 3}
+        - {fileID: 21300000, guid: d2e685c4e1a974941b331d9a38b28e84, type: 3}
+        - {fileID: 21300000, guid: a10c0442ed60a984480d2ed69095dcc7, type: 3}
+        - {fileID: 21300000, guid: 97c19c08e2ea04b45bbd06d4cb16e9c2, type: 3}
+        - {fileID: 21300000, guid: 6bd8dc431f6ea7743af02026b5c08fc8, type: 3}
+        - {fileID: 21300000, guid: abd9dea6620f18d4a89c3d6cc06f17bf, type: 3}
+        - {fileID: 21300000, guid: 8fbcb03a3fc1b6745a7ad7951f807abe, type: 3}
+        - {fileID: 21300000, guid: b9a2388a50450c846b53969356142242, type: 3}
+        - {fileID: 21300000, guid: b937c53b281de6949ba6acce0c6a8715, type: 3}
+        <PlainUp>k__BackingField: {fileID: 21300000, guid: 86267e9eba5f9a5428b6a88e6fa1cd4e, type: 3}
+        <PlainRight>k__BackingField: {fileID: 21300000, guid: 7acac4478bea11c4e949b97af9db1520, type: 3}
+  <HeatReturn>k__BackingField: {r: 0.4117647, g: 0.627451, b: 1, a: 1}
+  <Dead>k__BackingField: {r: 0.42, g: 0.44, b: 0.5, a: 1}
+  <StreetIcons>k__BackingField:
+    _serializedList:
+    - Key: 2
+      Value: {fileID: 21300000, guid: aafa48e1d3c7a5e47a178b7ac9a68628, type: 3}
+    - Key: 3
+      Value: {fileID: 21300000, guid: ab1ffdca28ba54c4e8fd5a5ea0a08003, type: 3}
+    - Key: 4
+      Value: {fileID: 21300000, guid: 58ca02a26d675c84886e881fe1307998, type: 3}
+    - Key: 5
+      Value: {fileID: 21300000, guid: 47418537dcf11ad4187fceb48f96de3c, type: 3}
+    - Key: 6
+      Value: {fileID: 21300000, guid: 8ede92f298077fd4b8fd5b2aa5f0d877, type: 3}
+    - Key: 7
+      Value: {fileID: 21300000, guid: ed2360dc6b089da4bbd6af064a7b0012, type: 3}
+    - Key: 8
+      Value: {fileID: 21300000, guid: e7a319154dec4124c9da736c2dc81285, type: 3}
+    - Key: 9
+      Value: {fileID: 21300000, guid: 1cc9559df3cc5e44ca9c69182e394f02, type: 3}
+    - Key: 11
+      Value: {fileID: 21300000, guid: 88bfbf1d208f8ff4fbefdf01aebcec6a, type: 3}
+  <HouseIcons>k__BackingField:
+    _serializedList:
+    - Key: 2
+      Value: {fileID: 21300000, guid: 1a668df4d0c40e34891ac106090d9b42, type: 3}
+    - Key: 3
+      Value: {fileID: 21300000, guid: ac7b9a8c71411a2428980dc337c17430, type: 3}
+    - Key: 4
+      Value: {fileID: 21300000, guid: 89c791d8ca09c1147b87043e874398f4, type: 3}
+    - Key: 5
+      Value: {fileID: 21300000, guid: 9829977bba62e5547a1da3d94d73295b, type: 3}
+    - Key: 6
+      Value: {fileID: 21300000, guid: e6c0054870f60fb41bce8f37763a095a, type: 3}
+    - Key: 7
+      Value: {fileID: 21300000, guid: 4535ae4e35b28064cbdcde8ff3203fa7, type: 3}
+    - Key: 8
+      Value: {fileID: 21300000, guid: 6024889ada70355419c061b86c589208, type: 3}
+    - Key: 9
+      Value: {fileID: 21300000, guid: eb8ef711ea0f89a46a7fb4a8a937585e, type: 3}
+    - Key: 10
+      Value: {fileID: 21300000, guid: 644d61c393628134f9e9fb1b124457d1, type: 3}
+  <Closed>k__BackingField: {fileID: 21300000, guid: 96c7e67f22d6db3408614a37ba7ca292, type: 3}
+  <Riser>k__BackingField: {fileID: 21300000, guid: 401c9ec731614f243a5b376dac211161, type: 3}

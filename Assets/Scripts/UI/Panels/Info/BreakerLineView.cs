@@ -21,8 +21,8 @@ public class BreakerLineView : MonoBehaviour {
 
     private string _stateKey;
 
-    public void Init(string nameKey, Action onClick) {
-        _name.SetLocalized(nameKey);
+    public void Init(string nameKey, int number, Action onClick) {
+        _name.SetLocalized(nameKey, number);
         _button.onClick.RemoveAllListeners();
         _button.onClick.AddListener(() => onClick());
     }

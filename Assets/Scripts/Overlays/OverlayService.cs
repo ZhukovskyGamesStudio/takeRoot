@@ -4,7 +4,7 @@ using LevelGeneration;
 using UniRx;
 using UnityEngine;
 
-// Линзы видит только тот, кто их включил. Провода видят только роботы, воду все
+// Линзы видит только тот, кто их включил. Провода видят только роботы, остальное все
 public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     private const float RefreshCooldown = 0.3f;
 
@@ -46,11 +46,20 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
 
     private HouseLens CreateLens(OverlayType type) {
         RectInt map = _configs.FogOfWarConfig.MapRect;
-        if (type == OverlayType.Electricity) {
-            return new WiresLens(_configs.WiresLensConfig, _fog, map, _district?.Wires ?? new List<HouseWires>(), _district?.PowerLines ?? new List<StreetLine>());
-        }
+        NetworksLensConfig networks = _configs.NetworksLensConfig;
+        DistrictUtilities utilities = _district?.Utilities;
+        List<StreetLine> none = new();
+        return type switch {
+            OverlayType.Electricity => new WiresLens(_configs.WiresLensConfig, networks, _fog, map, _district?.Wires ?? new List<HouseWires>(), _district?.PowerLines ?? none, utilities),
+            OverlayType.Plumbing => new PipesLens(_configs.PipesLensConfig, networks, _fog, map, _district?.Pipes ?? new List<HousePipes>(), _district?.WaterLines ?? none, utilities),
+            OverlayType.Heating => CreateNetworkLens(NetworkKind.Heat),
+            OverlayType.Sewer => CreateNetworkLens(NetworkKind.Sewer, NetworkKind.Storm),
+            OverlayType.Gas => CreateNetworkLens(NetworkKind.Gas),
+            OverlayType.Telecom => CreateNetworkLens(NetworkKind.Telecom),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+        };
 
-        return new PipesLens(_configs.PipesLensConfig, _fog, map, _district?.Pipes ?? new List<HousePipes>(), _district?.WaterLines ?? new List<StreetLine>());
+        NetworkLens CreateNetworkLens(params NetworkKind[] kinds) => new(type + "Lens", networks, _fog, map, _district?.Networks ?? new List<HouseNetworkStorey>(), utilities, kinds);
     }
 
     // Пока линза включена, поселенцы открывают новые комнаты

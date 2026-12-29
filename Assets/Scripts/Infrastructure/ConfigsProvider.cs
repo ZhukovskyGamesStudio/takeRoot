@@ -22,6 +22,7 @@ public class ConfigsProvider : IConfigsProvider {
     public LightingConfig LightingConfig { get; set; }
     public WiresLensConfig WiresLensConfig { get; set; }
     public PipesLensConfig PipesLensConfig { get; set; }
+    public NetworksLensConfig NetworksLensConfig { get; set; }
 
     public ConfigsProvider() {
         CacheConfigs();
@@ -43,6 +44,7 @@ public class ConfigsProvider : IConfigsProvider {
         LightingConfig = Resources.LoadAll<LightingConfig>("Configs").FirstOrDefault();
         WiresLensConfig = Resources.LoadAll<WiresLensConfig>("Configs").FirstOrDefault();
         PipesLensConfig = Resources.LoadAll<PipesLensConfig>("Configs").FirstOrDefault();
+        NetworksLensConfig = Resources.LoadAll<NetworksLensConfig>("Configs").FirstOrDefault();
 
         OccurenceMainConfig = Resources.LoadAll<OccurenceMainConfig>("Configs").FirstOrDefault();
         OccurenceConfigs = Resources.LoadAll<OccurenceConfig>("Configs/Occurencies").ToList();

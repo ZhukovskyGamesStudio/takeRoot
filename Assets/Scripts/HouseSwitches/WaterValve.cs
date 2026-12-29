@@ -10,9 +10,10 @@ public class WaterValve : IHouseSwitch {
     public Vector2Int Place { get; }
     public IReadOnlyList<Vector2Int> StandingCells { get; }
     public bool IsOn { get; private set; } = true;
-    public bool IsLive => IsOn && (_type == ValveType.Main || _water.HasCold);
+    public int Number => 0;
+    public bool IsLive => IsOn && (_type == ValveType.Main ? _water.HasColdBeforeMain : _water.HasCold);
 
-    public string NameKey => _type switch { ValveType.Main => "кран дома", ValveType.Boiler => "кран котла", _ => "кран" };
+    public string NameKey => _type switch { ValveType.Main => _water.Flat == 0 ? "кран дома" : "кран квартиры", ValveType.Boiler => "кран котла", _ => "кран" };
 
     public string StateKey {
         get {
