@@ -27,6 +27,10 @@ namespace LevelGeneration {
         private static readonly Color CeilingLampColor = new(0.55f, 0.49f, 0.4f);
         private const float CeilingLampRadius = 7f;
 
+        // Голая лампа накаливания. Другого света в подвале нет, поэтому она теплее комнатной и бьёт дальше
+        private static readonly Color BasementLampColor = new(0.48f, 0.37f, 0.25f);
+        private const float BasementLampRadius = 7.5f;
+
         // Середина розетки ниже середины клетки
         private const float SocketShift = 0.22f;
 
@@ -217,11 +221,12 @@ namespace LevelGeneration {
             _roadPainter.Paint(roads);
         }
 
-        // Подвалы стоят в сплошном грунте. Дальше полосы его не видно: туда не доходит камера
+        // Подвалы стоят в сплошном грунте, он продолжается и за краем карты. Сверху запас мал: там уже улица
         private void DrawSoil() {
-            const int margin = 2;
-            Vector2Int position = _plan.Area.position + Vector2Int.up * (Storeys.Basement * Storeys.MapOffset), size = _plan.Area.size + Vector2Int.up * Storeys.Height;
-            SoilMesh.Create("Soil", new RectInt(position - Vector2Int.one * margin, size + Vector2Int.one * (margin * 2)), _config, GrassOrder, _root);
+            const int beyond = 80, above = Storeys.Height + 2;
+            RectInt ground = _plan.Area;
+            int bottom = ground.yMin - Storeys.MapOffset;
+            SoilMesh.Create("Soil", new RectInt(ground.xMin - beyond, bottom - beyond, ground.width + 2 * beyond, ground.height + beyond + above), _config, GrassOrder, _root);
         }
 
         // Подвал ниже нуля
@@ -533,7 +538,7 @@ namespace LevelGeneration {
             }
 
             foreach (Vector2Int lamp in plan.CeilingLamps) {
-                SpawnCeilingLamp(lamp + position, power == null ? null : WatchLamp(power, plan, storey, lamp, WirePointType.Lamp));
+                SpawnCeilingLamp(lamp + position, plan.IsBasement, power == null ? null : WatchLamp(power, plan, storey, lamp, WirePointType.Lamp));
             }
 
             foreach (WallItemPlan item in plan.WallItems) {
@@ -849,12 +854,12 @@ namespace LevelGeneration {
         }
 
         // Потолка сверху не видно, рисовать нечего, есть только свет
-        private void SpawnCeilingLamp(Vector2Int position, IObservable<bool> power) {
+        private void SpawnCeilingLamp(Vector2Int position, bool isInBasement, IObservable<bool> power) {
             GameObject lamp = new("CeilingLamp");
             lamp.SetActive(false);
             lamp.transform.SetParent(_root, false);
             lamp.transform.position = new Vector3(position.x, position.y);
-            lamp.AddComponent<LightSource>().Init(CeilingLampColor, CeilingLampRadius);
+            lamp.AddComponent<LightSource>().Init(isInBasement ? BasementLampColor : CeilingLampColor, isInBasement ? BasementLampRadius : CeilingLampRadius);
             lamp.SetActive(true);
             power?.Subscribe(lamp.SetActive).AddTo(lamp);
         }
