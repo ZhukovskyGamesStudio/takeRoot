@@ -340,6 +340,8 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: bfdb3505ca906fa4faca0a7f79f8421d, type: 3}
     - Key: 707
       Value: {fileID: 4041664775979916256, guid: 6e9f51018404b714fb6a628dd3f135ca, type: 3}
+    - Key: 806
+      Value: {fileID: 4328722215501271583, guid: fbbedc4035f0cec9af1d3c61ef82d03c, type: 3}
   <Views>k__BackingField:
     _serializedList:
     - Key: 600
@@ -688,6 +690,10 @@ MonoBehaviour:
       Value: {fileID: 4904022281247563331, guid: 6322e26c25c6cc34986704fb8240fc3e, type: 3}
     - Key: 306
       Value: {fileID: 4904022281247563331, guid: 3de566cf4bf0a5d4ab2a9dfb35b8c4ad, type: 3}
+    - Key: 308
+      Value: {fileID: 4904022281247563331, guid: e28d9d8f1d2ad08574bb94d3222042e3, type: 3}
+    - Key: 309
+      Value: {fileID: 4904022281247563331, guid: 60a22b0c7f9d72983a2920361a218756, type: 3}
   <Stairs>k__BackingField: {fileID: 2768912466084343582, guid: ec514f4a97d18b24284acec682fe8fc2, type: 3}
   <StairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: ca0ae81862a0aa14591c6b861bc11895, type: 3}
   <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}
