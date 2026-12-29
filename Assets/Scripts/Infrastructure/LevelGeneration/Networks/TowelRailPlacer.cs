@@ -13,30 +13,82 @@ namespace LevelGeneration {
             _network = network;
         }
 
+        // Частный дом: каждый на лучшем месте, трубу от котла к нему подведут
         public void PlaceAll() {
             for (int storey = 0; storey < _network.Storeys.Count; storey++) {
-                foreach (RoomPlan room in _network.Storeys[storey].Plan.Rooms.Where(r => r.Type == RoomType.Bathroom)) {
-                    Place(storey, room);
+                foreach (RoomPlan room in GetBathrooms(storey)) {
+                    StoreyMap map = _network.Storeys[storey];
+                    Vector2 target = GetTarget(map.Plan, room);
+                    WallSpace space = new(map.Plan);
+                    Hang(storey, room, map.GetWalls(room).OrderBy(w => IsFree(space, room, w) ? 0 : 1).ThenBy(w => (w - target).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First());
                 }
             }
         }
 
-        private void Place(int storey, RoomPlan room) {
-            StoreyMap map = _network.Storeys[storey];
-            WallSpace space = new(map.Plan);
-            Vector2 target = GetTarget(map.Plan, room);
-            List<Vector2Int> walls = map.GetWalls(room).OrderBy(w => (w - target).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).ToList();
-            foreach (Vector2Int wall in walls.Where(w => room.Cells.Contains(w + Vector2Int.down))) {
-                if (space.IsFree(room, WallItemType.TowelRail, wall, 0, 0.1f)) {
-                    WallItemPlan item = new() { Type = WallItemType.TowelRail, Position = wall };
-                    map.Plan.WallItems.Add(item);
-                    _network.AddItem(storey, HouseNodeType.TowelRail, item, room.Flat);
-                    return;
+        // Дом с центральным отоплением: в ванных друг над другом они висят прямо на общем стояке. Возвращает, где стояки
+        public List<Vector2Int> PlaceOnRisers(ICollection<Vector2Int> taken) {
+            List<(int storey, RoomPlan room)> left = Enumerable.Range(0, _network.Storeys.Count).SelectMany(s => GetBathrooms(s).Select(r => (s, r))).ToList();
+            List<Vector2Int> risers = new();
+            while (left.Count > 0) {
+                RoomPlan lowest = left[0].room;
+                List<(int storey, RoomPlan room)> column = left.GroupBy(r => r.storey).Select(g => g.FirstOrDefault(r => r.room == lowest || r.storey != left[0].storey && r.room.Bounds.Overlaps(lowest.Bounds))).Where(r => r.room != null).ToList();
+                List<Vector2Int> places = FindRiser(column, taken.Concat(risers).ToList());
+                if (places.Count == 0) {
+                    // Этажи не совпали: у этой ванной свой стояк
+                    column = column.Take(1).ToList();
+                    places = FindRiser(column, risers);
                 }
+
+                left.RemoveAll(column.Contains);
+                if (places.Count == 0) {
+                    continue;
+                }
+
+                risers.Add(places[0]);
+                _network.AddRiser(places[0], column.Max(r => r.storey));
+                column.ForEach(r => Hang(r.storey, r.room, places[0]));
+            }
+
+            return risers;
+        }
+
+        // Стена на всех этажах до верхней ванной. Лучше там, где его видно и рядом горячая вода
+        private List<Vector2Int> FindRiser(List<(int storey, RoomPlan room)> column, List<Vector2Int> taken) {
+            const float hidden = 20f, nearOther = 5f;
+            int top = column.Max(r => r.storey);
+            List<(StoreyMap map, WallSpace space, RoomPlan room, Vector2 target)> rooms = column.Select(r => (_network.Storeys[r.storey], new WallSpace(_network.Storeys[r.storey].Plan), r.room, GetTarget(_network.Storeys[r.storey].Plan, r.room))).ToList();
+            IEnumerable<Vector2Int> common = rooms[0].map.GetWalls(rooms[0].room);
+            foreach (var other in rooms.Skip(1)) {
+                common = common.Intersect(other.map.GetWalls(other.room));
+            }
+
+            return common.Where(w => _network.Storeys.Take(top + 1).All(s => s.IsWall(w)) && !taken.Contains(w)).OrderBy(GetScore).ThenBy(w => w.x).ThenBy(w => w.y).ToList();
+
+            float GetScore(Vector2Int wall) {
+                float score = taken.Any(t => (t - wall).sqrMagnitude <= 1) ? nearOther : 0f;
+                foreach (var r in rooms) {
+                    score += ((wall - r.target).magnitude + (IsFree(r.space, r.room, wall) ? 0f : hidden)) / rooms.Count;
+                }
+
+                return score;
+            }
+        }
+
+        private IEnumerable<RoomPlan> GetBathrooms(int storey) => _network.Storeys[storey].Plan.Rooms.Where(r => r.Type == RoomType.Bathroom);
+
+        private static bool IsFree(WallSpace space, RoomPlan room, Vector2Int wall) => room.Cells.Contains(wall + Vector2Int.down) && space.IsFree(room, WallItemType.TowelRail, wall, 0, 0.1f);
+
+        private void Hang(int storey, RoomPlan room, Vector2Int wall) {
+            HousePlan plan = _network.Storeys[storey].Plan;
+            if (IsFree(new WallSpace(plan), room, wall)) {
+                WallItemPlan item = new() { Type = WallItemType.TowelRail, Position = wall };
+                plan.WallItems.Add(item);
+                _network.AddItem(storey, HouseNodeType.TowelRail, item, room.Flat);
+                return;
             }
 
             WallItemShape shape = WallItemShapes.Get(WallItemType.TowelRail);
-            _network.AddNode(storey, HouseNodeType.TowelRail, walls[0], room.Flat, shape.Bottom + shape.Height / 2f);
+            _network.AddNode(storey, HouseNodeType.TowelRail, wall, room.Flat, shape.Bottom + shape.Height / 2f);
         }
 
         // У стояка горячей воды, а где его нет — у ванны

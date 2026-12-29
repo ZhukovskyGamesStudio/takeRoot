@@ -9,23 +9,32 @@ namespace LevelGeneration {
             StoreyMap map = network.Storeys[storey];
             PipeRouter router = new(map, source, getCost);
             router.Lay(device);
-            List<Vector2Int> path = router.Lines.Keys.OrderBy(c => (c - device).sqrMagnitude).ThenBy(c => c.x).ThenBy(c => c.y).ToList();
+            network.AddLines(storey, router.Lines);
+            List<Vector2Int> path = GetPath(router.Lines, source, device);
             WallSpace space = new(map.Plan);
-            // Счётчик висит прямо на трубе, а если там занято, то рядом
-            Vector2Int? seen = space.GetVisibleWalls(room).Where(w => w != device && w != source && space.IsFree(room, WallItemType.GasMeter, w, 0, 0.05f))
-                .OrderBy(w => path.Min(c => (c - w).sqrMagnitude)).ThenBy(w => (w - device).sqrMagnitude).ThenBy(w => w.x).Cast<Vector2Int?>().FirstOrDefault();
-            if (seen is { } position) {
-                WallItemPlan item = new() { Type = WallItemType.GasMeter, Position = position };
+            HashSet<Vector2Int> seen = space.GetVisibleWalls(room).ToHashSet();
+            // Труба поднимается к счётчику, а из него спускается в соседней клетке. Там, где счётчика не было бы видно, он прямо на трубе в стене
+            int place = Enumerable.Range(1, Mathf.Max(0, path.Count - 2)).Where(i => path[i].y == path[i + 1].y && seen.Contains(path[i]) && seen.Contains(path[i + 1]) && space.IsFree(room, WallItemType.GasMeter, path[i], 0, 0.05f))
+                .DefaultIfEmpty(-1).Last();
+            if (place > 0) {
+                WallItemPlan item = new() { Type = WallItemType.GasMeter, Position = path[place] };
                 map.Plan.WallItems.Add(item);
-                network.AddItem(storey, HouseNodeType.GasMeter, item, room.Flat);
-                router.Lay(position);
-            } else {
-                WallItemShape shape = WallItemShapes.Get(WallItemType.GasMeter);
-                Vector2Int middle = path.Where(c => c != device && c != source && map.IsWall(c)).DefaultIfEmpty(source).First();
-                network.AddNode(storey, HouseNodeType.GasMeter, middle, room.Flat, shape.Bottom + shape.Height / 2f);
+                network.AddItem(storey, HouseNodeType.GasMeter, item, room.Flat).Exit = path[place + 1];
+                return;
             }
 
-            network.AddLines(storey, router.Lines);
+            List<Vector2Int> middle = path.Skip(1).SkipLast(1).Where(map.IsWall).ToList();
+            network.AddNode(storey, HouseNodeType.GasMeter, middle.Count > 0 ? middle[middle.Count / 2] : source, room.Flat);
+        }
+
+        private static List<Vector2Int> GetPath(Dictionary<Vector2Int, WireSides> lines, Vector2Int from, Vector2Int to) {
+            List<Vector2Int> path = new() { from };
+            while (path[^1] != to) {
+                Vector2Int cell = path[^1];
+                path.Add(StoreyMap.Steps.Where(s => (lines[cell] & WireSidesExtensions.GetSide(s)) != 0).Select(s => cell + s).First(c => path.Count < 2 || c != path[^2]));
+            }
+
+            return path;
         }
     }
 }

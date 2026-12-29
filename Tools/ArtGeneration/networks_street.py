@@ -289,8 +289,9 @@ def bushing(s, x, d, low):
     s.add(drum(x, d, 2.6, low + 19, low + 21), iron, 0.2, seam=False)
 
 
-def transformer_kiosk():
-    """Киоск КТП 10/0,4 кВ: 2,3 × 1,4 м, стены 2 м. На крыше башенка, в неё сверху приходят три провода 10 кВ."""
+def transformer_kiosk(is_cable=False):
+    """Киоск КТП 10/0,4 кВ: 2,3 × 1,4 м, стены 2 м. На крыше башенка, в неё сверху приходят три провода 10 кВ.
+    is_cable — ток приходит кабелем из-под земли: башенки нет, над трансформатором вытяжной короб."""
     w, h, ground = 160, 300, 294
     c, s = Canvas(w, h), Scene(w, h, ground)
     x0, x1, deep, tall = 5, 152, 88, 130
@@ -328,11 +329,17 @@ def transformer_kiosk():
         out, face, top = np.full(x.shape, None, object), n[2] < -0.6, n[1] > 0.6
         a, row = np.floor(x), np.floor(d * DEPTH)
         out[top] = hexed(trim[5])
-        # Грязь у швов, у переднего края и вокруг башенки
+        # Грязь у швов, у переднего края и вокруг башенки или короба
         out[top & grime(a, row + 5, 4)] = hexed(trim[4])
-        for u, start, end in ((left + 13, 14, 36), (left + 14, 24, 36), (left + 33, 27, 36), (x0 + 99, 20, 38), (x0 + 100, 6, 30)):
+        streaks = ((vent + 24, 14, 28), (vent + 25, 20, 28), (vent + 7, 23, 28)) if is_cable else ((left + 13, 14, 36), (left + 14, 24, 36), (left + 33, 27, 36))
+        for u, start, end in streaks + ((x0 + 99, 20, 38), (x0 + 100, 6, 30)):
             out[top & (a == u) & (row >= start) & (row <= end)] = hexed(trim[4])
-        out[top & (a >= left - 1) & (a <= right) & (row > 30) & (row < 38)] = hexed(trim[3])
+        if is_cable:
+            out[top & (a >= vent - 1) & (a <= vent + 33) & (row > 25) & (row < 30)] = hexed(trim[3])
+            # Тень короба уходит вправо, как у киоска на земле
+            out[top & (a > vent + 29) & (a <= vent + 33) & (row > 25 + (a > vent + 32)) & (row < 44 - (a - vent - 30))] = hexed(trim[3])
+        else:
+            out[top & (a >= left - 1) & (a <= right) & (row > 30) & (row < 38)] = hexed(trim[3])
         # Листы кровли соединены стоячим фальцем
         for k in (x0 + 48, x0 + 98):
             out[top & (a == k)] = hexed(trim[2])
@@ -350,6 +357,23 @@ def transformer_kiosk():
         warning(out, leaf, a, b, (left + right) // 2 - 1, tall + 30, 13)
         return np.zeros(x.shape), list(eave(out, face, b, high, wall))
 
+    def exhaust(x, y, d, n):
+        out, face = np.full(x.shape, None, object), n[2] < -0.6
+        a, b = np.floor(x), np.floor(y)
+        louvre(out, face, a, b, vent + 4, vent + 25, tall + 14, 3, wall)
+        # Ржавчина на нижней кромке, от неё потёк по крыше
+        out[face & (b < tall + 13) & (a >= vent + 20) & (a <= vent + 26)] = "7d6455"
+        out[face & (b < tall + 12) & (a >= vent + 22) & (a <= vent + 25)] = RUST
+        return np.zeros(x.shape), list(eave(out, face, b, tall + 25, wall))
+
+    def lid(x, y, d, n):
+        out, top = np.full(x.shape, None, object), n[1] > 0.6
+        a, row = np.floor(x) - vent, np.floor(d * DEPTH)
+        # Отгиб листа по краям, у переднего края сбоку скопилась пыль
+        out[top & (((a == 0) | (a == 29)) & (row < 52) | (row == 51) & (a >= 0) & (a <= 29))] = hexed(trim[3])
+        out[top & (a > 2) & (a < 12) & (row == 28)] = hexed(trim[3])
+        return np.zeros(x.shape), list(out)
+
     def slab(x, y, d, n):
         out, face = np.full(x.shape, None, object), n[2] < -0.6
         # Два блока впритык, понизу земляные брызги
@@ -357,21 +381,25 @@ def transformer_kiosk():
         out[face & (y < 3 + (np.sin(x / 7) > 0.3))] = "625e57"
         return np.zeros(x.shape), list(out)
 
-    left, right, high = x0 + 8, x0 + 56, tall + 74
+    left, right, high, vent = x0 + 8, x0 + 56, tall + 74, x0 + 56
     s.add(box(x0, x1, 0, 10, -3, deep), PLINTH, 0.2, slab)
     s.add(box(x0 + 3, x1 - 3, 10, 14, 3, deep - 3), tones("4b4844"), -0.6)
     s.add(box(x0, x1, 14, tall, 0, deep), wall, 0, front)
     s.add(box(x0 - 4, x1 + 4, tall, tall + 11, -6, deep + 3), trim, 0.2, roof)
-    s.add(box(left - 1, right + 1, tall + 11, tall + 14, 42.5, 45), wall, -0.6)
-    s.add(box(left, right, tall + 14, high, 44, 80), wall, 0, tower)
-    s.add(box(left - 3, right + 3, high, high + 5, 40, 83), trim, 0.2)
-    for x in (left + 7, (left + right) / 2, right - 7):
-        bushing(s, x, 58, high + 5)
+    if is_cable:
+        s.add(box(vent, vent + 30, tall + 11, tall + 26, 36, 60), wall, 0, exhaust)
+        s.add(box(vent - 3, vent + 33, tall + 26, tall + 29, 32, 63), trim, 0.2, lid)
+    else:
+        s.add(box(left - 1, right + 1, tall + 11, tall + 14, 42.5, 45), wall, -0.6)
+        s.add(box(left, right, tall + 14, high, 44, 80), wall, 0, tower)
+        s.add(box(left - 3, right + 3, high, high + 5, 40, 83), trim, 0.2)
+        for x in (left + 7, (left + right) / 2, right - 7):
+            bushing(s, x, 58, high + 5)
     finish(c, s, None, back=100, skirt=22)
     # Лишняя точка контура у пыли под жалюзи
     c.dot(84, 270, "857f74")
     # Бока башенки на фоне крыши обведены той же линией, что и на фоне земли
-    for side, out in ((13, 12), (60, 61)):
+    for side, out in () if is_cable else ((13, 12), (60, 61)):
         c.rect(side, 74, side, 110, "3e403e")
         c.rect(out, 75, out, 110, trim[5])
     # Навесной замок под средней ручкой
@@ -379,7 +407,7 @@ def transformer_kiosk():
     c.rect(x0 + 44, y - 2, x0 + 46, y, "3b3b3e")
     c.dot(x0 + 45, y - 1, hexed(wall[3]))
     c.framed(x0 + 43, y + 1, x0 + 47, y + 5, "8f8152", "3f3a2c")
-    c.save("transformer_kiosk")
+    c.save("transformer_kiosk_cable" if is_cable else "transformer_kiosk")
 
 
 YELLOW = tones("b08f3f")
@@ -869,7 +897,7 @@ def hydrant_sign():
     c.save("hydrant_sign", flat="жестяной лист на стене")
 
 
-THINGS = {"hatch": hatches, "gas": hatch_gas, "drain": drains, "kiosk": transformer_kiosk, "cabinet": gas_cabinet, "telecom": telecom_cabinet,
+THINGS = {"hatch": hatches, "gas": hatch_gas, "drain": drains, "kiosk": transformer_kiosk, "kiosk_cable": lambda: transformer_kiosk(True), "cabinet": gas_cabinet, "telecom": telecom_cabinet,
           "pole": pole_10kv, "tower": tower_110, "sign": hydrant_sign}
 
 if __name__ == "__main__":

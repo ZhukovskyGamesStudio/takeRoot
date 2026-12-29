@@ -149,7 +149,7 @@ namespace LevelGeneration {
                 foreach (Vector2Int shift in GetShifts(maxShift, 1)) {
                     FurniturePlan item = new() { Type = type, Position = start + shift };
                     RectInt area = item.Footprint, wide = new(area.xMin - 1, area.yMin - front, area.width + 2, area.height + front + 1);
-                    if (!wide.GetCells().All(c => canClear ? IsPlantable(c) : _plan.IsFree(c)) || !IsInSight(item)) {
+                    if (!wide.GetCells().All(c => canClear ? IsPlantable(c) : _plan.IsFree(c)) || !IsInSight(item) || IsBehindPole(item) || IsAtCarpet(item)) {
                         continue;
                     }
 
@@ -169,6 +169,16 @@ namespace LevelGeneration {
             RectInt drawn = item.Drawn;
             return !_plan.IsTouchingPavilion(drawn) && !_plan.Playgrounds.Concat(_plan.Surfaces).Concat(_plan.Gardens).Any(drawn.Overlaps) &&
                    !_plan.Houses.Any(h => new RectInt(h.Drawn.xMin - 1, h.Drawn.yMin - toFacade, h.Drawn.width + 2, h.Drawn.height + toFacade).Overlaps(drawn) || h.Plan.IsPrivate && h.Plot.Overlaps(item.Footprint) || h.Grounds.Overlaps(item.Footprint));
+        }
+
+        // Поздний киоск и шкаф связи встают, когда фонари уже стоят: столб перечеркнул бы дверцу
+        private bool IsBehindPole(FurniturePlan item) {
+            return _plan.Objects.Any(o => o.Type is FurnitureType.Lamppost or FurnitureType.TallLamp or FurnitureType.PowerPole && o.Position.y < item.Position.y && o.Drawn.Overlaps(item.Drawn));
+        }
+
+        private bool IsAtCarpet(FurniturePlan item) {
+            const int apart = 20;
+            return item.Type is FurnitureType.TransformerKiosk or FurnitureType.GasCabinet && _plan.Objects.Any(o => o.Type == FurnitureType.CarpetRack && (o.Position - item.Position).sqrMagnitude < apart * apart);
         }
 
         // Один шкаф связи на группу домов с подъездами: ближе всего ко всем их вводам

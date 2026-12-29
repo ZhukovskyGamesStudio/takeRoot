@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using LevelGeneration;
+using UnityEngine;
 
 // Проводка одного хозяина на одном этаже дома, поставленного на карту
 public class HouseWires : HouseStorey {
@@ -8,6 +10,7 @@ public class HouseWires : HouseStorey {
     // Вводной щит всего дома
     public HousePower Main;
     public WiringPlan Plan;
+    public override IEnumerable<Vector2Int> Cells => Plan.Wires.Keys;
 
     // Рисует ещё и кабели под полом, они на весь дом одни
     public bool HasUnder;

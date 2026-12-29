@@ -18,11 +18,12 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     private const float ClosedBrightness = 0.55f;
     private const float OpenBorderBrightness = 0.86f;
 
+    private const float FaintRow = 0.45f;
     private const float LegendRow = 28f, LegendGap = 10f, SwatchSize = 14f;
 
     private static readonly Dictionary<NetworkKind, string> NetworkNames = new() {
         { NetworkKind.Heat, "тепло" }, { NetworkKind.MidVoltage, "ток 10 кВ" }, { NetworkKind.ColdWater, "вода" }, { NetworkKind.Sewer, "канализация" }, { NetworkKind.Storm, "ливнёвка" },
-        { NetworkKind.Gas, "газ" }, { NetworkKind.Telecom, "связь" }
+        { NetworkKind.Gas, "газ" }, { NetworkKind.Telecom, "связь" }, { NetworkKind.HighVoltage, "ЛЭП 110 кВ" }
     };
 
     [SerializeField]
@@ -42,9 +43,16 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     private SerializedDictionary<FacilityKind, Sprite> _facilityIcons;
 
     private readonly List<GameObject> _facilityMarks = new();
-    private Texture2D _plainMap, _networksMap;
+    private readonly Dictionary<NetworkKind, CanvasGroup> _legendRows = new();
+
+    // Карта с каждой сетью рисуется, когда её впервые выбрали
+    private readonly Dictionary<NetworkKind, Texture2D> _networkMaps = new();
+    private Texture2D _plainMap;
+    private Color32[] _basePixels;
+    private CityMapPainter _painter;
     private GameObject _legend;
     private bool _hasNetworks;
+    private NetworkKind _network = NetworkKind.Heat;
     private CityPlan _city;
     private Dictionary<Vector2Int, int> _openCells;
     private Vector2Int? _selected;
@@ -86,13 +94,15 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
             _city = await CityStorage.GetAsync(seed);
             _openCells = CityCells.FindOpen(_city);
             CityMapPainter painter = new(_city, MetersPerPixel);
-            (Color32[] plain, Color32[] networks) = await Task.Run(() => {
-                Color32[] map = DimClosedCells(painter.Paint(), painter.Size.x);
-                return (painter.PaintUtilities(map, false), painter.PaintUtilities(map, true));
+            (Color32[] map, Color32[] plain) = await Task.Run(() => {
+                Color32[] pixels = DimClosedCells(painter.Paint(), painter.Size.x);
+                return (pixels, painter.PaintUtilities(pixels, null));
             });
             // Пока считали, из меню могли выйти
             if (this != null) {
-                Show(plain, networks, painter.Size);
+                _painter = painter;
+                _basePixels = map;
+                Show(plain, painter.Size);
             }
         } catch (System.Exception e) {
             Debug.LogException(e);
@@ -101,10 +111,9 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         }
     }
 
-    private void Show(Color32[] plain, Color32[] networks, Vector2Int size) {
+    private void Show(Color32[] plain, Vector2Int size) {
         DestroyMaps();
         _plainMap = CreateTexture(plain, size);
-        _networksMap = CreateTexture(networks, size);
         ShowNetworks(_hasNetworks);
         _map.color = Color.white;
         _map.rectTransform.sizeDelta = size;
@@ -123,27 +132,45 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     }
 
     private void DestroyMaps() {
-        foreach (Texture2D texture in new[] { _plainMap, _networksMap }) {
-            if (texture != null) {
-                Destroy(texture);
-            }
+        foreach (Texture2D texture in _networkMaps.Values.Append(_plainMap).Where(t => t != null)) {
+            Destroy(texture);
         }
+
+        _networkMaps.Clear();
     }
 
     private void ShowNetworks(bool hasNetworks) {
         _hasNetworks = hasNetworks;
-        _map.texture = hasNetworks ? _networksMap : _plainMap;
+        _map.texture = hasNetworks ? GetNetworkMap(_network) : _plainMap;
         _legend.SetActive(hasNetworks);
+        foreach ((NetworkKind kind, CanvasGroup row) in _legendRows) {
+            row.alpha = kind == _network ? 1f : FaintRow;
+        }
     }
 
-    // Кнопка такая же, как внизу экрана, но в углу карты, под ней расшифровка цветов
+    private Texture2D GetNetworkMap(NetworkKind kind) {
+        if (!_networkMaps.TryGetValue(kind, out Texture2D map)) {
+            _networkMaps[kind] = map = CreateTexture(_painter.PaintUtilities(_basePixels, kind), _painter.Size);
+        }
+
+        return map;
+    }
+
+    private void SelectNetwork(NetworkKind kind) {
+        if (!_isLoading && _plainMap != null) {
+            _network = kind;
+            ShowNetworks(true);
+        }
+    }
+
+    // Кнопка такая же, как внизу экрана, но в углу карты, под ней список сетей: ярко видна та, которую выбрали
     private void CreateNetworksButton() {
         RectTransform viewport = (RectTransform)_map.transform.parent;
         Button button = Instantiate(_closeButton, viewport);
         button.name = "Networks Button";
         button.GetComponentInChildren<TextMeshProUGUI>().SetLocalized("сети");
         button.onClick.AddListener(() => {
-            if (!_isLoading && _networksMap != null) {
+            if (!_isLoading && _plainMap != null) {
                 ShowNetworks(!_hasNetworks);
             }
         });
@@ -153,17 +180,22 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     }
 
     private void CreateLegend(RectTransform parent, Vector2 offset, float width) {
-        List<(string name, Color32 color)> rows = CityMapPainter.Networks.Select(n => (NetworkNames[n.kind], n.color)).Append(("ЛЭП 110 кВ", CityMapPainter.PowerLine)).ToList();
+        List<(NetworkKind kind, Color32 color)> rows = CityMapPainter.Networks.Append((NetworkKind.HighVoltage, CityMapPainter.PowerLine)).ToList();
         Image back = CreateImage("Legend", parent, new Color(0.07f, 0.09f, 0.08f, 0.85f));
         PlaceInCorner(back.rectTransform, offset, new Vector2(width, rows.Count * LegendRow + LegendGap));
         _legend = back.gameObject;
         for (int i = 0; i < rows.Count; i++) {
-            float top = LegendGap / 2f + i * LegendRow;
-            PlaceInCorner(CreateImage("Swatch", back.transform, rows[i].color).rectTransform, new Vector2(LegendGap, top + (LegendRow - SwatchSize) / 2f), Vector2.one * SwatchSize);
-            TextMeshProUGUI text = Instantiate(_description, back.transform);
+            NetworkKind kind = rows[i].kind;
+            Image row = CreateImage("Row", back.transform, Color.clear);
+            row.raycastTarget = true;
+            row.gameObject.AddComponent<Button>().onClick.AddListener(() => SelectNetwork(kind));
+            _legendRows[kind] = row.gameObject.AddComponent<CanvasGroup>();
+            PlaceInCorner(row.rectTransform, new Vector2(0f, LegendGap / 2f + i * LegendRow), new Vector2(width, LegendRow));
+            PlaceInCorner(CreateImage("Swatch", row.transform, rows[i].color).rectTransform, new Vector2(LegendGap, (LegendRow - SwatchSize) / 2f), Vector2.one * SwatchSize);
+            TextMeshProUGUI text = Instantiate(_description, row.transform);
             text.raycastTarget = false;
-            text.SetLocalized(rows[i].name);
-            PlaceInCorner(text.rectTransform, new Vector2(LegendGap * 2f + SwatchSize, top), new Vector2(width - LegendGap * 3f - SwatchSize, LegendRow));
+            text.SetLocalized(NetworkNames[kind]);
+            PlaceInCorner(text.rectTransform, new Vector2(LegendGap * 2f + SwatchSize, 0f), new Vector2(width - LegendGap * 3f - SwatchSize, LegendRow));
         }
 
         _legend.SetActive(false);

@@ -26,6 +26,10 @@ public class NetworksLensConfig : LensConfig {
     public AYellowpaper.SerializedCollections.SerializedDictionary<HouseNodeType, Sprite> HouseIcons { get; private set; } = new();
 
     [field: SerializeField]
+    [field: Tooltip("Щит в трансформаторной будке, от него расходятся линии к домам")]
+    public Sprite Board { get; private set; }
+
+    [field: SerializeField]
     [field: Tooltip("Стоит вместо узла, который перекрыли")]
     public Sprite Closed { get; private set; }
 

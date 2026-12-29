@@ -24,10 +24,14 @@ namespace LevelGeneration {
         };
 
         public static readonly Color32 PowerLine = new(244, 240, 255, 255);
+        private static readonly Color32 FaintPowerLine = new(146, 148, 138, 255);
         private static readonly Color32 Facility = new(196, 104, 84, 255), Fence = new(58, 44, 44, 255), Pylon = new(40, 36, 52, 255);
 
         // Мачты 110 кВ стоят примерно через столько метров
         private const float PylonStep = 200f;
+
+        // Толщина выбранной сети в пикселях карты
+        private const float SelectedTrunk = 4f, SelectedBranch = 2.5f;
 
         private readonly CityPlan _plan;
         private readonly int _metersPerPixel, _width, _height;
@@ -70,20 +74,26 @@ namespace LevelGeneration {
             return _pixels;
         }
 
-        // Станции и ЛЭП поверх готовой карты, а по кнопке и всё, что лежит под улицами. Сама карта остаётся прежней
-        public Color32[] PaintUtilities(Color32[] map, bool hasNetworks) {
+        // Станции и ЛЭП поверх готовой карты, а если выбрана сеть, то и всё, что лежит под улицами. Сама карта остаётся прежней
+        public Color32[] PaintUtilities(Color32[] map, NetworkKind? selected) {
             _pixels = (Color32[])map.Clone();
-            for (int i = 0; hasNetworks && i < Networks.Count; i++) {
-                (NetworkKind kind, Color32 color) = Networks[i];
-                float shift = (i - (Networks.Count - 1) / 2f) * _metersPerPixel;
-                // Ствол поверх веток
-                foreach (CityMain main in _plan.Utilities.Mains.Where(m => m.Kind == kind).OrderBy(m => m.IsTrunk)) {
-                    DrawLine(CityCurve.Shift(main.Points, IsForward(main.Points) ? shift : -shift), _metersPerPixel, color);
+            for (int i = 0; selected != null && i < Networks.Count; i++) {
+                if (Networks[i].kind != selected) {
+                    PaintFaint(Networks[i].kind, Networks[i].color, (i - (Networks.Count - 1) / 2f) * _metersPerPixel);
                 }
             }
 
-            foreach (CityMain line in _plan.Utilities.Mains.Where(m => m.Kind == NetworkKind.HighVoltage)) {
-                DrawLine(line.Points, _metersPerPixel, PowerLine);
+            foreach ((NetworkKind kind, Color32 color) in Networks.Where(n => n.kind == selected)) {
+                // Ствол поверх веток и толще их
+                foreach (CityMain main in GetMains(kind)) {
+                    DrawLine(main.Points, (main.IsTrunk ? SelectedTrunk : SelectedBranch) * _metersPerPixel, color);
+                }
+            }
+
+            // ЛЭП видно всегда, но рядом с выбранной сетью она не должна быть ярче неё
+            Color32 power = selected is null or NetworkKind.HighVoltage ? PowerLine : FaintPowerLine;
+            foreach (CityMain line in GetMains(NetworkKind.HighVoltage)) {
+                DrawLine(line.Points, (selected == NetworkKind.HighVoltage ? SelectedTrunk : SelectedBranch) * _metersPerPixel, power);
                 float length = CityCurve.GetLength(line.Points);
                 for (float along = PylonStep / 2f; along < length; along += PylonStep) {
                     Vector2Int foot = Vector2Int.RoundToInt(CityCurve.GetPoint(line.Points, along).point);
@@ -97,6 +107,25 @@ namespace LevelGeneration {
             }
 
             return _pixels;
+        }
+
+        private IEnumerable<CityMain> GetMains(NetworkKind kind) => _plan.Utilities.Mains.Where(m => m.Kind == kind).OrderBy(m => m.IsTrunk);
+
+        // Остальные сети едва видны и лежат рядом, каждая на своём месте. Там, где куски одной сети сошлись, она не гуще
+        private void PaintFaint(NetworkKind kind, Color32 color, float shift) {
+            const float alpha = 0.25f;
+            Color32[] below = _pixels;
+            _pixels = (Color32[])below.Clone();
+            Color32 mark = new(color.r, color.g, color.b, 0);
+            foreach (CityMain main in GetMains(kind)) {
+                DrawLine(CityCurve.Shift(main.Points, IsForward(main.Points) ? shift : -shift), _metersPerPixel, mark);
+            }
+
+            for (int i = 0; i < _pixels.Length; i++) {
+                if (_pixels[i].a == 0) {
+                    _pixels[i] = Color32.Lerp(below[i], color, alpha);
+                }
+            }
         }
 
         // Соседние куски одной трубы сдвигаются в одну сторону, куда бы по ним ни текло
@@ -119,7 +148,8 @@ namespace LevelGeneration {
         }
 
         private void DrawLine(IReadOnlyList<Vector2> points, float width, Color32 color) {
-            float radius = Mathf.Max(0.5f, width / 2f / _metersPerPixel);
+            // Чуть больше половины: линия точно между двумя рядами пикселей иначе пропадает
+            float radius = Mathf.Max(0.52f, width / 2f / _metersPerPixel);
             for (int i = 1; i < points.Count; i++) {
                 Vector2 from = points[i - 1] / _metersPerPixel, along = points[i] / _metersPerPixel - from;
                 Vector2 min = Vector2.Min(from, from + along), max = Vector2.Max(from, from + along);

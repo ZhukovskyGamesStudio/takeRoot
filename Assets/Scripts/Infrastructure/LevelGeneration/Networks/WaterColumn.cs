@@ -16,6 +16,10 @@ namespace LevelGeneration {
         private const int MeterDistance = 2;
         private const float SideWallCost = 2f, OuterWallCost = 10f, BesideTapCost = 4f, FarRoomCost = 5f;
 
+        // Лучше обойти всю комнату, чем подключиться до счётчика
+        private const float AroundFeedCost = 100f;
+        private const WireSides Vertical = WireSides.Up | WireSides.Down, Horizontal = WireSides.Left | WireSides.Right;
+
         private static readonly Vector2Int[] Steps = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
         private readonly List<WaterUser> _users;
@@ -93,9 +97,7 @@ namespace LevelGeneration {
 
         private void Connect(WaterUser user, PlumbingPlan plumbing, HashSet<Vector2Int> taken) {
             HousePlan plan = user.Part.Plan;
-            // Краны и счётчики у стояка, а если его нет, то у самих приборов
-            Vector2Int place = plan.Walls.Where(w => !taken.Contains(w))
-                .OrderBy(w => GetCost(user, w) + (Riser is { } riser ? Mathf.Abs((w - riser).magnitude - MeterDistance) * 3f : 0f)).ThenBy(w => w.x).ThenBy(w => w.y).First();
+            Vector2Int place = FindOnTrunk(user, taken) ?? FindBeside(user, taken);
             taken.Add(place);
             PipePoint meter = new() { Type = PipePointType.Meter, Position = place, HasHot = user.Taps.Any(t => t.HasHot), Flat = user.Part.Flat };
             if (Riser == null) {
@@ -109,16 +111,55 @@ namespace LevelGeneration {
                 Lay(plumbing.Hot, t => t.HasHot, c => plumbing.Cold.ContainsKey(c) ? BesideColdCost : 1f);
             }
 
+            // Вся вода квартиры идёт от стояка через счётчик: мимо него к стояку никто не подключается
             void Lay(Dictionary<Vector2Int, WireSides> pipes, Func<PipePoint, bool> isUsed, Func<Vector2Int, float> getCost) {
-                WallRouter router = new(user.Part.IsOpen, pipes, place, c => getCost(c) + (plan.Walls.Contains(c) ? 0f : PassageCost));
+                float GetPipeCost(Vector2Int cell) => getCost(cell) + (plan.Walls.Contains(cell) ? 0f : PassageCost);
+                Dictionary<Vector2Int, WireSides> feed = new(), rest = new();
                 if (Riser is { } riser) {
-                    router.Lay(riser);
+                    new WallRouter(user.Part.IsOpen, feed, place, GetPipeCost).Lay(riser);
                 }
 
+                WallRouter router = new(user.Part.IsOpen, rest, place, c => GetPipeCost(c) + (feed.ContainsKey(c) ? AroundFeedCost : 0f));
                 foreach (PipePoint tap in user.Taps.Where(isUsed).OrderBy(t => (t.Position - place).sqrMagnitude)) {
                     router.Lay(tap.Position);
                 }
+
+                pipes.Merge(feed);
+                pipes.Merge(rest);
             }
+        }
+
+        // Счётчик прямо на трубе, пока она от стояка ещё ни на что не разделилась
+        private Vector2Int? FindOnTrunk(WaterUser user, HashSet<Vector2Int> taken) {
+            if (Riser is not { } riser) {
+                return null;
+            }
+
+            HousePlan plan = user.Part.Plan;
+            Dictionary<Vector2Int, WireSides> pipes = new();
+            WallRouter router = new(user.Part.IsOpen, pipes, riser, c => 1f + (plan.Walls.Contains(c) ? 0f : PassageCost));
+            foreach (PipePoint tap in user.Taps.OrderBy(t => (t.Position - riser).sqrMagnitude)) {
+                router.Lay(tap.Position);
+            }
+
+            List<Vector2Int> trunk = new() { riser };
+            while (true) {
+                List<Vector2Int> next = Steps.Where(s => (pipes[trunk[^1]] & WireSidesExtensions.GetSide(s)) != 0).Select(s => trunk[^1] + s).Where(c => trunk.Count < 2 || c != trunk[^2]).ToList();
+                if (next.Count != 1 || user.Taps.Any(t => t.Position == trunk[^1])) {
+                    break;
+                }
+
+                trunk.Add(next[0]);
+            }
+
+            return trunk.Skip(1).SkipLast(1).Where(c => plan.Walls.Contains(c) && !taken.Contains(c) && pipes[c] is Horizontal or Vertical)
+                .OrderBy(c => Mathf.Abs((c - riser).magnitude - MeterDistance)).Cast<Vector2Int?>().FirstOrDefault();
+        }
+
+        // Краны и счётчики у стояка, а если его нет, то у самих приборов
+        private Vector2Int FindBeside(WaterUser user, HashSet<Vector2Int> taken) {
+            return user.Part.Plan.Walls.Where(w => !taken.Contains(w))
+                .OrderBy(w => GetCost(user, w) + (Riser is { } riser ? Mathf.Abs((w - riser).magnitude - MeterDistance) * 3f : 0f)).ThenBy(w => w.x).ThenBy(w => w.y).First();
         }
 
         // Ближе к приборам, в стене самой мокрой комнаты и не вплотную к крану

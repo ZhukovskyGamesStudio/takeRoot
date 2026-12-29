@@ -11,7 +11,7 @@ using LensTile = UnityEngine.Tilemaps.Tile;
 // видно поверх. Только там, где свои уже побывали. Этаж строится, когда в него впервые заглянули
 public abstract class HouseLens {
     // Туман рисуется на тысячном слое, линза над ним
-    protected const int DimmingOrder = 1010, WallOrder = 1011, StreetOrder = 1012, LineOrder = 1013, CordOrder = 1014, PointOrder = 1015;
+    protected const int DimmingOrder = 1010, WallOrder = 1011, StreetOrder = 1012, LineOrder = 1013, CordOrder = 1014, BoxOrder = 1015, PointOrder = 1016;
 
     // Линии стольких соседних рядов клеток на экране не смешиваются
     protected const int Layers = 8;
@@ -101,6 +101,10 @@ public abstract class HouseLens {
         private GameObject _root;
 
         public RectInt Area => _owners[0].Area;
+        public IReadOnlyList<HouseStorey> Owners => _owners;
+
+        // Где уже нарисованы коробки: вторая вплотную к первой не нужна
+        public readonly List<Vector2> Boxes = new();
 
         // owners — всё, что линза показывает на этом этаже: у каждой квартиры своё
         public StoreyView(HouseLens lens, List<HouseStorey> owners) {
@@ -168,6 +172,7 @@ public abstract class HouseLens {
             _root.transform.SetParent(_lens._root.transform, false);
             _walls = _lens.CreateTilemap("Walls", WallOrder, _root.transform);
             AddWalls(_owners[0]);
+            SetLanes(_owners);
             foreach (HouseStorey owner in _owners) {
                 _lens.AddStorey(this, owner);
             }
@@ -227,6 +232,9 @@ public abstract class HouseLens {
     private readonly HashSet<ILensView> _waiting = new();
     private int _next;
 
+    // Камера отдалена: дома закрыты крышами, видна только улица
+    private bool _isFar;
+
     protected HouseLens(string name, LensConfig config, IFogOfWarService fog, RectInt map) {
         _config = config;
         _fog = fog;
@@ -242,16 +250,18 @@ public abstract class HouseLens {
     public void SetActive(bool isActive) {
         _root.SetActive(isActive);
         if (isActive) {
-            _covered.Clear();
-            _waiting.Clear();
-            RectInt screen = GetScreen();
-            foreach (ILensView view in _views) {
-                if (view is StoreyView && !view.Area.Overlaps(screen)) {
-                    _waiting.Add(view);
-                } else {
-                    view.Refresh();
-                }
-            }
+            RefreshAll();
+        }
+    }
+
+    public void SetFar(bool isFar) {
+        if (isFar == _isFar) {
+            return;
+        }
+
+        _isFar = isFar;
+        if (_root.activeSelf) {
+            RefreshAll();
         }
     }
 
@@ -273,6 +283,19 @@ public abstract class HouseLens {
         }
     }
 
+    private void RefreshAll() {
+        _covered.Clear();
+        _waiting.Clear();
+        RectInt screen = GetScreen();
+        foreach (ILensView view in _views) {
+            if (!view.Area.Overlaps(screen)) {
+                _waiting.Add(view);
+            } else {
+                view.Refresh();
+            }
+        }
+    }
+
     // Нарисовать то, что принадлежит одному хозяину на одном этаже
     protected abstract void AddStorey(StoreyView view, HouseStorey storey);
 
@@ -283,7 +306,7 @@ public abstract class HouseLens {
     // Подземные линии города с колодцами и камерами
     protected void AddNetworks(NetworksLensConfig config, DistrictUtilities utilities, params NetworkKind[] kinds) {
         if (utilities != null) {
-            _views.AddRange(new StreetNetworks(config, utilities, kinds, _map, _root.transform, IsShown).Views);
+            _views.AddRange(new StreetNetworks(config, utilities, kinds, _map, _root.transform, IsShown, () => _isFar).Views);
         }
     }
 
@@ -344,10 +367,35 @@ public abstract class HouseLens {
         return cells;
     }
 
-    // Линии соседних квартир в общей стене лежат рядом, а не друг на друге. У частного дома и подъезда сдвига нет
-    protected static Vector2 GetFlatShift(HouseStorey storey, int pixels) {
-        return storey.Flat == 0 ? Vector2.zero : Vector2.one * ((storey.Flat % 2 == 0 ? pixels : -pixels) / 32f);
+    // Линии соседних квартир в общей стене лежат рядом, а не друг на друге: по середине общие, по сторонам от них соседи.
+    // Дорожек для квартир две, поэтому на одной оказываются те, кому делить почти нечего. У отдельного дома и подъезда сдвига нет
+    private static void SetLanes(List<HouseStorey> owners) {
+        const int rounds = 3;
+        List<HashSet<Vector2Int>> cells = owners.Select(o => o.Cells.ToHashSet()).ToList();
+        for (int round = 0; round < rounds; round++) {
+            for (int i = 0; i < owners.Count; i++) {
+                if (owners[i].Flat == 0) {
+                    continue;
+                }
+
+                int left = 0, right = 0, all = 0;
+                for (int j = 0; j < owners.Count; j++) {
+                    if (i == j) {
+                        continue;
+                    }
+
+                    int shared = cells[i].Count(cells[j].Contains);
+                    all += shared;
+                    left += owners[j].Lane < 0 ? shared : 0;
+                    right += owners[j].Lane > 0 ? shared : 0;
+                }
+
+                owners[i].Lane = all == 0 ? 0 : left < right || left == right && i % 2 == 0 ? -1 : 1;
+            }
+        }
     }
+
+    protected static float GetLaneShift(HouseStorey storey, int pixels) => storey.Lane * pixels / 32f;
 
     protected static Vector2 Snap(Vector2 position) {
         const float pixels = 32f;
@@ -364,6 +412,24 @@ public abstract class HouseLens {
     protected static List<LensTile> CreateTiles(IEnumerable<Sprite> sprites, Color color, float alpha = 1f) {
         color.a *= alpha;
         return sprites.Select(s => CreateTile(s, color)).ToList();
+    }
+
+    // Кусок рисунка от столбца from до столбца to, на том же месте клетки: там, где труба прерывается прибором
+    protected static LensTile CreateCut(LensTile tile, int from, int to) {
+        Rect rect = tile.sprite.rect;
+        float center = rect.width / 2f;
+        Rect part = new(rect.x + from, rect.y, to - from, rect.height);
+        Vector2 pivot = new((center - from) / part.width, 0.5f);
+        return CreateTile(Sprite.Create(tile.sprite.texture, part, pivot, tile.sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect), tile.color);
+    }
+
+    // Муфта там, где труба из стены уходит под пол: без неё конец выглядит обрубком
+    protected static void AddSleeve(StoreyView view, HouseStorey house, Vector2 end, Vector2Int cell, Func<Color> getColor) {
+        const int half = 5, height = 4;
+        PixelLine sleeve = new();
+        Vector2 corner = end + new Vector2(-half, -height / 2f) / 32f;
+        sleeve.Add(corner, corner + Vector2.right * ((2 * half - height) / 32f), 0f, Color.white, height);
+        view.AddLine(sleeve, "Sleeve", BoxOrder, new Part { Cell = cell, Area = house.Area, GetColor = getColor });
     }
 
     // Те же рисунки, но прямые куски без креплений
@@ -426,6 +492,9 @@ public abstract class HouseLens {
     }
 
     private void AddDimming(RectInt map) {
+        // За краем карты трава продолжается, без затемнения она самое яркое пятно на экране
+        const int beyond = 80;
+        map = new RectInt(map.xMin - beyond, map.yMin - beyond, map.width + 2 * beyond, map.height + 2 * beyond);
         SpriteRenderer dimming = new GameObject("Dimming").AddComponent<SpriteRenderer>();
         dimming.transform.SetParent(_root.transform, false);
         dimming.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.zero, 1f, 0, SpriteMeshType.FullRect);

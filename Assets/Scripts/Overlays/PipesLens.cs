@@ -15,7 +15,10 @@ public class PipesLens : HouseLens {
     // Холодный кран ниже горячего: иначе один шланг прячется под чужим краном
     private const float ColdTapDrop = 6f / 32f;
     private const float HoseBend = 0.12f;
-    private const int FlatShift = 6;
+    private const int LaneShift = 9;
+
+    // Счётчик на колене садится на прямой кусок перед ним
+    private const float MeterDrop = 22f / 32f;
 
     // Тёмная труба теряется на полу раньше яркой
     private const float DryHiddenAlpha = 0.75f;
@@ -82,13 +85,10 @@ public class PipesLens : HouseLens {
         // Горячая рисуется поверх холодной: у подъёма одна обходит другую
         int order = pipes.IsHot ? CordOrder : LineOrder;
         if (house.HasUnder) {
-            CellLayer under = view.AddLayer("Under", order, pipes.Shift, (_, cell) => GetSet(pipes, house, (PipeCell)cell).UnderFloor[(int)cell.Sides]);
-            foreach ((Vector2Int cell, WireSides sides) in pipes.IsHot ? house.House.Plumbing.HotUnder : house.House.Plumbing.ColdUnder) {
-                Join(under, house, cell, 0, sides).IsBeforeMain = true;
-            }
+            AddUnder(view, house, pipes);
         }
 
-        CellLayer layer = view.AddLayer(pipes.IsHot ? "Hot" : "Cold", order, pipes.Shift + GetFlatShift(house, FlatShift), (position, cell) => GetTile(pipes, house, position, (PipeCell)cell));
+        CellLayer layer = view.AddLayer(pipes.IsHot ? "Hot" : "Cold", order, pipes.Shift + GetShift(house), (position, cell) => GetTile(pipes, house, position, (PipeCell)cell));
         HashSet<Vector2Int> beforeMain = GetCellsBeforeMain(house, runs);
         foreach ((Vector2Int cell, WireSides sides) in runs) {
             PipeCell pipe = Join(layer, house, cell, 0, sides);
@@ -99,6 +99,47 @@ public class PipesLens : HouseLens {
         foreach (PipePoint point in house.Plan.Points.Where(p => (pipes.IsHot ? p.HasHot : p.HasCold) && runs.ContainsKey(p.Position))) {
             AddPoint(view, layer, house, point, pipes);
         }
+    }
+
+    private static Vector2 GetShift(HouseStorey house) => Vector2.one * GetLaneShift(house, LaneShift);
+
+    private static Dictionary<Vector2Int, WireSides> GetUnder(HousePipes house, bool isHot) => isHot ? house.House.Plumbing.HotUnder : house.House.Plumbing.ColdUnder;
+
+    // Общая труба под полом идёт посередине, а подводка от неё к стояку квартиры сдвинута вместе с ним, иначе красная ложится на синюю
+    private static void AddUnder(StoreyView view, HousePipes house, Pipes pipes) {
+        Dictionary<Vector2Int, WireSides> lines = GetUnder(house, pipes.IsHot).ToDictionary(l => l.Key, l => l.Value);
+        foreach (HousePipes owner in view.Owners.Cast<HousePipes>().Where(o => o.Lane != 0)) {
+            CellLayer branches = null;
+            foreach (PipePoint riser in owner.Plan.Points.Where(p => p.Type == PipePointType.Riser)) {
+                if (!lines.TryGetValue(riser.Position, out WireSides way) || way is not (WireSides.Up or WireSides.Down)) {
+                    continue;
+                }
+
+                branches ??= AddLayer(new Vector2(GetShift(owner).x, 0f));
+                WireSides back = way == WireSides.Up ? WireSides.Down : WireSides.Up;
+                // Под стояком труба доходит до его низа, где бы он ни был
+                Join(branches, house, riser.Position, 0, way | WireSides.Up);
+                lines.Remove(riser.Position);
+                Vector2Int cell = riser.Position + GetStep(way);
+                while (lines.TryGetValue(cell, out WireSides sides) && sides == (WireSides.Up | WireSides.Down)) {
+                    Join(branches, house, cell, 0, sides);
+                    lines.Remove(cell);
+                    cell += GetStep(way);
+                }
+
+                if (lines.ContainsKey(cell)) {
+                    lines[cell] &= ~back;
+                    Join(branches, house, cell, 0, back);
+                }
+            }
+        }
+
+        CellLayer trunk = AddLayer(Vector2.zero);
+        foreach ((Vector2Int cell, WireSides sides) in lines) {
+            Join(trunk, house, cell, 0, sides);
+        }
+
+        CellLayer AddLayer(Vector2 shift) => view.AddLayer("Under", StreetOrder, pipes.Shift + shift, (_, cell) => (HasWater(pipes, house, true) ? pipes.Full : pipes.Dry).UnderFloor[(int)cell.Sides]);
     }
 
     // У квартиры от стояка до счётчика. В частном доме счётчик у самого ввода
@@ -143,10 +184,14 @@ public class PipesLens : HouseLens {
         }
 
         Vector2Int cell = house.Position + point.Position;
-        Vector2 end = cell + Vector2.up * point.Height + pipes.Shift + GetFlatShift(house, FlatShift);
+        Vector2 end = cell + Vector2.up * point.Height + pipes.Shift + GetShift(house);
         if (isRiser) {
             // Стояк снизу доходит до потолка, на верхнем этаже он уходит в пол
             AddIcon(view, house, _config.Riser, end, cell, () => HasWater(pipes, house, isBeforeMain) ? pipes.Color : pipes.DryColor).flipY = point.Height == 0;
+            bool hasFlow = pipes.IsHot ? house.Plan.Hot[point.Position].HasFlag(WireSides.Down) : house.Plan.Cold[point.Position].HasFlag(WireSides.Down);
+            if (point.Height > 0 && !hasFlow && GetUnder(house, pipes.IsHot).ContainsKey(point.Position)) {
+                AddSleeve(view, house, end + Vector2.down * point.Height, cell, () => HasWater(pipes, house, isBeforeMain) ? pipes.Color : pipes.DryColor);
+            }
         } else if (point.Type == PipePointType.Tap) {
             AddTap(view, house, point, pipes, end);
         }
@@ -178,7 +223,9 @@ public class PipesLens : HouseLens {
 
     private void AddMeter(StoreyView view, HousePipes house, Vector2Int cell, WireSides sides) {
         bool isVertical = (sides & (WireSides.Left | WireSides.Right)) == 0;
-        AddIcon(view, house, isVertical ? _config.MeterVertical : _config.Meter, cell + ColdShift + GetFlatShift(house, FlatShift), cell, () => GetValveColor(house.Water.Main, Color.white));
+        WireSides under = GetUnder(house, false).GetValueOrDefault(cell - house.Position);
+        bool isOnCorner = sides == WireSides.None && (under & WireSides.Down) != 0 && (under & (WireSides.Left | WireSides.Right)) != 0;
+        AddIcon(view, house, isVertical ? _config.MeterVertical : _config.Meter, cell + ColdShift + GetShift(house) + (isOnCorner ? Vector2.down * MeterDrop : Vector2.zero), cell, () => GetValveColor(house.Water.Main, Color.white));
     }
 
     private Color GetValveColor(WaterValve valve, Color color) => valve.IsOn ? color : _config.Closed;

@@ -99,12 +99,27 @@ namespace LevelGeneration {
                 }
 
                 if (_random.Chance(0.7f)) {
-                    TryAdd(FurnitureType.Bench, left + door.width + 2, y);
+                    TryAdd(FurnitureType.Bench, GetPastBoard(house, left + door.width + 2, benchWidth), y);
                 }
             }
 
             AddFrontGardens(house);
         }
+
+        // Щит на фасаде лавка не заслоняет: к нему надо подойти
+        private static int GetPastBoard(PlacedHouse house, int x, int width) {
+            int boardWidth = WallItemShapes.Get(WallItemType.MainBoard).Width;
+            foreach (WallItemPlan board in GetFacadeBoards(house.Plan)) {
+                int left = house.Position.x + board.Position.x;
+                if (x < left + boardWidth + 1 && x + width > left - 1) {
+                    return left + boardWidth + 1;
+                }
+            }
+
+            return x;
+        }
+
+        public static IEnumerable<WallItemPlan> GetFacadeBoards(HousePlan plan) => plan.WallItems.Where(i => i.Type == WallItemType.MainBoard && !plan.IsInside(i.Position + Vector2Int.down));
 
         private void AddFrontGardens(PlacedHouse house) {
             const int doorGap = 6;

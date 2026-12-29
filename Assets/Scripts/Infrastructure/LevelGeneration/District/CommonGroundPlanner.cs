@@ -204,11 +204,12 @@ namespace LevelGeneration {
             }
         }
 
-        // Ковёр выбивают на траве недалеко от подъезда, в стороне от детей и дорожек. На клетку хватает одного
+        // Ковёр выбивают на траве недалеко от подъезда, в стороне от детей, дорожек, трансформатора и газа. На клетку хватает одного
         private void AddCarpetRack() {
-            const int reach = 40, step = 2, aside = 3, before = 5, behind = 6, toChildren = 8, toWall = 4, toWindows = 9;
+            const int reach = 40, step = 2, aside = 3, before = 5, behind = 6, toChildren = 8, toWall = 4, toWindows = 9, toNetworks = 20;
             FurnitureShape rack = FurnitureShapes.Get(FurnitureType.CarpetRack);
-            List<RectInt> taken = _plan.Playgrounds.Select(g => Widen(g, toChildren, toChildren)).Concat(_plan.Houses.Select(h => h.Plan.IsPrivate ? h.Plot : Widen(h.Drawn, toWall, toWindows))).Concat(_plan.Houses.Select(h => h.Grounds)).Concat(_plan.Gardens).ToList();
+            List<RectInt> taken = _plan.Playgrounds.Select(g => Widen(g, toChildren, toChildren)).Concat(_plan.Houses.Select(h => h.Plan.IsPrivate ? h.Plot : Widen(h.Drawn, toWall, toWindows))).Concat(_plan.Houses.Select(h => h.Grounds)).Concat(_plan.Gardens)
+                .Concat(_plan.Objects.Where(o => o.Type is FurnitureType.TransformerKiosk or FurnitureType.GasCabinet).Select(o => Widen(o.Drawn, toNetworks, toNetworks))).ToList();
             foreach (Vector2 door in _houses.SelectMany(GetDoorsteps).OrderBy(_ => _random.Next())) {
                 Vector2Int start = Vector2Int.RoundToInt(door);
                 foreach (Vector2Int shift in new RectInt(-reach, -reach, 2 * reach, 2 * reach).GetCells().Where(s => s.x % step == 0 && s.y % step == 0).OrderBy(s => s.sqrMagnitude)) {

@@ -12,6 +12,7 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     private readonly IUpdateService _updateService;
     private readonly IFogOfWarService _fog;
     private readonly DistrictBuilder _district;
+    private readonly ICameraMovementService _camera;
     private readonly IDisposable _raceSubscription;
 
     private readonly Dictionary<OverlayType, HouseLens> _lenses = new();
@@ -20,10 +21,11 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     public OverlayType Current { get; private set; }
 
     // На нарисованной карте города проводки и труб в домах нет
-    public OverlayService(IConfigsProvider configs, IUpdateService updateService, INetworkService network, IFogOfWarService fog, DistrictBuilder district) {
+    public OverlayService(IConfigsProvider configs, IUpdateService updateService, INetworkService network, IFogOfWarService fog, ICameraMovementService camera, DistrictBuilder district) {
         _configs = configs;
         _updateService = updateService;
         _fog = fog;
+        _camera = camera;
         _district = district;
         _updateService.Register(this);
         _raceSubscription = network.MyRace.Where(r => r != Race.Robots && Current == OverlayType.Electricity).Subscribe(_ => ChangeOverlayTo(OverlayType.None));
@@ -40,6 +42,7 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
                 _lenses[type] = lens = CreateLens(type);
             }
 
+            lens.SetFar(_camera.IsFar.Value);
             lens.SetActive(true);
         }
     }
@@ -68,6 +71,7 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
             return;
         }
 
+        lens.SetFar(_camera.IsFar.Value);
         _cooldown += Time.unscaledDeltaTime;
         if (_cooldown >= RefreshCooldown) {
             _cooldown = 0f;

@@ -70,6 +70,7 @@ namespace LevelGeneration {
         public void Connect(WirePoint source, WallRouter router, Vector2Int? feeder = null) {
             if (feeder is { } from) {
                 router.Lay(from);
+                Wiring.Feeder = from;
             }
 
             foreach (WirePoint point in Wiring.Points.Where(p => p != source).OrderBy(p => p.Type == WirePointType.Meter ? 0f : (p.Position - source.Position).sqrMagnitude).ToList()) {

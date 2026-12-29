@@ -15,6 +15,9 @@ namespace LevelGeneration {
         // Клетки, где провод идёт не в стене, а по потолку к лампе
         public readonly HashSet<Vector2Int> Overhead = new();
 
+        // Щит на площадке, от которого питается эта квартира
+        public Vector2Int? Feeder;
+
         // Ток каких автоматов идёт по проводу в этой клетке
         public readonly Dictionary<Vector2Int, Circuits> Loads = new();
 

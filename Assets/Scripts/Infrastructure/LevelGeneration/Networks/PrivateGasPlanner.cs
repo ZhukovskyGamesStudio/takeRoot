@@ -27,7 +27,7 @@ namespace LevelGeneration {
             RoomPlan room = map.GetRoom(boiler.Position + Vector2Int.down);
             List<Vector2Int> water = house.Plumbing?.Points.Where(p => p.Type == PipePointType.Meter).Select(p => p.Position).ToList() ?? new List<Vector2Int>();
             float GetScore(Vector2Int cell) {
-                float score = Mathf.Abs(cell.x - boiler.Position.x) + Mathf.Abs(cell.y - boiler.Position.y) + Mathf.Max(0, ToBoiler - Mathf.Abs(cell.x - boiler.Position.x) - Mathf.Abs(cell.y - boiler.Position.y)) * 4f;
+                float score = Mathf.Abs(cell.x - boiler.Position.x) + Mathf.Abs(cell.y - boiler.Position.y) + Mathf.Max(0, ToBoiler - Mathf.Abs(cell.x - boiler.Position.x) - Mathf.Abs(cell.y - boiler.Position.y)) * 8f;
                 score += map.IsBeside(cell, room) ? 0f : OtherRoom;
                 return score + (map.IsUnderWindow(cell) ? UnderWindow : 0f) + (water.Any(w => (w - cell).sqrMagnitude <= 1) ? NearWater : 0f);
             }

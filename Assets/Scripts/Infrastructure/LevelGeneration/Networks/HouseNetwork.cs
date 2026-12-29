@@ -28,6 +28,9 @@ namespace LevelGeneration {
 
         // Что подключено
         public FurniturePlan Device;
+
+        // В соседней клетке труба выходит из счётчика и спускается обратно
+        public Vector2Int? Exit;
         public WallItemPlan Item;
     }
 

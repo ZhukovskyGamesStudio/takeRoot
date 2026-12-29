@@ -184,7 +184,9 @@ namespace LevelGeneration {
                 float density = house.Yard == YardCharacter.Neglected ? 0.8f : 0.3f;
                 for (int x = area.xMin; x < area.xMax; x++) {
                     bool isDoor = house.Plan.Passages.Any(p => p.IsEntrance && x >= house.Position.x + p.Area.xMin - 1 && x <= house.Position.x + p.Area.xMax);
-                    if (!isDoor && _random.Chance(density)) {
+                    // Дверцы щита открываются до самой земли
+                    bool isBoard = YardPlanner.GetFacadeBoards(house.Plan).Any(b => x >= house.Position.x + b.Position.x - 1 && x <= house.Position.x + b.Position.x + WallItemShapes.Get(b.Type).Width);
+                    if (!isDoor && _random.Chance(density) && !isBoard) {
                         AddPlant(_config.GrassTufts[_random.Next(_config.GrassTufts.Count)], new Vector2(x + _random.Range(-12, 12) / PixelsPerCell, area.yMin - 0.6f), _root);
                     }
                 }

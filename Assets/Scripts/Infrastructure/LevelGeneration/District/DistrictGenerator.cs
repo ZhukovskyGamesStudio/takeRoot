@@ -955,7 +955,7 @@ namespace LevelGeneration {
             return _plan.Objects.Any(o => o.Type == FurnitureType.Bench && cell.x >= o.Footprint.xMin - 1 && cell.x <= o.Footprint.xMax && o.Position.y - cell.y is >= 0 and < height);
         }
 
-        // Не на дорожке, не в палисаднике, не перед баками и не рядом с другим фонарём
+        // Не на дорожке, не в палисаднике, не перед баками, киоском или шкафом и не рядом с другим фонарём
         private bool IsClearForLamp(Vector2Int cell) {
             const int apart = 20, toPlants = 2, height = 17, behind = 5;
             const float toWay = 1.3f;
@@ -966,6 +966,8 @@ namespace LevelGeneration {
                         return (o.Position - cell).sqrMagnitude < apart * apart;
                     case FurnitureType.FlowerStrip or FurnitureType.Bush or FurnitureType.LowFenceEnd or FurnitureType.LowFenceGreen or FurnitureType.LowFenceBlue or FurnitureType.LowFenceYellow:
                         return new RectInt(area.xMin - toPlants, area.yMin - toPlants, area.width + 2 * toPlants, area.height + 2 * toPlants).Contains(cell);
+                    case FurnitureType.TransformerKiosk or FurnitureType.GasCabinet:
+                        return new RectInt(area.xMin - 4, area.yMin - height, area.width + 5, height + o.Drawn.height).Contains(cell);
                     default:
                         return false;
                 }

@@ -94,9 +94,9 @@ namespace LevelGeneration {
         }
 
         private static NetworkNode CreatePoint(NetworkNodeType type, NetworkKind kind, PlacedHouse house, FurniturePlan item) {
-            // В тепловом пункте узел стоит на теплообменнике горячей воды
-            FurniturePlan exchanger = house?.Plan.Furniture.Where(f => f.Type == FurnitureType.HeatExchanger).OrderBy(f => f.Position.x).FirstOrDefault();
-            Vector2 center = exchanger != null ? house.Position + exchanger.Footprint.center : (house?.Area ?? item.Footprint).center;
+            // В тепловом пункте узел стоит на теплообменнике горячей воды, в будке на трансформаторе
+            FurniturePlan device = house?.Plan.Furniture.Where(f => f.Type == FurnitureType.HeatExchanger || f.Type == FurnitureType.TransformerCabinet && f.View == 1).OrderBy(f => f.Position.x).FirstOrDefault();
+            Vector2 center = device != null ? house.Position + device.Footprint.center : (house?.Area ?? item.Footprint).center;
             return new NetworkNode { Type = type, Kind = kind, House = house, Object = item, HasSwitch = true, Position = center - Vector2.one / 2f };
         }
 
@@ -114,7 +114,10 @@ namespace LevelGeneration {
 
             NetworkTree tree = _lines.AddMidVoltage(mains);
             foreach (NetworkNode kiosk in _transformers.Where(t => t.Object != null)) {
-                _lines.TryHangKiosk(tree, kiosk);
+                if (!_lines.TryHangKiosk(tree, kiosk)) {
+                    // Кабель приходит снизу, вводных изоляторов на крыше нет
+                    kiosk.Object.View = 1;
+                }
             }
 
             return tree;

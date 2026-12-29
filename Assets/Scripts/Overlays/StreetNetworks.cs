@@ -8,14 +8,29 @@ using Object = UnityEngine.Object;
 // Подземные сети улицы для любой линзы: линии штрихами, а на них колодцы, камеры и будки. Живое цветное, без сети серое, у перекрытого виден вентиль.
 // Всё разложено по квадратам: в каждом одна сетка, она собирается заново, только когда в квадрате что-то открылось или отключилось
 public class StreetNetworks {
-    private const int Order = 1012, IconOrder = 1015, Square = 32;
+    private const int Order = 1012, IconOrder = 1016, Square = 32;
     private const int Thickness = 3, TrunkThickness = 5;
 
     // Штрих и пропуск такой длины, в клетках
     private const float Dash = 14f / 32f;
 
-    // Подача и обратка отопления, каждая в свою сторону от середины, в пикселях
-    private const float PairShift = 4f;
+    // Подача отопления левее и выше середины, обратка правее и ниже, на столько же, как в домах
+    private static readonly Vector2 PairShift = new(-5f / 32f, 5f / 32f);
+
+    // Издали значки вдвое крупнее, иначе их не разобрать
+    private const int FarIconScale = 2;
+
+    // Какой вид шкафа в будке — силовой трансформатор, а какой — щит, из которого выходят линии к домам
+    private const int PowerView = 1, BoardView = 0;
+
+    // Кабели в будке лежат на таком расстоянии друг от друга
+    private const float BoothStep = 8f / 32f;
+
+    // Издали тонкая линия попадает то в один пиксель экрана, то в два, поэтому там все толще
+    private const int FarThickness = 6, FarTrunkThickness = 8;
+
+    // Внутри трансформаторной будки кабель под полом
+    private const float HiddenAlpha = 0.45f;
 
     // Опоры высоковольтных линий: на такой высоте над ними висят провода
     private static readonly Dictionary<NetworkKind, float> WireHeights = new() { { NetworkKind.LowVoltage, 15f }, { NetworkKind.MidVoltage, 16f }, { NetworkKind.HighVoltage, 25f } };
@@ -35,6 +50,7 @@ public class StreetNetworks {
 
         // Один штрих, на изгибе из двух частей
         public List<Vector2> Points;
+        public bool IsReturn, IsHidden;
         public PieceState State;
     }
 
@@ -43,6 +59,7 @@ public class StreetNetworks {
         public Vector2Int Cell;
         public Sprite Open;
         public SpriteRenderer Renderer;
+        public Vector2 Place;
     }
 
     private class SquareView : ILensView {
@@ -51,6 +68,7 @@ public class StreetNetworks {
         public readonly List<Piece> Pieces = new();
         public readonly List<Icon> Icons = new();
         private MeshRenderer _lines;
+        private bool _isFar;
 
         public RectInt Area { get; }
 
@@ -60,7 +78,8 @@ public class StreetNetworks {
         }
 
         public void Refresh() {
-            bool isChanged = false;
+            bool isFar = _networks._isFar(), isChanged = isFar != _isFar;
+            _isFar = isFar;
             foreach (Piece piece in Pieces) {
                 PieceState state = !_networks._isShown(piece.Cell, piece.House) ? PieceState.Hidden : _networks._utilities.Flow.IsLive(piece.Line) ? PieceState.Live : PieceState.Dead;
                 isChanged |= state != piece.State;
@@ -100,17 +119,19 @@ public class StreetNetworks {
     private readonly RectInt _map;
     private readonly Transform _root;
     private readonly Func<Vector2Int, RectInt?, bool> _isShown;
+    private readonly Func<bool> _isFar;
     private readonly Dictionary<Vector2Int, SquareView> _squares = new();
 
     public IEnumerable<ILensView> Views => _squares.Values;
 
-    public StreetNetworks(NetworksLensConfig config, DistrictUtilities utilities, IEnumerable<NetworkKind> kinds, RectInt map, Transform root, Func<Vector2Int, RectInt?, bool> isShown) {
+    public StreetNetworks(NetworksLensConfig config, DistrictUtilities utilities, IEnumerable<NetworkKind> kinds, RectInt map, Transform root, Func<Vector2Int, RectInt?, bool> isShown, Func<bool> isFar) {
         _config = config;
         _utilities = utilities;
         _kinds = kinds.ToHashSet();
         _map = map;
         _root = root;
         _isShown = isShown;
+        _isFar = isFar;
         HashSet<NetworkNode> nodes = new();
         // Воздушные провода рисуются там, где висят, вместе с провисанием
         foreach (NetworkLine line in utilities.Networks.Lines.Where(l => _kinds.Contains(l.Kind))) {
@@ -123,6 +144,9 @@ public class StreetNetworks {
 
         foreach (NetworkNode node in nodes) {
             AddIcon(node);
+            if (IsBooth(node)) {
+                AddBoard(node);
+            }
         }
     }
 
@@ -136,16 +160,103 @@ public class StreetNetworks {
     }
 
     private void AddLine(NetworkLine line) {
-        float length = CityCurve.GetLength(line.Points);
-        for (float start = 0f; start < length; start += 2f * Dash) {
-            float end = Mathf.Min(start + Dash, length);
-            Vector2Int cell = Vector2Int.RoundToInt(CityCurve.GetPoint(line.Points, (start + end) / 2f).point);
+        List<Vector2> points = AddEndsInBooth(line);
+        if (line.Kind == NetworkKind.Heat) {
+            AddDashes(line, ShiftAside(points, PairShift), false);
+            AddDashes(line, ShiftAside(points, -PairShift), true);
+        } else {
+            AddDashes(line, points, false);
+        }
+    }
+
+    // Штрихи чуть короче или длиннее, зато линия с обоих концов начинается штрихом, а не пропуском
+    private void AddDashes(NetworkLine line, List<Vector2> points, bool isReturn) {
+        float length = CityCurve.GetLength(points);
+        int count = Mathf.Max(0, Mathf.RoundToInt((length / Dash - 1f) / 2f));
+        float dash = length / (2 * count + 1);
+        for (int i = 0; i <= count; i++) {
+            float start = 2 * i * dash, end = start + dash;
+            Vector2Int cell = Vector2Int.RoundToInt(CityCurve.GetPoint(points, (start + end) / 2f).point);
             if (_map.Contains(cell)) {
-                bool isInHouse = line.To.House?.Area.Contains(cell) == true || line.From.House?.Area.Contains(cell) == true;
-                RectInt? house = isInHouse ? (line.To.House?.Area.Contains(cell) == true ? line.To.House : line.From.House).Area : null;
-                GetSquare(cell).Pieces.Add(new Piece { Line = line, Cell = cell, House = house, Points = Cut(line.Points, start, end) });
+                PlacedHouse house = new[] { line.To.House, line.From.House }.FirstOrDefault(h => h?.Area.Contains(cell) == true);
+                bool isHidden = house?.Plan.Scheme == HouseScheme.Transformer;
+                GetSquare(cell).Pieces.Add(new Piece { Line = line, Cell = cell, House = house?.Area, Points = Cut(points, start, end), IsReturn = isReturn, IsHidden = isHidden });
             }
         }
+    }
+
+    // Весь путь, сдвинутый вбок: на поворотах обе трубы сходятся углом, а концы встают туда же, где трубы в доме
+    private static List<Vector2> ShiftAside(List<Vector2> points, Vector2 shift) {
+        const float sharpest = 0.3f;
+        List<Vector2> line = points.Where((p, i) => i == 0 || (p - points[i - 1]).sqrMagnitude > 0.0001f).ToList(), moved = new();
+        if (line.Count < 2) {
+            return points;
+        }
+
+        float aside = Mathf.Abs(shift.x);
+        List<Vector2> ways = Enumerable.Range(1, line.Count - 1).Select(i => (line[i] - line[i - 1]).normalized).ToList();
+        List<Vector2> normals = ways.Select(w => Vector2.Dot(Vector2.Perpendicular(w), shift) >= 0f ? Vector2.Perpendicular(w) : -Vector2.Perpendicular(w)).ToList();
+        moved.Add(line[0] + normals[0] * aside + ways[0] * Vector2.Dot(ways[0], shift));
+        for (int i = 1; i < line.Count - 1; i++) {
+            float turn = 1f + Vector2.Dot(normals[i - 1], normals[i]);
+            if (turn < sharpest) {
+                moved.Add(line[i] + normals[i - 1] * aside);
+                moved.Add(line[i] + normals[i] * aside);
+            } else {
+                moved.Add(line[i] + (normals[i - 1] + normals[i]) * (aside / turn));
+            }
+        }
+
+        moved.Add(line[^1] + normals[^1] * aside + ways[^1] * Vector2.Dot(ways[^1], shift));
+        return moved;
+    }
+
+    // Кабель не обрывается у стены трансформаторной будки. 10 кВ идут под полом к трансформатору, от него ток приходит в щит,
+    // а из щита расходятся все остальные линии, каждая по своей дорожке
+    private List<Vector2> AddEndsInBooth(NetworkLine line) {
+        List<Vector2> points = line.Points.ToList();
+        if (IsBooth(line.To)) {
+            points.AddRange(GetWayInside(line, line.To.House, points[^1]));
+        }
+
+        if (IsBooth(line.From)) {
+            points.InsertRange(0, GetWayInside(line, line.From.House, points[0]).AsEnumerable().Reverse());
+        }
+
+        return points;
+    }
+
+    private static bool IsBooth(NetworkNode node) => node.Type == NetworkNodeType.Transformer && node.House?.Plan.Scheme == HouseScheme.Transformer;
+
+    private static FurniturePlan FindCabinet(PlacedHouse house, int view) => house.Plan.Furniture.FirstOrDefault(f => f.Type == FurnitureType.TransformerCabinet && f.View == view);
+
+    private static Vector2 GetMiddle(PlacedHouse house, FurniturePlan cabinet) => house.Position + cabinet.Footprint.center - Vector2.one / 2f;
+
+    private List<Vector2> GetWayInside(NetworkLine line, PlacedHouse house, Vector2 wall) {
+        FurniturePlan cabinet = FindCabinet(house, line.Kind == NetworkKind.MidVoltage ? PowerView : BoardView);
+        if (cabinet == null) {
+            return new List<Vector2>();
+        }
+
+        List<NetworkLine> beside = _utilities.Networks.Lines.Where(l => !l.IsOverhead && (l.From.House == house || l.To.House == house) && l.Kind == NetworkKind.MidVoltage == (line.Kind == NetworkKind.MidVoltage))
+            .OrderBy(l => (l.From.House == house ? l.Points[0] : l.Points[^1]).x).ToList();
+        float aside = (beside.IndexOf(line) - (beside.Count - 1) / 2f) * BoothStep;
+        Vector2 middle = GetMiddle(house, cabinet), end = new(middle.x + aside, middle.y), pass = new(end.x, house.Position.y + cabinet.Footprint.yMin - 2 + aside);
+        bool isFromSide = wall.x <= house.Area.xMin || wall.x >= house.Area.xMax - 1;
+        return !isFromSide && wall.y < end.y ? new List<Vector2> { new(wall.x, pass.y), pass, end } : new List<Vector2> { new(end.x, wall.y), end };
+    }
+
+    // Перемычка между трансформатором и щитом, у щита свой значок
+    private void AddBoard(NetworkNode node) {
+        FurniturePlan power = FindCabinet(node.House, PowerView), board = FindCabinet(node.House, BoardView);
+        NetworkLine line = _utilities.Networks.Lines.FirstOrDefault(l => l.From == node && l.Kind == NetworkKind.LowVoltage);
+        if (power == null || board == null || line == null || !_kinds.Contains(NetworkKind.LowVoltage)) {
+            return;
+        }
+
+        Vector2 from = GetMiddle(node.House, power), to = GetMiddle(node.House, board);
+        AddDashes(line, new List<Vector2> { from, to }, false);
+        AddIcon(node, _config.Board, to);
     }
 
     private static List<Vector2> Cut(List<Vector2> line, float start, float end) {
@@ -164,36 +275,35 @@ public class StreetNetworks {
 
     private void Draw(PixelLine lines, Piece piece) {
         NetworkStyle style = _config.Styles[piece.Line.Kind];
-        bool isLive = piece.State == PieceState.Live;
-        int thickness = piece.Line.IsTrunk ? TrunkThickness : Thickness;
+        int thickness = _isFar() ? piece.Line.IsTrunk ? FarTrunkThickness : FarThickness : piece.Line.IsTrunk ? TrunkThickness : Thickness;
         // Горячая у домов идёт рядом с холодной, а у линии толщина отсчитывается от угла
         Vector2 shift = style.Shift - Vector2.one * (thickness / 2 / 32f);
+        Color color = piece.State != PieceState.Live ? _config.Dead : piece.IsReturn ? _config.HeatReturn : style.Color;
+        color.a *= piece.IsHidden ? HiddenAlpha : 1f;
         for (int i = 1; i < piece.Points.Count; i++) {
-            Vector2 from = piece.Points[i - 1] + shift, to = piece.Points[i] + shift;
-            if (piece.Line.Kind != NetworkKind.Heat) {
-                lines.Add(from, to, 0f, isLive ? style.Color : _config.Dead, thickness);
-                continue;
-            }
-
-            Vector2 aside = Vector2.Perpendicular((to - from).normalized) * (PairShift / 32f);
-            lines.Add(from + aside, to + aside, 0f, isLive ? style.Color : _config.Dead, thickness);
-            lines.Add(from - aside, to - aside, 0f, isLive ? _config.HeatReturn : _config.Dead, thickness);
+            lines.Add(piece.Points[i - 1] + shift, piece.Points[i] + shift, 0f, color, thickness);
         }
     }
 
     private void AddIcon(NetworkNode node) {
-        Vector2Int cell = Vector2Int.RoundToInt(node.Position);
-        if (!_config.StreetIcons.TryGetValue(node.Type, out Sprite sprite) || !_map.Contains(cell)) {
+        if (_config.StreetIcons.TryGetValue(node.Type, out Sprite sprite)) {
+            AddIcon(node, sprite, node.Position);
+        }
+    }
+
+    private void AddIcon(NetworkNode node, Sprite sprite, Vector2 position) {
+        Vector2Int cell = Vector2Int.RoundToInt(position);
+        if (!_map.Contains(cell)) {
             return;
         }
 
         SpriteRenderer icon = new GameObject(sprite.name).AddComponent<SpriteRenderer>();
         icon.transform.SetParent(_root, false);
-        icon.transform.position = node.Position + _config.Styles[node.Kind].Shift;
+        icon.transform.position = position + _config.Styles[node.Kind].Shift;
         icon.sharedMaterial = _config.Material;
         icon.sortingOrder = IconOrder;
         icon.enabled = false;
-        GetSquare(cell).Icons.Add(new Icon { Node = node, Cell = cell, Open = sprite, Renderer = icon });
+        GetSquare(cell).Icons.Add(new Icon { Node = node, Cell = cell, Open = sprite, Renderer = icon, Place = icon.transform.position });
     }
 
     private void RefreshIcon(Icon icon) {
@@ -202,6 +312,9 @@ public class StreetNetworks {
         bool isClosed = _kinds.Any(k => !_utilities.Flow.IsOpen(icon.Node, k));
         bool isLive = _utilities.Flow.IsLive(icon.Node, icon.Node.Kind) || _kinds.Any(k => _utilities.Flow.IsLive(icon.Node, k));
         icon.Renderer.sprite = isClosed ? _config.Closed : icon.Open;
+        int scale = _isFar() ? FarIconScale : 1;
+        icon.Renderer.transform.localScale = new Vector3(scale, scale, 1f);
+        icon.Renderer.transform.position = icon.Place - (Vector2)icon.Renderer.sprite.bounds.center * (scale - 1);
         icon.Renderer.color = isLive || isClosed ? Color.white : _config.Dead;
     }
 

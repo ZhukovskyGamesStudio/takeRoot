@@ -201,5 +201,6 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: eb8ef711ea0f89a46a7fb4a8a937585e, type: 3}
     - Key: 10
       Value: {fileID: 21300000, guid: 644d61c393628134f9e9fb1b124457d1, type: 3}
+  <Board>k__BackingField: {fileID: 21300000, guid: 4fcdc17c62268e444bbe29b32fe674e7, type: 3}
   <Closed>k__BackingField: {fileID: 21300000, guid: 96c7e67f22d6db3408614a37ba7ca292, type: 3}
   <Riser>k__BackingField: {fileID: 21300000, guid: 401c9ec731614f243a5b376dac211161, type: 3}

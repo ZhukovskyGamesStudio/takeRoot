@@ -116,7 +116,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<ILightingService>(new LightingService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(),
             _services.Single<IGridService>(), _services.Single<IFogOfWarService>(), _services.Single<IIngameTimeService>(), _globalDaynightLight));
         _services.RegisterSingle<IOverlayService>(new OverlayService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(),
-            _services.Single<INetworkService>(), _services.Single<IFogOfWarService>(), district));
+            _services.Single<INetworkService>(), _services.Single<IFogOfWarService>(), _services.Single<ICameraMovementService>(), district));
 
         _services.RegisterSingle<IPlayerSwitchService>(new PlayerSwitchService(_services.Single<INetworkService>(), _services.Single<ISelectionService>(),
             _services.Single<IJobCommandsInputHandlerService>(), _services.Single<ICameraMovementService>(), _services.Single<ISettlersService>(),

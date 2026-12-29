@@ -20,7 +20,9 @@ namespace LevelGeneration {
         public void Lay() {
             RectInt[] exchangers = GetPlaces(FurnitureType.HeatExchanger), pumps = GetPlaces(FurnitureType.PumpGroup);
             RectInt first = exchangers[0], last = exchangers[^1], hotPump = pumps[0], heatPump = pumps[^1];
-            int wall = _network.Bounds.yMax - 1, behind = first.yMax - 1, front = first.yMin, afterHeating = front - 2, toPump = hotPump.yMax - 1, afterPump = hotPump.yMax + 1;
+            int wall = _network.Bounds.yMax - 1, behind = first.yMax - 1, front = first.yMin, afterHeating = front - 2, afterPump = hotPump.yMax + 1;
+            // У насосов снизу труба, из которой они берут воду, а над ней та, куда качают
+            int suction = hotPump.yMin, pressure = hotPump.yMax - 1;
             foreach (FurniturePlan exchanger in _house.Furniture.Where(f => f.Type == FurnitureType.HeatExchanger)) {
                 _network.AddNode(0, HouseNodeType.HeatNode, exchanger.Footprint.position + Vector2Int.one, 0, 1.5f).Device = exchanger;
             }
@@ -37,17 +39,18 @@ namespace LevelGeneration {
             }
 
             Lay(new Vector2Int(exchangers[1].xMin + 2, afterHeating), new Vector2Int(last.xMin + 2, afterHeating));
-            Lay(new Vector2Int(heatPump.xMin + 1, afterHeating), new Vector2Int(heatPump.xMin + 1, toPump));
+            Lay(new Vector2Int(heatPump.xMin + 1, afterHeating), new Vector2Int(heatPump.xMin + 1, suction));
             Vector2Int outlet = new(last.xMax + 1, wall);
             _network.AddInlet(outlet, Side.North);
-            Lay(new Vector2Int(heatPump.xMax - 1, toPump), new Vector2Int(heatPump.xMax - 1, afterPump), new Vector2Int(outlet.x, afterPump), outlet);
+            Lay(new Vector2Int(heatPump.xMax - 1, pressure), new Vector2Int(heatPump.xMax - 1, afterPump), new Vector2Int(outlet.x, afterPump), outlet);
 
             PlumbingPlan water = _house.Plumbing;
             Vector2Int hotOutlet = new(first.xMin - 1, wall), meter = water.Points.Find(p => p.Type == PipePointType.Meter).Position;
             _house.Inlets.Add(new HouseInlet { Kind = NetworkKind.HotWater, Position = hotOutlet, Side = Side.North });
-            LayPipe(water.HotUnder, new Vector2Int(first.xMax - 2, front), new Vector2Int(first.xMax - 2, toPump));
-            LayPipe(water.HotUnder, new Vector2Int(hotPump.xMin, toPump), new Vector2Int(hotPump.xMin, afterPump), new Vector2Int(hotOutlet.x, afterPump), hotOutlet);
-            LayPipe(water.ColdUnder, new Vector2Int(meter.x, front - 1), new Vector2Int(first.xMin + 1, front - 1), new Vector2Int(first.xMin + 1, front));
+            LayPipe(water.HotUnder, new Vector2Int(first.xMax - 2, front), new Vector2Int(first.xMax - 2, suction));
+            LayPipe(water.HotUnder, new Vector2Int(hotPump.xMin, pressure), new Vector2Int(hotPump.xMin, afterPump), new Vector2Int(hotOutlet.x, afterPump), hotOutlet);
+            // Холодная сначала проходит счётчик на стене и только потом идёт греться
+            LayPipe(water.ColdUnder, meter, new Vector2Int(first.xMin + 1, meter.y), new Vector2Int(first.xMin + 1, behind));
         }
 
         private RectInt[] GetPlaces(FurnitureType type) => _house.Furniture.Where(f => f.Type == type).Select(f => f.Footprint).OrderBy(f => f.xMin).ToArray();

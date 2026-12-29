@@ -42,10 +42,15 @@ namespace LevelGeneration {
             return true;
         }
 
-        // Два шкафа у дальней стены, проход перед ними
+        // У дальней стены шкаф рубильника и трансформатор, проход перед ними
         private bool TryFurnishTransformer(RoomPlan room) {
             FurnitureGroup cabinet = new FurnitureGroup().Add(FurnitureType.TransformerCabinet, 0, 0, Side.North).KeepClear(0, -2, 3, 2);
-            return Placer.TryPlace(room, cabinet) && Placer.TryPlace(room, cabinet);
+            if (!Placer.TryPlace(room, cabinet) || !Placer.TryPlace(room, cabinet)) {
+                return false;
+            }
+
+            Plan.Furniture.FindLast(f => f.Type == FurnitureType.TransformerCabinet).View = 1;
+            return true;
         }
 
         // Ряд теплообменников вдоль дальней стены: первый для горячей воды, остальные для отопления. Напротив два насоса, между ними проход

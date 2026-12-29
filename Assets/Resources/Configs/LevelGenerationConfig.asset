@@ -535,6 +535,16 @@ MonoBehaviour:
         - {fileID: 21300000, guid: 9eb1dd25411c4058bf3c82b6a252c307, type: 3}
         - {fileID: 21300000, guid: 92c2b64da1dc48d099b37f7b9e98105f, type: 3}
         - {fileID: 21300000, guid: 0331c31944ca4e188eacdfd1f1417cbc, type: 3}
+    - Key: 64
+      Value:
+        Sprites:
+        - {fileID: 21300000, guid: ebfe24eb7fecdb34b9943013e1c1f64a, type: 3}
+        - {fileID: 21300000, guid: f6abd90cb9bbf694673dcf8658a39f75, type: 3}
+    - Key: 700
+      Value:
+        Sprites:
+        - {fileID: 21300000, guid: 8050adf2e38eca0418c575c7e9a884f6, type: 3}
+        - {fileID: 21300000, guid: 8ecdc8ae60c793e433917af08dbba281, type: 3}
   <GrassTiles>k__BackingField:
   - Kind: 0
     Sprites:

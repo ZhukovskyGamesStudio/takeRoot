@@ -94,11 +94,28 @@ namespace LevelGeneration {
             }
 
             SpreadDistances();
+            AddBehindWalls();
             for (int i = 0; i < _plan.Houses.Count; i++) {
                 PlacedHouse house = _plan.Houses[i];
                 if (house.Plan.IsPrivate) {
                     foreach (Vector2Int cell in GetInside(house.Plot)) {
                         _plots[GetIndex(cell)] = (short)(i + 1);
+                    }
+                }
+            }
+        }
+
+        // Сразу за домом линию на экране закрыла бы его стена. Вдоль неё не копают, поперёк можно
+        private void AddBehindWalls() {
+            const int wallHeight = 6;
+            const float cost = 1.5f;
+            for (int x = 0; x < Width; x++) {
+                int left = 0;
+                for (int y = 0; y < Area.height; y++) {
+                    int index = y * Width + x;
+                    left = _toHouse[index] == 0f ? wallHeight : left - 1;
+                    if (left >= 0 && _toHouse[index] > 0f) {
+                        _soil[index] += cost;
                     }
                 }
             }

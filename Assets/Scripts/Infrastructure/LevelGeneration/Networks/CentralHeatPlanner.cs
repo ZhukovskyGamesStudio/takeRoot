@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
-    // Отопление от города: ввод, узел, под полом магистрали вдоль длинных стен, от них стояки у окон
+    // Отопление от города: ввод, узел, под полом магистрали вдоль длинных стен, от них стояки у окон и в ванных
     public class CentralHeatPlanner {
         // Магистраль идёт в метре от наружной стены
         private const int ToWall = 2;
@@ -35,8 +35,9 @@ namespace LevelGeneration {
                 }
             }
 
-            LayMains(node, risers.Select(r => r.Position));
-            new TowelRailPlacer(_network).PlaceAll();
+            List<Vector2Int> places = risers.Select(r => r.Position).ToList();
+            places.AddRange(new TowelRailPlacer(_network).PlaceOnRisers(places));
+            LayMains(node, places);
         }
 
         private void LayMains(Vector2Int node, IEnumerable<Vector2Int> risers) {
