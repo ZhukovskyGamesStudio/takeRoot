@@ -23,7 +23,9 @@ namespace LevelGeneration {
             const float outlet = 7f, lastOutlet = 14f;
             AddAtTurns(tree);
             foreach (NetworkNode node in tree.Nodes.Where(n => n.Type == NetworkNodeType.Joint).ToList()) {
-                Open(node, NetworkNodeType.Manhole);
+                if (!Open(node, NetworkNodeType.Manhole) && node.Type == NetworkNodeType.Joint && AddBeside(tree, node)) {
+                    Hidden.Remove(node);
+                }
             }
 
             foreach (NetworkLink link in tree.Links.Where(l => l.A.Type == NetworkNodeType.Inlet || l.B.Type == NetworkNodeType.Inlet).ToList()) {
@@ -36,6 +38,18 @@ namespace LevelGeneration {
             foreach (NetworkLink link in tree.Links.ToList()) {
                 AddEvenly(tree, link, link.IsStreet ? StreetStep : YardStep, NetworkNodeType.Manhole);
             }
+        }
+
+        // Точно на месте люк не лёг: разметка, бордюр или соседний люк. Колодец рядом, на одной из труб
+        private bool AddBeside(NetworkTree tree, NetworkNode node) {
+            const float beside = 6f, shift = 6f;
+            foreach (NetworkLink link in tree.GetLinks(node).OrderByDescending(l => l.IsStreet).ToList()) {
+                if (AddAlong(tree, link, link.A == node ? beside : link.Length - beside, NetworkNodeType.Manhole, shift) != null) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void AddAtTurns(NetworkTree tree) {

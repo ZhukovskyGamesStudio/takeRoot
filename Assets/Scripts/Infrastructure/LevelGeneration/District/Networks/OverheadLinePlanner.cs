@@ -20,41 +20,75 @@ namespace LevelGeneration {
             _plan = plan;
         }
 
-        // Столбы по другую сторону улицы от обычных. От края карты, откуда приходит линия, до киоска
-        public NetworkTree AddMidVoltage(RoadLine road, NetworkNode kiosk, bool isFedFromEnd) {
-            const float aside = 1.6f, toEdge = 14f;
+        // Столбы вдоль каждого куска линии. На перекрёстках провода переходят с одной улицы на другую
+        public NetworkTree AddMidVoltage(List<StreetMain> mains) {
+            const float toEdge = 14f, junction = 44f;
             NetworkTree tree = new(NetworkKind.MidVoltage);
-            List<Vector2> way = StreetMain.Cut(CityCurve.Shift(road.Points, -(road.Reach + aside)), _plan.Area).OrderBy(p => CityCurve.GetNearest(p.Points, kiosk.Position).distance).FirstOrDefault()?.Points;
-            if (way == null) {
-                return tree;
-            }
+            List<(StreetMain main, List<NetworkNode> poles)> lines = new();
+            foreach (StreetMain main in mains) {
+                List<Vector2> way = main.Points;
+                float length = CityCurve.GetLength(way), from = main.IsStartOutside ? toEdge : 2f, to = main.IsEndOutside ? length - toEdge : length - 2f;
+                int spans = Mathf.Max(1, Mathf.RoundToInt((to - from) / PoleStep));
+                List<NetworkNode> poles = new();
+                foreach (float along in to > from ? Enumerable.Range(0, spans + 1).Select(i => Mathf.Lerp(from, to, i / (float)spans)) : new[] { length / 2f }) {
+                    if (FindPlace(way, along, PoleStep / 3f, FurnitureType.MidVoltagePole) is not { } item) {
+                        continue;
+                    }
 
-            if (isFedFromEnd) {
-                way.Reverse();
-            }
+                    NetworkNode pole = CreatePole(tree, item);
+                    if (poles.Count > 0) {
+                        Hang(tree, poles[^1], pole, PoleInsulators, MidSag);
+                    }
 
-            float end = Mathf.Max(toEdge, CityCurve.GetNearest(way, kiosk.Position).along);
-            NetworkNode previous = new() { Type = NetworkNodeType.Edge, Kind = NetworkKind.MidVoltage, Position = way[0], IsSource = true };
-            tree.Roots.Add(previous);
-            int spans = Mathf.Max(1, Mathf.RoundToInt((end - toEdge) / PoleStep));
-            foreach (float along in Enumerable.Range(0, spans + 1).Select(i => Mathf.Lerp(toEdge, end, i / (float)spans)).Distinct()) {
-                if (FindPlace(way, along, PoleStep / 3f, FurnitureType.MidVoltagePole) is not { } item) {
+                    poles.Add(pole);
+                }
+
+                if (poles.Count == 0) {
                     continue;
                 }
 
-                previous = Join(tree, previous, item, PoleInsulators, MidSag);
+                if (main.IsStartOutside) {
+                    AddEdge(tree, poles[0], way[0], main.IsFedAtStart, PoleInsulators, MidSag);
+                }
+
+                if (main.IsEndOutside) {
+                    AddEdge(tree, poles[^1], way[^1], main.IsFedAtEnd, PoleInsulators, MidSag);
+                }
+
+                lines.Add((main, poles));
             }
 
-            FurniturePlan last = previous.Object;
-            if (last != null) {
-                foreach (Vector2 insulator in PoleInsulators) {
-                    Vector2 from = last.Position + insulator, to = kiosk.Object.Position + KioskInsulator + Vector2.right * (insulator.x - 1f) * 0.6f;
-                    AddWire(from, to, Vector2.Distance(from, to) * MidSag, 1f);
+            for (int i = 0; i < lines.Count; i++) {
+                for (int j = i + 1; j < lines.Count; j++) {
+                    if (!IsMeeting(lines[i].main, lines[j].main) && !IsMeeting(lines[j].main, lines[i].main) || tree.GetComponents().Any(c => c.Contains(lines[i].poles[0]) && c.Contains(lines[j].poles[0]))) {
+                        continue;
+                    }
+
+                    (NetworkNode a, NetworkNode b) = lines[i].poles.SelectMany(a => lines[j].poles.Select(b => (a, b))).OrderBy(p => (p.a.Position - p.b.Position).sqrMagnitude).First();
+                    Hang(tree, a, b, PoleInsulators, MidSag);
                 }
             }
 
-            tree.Add(previous, kiosk, new List<Vector2> { previous.Position, kiosk.Position }).IsOverhead = true;
             return tree;
+
+            static bool IsMeeting(StreetMain a, StreetMain b) => !a.IsStartOutside && CityCurve.GetNearest(b.Points, a.Points[0]).distance < junction || !a.IsEndOutside && CityCurve.GetNearest(b.Points, a.Points[^1]).distance < junction;
+        }
+
+        // Провода от ближайшего столба к вводу на крыше киоска. false — столбы далеко, нужен кабель
+        public bool TryHangKiosk(NetworkTree tree, NetworkNode kiosk) {
+            const float reach = 80f;
+            NetworkNode pole = tree.Nodes.Where(n => n.Type == NetworkNodeType.Pole).OrderBy(n => (n.Position - kiosk.Position).sqrMagnitude).FirstOrDefault();
+            if (pole == null || Vector2.Distance(pole.Position, kiosk.Position) > reach) {
+                return false;
+            }
+
+            foreach (Vector2 insulator in PoleInsulators) {
+                Vector2 from = pole.Object.Position + insulator, to = kiosk.Object.Position + KioskInsulator + Vector2.right * (insulator.x - 1f) * 0.6f;
+                AddWire(from, to, Vector2.Distance(from, to) * MidSag, 1f);
+            }
+
+            tree.Add(pole, kiosk, new List<Vector2> { pole.Position, kiosk.Position }).IsOverhead = true;
+            return true;
         }
 
         // Опоры стоят там, где нашлось место, провода прямые. Под ними остаются только кусты и молодые деревца
@@ -63,39 +97,49 @@ namespace LevelGeneration {
             NetworkTree tree = new(NetworkKind.HighVoltage);
             foreach (StreetMain part in StreetMain.Cut(points, _plan.Area)) {
                 float length = CityCurve.GetLength(part.Points);
-                NetworkNode previous = new() { Type = NetworkNodeType.Edge, Kind = NetworkKind.HighVoltage, Position = part.Points[0], IsSource = true };
-                tree.Roots.Add(previous);
                 _plan.RemoveObjects(o => o.Type is FurnitureType.RegularTree or FurnitureType.Birch && CityCurve.IsNear(part.Points, o.Position, corridor));
+                NetworkNode first = null, previous = null;
                 for (float along = Mathf.Min(firstTower, length / 2f); along < length; along += TowerStep) {
-                    if (FindPlace(part.Points, along, TowerStep / 4f, FurnitureType.HighVoltageTower) is { } item) {
-                        previous = Join(tree, previous, item, TowerInsulators, HighSag);
+                    if (FindPlace(part.Points, along, TowerStep / 4f, FurnitureType.HighVoltageTower) is not { } item) {
+                        continue;
                     }
+
+                    NetworkNode tower = CreatePole(tree, item);
+                    if (previous != null) {
+                        Hang(tree, previous, tower, TowerInsulators, HighSag);
+                    }
+
+                    first ??= tower;
+                    previous = tower;
                 }
 
-                NetworkNode edge = new() { Type = NetworkNodeType.Edge, Kind = NetworkKind.HighVoltage, Position = part.Points[^1] };
-                tree.Add(previous, edge, new List<Vector2> { previous.Position, edge.Position }).IsOverhead = true;
-                if (previous.Object != null) {
-                    AddOutgoing(previous.Object, edge.Position, TowerInsulators, HighSag);
+                if (first != null) {
+                    AddEdge(tree, first, part.Points[0], true, TowerInsulators, HighSag);
+                    AddEdge(tree, previous, part.Points[^1], false, TowerInsulators, HighSag);
                 }
             }
 
             return tree;
         }
 
-        private NetworkNode Join(NetworkTree tree, NetworkNode previous, FurniturePlan item, Vector2[] insulators, float sag) {
-            NetworkNode node = new() { Type = NetworkNodeType.Pole, Kind = tree.Kind, Object = item, Position = item.Footprint.center - Vector2.one / 2f };
-            tree.Add(previous, node, new List<Vector2> { previous.Position, node.Position }).IsOverhead = true;
-            if (previous.Object == null) {
-                AddOutgoing(item, previous.Position, insulators, sag);
-                return node;
-            }
+        private static NetworkNode CreatePole(NetworkTree tree, FurniturePlan item) => new() { Type = NetworkNodeType.Pole, Kind = tree.Kind, Object = item, Position = item.Footprint.center - Vector2.one / 2f };
 
+        private void Hang(NetworkTree tree, NetworkNode a, NetworkNode b, Vector2[] insulators, float sag) {
+            tree.Add(a, b, new List<Vector2> { a.Position, b.Position }).IsOverhead = true;
             foreach (Vector2 insulator in insulators) {
-                Vector2 from = previous.Object.Position + insulator, to = item.Position + insulator;
+                Vector2 from = a.Object.Position + insulator, to = b.Object.Position + insulator;
                 AddWire(from, to, Vector2.Distance(from, to) * sag, 1f);
             }
+        }
 
-            return node;
+        private void AddEdge(NetworkTree tree, NetworkNode pole, Vector2 place, bool isSource, Vector2[] insulators, float sag) {
+            NetworkNode edge = new() { Type = NetworkNodeType.Edge, Kind = tree.Kind, Position = place, IsSource = isSource };
+            if (isSource) {
+                tree.Roots.Add(edge);
+            }
+
+            tree.Add(edge, pole, new List<Vector2> { edge.Position, pole.Position }).IsOverhead = true;
+            AddOutgoing(pole.Object, place, insulators, sag);
         }
 
         // Следующая опора уже за краем карты

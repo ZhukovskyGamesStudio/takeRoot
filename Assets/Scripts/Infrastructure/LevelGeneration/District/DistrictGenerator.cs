@@ -83,6 +83,8 @@ namespace LevelGeneration {
                 ChooseLowRiseStyles();
             }
 
+            NetworkBuildings networkBuildings = new(_plan, _seed);
+            networkBuildings.PlaceAll(_city, _cityArea);
             List<PlacedHouse> apartments = _plan.Houses.Where(h => h.Plan.IsApartments).ToList();
             foreach (PlacedHouse house in apartments.Where(h => !IsAtStreet(h))) {
                 foreach (RoadLine drive in courtyards.AddDrive(house)) {
@@ -157,7 +159,7 @@ namespace LevelGeneration {
             _plan.RemoveObjects(IsPoleBehindRoof);
             PowerLinePlanner wires = new(_plan);
             wires.ConnectAll(PoleDistance);
-            new NetworkPlanner(_plan, _city, _cell, _seed, _streets, wires).PlanAll();
+            new NetworkPlanner(_plan, _city, _cell, networkBuildings, _streets, wires).PlanAll();
             Vector2 center = _plan.Area.center;
             _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;

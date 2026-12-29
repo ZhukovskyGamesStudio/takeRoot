@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
-    // Новые постройки сетей: тепловой пункт, железный киоск, шкафы газа и связи. Встают последними, поэтому сами ищут свободное место
+    // Новые постройки сетей: тепловой пункт, железный киоск, шкафы газа и связи. Сами ищут свободное место рядом с назначенным
     public class NetworkBuildings {
         // Под стенами и опорами растут только кусты, да и те приходится выкопать
         private static readonly HashSet<FurnitureType> Plants = new() { FurnitureType.RegularTree, FurnitureType.Birch, FurnitureType.YoungTree, FurnitureType.Bush };
@@ -14,6 +14,37 @@ namespace LevelGeneration {
         public NetworkBuildings(DistrictPlan plan, int seed) {
             _plan = plan;
             _seed = seed;
+        }
+
+        // Город уже выбрал им места, поэтому они встают раньше проездов, дорожек и деревьев
+        public List<PlacedHouse> HeatPoints { get; } = new();
+        public List<FurniturePlan> Kiosks { get; } = new();
+        public List<FurniturePlan> GasCabinets { get; } = new();
+
+        public void PlaceAll(CityPlan city, RectInt cityArea) {
+            foreach ((CityBuilding building, Vector2 center) in GetInside(city, cityArea)) {
+                if (building.Kind == BuildingKind.HeatPoint && AddHeatPoint(center) is { } house) {
+                    HeatPoints.Add(house);
+                } else if (building.Kind == BuildingKind.TransformerKiosk && AddThing(FurnitureType.TransformerKiosk, center) is { } kiosk) {
+                    Kiosks.Add(kiosk);
+                } else if (building.Kind == BuildingKind.GasCabinet && AddThing(FurnitureType.GasCabinet, center) is { } cabinet) {
+                    GasCabinets.Add(cabinet);
+                }
+            }
+        }
+
+        // Будка с карты города не поместилась между домами: вместо неё железный киоск, ему хватает места
+        public void ReplaceLostBooths(CityPlan city, RectInt cityArea) {
+            const float near = 60f;
+            foreach ((CityBuilding building, Vector2 center) in GetInside(city, cityArea)) {
+                if (building.Kind == BuildingKind.Transformer && !_plan.Houses.Any(h => h.Plan.Scheme == HouseScheme.Transformer && Vector2.Distance(h.Area.center, center) < near) && AddThing(FurnitureType.TransformerKiosk, center) is { } kiosk) {
+                    Kiosks.Add(kiosk);
+                }
+            }
+        }
+
+        private static List<(CityBuilding building, Vector2 center)> GetInside(CityPlan city, RectInt cityArea) {
+            return city.Buildings.Where(b => cityArea.Contains(Vector2Int.FloorToInt(b.Area.center))).Select(b => (b, (b.Area.center - cityArea.min) * CityCells.TilesPerMeter)).ToList();
         }
 
         // Своя случайность от места: остальные постройки клетки остаются прежними

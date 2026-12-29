@@ -15,6 +15,24 @@ namespace LevelGeneration {
             return Mathf.Max(GetPlace(road, NetworkKind.Telecom), -GetPlace(road, NetworkKind.Lighting)) + spare;
         }
 
+        // Столбы 10 кВ по другую сторону улицы от обычных
+        public static float GetPolePlace(RoadLine road) {
+            const float aside = 1.6f;
+            return -(road.Reach + aside);
+        }
+
+        // Полоса вдоль проезда или через поле
+        public static float GetOwnPlace(NetworkKind kind) => kind switch {
+            NetworkKind.Telecom => 10f,
+            NetworkKind.Gas => 7f,
+            NetworkKind.ColdWater => 4f,
+            NetworkKind.Sewer => 0f,
+            NetworkKind.Storm => -3f,
+            NetworkKind.Heat => -6.5f,
+            NetworkKind.HotWater => -7.5f,
+            _ => -12f
+        };
+
         private static float GetCityPlace(RoadLine road, float half, NetworkKind kind) {
             const float toKerb = 1.6f, besideWater = 2.6f, besideGas = 2.5f, channel = 2.2f, besideHeat = 5.4f, underWalk = 1.2f;
             float water = half + toKerb, gas = water + besideWater, heat = half + channel, walk = half + road.Lawn;

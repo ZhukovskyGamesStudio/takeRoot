@@ -11,6 +11,7 @@ namespace LevelGeneration {
         private readonly NetworkBuildings _buildings;
         private readonly StreetNetworks _streets;
         private readonly PowerLinePlanner _wires;
+        private readonly OverheadLinePlanner _lines;
         private readonly List<NetworkTree> _trees = new();
         private readonly List<NetworkNode> _transformers = new(), _heatPoints = new(), _gasPoints = new();
         private readonly List<(NetworkNode node, List<PlacedHouse> houses)> _cabinets = new();
@@ -21,11 +22,12 @@ namespace LevelGeneration {
         public IReadOnlyList<NetworkNode> Lost => _digger.Lost;
         public NetworkWells Wells { get; private set; }
 
-        public NetworkPlanner(DistrictPlan plan, CityPlan city, Vector2Int cell, int seed, IReadOnlyDictionary<CityStreet, RoadLine> roads, PowerLinePlanner wires) {
+        public NetworkPlanner(DistrictPlan plan, CityPlan city, Vector2Int cell, NetworkBuildings buildings, IReadOnlyDictionary<CityStreet, RoadLine> roads, PowerLinePlanner wires) {
             _plan = plan;
             _city = city;
             _cityArea = CityCells.GetArea(cell);
-            _buildings = new NetworkBuildings(plan, seed);
+            _buildings = buildings;
+            _lines = new OverheadLinePlanner(plan);
             _streets = new StreetNetworks(plan, city, cell, roads);
             _wires = wires;
         }
@@ -33,14 +35,14 @@ namespace LevelGeneration {
         public void PlanAll() {
             AddHighVoltage();
             AddBuildings();
-            AddKioskLines();
+            NetworkTree poles = AddPoleLines();
             _ground = new NetworkGround(_plan);
             _digger = new NetworkDigger(_ground);
             Wells = new NetworkWells(_plan, _ground);
             AddStorm();
             // Под улицами у каждой сети своё место, во дворах остальные обходят уже проложенное
             List<NetworkConsumer> drains = GetInlets(NetworkKind.Sewer), taps = GetInlets(NetworkKind.ColdWater).Concat(_heatPoints.Select(p => CreatePointInlet(p, NetworkKind.ColdWater))).ToList();
-            NetworkTree sewer = LayMains(NetworkKind.Sewer, drains.Select(GetPlace)), water = LayMains(NetworkKind.ColdWater, taps.Select(GetPlace)), gas = LayGas(), telecom = LayTelecom(), midVoltage = LayMains(NetworkKind.MidVoltage, GetUnfed().Select(b => b.Position));
+            NetworkTree sewer = LayMains(NetworkKind.Sewer, drains.Select(GetPlace)), water = LayMains(NetworkKind.ColdWater, taps.Select(GetPlace)), gas = LayGas(), telecom = LayTelecom(), midVoltage = LayMidVoltage(poles);
             // Сначала широкое и то, что течёт само: кабелю проще обойти трубу, чем трубе кабель
             AddHeat();
             ConnectHouses(sewer, drains);
@@ -61,9 +63,8 @@ namespace LevelGeneration {
         }
 
         private void AddHighVoltage() {
-            OverheadLinePlanner lines = new(_plan);
             foreach (CityMain main in _city.Utilities.Mains.Where(m => m.Kind == NetworkKind.HighVoltage && m.IsOverhead)) {
-                NetworkTree tree = lines.AddHighVoltage(main.Points.Select(_streets.ToTiles).ToList());
+                NetworkTree tree = _lines.AddHighVoltage(main.Points.Select(_streets.ToTiles).ToList());
                 if (tree.Links.Count > 0) {
                     _trees.Add(tree);
                 }
@@ -71,21 +72,10 @@ namespace LevelGeneration {
         }
 
         private void AddBuildings() {
-            foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind is BuildingKind.HeatPoint or BuildingKind.TransformerKiosk or BuildingKind.GasCabinet && _cityArea.Contains(Vector2Int.FloorToInt(b.Area.center)))) {
-                Vector2 center = _streets.ToTiles(building.Area.center);
-                switch (building.Kind) {
-                    case BuildingKind.HeatPoint when _buildings.AddHeatPoint(center) is { } house:
-                        _heatPoints.Add(CreatePoint(NetworkNodeType.HeatPoint, NetworkKind.Heat, house, null));
-                        break;
-                    case BuildingKind.TransformerKiosk when _buildings.AddThing(FurnitureType.TransformerKiosk, center) is { } item:
-                        _transformers.Add(CreatePoint(NetworkNodeType.Transformer, NetworkKind.MidVoltage, null, item));
-                        break;
-                    case BuildingKind.GasCabinet when _buildings.AddThing(FurnitureType.GasCabinet, center) is { } item:
-                        _gasPoints.Add(CreatePoint(NetworkNodeType.GasPoint, NetworkKind.Gas, null, item));
-                        break;
-                }
-            }
-
+            _buildings.ReplaceLostBooths(_city, _cityArea);
+            _heatPoints.AddRange(_buildings.HeatPoints.Select(h => CreatePoint(NetworkNodeType.HeatPoint, NetworkKind.Heat, h, null)));
+            _transformers.AddRange(_buildings.Kiosks.Select(k => CreatePoint(NetworkNodeType.Transformer, NetworkKind.MidVoltage, null, k)));
+            _gasPoints.AddRange(_buildings.GasCabinets.Select(c => CreatePoint(NetworkNodeType.GasPoint, NetworkKind.Gas, null, c)));
             _transformers.AddRange(_plan.Houses.Where(h => h.Plan.Scheme == HouseScheme.Transformer).Select(h => CreatePoint(NetworkNodeType.Transformer, NetworkKind.MidVoltage, h, null)));
             foreach ((FurniturePlan item, List<PlacedHouse> houses) in _buildings.AddTelecomCabinets()) {
                 NetworkNode node = CreatePoint(NetworkNodeType.TelecomCabinet, NetworkKind.Telecom, null, item);
@@ -98,43 +88,61 @@ namespace LevelGeneration {
             return new NetworkNode { Type = type, Kind = kind, House = house, Object = item, HasSwitch = true, Position = (house?.Area ?? item.Footprint).center - Vector2.one / 2f };
         }
 
-        // К киоску в частном секторе 10 кВ приходят по своим столбам, если город не проложил туда кабель
-        private void AddKioskLines() {
-            OverheadLinePlanner lines = new(_plan);
-            foreach (NetworkNode kiosk in _transformers.Where(t => t.Object != null).ToList()) {
-                RoadLine road = StreetMain.FindStreet(_plan, kiosk.Position);
-                if (road == null || road.HasSidewalks) {
-                    continue;
-                }
-
-                NetworkTree tree = lines.AddMidVoltage(road, kiosk, IsFedFromEnd(road));
-                if (tree.Links.Count > 0) {
-                    _trees.Add(tree);
+        // Где нет тротуаров, 10 кВ идут по своим столбам. Город их не провёл, а киоск стоит — линия приходит к нему с края карты
+        private NetworkTree AddPoleLines() {
+            List<Vector2> kiosks = _transformers.Where(t => t.Object != null).Select(t => t.Position).ToList();
+            List<StreetMain> mains = _streets.GetCityMains(NetworkKind.MidVoltage, true, kiosks);
+            if (mains.Count == 0 && !_streets.HasCityMain(NetworkKind.MidVoltage)) {
+                foreach (Vector2 kiosk in kiosks) {
+                    if (StreetMain.FindStreet(_plan, kiosk) is { HasSidewalks: false } road && mains.All(m => m.Road != road) && CreateOwnLine(road, kiosk) is { } line) {
+                        mains.Add(line);
+                    }
                 }
             }
+
+            NetworkTree tree = _lines.AddMidVoltage(mains);
+            foreach (NetworkNode kiosk in _transformers.Where(t => t.Object != null)) {
+                _lines.TryHangKiosk(tree, kiosk);
+            }
+
+            return tree;
         }
 
-        // С какого края приходит питание: откуда ведёт магистраль города, а без неё — где ближе центр
-        private bool IsFedFromEnd(RoadLine road) {
-            foreach (CityMain main in _city.Utilities.Mains.Where(m => m.Kind == NetworkKind.MidVoltage)) {
-                List<Vector2> points = main.Points.Select(_streets.ToTiles).ToList();
-                (float distance, float from) = CityCurve.GetNearest(road.Points, points[0]);
-                (float distanceEnd, float to) = CityCurve.GetNearest(road.Points, points[^1]);
-                if (distance < 1f && distanceEnd < 1f || StreetMain.FindStreet(_plan, points[^1]) == road && distanceEnd < 1f) {
-                    return from > to;
-                }
+        // От того края, который ближе к центру города, до киоска
+        private StreetMain CreateOwnLine(RoadLine road, Vector2 kiosk) {
+            const float shortest = 14f;
+            List<Vector2> way = StreetMain.Cut(CityCurve.Shift(road.Points, StreetSection.GetPolePlace(road)), _plan.Area).OrderBy(p => CityCurve.GetNearest(p.Points, kiosk).distance).FirstOrDefault()?.Points;
+            if (way == null) {
+                return null;
             }
 
             Vector2 center = _streets.ToTiles(_city.Center);
-            return (road.Points[^1] - center).sqrMagnitude < (road.Points[0] - center).sqrMagnitude;
+            if ((way[^1] - center).sqrMagnitude < (way[0] - center).sqrMagnitude) {
+                way.Reverse();
+            }
+
+            return new StreetMain { Road = road, Points = CityCurve.Cut(way, 0f, Mathf.Max(shortest, CityCurve.GetNearest(way, kiosk).along)), IsStartOutside = true, IsFedAtStart = true };
+        }
+
+        // Кабель под улицами с тротуарами, а дальше столбы: с них он и спускается под землю
+        private NetworkTree LayMidVoltage(NetworkTree poles) {
+            HashSet<NetworkNode> hung = poles.Nodes.ToHashSet();
+            HashSet<RoadLine> withPoles = _streets.GetCityMains(NetworkKind.MidVoltage, true).Select(m => m.Road).ToHashSet();
+            NetworkTree tree = LayMains(NetworkKind.MidVoltage, _transformers.Where(t => !hung.Contains(t)).Select(t => t.Position).Where(p => StreetMain.FindStreet(_plan, p) is { } road && !withPoles.Contains(road)));
+            tree.Absorb(poles);
+            _streets.FeedFromEdges(tree);
+            _digger.JoinIslands(tree, _streets.ToTiles(_city.Center));
+            return tree;
         }
 
         private void AddStorm() {
             const float shortest = 60f;
             List<StreetMain> mains = _streets.GetCityMains(NetworkKind.Storm);
+            HashSet<RoadLine> covered = mains.Where(m => m.Road != null).Select(m => m.Road).ToHashSet();
             IEnumerable<RoadLine> streets = _plan.Roads.Where(r => r.IsStreet && r.HasSidewalks && !r.IsTrack && StreetMain.Cut(r.Points, _plan.Area).Sum(p => CityCurve.GetLength(p.Points)) > shortest);
-            mains.AddRange(_streets.LayAlong(streets.Where(s => mains.All(m => m.Road != s)), NetworkKind.Storm));
+            mains.AddRange(_streets.LayAlong(streets.Where(s => !covered.Contains(s)), NetworkKind.Storm, false, covered));
             NetworkTree tree = Connect(NetworkKind.Storm, mains);
+            _digger.JoinIslands(tree, _streets.ToTiles(_city.Center));
             Wells.AddStorm(tree, mains.Where(m => m.Road != null));
         }
 
@@ -148,20 +156,28 @@ namespace LevelGeneration {
         }
 
         private NetworkTree LayMains(NetworkKind kind, IEnumerable<Vector2> places) {
-            List<StreetMain> mains = _streets.GetCityMains(kind);
-            HashSet<RoadLine> covered = mains.Select(m => m.Road).ToHashSet();
-            List<RoadLine> needed = places.Select(p => StreetMain.FindStreet(_plan, p)).Where(r => r != null && !covered.Contains(r)).Distinct().ToList();
-            mains.AddRange(_streets.LayAlong(needed, kind));
-            return Connect(kind, mains);
+            List<Vector2> consumers = places.ToList();
+            List<StreetMain> mains = _streets.GetCityMains(kind, false, consumers);
+            HashSet<RoadLine> covered = mains.Where(m => m.Road != null).Select(m => m.Road).ToHashSet();
+            List<RoadLine> needed = consumers.Select(p => StreetMain.FindStreet(_plan, p)).Where(r => r != null && !covered.Contains(r)).Distinct().ToList();
+            mains.AddRange(_streets.LayAlong(needed, kind, false, covered));
+            NetworkTree tree = Connect(kind, mains);
+            // Кабель 10 кВ ещё соединится со столбами
+            if (kind != NetworkKind.MidVoltage) {
+                _digger.JoinIslands(tree, _streets.ToTiles(_city.Center));
+            }
+
+            return tree;
         }
 
         private void AddHeat() {
             List<NetworkConsumer> houses = GetInlets(NetworkKind.Heat), hotHouses = GetInlets(NetworkKind.HotWater);
             NetworkTree main = null;
-            Vector2? neighbour = _heatPoints.Count == 0 && houses.Count + hotHouses.Count > 0 ? FindInCity(GetMiddle(houses.Concat(hotHouses)), BuildingKind.HeatPoint) : null;
+            bool hasCity = _streets.HasCityMain(NetworkKind.Heat);
+            Vector2? neighbour = _heatPoints.Count == 0 && !hasCity && houses.Count + hotHouses.Count > 0 ? FindInCity(GetMiddle(houses.Concat(hotHouses)), BuildingKind.HeatPoint) : null;
             // Домам хватает одной трубы под ближайшей улицей, пока теплового пункта нет нигде
             bool isFromStreet = _heatPoints.Count == 0 && neighbour == null && houses.Count > 0;
-            if (_heatPoints.Count > 0 || isFromStreet || _streets.GetCityMains(NetworkKind.Heat).Count > 0) {
+            if (_heatPoints.Count > 0 || isFromStreet || hasCity) {
                 main = LayMains(NetworkKind.Heat, _heatPoints.Count > 0 ? _heatPoints.Select(p => p.Position) : isFromStreet ? new[] { GetMiddle(houses) } : new Vector2[0]);
                 _digger.Begin(main);
                 _digger.ConnectAll(_heatPoints.Select(p => CreatePointInlet(p, NetworkKind.Heat)));
@@ -170,16 +186,25 @@ namespace LevelGeneration {
             NetworkTree heat = isFromStreet ? main : new NetworkTree(NetworkKind.Heat);
             NetworkNode edge = Distribute(heat, houses, _heatPoints, neighbour);
             // Без теплового пункта горячая вода приходит оттуда же, откуда отопление: в том же канале под улицей
-            NetworkTree hot = isFromStreet && hotHouses.Count > 0 ? LayMains(NetworkKind.HotWater, new[] { GetMiddle(houses) }) : new NetworkTree(NetworkKind.HotWater);
+            NetworkTree hot = isFromStreet && hotHouses.Count > 0 ? LayHotWater(GetMiddle(houses)) : new NetworkTree(NetworkKind.HotWater);
             Distribute(hot, hotHouses, _heatPoints, neighbour ?? edge?.Position ?? main?.Roots.FirstOrDefault()?.Position);
             foreach (NetworkTree tree in new[] { main, heat }.Where(t => t != null).Distinct()) {
-                bool isOwn = _streets.GetCityMains(NetworkKind.Heat).Count == 0;
-                tree.Prune(n => IsUsed(n) || n.Type == NetworkNodeType.Edge && !isOwn);
+                tree.Prune(n => IsUsed(n) || n.Type == NetworkNodeType.Edge && hasCity);
                 Wells.AddHeat(tree);
             }
 
             hot.Prune(IsUsed);
             Wells.ShareChambers(hot, new[] { main, heat }.Where(t => t != null));
+        }
+
+        private NetworkTree LayHotWater(Vector2 middle) {
+            if (!_streets.HasCityMain(NetworkKind.Heat)) {
+                return LayMains(NetworkKind.HotWater, new[] { middle });
+            }
+
+            NetworkTree tree = Connect(NetworkKind.HotWater, _streets.GetCityMains(NetworkKind.Heat, false, new[] { middle }, NetworkKind.HotWater));
+            _digger.JoinIslands(tree, _streets.ToTiles(_city.Center));
+            return tree;
         }
 
         // От пунктов этой клетки, а если их нет — с края карты
@@ -218,7 +243,7 @@ namespace LevelGeneration {
 
         // Шкаф за краем клетки питает только дворы, когда под улицами газа нет
         private Vector2? FindGasNeighbour(List<NetworkConsumer> houses) {
-            bool hasStreet = _streets.GetCityMains(NetworkKind.Gas).Count > 0 || GetPrivatePlaces(houses).Count > 0;
+            bool hasStreet = _streets.HasCityMain(NetworkKind.Gas) || GetPrivatePlaces(houses).Count > 0;
             return hasStreet || houses.Count == 0 ? null : FindInCity(GetMiddle(houses), BuildingKind.GasCabinet);
         }
 
@@ -233,7 +258,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            bool hasCity = _streets.GetCityMains(NetworkKind.Gas).Count > 0;
+            bool hasCity = _streets.HasCityMain(NetworkKind.Gas);
             _digger.Begin(main);
             _digger.ConnectAll(_gasPoints.Select(p => _digger.CreateAround(p)));
             main.Prune(n => IsUsed(n) || n.Type == NetworkNodeType.Edge && hasCity);
@@ -252,14 +277,15 @@ namespace LevelGeneration {
             Prune(tree);
         }
 
-        // Будки, к которым 10 кВ не пришли по столбам
-        private List<NetworkNode> GetUnfed() => _transformers.Except(_trees.Where(t => t.Kind == NetworkKind.MidVoltage).SelectMany(t => t.Nodes)).ToList();
-
         private void AddMidVoltage(NetworkTree tree) {
-            bool hasCity = _streets.GetCityMains(NetworkKind.MidVoltage).Count > 0;
-            List<NetworkNode> booths = GetUnfed();
+            bool hasCity = _streets.HasCityMain(NetworkKind.MidVoltage);
+            HashSet<NetworkNode> fed = tree.Nodes.ToHashSet();
             _digger.Begin(tree);
-            _digger.ConnectAll(booths.Select(b => CreatePointInlet(b, NetworkKind.MidVoltage)));
+            foreach (NetworkNode pole in tree.Nodes.Where(n => n.Type == NetworkNodeType.Pole).ToList()) {
+                _digger.AddPlace(pole);
+            }
+
+            _digger.ConnectAll(_transformers.Where(t => !fed.Contains(t)).Select(t => CreatePointInlet(t, NetworkKind.MidVoltage)));
             tree.Prune(n => IsUsed(n) || n.Type == NetworkNodeType.Edge && hasCity);
         }
 

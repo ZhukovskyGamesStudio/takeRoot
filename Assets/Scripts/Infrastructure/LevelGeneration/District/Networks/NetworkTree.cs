@@ -42,6 +42,11 @@ namespace LevelGeneration {
             return components;
         }
 
+        public void Absorb(NetworkTree other) {
+            Links.AddRange(other.Links);
+            Roots.UnionWith(other.Roots);
+        }
+
         // Провода на столбах не в счёт: к ним траншеей не придёшь
         public (NetworkLink link, float along, float distance) FindNearest(Vector2 point) {
             (NetworkLink link, float along, float distance) best = (null, 0f, float.MaxValue);

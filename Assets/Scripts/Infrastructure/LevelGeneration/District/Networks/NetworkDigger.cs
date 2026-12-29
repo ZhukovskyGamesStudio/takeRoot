@@ -105,6 +105,28 @@ namespace LevelGeneration {
             }
         }
 
+        // Куски магистралей, которые ни с чем не сошлись, соединяются с остальной сетью. Если питать не от чего — с края карты
+        public void JoinIslands(NetworkTree tree, Vector2 target) {
+            List<HashSet<NetworkNode>> islands = tree.GetComponents().Where(c => !c.Overlaps(tree.Roots)).ToList();
+            if (islands.Count == 0) {
+                return;
+            }
+
+            List<List<NetworkLink>> links = islands.Select(c => tree.Links.Where(l => c.Contains(l.A)).ToList()).ToList();
+            tree.Links.RemoveAll(l => links.Any(i => i.Contains(l)));
+            Begin(tree);
+            if (tree.Roots.Count == 0) {
+                AddBorder(islands[0].First().Position, target);
+            }
+
+            for (int i = 0; i < islands.Count; i++) {
+                NetworkConsumer nearest = islands[i].Where(n => _ground.Area.Contains(Vector2Int.RoundToInt(n.Position))).Select(n => NetworkConsumer.Around(n, GetBody(n), n.Object != null ? FromThing : 0)).OrderBy(GetDistance).First();
+                ConnectAll(new[] { nearest });
+                tree.Links.AddRange(links[i]);
+                Open(links[i].Where(l => !l.IsOverhead));
+            }
+        }
+
         // Насколько тесно вдоль всей линии
         public float GetCrowding(List<Vector2> line) {
             float length = CityCurve.GetLength(line), crowding = 0f;
