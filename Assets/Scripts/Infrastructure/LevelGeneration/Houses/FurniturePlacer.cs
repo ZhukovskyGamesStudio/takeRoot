@@ -10,6 +10,9 @@ namespace LevelGeneration {
         // На столько рисунок может подняться над стеной, если за ней другая комната: выше он закрыл бы её пол
         private const float MaxHeightOverWall = 1.5f;
 
+        // В подвале за стеной пустой пол прохода, и стеллаж может закрыть его чуть больше
+        private const float MaxHeightOverBasementWall = 2.1f;
+
         // Рисунок, который закрывает меньше половины клетки, на вид её не занимает
         private const float VisibleOverlap = 0.45f;
         private const int PassageClearDepth = 2, EntranceClearDepth = 3, BalconyClearDepth = 4, BedClearDepth = 3;
@@ -145,7 +148,7 @@ namespace LevelGeneration {
                 }
 
                 bool isBehindWall = !room.Cells.Contains(cell) && !_plan.Walls.Contains(cell) && _plan.IsInside(cell);
-                if (isBehindWall && top - GetWallAbove(room, item, position, cell.x) - 1 > MaxHeightOverWall) {
+                if (isBehindWall && top - GetWallAbove(room, item, position, cell.x) - 1 > (_plan.IsBasement ? MaxHeightOverBasementWall : MaxHeightOverWall)) {
                     return false;
                 }
             }
