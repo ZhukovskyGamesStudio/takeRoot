@@ -5,6 +5,9 @@ using UnityEngine.Rendering;
 namespace LevelGeneration {
     // Грунт вокруг подвалов: один рисунок мозаикой. Она считается от начала карты, поэтому куски, положенные друг на друга, не отличить
     public static class SoilMesh {
+        // Земля не освещена ничем: чуть светлее рисунка, чтобы не была чёрной, но темнее пола
+        private static readonly Vector4 Tint = new(1.45f, 1.45f, 1.45f, 1f);
+
         // Пока рисунка нет
         private static readonly Color PlainSoil = new(0.27f, 0.21f, 0.16f);
 
@@ -24,6 +27,11 @@ namespace LevelGeneration {
             renderer.sharedMaterial = config.TileMaterial;
             MaterialPropertyBlock block = new();
             block.SetTexture("_MainTex", texture);
+            if (!isPlain) {
+                // Не цветом вершин: ярче единицы они могут не сохраниться
+                block.SetVector("_Color", Tint);
+            }
+
             renderer.SetPropertyBlock(block);
             renderer.sortingOrder = order;
             return renderer;

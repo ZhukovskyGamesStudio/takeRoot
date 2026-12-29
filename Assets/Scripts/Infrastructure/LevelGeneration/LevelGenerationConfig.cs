@@ -344,5 +344,9 @@ namespace LevelGeneration {
 
         [field: SerializeField]
         public SwitchPanel HeatChamber { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Все трубы подвала и стояки квартир одним листом, места кусков в PipeSheet")]
+        public Texture2D Pipes { get; private set; }
     }
 }

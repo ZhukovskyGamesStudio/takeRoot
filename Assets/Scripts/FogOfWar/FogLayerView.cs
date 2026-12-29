@@ -114,11 +114,13 @@ public class FogLayerView {
     }
 
     // Туман живёт и на паузе, поэтому время не игровое
-    public void Animate() {
+    public void Animate(float strength = 1f) {
         _fade = Mathf.Min(1f, _fade + Time.unscaledDeltaTime / FadeTime);
         _material.SetFloat(Blend, _fade);
         _material.SetFloat(FogTime, Time.unscaledTime);
-        _renderer.color = _tilemap.color;
+        Color color = _tilemap.color;
+        color.a *= strength;
+        _renderer.color = color;
     }
 
     private Texture2D CreateMask() {

@@ -10,6 +10,9 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     // Туман рисуется в полклетках: его край проходит по самой стене и не открывает то, что за ней
     public const int TILES_PER_CELL = 2;
 
+    // Туман разведанного в подвале слабее: там и без него темно
+    private const float GreyFogInBasement = 0.55f;
+
     private readonly IUpdateService _updateService;
     private readonly ISettlersService _settlersService;
     private readonly INetworkService _networkService;
@@ -218,6 +221,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _clearMask.Add(_walls.CellsCoveredByWalls(seen));
         _clearMask.Add(_doors.CellsCoveredByDoors(seen));
         _clearMask.Add(_roofs.CellsCoveredByRoofs(seen));
+        _clearMask.Add(_basements.SoilAround);
         return _clearMask;
     }
 
@@ -265,7 +269,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     }
 
     public void Update() {
-        _greyFog.Animate();
+        _greyFog.Animate(_camera.Storey.Value < 0 ? GreyFogInBasement : 1f);
         _blackFog.Animate();
         _doors.Animate();
         _wallDecors.Animate();

@@ -358,6 +358,8 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: ac390f8d5e77f1ff1ba78e341e4f2d32, type: 3}
     - Key: 809
       Value: {fileID: 4041664775979916256, guid: cfe2e3e274c941769f0bb38551806466, type: 3}
+    - Key: 806
+      Value: {fileID: 4328722215501271583, guid: fbbedc4035f0cec9af1d3c61ef82d03c, type: 3}
   <Views>k__BackingField:
     _serializedList:
     - Key: 600
@@ -727,6 +729,10 @@ MonoBehaviour:
       Value: {fileID: 4904022281247563331, guid: 3de566cf4bf0a5d4ab2a9dfb35b8c4ad, type: 3}
     - Key: 307
       Value: {fileID: 4904022281247563331, guid: 007cd9babd2a60b9cf9e7b974996bb37, type: 3}
+    - Key: 308
+      Value: {fileID: 4904022281247563331, guid: e28d9d8f1d2ad08574bb94d3222042e3, type: 3}
+    - Key: 309
+      Value: {fileID: 4904022281247563331, guid: 60a22b0c7f9d72983a2920361a218756, type: 3}
   <Stairs>k__BackingField: {fileID: 2768912466084343582, guid: ec514f4a97d18b24284acec682fe8fc2, type: 3}
   <StairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: ca0ae81862a0aa14591c6b861bc11895, type: 3}
   <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}
@@ -1210,3 +1216,4 @@ MonoBehaviour:
   <DrainGrateSide>k__BackingField: {fileID: 21300000, guid: 4ecb0ca920352db4a920db8a133ce025, type: 3}
   <Manhole>k__BackingField: {fileID: 1540605618426025498, guid: 96e995646f586a149966fba47efcb58d, type: 3}
   <HeatChamber>k__BackingField: {fileID: 5906946393508988272, guid: 5984d1c801a8bed4c8d09f30aac95e62, type: 3}
+  <Pipes>k__BackingField: {fileID: 2800000, guid: 9a0267749a114eb9859d61f3a8bfb97f, type: 3}
