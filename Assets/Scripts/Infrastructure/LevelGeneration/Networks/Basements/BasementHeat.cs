@@ -8,7 +8,7 @@ namespace LevelGeneration {
     public class BasementHeat {
         private const float FarAway = 13f;
         private const float WidePairShift = 15f / 32f;
-        private const int MinInRow = 3, MaxGap = 24;
+        private const int MinInRow = 3;
 
         // Труба вдоль ряда стояков: на столько точек от стены и на такой высоте. У дома торцом подача и обратка лежат рядом
         private const int ToWall = 22, ToWallAside = 40, FeedHeight = 156, ReturnHeight = 138;
@@ -20,8 +20,8 @@ namespace LevelGeneration {
         private readonly List<Row> _rows = new();
         private readonly List<Vector2Int> _single = new();
 
-        // Куда подключить дальние ряды: трубы от теплового узла и точка на них
-        private readonly List<(BasementPipe Pipe, Vector3 Point)> _sources = new();
+        // Трубы от теплового узла: к ним подключаются ближние ряды
+        private readonly List<BasementPipe> _sources = new();
 
         private class Row {
             public List<Vector2Int> Risers;
@@ -31,48 +31,35 @@ namespace LevelGeneration {
         }
 
         // shared — в каких клетках рядом стоят и стояки воды
-        public BasementHeat(BasementAxes axes, BasementRouter router, BasementMain feed, BasementMain back, List<Vector2Int> risers, IEnumerable<Vector2Int> shared) {
+        public BasementHeat(BasementAxes axes, BasementRouter router, BasementMain feed, BasementMain back, List<Vector2Int> risers, IEnumerable<Vector2Int> shared, FurniturePlan substation) {
             _axes = axes;
             _router = router;
             _mains = new[] { feed, back };
             _shared = shared.ToHashSet();
             foreach (IGrouping<float, Vector2Int> line in risers.GroupBy(r => _axes.ToAxes(r, 0f).y)) {
-                if (Mathf.Abs(line.Key - feed.Across) < FarAway) {
+                if (Mathf.Abs(line.Key - feed.Across) < FarAway || line.Count() < MinInRow) {
                     _single.AddRange(line);
-                    continue;
-                }
-
-                foreach (List<Vector2Int> group in Split(line)) {
-                    if (group.Count < MinInRow) {
-                        _single.AddRange(group);
-                    } else {
-                        AddRow(group, line.Key);
-                    }
+                } else {
+                    AddRow(line.ToList(), line.Key, substation);
                 }
             }
         }
 
-        private IEnumerable<List<Vector2Int>> Split(IEnumerable<Vector2Int> line) {
-            List<Vector2Int> group = new();
-            foreach (Vector2Int riser in line.OrderBy(_axes.GetAlong)) {
-                if (group.Count > 0 && _axes.GetAlong(riser) - _axes.GetAlong(group[^1]) > MaxGap) {
-                    yield return group;
-                    group = new List<Vector2Int>();
-                }
-
-                group.Add(riser);
-            }
-
-            yield return group;
-        }
-
-        private void AddRow(List<Vector2Int> risers, float across) {
+        private void AddRow(List<Vector2Int> risers, float across, FurniturePlan substation) {
+            const float nearFlange = 0.75f;
             int inward = _axes.GetInward(across);
+            // Не над самыми патрубками узла
+            if (substation != null && Mathf.Abs(_axes.ToAxes(BasementDevice.GetInput(substation)).y - across - inward * ToWall / 32f) < nearFlange) {
+                inward = -inward;
+            }
+
+            // Трубы от теплового узла подключатся к ряду напротив него
+            List<Vector2Int> ends = substation == null ? risers : risers.Append(substation.Footprint.min).Append(substation.Footprint.max).ToList();
             Row row = new() { Risers = risers, Mains = new BasementMain[2] };
             for (int i = 0; i < 2; i++) {
                 int aside = i == 1 && _axes.IsUpright ? ToWallAside : ToWall, height = i == 1 || _axes.IsUpright ? ReturnHeight : FeedHeight;
                 row.Mains[i] = new BasementMain(NetworkKind.Heat, i == 1, PipeThickness.Middle, across + inward * aside / 32f, height / 32f);
-                _router.Reserve(row.Mains[i], _axes.GetAlong(risers[0]) - 1f, _axes.GetAlong(risers[^1]) + 1f);
+                _router.Reserve(row.Mains[i], ends.Min(_axes.GetAlong) - 1f, ends.Max(_axes.GetAlong) + 1f);
             }
 
             _rows.Add(row);
@@ -85,17 +72,22 @@ namespace LevelGeneration {
             }
 
             for (int i = 0; i < 2; i++) {
-                BasementPipe pipe = _router.AddBranch(_mains[i], new PipeStart(_axes.ToAxes(BasementDevice.GetOutput(substation, i)), PipeEnd.Device), PipeThickness.Big);
-                _sources.Add((pipe, pipe.Way[1]));
+                _sources.Add(_router.AddBranch(_mains[i], new PipeStart(_axes.ToAxes(BasementDevice.GetOutput(substation, i)), PipeEnd.Device), PipeThickness.Big));
             }
         }
 
         public void LayAll() {
-            foreach (Row row in _rows) {
-                bool isBySource = _sources.Count > 0 && Mathf.Abs(_sources[0].Point.y - row.Mains[0].Across) < FarAway;
+            float source = _sources.Count > 0 ? _sources[0].Way[1].y : _mains[0].Across;
+            foreach (Row row in _rows.OrderBy(r => Mathf.Abs(r.Mains[0].Across - source)).ToList()) {
+                float across = row.Mains[0].Across;
+                bool isBySource = _sources.Count > 0 && Mathf.Abs(source - across) < FarAway;
+                // Ряд, который стоит по дороге к узлу
+                Row nearer = _rows.Find(r => r != row && (r.Mains[0].Across - source) * (r.Mains[0].Across - across) < 0f);
                 for (int i = 0; i < 2; i++) {
-                    if (isBySource) {
-                        _router.AddBridge(row.Mains[i], _sources[i].Pipe, _sources[i].Point, PipeThickness.Middle);
+                    if (isBySource && nearer != null) {
+                        _router.AddBridge(row.Mains[i], nearer.Mains[i], _sources[i].Way[1].x, PipeThickness.Middle);
+                    } else if (isBySource) {
+                        _router.AddBridge(row.Mains[i], _sources[i], PipeThickness.Middle);
                     } else {
                         _router.AddBridge(row.Mains[i], _mains[i], (float)row.Risers.Average(_axes.GetAlong) + i, PipeThickness.Middle);
                     }
@@ -109,9 +101,9 @@ namespace LevelGeneration {
                     AddRiser(_mains[i], riser, i);
                 }
             }
-
-            _rows.ForEach(r => r.Mains.ToList().ForEach(_router.Finish));
         }
+
+        public void Finish() => _rows.ForEach(r => r.Mains.ToList().ForEach(_router.Finish));
 
         private void AddRiser(BasementMain main, Vector2Int riser, int index) {
             // Полотенцесушитель стоит на стояке рядом с водой: пара труб отопления по сторонам от пары труб воды

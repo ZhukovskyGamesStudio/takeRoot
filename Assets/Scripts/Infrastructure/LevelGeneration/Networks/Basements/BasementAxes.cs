@@ -8,20 +8,20 @@ namespace LevelGeneration {
 
         // Где поперёк дома лицо стены с трубами и в какую сторону от неё комната
         private readonly float _face;
-        private readonly int _inward;
+        public readonly int Inward;
 
         public BasementAxes(HousePlan house) {
             RectInt mains = house.Basement.Mains;
             IsUpright = mains.height > mains.width;
             bool isAtStart = IsUpright && house.Entrances == Side.East;
-            _inward = isAtStart ? 1 : -1;
+            Inward = isAtStart ? 1 : -1;
             _face = isAtStart ? mains.xMin - 0.5f : (IsUpright ? mains.xMax : mains.yMax) - 0.5f;
         }
 
         // На столько точек от стены с трубами
-        public float GetAcross(int pixels) => _face + _inward * pixels / 32f;
+        public float GetAcross(int pixels) => _face + Inward * pixels / 32f;
 
-        public bool IsInPipeWall(float across) => (across - _face) * _inward < 0f;
+        public bool IsInPipeWall(float across) => (across - _face) * Inward < 0f;
 
         // С какой стороны от across комната, если это стена дома. Стены смотрят на проход
         public int GetInward(float across) => across < _face ? 1 : -1;

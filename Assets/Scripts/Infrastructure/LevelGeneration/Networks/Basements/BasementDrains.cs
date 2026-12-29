@@ -7,15 +7,16 @@ namespace LevelGeneration {
     // у выпуска он уходит под пол, а дальний его конец закрыт прочисткой
     public class BasementDrains {
         // Нижняя точка лежака, глубина выпуска под полом и хвост с прочисткой за последней веткой
-        private const float Lowest = 0.375f, Depth = 0.5f, Tail = 0.75f;
+        private const float Lowest = 0.375f, Depth = 0.5f, Tail = 0.75f, SameTap = 0.75f;
 
-        // От стены прохода, в точках: у дома торцом лежак по другую сторону от висящих труб
-        private const int ToWall = 16, ToWallAside = 118;
+        // От стены прохода, в точках: у дома торцом висящие трубы отступают от неё, и лежак виден
+        private const int ToWall = 16, ToWallAside = 9;
 
         private readonly HousePlan _house;
         private readonly BasementAxes _axes;
         private readonly BasementRouter _router;
         private readonly float _low, _high;
+        private readonly List<(BasementMain Main, float Outlet, Vector3 Wall)> _lines = new();
 
         public BasementDrains(HousePlan house, BasementAxes axes, BasementRouter router) {
             _house = house;
@@ -47,10 +48,26 @@ namespace LevelGeneration {
                 _router.AddBranch(main, new PipeStart(_axes.ToAxes(riser, BasementNetworksPlanner.Ceiling), PipeEnd.Ceiling), PipeThickness.Middle);
             }
 
+            _lines.Add((main, along, wall));
+        }
+
+        public void Finish() {
+            _lines.ForEach(l => l.Main.TakeTaps());
+            _lines.ForEach(l => Finish(l.Main, l.Outlet, l.Wall));
+        }
+
+        // Прочистка, спуск под пол и выпуск сквозь наружную стену
+        private void Finish(BasementMain main, float along, Vector3 wall) {
+            // Стояк спускается почти над выпуском: пусть встанет ровно над ним
+            along = main.Branches.Select(b => b.Way[^1].x).Where(x => Mathf.Abs(x - along) < SameTap).DefaultIfEmpty(along).OrderBy(x => Mathf.Abs(x - along)).First();
             Vector3 bottom = main.GetPoint(along), floor = new(bottom.x, bottom.y, 0f), under = new(bottom.x, bottom.y, -Depth);
             main.AddTap(along);
             // За последней веткой с длинной стороны
-            main.AddTap(along - main.Min > main.Max - along ? Mathf.Max(main.Min - Tail, _low - 0.25f) : Mathf.Min(main.Max + Tail, _high + 0.25f));
+            float tail = along - main.Min > main.Max - along ? Mathf.Max(main.Min - Tail, _low - 0.25f) : Mathf.Min(main.Max + Tail, _high + 0.25f);
+            if (_lines.All(l => l.Main == main || !l.Main.IsUsed || tail < l.Main.Min - Tail || tail > l.Main.Max + Tail)) {
+                main.AddTap(tail);
+            }
+
             _router.Finish(main);
             _router.Add(new BasementPipe { Kind = NetworkKind.Sewer, Thickness = PipeThickness.Big, Way = new[] { bottom, floor }, Start = PipeEnd.Joint, End = PipeEnd.Floor });
             Vector3[] way = BasementRouter.Clean(new[] { floor, under, new Vector3(wall.x, under.y, under.z), wall });

@@ -34,6 +34,12 @@ namespace LevelGeneration {
 
             public bool Hits(in Piece other) => Min.x < other.Max.x && Max.x > other.Min.x && Min.y < other.Max.y && Max.y > other.Min.y && Min.z < other.Max.z && Max.z > other.Min.z;
 
+            // Две ветки подошли к одной точке с разных сторон: это крестовина, а не столкновение
+            public static bool Meet(BasementPipe a, IReadOnlyList<Vector3> way, BasementPipe b) {
+                const float near = 0.01f;
+                return b != null && a.Kind == b.Kind && a.IsReturn == b.IsReturn && b.Way != null && b.End == PipeEnd.Joint && a.End == PipeEnd.Joint && (way[^1] - b.Way[^1]).sqrMagnitude < near * near;
+            }
+
             public bool Hides(in Piece other) => ScreenMin.x < other.ScreenMax.x && ScreenMax.x > other.ScreenMin.x && ScreenMin.y < other.ScreenMax.y && ScreenMax.y > other.ScreenMin.y;
 
             private static Vector2 GetScreen(Vector3 point, bool isUpright) => isUpright ? new Vector2(point.y, point.x + point.z) : new Vector2(point.x, point.y + point.z);
@@ -64,14 +70,29 @@ namespace LevelGeneration {
         // Место магистрали занимали с запасом, а легла она короче
         public void Remove(BasementPipe pipe) => _pieces.RemoveAll(p => p.Pipe == pipe);
 
-        // Чем путь плох, кроме длины. joined — трубы, к которым он подключается. Дороже limit не считает
-        public float GetCost(BasementPipe pipe, IReadOnlyList<Vector3> way, BasementPipe[] joined, float limit) {
+        // Какие трубы он задевает. Проём или оборудование — null
+        public List<BasementPipe> GetHits(BasementPipe pipe, IReadOnlyList<Vector3> way, params BasementPipe[] joined) {
+            List<BasementPipe> hits = new();
+            for (int i = 1; i < way.Count; i++) {
+                Piece piece = new(way[i - 1], way[i], GetRadius(pipe.Kind, pipe.Thickness), _isUpright, pipe);
+                hits.AddRange(_pieces.Where(p => p.Pipe != pipe && (p.Pipe == null || !joined.Contains(p.Pipe)) && piece.Hits(p) && !Piece.Meet(pipe, way, p.Pipe)).Select(p => p.Pipe));
+            }
+
+            return hits.Distinct().ToList();
+        }
+
+        // Чем путь плох, кроме длины. target и source — трубы, к которым он подключается. Дороже limit не считает
+        public float GetCost(BasementPipe pipe, IReadOnlyList<Vector3> way, BasementPipe target, BasementPipe source, float limit) {
             float cost = 0f;
             for (int i = 1; i < way.Count; i++) {
                 Piece piece = new(way[i - 1], way[i], GetRadius(pipe.Kind, pipe.Thickness), _isUpright, pipe);
                 foreach (Piece other in _pieces) {
                     bool isHit = piece.Hits(other);
-                    if (!isHit && (other.Pipe == null || !piece.Hides(other)) || other.Pipe != null && joined.Contains(other.Pipe)) {
+                    if (!isHit && (other.Pipe == null || !piece.Hides(other)) || other.Pipe == pipe) {
+                        continue;
+                    }
+
+                    if (other.Pipe != null && (other.Pipe == target || other.Pipe == source || isHit && Piece.Meet(pipe, way, other.Pipe))) {
                         continue;
                     }
 
