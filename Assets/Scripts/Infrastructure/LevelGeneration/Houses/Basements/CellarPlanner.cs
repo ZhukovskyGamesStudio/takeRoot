@@ -6,7 +6,7 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Погреб частного дома: люк в полу кухни, кладовой или прихожей, где нашлось свободное место, и приставная лестница
     public class CellarPlanner {
-        private const int MinWidth = 6, MaxWidth = 8, MinDepth = 5, MaxDepth = 6;
+        private const int MinWidth = 7, MaxWidth = 8, MinDepth = 5, MaxDepth = 6;
 
         // Перед дверью крышка люка мешала бы ходить
         private const int DoorGap = 2;
@@ -55,6 +55,11 @@ namespace LevelGeneration {
                 return false;
             }
 
+            // У дальней стены батареи и навесное
+            if (!room.Cells.Contains(ladder.Area.position + Vector2Int.up * StairsPlan.LadderSize.y) || !room.Cells.Contains(ladder.Area.max - Vector2Int.right)) {
+                return false;
+            }
+
             RectInt around = new(ladder.Area.position - Vector2Int.one * DoorGap, ladder.Area.size + Vector2Int.one * (2 * DoorGap));
             if (_house.Passages.Any(p => p.Area.Overlaps(around)) || _house.Stairs.Any(s => s.Area.Overlaps(around))) {
                 return false;
@@ -94,7 +99,9 @@ namespace LevelGeneration {
 
             List<int> places = Enumerable.Range(house.xMin + 1, Mathf.Max(0, house.width - width - 1))
                 .Where(x => x <= ladder.Area.xMin && x + width >= ladder.Area.xMax && ladder.Foot.x >= x && ladder.Foot.x < x + width).ToList();
-            return places.Count == 0 ? null : new RectInt(_random.Pick(places), y, width, depth);
+            // Лестница по возможности в углу, лицом внутрь: иначе у дальней стены не останется места под стеллаж
+            List<int> corners = places.Where(x => ladder.IsRisingRight ? x + width == ladder.Area.xMax : x == ladder.Area.xMin).ToList();
+            return places.Count == 0 ? null : new RectInt(_random.Pick(corners.Count > 0 ? corners : places), y, width, depth);
         }
 
         private void Build(StairsPlan ladder, RectInt area) {
