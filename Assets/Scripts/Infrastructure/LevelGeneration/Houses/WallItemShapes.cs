@@ -61,8 +61,8 @@ namespace LevelGeneration {
             { WallItemType.TelecomBox, new WallItemShape(1, 2.81f, 1.34f) },
             { WallItemType.HydrantSign, new WallItemShape(1, 3.2f, 0.7f) },
             { WallItemType.BasementLamp, new WallItemShape(1, 3.9f, 0.9f) },
-            { WallItemType.WallRouter, new WallItemShape(1, 4.6f, 0.88f) },
-            { WallItemType.FloorTelecomBox, new WallItemShape(1, 3.9f, 1f) }
+            { WallItemType.WallRouter, new WallItemShape(1, 4.72f, 0.75f) },
+            { WallItemType.FloorTelecomBox, new WallItemShape(1, 4.06f, 0.72f) }
         };
 
         public static WallItemShape Get(WallItemType type) {

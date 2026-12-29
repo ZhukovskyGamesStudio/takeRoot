@@ -101,52 +101,32 @@ def telecom_rack_on():
 
 
 def floor_telecom_box():
-    """Коробка связи у стояка: 28 на 20 см, глубиной 9. Сверху входит кабель стояка, снизу выходят кабели квартир."""
-    w, depth, front_height, up = 18, 9, 14, 4
+    """Коробка связи у стояка: 28 на 20 см, глубиной 9. Кабели приходят из стены сзади, снаружи их не видно."""
+    w, depth, front_height = 18, 9, 14
     top = top_px(depth)
-    c = Canvas(w + 2, up + top + front_height + 9)
-    c.rect(2, up + 4, w + 1, up + top + front_height + 3, SHADOW)
-    # Кабель стояка в трубке уходит в стену над коробкой
-    c.rect(12, 2, 13, 3, SHADOW)
-    c.rect(6, 0, 11, up, PLASTIC[0], 1)
-    c.rect(7, 1, 10, 2, PLASTIC[2])
-    front = c.box(0, up, w - 1, depth, front_height, (PLASTIC[5], PLASTIC[5], PLASTIC[3]), PLASTIC[0])
+    c = Canvas(w + 2, top + front_height + 4)
+    c.rect(2, 4, w + 1, top + front_height + 3, SHADOW)
+    front = c.box(0, 0, w - 1, depth, front_height, (PLASTIC[5], PLASTIC[5], PLASTIC[3]), PLASTIC[0])
     bottom = front + front_height - 2
-    c.rect(6, up - 1, 11, up + 1, PLASTIC[0])
-    c.rect(7, up - 1, 10, up + 1, PLASTIC[1])
-    c.rect(7, up - 1, 8, up + 1, PLASTIC[4])
-    c.rect(6, up + 2, 11, up + 4, PLASTIC[0], 1)
-    c.rect(7, up + 3, 10, up + 3, PLASTIC[2])
-    c.rect(12, up + 3, 12, up + 4, PLASTIC[3])
     c.rect(1, bottom, w - 2, bottom, PLASTIC[1])
     c.rect(w - 2, front, w - 2, bottom, PLASTIC[2])
-    # Крышка на защёлке, на ней ярлык оператора
-    c.rect(3, front + 2, 9, front + 5, "4d6b86")
-    c.rect(4, front + 4, 7, front + 4, "c3cdd6")
-    c.rect(w - 6, front + 8, w - 4, front + 9, PLASTIC[1])
-    # Кабели квартир одним пучком уходят в стену через чашку
-    c.rect(6, bottom + 2, 11, bottom + 4, PLASTIC[0])
-    c.rect(7, bottom + 2, 10, bottom + 4, PLASTIC[1])
-    c.rect(7, bottom + 3, 8, bottom + 4, PLASTIC[3])
-    cup(c, 6, bottom + 5)
+    # Дверца со швом, петли слева и замок справа. Окошки и прорези на таком размере читаются экраном и кнопками
+    c.framed(2, front + 1, w - 3, bottom - 1, PLASTIC[4], PLASTIC[1])
+    c.rect(3, front + 2, w - 4, front + 2, PLASTIC[5])
+    for y in (front + 3, bottom - 4):
+        c.rect(1, y, 2, y + 1, PLASTIC[0])
+    c.rect(w - 6, front + 6, w - 5, front + 7, PLASTIC[0])
+    c.dot(w - 6, front + 6, PLASTIC[2])
     c.save("floor_telecom_box")
-
-
-def cup(c, x, y):
-    """Чашка на стене, под ней тень: кабель выходит из стены или уходит в неё, а не обрывается."""
-    c.rect(x + 1, y + 1, x + 7, y + 3, SHADOW)
-    c.rect(x, y, x + 5, y + 3, PLASTIC[0], 1)
-    c.rect(x + 1, y + 1, x + 4, y + 2, PLASTIC[2])
-    c.rect(x + 1, y + 1, x + 3, y + 1, PLASTIC[4])
 
 
 ROUTER_W, ROUTER_TOP, ROUTER_UP = 18, 2, 9
 
 
 def wall_router():
-    """Домашний роутер на стене: 28 на 14 см, толщиной 4, две антенны вверх."""
+    """Домашний роутер на стене: 28 на 14 см, толщиной 4, две антенны вверх. Кабель и питание идут в стене, снизу ничего не торчит."""
     w, front_height, up = ROUTER_W, 9, ROUTER_UP
-    c = Canvas(w + 2, up + ROUTER_TOP + front_height + 8)
+    c = Canvas(w + 2, up + ROUTER_TOP + front_height + 4)
     c.rect(2, up + 3, w + 1, up + ROUTER_TOP + front_height + 3, SHADOW)
     # Антенны на шарнирах стоят за корпусом
     for x in (2, w - 5):
@@ -161,10 +141,6 @@ def wall_router():
     # Тёмная полоса с огоньками
     c.rect(1, front + 3, w - 2, front + 5, DARK[1])
     router_leds(c, front, LED_DIM, None)
-    # Кабель квартиры и шнур питания уходят в стену через одну чашку
-    c.rect(8, bottom + 2, 8, bottom + 3, "e2ded6")
-    c.rect(10, bottom + 2, 10, bottom + 3, DARK[1])
-    cup(c, 6, bottom + 4)
     c.save("wall_router")
 
 
@@ -176,7 +152,7 @@ def router_leds(c, front, tone, light):
 
 
 def wall_router_on():
-    c = Canvas(ROUTER_W + 2, ROUTER_UP + ROUTER_TOP + 17)
+    c = Canvas(ROUTER_W + 2, ROUTER_UP + ROUTER_TOP + 13)
     router_leds(c, ROUTER_UP + top_px(4) + 2, LED, LED_HI)
     c.save("wall_router_on", flat="свечение поверх готового роутера")
 
