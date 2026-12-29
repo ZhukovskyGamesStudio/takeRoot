@@ -261,6 +261,10 @@ namespace LevelGeneration {
         public HouseStyle Cellar { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Марш в подвал многоэтажки: под ним глухая стенка из блоков")]
+        public GridObject BasementStairs { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Приставная лестница в погребе и люк над ней")]
         public GridObject CellarLadder { get; private set; }
 

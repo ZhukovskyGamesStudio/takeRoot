@@ -75,7 +75,7 @@ public class LightingService : ILightingService, IUpdatable {
         if (_isPictureOutdated || Mathf.Abs(_dayBrightness.Value - _shownDayBrightness) > DayBrightnessStep) {
             _isPictureOutdated = false;
             _shownDayBrightness = _dayBrightness.Value;
-            _view.Draw(_shownDayBrightness);
+            _view.Draw(_shownDayBrightness, ActiveObjects<LightSource>.All);
         }
     }
 

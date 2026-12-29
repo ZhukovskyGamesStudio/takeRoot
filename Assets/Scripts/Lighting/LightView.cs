@@ -25,6 +25,10 @@ public class LightView {
     private readonly int[] _shownPoints;
     private readonly bool[] _isSideWall;
 
+    // Какая стена нарисована в точке экрана, и свет от светильников на ней
+    private readonly int[] _shownWalls;
+    private readonly Color[] _wallLamps;
+
     // Крыша освещена небом, а не комнатой под ней. Земля над подвалом не освещена ничем
     private const int Sky = -2, Dark = -1;
 
@@ -44,6 +48,8 @@ public class LightView {
         _cells = cells;
         _shownPoints = new int[map.Width * map.Height];
         _isSideWall = new bool[_shownPoints.Length];
+        _shownWalls = new int[_shownPoints.Length];
+        _wallLamps = new Color[_shownPoints.Length];
         _daylightPixels = new Color32[_shownPoints.Length];
         _lampsPixels = new Color32[_shownPoints.Length];
         _daylightTexture = CreateTexture();
@@ -70,6 +76,7 @@ public class LightView {
                         int point = (y * PointsPerCell + dy) * _map.Width + column;
                         _shownPoints[point] = wallY == int.MaxValue ? point : wallPoint;
                         _isSideWall[point] = isSideWall;
+                        _shownWalls[point] = isSideWall ? int.MaxValue : wallY;
                     }
                 }
             }
@@ -103,7 +110,12 @@ public class LightView {
         }
     }
 
-    public void Draw(float dayBrightness) {
+    public void Draw(float dayBrightness, IReadOnlyList<LightSource> sources) {
+        System.Array.Clear(_wallLamps, 0, _wallLamps.Length);
+        foreach (LightSource source in sources) {
+            LightWall(source);
+        }
+
         float lampFade = dayBrightness * _config.LampFadeInDaylight;
         Parallel.For(0, _map.Height, row => DrawRow(row, lampFade));
         Upload(_daylightTexture, _daylightPixels);
@@ -111,11 +123,34 @@ public class LightView {
         DrawGlowingWindows(dayBrightness);
     }
 
+    // Стена освещена полом перед ней, поэтому без этого вокруг горящего светильника было бы темнее, чем внизу
+    private void LightWall(LightSource source) {
+        if (source.Wall is not { } wall) {
+            return;
+        }
+
+        int reach = Mathf.CeilToInt(source.Radius);
+        for (int x = Mathf.Max(_cells.xMin, wall.x - reach); x <= Mathf.Min(_cells.xMax - 1, wall.x + reach); x++) {
+            if (!_map.IsLit(source.Origin, new Vector2(x, source.Origin.y))) {
+                continue;
+            }
+
+            for (int row = (wall.y - _cells.y) * PointsPerCell; row < Mathf.Min(_map.Height, (wall.y + WallsView.FULL_WALL_HEIGHT + 1 - _cells.y) * PointsPerCell); row++) {
+                for (int dx = 0; dx < PointsPerCell; dx++) {
+                    int point = row * _map.Width + (x - _cells.x) * PointsPerCell + dx;
+                    if (_shownWalls[point] == wall.y) {
+                        _wallLamps[point] += _map.GetLightOnWall(source, point);
+                    }
+                }
+            }
+        }
+    }
+
     private void DrawRow(int row, float lampFade) {
         for (int i = row * _map.Width; i < (row + 1) * _map.Width; i++) {
             int shown = _shownPoints[i];
             float daylight = shown == Sky ? 1f : shown < 0 ? 0f : _map.Daylight[shown];
-            Color lamps = shown < 0 ? Color.clear : _map.Lamps[shown];
+            Color lamps = shown < 0 ? Color.clear : Brightest(_map.Lamps[shown], _wallLamps[i]);
             if (_pointsBehindGlass.TryGetValue(i, out int behind)) {
                 daylight = Mathf.Max(daylight, _map.Daylight[behind]);
                 Color lampsBehind = _map.Lamps[behind];
@@ -138,6 +173,8 @@ public class LightView {
         Object.Destroy(_daylightTexture);
         Object.Destroy(_lampsTexture);
     }
+
+    private static Color Brightest(Color a, Color b) => new(Mathf.Max(a.r, b.r), Mathf.Max(a.g, b.g), Mathf.Max(a.b, b.b));
 
     // Ближняя к камере стена, нарисованная поверх клетки. Срезанная стена видна только на своей
     private int GetCoveringWall(Vector2Int cell, Func<Vector2Int, bool> isFullWall) {

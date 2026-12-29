@@ -159,8 +159,8 @@ public class LightMap {
         List<(int point, Color color)> spot = new();
         foreach (int point in GetPointsAround(origin, source.Radius)) {
             Vector2 position = GetPosition(point);
-            float distance = (position - origin).magnitude / source.Radius;
-            if (distance >= 1f || _isOpaque[GetCellIndex(point)]) {
+            float falloff = GetFalloff(source, position);
+            if (falloff <= 0f || _isOpaque[GetCellIndex(point)]) {
                 continue;
             }
 
@@ -170,12 +170,27 @@ public class LightMap {
             }
 
             if (seen > 0) {
-                float falloff = 1f - distance * distance;
-                spot.Add((point, source.Color * (falloff * falloff * seen / LampPoints.Length)));
+                spot.Add((point, source.Color * (falloff * seen / LampPoints.Length)));
             }
         }
 
         return spot;
+    }
+
+    // До пола от светильника на стене дальше на его высоту
+    private static float GetFalloff(LightSource source, Vector2 floor) {
+        Vector2 lamp = source.Wall is { } wall ? wall + Vector2.down / 2f : source.Origin;
+        return Fade((floor - lamp).sqrMagnitude + source.Height * source.Height, source.Radius);
+    }
+
+    // point — точка экрана на стене со светильником
+    public Color GetLightOnWall(LightSource source, int point) {
+        return source.Color * Fade((GetPosition(point) - (Vector2)source.transform.position).sqrMagnitude, source.Radius);
+    }
+
+    private static float Fade(float sqrDistance, float radius) {
+        float light = Mathf.Max(0f, 1f - sqrDistance / (radius * radius));
+        return light * light;
     }
 
     // Проём светит внутрь дома, сильнее всего прямо перед собой
