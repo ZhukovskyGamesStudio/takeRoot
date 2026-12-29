@@ -207,7 +207,8 @@ public class WallsView {
         return IsOpenedFloor(cell + side, openedCells) || IsOpenedFloor(cell + side + Vector2Int.up, openedCells);
     }
 
+    // Земля вокруг подвала не считается: на его дальней стене висят трубы, и резать её незачем
     private bool IsOpenedFloor(Vector2Int cell, HashSet<Vector2Int> openedCells) {
-        return openedCells.Contains(cell) && !_walls.ContainsKey(cell);
+        return openedCells.Contains(cell) && !_walls.ContainsKey(cell) && !_isSoil(cell);
     }
 }

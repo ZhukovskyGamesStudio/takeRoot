@@ -95,7 +95,7 @@ public class LightingService : ILightingService, IUpdatable {
         _areWallsOutdated = true;
     }
 
-    // Пока смотрят в подвал, там темно, как ночью
+    // Пока смотрят в подвал, время суток ничего не меняет
     private void SetTimeOfDay(float seconds, bool isUnderground) {
         Color sky = _timeConfig.DaynightLightColorGradient.Evaluate(seconds / (_timeConfig.IngameDayInMinutes * 60));
         Color darkest = _config.Darkest, indoor = sky * _config.IndoorShare;
@@ -103,7 +103,7 @@ public class LightingService : ILightingService, IUpdatable {
         sky = new Color(Mathf.Max(sky.r, indoor.r), Mathf.Max(sky.g, indoor.g), Mathf.Max(sky.b, indoor.b));
         _dayBrightness.Value = sky.maxColorComponent;
         if (isUnderground) {
-            sky = indoor = darkest;
+            sky = indoor = _config.Basement;
         }
 
         _globalLight.SetColor(indoor);
