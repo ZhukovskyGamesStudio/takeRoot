@@ -339,3 +339,16 @@
 есть вода	has water
 только холодная	cold only
 нет воды	no water
+сети	networks
+тепло	heat
+ток 10 кВ	power 10 kV
+канализация	sewer
+ливнёвка	storm drain
+газ	gas
+связь	telecom
+ЛЭП 110 кВ	power line 110 kV
+ТЭЦ	Power plant
+Подстанция	Substation
+Водозабор	Water intake
+Очистные	Sewage works
+ГРС	Gas distribution station

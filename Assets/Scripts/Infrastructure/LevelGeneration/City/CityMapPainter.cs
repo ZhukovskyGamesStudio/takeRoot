@@ -17,10 +17,22 @@ namespace LevelGeneration {
 
         private static readonly Color32 PublicBuilding = new(168, 72, 62, 255), TradeBuilding = new(206, 146, 58, 255), WorkBuilding = new(92, 90, 96, 255), SmallBuilding = new(112, 98, 84, 255);
 
+        // Порядок — слева направо, если на карте под одной улицей лежит несколько сетей
+        public static readonly IReadOnlyList<(NetworkKind kind, Color32 color)> Networks = new (NetworkKind, Color32)[] {
+            (NetworkKind.Storm, new Color32(96, 214, 196, 255)), (NetworkKind.Sewer, new Color32(190, 122, 72, 255)), (NetworkKind.ColdWater, new Color32(72, 150, 255, 255)), (NetworkKind.Heat, new Color32(238, 66, 56, 255)),
+            (NetworkKind.MidVoltage, new Color32(255, 158, 40, 255)), (NetworkKind.Telecom, new Color32(222, 116, 236, 255)), (NetworkKind.Gas, new Color32(252, 236, 72, 255))
+        };
+
+        public static readonly Color32 PowerLine = new(244, 240, 255, 255);
+        private static readonly Color32 Facility = new(196, 104, 84, 255), Fence = new(58, 44, 44, 255), Pylon = new(40, 36, 52, 255);
+
+        // Мачты 110 кВ стоят примерно через столько метров
+        private const float PylonStep = 200f;
+
         private readonly CityPlan _plan;
         private readonly int _metersPerPixel, _width, _height;
         public Vector2Int Size => new(_width, _height);
-        private readonly Color32[] _pixels;
+        private Color32[] _pixels;
 
         public CityMapPainter(CityPlan plan, int metersPerPixel) {
             _plan = plan;
@@ -56,6 +68,41 @@ namespace LevelGeneration {
             }
 
             return _pixels;
+        }
+
+        // Станции и ЛЭП поверх готовой карты, а по кнопке и всё, что лежит под улицами. Сама карта остаётся прежней
+        public Color32[] PaintUtilities(Color32[] map, bool hasNetworks) {
+            _pixels = (Color32[])map.Clone();
+            for (int i = 0; hasNetworks && i < Networks.Count; i++) {
+                (NetworkKind kind, Color32 color) = Networks[i];
+                float shift = (i - (Networks.Count - 1) / 2f) * _metersPerPixel;
+                // Ствол поверх веток
+                foreach (CityMain main in _plan.Utilities.Mains.Where(m => m.Kind == kind).OrderBy(m => m.IsTrunk)) {
+                    DrawLine(CityCurve.Shift(main.Points, IsForward(main.Points) ? shift : -shift), _metersPerPixel, color);
+                }
+            }
+
+            foreach (CityMain line in _plan.Utilities.Mains.Where(m => m.Kind == NetworkKind.HighVoltage)) {
+                DrawLine(line.Points, _metersPerPixel, PowerLine);
+                float length = CityCurve.GetLength(line.Points);
+                for (float along = PylonStep / 2f; along < length; along += PylonStep) {
+                    Vector2Int foot = Vector2Int.RoundToInt(CityCurve.GetPoint(line.Points, along).point);
+                    Fill(new RectInt(foot - Vector2Int.one * _metersPerPixel, 3 * _metersPerPixel * Vector2Int.one), Pylon);
+                }
+            }
+
+            foreach (CityFacility facility in _plan.Utilities.Facilities) {
+                Fill(facility.Area, Fence);
+                Fill(new RectInt(facility.Area.position + _metersPerPixel * Vector2Int.one, facility.Area.size - 2 * _metersPerPixel * Vector2Int.one), Facility);
+            }
+
+            return _pixels;
+        }
+
+        // Соседние куски одной трубы сдвигаются в одну сторону, куда бы по ним ни текло
+        private static bool IsForward(List<Vector2> points) {
+            Vector2 along = points[^1] - points[0];
+            return Mathf.Abs(along.x) > Mathf.Abs(along.y) ? along.x > 0f : along.y < 0f;
         }
 
         private Color32 GetGround(Vector2 point) {

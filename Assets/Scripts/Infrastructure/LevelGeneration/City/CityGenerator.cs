@@ -64,6 +64,7 @@ namespace LevelGeneration {
             NameStreets();
             BuildOutskirts();
             _filler.AddRoadside();
+            new CityUtilitiesPlanner(_plan).Create();
             return _plan;
         }
 
