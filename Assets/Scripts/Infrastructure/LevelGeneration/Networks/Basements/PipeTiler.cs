@@ -255,6 +255,9 @@ namespace LevelGeneration {
                 Vector3Int step = GetStep(points[i], points[i + 1]);
                 Vector3Int from = points[i] + step * starts[i], to = points[i + 1] - step * ends[i];
                 AddHoles(path, axis, points[i], points[i + 1]);
+                // Стояк внутри стены: отвод к нему виден только до её грани
+                from = IsInsideWall(from) ? LeaveWall(from, to) : from;
+                to = IsInsideWall(to) ? LeaveWall(to, from) : to;
                 if (Vector3.Dot(to - from, step) <= 0f) {
                     continue;
                 }
@@ -344,6 +347,11 @@ namespace LevelGeneration {
                 return 0;
             }
 
+            if (axis == PipeAxis.Deep && next.y > point.y && IsWall(next)) {
+                // Отвод сразу уходит в стену за магистралью, его не видно
+                return GetLength(point, next);
+            }
+
             // Отвод начинается от стенки толстой трубы
             const int socketShift = 4;
             int cut = host.Path.Radius - 1;
@@ -360,7 +368,7 @@ namespace LevelGeneration {
                 List<Vector3Int> points = path.StartHost != null ? path.Points : Enumerable.Reverse(path.Points).ToList();
                 for (int i = 1; i < Mathf.Min(points.Count, 3); i++) {
                     PipeAxis axis = GetAxis(points[i - 1], points[i]);
-                    if (axis != PipeAxis.Deep && GetLength(points[i - 1], points[i]) >= tapLength) {
+                    if (axis != PipeAxis.Deep && GetLength(points[i - 1], points[i]) >= tapLength && !IsWall(points[i - 1] + GetStep(points[i - 1], points[i]) * fromJoint)) {
                         Vector3Int place = points[i - 1] + GetStep(points[i - 1], points[i]) * fromJoint;
                         RectInt source = axis == PipeAxis.Up ? PipeSheet.UprightTap : PipeSheet.LevelTap;
                         Add(source, ToScreen(place) - new Vector2Int(source.width, source.height) / 2, place, PipeRank.Tap);
@@ -547,6 +555,11 @@ namespace LevelGeneration {
             }
 
             Run run = new(path, axis, from, to);
+            if (axis == PipeAxis.Deep && run.Length < Size) {
+                // Короткий отвод в стену закрыт самой магистралью, от гильзы торчал бы чёрный край
+                return;
+            }
+
             Vector3Int step = axis == PipeAxis.Across ? Vector3Int.right : Vector3Int.up;
             for (int cell = GetCell(Get(run.Low, axis)); cell < GetCell(Get(run.High, axis) - 1); cell++) {
                 Vector3Int border = run.Low;
@@ -563,10 +576,23 @@ namespace LevelGeneration {
             Mark(path, point);
             if (axis == PipeAxis.Across) {
                 AddPart(path, point, direction.x > 0 ? PipePart.SideHoleRight : PipePart.SideHoleLeft, PipeRank.Joint);
-            } else if (axis == PipeAxis.Deep && direction.y > 0) {
+            } else if (axis == PipeAxis.Deep && direction.y > 0 && !_paths.Any(p => p != path && CoversHole(p, point))) {
                 // С дальней стороны стены гильзы не видно
                 AddPart(path, point, PipePart.WallHole, PipeRank.Hole);
             }
+        }
+
+        // Магистраль на стене прямо перед гильзой
+        private static bool CoversHole(Path path, Vector3Int hole) {
+            for (int i = 1; i < path.Points.Count; i++) {
+                Vector3Int from = path.Points[i - 1], to = path.Points[i];
+                bool isBefore = GetAxis(from, to) == PipeAxis.Across && hole.x > Mathf.Min(from.x, to.x) && hole.x < Mathf.Max(from.x, to.x) && hole.y - from.y is > 0 and < Half;
+                if (isBefore && Mathf.Abs(hole.y + hole.z - from.y - from.z) <= path.Radius * 2) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void AddShadow(Run run) {
@@ -698,7 +724,15 @@ namespace LevelGeneration {
         private bool IsWall(Vector3Int place) => IsWall(new Vector2Int(GetCell(place.x), GetCell(place.y)));
 
         // Гильзы стоят ровно на грани стены, их это не касается
-        private bool IsInsideWall(Vector3Int place) => IsWall(place) && GetRemainder(place.x + Half, Size) != 0 && GetRemainder(place.y + Half, Size) != 0;
+        private bool IsInsideWall(Vector3Int place) {
+            if (!IsWall(place) || GetRemainder(place.x + Half, Size) == 0 || GetRemainder(place.y + Half, Size) == 0) {
+                return false;
+            }
+
+            // Ближняя стена комнаты срезана или ниже трубы: без колена труба обрывалась бы над ней в воздухе
+            Vector2Int cell = new(GetCell(place.x), GetCell(place.y));
+            return _plan.GetRoom(cell + Vector2Int.down) != null || _plan.GetRoom(cell + Vector2Int.up) == null;
+        }
 
         private bool IsWall(Vector2Int cell) => _walls.Contains(cell);
 
