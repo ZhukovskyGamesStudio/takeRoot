@@ -25,6 +25,7 @@ namespace LevelGeneration {
 
             BoardPlace main = HangMainBoard();
             List<BoardColumn> columns = Enumerable.Range(0, _storeys[0].Commons.Count).Select(s => PlanSection(s, main)).ToList();
+            LayUnderFloor(main, columns);
             foreach (StoreyParts storey in _storeys) {
                 HashSet<Vector2Int> taken = storey.Plan.Wiring.Flats[0].Points.Select(p => p.Position).ToHashSet();
                 int number = _storeys.IndexOf(storey);
@@ -36,8 +37,6 @@ namespace LevelGeneration {
                     storey.Plan.Wiring.Merge(part);
                 }
             }
-
-            LayUnderFloor(main, columns);
         }
 
         private BoardPlace HangMainBoard() {
@@ -109,7 +108,7 @@ namespace LevelGeneration {
 
         private static WiringPlan PlanFlat(StoreyParts storey, HousePart flat, Vector2Int board, HashSet<Vector2Int> taken) {
             WallSpace space = new(flat.Plan);
-            RoomWiring wiring = new(flat.Plan, space, flat.Flat, reserved: taken);
+            RoomWiring wiring = new(flat.Plan, space, flat.Flat, reserved: taken) { UnderFloor = storey.Plan.Wiring.Under };
             Vector2Int? place = BoardPlaces.FindPanel(flat.Plan, space, flat.Entrance, true);
             if (place is { } position) {
                 flat.Plan.WallItems.Add(new WallItemPlan { Type = WallItemType.ElectricPanel, Position = position });

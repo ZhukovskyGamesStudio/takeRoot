@@ -83,22 +83,43 @@ def meter_box(c, w, y0):
 
 def meter():
     """Ящик учёта 34 на 44 см, глубиной 16. От крюка под карнизом к нему спускается кабель в трубе."""
-    w, pipe, top = 24, 40, top_px(16)
+    w, pipe, top = 24, 72, top_px(16)
     cx = w // 2
     c = Canvas(w + 3, pipe + top + 36)
-    # Пластина на стене, из неё загнутый прут, на загибе изолятор: на нём висит провод со столба
-    c.rect(cx - 2, 2, cx + 1, 4, METAL_LINE)
-    c.rect(cx - 1, 3, cx, 3, METAL_HI)
-    c.path([(cx, 5), (cx, 7), (cx + 1, 8), (cx + 2, 7)], METAL_LINE)
-    c.rect(cx + 1, 5, cx + 2, 6, "c2c5bd")
-    c.rect(cx + 2, 15, cx + 2, pipe - 1, SHADOW)
-    c.rect(cx - 2, 12, cx + 1, pipe + 3, METAL_LINE)
-    c.rect(cx - 1, 13, cx, pipe + 3, METAL)
-    c.rect(cx - 1, 13, cx - 1, pipe + 3, METAL_HI)
-    # Кабель от изолятора входит в открытое устье трубы
-    c.rect(cx - 1, 12, cx, 12, CABLE)
-    c.path([(cx + 3, 7), (cx + 3, 9), (cx + 2, 10), (cx + 1, 11), (cx, 12)], CABLE)
-    for y in (18, pipe - 6):
+    # Пластина на стене, из неё крюк вправо и вверх, на нём стоит изолятор: к его шейке привязан провод со столба
+    mouth = 23
+    # Тени на стене: от пластины, крюка, изолятора и петли кабеля
+    for x0, y0, x1, y1 in ((7, 18, 10, 18), (10, 15, 10, 17), (11, 15, 14, 15), (15, 11, 16, 13), (17, 12, 17, 12), (20, 11, 20, 18), (18, 18, 19, 20), (17, 20, 17, 21), (16, 21, 16, 22), (15, 22, 15, 25)):
+        c.rect(x0, y0, x1, y1, SHADOW)
+    c.rect(cx - 6, 11, cx - 3, 17, METAL_LINE)
+    c.rect(cx - 5, 12, cx - 4, 16, METAL)
+    c.rect(cx - 5, 12, cx - 5, 16, METAL_HI)
+    c.rect(cx - 2, 13, cx + 1, 14, METAL_LINE)
+    c.rect(cx, 12, cx + 2, 13, METAL_LINE)
+    c.rect(cx + 1, 11, cx + 2, 12, METAL_LINE)
+    c.rect(cx - 2, 13, cx, 13, METAL_LOW)
+    glass, glass_low, glass_line = "c2c5bd", "8d908a", "5f5f63"
+    c.rect(cx, 3, cx + 2, 3, glass_line)
+    c.rect(cx - 1, 4, cx + 3, 10, glass_line)
+    c.rect(cx, 4, cx + 2, 10, glass)
+    c.rect(cx - 2, 7, cx + 4, 9, glass_line)
+    c.rect(cx - 1, 7, cx + 3, 8, glass)
+    c.rect(cx + 2, 7, cx + 3, 8, glass_low)
+    c.rect(cx + 2, 10, cx + 2, 10, glass_low)
+    c.rect(cx + 2, mouth + 3, cx + 2, pipe - 1, SHADOW)
+    c.rect(cx - 2, mouth, cx + 1, pipe + 3, METAL_LINE)
+    c.rect(cx - 1, mouth + 1, cx, pipe + 3, METAL)
+    c.rect(cx - 1, mouth + 1, cx - 1, pipe + 3, METAL_HI)
+    # Кабель от провода висит петлёй справа и входит в устье трубы
+    for x, y0, y1 in ((cx + 4, 5, 6), (cx + 5, 5, 8), (cx + 6, 7, 17), (cx + 7, 9, 16), (cx + 5, 16, 19), (cx + 4, 18, 20), (cx + 3, 19, 21), (cx + 2, 20, 22), (cx + 1, 21, 22), (cx, 21, 23), (cx - 1, 22, 23)):
+        c.rect(x, y0, x, y1, CABLE)
+    # Втулка на устье, кабель выходит из её середины
+    c.rect(cx - 3, mouth, cx - 2, mouth + 2, METAL_LINE)
+    c.rect(cx + 1, mouth, cx + 2, mouth + 2, METAL_LINE)
+    c.rect(cx - 2, mouth + 1, cx + 1, mouth + 1, METAL_HI)
+    c.rect(cx - 1, mouth + 1, cx, mouth + 1, CABLE)
+    c.rect(cx - 2, mouth + 2, cx + 1, mouth + 2, METAL_LINE)
+    for y in (mouth + 7, pipe - 6):
         c.rect(cx - 4, y, cx + 3, y + 2, METAL_LINE)
         c.rect(cx - 3, y + 1, cx + 2, y + 1, METAL_HI)
         c.rect(cx - 1, y + 3, cx, y + 3, METAL_LOW)
@@ -111,7 +132,8 @@ def meter():
     c.rect(cx - 3, y0 + 2, cx + 2, y0 + 3, METAL_LINE)
     c.rect(cx - 2, y0 + 4, cx + 1, y0 + 4, METAL_LINE)
     c.rect(cx - 2, y0 + 3, cx + 1, y0 + 3, METAL)
-    c.rect(cx + 3, y0 + 3, cx + 4, y0 + 4, METAL_HI)
+    c.rect(cx + 2, y0 + 1, cx + 2, y0 + 1, METAL_HI)
+    c.rect(cx + 3, y0 + 2, cx + 3, y0 + 4, METAL_HI)
     c.save("meter")
 
 

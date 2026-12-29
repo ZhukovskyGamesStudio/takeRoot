@@ -13,7 +13,13 @@ public class NetworkLens : HouseLens {
     private const int RiserAside = 14;
 
     // Между патрубками счётчика трубы нет: до какого столбца клетки она доходит слева и с какого продолжается
-    private const int CutTo = 13, CutFrom = 18, FarCutTo = 29, FarCutFrom = 2, FullCell = 32;
+    private const int CutTo = 17, CutFrom = 25, FarCutTo = 29, FarCutFrom = 2, FullCell = 32;
+
+    // Счётчик у трубы, которая поднимается к нему из угла, висит в стороне от неё: труба огибает ящик и входит в ближний патрубок
+    private const int CornerMeterRight = 8, CornerMeterLeft = -18, CornerCutTo = 25, CornerCutFrom = 7, NextCut = 2;
+
+    // Колено между стояком и трубой рядом с ним сходится посередине
+    private const int KneeTo = 23, KneeFrom = 9;
 
     private class LineTiles {
         public List<LensTile> Clamped, Plain, Under;
@@ -37,18 +43,23 @@ public class NetworkLens : HouseLens {
     private class Run {
         public Vector2 Shift;
         public Color Color;
+        public bool IsReturn;
         public LineTiles Live, Dead;
     }
 
     private readonly NetworksLensConfig _config;
     private readonly List<Run> _runs = new();
 
+    // У кабелей связи колец нет
+    private readonly Sprite _collar;
+
     public NetworkLens(string name, NetworksLensConfig config, IFogOfWarService fog, RectInt map, IEnumerable<HouseNetworkStorey> houses, DistrictUtilities utilities, params NetworkKind[] kinds) : base(name, config, fog, map) {
         _config = config;
         // В домах есть только первая из сетей, ливнёвка идёт по улице
         NetworkStyle style = config.Styles[kinds[0]];
+        _collar = kinds[0] == NetworkKind.Telecom ? null : CreateCollar(style.Lines);
         if (kinds[0] == NetworkKind.Heat) {
-            _runs.Add(CreateRun(style, config.HeatReturn, PairShift));
+            _runs.Add(CreateRun(style, config.HeatReturn, PairShift, true));
             _runs.Add(CreateRun(style, style.Color, -PairShift));
         } else {
             _runs.Add(CreateRun(style, style.Color, Vector2.zero));
@@ -65,7 +76,19 @@ public class NetworkLens : HouseLens {
             CellLayer lines = view.AddLayer("Lines", LineOrder, run.Shift, (position, cell) => GetLine(GetSet(run, house), position, (LineCell)cell));
             CellLayer cuts = view.AddLayer("Cuts", LineOrder, run.Shift, (position, cell) => GetLine(GetSet(run, house), position, (LineCell)cell));
             Color GetColor() => house.IsLive.Value ? run.Color : run.Color * _config.Dead;
+            bool isReturn = run.IsReturn;
+            List<FloorPipe> pipes = house.House.FloorPipes.Where(p => p.Kind == house.Plan.Kind).ToList();
+            AddFloorPipes(view, house, pipes.Where(p => p.IsReturn == isReturn), pipes.Where(p => isReturn && !p.IsReturn), () => {
+                Color color = GetSet(run, house) == run.Live ? run.Color : _config.Dead;
+                color.a *= HiddenAlpha;
+                return color;
+            });
             foreach ((Vector2Int cell, WireSides sides) in house.Plan.Under) {
+                // Дальше труба уходит вверх по экрану, и стояк её здесь закрывает
+                if (sides == WireSides.Up && house.Plan.Nodes.Any(n => n.Type == HouseNodeType.Riser && n.Position == cell && GetHeight(house, n) > 0 && !IsAside(house, n))) {
+                    continue;
+                }
+
                 Join(under, house, cell, 0, sides);
             }
 
@@ -76,15 +99,25 @@ public class NetworkLens : HouseLens {
 
             // От трубы у пола до прибора или до потолка
             foreach (HouseNode node in house.Plan.Nodes) {
+                if (IsOnDevice(node)) {
+                    continue;
+                }
+
                 if (IsAside(house, node)) {
-                    AddRiserAside(view, run, house, node);
+                    AddRiserAside(view, lines, run, house, node);
                     continue;
                 }
 
                 AddRise(lines, house, node.Position, GetHeight(house, node));
-                if (node.Type == HouseNodeType.Riser && GetHeight(house, node) > 0 && house.Plan.Under.ContainsKey(node.Position)) {
+                int tee = GetTee(house, node);
+                if (tee > 0) {
+                    JoinTee(lines, house, node, tee);
+                }
+
+                bool isTurning = tee == 0 && (house.Plan.Lines.GetValueOrDefault(node.Position) & ~WireSides.Up) != WireSides.None;
+                if (_collar != null && node.Type == HouseNodeType.Riser && GetHeight(house, node) > 0 && !isTurning && house.Plan.Under.ContainsKey(node.Position)) {
                     Vector2Int cell = house.Position + node.Position;
-                    AddSleeve(view, house, cell + run.Shift, cell, GetColor);
+                    AddCollar(view, house, _collar, cell + run.Shift, cell, GetColor);
                 }
 
                 if (node.Exit is { } exit) {
@@ -106,6 +139,14 @@ public class NetworkLens : HouseLens {
                 if (line.Sides == (WireSides.Left | WireSides.Right)) {
                     (line.Sides, line.To) = (WireSides.Left, CutTo);
                     Join(cuts, house, meter.Position, 0, WireSides.Right).From = CutFrom;
+                } else if (GetCornerSide(house, meter) is var side && side != WireSides.None) {
+                    bool isRight = side == WireSides.Right;
+                    LineCell next = Join(lines, house, meter.Position + (isRight ? Vector2Int.right : Vector2Int.left), 0, WireSides.None);
+                    if (isRight) {
+                        (line.To, next.From) = (CornerCutTo, NextCut);
+                    } else {
+                        (line.From, next.To) = (CornerCutFrom, FullCell - NextCut);
+                    }
                 }
             }
         }
@@ -119,16 +160,60 @@ public class NetworkLens : HouseLens {
         return cell.IsCut ? set.GetCut(cell) : ((position.x + position.y) % 2 == 0 ? set.Clamped : set.Plain)[(int)cell.Sides];
     }
 
+    // В какую сторону уходит труба от счётчика, который висит у её угла. None — висит не у угла
+    private static WireSides GetCornerSide(HouseNetworkStorey house, HouseNode meter) {
+        WireSides sides = house.Plan.Lines.GetValueOrDefault(meter.Position);
+        return meter.Type != HouseNodeType.GasMeter || meter.Exit != null || GetHeight(house, meter) > 0 ? WireSides.None : sides == (WireSides.Down | WireSides.Right) ? WireSides.Right : sides == (WireSides.Down | WireSides.Left) ? WireSides.Left : WireSides.None;
+    }
+
+    private static bool IsOnDevice(HouseNode node) => node.Type == HouseNodeType.HeatNode && node.Device != null;
+
     private bool IsAside(HouseNetworkStorey house, HouseNode node) {
-        return _runs.Count == 1 && node.Type == HouseNodeType.Riser && GetHeight(house, node) > 0 && (house.Plan.Lines.GetValueOrDefault(node.Position) & WireSides.Up) != 0;
+        return _runs.Count == 1 && node.Type == HouseNodeType.Riser && GetHeight(house, node) > 0 && (house.Plan.Lines.GetValueOrDefault(node.Position) & WireSides.Up) != 0 && GetTee(house, node) == 0;
+    }
+
+    // Труба у пола идёт от стояка по боковой стене и сворачивает. На экране стояк лежит на ней же, поэтому поворот подключён прямо к нему.
+    // На какой высоте. 0 — так нельзя
+    private int GetTee(HouseNetworkStorey house, HouseNode riser) {
+        if (_runs.Count != 1 || riser.Type != HouseNodeType.Riser || house.Plan.Lines.GetValueOrDefault(riser.Position) != WireSides.Up) {
+            return 0;
+        }
+
+        for (int i = 1; i <= GetHeight(house, riser); i++) {
+            Vector2Int cell = riser.Position + Vector2Int.up * i;
+            WireSides sides = house.Plan.Lines.GetValueOrDefault(cell);
+            if (house.House.IsPassage(cell) || house.Plan.Nodes.Any(n => n.Position == cell)) {
+                return 0;
+            }
+
+            if (sides != (WireSides.Up | WireSides.Down)) {
+                return (sides & WireSides.Up) == 0 && sides != WireSides.Down ? i : 0;
+            }
+        }
+
+        return 0;
+    }
+
+    private static void JoinTee(CellLayer lines, HouseNetworkStorey house, HouseNode riser, int height) {
+        Vector2Int turn = riser.Position + Vector2Int.up * height;
+        for (int i = 1; i <= height; i++) {
+            lines.Cells.Remove(GetScreenCell(house.Position + riser.Position + Vector2Int.up * i, 0));
+        }
+
+        Join(lines, house, riser.Position, height, house.Plan.Lines[turn] & ~WireSides.Down);
     }
 
     // Стояк ближе к улице, внизу коленом соединён с трубой, которая идёт в дом
-    private static void AddRiserAside(StoreyView view, Run run, HouseNetworkStorey house, HouseNode node) {
+    private static void AddRiserAside(StoreyView view, CellLayer lines, Run run, HouseNetworkStorey house, HouseNode node) {
         bool isLeft = GetAside(house, node) < 0f;
         CellLayer riser = view.AddLayer("Riser", LineOrder, run.Shift + Vector2.right * GetAside(house, node), (position, cell) => GetLine(GetSet(run, house), position, (LineCell)cell));
         AddRise(riser, house, node.Position, GetHeight(house, node));
-        Join(riser, house, node.Position, 0, isLeft ? WireSides.Right : WireSides.Left);
+        LineCell foot = Join(riser, house, node.Position, 0, isLeft ? WireSides.Right : WireSides.Left), next = Join(lines, house, node.Position, 0, WireSides.None);
+        if (next.Sides == WireSides.Up) {
+            next.Sides |= isLeft ? WireSides.Left : WireSides.Right;
+            (isLeft ? foot : next).To = KneeTo;
+            (isLeft ? next : foot).From = KneeFrom;
+        }
     }
 
     private static float GetAside(HouseNetworkStorey house, HouseNode node) => (node.Position.x * 2 < house.House.Size.x ? -RiserAside : RiserAside) / 32f;
@@ -143,7 +228,7 @@ public class NetworkLens : HouseLens {
     // На боковой стене труба у пола приходит к прибору сверху, а подъём к нему идёт обратно по ней же. Ниже прибора трубы нет
     private static void CutLoop(CellLayer lines, HouseNetworkStorey house, HouseNode node) {
         int height = GetHeight(house, node);
-        if (height == 0 || node.Type == HouseNodeType.Riser || node.Exit != null || house.Plan.Lines.GetValueOrDefault(node.Position) != WireSides.Up || house.Plan.Under.ContainsKey(node.Position)) {
+        if (height == 0 || IsOnDevice(node) || node.Type == HouseNodeType.Riser || node.Exit != null || house.Plan.Lines.GetValueOrDefault(node.Position) != WireSides.Up || house.Plan.Under.ContainsKey(node.Position)) {
             return;
         }
 
@@ -176,9 +261,11 @@ public class NetworkLens : HouseLens {
         if (node.Type == HouseNodeType.GasMeter && node.Exit is { } exit) {
             // Счётчик висит между двумя трубами, входит одна и выходит другая
             place += (Vector2)(exit - node.Position) / 2f;
-        } else if (node.Type == HouseNodeType.HeatNode && node.Device != null) {
-            // Обе трубы проходят прибор и кончаются у фланцев теплообменника
-            place = cell + Vector2.up * (GetHeight(house, node) / 2f);
+        } else if (GetCornerSide(house, node) is var side && side != WireSides.None) {
+            place.x += (side == WireSides.Right ? CornerMeterRight : CornerMeterLeft) / 32f;
+        } else if (IsOnDevice(node)) {
+            // Манометр посередине теплообменника, трубы приходят к его патрубкам
+            place = cell + new Vector2(0.5f, GetHeight(house, node) / 2f);
         } else if (IsAside(house, node)) {
             place.x += GetAside(house, node);
         }
@@ -223,8 +310,8 @@ public class NetworkLens : HouseLens {
         return (LineCell)line;
     }
 
-    private Run CreateRun(NetworkStyle style, Color color, Vector2 shift) {
-        return new Run { Shift = shift + style.Shift, Color = color, Live = CreateSet(color), Dead = CreateSet(_config.Dead) };
+    private Run CreateRun(NetworkStyle style, Color color, Vector2 shift, bool isReturn = false) {
+        return new Run { Shift = shift + style.Shift, Color = color, IsReturn = isReturn, Live = CreateSet(color), Dead = CreateSet(_config.Dead) };
 
         LineTiles CreateSet(Color tint) {
             List<Sprite> plain = GetPlain(style.Lines, style.PlainUp, style.PlainRight);

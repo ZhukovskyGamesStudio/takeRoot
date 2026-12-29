@@ -56,7 +56,7 @@ namespace LevelGeneration {
         public static void AddRiser(HousePlan lower, HousePlan upper) {
             WirePoint panel = lower.Wiring.Points.Find(p => p.Type == WirePointType.Panel);
             List<WirePoint> points = lower.Wiring.Points.Concat(upper.Wiring.Points).ToList();
-            Vector2Int riser = lower.Walls.Where(w => upper.Walls.Contains(w) && !points.Any(p => IsTooClose(p, w))).OrderBy(w => (w - panel.Position).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First();
+            Vector2Int riser = lower.Walls.Where(w => upper.Walls.Contains(w) && !points.Any(p => IsTooClose(p, w))).OrderBy(w => lower.IsUnderWindow(w) || upper.IsUnderWindow(w)).ThenBy(w => (w - panel.Position).sqrMagnitude).ThenBy(w => w.x).ThenBy(w => w.y).First();
             // Снизу он уходит в потолок, наверху выходит из пола
             lower.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser, Height = WiringPlan.RunHeight, Circuit = Circuits.Upper });
             upper.Wiring.Points.Add(new WirePoint { Type = WirePointType.Riser, Position = riser, Circuit = Circuits.Upper });

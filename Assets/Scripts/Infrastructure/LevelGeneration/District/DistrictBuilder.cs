@@ -20,6 +20,7 @@ namespace LevelGeneration {
         private const int ZombieDistance = 45;
         private const int PowerLineOrder = 1, PowerLineThickness = 3;
         private static readonly Color PowerLineColor = new(0.13f, 0.13f, 0.15f);
+        private static readonly Color HookColor = new(0.23f, 0.23f, 0.24f), InsulatorColor = new(0.76f, 0.77f, 0.74f);
         private static readonly Color DarkGlass = new(0.13f, 0.16f, 0.2f);
 
         // Тёплая лампочка без абажура: заметно слабее дневного света из окна
@@ -54,6 +55,7 @@ namespace LevelGeneration {
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();
         private readonly Dictionary<PlacedHouse, WallDecor> _meters = new();
         private readonly Dictionary<PlacedHouse, Roof> _roofs = new();
+        private readonly List<PoleSilhouette> _poles = new();
         // Рисунков изгороди по одному на каждое соседство, и таких наборов несколько
 
         private HashSet<Vector2Int> _bushes, _flowers;
@@ -96,7 +98,11 @@ namespace LevelGeneration {
             }
 
             foreach (FurniturePlan item in _plan.Objects) {
-                _nodes.Connect(Spawn(item, Vector2Int.zero), item);
+                GridObject spawned = Spawn(item, Vector2Int.zero);
+                _nodes.Connect(spawned, item);
+                if (item.Type is FurnitureType.MidVoltagePole or FurnitureType.HighVoltageTower) {
+                    _poles.Add(new PoleSilhouette(item, spawned.GetComponentInChildren<SpriteRenderer>()));
+                }
             }
 
             _nodes.AddHatches();
@@ -110,11 +116,12 @@ namespace LevelGeneration {
             PixelLine lines = new();
             foreach (StreetLine line in _plan.PowerLines.Where(l => !l.IsUnderground)) {
                 if (line.House == null) {
+                    lines.IsHidden = PoleSilhouette.GetHidden(_poles, line);
                     lines.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, 0f, line.Part);
                 } else if (_meters.TryGetValue(line.House, out WallDecor meter)) {
                     float edge = GetHouseEdge(line);
                     CreateDrop(line, 0f, edge);
-                    meter.Line = CreateDrop(line, edge, 1f);
+                    meter.Line = CreateDrop(line, edge, 1f, true);
                 } else {
                     // Улица за домом: счётчика не видно, и без крыши провод обрывался бы в воздухе
                     _roofs[line.House].Line = CreateDrop(line, 0f, 1f);
@@ -124,9 +131,19 @@ namespace LevelGeneration {
             lines.Create("PowerLines", _root, _config.TileMaterial, PowerLineOrder);
         }
 
-        private Mesh CreateDrop(StreetLine line, float start, float end) {
-            PixelLine drop = new();
+        private Mesh CreateDrop(StreetLine line, float start, float end, bool hasHook = false) {
+            PixelLine drop = new() { IsHidden = PoleSilhouette.GetHidden(_poles, line) };
             drop.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, start, end);
+            if (hasHook && line.Meter is { } meter) {
+                // Крюк с изолятором на фасаде, от него кабель по стене к трубе над счётчиком
+                const float pixel = 1f / 32f;
+                const int plate = 11, insulator = 7;
+                drop.Add(line.To, meter, 0f, PowerLineColor, PowerLineThickness);
+                drop.Add(line.To + new Vector2(-4f, -4f) * pixel, line.To + new Vector2(-4f, -4f) * pixel, 0f, HookColor, plate);
+                drop.Add(line.To + new Vector2(-2f, -2f) * pixel, line.To + new Vector2(-2f, -2f) * pixel, 0f, InsulatorColor, insulator);
+                drop.Add(line.To, line.To, 0f, PowerLineColor, PowerLineThickness);
+            }
+
             MeshRenderer renderer = drop.Create("PowerLine", _root, _config.TileMaterial, PowerLineOrder);
             foreach (HouseWires wires in Wires.Where(w => w.Position == line.House.Position)) {
                 wires.IsFromPole = true;

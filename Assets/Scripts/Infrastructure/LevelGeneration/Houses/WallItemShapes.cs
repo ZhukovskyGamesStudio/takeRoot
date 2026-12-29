@@ -50,7 +50,7 @@ namespace LevelGeneration {
             { WallItemType.Socket, new WallItemShape(1, 0.1f, 0.38f) },
             { WallItemType.BigSocket, new WallItemShape(1, 0.1f, 0.5f) },
             { WallItemType.ElectricPanel, new WallItemShape(1, 2.6f, 1.1f) },
-            { WallItemType.ElectricMeter, new WallItemShape(1, 2.1f, 2.6f) },
+            { WallItemType.ElectricMeter, new WallItemShape(1, 2.1f, 3.6f) },
             { WallItemType.ElectricMeterInGround, new WallItemShape(1, 0.1f, 3.4f) },
             { WallItemType.Boiler, new WallItemShape(1, 2.6f, 2.19f) },
             { WallItemType.MainBoard, new WallItemShape(2, 0.3f, 4f) },

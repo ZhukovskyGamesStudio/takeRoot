@@ -100,6 +100,7 @@ public class LightingService : ILightingService, IUpdatable {
         sky = new Color(Mathf.Max(sky.r, indoor.r), Mathf.Max(sky.g, indoor.g), Mathf.Max(sky.b, indoor.b));
         _dayBrightness.Value = sky.maxColorComponent;
         _globalLight.SetColor(indoor);
+        _globalLight.SetSkyColor(sky);
         Color outdoor = sky - indoor;
         // Прозрачность для источника света тоже множитель яркости
         outdoor.a = 1f;

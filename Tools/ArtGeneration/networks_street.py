@@ -586,28 +586,62 @@ def porcelain(c, cx, bottom):
         c.rect(x, bottom - 8, x + 1, bottom - 8, CLAY[4])
 
 
-def pole_10kv():
-    """Железобетонная стойка: у земли 28 см, вверху 20 см, над землёй 8 м. Траверса 1,3 м на хомуте, один изолятор на макушке, два по концам."""
-    w, h = 92, 544
-    c, cx, foot, top = Canvas(w, h), 46, 539, 14
+def front_arm(c, w, arm):
+    """Траверса поперёк экрана: уголок и два изолятора по концам."""
+    c.framed(3, arm, w - 4, arm + 9, ARM_LOW, ARM_LINE)
+    c.rect(4, arm + 1, w - 5, arm + 4, ARM)
+    c.rect(4, arm + 1, w - 5, arm + 1, ARM_HI)
+    for x in (10, w - 10):
+        porcelain(c, x, arm)
+
+
+def side_arm(c, cx, arm):
+    """Та же траверса, повёрнутая вглубь: прижата к стойке слева, верхняя полка видна по всей длине, внизу торец. Изоляторы через 2 × 56 см."""
+    x0, x1, reach, pin = cx - 15, cx - 7, 37, 31
+    c.framed(x0, arm - reach, x1, arm + reach + 9, ARM, ARM_LINE)
+    c.rect(x0 + 1, arm - reach + 1, x0 + 1, arm + reach, ARM_HI)
+    c.rect(x0 + 1, arm + reach + 1, x1 - 1, arm + reach + 8, ARM_LOW)
+    c.rect(x0 + 1, arm + reach, x1 - 1, arm + reach, ARM_HI)
+    # Хомут вокруг стойки с гайкой
+    c.framed(x1, arm + 2, cx + 6, arm + 8, ARM_LOW, ARM_LINE)
+    c.rect(x1 + 1, arm + 3, cx + 5, arm + 3, ARM_HI)
+    c.rect(cx + 7, arm + 3, cx + 8, arm + 6, ARM_LINE)
+    c.rect(cx + 7, arm + 3, cx + 7, arm + 5, "8a8f9c")
+    for y in (arm - pin, arm + pin):
+        c.rect(cx - 13, y, cx - 9, y, ARM_HI)
+        porcelain(c, cx - 11, y)
+
+
+def jumper(c, way):
+    """Шлейф: на углу провод с верхней траверсы переходит на нижнюю. Ровно два пикселя поперёк хода, чуть светлее контура железа."""
+    for (x0, y0), (x1, y1) in zip(way, way[1:]):
+        size = max(abs(x1 - x0), abs(y1 - y0))
+        for k in range(size + 1):
+            x, y = round(x0 + (x1 - x0) * k / size), round(y0 + (y1 - y0) * k / size)
+            c.rect(x, y, x + (abs(y1 - y0) > abs(x1 - x0)), y + (abs(y1 - y0) <= abs(x1 - x0)), "3d3f46")
+
+
+def pole_10kv(view="front"):
+    """Железобетонная стойка: у земли 28 см, вверху 20 см, над землёй 8 м. Траверса 1,3 м на хомуте, один изолятор на макушке, два по концам.
+    front — линия идёт от нас, side — вбок, corner — поворот: две траверсы, вторая на метр ниже."""
+    up = 0 if view == "front" else 28
+    w, h = 92, 544 + up
+    c, cx, foot, top = Canvas(w, h), 46, 539 + up, 14 + up
     for x, y, rx, ry in ((cx + 5, foot - 2, 17, 5),):
         for j in range(h):
             for i in range(w):
                 if is_round(i, j, x, y, rx, ry):
                     c.dot(i, j, SHADOW)
     # Траверса — стальной уголок позади стойки
-    arm = top + 13
-    c.framed(3, arm, w - 4, arm + 9, ARM_LOW, ARM_LINE)
-    c.rect(4, arm + 1, w - 5, arm + 4, ARM)
-    c.rect(4, arm + 1, w - 5, arm + 1, ARM_HI)
-    for x in (10, w - 10):
-        porcelain(c, x, arm)
+    arm = top + 13 + (60 if view == "corner" else 0)
+    if view != "side":
+        front_arm(c, w, arm)
     # Стойка сужается кверху; левый и правый край отступают на разной высоте
     def left_at(y):
-        return cx - 6 - sum(y >= k for k in (118, 262, 430))
+        return cx - 6 - sum(y >= k for k in (118 + up, 262 + up, 430 + up))
 
     def right_at(y):
-        return cx + 5 + sum(y >= k for k in (74, 206, 368))
+        return cx + 5 + sum(y >= k for k in (74 + up, 206 + up, 368 + up))
 
     for y in range(top, foot + 1):
         a, b = left_at(y), right_at(y)
@@ -620,30 +654,40 @@ def pole_10kv():
     # Потёки от траверсы и пара сколов на рёбрах
     for x, start, size in ((cx - 3, arm + 13, 34), (cx - 2, arm + 13, 12), (cx + 1, arm + 13, 20)):
         c.rect(x, start, x, start + size, POST_LOW)
-    for x, y, size in ((left_at(318) + 1, 318, 5), (right_at(152) - 1, 152, 4)):
+    for x, y, size in ((left_at(318 + up) + 1, 318 + up, 5), (right_at(152 + up) - 1, 152 + up, 4)):
         c.rect(x, y, x, y + size, POST_LINE)
     # Траверса проходит перед стойкой, стянута с ней двумя шпильками
-    c.rect(cx - 7, arm, cx + 6, arm + 9, ARM_LINE)
-    c.rect(cx - 7, arm + 1, cx + 6, arm + 4, ARM)
-    c.rect(cx - 7, arm + 1, cx + 6, arm + 1, ARM_HI)
-    c.rect(cx - 7, arm + 5, cx + 6, arm + 8, ARM_LOW)
-    for x in (cx - 10, cx + 8):
-        c.rect(x, arm + 3, x + 2, arm + 6, ARM_LINE)
-        c.rect(x, arm + 3, x + 1, arm + 5, "8a8f9c")
-    c.rect(cx - 5, arm + 10, cx + 4, arm + 12, POST_LOW)
-    # Шайбы под штырями и концы резьбы под полкой
-    for x in (10, w - 10):
-        c.rect(x - 3, arm, x + 2, arm, ARM_HI)
-        c.rect(x - 1, arm + 10, x, arm + 11, ARM_LINE)
+    if view != "side":
+        c.rect(cx - 7, arm, cx + 6, arm + 9, ARM_LINE)
+        c.rect(cx - 7, arm + 1, cx + 6, arm + 4, ARM)
+        c.rect(cx - 7, arm + 1, cx + 6, arm + 1, ARM_HI)
+        c.rect(cx - 7, arm + 5, cx + 6, arm + 8, ARM_LOW)
+        for x in (cx - 10, cx + 8):
+            c.rect(x, arm + 3, x + 2, arm + 6, ARM_LINE)
+            c.rect(x, arm + 3, x + 1, arm + 5, "8a8f9c")
+        c.rect(cx - 5, arm + 10, cx + 4, arm + 12, POST_LOW)
+        # Шайбы под штырями и концы резьбы под полкой
+        for x in (10, w - 10):
+            c.rect(x - 3, arm, x + 2, arm, ARM_HI)
+            c.rect(x - 1, arm + 10, x, arm + 11, ARM_LINE)
+    if view != "front":
+        side_arm(c, cx, top + 13)
     porcelain(c, cx, top + 6)
     # Ржавый прут заземления: от траверсы в землю, прижат скобами
-    for y in range(arm + 10, foot):
+    for y in [*(range(top + 23, arm) if view == "corner" else ()), *range(arm + 10, foot)]:
         x = right_at(y) - 4
         c.dot(x, y, "6b4c3c")
         c.dot(x + 1, y, POST_LOW)
-    for y in (112, 236, 330, 474):
+    for y in (112 + up + (28 if view == "corner" else 0), 236 + up, 330 + up, 474 + up):
         c.rect(right_at(y) - 6, y, right_at(y) - 2, y + 2, ARM_LINE)
         c.rect(right_at(y) - 5, y + 1, right_at(y) - 3, y + 1, "8a8f9c")
+    if view == "corner":
+        c.rect(cx - 3, top + 23, cx - 3, top + 40, POST_LOW)
+        # Шлейфы висят с запасом, привязаны под головками и не касаются ни железа, ни юбок
+        jumper(c, [(31, 14), (28, 14), (26, 17), (25, 23), (24, 36), (22, 54), (20, 72), (18, 86), (16, 97), (14, 103), (12, 104)])
+        jumper(c, [(38, 75), (41, 75), (43, 78), (47, 84), (52, 90), (58, 96), (64, 100), (70, 103), (75, 104), (79, 104)])
+        for x, y in ((cx - 11, top + 34), (cx - 11, top - 28), (10, arm - 10), (w - 10, arm - 10)):
+            c.rect(x - 3, y, x + 2, y, ARM_LINE)
     # Низ в земляных брызгах, стойка уходит в грунт
     for x in range(left_at(foot) + 1, right_at(foot)):
         c.rect(x, foot - (7, 7, 8, 8, 8, 10, 10, 9, 9, 7, 7, 7, 6, 6, 8, 8, 8, 8)[(x - cx + 9) % 18], x, foot, "66675f")
@@ -661,11 +705,11 @@ def pole_10kv():
     for x, y in ((0, 4), (0, 5), (-1, 6), (0, 6), (-1, 7), (-1, 8)):
         c.dot(cx + x, y0 + y, SIGN_BLACK)
     c.framed(cx - 7, y0 + 16, cx + 7, y0 + 26, "b9b8b2", POST_LINE)
-    digits, wide = text_mask("24", 1)
+    digits, wide = text_mask({"front": "24", "side": "22", "corner": "44"}[view], 1)
     for i, j in digits:
         c.dot(cx - 5 + i, y0 + 18 + j, SIGN_BLACK)
     c.has_top = True
-    c.save("pole_10kv")
+    c.save("pole_10kv" if view == "front" else f"pole_10kv_{view}")
 
 
 # ---------- Опора 110 кВ ----------
@@ -898,7 +942,7 @@ def hydrant_sign():
 
 
 THINGS = {"hatch": hatches, "gas": hatch_gas, "drain": drains, "kiosk": transformer_kiosk, "kiosk_cable": lambda: transformer_kiosk(True), "cabinet": gas_cabinet, "telecom": telecom_cabinet,
-          "pole": pole_10kv, "tower": tower_110, "sign": hydrant_sign}
+          "pole": pole_10kv, "pole_side": lambda: pole_10kv("side"), "pole_corner": lambda: pole_10kv("corner"), "tower": tower_110, "sign": hydrant_sign}
 
 if __name__ == "__main__":
     draw.OUT = OUT

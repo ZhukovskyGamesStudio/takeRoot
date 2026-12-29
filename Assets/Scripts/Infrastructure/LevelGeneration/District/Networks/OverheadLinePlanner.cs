@@ -7,12 +7,20 @@ namespace LevelGeneration {
     public class OverheadLinePlanner {
         private const float PoleStep = 104f, TowerStep = 240f, MidSag = 0.03f, HighSag = 0.035f;
 
-        // Где на рисунках изоляторы, в клетках от левого нижнего угла места
-        private static readonly Vector2[] PoleInsulators = { new(-0.13f, 16.5f), new(1f, 16.8f), new(2.12f, 16.5f) };
-        private static readonly Vector2[] TowerInsulators = { new(-1.14f, 20.6f), new(7.14f, 20.6f), new(-3.69f, 25.2f), new(9.69f, 25.2f), new(-1.14f, 29.8f), new(7.14f, 29.8f) };
+        // Траверса столба стоит поперёк линии: у улицы вверх по экрану её видно спереди, у улицы вбок с торца, а на углу их две, одна под другой
+        private const int FrontView = 0, SideView = 1, CornerView = 2;
 
-        // Ввод на крыше киоска, слева направо в том же порядке, что на столбе
-        private static readonly Vector2[] KioskInsulators = { new(0.66f, 8.8f), new(1.19f, 8.8f), new(1.72f, 8.8f) };
+        // Где на рисунках изоляторы, в клетках от левого нижнего угла места
+        private static readonly Insulator[] FrontInsulators = { new(-0.13f, 16.5f), new(1f, 16.8f), new(2.12f, 16.5f) };
+        private static readonly Insulator[] LowInsulators = { new(-0.13f, 14.63f), new(1f, 16.8f), new(2.12f, 14.63f) };
+        private static readonly Insulator[] SideInsulators = { new(0.66f, 17.47f, 16.5f), new(1f, 16.8f), new(0.66f, 15.53f, 16.5f) };
+        private static readonly Insulator[] TowerInsulators = { new(-1.14f, 20.6f), new(7.14f, 20.6f), new(-3.69f, 25.2f), new(9.69f, 25.2f), new(-1.14f, 29.8f), new(7.14f, 29.8f) };
+
+        // Ввод на крыше киоска, слева направо
+        private static readonly Insulator[] KioskInsulators = { new(0.66f, 8.8f), new(1.19f, 8.8f), new(1.72f, 8.8f) };
+
+        // Провода столбов вешают, когда уже известно, в какие стороны от каждого идут линии
+        private readonly List<Span> _spans = new();
 
         private readonly DistrictPlan _plan;
 
@@ -44,7 +52,7 @@ namespace LevelGeneration {
 
                     NetworkNode pole = CreatePole(tree, item);
                     if (poles.Count > 0) {
-                        Hang(tree, poles[^1], pole, PoleInsulators, MidSag);
+                        HangLater(tree, poles[^1], pole);
                     }
 
                     poles.Add(pole);
@@ -55,11 +63,11 @@ namespace LevelGeneration {
                 }
 
                 if (main.IsStartOutside) {
-                    AddEdge(tree, poles[0], way[0], main.IsFedAtStart, PoleInsulators, MidSag);
+                    AddEdgeLater(tree, poles[0], way[0], main.IsFedAtStart);
                 }
 
                 if (main.IsEndOutside) {
-                    AddEdge(tree, poles[^1], way[^1], main.IsFedAtEnd, PoleInsulators, MidSag);
+                    AddEdgeLater(tree, poles[^1], way[^1], main.IsFedAtEnd);
                 }
 
                 lines.Add((main, poles));
@@ -72,7 +80,7 @@ namespace LevelGeneration {
                     }
 
                     (NetworkNode a, NetworkNode b) = lines[i].poles.SelectMany(a => lines[j].poles.Select(b => (a, b))).OrderBy(p => (p.a.Position - p.b.Position).sqrMagnitude).First();
-                    Hang(tree, a, b, PoleInsulators, MidSag);
+                    HangLater(tree, a, b);
                 }
             }
 
@@ -83,19 +91,51 @@ namespace LevelGeneration {
 
         // Провода от ближайшего столба к вводу на крыше киоска. false — столбы далеко, нужен кабель
         public bool TryHangKiosk(NetworkTree tree, NetworkNode kiosk) {
-            const float reach = 80f;
+            const float reach = 80f, corridor = 5f;
             NetworkNode pole = tree.Nodes.Where(n => n.Type == NetworkNodeType.Pole).OrderBy(n => (n.Position - kiosk.Position).sqrMagnitude).FirstOrDefault();
             if (pole == null || Vector2.Distance(pole.Position, kiosk.Position) > reach) {
                 return false;
             }
 
-            for (int i = 0; i < PoleInsulators.Length; i++) {
-                Vector2 from = pole.Object.Position + PoleInsulators[i], to = kiosk.Object.Position + KioskInsulators[i];
-                AddWire(from, to, Vector2.Distance(from, to) * MidSag);
-            }
-
+            // Провода не лежат на кронах
+            Vector2[] way = { pole.Position, kiosk.Position };
+            _plan.RemoveObjects(o => o.Type is FurnitureType.RegularTree or FurnitureType.Birch && CityCurve.IsNear(way, o.Position, corridor));
+            _spans.Add(new Span { From = pole.Object, Kiosk = kiosk.Object, Way = kiosk.Position - pole.Position });
             tree.Add(pole, kiosk, new List<Vector2> { pole.Position, kiosk.Position }).IsOverhead = true;
             return true;
+        }
+
+        // Когда все линии 10 кВ проведены
+        public void HangMidVoltage() {
+            foreach (IGrouping<FurniturePlan, bool> pole in _spans.SelectMany(s => new[] { (pole: s.From, isSide: IsSide(s.Way)), (pole: s.To, isSide: IsSide(s.Way)) }).Where(p => p.pole != null).GroupBy(p => p.pole, p => p.isSide)) {
+                pole.Key.View = pole.Distinct().Count() > 1 ? CornerView : pole.First() ? SideView : FrontView;
+            }
+
+            foreach (Span span in _spans) {
+                Insulator[] from = GetInsulators(span.From, span.Way);
+                if (span.Kiosk != null) {
+                    HangKiosk(span, from);
+                } else if (span.To != null) {
+                    Hang(span.From, span.To, from, GetInsulators(span.To, span.Way), MidSag);
+                } else {
+                    AddOutgoing(span.From, span.Way, from, PoleStep, MidSag);
+                }
+            }
+        }
+
+        private static bool IsSide(Vector2 way) => Mathf.Abs(way.x) > Mathf.Abs(way.y);
+
+        private static Insulator[] GetInsulators(FurniturePlan pole, Vector2 way) => IsSide(way) ? SideInsulators : pole.View == CornerView ? LowInsulators : FrontInsulators;
+
+        // Крайние провода не должны пересечься по дороге
+        private void HangKiosk(Span span, Insulator[] from) {
+            Vector2 first = span.From.Position + from[0].Place, last = span.From.Position + from[^1].Place;
+            Vector2 left = span.Kiosk.Position + KioskInsulators[0].Place, right = span.Kiosk.Position + KioskInsulators[^1].Place;
+            Insulator[] to = IsCrossing(first, left, last, right) ? KioskInsulators.Reverse().ToArray() : KioskInsulators;
+            Hang(span.From, span.Kiosk, from, to, MidSag);
+
+            static bool IsCrossing(Vector2 a, Vector2 b, Vector2 c, Vector2 d) => GetSide(a, b, c) != GetSide(a, b, d) && GetSide(c, d, a) != GetSide(c, d, b);
+            static bool GetSide(Vector2 a, Vector2 b, Vector2 p) => (b.x - a.x) * (p.y - a.y) > (b.y - a.y) * (p.x - a.x);
         }
 
         // Опоры стоят там, где нашлось место, провода прямые. Под ними остаются только кусты и молодые деревца
@@ -113,7 +153,8 @@ namespace LevelGeneration {
 
                     NetworkNode tower = CreatePole(tree, item);
                     if (previous != null) {
-                        Hang(tree, previous, tower, TowerInsulators, HighSag);
+                        Connect(tree, previous, tower);
+                        Hang(previous.Object, tower.Object, TowerInsulators, TowerInsulators, HighSag);
                     }
 
                     first ??= tower;
@@ -121,62 +162,72 @@ namespace LevelGeneration {
                 }
 
                 if (first != null) {
-                    AddEdge(tree, first, part.Points[0], true, TowerInsulators, HighSag);
-                    AddEdge(tree, previous, part.Points[^1], false, TowerInsulators, HighSag);
+                    AddTowerEdge(first, part.Points[0], true);
+                    AddTowerEdge(previous, part.Points[^1], false);
                 }
             }
 
             return tree;
+
+            void AddTowerEdge(NetworkNode tower, Vector2 place, bool isSource) {
+                AddEdge(tree, tower, place, isSource);
+                AddOutgoing(tower.Object, place - tower.Object.Position, TowerInsulators, TowerStep, HighSag);
+            }
         }
 
         private static NetworkNode CreatePole(NetworkTree tree, FurniturePlan item) => new() { Type = NetworkNodeType.Pole, Kind = tree.Kind, Object = item, Position = item.Footprint.center - Vector2.one / 2f };
 
-        private void Hang(NetworkTree tree, NetworkNode a, NetworkNode b, Vector2[] insulators, float sag) {
-            tree.Add(a, b, new List<Vector2> { a.Position, b.Position }).IsOverhead = true;
-            foreach (Vector2 insulator in insulators) {
-                Vector2 from = a.Object.Position + insulator, to = b.Object.Position + insulator;
-                AddWire(from, to, Vector2.Distance(from, to) * sag);
-            }
+        private static void Connect(NetworkTree tree, NetworkNode a, NetworkNode b) => tree.Add(a, b, new List<Vector2> { a.Position, b.Position }).IsOverhead = true;
+
+        private void HangLater(NetworkTree tree, NetworkNode a, NetworkNode b) {
+            Connect(tree, a, b);
+            _spans.Add(new Span { From = a.Object, To = b.Object, Way = b.Position - a.Position });
         }
 
-        private void AddEdge(NetworkTree tree, NetworkNode pole, Vector2 place, bool isSource, Vector2[] insulators, float sag) {
+        private void AddEdgeLater(NetworkTree tree, NetworkNode pole, Vector2 place, bool isSource) {
+            AddEdge(tree, pole, place, isSource);
+            _spans.Add(new Span { From = pole.Object, Way = place - pole.Object.Position });
+        }
+
+        private static void AddEdge(NetworkTree tree, NetworkNode pole, Vector2 place, bool isSource) {
             NetworkNode edge = new() { Type = NetworkNodeType.Edge, Kind = tree.Kind, Position = place, IsSource = isSource };
             if (isSource) {
                 tree.Roots.Add(edge);
             }
 
-            tree.Add(edge, pole, new List<Vector2> { edge.Position, pole.Position }).IsOverhead = true;
-            AddOutgoing(pole.Object, place, insulators, sag);
-        }
-
-        // Следующая опора уже за краем карты
-        private void AddOutgoing(FurniturePlan item, Vector2 edge, Vector2[] insulators, float sag) {
-            float step = insulators == TowerInsulators ? TowerStep : PoleStep;
-            Vector2 way = edge - (Vector2)item.Position;
-            foreach (Vector2 insulator in insulators) {
-                OutgoingWire.Add(_plan, item.Position + insulator - Vector2.one / 2f, way.normalized * step, insulator.y, step * sag);
-            }
+            Connect(tree, edge, pole);
         }
 
         // Рисунок сдвинут на полклетки от середины клетки
-        private void AddWire(Vector2 from, Vector2 to, float sag) {
+        private void Hang(FurniturePlan a, FurniturePlan b, Insulator[] fromInsulators, Insulator[] toInsulators, float sag) {
             Vector2 half = Vector2.one / 2f;
-            _plan.PowerLines.Add(new StreetLine { From = from - half, To = to - half, Sag = sag, Part = 1f });
+            for (int i = 0; i < fromInsulators.Length; i++) {
+                Vector2 from = a.Position + fromInsulators[i].Place - half, to = b.Position + toInsulators[i].Place - half;
+                _plan.PowerLines.Add(new StreetLine { From = from, To = to, Sag = Vector2.Distance(from, to) * sag, Part = 1f, FromHeight = fromInsulators[i].Height, ToHeight = toInsulators[i].Height, FromPole = a, ToPole = b });
+            }
+        }
+
+        // Следующая опора уже за краем карты
+        private void AddOutgoing(FurniturePlan item, Vector2 way, Insulator[] insulators, float step, float sag) {
+            foreach (Insulator insulator in insulators) {
+                OutgoingWire.Add(_plan, item, item.Position + insulator.Place - Vector2.one / 2f, way.normalized * step, insulator.Height, step * sag);
+            }
         }
 
         // Ближайшее к нужному месту вдоль линии. Большие деревья линия уже убрала, молодое можно пересадить
         private FurniturePlan FindPlace(List<Vector2> way, float along, float reach, FurnitureType type) {
             // Мимо изгороди столб сдвигают и поперёк улицы
-            float[] asides = type == FurnitureType.MidVoltagePole ? new[] { 0f, 1f, -1f, 2f, -2f, 3f, -3f } : new[] { 0f };
+            float[] asides = type == FurnitureType.MidVoltagePole ? new[] { 0f, 1f, -1f, 2f, -2f, 3f, -3f, 4f, -4f, 5f, -5f } : new[] { 0f };
             FurnitureShape shape = FurnitureShapes.Get(type);
             float length = CityCurve.GetLength(way);
-            foreach (bool canClear in new[] { false, true }) {
+            // Между проводами другой линии опору ставят, только если больше негде
+            foreach ((bool canClear, bool canCross) in new[] { (false, false), (true, false), (true, true) }) {
                 for (float shift = 0f; shift < reach; shift += 2f) {
                     foreach (float place in new[] { along + shift, along - shift }.Where(p => p > 2f && p < length - 2f)) {
                         (Vector2 middle, Vector2 direction) = CityCurve.GetPoint(way, place);
                         foreach (Vector2 point in asides.Select(a => middle + Vector2.Perpendicular(direction) * a)) {
                             FurniturePlan item = new() { Type = type, Position = Vector2Int.RoundToInt(point - new Vector2(shape.Width - 1, shape.Depth - 1) / 2f) };
-                            if (!item.Footprint.GetCells().All(c => IsFree(c, canClear)) || IsInTheWay(item, canClear)) {
+                            if (!item.Footprint.GetCells().All(c => IsFree(c, canClear)) || IsInTheWay(item, canClear) || !canCross && IsUnderWires(item)) {
                                 continue;
                             }
 
@@ -189,6 +240,13 @@ namespace LevelGeneration {
             }
 
             return null;
+        }
+
+        // Стоит под низкой линией: её провода прошли бы по обе стороны от столба
+        private bool IsUnderWires(FurniturePlan item) {
+            const float corridor = 2.6f;
+            Vector2 place = item.Footprint.center - Vector2.one / 2f;
+            return _plan.PowerLines.Any(l => l.House == null && !l.IsUnderground && (l.FromPole == null || l.FromPole.Type == FurnitureType.PowerPole) && CityCurve.IsNear(new[] { l.GetGround(0f), l.GetGround(l.Part) }, place, corridor));
         }
 
         private bool IsPlant(FurniturePlan item) => item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree or FurnitureType.Bush && !_hedges.Contains(item);
@@ -205,6 +263,23 @@ namespace LevelGeneration {
 
             // У самого забора опора стоит, посреди огорода нет
             RectInt Shrink(RectInt plot) => new(plot.xMin + verge, plot.yMin + verge, Mathf.Max(0, plot.width - 2 * verge), Mathf.Max(0, plot.height - 2 * verge));
+        }
+
+        // Place — где он нарисован, Height — на какой высоте над землёй на самом деле
+        private readonly struct Insulator {
+            public readonly Vector2 Place;
+            public readonly float Height;
+
+            public Insulator(float x, float y, float? height = null) {
+                Place = new Vector2(x, y);
+                Height = height ?? y;
+            }
+        }
+
+        // Провода от столба до столба, до киоска или за край карты
+        private class Span {
+            public FurniturePlan From, To, Kiosk;
+            public Vector2 Way;
         }
     }
 }

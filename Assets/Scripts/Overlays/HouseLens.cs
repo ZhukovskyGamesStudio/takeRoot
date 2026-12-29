@@ -173,7 +173,8 @@ public abstract class HouseLens {
             _walls = _lens.CreateTilemap("Walls", WallOrder, _root.transform);
             AddWalls(_owners[0]);
             SetLanes(_owners);
-            foreach (HouseStorey owner in _owners) {
+            // Общее раньше квартир: им придётся обходить его коробки
+            foreach (HouseStorey owner in _owners.OrderBy(o => o.Flat != 0)) {
                 _lens.AddStorey(this, owner);
             }
         }
@@ -367,31 +368,84 @@ public abstract class HouseLens {
         return cells;
     }
 
-    // Линии соседних квартир в общей стене лежат рядом, а не друг на друге: по середине общие, по сторонам от них соседи.
+    // Путь по линии от одной клетки до другой, вместе с ними. Пустой, если они не соединены
+    protected static List<Vector2Int> GetWay(Dictionary<Vector2Int, WireSides> line, Vector2Int start, Vector2Int end) {
+        Dictionary<Vector2Int, Vector2Int> previous = new();
+        Queue<Vector2Int> queue = new();
+        if (line.ContainsKey(end)) {
+            previous[end] = end;
+            queue.Enqueue(end);
+        }
+
+        while (queue.Count > 0 && !previous.ContainsKey(start)) {
+            Vector2Int cell = queue.Dequeue();
+            foreach (WireSides side in AllSides.Where(s => (line[cell] & s) != 0)) {
+                Vector2Int next = cell + GetStep(side);
+                if (line.ContainsKey(next) && previous.TryAdd(next, cell)) {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        List<Vector2Int> way = new();
+        if (previous.ContainsKey(start)) {
+            way.Add(start);
+            while (way[^1] != end) {
+                way.Add(previous[way[^1]]);
+            }
+        }
+
+        return way;
+    }
+
+    // Линии соседних квартир в общей стене лежат рядом, а не друг на друге: по середине общие, по сторонам от них соседи, каждый со своей стороны.
     // Дорожек для квартир две, поэтому на одной оказываются те, кому делить почти нечего. У отдельного дома и подъезда сдвига нет
     private static void SetLanes(List<HouseStorey> owners) {
         const int rounds = 3;
+        const float sameLane = 3f, crossing = 10f;
         List<HashSet<Vector2Int>> cells = owners.Select(o => o.Cells.ToHashSet()).ToList();
+        List<Vector2> middles = owners.Select(o => o.Middle).ToList();
         for (int round = 0; round < rounds; round++) {
             for (int i = 0; i < owners.Count; i++) {
                 if (owners[i].Flat == 0) {
                     continue;
                 }
 
-                int left = 0, right = 0, all = 0;
+                // Насколько дорожка справа и сверху хуже той, что слева и снизу
+                float cost = 0f;
+                bool hasShared = false;
                 for (int j = 0; j < owners.Count; j++) {
-                    if (i == j) {
+                    if (i != j && (owners[j].Flat == 0 || owners[j].Lane != 0)) {
+                        cost += crossing * (CountCrossings(owners[i], owners[j], 1) - CountCrossings(owners[i], owners[j], -1));
+                    }
+
+                    int shared = i == j || owners[j].Flat == 0 ? 0 : cells[i].Count(cells[j].Contains);
+                    if (shared == 0) {
                         continue;
                     }
 
-                    int shared = cells[i].Count(cells[j].Contains);
-                    all += shared;
-                    left += owners[j].Lane < 0 ? shared : 0;
-                    right += owners[j].Lane > 0 ? shared : 0;
+                    hasShared = true;
+                    Vector2 way = middles[i] - middles[j];
+                    cost += shared * (owners[j].Lane * sameLane - Mathf.Sign(Mathf.Abs(way.x) > Mathf.Abs(way.y) ? way.x : way.y));
                 }
 
-                owners[i].Lane = all == 0 ? 0 : left < right || left == right && i % 2 == 0 ? -1 : 1;
+                bool isWithCommon = Enumerable.Range(0, owners.Count).Any(j => owners[j].Flat == 0 && cells[i].Overlaps(cells[j]));
+                owners[i].Lane = !hasShared && !isWithCommon ? 0 : cost < 0f || cost == 0f && i % 2 != 0 ? 1 : -1;
             }
+        }
+    }
+
+    // Сколько раз одна линия на повороте перешла бы через другую, если первая лежит на этой дорожке. Две косые линии вплотную читаются как соединение
+    private static int CountCrossings(HouseStorey owner, HouseStorey other, int lane) {
+        int aside = Math.Sign(lane - other.Lane);
+        return aside == 0 ? 0 : owner.Cells.Count(c => IsCrossing(owner.GetSides(c), other.GetSides(c), aside) || IsCrossing(other.GetSides(c), owner.GetSides(c), -aside));
+
+        // Первая сворачивает поперёк второй в сторону от своей дорожки
+        static bool IsCrossing(WireSides turn, WireSides straight, int side) {
+            const WireSides vertical = WireSides.Up | WireSides.Down, horizontal = WireSides.Left | WireSides.Right, positive = WireSides.Up | WireSides.Right;
+            WireSides away = straight == vertical ? turn & horizontal : straight == horizontal ? turn & vertical : WireSides.None;
+            bool isCorner = away is WireSides.Up or WireSides.Down or WireSides.Left or WireSides.Right && (turn & ~away) is WireSides.Up or WireSides.Down or WireSides.Left or WireSides.Right;
+            return isCorner && (away & positive) != 0 != side > 0;
         }
     }
 
@@ -423,13 +477,41 @@ public abstract class HouseLens {
         return CreateTile(Sprite.Create(tile.sprite.texture, part, pivot, tile.sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect), tile.color);
     }
 
-    // Муфта там, где труба из стены уходит под пол: без неё конец выглядит обрубком
-    protected static void AddSleeve(StoreyView view, HouseStorey house, Vector2 end, Vector2Int cell, Func<Color> getColor) {
-        const int half = 5, height = 4;
-        PixelLine sleeve = new();
-        Vector2 corner = end + new Vector2(-half, -height / 2f) / 32f;
-        sleeve.Add(corner, corner + Vector2.right * ((2 * half - height) / 32f), 0f, Color.white, height);
-        view.AddLine(sleeve, "Sleeve", BoxOrder, new Part { Cell = cell, Area = house.Area, GetColor = getColor });
+    // То же по высоте: от строки from до строки to
+    protected static LensTile CreateCutUp(LensTile tile, int from, int to) {
+        Rect rect = tile.sprite.rect;
+        Rect part = new(rect.x, rect.y + from, rect.width, to - from);
+        Vector2 pivot = new(0.5f, (rect.height / 2f - from) / part.height);
+        return CreateTile(Sprite.Create(tile.sprite.texture, part, pivot, tile.sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect), tile.color);
+    }
+
+    // Кольцо там, где отвесная труба уходит под пол. Если у пола она поворачивает, хватает её же колена
+    protected static void AddCollar(StoreyView view, HouseStorey house, Sprite collar, Vector2 end, Vector2Int cell, Func<Color> getColor) {
+        view.AddIcon(collar, end, new Part { Cell = cell, Area = house.Area, GetColor = getColor });
+    }
+
+    // Трубы под полом мимо сетки клеток. above проходят над ними. Видно их вместе с прибором, к которому они приходят
+    protected static void AddFloorPipes(StoreyView view, HouseStorey house, IEnumerable<FloorPipe> pipes, IEnumerable<FloorPipe> above, Func<Color> getColor) {
+        List<FloorPipe> all = pipes.ToList();
+        if (all.Count == 0) {
+            return;
+        }
+
+        FloorPipeLines lines = new(all, house.Position);
+        lines.CutUnder(new FloorPipeLines(above, house.Position));
+        FloorPipe first = all.Find(p => p.Start == FloorPipeEnd.Flange || p.End == FloorPipeEnd.Flange) ?? all[0];
+        Vector2Int cell = house.Position + Vector2Int.RoundToInt(first.End == FloorPipeEnd.Flange ? first.Way[^1] : first.Way[0]);
+        foreach ((PixelLine line, Color tone) in lines.Create()) {
+            view.AddLine(line, "FloorPipes", LineOrder, new Part { Cell = cell, Area = house.Area, GetColor = () => getColor() * tone });
+        }
+    }
+
+    // Крепление с середины прямого куска трубы
+    protected static Sprite CreateCollar(List<Sprite> lines) {
+        const int below = 4, above = 4;
+        Sprite pipe = lines[(int)(WireSides.Up | WireSides.Down)];
+        int middle = Mathf.RoundToInt(pipe.rect.height / 2f);
+        return CreateCutUp(CreateTile(pipe, Color.white), middle - below, middle + above).sprite;
     }
 
     // Те же рисунки, но прямые куски без креплений

@@ -120,6 +120,7 @@ namespace LevelGeneration {
                 }
             }
 
+            _lines.HangMidVoltage();
             return tree;
         }
 
@@ -350,12 +351,14 @@ namespace LevelGeneration {
             _trees.Add(tree);
             // От своей будки все улицы питает одна воздушная линия, а без неё каждая приходит со своего края
             _wires.JoinLines(line => _transformers.Count == 0 && line.Any(n => n.Type == NetworkNodeType.Edge));
+            _wires.RemoveLonePoles();
             List<NetworkConsumer> consumers = GetInlets(NetworkKind.LowVoltage);
             consumers.AddRange(_plan.Pavilions.Where(p => p.Type is FurnitureType.Kiosk or FurnitureType.KioskModern).Select(p => CreateThing(p, NetworkKind.LowVoltage)));
             _digger.Begin(tree);
             _transformers.ForEach(_digger.AddOrigin);
             List<HashSet<NetworkNode>> lines = tree.GetComponents().Where(l => l.Any(n => n.Type == NetworkNodeType.Pole)).OrderBy(GetToTransformer).ToList();
             bool hasFeeder = false;
+            List<HashSet<NetworkNode>> dark = new();
             foreach (HashSet<NetworkNode> line in lines) {
                 NetworkConsumer nearest = _transformers.Count == 0 ? null : line.Where(n => n.Type == NetworkNodeType.Pole).Select(_digger.CreateAround).OrderBy(_digger.GetDistance).First();
                 NetworkNode edge = line.FirstOrDefault(n => n.Type == NetworkNodeType.Edge);
@@ -365,15 +368,30 @@ namespace LevelGeneration {
                 } else if (edge != null) {
                     edge.IsSource = true;
                     tree.Roots.Add(edge);
+                } else {
+                    dark.Add(line);
+                    continue;
                 }
 
-                foreach (NetworkNode pole in line.Where(n => n.Type == NetworkNodeType.Pole)) {
-                    _digger.AddPlace(pole);
-                }
+                AddPoles(line);
+            }
+
+            // До края карты линия не доходит: на её столб поднимается кабель из-под земли
+            foreach (HashSet<NetworkNode> line in dark) {
+                List<NetworkConsumer> poles = line.Where(n => n.Type == NetworkNodeType.Pole).Select(_digger.CreateAround).ToList();
+                AddBorderIfDark(tree, poles);
+                _digger.ConnectAll(new[] { poles.OrderBy(_digger.GetDistance).First() });
+                AddPoles(line);
             }
 
             AddBorderIfDark(tree, consumers);
             _digger.ConnectAll(consumers);
+
+            void AddPoles(HashSet<NetworkNode> line) {
+                foreach (NetworkNode pole in line.Where(n => n.Type == NetworkNodeType.Pole)) {
+                    _digger.AddPlace(pole);
+                }
+            }
 
             float GetToTransformer(HashSet<NetworkNode> line) => _transformers.Count == 0 ? 0f : line.Where(n => n.Type == NetworkNodeType.Pole).Min(n => _transformers.Min(t => Vector2.Distance(t.Position, n.Position)));
         }

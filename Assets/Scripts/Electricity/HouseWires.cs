@@ -11,6 +11,7 @@ public class HouseWires : HouseStorey {
     public HousePower Main;
     public WiringPlan Plan;
     public override IEnumerable<Vector2Int> Cells => Plan.Wires.Keys;
+    public override WireSides GetSides(Vector2Int cell) => Plan.Wires.GetValueOrDefault(cell);
 
     // Рисует ещё и кабели под полом, они на весь дом одни
     public bool HasUnder;

@@ -26,6 +26,9 @@ public class StreetNetworks {
     // Кабели в будке лежат на таком расстоянии друг от друга
     private const float BoothStep = 8f / 32f;
 
+    // Клеммы внизу значка щита: на таком расстоянии друг от друга и вместе не шире этого
+    private const float TerminalStep = 5f / 32f, TerminalsWidth = 12f / 32f;
+
     // Издали тонкая линия попадает то в один пиксель экрана, то в два, поэтому там все толще
     private const int FarThickness = 6, FarTrunkThickness = 8;
 
@@ -161,6 +164,8 @@ public class StreetNetworks {
 
     private void AddLine(NetworkLine line) {
         List<Vector2> points = AddEndsInBooth(line);
+        StopAtGround(points, line.To, points.Count - 2, points.Count - 1);
+        StopAtGround(points, line.From, 1, 0);
         if (line.Kind == NetworkKind.Heat) {
             AddDashes(line, ShiftAside(points, PairShift), false);
             AddDashes(line, ShiftAside(points, -PairShift), true);
@@ -169,9 +174,42 @@ public class StreetNetworks {
         }
     }
 
-    // Штрихи чуть короче или длиннее, зато линия с обоих концов начинается штрихом, а не пропуском
+    // Дальше линия под домом. Снаружи её последний штрих лёг бы на цоколь или на шкаф ввода, который стоит у стены
+    private static void StopAtGround(List<Vector2> points, NetworkNode node, int before, int last) {
+        const float toGround = 0.5f, toBoardFoot = 1.6f, straight = 0.1f;
+        if (node.House is not { } house || IsBooth(node)) {
+            return;
+        }
+
+        Vector2 end = points[last];
+        Vector2Int cell = Vector2Int.RoundToInt(end) - house.Position;
+        bool isOnFacade = house.Plan.IsInside(cell) && !house.Plan.IsInside(cell + Vector2Int.down);
+        bool isBehindBoard = house.Plan.WallItems.Any(i => i.Type == WallItemType.MainBoard && i.Position.y == cell.y && cell.x >= i.Position.x && cell.x < i.Position.x + WallItemShapes.Get(i.Type).Width);
+        float cut = isBehindBoard ? toBoardFoot : toGround;
+        if (isOnFacade && Mathf.Abs(points[before].x - end.x) < straight && end.y - points[before].y > cut + Dash) {
+            points[last] = end + Vector2.down * cut;
+        }
+    }
+
+    // Линия с обоих концов и на каждом крутом повороте лежит штрихом, а не пропуском
     private void AddDashes(NetworkLine line, List<Vector2> points, bool isReturn) {
+        const float sharp = 0.7f;
+        int first = 0;
+        for (int i = 1; i < points.Count; i++) {
+            if (i == points.Count - 1 || Vector2.Dot((points[i] - points[i - 1]).normalized, (points[i + 1] - points[i]).normalized) < sharp) {
+                AddStraight(line, points.GetRange(first, i - first + 1), isReturn);
+                first = i;
+            }
+        }
+    }
+
+    // Штрихи чуть короче или длиннее, чтобы кусок и начинался, и кончался штрихом
+    private void AddStraight(NetworkLine line, List<Vector2> points, bool isReturn) {
         float length = CityCurve.GetLength(points);
+        if (length <= 0f) {
+            return;
+        }
+
         int count = Mathf.Max(0, Mathf.RoundToInt((length / Dash - 1f) / 2f));
         float dash = length / (2 * count + 1);
         for (int i = 0; i <= count; i++) {
@@ -238,12 +276,24 @@ public class StreetNetworks {
             return new List<Vector2>();
         }
 
+        Vector2 middle = GetMiddle(house, cabinet);
+        bool isAbove = wall.y > middle.y;
         List<NetworkLine> beside = _utilities.Networks.Lines.Where(l => !l.IsOverhead && (l.From.House == house || l.To.House == house) && l.Kind == NetworkKind.MidVoltage == (line.Kind == NetworkKind.MidVoltage))
-            .OrderBy(l => (l.From.House == house ? l.Points[0] : l.Points[^1]).x).ToList();
-        float aside = (beside.IndexOf(line) - (beside.Count - 1) / 2f) * BoothStep;
-        Vector2 middle = GetMiddle(house, cabinet), end = new(middle.x + aside, middle.y), pass = new(end.x, house.Position.y + cabinet.Footprint.yMin - 2 + aside);
+            .Where(l => l.Kind == NetworkKind.MidVoltage || GetWall(l).y > middle.y == isAbove).OrderBy(l => GetWall(l).x).ToList();
+        float place = beside.IndexOf(line) - (beside.Count - 1) / 2f, aside = place * BoothStep;
+        Vector2 end = new(middle.x + aside, middle.y);
+        if (line.Kind != NetworkKind.MidVoltage) {
+            // Значок щита и сама линия нарисованы со своим сдвигом, а выходит она точно из клеммы или из верха значка
+            NetworkNode node = line.From.House == house ? line.From : line.To;
+            float step = Mathf.Min(TerminalStep, TerminalsWidth / Mathf.Max(1, beside.Count - 1));
+            end = middle + _config.Styles[node.Kind].Shift - _config.Styles[line.Kind].Shift + new Vector2(place * step, isAbove ? _config.Board.bounds.max.y : _config.Board.bounds.min.y);
+        }
+
+        Vector2 pass = new(end.x, house.Position.y + cabinet.Footprint.yMin - 2 + aside);
         bool isFromSide = wall.x <= house.Area.xMin || wall.x >= house.Area.xMax - 1;
         return !isFromSide && wall.y < end.y ? new List<Vector2> { new(wall.x, pass.y), pass, end } : new List<Vector2> { new(end.x, wall.y), end };
+
+        Vector2 GetWall(NetworkLine l) => l.From.House == house ? l.Points[0] : l.Points[^1];
     }
 
     // Перемычка между трансформатором и щитом, у щита свой значок

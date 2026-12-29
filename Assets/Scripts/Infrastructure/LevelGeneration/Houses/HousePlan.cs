@@ -27,6 +27,7 @@ namespace LevelGeneration {
 
         // Отопление, стоки, газ и связь
         public readonly List<HouseNetwork> Networks = new();
+        public readonly List<FloorPipe> FloorPipes = new();
 
         // Только у первого этажа
         public readonly List<HouseInlet> Inlets = new();
@@ -141,6 +142,9 @@ namespace LevelGeneration {
         public bool IsWorkshopEntrance(PassagePlan passage) {
             return passage.IsEntrance && passage.Area.GetCells().Any(c => GetRoom(c + Vector2Int.up)?.Type == RoomType.Workshop || GetRoom(c + Vector2Int.down)?.Type == RoomType.Workshop);
         }
+
+        // В этой клетке стены окно или витрина
+        public bool IsUnderWindow(Vector2Int cell) => Windows.Any(w => cell.y == w.Position.y && cell.x >= w.Position.x && cell.x < w.Position.x + WindowPlan.Width) || SideWindows.Any(w => w.Contains(cell));
 
         public bool IsPassage(Vector2Int cell) {
             foreach (PassagePlan passage in Passages) {

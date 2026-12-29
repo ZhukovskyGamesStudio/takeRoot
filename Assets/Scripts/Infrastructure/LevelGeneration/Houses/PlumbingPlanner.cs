@@ -62,7 +62,7 @@ namespace LevelGeneration {
 
             Vector2Int from = GetSource(lower).Position, to = upper.Plumbing.Points[0].Position;
             HashSet<Vector2Int> taken = lower.Plumbing.Points.Concat(upper.Plumbing.Points).Select(p => p.Position).ToHashSet();
-            Vector2Int riser = lower.Walls.Where(w => upper.Walls.Contains(w) && !taken.Contains(w) && !lower.Windows.Any(i => i.Position.y == w.y && w.x >= i.Position.x && w.x < i.Position.x + WindowPlan.Width))
+            Vector2Int riser = lower.Walls.Where(w => upper.Walls.Contains(w) && !taken.Contains(w) && !lower.IsUnderWindow(w) && !upper.IsUnderWindow(w))
                 .OrderBy(w => !Taps.IsInHorizontalWall(lower, w))
                 .ThenBy(w => (w - from).magnitude + (w - to).magnitude + (IsBesideOther(taken, w) ? 4f : 0f)).ThenBy(w => w.x).ThenBy(w => w.y).First();
             lower.Plumbing.Points.Add(new PipePoint { Type = PipePointType.Riser, Position = riser, Height = WiringPlan.RunHeight, HasHot = true });

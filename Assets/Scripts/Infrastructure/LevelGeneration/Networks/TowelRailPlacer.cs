@@ -52,9 +52,9 @@ namespace LevelGeneration {
             return risers;
         }
 
-        // Стена на всех этажах до верхней ванной. Лучше там, где его видно и рядом горячая вода
+        // Стена на всех этажах до верхней ванной, не поперёк витрины внизу. Лучше там, где его видно и рядом горячая вода
         private List<Vector2Int> FindRiser(List<(int storey, RoomPlan room)> column, List<Vector2Int> taken) {
-            const float hidden = 20f, nearOther = 5f;
+            const float window = 100f, hidden = 20f, nearOther = 5f;
             int top = column.Max(r => r.storey);
             List<(StoreyMap map, WallSpace space, RoomPlan room, Vector2 target)> rooms = column.Select(r => (_network.Storeys[r.storey], new WallSpace(_network.Storeys[r.storey].Plan), r.room, GetTarget(_network.Storeys[r.storey].Plan, r.room))).ToList();
             IEnumerable<Vector2Int> common = rooms[0].map.GetWalls(rooms[0].room);
@@ -66,6 +66,7 @@ namespace LevelGeneration {
 
             float GetScore(Vector2Int wall) {
                 float score = taken.Any(t => (t - wall).sqrMagnitude <= 1) ? nearOther : 0f;
+                score += _network.Storeys.Take(top + 1).Any(s => s.IsUnderWindow(wall)) ? window : 0f;
                 foreach (var r in rooms) {
                     score += ((wall - r.target).magnitude + (IsFree(r.space, r.room, wall) ? 0f : hidden)) / rooms.Count;
                 }

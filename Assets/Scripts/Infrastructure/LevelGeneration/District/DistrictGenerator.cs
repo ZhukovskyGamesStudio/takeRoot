@@ -902,15 +902,22 @@ namespace LevelGeneration {
 
         // Вдоль улицы у самой обочины: столбы с одной стороны, фонари с другой
         private void AddAlongRoads(FurnitureType type, float distance, int side, System.Func<RoadLine, bool> isSuitable) {
-            const float gap = 1.6f;
+            // Столб лучше отодвинуть от обочины или поставить через дорогу, чем пропустить: без него линия обрывается
+            (int, float)[] places = type == FurnitureType.PowerPole ? new[] { (side, 1.6f), (side, 2.6f), (side, 3.6f), (-side, 1.6f), (-side, 2.6f), (-side, 3.6f) } : new[] { (side, 1.6f) };
             foreach (RoadLine road in _plan.Roads.Where(isSuitable)) {
                 float length = CityCurve.GetLength(road.Points);
                 for (float along = _random.Range(4f, distance); along < length; along += distance) {
+                    TryAddAt(road, along);
+                }
+            }
+
+            void TryAddAt(RoadLine road, float along) {
+                foreach ((int at, float gap) in places) {
                     for (float shift = 0f; shift < distance / 2f; shift += 2f) {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along + shift);
-                        Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * side * (road.Reach + gap));
+                        Vector2Int cell = Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * at * (road.Reach + gap));
                         if (!IsNearBench(cell) && !IsAtPlayground(cell) && IsClearForLamp(cell) && (type != FurnitureType.PowerPole || !IsBelowDoor(cell)) && TryAdd(type, cell.x, cell.y)) {
-                            break;
+                            return;
                         }
                     }
                 }

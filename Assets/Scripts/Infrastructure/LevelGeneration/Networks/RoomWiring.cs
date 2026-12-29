@@ -14,7 +14,7 @@ namespace LevelGeneration {
         private const int SpareSocketDistance = 4;
         private const float SocketGap = 0.1f;
 
-        // На экране спуск к розетке не должен проходить через лампу или вплотную к другой розетке
+        // На экране спуск к розетке не должен проходить через лампу, по чужому спуску или стояку и вплотную к другой розетке
         private const float OverlapPenalty = 5f;
 
         // До лампы провод лучше вести вбок: идущий вниз по экрану похож на спуск по стене
@@ -23,6 +23,9 @@ namespace LevelGeneration {
         private static readonly Vector2Int[] Steps = { Vector2Int.up, Vector2Int.right, Vector2Int.down, Vector2Int.left };
 
         public readonly WiringPlan Wiring = new();
+
+        // Кабель от вводного щита к стоякам: розетка над ним казалась бы подключённой до щита
+        public IReadOnlyDictionary<Vector2Int, WireSides> UnderFloor = new Dictionary<Vector2Int, WireSides>();
 
         private readonly HousePlan _plan;
         private readonly WallSpace _space;
@@ -152,6 +155,8 @@ namespace LevelGeneration {
         private WirePoint AddSocket(RoomPlan room, WirePointType type, System.Func<Vector2Int, float> getDistance, FurniturePlan device) {
             WallItemType item = type == WirePointType.BigSocket ? WallItemType.BigSocket : WallItemType.Socket;
             HashSet<Vector2Int> taken = Wiring.Points.Where(p => p.Type is WirePointType.Socket or WirePointType.BigSocket or WirePointType.Panel or WirePointType.Meter or WirePointType.WallLamp or WirePointType.MainBoard or WirePointType.FloorBoard or WirePointType.Riser).Select(p => p.Position).ToHashSet();
+            // Перед вводным щитом под полом лежит кабель с улицы
+            WirePoint mainBoard = Wiring.Points.Find(p => p.Type == WirePointType.MainBoard);
             Vector2Int? best = null;
             bool isBestSeen = false;
             float bestCost = float.MaxValue;
@@ -186,8 +191,11 @@ namespace LevelGeneration {
             socket.Room = room;
             return socket;
 
+            static bool IsInColumn(Vector2Int other, Vector2Int wall) => other.x == wall.x && Mathf.Abs(other.y - wall.y) <= WiringPlan.RunHeight + 1;
+
             bool IsOverlapping(Vector2Int wall) {
-                return taken.Contains(wall + Vector2Int.left) || taken.Contains(wall + Vector2Int.right)
+                return UnderFloor.ContainsKey(wall) || taken.Contains(wall + Vector2Int.left) || taken.Contains(wall + Vector2Int.right)
+                    || taken.Any(t => IsInColumn(t, wall)) || _reserved.Any(t => IsInColumn(t, wall)) || mainBoard != null && mainBoard.Position.x == wall.x && wall.y < mainBoard.Position.y
                     || _plan.CeilingLamps.Any(l => l.x == wall.x && wall.y >= l.y && wall.y <= l.y + WiringPlan.RunHeight);
             }
         }

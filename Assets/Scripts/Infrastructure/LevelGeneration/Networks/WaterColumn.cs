@@ -14,7 +14,12 @@ namespace LevelGeneration {
 
         // Краны и счётчики не вплотную к стояку, чтобы их было видно по отдельности
         private const int MeterDistance = 2;
-        private const float SideWallCost = 2f, OuterWallCost = 10f, BesideTapCost = 4f, FarRoomCost = 5f;
+
+        // Сколько лучших мест для счётчика проверять
+        private const int MaxPlaces = 40;
+        // Между стояком и первым краном должен поместиться счётчик
+        private const float RiserBesideTapCost = 10f, RiserUnderTapCost = 5f;
+        private const float SideWallCost = 2f, OuterWallCost = 10f, WindowCost = 100f, BesideTapCost = 4f, FarRoomCost = 5f;
 
         // Лучше обойти всю комнату, чем подключиться до счётчика
         private const float AroundFeedCost = 100f;
@@ -49,13 +54,16 @@ namespace LevelGeneration {
             List<WaterUser> users = _users.Where(u => u != null).ToList();
             Riser = users.SelectMany(u => u.Part.Plan.Walls).Distinct()
                 .Where(w => passed.All(s => s.Walls.Contains(w)) && !taken.Any(t => t.Contains(w)))
-                .OrderBy(w => users.Average(u => GetCost(u, w)) + (passed.Any(s => Steps.Any(d => !s.IsInside(w + d))) ? OuterWallCost : 0f))
+                .OrderBy(w => users.Average(u => GetCost(u, w) + (u.Taps.Any(t => (t.Position - w).sqrMagnitude <= 2) ? RiserBesideTapCost : 0f) + (u.Taps.Any(t => IsBehindRiser(t.Position, w)) ? RiserUnderTapCost : 0f)) + (passed.Any(s => Steps.Any(d => !s.IsInside(w + d))) ? OuterWallCost : 0f) + (passed.Any(s => s.IsUnderWindow(w)) ? WindowCost : 0f))
                 .ThenBy(w => w.x).ThenBy(w => w.y).First();
             Bottom = Riser.Value;
             foreach (HashSet<Vector2Int> storey in taken) {
                 storey.Add(Bottom);
             }
         }
+
+        // Кран в стене за стояком на экране оказывается над ним, будто труба пришла прямо к крану
+        private static bool IsBehindRiser(Vector2Int tap, Vector2Int riser) => tap.x == riser.x && tap.y > riser.y && tap.y <= riser.y + WiringPlan.RunHeight + 2;
 
         public void ConnectAll(IReadOnlyList<HashSet<Vector2Int>> taken) {
             for (int i = 0; i < _storeys.Count; i++) {
@@ -158,8 +166,31 @@ namespace LevelGeneration {
 
         // Краны и счётчики у стояка, а если его нет, то у самих приборов
         private Vector2Int FindBeside(WaterUser user, HashSet<Vector2Int> taken) {
-            return user.Part.Plan.Walls.Where(w => !taken.Contains(w))
-                .OrderBy(w => GetCost(user, w) + (Riser is { } riser ? Mathf.Abs((w - riser).magnitude - MeterDistance) * 3f : 0f)).ThenBy(w => w.x).ThenBy(w => w.y).First();
+            List<Vector2Int> places = user.Part.Plan.Walls.Where(w => !taken.Contains(w))
+                .OrderBy(w => GetCost(user, w) + (Riser is { } riser ? Mathf.Abs((w - riser).magnitude - MeterDistance) * 3f : 0f)).ThenBy(w => w.x).ThenBy(w => w.y).ToList();
+            return places.Take(MaxPlaces).Cast<Vector2Int?>().FirstOrDefault(p => IsBeforeTaps(user, p.Value)) ?? places[0];
+        }
+
+        // По дороге от стояка к счётчику нет кранов, а от счётчика к ним не нужно возвращаться мимо стояка
+        private bool IsBeforeTaps(WaterUser user, Vector2Int place) {
+            if (Riser is not { } riser) {
+                return true;
+            }
+
+            HousePlan plan = user.Part.Plan;
+            float GetPipeCost(Vector2Int cell) => 1f + (plan.Walls.Contains(cell) ? 0f : PassageCost);
+            Dictionary<Vector2Int, WireSides> feed = new(), rest = new();
+            new WallRouter(user.Part.IsOpen, feed, place, GetPipeCost).Lay(riser);
+            if (user.Taps.Any(t => feed.ContainsKey(t.Position))) {
+                return false;
+            }
+
+            WallRouter router = new(user.Part.IsOpen, rest, place, c => GetPipeCost(c) + (feed.ContainsKey(c) ? AroundFeedCost : 0f));
+            foreach (PipePoint tap in user.Taps.OrderBy(t => (t.Position - place).sqrMagnitude)) {
+                router.Lay(tap.Position);
+            }
+
+            return rest.Keys.All(c => c == place || !feed.ContainsKey(c));
         }
 
         // Ближе к приборам, в стене самой мокрой комнаты и не вплотную к крану
