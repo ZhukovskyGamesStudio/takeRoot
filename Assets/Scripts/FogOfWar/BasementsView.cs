@@ -9,7 +9,7 @@ public class BasementsView {
     public IEnumerable<Rect> Closed => _covers.Where(c => !c.IsOpened).Select(c => c.Area);
 
     // Вокруг них сплошная земля, и туман там не нужен
-    public IEnumerable<RectInt> Opened => _covers.Where(c => c.IsOpened).Select(c => c.Cells);
+    public IEnumerable<RectInt> Opened => _covers.Where(c => c.IsOpened).SelectMany(c => c.Rooms);
 
     // Возвращает, поменялся ли хоть один
     public bool UpdateOpened(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> climberCells) {
