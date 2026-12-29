@@ -260,8 +260,20 @@ def side_hole(p, kind, side):
 
 
 def ceiling_hole(p, kind):
-    """Гильза под плитой: видно только её ребро."""
+    """Гильза под плитой: видно её ребро и пластину, прижатую к потолку. Без пластины конец читался обрубком."""
+    p.framed(-kind.r - 5, -4, kind.r + 4, 0, CLAMP[3], CLAMP[0])
+    p.rect(-kind.r - 4, -3, kind.r + 3, -3, CLAMP[5])
     sleeve(p, CLAMP, kind.r + 2, Z, 0, 6)
+
+
+def cut_top(p, kind):
+    """Срез стояка на высоте срезанной стены: лежащее кольцо, внутри темно."""
+    r, k = kind.r, kind.k
+    for y in range(-r, r):
+        for x in range(-r, r):
+            far = math.hypot((x + 0.5) / r, (y + 0.5) / (r / 2 + 0.5))
+            if far <= 1:
+                p.dot(x, y, "242325" if far < 0.5 else k[5] if far < 0.8 and r > 3 else k[0])
 
 
 def floor_hole(p, kind):
@@ -356,6 +368,7 @@ def block(c, index, kind):
     floor_hole(cell(26), kind)
     side_hole(cell(27), kind, -1)
     side_hole(cell(28), kind, 1)
+    cut_top(cell(32), kind)
 
 
 def lever(p, axis):

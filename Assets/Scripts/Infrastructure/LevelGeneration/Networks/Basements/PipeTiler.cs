@@ -14,6 +14,9 @@ namespace LevelGeneration {
         // Длина сетки в клетках
         private const int GroupLength = 16;
 
+        // Высота срезанной стены: что ниже, видно и на ней, что выше, гаснет вместе со стеной
+        private const int CutHeight = 20;
+
         // Выше этого труба висит, ниже лежит у пола
         private const int LowHeight = 24;
 
@@ -53,6 +56,7 @@ namespace LevelGeneration {
         }
 
         private readonly HousePlan _plan;
+        private readonly bool _isCutWithWall;
 
         // Вместе с проёмами: над ними стена продолжается
         private readonly HashSet<Vector2Int> _walls;
@@ -68,14 +72,16 @@ namespace LevelGeneration {
         private readonly Dictionary<PipeGroup, (int Depth, List<RectInt> Rects)> _shadows = new(), _softShadows = new();
         private readonly Dictionary<Vector2Int, PipeGroup> _groups = new();
 
-        private PipeTiler(HousePlan plan) {
+        private PipeTiler(HousePlan plan, bool isCutWithWall) {
             _plan = plan;
+            _isCutWithWall = isCutWithWall;
             _walls = plan.Walls.Concat(plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells())).ToHashSet();
             _lowItems = plan.WallItems.Where(i => WallItemShapes.Get(i.Type).Bottom < 1f).SelectMany(i => Enumerable.Range(0, WallItemShapes.Get(i.Type).Width).Select(x => i.Position + Vector2Int.right * x)).ToHashSet();
         }
 
-        public static List<PipePiece> Lay(HousePlan plan, IEnumerable<(BasementPipe Pipe, PipeLook Look)> pipes) {
-            PipeTiler tiler = new(plan);
+        // isCutWithWall — у срезанной стены стояк срезан вместе с ней, а не просвечивает
+        public static List<PipePiece> Lay(HousePlan plan, IEnumerable<(BasementPipe Pipe, PipeLook Look)> pipes, bool isCutWithWall = false) {
+            PipeTiler tiler = new(plan, isCutWithWall);
             foreach ((BasementPipe pipe, PipeLook look) in pipes) {
                 tiler.AddPath(pipe, look);
             }
@@ -520,7 +526,14 @@ namespace LevelGeneration {
                         return;
                     }
 
-                    AddUpright(look, run.Axis, run.Low, run.Low.y + run.Low.z, run.Low.y + run.High.z);
+                    int cut = Mathf.Clamp(CutHeight, run.Low.z, run.High.z);
+                    Vector3Int above = new(run.Low.x, run.Low.y, cut + 1);
+                    AddUpright(look, run.Axis, run.Low, run.Low.y + run.Low.z, run.Low.y + cut);
+                    AddUpright(look, run.Axis, above, run.Low.y + cut, run.Low.y + run.High.z);
+                    if (_isCutWithWall && run.Low.z < cut && cut < run.High.z) {
+                        AddPart(run.Path, new Vector3Int(run.Low.x, run.Low.y, cut), PipePart.CutTop, PipeRank.Elbow);
+                    }
+
                     break;
             }
 
@@ -728,8 +741,13 @@ namespace LevelGeneration {
                 int foot = wall * Size - Half;
                 RectInt area = run.Axis == PipeAxis.Across ? Between(new Vector2Int(low.x, low.y - radius - down), new Vector2Int(high.x, high.y)) : Between(new Vector2Int(low.x, low.y - 1), new Vector2Int(low.x + radius + right, high.y));
                 area.yMin = Mathf.Max(area.yMin, foot);
-                if (area.height > 0) {
-                    AddShadow(_shadows, run.Low, area, false);
+                int cut = run.Axis == PipeAxis.Up ? Mathf.Clamp(run.Low.y + CutHeight, area.yMin, area.yMax) : area.yMin;
+                if (cut > area.yMin) {
+                    AddShadow(_shadows, run.Low, new RectInt(area.x, area.y, area.width, cut - area.yMin), false);
+                }
+
+                if (area.yMax > cut) {
+                    AddShadow(_shadows, new Vector3Int(run.Low.x, run.Low.y, run.Axis == PipeAxis.Up ? CutHeight + 1 : run.Low.z), new RectInt(area.x, cut, area.width, area.yMax - cut), false);
                 }
             } else if (run.Axis != PipeAxis.Up && !IsWall((run.Low + run.High) / 2)) {
                 // Короткий отвод у стены: пятнышко на полу читалось бы мусором
@@ -842,7 +860,7 @@ namespace LevelGeneration {
                 _groups[cell] = group = new PipeGroup(Mathf.FloorToInt(cell.x / (float)GroupLength), 0, behind == null ? null : wall, behind);
             }
 
-            return new PipeGroup(group.From, GetDepth(place), group.Wall, group.Behind);
+            return place.z <= CutHeight ? new PipeGroup(group.From, GetDepth(place), null, null) : new PipeGroup(group.From, GetDepth(place), group.Wall, group.Behind);
         }
 
         private bool IsWall(Vector3Int place) => IsWall(new Vector2Int(GetCell(place.x), GetCell(place.y)));
