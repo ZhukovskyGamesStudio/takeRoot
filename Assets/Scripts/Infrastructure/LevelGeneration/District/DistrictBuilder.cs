@@ -559,7 +559,7 @@ namespace LevelGeneration {
 
             foreach (FurniturePlan item in plan.Furniture) {
                 GridObject spawned = Spawn(item, position, StyleAt(item.Footprint.position));
-                if (power != null && spawned.TryGetComponent(out AutoLamp lamp)) {
+                if (power != null && item.Type != FurnitureType.TelecomRack && spawned.TryGetComponent(out AutoLamp lamp)) {
                     // Лампа без своей розетки гаснет вместе со всей квартирой
                     lamp.Connect(plan.Wiring != null && plan.Wiring.Devices.TryGetValue(item, out WirePoint socket)
                         ? power.Get(storey, socket.Flat).Watch(socket.Circuit)
