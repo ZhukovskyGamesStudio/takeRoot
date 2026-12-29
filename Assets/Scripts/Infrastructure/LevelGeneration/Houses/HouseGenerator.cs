@@ -24,6 +24,7 @@ namespace LevelGeneration {
                 SetHousehold(plan, household);
                 if (_furnisher.TryFurnish(plan) && (plan.Upper == null || _furnisher.TryFurnish(plan.Upper))) {
                     plan.Scheme = scheme;
+                    BasementGenerator.TryAdd(plan);
                     Decorate(plan, isStreetOnNorth);
 
                     return plan;
