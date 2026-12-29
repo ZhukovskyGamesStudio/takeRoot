@@ -285,7 +285,7 @@ def small_cable_box():
     c.rect(1, 1, 7, 7, low)
     c.rect(1, 1, 6, 6, light)
     c.rect(2, 2, 6, 6, body)
-    for x, y in ((5, 2), (4, 3), (3, 4), (4, 4), (5, 4), (4, 5), (3, 6)):
+    for x, y in ((4, 2), (5, 2), (3, 3), (4, 3), (3, 4), (4, 4), (5, 4), (4, 5), (3, 6)):
         c.dot(x, y, bolt)
     c.save("cable_box_small", flat="значок коробки на схеме, как у обычной")
 

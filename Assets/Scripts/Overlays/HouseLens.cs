@@ -106,6 +106,9 @@ public abstract class HouseLens {
         // Где уже нарисованы коробки: вторая вплотную к первой не нужна
         public readonly List<Vector2> Boxes = new();
 
+        // Те из них, что стоят в пучке и вдвое меньше
+        public readonly HashSet<Vector2> SmallBoxes = new();
+
         // owners — всё, что линза показывает на этом этаже: у каждой квартиры своё
         public StoreyView(HouseLens lens, List<HouseStorey> owners) {
             _lens = lens;
@@ -174,7 +177,7 @@ public abstract class HouseLens {
             AddWalls(_owners[0]);
             SetLanes(_owners);
             if (_lens.OuterLane > 1) {
-                SpreadLanes(_owners, _lens.OuterLane, _lens.IsOuter);
+                SpreadLanes(_owners, _lens.OuterLane, _lens.GetLaneCost);
             }
 
             // Общее раньше квартир: им придётся обходить его коробки
@@ -420,7 +423,7 @@ public abstract class HouseLens {
                 bool hasShared = false;
                 for (int j = 0; j < owners.Count; j++) {
                     if (i != j && (owners[j].Flat == 0 || owners[j].Lane != 0)) {
-                        cost += crossing * (CountCrossings(owners[i], owners[j], 1) - CountCrossings(owners[i], owners[j], -1));
+                        cost += crossing * (CountCrossings(owners[i], owners[j], 1 - owners[j].Lane) - CountCrossings(owners[i], owners[j], -1 - owners[j].Lane));
                     }
 
                     int shared = i == j || owners[j].Flat == 0 ? 0 : cells[i].Count(cells[j].Contains);
@@ -442,35 +445,101 @@ public abstract class HouseLens {
     // Самая дальняя от середины стены дорожка
     protected virtual int OuterLane => 1;
 
-    // Ему место только на дальней дорожке
-    protected virtual bool IsOuter(HouseStorey storey) => false;
+    // Чем эта дорожка плоха самому хозяину, помимо соседей
+    protected virtual float GetLaneCost(HouseStorey storey, List<HouseStorey> others, int lane) => 0f;
 
     // Две квартиры на одной дорожке одной стены читаются одним кабелем. Одна из них уходит на дорожку дальше от середины
-    private static void SpreadLanes(List<HouseStorey> owners, int outer, Func<HouseStorey, bool> isOuter) {
-        const int rounds = 4;
+    private static void SpreadLanes(List<HouseStorey> owners, int outer, Func<HouseStorey, List<HouseStorey>, int, float> getOwnCost) {
+        const int rounds = 4, few = 6;
         const float same = 100f, crossing = 10f, far = 3f;
         List<HouseStorey> flats = owners.Where(o => o.Flat != 0 && o.Lane != 0).ToList();
         int[] lanes = Enumerable.Range(-outer, 2 * outer + 1).Where(l => l != 0).ToArray();
-        for (int round = 0; round < rounds; round++) {
-            bool isChanged = false;
-            foreach (HouseStorey flat in flats) {
-                List<HouseStorey> others = owners.Where(o => o != flat && (o.Flat == 0 || o.Lane != 0) && flat.Cells.Any(c => o.GetSides(c) != WireSides.None)).ToList();
-                int best = lanes.OrderBy(GetCost).ThenBy(l => l != flat.Lane).First();
-                isChanged |= best != flat.Lane;
-                flat.Lane = best;
-
-                float GetCost(int lane) => (isOuter(flat) ? same * (outer - Mathf.Abs(lane)) : far * (Mathf.Abs(lane) - 1)) + (Math.Sign(lane) != Math.Sign(flat.Lane) ? 1f : 0f) + others.Sum(o => o.Lane == lane ? same * flat.Cells.Count(c => o.GetSides(c) != WireSides.None) : crossing * CountCrossings(flat, o, lane));
+        Dictionary<HouseStorey, List<HouseStorey>> near = flats.ToDictionary(f => f, f => owners.Where(o => o != f && (o.Flat == 0 || o.Lane != 0) && f.Cells.Any(c => o.GetSides(c) != WireSides.None)).ToList());
+        HashSet<HouseStorey> done = new();
+        foreach (HouseStorey first in flats) {
+            if (!done.Add(first)) {
+                continue;
             }
 
-            if (!isChanged) {
-                return;
+            // Соседи по стенам, прямые и через других: их дорожки зависят друг от друга
+            List<HouseStorey> group = new() { first };
+            for (int i = 0; i < group.Count; i++) {
+                group.AddRange(near[group[i]].Where(o => o.Flat != 0 && done.Add(o)));
+            }
+
+            if (group.Count <= few) {
+                PickBest(group);
+            } else {
+                PickInTurn(group);
             }
         }
+
+        // Перебор всех раскладок: по одной дорожки застревают на неудачной
+        void PickBest(List<HouseStorey> group) {
+            int count = group.Count, size = lanes.Length;
+            float[,] own = new float[count, size];
+            float[,,,] pairs = new float[count, count, size, size];
+            for (int i = 0; i < count; i++) {
+                for (int l = 0; l < size; l++) {
+                    own[i, l] = getOwnCost(group[i], near[group[i]], lanes[l]) + far * (Mathf.Abs(lanes[l]) - 1) + (Math.Sign(lanes[l]) != Math.Sign(group[i].Lane) ? 1f : 0f) + near[group[i]].Where(o => o.Flat == 0).Sum(o => GetPairCost(group[i], lanes[l], o, o.Lane));
+                    for (int j = 0; j < i; j++) {
+                        for (int k = 0; k < size && near[group[i]].Contains(group[j]); k++) {
+                            pairs[i, j, l, k] = GetPairCost(group[i], lanes[l], group[j], lanes[k]);
+                        }
+                    }
+                }
+            }
+
+            int[] picked = new int[count], best = null;
+            float bestCost = float.MaxValue;
+            Pick(0, 0f);
+            for (int i = 0; i < count; i++) {
+                group[i].Lane = lanes[best[i]];
+            }
+
+            void Pick(int index, float cost) {
+                if (cost >= bestCost) {
+                    return;
+                }
+
+                if (index == count) {
+                    (best, bestCost) = ((int[])picked.Clone(), cost);
+                    return;
+                }
+
+                for (int l = 0; l < size; l++) {
+                    picked[index] = l;
+                    float next = cost + own[index, l];
+                    for (int j = 0; j < index; j++) {
+                        next += pairs[index, j, l, picked[j]];
+                    }
+
+                    Pick(index + 1, next);
+                }
+            }
+        }
+
+        void PickInTurn(List<HouseStorey> group) {
+            for (int round = 0; round < rounds; round++) {
+                bool isChanged = false;
+                foreach (HouseStorey flat in group) {
+                    int best = lanes.OrderBy(l => getOwnCost(flat, near[flat], l) + far * (Mathf.Abs(l) - 1) + (Math.Sign(l) != Math.Sign(flat.Lane) ? 1f : 0f) + near[flat].Sum(o => GetPairCost(flat, l, o, o.Lane))).ThenBy(l => l != flat.Lane).First();
+                    isChanged |= best != flat.Lane;
+                    flat.Lane = best;
+                }
+
+                if (!isChanged) {
+                    return;
+                }
+            }
+        }
+
+        float GetPairCost(HouseStorey flat, int lane, HouseStorey other, int otherLane) => lane == otherLane ? same * flat.Cells.Count(c => other.GetSides(c) != WireSides.None) : crossing * CountCrossings(flat, other, lane - otherLane);
     }
 
-    // Сколько раз одна линия на повороте перешла бы через другую, если первая лежит на этой дорожке. Две косые линии вплотную читаются как соединение
-    private static int CountCrossings(HouseStorey owner, HouseStorey other, int lane) {
-        int aside = Math.Sign(lane - other.Lane);
+    // Сколько раз одна линия на повороте перешла бы через другую, если она на gap дорожек дальше. Две косые линии вплотную читаются как соединение
+    private static int CountCrossings(HouseStorey owner, HouseStorey other, int gap) {
+        int aside = Math.Sign(gap);
         return aside == 0 ? 0 : owner.Cells.Count(c => IsCrossing(owner.GetSides(c), other.GetSides(c), aside) || IsCrossing(other.GetSides(c), owner.GetSides(c), -aside));
 
         // Первая сворачивает поперёк второй в сторону от своей дорожки
