@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using LevelGeneration;
@@ -5,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 using PipeTile = UnityEngine.Tilemaps.Tile;
 
-// Линза воды: холодная и горячая трубы внутри стен, краны, котёл, стояки и водопровод под улицей
+// Линза воды: сухие трубы темнее, перекрытые краны жёлтые. Холодная и горячая трубы внутри стен, краны, котёл, стояки и водопровод под улицей
 public class PipesLens : HouseLens {
     // Насколько у навесных предметов рисунок ниже середины клетки
     private const float WallItemShift = 0.28f;
@@ -18,6 +19,9 @@ public class PipesLens : HouseLens {
     private const float ColdTapDrop = 6f / 32f;
     private const float HoseBend = 0.12f;
 
+    // Тёмная труба теряется на полу раньше яркой
+    private const float DryHiddenAlpha = 0.75f;
+
     // Концы двух шлангов у смесителя не сливаются
     private static readonly Vector2 HoseEnd = new(2f / 32f, -2f / 32f);
 
@@ -26,18 +30,37 @@ public class PipesLens : HouseLens {
 
     private class Pipes {
         public Vector2 Shift;
-        public Color Color;
+        public Color Color, DryColor;
         public Tilemap Tilemap;
-        public List<PipeTile> Clamped, Plain, UnderFloor;
+        public PipeTiles Full, Dry;
 
         // Третье число разделяет трубы разных стен: на экране они перекрываются, но не соединены
         public readonly Dictionary<Vector3Int, PipeCell> Cells = new();
+    }
+
+    private class PipeTiles {
+        public List<PipeTile> Clamped, Plain, UnderFloor;
+    }
+
+    // Цвет зависит от того, есть ли вода и открыт ли кран
+    private class PipePart : Part {
+        public Func<Color> GetColor;
+        private Color? _shown;
+
+        public override void Repaint() {
+            Color color = GetColor();
+            if (color != _shown) {
+                _shown = color;
+                Paint(Renderer, color);
+            }
+        }
     }
 
     private class PipeCell {
         // Чья это труба: по этой клетке решается, видна ли она
         public Vector2Int Source;
         public RectInt Area;
+        public HouseWater Water;
         public WireSides Sides;
         public bool IsUnderFloor;
         public TileBase Shown;
@@ -78,10 +101,13 @@ public class PipesLens : HouseLens {
     }
 
     // Крепления через клетку, как у проводов
-    private static TileBase GetTile(Pipes pipes, Vector3Int cell, PipeCell pipe) {
-        List<PipeTile> tiles = pipe.IsUnderFloor ? pipes.UnderFloor : (cell.x + cell.y) % 2 == 0 ? pipes.Clamped : pipes.Plain;
+    private TileBase GetTile(Pipes pipes, Vector3Int cell, PipeCell pipe) {
+        PipeTiles set = HasWater(pipes, pipe.Water) ? pipes.Full : pipes.Dry;
+        List<PipeTile> tiles = pipe.IsUnderFloor ? set.UnderFloor : (cell.x + cell.y) % 2 == 0 ? set.Clamped : set.Plain;
         return tiles[(int)pipe.Sides];
     }
+
+    private bool HasWater(Pipes pipes, HouseWater water) => pipes == _hot ? water.HasHot : water.HasCold;
 
     private void AddHouse(HousePipes house) {
         AddRuns(house, house.Plan.Cold, _cold);
@@ -98,7 +124,7 @@ public class PipesLens : HouseLens {
             Vector2Int cell = house.Position + point.Position;
             switch (point.Type) {
                 case PipePointType.Boiler:
-                    AddIcon(_config.Boiler, cell + Vector2.down * WallItemShift, cell, house);
+                    AddIcon(_config.Boiler, cell + Vector2.down * WallItemShift, cell, house, () => GetValveColor(house.Water.Boiler, Color.white));
                     break;
                 case PipePointType.Meter:
                     AddMeter(house, cell, house.Plan.Cold[point.Position]);
@@ -124,7 +150,7 @@ public class PipesLens : HouseLens {
         Vector2 end = cell + Vector2.up * point.Height + pipes.Shift;
         if (point.Type == PipePointType.Riser) {
             // Стояк снизу доходит до потолка, на верхнем этаже он уходит в пол
-            AddIcon(_config.Riser, end, cell, house, pipes.Color).flipY = point.Height == 0;
+            AddIcon(_config.Riser, end, cell, house, () => HasWater(pipes, house.Water) ? pipes.Color : pipes.DryColor).flipY = point.Height == 0;
         } else if (point.Type == PipePointType.Tap) {
             AddTap(house, point, pipes, end);
         }
@@ -138,7 +164,9 @@ public class PipesLens : HouseLens {
             end += Vector2.down * ColdTapDrop;
         }
 
-        AddIcon(_config.Tap, end, cell, house, pipes.Color);
+        WaterValve valve = house.Water.GetValve(point);
+        Color GetColor() => HasWater(pipes, house.Water) ? pipes.Color : pipes.DryColor;
+        AddIcon(_config.Tap, end, cell, house, () => GetValveColor(valve, GetColor()));
         if (!hasHose) {
             return;
         }
@@ -149,19 +177,20 @@ public class PipesLens : HouseLens {
         Vector2 bend = isDrop ? Vector2.left : !isCold && (path.y < 0f || path.x < 0f) ? Vector2.up : Vector2.down;
         PixelLine hose = new();
         hose.AddBent(end, to, bend * HoseBend, pipes.Color, HoseThickness);
-        AddPart(new Part { Cell = cell, Area = house.Area, Renderer = CreateLine(hose, "Hose", PointOrder) });
+        AddPart(new PipePart { GetColor = () => valve.IsOn ? GetColor() : pipes.DryColor, Cell = cell, Area = house.Area, Renderer = CreateLine(hose, "Hose", PointOrder) });
     }
 
     private void AddMeter(HousePipes house, Vector2Int cell, WireSides sides) {
         bool isVertical = (sides & (WireSides.Left | WireSides.Right)) == 0;
-        AddIcon(isVertical ? _config.MeterVertical : _config.Meter, cell + ColdShift, cell, house);
+        AddIcon(isVertical ? _config.MeterVertical : _config.Meter, cell + ColdShift, cell, house, () => GetValveColor(house.Water.Main, Color.white));
     }
 
-    private SpriteRenderer AddIcon(Sprite sprite, Vector2 position, Vector2Int cell, HousePipes house, Color? color = null) {
+    private Color GetValveColor(WaterValve valve, Color color) => valve.IsOn ? color : _config.Closed;
+
+    private SpriteRenderer AddIcon(Sprite sprite, Vector2 position, Vector2Int cell, HousePipes house, Func<Color> getColor) {
         SpriteRenderer icon = CreateIcon(sprite);
-        icon.color = color ?? Color.white;
         icon.transform.position = position;
-        AddPart(new Part { Cell = cell, Area = house.Area, Renderer = icon });
+        AddPart(new PipePart { GetColor = getColor, Cell = cell, Area = house.Area, Renderer = icon });
         return icon;
     }
 
@@ -169,7 +198,7 @@ public class PipesLens : HouseLens {
         Vector2Int source = house.Position + position;
         Vector3Int cell = new(source.x, source.y + height, source.y % Layers);
         if (!pipes.Cells.TryGetValue(cell, out PipeCell pipe)) {
-            pipes.Cells[cell] = pipe = new PipeCell { Source = source, Area = house.Area };
+            pipes.Cells[cell] = pipe = new PipeCell { Source = source, Area = house.Area, Water = house.Water };
         }
 
         pipe.Sides |= sides;
@@ -180,16 +209,25 @@ public class PipesLens : HouseLens {
         List<Sprite> plain = _config.Pipes.ToList();
         plain[(int)(WireSides.Up | WireSides.Down)] = _config.PlainUp;
         plain[(int)(WireSides.Left | WireSides.Right)] = _config.PlainRight;
-        Color underFloor = color;
-        underFloor.a *= HiddenAlpha;
+        Color dry = color * _config.Dry;
         return new Pipes {
             Shift = shift,
             Color = color,
+            DryColor = dry,
             // Горячая рисуется поверх холодной: у подъёма одна обходит другую
             Tilemap = CreateTilemap(name, color == _config.Hot ? CordOrder : LineOrder, shift),
-            Clamped = _config.Pipes.Select(s => CreateTile(s, color)).ToList(),
-            Plain = plain.Select(s => CreateTile(s, color)).ToList(),
-            UnderFloor = plain.Select(s => CreateTile(s, underFloor)).ToList()
+            Full = CreateTiles(color, HiddenAlpha),
+            Dry = CreateTiles(dry, DryHiddenAlpha)
         };
+
+        PipeTiles CreateTiles(Color tint, float hiddenAlpha) {
+            Color underFloor = tint;
+            underFloor.a *= hiddenAlpha;
+            return new PipeTiles {
+                Clamped = _config.Pipes.Select(s => CreateTile(s, tint)).ToList(),
+                Plain = plain.Select(s => CreateTile(s, tint)).ToList(),
+                UnderFloor = plain.Select(s => CreateTile(s, underFloor)).ToList()
+            };
+        }
     }
 }

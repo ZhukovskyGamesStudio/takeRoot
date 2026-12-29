@@ -15,8 +15,9 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     private readonly IDisposable _raceSubscription;
 
     private readonly Dictionary<OverlayType, HouseLens> _lenses = new();
-    private OverlayType _current;
     private float _cooldown;
+
+    public OverlayType Current { get; private set; }
 
     // На нарисованной карте города проводки и труб в домах нет
     public OverlayService(IConfigsProvider configs, IUpdateService updateService, INetworkService network, IFogOfWarService fog, DistrictBuilder district) {
@@ -25,15 +26,15 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
         _fog = fog;
         _district = district;
         _updateService.Register(this);
-        _raceSubscription = network.MyRace.Where(r => r != Race.Robots && _current == OverlayType.Electricity).Subscribe(_ => ChangeOverlayTo(OverlayType.None));
+        _raceSubscription = network.MyRace.Where(r => r != Race.Robots && Current == OverlayType.Electricity).Subscribe(_ => ChangeOverlayTo(OverlayType.None));
     }
 
     public void ChangeOverlayTo(OverlayType type) {
-        if (_lenses.TryGetValue(_current, out HouseLens previous)) {
+        if (_lenses.TryGetValue(Current, out HouseLens previous)) {
             previous.SetActive(false);
         }
 
-        _current = type;
+        Current = type;
         if (type != OverlayType.None) {
             if (!_lenses.TryGetValue(type, out HouseLens lens)) {
                 _lenses[type] = lens = CreateLens(type);
@@ -54,7 +55,7 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
 
     // Пока линза включена, поселенцы открывают новые комнаты
     public void Update() {
-        if (!_lenses.TryGetValue(_current, out HouseLens lens)) {
+        if (!_lenses.TryGetValue(Current, out HouseLens lens)) {
             return;
         }
 

@@ -1,15 +1,15 @@
 namespace AI.Node.Jobs {
-    public class Action_FindPanelOrder : BTNode {
+    public class Action_FindSwitchOrder : BTNode {
         private readonly Settler _settler;
-        private readonly IHousePowerService _power;
+        private readonly IHouseSwitchService _switches;
 
-        public Action_FindPanelOrder(Settler settler, IHousePowerService power) {
+        public Action_FindSwitchOrder(Settler settler, IHouseSwitchService switches) {
             _settler = settler;
-            _power = power;
+            _switches = switches;
         }
 
         public override BTNodeState Evaluate() {
-            PanelOrder order = _power.TakeOrder(_settler);
+            SwitchOrder order = _switches.TakeOrder(_settler);
             if (order == null) {
                 return _state = BTNodeState.Failure;
             }
@@ -20,7 +20,7 @@ namespace AI.Node.Jobs {
 
         // Поселенца отвлекли: приказ может забрать другой
         public override void Reset() {
-            _power.LeaveOrder(_settler);
+            _switches.LeaveOrder(_settler);
         }
     }
 }

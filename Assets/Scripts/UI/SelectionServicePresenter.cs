@@ -17,11 +17,11 @@ public class SelectionServicePresenter : IDisposable, IUpdatable {
         _networkService = networkService;
         SelectionEnabled = _selection.IsEnabled;
         commandInputHandler.PendingCommand.Subscribe(_ => SelectionEnabled.Value = commandInputHandler.PendingCommand.Value == JobType.None);
-        selection.SelectedReactive.Subscribe(SwitchPanel);
+        selection.SelectedReactive.Subscribe(ShowPanel);
         updateService.Register(this);
     }
 
-    private void SwitchPanel(Selectable selectable) {
+    private void ShowPanel(Selectable selectable) {
         if (selectable is SettlerSelectable) {
             var data = selectable.GetData(_networkService.MyRace.Value);
             if (data is AI.SettlerData settlerData) {
@@ -34,7 +34,7 @@ public class SelectionServicePresenter : IDisposable, IUpdatable {
                 _infoPanelView.SetData((InfoDataCombined)data);
             }
           
-        } else if (selectable is CommandTargetSelectable or ElectricPanel) {
+        } else if (selectable is CommandTargetSelectable or SwitchPanel) {
             _settlerPanel.gameObject.SetActive(false);
             _infoPanelView.gameObject.SetActive(selectable != null);
             _infoPanelView.SetData((InfoDataCombined)selectable.GetData(_networkService.MyRace.Value));

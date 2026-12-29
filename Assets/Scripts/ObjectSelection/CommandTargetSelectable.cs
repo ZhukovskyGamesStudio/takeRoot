@@ -40,6 +40,10 @@ public class CommandTargetSelectable : Selectable {
             res.FarmingPlot = plot;
         }
 
+        if (TryGetComponent(out HouseTap tap)) {
+            res.Switches = new[] { tap.Valve };
+        }
+
         res.IsResearchStation = TryGetComponent(out ResearchStation _);
 
         return res;

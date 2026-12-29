@@ -229,7 +229,7 @@
 остаётся только разломать	all you can do is break it
 полки	shelves
 даже на пустых полках что-то есть	there is something even on empty shelves
-кухонная гарнитура	kitchen set
+гарнитур	kitchen set
 кухня - всё включено	kitchen, all inclusive
 кухонная плита	kitchen stove
 из неё столько всего можно сделать	you can make so many things out of it
@@ -328,3 +328,14 @@
 выключен	off
 нет тока	no power
 ждёт поселенца	waiting for a settler
+газовый котёл	gas boiler
+водомер	water meter
+краны перекрывает поселенец: нажмите на нужный	a settler turns the valves: click the one you need
+кран дома	house valve
+кран котла	boiler valve
+кран	tap
+открыт	open
+перекрыт	shut off
+есть вода	has water
+только холодная	cold only
+нет воды	no water

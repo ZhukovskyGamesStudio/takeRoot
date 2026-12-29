@@ -27,10 +27,10 @@ public class BreakerLineView : MonoBehaviour {
         _button.onClick.AddListener(() => onClick());
     }
 
-    public void UpdateState(bool isOn, bool isLive, bool isOrdered) {
-        _icon.sprite = isOn ? _onIcon : _offIcon;
-        _state.color = isOrdered ? _orderedColor : isLive ? _liveColor : _deadColor;
-        string key = isOrdered ? "ждёт поселенца" : !isOn ? "выключен" : isLive ? "включён" : "нет тока";
+    public void UpdateState(IHouseSwitch target, bool isOrdered) {
+        _icon.sprite = target.IsOn ? _onIcon : _offIcon;
+        _state.color = isOrdered ? _orderedColor : target.IsLive ? _liveColor : _deadColor;
+        string key = isOrdered ? "ждёт поселенца" : target.StateKey;
         if (key != _stateKey) {
             _stateKey = key;
             _state.SetLocalized(key);

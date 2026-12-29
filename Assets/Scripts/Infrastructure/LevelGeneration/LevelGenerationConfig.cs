@@ -92,6 +92,10 @@ namespace LevelGeneration {
         public HouseSocket Socket { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Без рисунка: он спрятан в стене, его видно и можно выбрать только в линзе воды")]
+        public SwitchPanel WaterMeter { get; private set; }
+
+        [field: SerializeField]
         public WallDecor HouseNumber { get; private set; }
 
         [field: SerializeField]

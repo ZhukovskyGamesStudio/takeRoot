@@ -38,8 +38,8 @@ public class InfoPanelView : MonoBehaviour {
             _farmingInfoPart.Disable();
         }
 
-        if (data.Panel != null) {
-            _panelInfoPart.SetData(data.Panel);
+        if (data.Switches != null) {
+            _panelInfoPart.SetData(data.Switches);
         } else {
             _panelInfoPart.Disable();
         }

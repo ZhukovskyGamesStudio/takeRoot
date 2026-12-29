@@ -15,7 +15,7 @@ namespace AI {
 
         public BTRoot_Settler(Settler settler, ICommandService commands, ICraftingService crafting,
             IResourceManager resources, IBuildingService building, IFarmingService farming, ITimeScaleService timeScale,
-            IResearchService researches, IStorageService storages, IExplorationService exploration, IHousePowerService power) {
+            IResearchService researches, IStorageService storages, IExplorationService exploration, IHouseSwitchService switches) {
             _settler = settler;
             var nonTactical = new Selector();
             //находится в обычном режиме
@@ -23,7 +23,7 @@ namespace AI {
                 
                 .AddChild(new Jobs(settler, commands, resources))
                 .AddChild(new Job_Explore(settler, exploration))
-                .AddChild(new Job_SwitchBreakers(settler, power))
+                .AddChild(new Job_FlipSwitches(settler, switches))
                 .AddChild(new Job_HaulToStorage(settler, resources, storages, r => Job_HaulToStorage.IsOrdered(r, settler.Race)))
                 
                 //зарядка станций

@@ -341,7 +341,7 @@ namespace AI {
             ITimeScaleService timeScale = ServiceLocator.Container.Single<ITimeScaleService>();
             IResearchService researches = ServiceLocator.Container.Single<IResearchService>();
             BTRoot_Settler root = new(this, commands, crafting, resources, building, farming, timeScale, researches, ServiceLocator.Container.Single<IStorageService>(),
-                ServiceLocator.Container.Single<IExplorationService>(), ServiceLocator.Container.Single<IHousePowerService>());
+                ServiceLocator.Container.Single<IExplorationService>(), ServiceLocator.Container.Single<IHouseSwitchService>());
             return root;
         }
 

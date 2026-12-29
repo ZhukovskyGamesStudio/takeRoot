@@ -1,14 +1,13 @@
 using System.Collections.Generic;
-using LevelGeneration;
 using UnityEngine;
 
-// Приказ сходить к щитку и переключить автоматы
-public class PanelOrder {
+// Приказ сходить к щитку или крану и переключить его
+public class SwitchOrder {
     public Race Race;
-    public HousePower House;
-    public readonly List<Circuits> Breakers = new();
+    public Vector2Int Place;
+    public readonly List<IHouseSwitch> Switches = new();
 
-    // Свободная клетка перед щитком
+    // Свободная клетка, откуда до него дотянуться
     public Vector3 Destination;
     // Ближайший поселенец берёт приказ первым, остальные ждут до этого времени
     public AI.Settler Closest;

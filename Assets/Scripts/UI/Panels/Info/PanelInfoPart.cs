@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using CodeBase.Services;
-using LevelGeneration;
 using UnityEngine;
 
-// Автоматы щитка: какие включены, куда идёт ток и к каким уже идёт поселенец
+// Автоматы или краны: какие включены, доходит ли до них ток или вода и к каким уже идёт поселенец
 public class PanelInfoPart : MonoBehaviour {
     [SerializeField]
     private BreakerLineView _linePrefab;
@@ -12,22 +11,22 @@ public class PanelInfoPart : MonoBehaviour {
     private Transform _linesContainer;
 
     private readonly List<BreakerLineView> _lines = new();
-    private IHousePowerService _power;
-    private HousePower _house;
+    private IHouseSwitchService _service;
+    private IReadOnlyList<IHouseSwitch> _switches;
 
-    public void SetData(HousePower house) {
-        _power ??= ServiceLocator.Container.Single<IHousePowerService>();
-        _house = house;
+    public void SetData(IReadOnlyList<IHouseSwitch> switches) {
+        _service ??= ServiceLocator.Container.Single<IHouseSwitchService>();
+        _switches = switches;
         gameObject.SetActive(true);
-        while (_lines.Count < house.Breakers.Count) {
+        while (_lines.Count < switches.Count) {
             _lines.Add(Instantiate(_linePrefab, _linesContainer));
         }
 
         for (int i = 0; i < _lines.Count; i++) {
-            _lines[i].gameObject.SetActive(i < house.Breakers.Count);
-            if (i < house.Breakers.Count) {
-                Circuits breaker = house.Breakers[i];
-                _lines[i].Init(GetNameKey(breaker), () => _power.Order(house, breaker));
+            _lines[i].gameObject.SetActive(i < switches.Count);
+            if (i < switches.Count) {
+                IHouseSwitch target = switches[i];
+                _lines[i].Init(target.NameKey, () => _service.Order(target));
             }
         }
 
@@ -35,32 +34,20 @@ public class PanelInfoPart : MonoBehaviour {
     }
 
     public void Disable() {
-        _house = null;
+        _switches = null;
         gameObject.SetActive(false);
     }
 
-    // Поселенец доходит до щитка, пока панель открыта
+    // Поселенец доходит до щитка или крана, пока панель открыта
     private void Update() {
-        if (_house != null) {
+        if (_switches != null) {
             UpdateData();
         }
     }
 
     private void UpdateData() {
-        for (int i = 0; i < _house.Breakers.Count; i++) {
-            Circuits breaker = _house.Breakers[i];
-            _lines[i].UpdateState(_house.IsOn(breaker), _house.IsLive(breaker), _power.IsOrdered(_house, breaker));
+        for (int i = 0; i < _switches.Count; i++) {
+            _lines[i].UpdateState(_switches[i], _service.IsOrdered(_switches[i]));
         }
-    }
-
-    private static string GetNameKey(Circuits breaker) {
-        return breaker switch {
-            Circuits.Main => "весь дом",
-            Circuits.Lamps => "свет",
-            Circuits.Sockets => "розетки",
-            Circuits.Kitchen => "кухня и ванная",
-            Circuits.Stove => "плита",
-            _ => "второй этаж"
-        };
     }
 }

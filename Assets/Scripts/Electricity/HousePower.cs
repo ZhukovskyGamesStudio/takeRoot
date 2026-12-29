@@ -13,12 +13,12 @@ public class HousePower {
     public Vector2Int Panel { get; }
 
     // Сверху вниз, вводной первым
-    public IReadOnlyList<Circuits> Breakers { get; }
+    public IReadOnlyList<Breaker> Breakers { get; }
 
     public HousePower(HousePlan house, Vector2Int position) {
         Panel = position + house.Wiring.Points.Find(p => p.Type == WirePointType.Panel).Position;
         Circuits used = house.Wiring.Points.Aggregate(Circuits.Main, (all, point) => all | point.Circuit);
-        Breakers = Enum.GetValues(typeof(Circuits)).Cast<Circuits>().Where(c => c is not (Circuits.None or Circuits.Street) && (used & c) != 0).ToList();
+        Breakers = Enum.GetValues(typeof(Circuits)).Cast<Circuits>().Where(c => c is not (Circuits.None or Circuits.Street) && (used & c) != 0).Select(c => new Breaker(this, c)).ToList();
         _on = new ReactiveProperty<Circuits>(used | Circuits.Street);
     }
 

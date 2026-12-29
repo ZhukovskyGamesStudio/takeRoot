@@ -653,6 +653,7 @@ MonoBehaviour:
   <PorchCanopy>k__BackingField: {fileID: 406280629773962324, guid: 56770e278f7e7b54593d6ef8552c4755, type: 3}
   <PorchLamp>k__BackingField: {fileID: 1883703501109493669, guid: 0b9ae83e2d1c46e458997917dddac048, type: 3}
   <Socket>k__BackingField: {fileID: 8918122617188502485, guid: 1cb67e8efcaec4d41aecdd4e12863649, type: 3}
+  <WaterMeter>k__BackingField: {fileID: 6830412313651396103, guid: c1775968e2c84524ea03c14c02aeab71, type: 3}
   <HouseNumber>k__BackingField: {fileID: 2301234142464479284, guid: 0803557678568b04f9c08b43bc19d973, type: 3}
   <HouseNumbers>k__BackingField:
   - {fileID: 21300000, guid: 53d37e67d9c800041ae623d1d7eaab2e, type: 3}

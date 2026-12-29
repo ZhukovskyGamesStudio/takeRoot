@@ -1,0 +1,17 @@
+using System;
+using UnityEngine;
+
+public interface IHouseSwitchService : IService {
+    // Игрок. Повторный приказ на тот же автомат или кран отменяет первый
+    bool IsOrdered(IHouseSwitch target);
+    void Order(IHouseSwitch target);
+
+    // Туда сейчас не дойти
+    event Action<Vector2Int> OnOrderRefused;
+
+    // Поселенцы
+    SwitchOrder TakeOrder(AI.Settler settler);
+    SwitchOrder GetOrderOf(AI.Settler settler);
+    void LeaveOrder(AI.Settler settler);
+    void SwitchNext(SwitchOrder order);
+}

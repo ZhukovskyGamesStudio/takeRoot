@@ -11,5 +11,8 @@ public abstract class HouseStorey {
 }
 
 public class HousePipes : HouseStorey {
+    // Вода у всех этажей общая
+    public HouseWater Water;
+
     public PlumbingPlan Plan => House.Plumbing;
 }

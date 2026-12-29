@@ -12,19 +12,19 @@ namespace Settlers.UI.Commands {
 		private readonly ITacticalService _tacticalService;
 		private readonly INetworkService _network;
 		private readonly IExplorationService _exploration;
-		private readonly IHousePowerService _power;
+		private readonly IHouseSwitchService _switches;
 		private readonly IDisposable _selectionSubscription;
 
 		public TacticalPresenter(TacticalView tacticalView, ISelectionService selection, ITacticalService tacticalService, INetworkService network,
-			IExplorationService exploration, IHousePowerService power) {
+			IExplorationService exploration, IHouseSwitchService switches) {
 			_tacticalView = tacticalView;
 			_selection = selection;
 			_tacticalService = tacticalService;
 			_network = network;
 			_exploration = exploration;
-			_power = power;
+			_switches = switches;
 			_exploration.OnOrderRefused += ShowRefusal;
-			_power.OnOrderRefused += ShowRefusal;
+			_switches.OnOrderRefused += ShowRefusal;
 			_tacticalView.Init(OnChange);
 			_tacticalView.TacticalDescription.SetLocalized(_tacticalView.TacticalDescription.text);
 			_selectionSubscription = _selection.SelectedReactive.Subscribe(_ => OnSelectionChange());
@@ -70,7 +70,7 @@ namespace Settlers.UI.Commands {
 			_tacticalService.OnTacticalChanged -= SwitchMode;
 			_tacticalService.OnOrderGiven -= ShowOrderMarker;
 			_exploration.OnOrderRefused -= ShowRefusal;
-			_power.OnOrderRefused -= ShowRefusal;
+			_switches.OnOrderRefused -= ShowRefusal;
 		}
 	}
 }

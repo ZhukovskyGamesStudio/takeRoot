@@ -45,6 +45,7 @@ namespace LevelGeneration {
 
         private readonly DistrictPlan _plan;
         private readonly Dictionary<PlacedHouse, HousePower> _powers = new();
+        private readonly Dictionary<PlacedHouse, HouseWater> _waters = new();
         private readonly Dictionary<PlacedHouse, WallDecor> _meters = new();
         private readonly Dictionary<PlacedHouse, Roof> _roofs = new();
         // Рисунков изгороди по одному на каждое соседство, и таких наборов несколько
@@ -415,8 +416,14 @@ namespace LevelGeneration {
                 Wires.Add(new HouseWires { House = plan, Power = power, Position = position, Area = new RectInt(position, plan.Size) });
             }
 
+            HouseWater water = null;
             if (plan.Plumbing != null) {
-                Pipes.Add(new HousePipes { House = plan, Position = position, Area = new RectInt(position, plan.Size) });
+                if (!_waters.TryGetValue(house, out water)) {
+                    _waters[house] = water = new HouseWater();
+                }
+
+                water.AddStorey(plan, position);
+                Pipes.Add(new HousePipes { House = plan, Water = water, Position = position, Area = new RectInt(position, plan.Size) });
             }
 
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
@@ -464,8 +471,8 @@ namespace LevelGeneration {
                     _meters[house] = decor;
                 }
 
-                if (decor.TryGetComponent(out ElectricPanel panel)) {
-                    panel.Init(power);
+                if (decor.TryGetComponent(out SwitchPanel panel)) {
+                    panel.Init(item.Position + position, item.Type == WallItemType.Boiler ? water.Common : power.Breakers);
                 }
             }
 
@@ -474,10 +481,19 @@ namespace LevelGeneration {
                 if (power != null && plan.Wiring.Devices.TryGetValue(item, out WirePoint socket) && spawned.TryGetComponent(out AutoLamp lamp)) {
                     lamp.Connect(power.Watch(socket.Circuit));
                 }
+
+                if (water?.GetValve(item) is { } valve) {
+                    spawned.gameObject.AddComponent<HouseTap>().Init(valve);
+                }
             }
 
             if (power != null) {
                 PlaceSockets(plan, position, power);
+            }
+
+            if (water != null && plan.Plumbing.Points.Find(p => p.Type == PipePointType.Meter) is { } waterMeter) {
+                Vector2Int cell = waterMeter.Position + position;
+                Object.Instantiate(_config.WaterMeter, new Vector3(cell.x, cell.y), Quaternion.identity, _root).Init(cell, water.Common);
             }
 
             return decors;
