@@ -100,6 +100,14 @@ MonoBehaviour:
   _enterButton: {fileID: 8079495956923471615}
   _newCityButton: {fileID: 3436167629374827908}
   _closeButton: {fileID: 9168585865013013519}
+  _facilityIcons:
+    _keys: 0000000001000000020000000300000004000000i
+    _values:
+    - {fileID: 21300000, guid: d689348f9534e584fa8df9305586b2f4, type: 3}
+    - {fileID: 21300000, guid: ad6ab1777b1ec424a8fc6014e7b925d8, type: 3}
+    - {fileID: 21300000, guid: e47f4b3a72b9be14285a07bb0391df96, type: 3}
+    - {fileID: 21300000, guid: 6ddaf2bdc5a4e6742b06aeaa0c7b8503, type: 3}
+    - {fileID: 21300000, guid: feddb80b390edd14ba5811bd7ca36b05, type: 3}
 --- !u!1 &1621292093036510777
 GameObject:
   m_ObjectHideFlags: 0

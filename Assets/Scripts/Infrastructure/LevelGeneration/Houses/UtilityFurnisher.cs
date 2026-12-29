@@ -1,7 +1,7 @@
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Гаражи, сараи, мастерские и трансформаторная будка
+    // Гаражи, сараи, мастерские, трансформаторная будка и тепловой пункт
     public class UtilityFurnisher : RoomFurnisher {
         public UtilityFurnisher(HousePlan plan, FurniturePlacer placer, Random random) : base(plan, placer, random) { }
 
@@ -10,6 +10,7 @@ namespace LevelGeneration {
                 RoomType.Garage => TryFurnishGarage(room),
                 RoomType.Shed => TryFurnishShed(room),
                 RoomType.Transformer => TryFurnishTransformer(room),
+                RoomType.HeatPoint => TryFurnishHeatPoint(room),
                 _ => TryFurnishWorkshop(room)
             };
         }
@@ -44,6 +45,18 @@ namespace LevelGeneration {
         private bool TryFurnishTransformer(RoomPlan room) {
             FurnitureGroup cabinet = new FurnitureGroup().Add(FurnitureType.TransformerCabinet, 0, 0, Side.North).KeepClear(0, -2, 3, 2);
             return Placer.TryPlace(room, cabinet) && Placer.TryPlace(room, cabinet);
+        }
+
+        // Отопление и горячая вода греются каждая в своём теплообменнике. К насосам можно подойти спереди
+        private bool TryFurnishHeatPoint(RoomPlan room) {
+            FurnitureGroup exchanger = new FurnitureGroup().Add(FurnitureType.HeatExchanger, 0, 0, Side.North).KeepClear(0, -2, 4, 2);
+            FurnitureGroup pumps = new FurnitureGroup().Add(FurnitureType.PumpGroup, 0, 0, Side.West).KeepClear(0, -2, 4, 2);
+            if (!Placer.TryPlace(room, exchanger) || !Placer.TryPlace(room, exchanger) || !TryPlaceAnySide(room, pumps)) {
+                return false;
+            }
+
+            Chance(0.6f, room, pumps);
+            return true;
         }
 
         private bool TryFurnishWorkshop(RoomPlan room) {

@@ -373,3 +373,15 @@
 дверь теплового пункта	heat point door
 рубильники переключает поселенец: нажмите на нужный	a settler flips the switches: click the one you need
 задвижки перекрывает поселенец: нажмите на нужную	a settler turns the valves: click the one you need
+сети	networks
+тепло	heat
+ток 10 кВ	power 10 kV
+канализация	sewer
+ливнёвка	storm drain
+связь	telecom
+ЛЭП 110 кВ	power line 110 kV
+ТЭЦ	Power plant
+Подстанция	Substation
+Водозабор	Water intake
+Очистные	Sewage works
+ГРС	Gas distribution station

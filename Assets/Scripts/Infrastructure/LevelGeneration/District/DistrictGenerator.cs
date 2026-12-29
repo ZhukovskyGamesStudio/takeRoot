@@ -37,6 +37,10 @@ namespace LevelGeneration {
         private readonly CityPlan _city;
         private readonly RectInt _cityArea;
         private readonly Vector2Int _cell;
+        private readonly int _seed;
+
+        // Какой дорогой клетки стала улица города
+        private readonly Dictionary<CityStreet, RoadLine> _streets = new();
         private DistrictPlan _plan;
 
         public DistrictGenerator(CityPlan city, Vector2Int cell, int seed) {
@@ -48,6 +52,7 @@ namespace LevelGeneration {
             _kindergartens = new KindergartenGenerator(_random);
             _city = city;
             _cell = cell;
+            _seed = seed;
             _cityArea = CityCells.GetArea(cell);
         }
 
@@ -78,6 +83,8 @@ namespace LevelGeneration {
                 ChooseLowRiseStyles();
             }
 
+            NetworkBuildings networkBuildings = new(_plan, _seed);
+            networkBuildings.PlaceAll(_city, _cityArea);
             List<PlacedHouse> apartments = _plan.Houses.Where(h => h.Plan.IsApartments).ToList();
             foreach (PlacedHouse house in apartments.Where(h => !IsAtStreet(h))) {
                 foreach (RoadLine drive in courtyards.AddDrive(house)) {
@@ -150,8 +157,9 @@ namespace LevelGeneration {
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);
-            new PowerLinePlanner(_plan).ConnectAll(PoleDistance);
-            new WaterLinePlanner(_plan).ConnectAll();
+            PowerLinePlanner wires = new(_plan);
+            wires.ConnectAll(PoleDistance);
+            new NetworkPlanner(_plan, _city, _cell, networkBuildings, _streets, wires).PlanAll();
             Vector2 center = _plan.Area.center;
             _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;
@@ -174,6 +182,7 @@ namespace LevelGeneration {
                 (road.Lawn, road.Sidewalk) = street.Kind switch { StreetKind.Main => (8f, 4f), StreetKind.District => (6.5f, 4f), StreetKind.Local => (4f, 4f), _ => (0.5f, 3f) };
 
                 _plan.Roads.Add(road);
+                _streets[street] = road;
             }
 
             foreach (CityDrive drive in _city.Drives.Where(d => IsNear(d.Points, near))) {
