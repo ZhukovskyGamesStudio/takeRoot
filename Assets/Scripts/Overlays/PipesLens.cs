@@ -71,6 +71,10 @@ public class PipesLens : HouseLens {
 
     protected override void AddStorey(StoreyView view, HouseStorey storey) {
         HousePipes house = (HousePipes)storey;
+        if (house.House.IsBasement && house.Flat == 0) {
+            AddBasementPipes(view, house, _config.Riser, true, (p => p.Kind == NetworkKind.ColdWater, () => HasWater(_cold, house, true) ? _cold.Color : _cold.DryColor), (p => p.Kind == NetworkKind.HotWater, () => HasWater(_hot, house, true) ? _hot.Color : _hot.DryColor));
+        }
+
         AddPipes(view, house, _cold);
         AddPipes(view, house, _hot);
         foreach (PipePoint point in house.Plan.Points) {
@@ -252,7 +256,10 @@ public class PipesLens : HouseLens {
             // Стояк снизу доходит до потолка, на верхнем этаже он уходит в пол
             AddIcon(view, house, _config.Riser, end, cell, () => HasWater(pipes, house, isBeforeMain) ? pipes.Color : pipes.DryColor).flipY = point.Height == 0;
             bool isTurning = ((pipes.IsHot ? house.Plan.Hot : house.Plan.Cold)[point.Position] & ~WireSides.Up) != WireSides.None;
-            if (point.Height > 0 && !isTurning && GetUnder(house, pipes.IsHot).ContainsKey(point.Position)) {
+            if (point.Height > 0 && BasementNetworksPlanner.HasMains(house.House)) {
+                // Труба приходит снизу, из подвала
+                AddIcon(view, house, _config.Riser, end + Vector2.down * point.Height, cell, () => HasWater(pipes, house, isBeforeMain) ? pipes.Color : pipes.DryColor).flipY = true;
+            } else if (point.Height > 0 && !isTurning && GetUnder(house, pipes.IsHot).ContainsKey(point.Position)) {
                 AddCollar(view, house, _collar, end + Vector2.down * point.Height, cell, () => HasWater(pipes, house, isBeforeMain) ? pipes.Color : pipes.DryColor);
             }
         } else if (point.Type == PipePointType.Tap) {

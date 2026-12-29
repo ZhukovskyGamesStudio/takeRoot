@@ -600,11 +600,16 @@ namespace LevelGeneration {
             }
 
             HouseElectricity power = _powers.GetValueOrDefault(house);
+            Vector2Int position = GetPosition(house, storey);
+            if (power != null && plan.IsBasement && plan.Wiring == null) {
+                // Своей проводки нет, но лотки и ввод линза показывает
+                Wires.Add(new HouseWires { House = plan, Power = power.Main, Main = power.Main, Plan = new WiringPlan(), Position = position, Area = new RectInt(position, plan.Size) });
+            }
+
             if (power == null || plan.Wiring == null) {
                 return null;
             }
 
-            Vector2Int position = GetPosition(house, storey);
             bool isFirst = storey == 0;
             foreach ((int flat, WiringPlan wiring) in FlatPlans.Get(plan.Wiring)) {
                 Wires.Add(new HouseWires { House = plan, Flat = flat, Power = power.Get(storey, flat), Main = power.Main, Plan = wiring, HasUnder = isFirst, Position = position, Area = new RectInt(position, plan.Size) });
