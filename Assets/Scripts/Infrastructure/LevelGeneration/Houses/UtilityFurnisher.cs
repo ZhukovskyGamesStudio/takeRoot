@@ -1,3 +1,4 @@
+using System.Linq;
 using Random = System.Random;
 
 namespace LevelGeneration {
@@ -47,16 +48,14 @@ namespace LevelGeneration {
             return Placer.TryPlace(room, cabinet) && Placer.TryPlace(room, cabinet);
         }
 
-        // Отопление и горячая вода греются каждая в своём теплообменнике. К насосам можно подойти спереди
+        // Ряд теплообменников вдоль дальней стены: первый для горячей воды, остальные для отопления. Напротив два насоса, между ними проход
         private bool TryFurnishHeatPoint(RoomPlan room) {
             FurnitureGroup exchanger = new FurnitureGroup().Add(FurnitureType.HeatExchanger, 0, 0, Side.North).KeepClear(0, -2, 4, 2);
-            FurnitureGroup pumps = new FurnitureGroup().Add(FurnitureType.PumpGroup, 0, 0, Side.West).KeepClear(0, -2, 4, 2);
-            if (!Placer.TryPlace(room, exchanger) || !Placer.TryPlace(room, exchanger) || !TryPlaceAnySide(room, pumps)) {
-                return false;
-            }
+            FurnitureGroup pumps = new FurnitureGroup().Add(FurnitureType.PumpGroup, 0, 0, Side.South).KeepClear(0, 2, 4, 2);
+            int left = room.Bounds.xMin + 2;
+            return new[] { left, left + 6, left + 12 }.All(x => TryPlaceAt(exchanger, x)) && new[] { left, left + 12 }.All(x => TryPlaceAt(pumps, x));
 
-            Chance(0.6f, room, pumps);
-            return true;
+            bool TryPlaceAt(FurnitureGroup group, int x) => Placer.TryPlace(room, group, p => p.x == x ? 0f : float.NegativeInfinity);
         }
 
         private bool TryFurnishWorkshop(RoomPlan room) {

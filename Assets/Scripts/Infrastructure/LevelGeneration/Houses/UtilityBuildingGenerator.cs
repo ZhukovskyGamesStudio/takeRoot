@@ -16,8 +16,8 @@ namespace LevelGeneration {
         private const int ShedWidth = 5, ShedDepth = 6, ShedDoorWidth = 2, ShedDoors = 3;
         private const int TransformerWidth = 9, TransformerDepth = 6, TransformerDoorWidth = 2;
 
-        // Двенадцать на восемь метров вместе со стенами
-        private const int HeatPointWidth = 22, HeatPointDepth = 14, HeatPointDoorWidth = 2;
+        // Одиннадцать на пять с половиной метров вместе со стенами: ряд теплообменников, проход и насосы
+        private const int HeatPointWidth = 20, HeatPointDepth = 9, HeatPointDoorWidth = 2;
 
         // Ворота красят хозяева, соседние одного цвета редкость
         private const int GateColors = 4;
@@ -77,15 +77,19 @@ namespace LevelGeneration {
             });
         }
 
-        // Одно помещение: у дальней стены теплообменники, у боковых насосы
+        // Одно помещение: у дальней стены теплообменники, у передней по сторонам от двери насосы
         public HousePlan GenerateHeatPoint() {
-            return Generate(() => {
+            HousePlan house = Generate(() => {
                 HousePlan plan = new() { Scheme = HouseScheme.HeatPoint, Size = new Vector2Int(HeatPointWidth + 2, HeatPointDepth + 2) };
                 plan.Rooms.Add(new RoomPlan(RoomType.HeatPoint, new[] { new RectInt(1, 1, HeatPointWidth, HeatPointDepth) }));
-                int door = _random.Range(5, HeatPointWidth - 5);
+                int door = _random.Range(9, HeatPointWidth - 8);
                 plan.Passages.Add(new PassagePlan { Area = new RectInt(door, 0, HeatPointDoorWidth, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.HeatPointDoor });
+                // Свет в проходе, над каждой половиной зала
+                plan.CeilingLamps.AddRange(new[] { 1, 3 }.Select(quarter => new Vector2Int(HeatPointWidth * quarter / 4, HeatPointDepth / 2 + 1)));
                 return plan;
             }, TryFurnishHeatPoint);
+            new HeatPointPipes(house).Lay();
+            return house;
         }
 
         private bool TryFurnishHeatPoint(HousePlan plan) {

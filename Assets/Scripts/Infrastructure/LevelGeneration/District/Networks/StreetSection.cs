@@ -34,14 +34,14 @@ namespace LevelGeneration {
         };
 
         private static float GetCityPlace(RoadLine road, float half, NetworkKind kind) {
-            const float toKerb = 1.6f, besideWater = 2.6f, besideGas = 2.5f, channel = 2.2f, besideHeat = 5.4f, underWalk = 1.2f;
+            const float toKerb = 1.5f, besideWater = 2.5f, besideGas = 2.3f, channel = 2.2f, besideHeat = 5.4f, underWalk = 1.2f, middleOfWalk = 2f;
             float water = half + toKerb, gas = water + besideWater, heat = half + channel, walk = half + road.Lawn;
             return kind switch {
                 NetworkKind.Sewer => half * 0.28f,
                 NetworkKind.Storm => -half * 0.4f,
                 NetworkKind.ColdWater => water,
                 NetworkKind.Gas => gas,
-                NetworkKind.Telecom => Mathf.Max(gas + besideGas, walk + underWalk),
+                NetworkKind.Telecom => Mathf.Max(gas + besideGas, walk + middleOfWalk),
                 NetworkKind.Heat => -heat,
                 NetworkKind.HotWater => -heat - 1f,
                 NetworkKind.Lighting => -Mathf.Max(heat + besideHeat, walk + underWalk) - 1f,
@@ -51,7 +51,7 @@ namespace LevelGeneration {
 
         // Тротуаров нет: вода под краем асфальта, газ и связь под обочинами
         private static float GetRuralPlace(float half, NetworkKind kind) {
-            const float shoulder = 1f, gasShoulder = 1.6f, beyondGas = 3f;
+            const float shoulder = 2.3f, gasShoulder = 1.6f, beyondGas = 3f;
             return kind switch {
                 NetworkKind.Sewer => -half * 0.25f,
                 NetworkKind.Storm => -half * 0.6f,

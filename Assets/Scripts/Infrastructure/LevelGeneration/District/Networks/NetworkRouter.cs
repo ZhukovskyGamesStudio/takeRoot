@@ -11,6 +11,9 @@ namespace LevelGeneration {
         // Среди прямых домов наискосок не дешевле, чем углом
         private const float DiagonalAmongHouses = 1.95f;
 
+        // Кабель от будки к столбу и щиту кладут прямыми углами
+        private const float DiagonalCable = 2.4f;
+
         // Горячей воде рядом с отоплением
         private const float InTrench = 0.4f;
 
@@ -255,7 +258,7 @@ namespace LevelGeneration {
                 cost += underThings;
             }
 
-            cost *= axis % 2 == 0 ? 1f : _ground.IsSlanted(index) ? Diagonal : DiagonalAmongHouses;
+            cost *= axis % 2 == 0 ? 1f : _kind == NetworkKind.LowVoltage ? DiagonalCable : _ground.IsSlanted(index) ? Diagonal : DiagonalAmongHouses;
             if (_toTree[index] > 0f) {
                 return cost;
             }
