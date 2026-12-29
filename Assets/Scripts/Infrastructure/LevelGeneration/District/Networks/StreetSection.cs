@@ -1,0 +1,48 @@
+using UnityEngine;
+
+namespace LevelGeneration {
+    // Поперечник улицы: на каком расстоянии от оси лежит каждая сеть. Плюс — слева по ходу улицы, минус — справа, поэтому в соседних клетках города всё сходится
+    public static class StreetSection {
+        // Стоки под проезжей частью, вода с газом под одним газоном, тепло под другим, кабели под тротуарами
+        public static float GetPlace(RoadLine road, NetworkKind kind) {
+            float half = road.Width / 2f;
+            return road.HasSidewalks ? GetCityPlace(road, half, kind) : GetRuralPlace(half, kind);
+        }
+
+        // Ближе к оси новым постройкам не место: под ними окажутся трубы
+        public static float GetHalfWidth(RoadLine road) {
+            const float spare = 2f;
+            return Mathf.Max(GetPlace(road, NetworkKind.Telecom), -GetPlace(road, NetworkKind.Lighting)) + spare;
+        }
+
+        private static float GetCityPlace(RoadLine road, float half, NetworkKind kind) {
+            const float toKerb = 1.6f, besideWater = 2.6f, besideGas = 2.5f, channel = 2.2f, besideHeat = 5.4f, underWalk = 1.2f;
+            float water = half + toKerb, gas = water + besideWater, heat = half + channel, walk = half + road.Lawn;
+            return kind switch {
+                NetworkKind.Sewer => half * 0.28f,
+                NetworkKind.Storm => -half * 0.4f,
+                NetworkKind.ColdWater => water,
+                NetworkKind.Gas => gas,
+                NetworkKind.Telecom => Mathf.Max(gas + besideGas, walk + underWalk),
+                NetworkKind.Heat => -heat,
+                NetworkKind.HotWater => -heat - 1f,
+                NetworkKind.Lighting => -Mathf.Max(heat + besideHeat, walk + underWalk) - 1f,
+                _ => -Mathf.Max(heat + besideHeat, walk + underWalk)
+            };
+        }
+
+        // Тротуаров нет: вода под краем асфальта, газ и связь под обочинами
+        private static float GetRuralPlace(float half, NetworkKind kind) {
+            const float shoulder = 1f, gasShoulder = 1.6f, beyondGas = 3f;
+            return kind switch {
+                NetworkKind.Sewer => -half * 0.25f,
+                NetworkKind.Storm => -half * 0.6f,
+                NetworkKind.ColdWater => half * 0.68f,
+                NetworkKind.Telecom => half + shoulder,
+                NetworkKind.Gas => -half - gasShoulder,
+                NetworkKind.Heat or NetworkKind.HotWater => half + 2f * beyondGas,
+                _ => -half - gasShoulder - beyondGas
+            };
+        }
+    }
+}
