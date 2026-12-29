@@ -103,6 +103,11 @@ namespace LevelGeneration {
                 _router.Finish(main);
             }
 
+            // До единственного стояка от щита одна клетка: кабель идёт к нему в перекрытии, а не петлёй под потолком
+            if (!_router.Pipes.Contains(_power.Pipe)) {
+                _power.Branches.ForEach(b => b.IsBuried = true);
+            }
+
             new BasementEarth(_basement, _axes).AddAll(_router.Pipes);
             MoveNetworks();
         }
