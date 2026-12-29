@@ -12,6 +12,9 @@ public class NetworkLens : HouseLens {
     // Стояк в боковой стене идёт рядом с трубой, которая на экране поднимается вдоль той же стены
     private const int RiserAside = 14;
 
+    // Подводка под полом рядом со стояком: между двумя парами труб виден пол
+    private const int UnderAside = 22;
+
     // Между патрубками счётчика трубы нет: до какого столбца клетки она доходит слева и с какого продолжается
     private const int CutTo = 17, CutFrom = 25, FarCutTo = 29, FarCutFrom = 2, FullCell = 32;
 
@@ -77,13 +80,23 @@ public class NetworkLens : HouseLens {
             CellLayer cuts = view.AddLayer("Cuts", LineOrder, run.Shift, (position, cell) => GetLine(GetSet(run, house), position, (LineCell)cell));
             Color GetColor() => house.IsLive.Value ? run.Color : run.Color * _config.Dead;
             bool isReturn = run.IsReturn;
-            List<FloorPipe> pipes = house.House.FloorPipes.Where(p => p.Kind == house.Plan.Kind).ToList();
-            AddFloorPipes(view, house, pipes.Where(p => p.IsReturn == isReturn), pipes.Where(p => isReturn && !p.IsReturn), () => {
+            // У каждого стояка своя подводка: видно её, когда разведана его комната
+            List<List<FloorPipe>> groups = new() { house.House.FloorPipes.Where(p => p.Kind == house.Plan.Kind).ToList() };
+            Dictionary<Vector2Int, WireSides> underFloor = house.Plan.Under.ToDictionary(u => u.Key, u => u.Value);
+            if (_runs.Count > 1) {
+                foreach (HouseNode riser in house.Plan.Nodes.Where(n => n.Type == HouseNodeType.Riser && GetHeight(house, n) > 0)) {
+                    groups.Add(MoveAside(house, riser, underFloor));
+                }
+            }
+
+            groups.ForEach(g => AddFloorPipes(view, house, g.Where(p => p.IsReturn == isReturn), g.Where(p => isReturn && !p.IsReturn), GetPipeColor));
+            Color GetPipeColor() {
                 Color color = GetSet(run, house) == run.Live ? run.Color : _config.Dead;
                 color.a *= HiddenAlpha;
                 return color;
-            });
-            foreach ((Vector2Int cell, WireSides sides) in house.Plan.Under) {
+            }
+
+            foreach ((Vector2Int cell, WireSides sides) in underFloor) {
                 // Дальше труба уходит вверх по экрану, и стояк её здесь закрывает
                 if (sides == WireSides.Up && house.Plan.Nodes.Any(n => n.Type == HouseNodeType.Riser && n.Position == cell && GetHeight(house, n) > 0 && !IsAside(house, n))) {
                     continue;
@@ -164,6 +177,38 @@ public class NetworkLens : HouseLens {
     private static WireSides GetCornerSide(HouseNetworkStorey house, HouseNode meter) {
         WireSides sides = house.Plan.Lines.GetValueOrDefault(meter.Position);
         return meter.Type != HouseNodeType.GasMeter || meter.Exit != null || GetHeight(house, meter) > 0 ? WireSides.None : sides == (WireSides.Down | WireSides.Right) ? WireSides.Right : sides == (WireSides.Down | WireSides.Left) ? WireSides.Left : WireSides.None;
+    }
+
+    // Труба под полом приходит к стояку сверху по экрану, и он её закрывает: снизу у него был бы голый срез. Она идёт рядом, а внизу сворачивает к нему
+    private static List<FloorPipe> MoveAside(HouseNetworkStorey house, HouseNode riser, Dictionary<Vector2Int, WireSides> under) {
+        List<FloorPipe> pipes = new();
+        if (under.GetValueOrDefault(riser.Position) != WireSides.Up) {
+            return pipes;
+        }
+
+        Vector2Int trunk = riser.Position + Vector2Int.up;
+        while (under.GetValueOrDefault(trunk) == (WireSides.Up | WireSides.Down)) {
+            trunk += Vector2Int.up;
+        }
+
+        WireSides way = under.GetValueOrDefault(trunk) & (WireSides.Left | WireSides.Right);
+        if (way == WireSides.None || house.Plan.Nodes.Any(n => n != riser && n.Position.x == riser.Position.x && n.Position.y > riser.Position.y && n.Position.y < trunk.y)) {
+            return pipes;
+        }
+
+        bool isRight = way == WireSides.Right || way != WireSides.Left && riser.Position.x * 2 >= house.House.Size.x;
+        for (Vector2Int cell = riser.Position; cell != trunk; cell += Vector2Int.up) {
+            under.Remove(cell);
+        }
+
+        under[trunk] &= ~WireSides.Down;
+        float aside = (isRight ? UnderAside : -UnderAside) / 32f;
+        foreach (bool isReturn in new[] { false, true }) {
+            Vector2 shift = isReturn ? PairShift : -PairShift, foot = riser.Position + shift;
+            pipes.Add(new FloorPipe { Kind = house.Plan.Kind, IsReturn = isReturn, Start = FloorPipeEnd.Open, Way = new[] { foot, foot + Vector2.right * aside, new Vector2(foot.x + aside, trunk.y + shift.y) } });
+        }
+
+        return pipes;
     }
 
     private static bool IsOnDevice(HouseNode node) => node.Type == HouseNodeType.HeatNode && node.Device != null;

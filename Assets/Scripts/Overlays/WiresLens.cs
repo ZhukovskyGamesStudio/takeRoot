@@ -12,7 +12,7 @@ public class WiresLens : HouseLens {
     private const float SocketShift = 0.22f;
 
     // Розетка вплотную к повороту кабеля висит сбоку от коробки, на коротком отводе
-    private const float TurnSocketShift = 0.34f;
+    private const float TurnSocketShift = 0.375f;
 
     // Ящик счётчика и крюк над ним, от середины клетки
     private const float MeterBottom = 1.6f, MeterTop = 3f, HookHeight = 5f;
@@ -21,7 +21,7 @@ public class WiresLens : HouseLens {
     private const int LaneShift = 8;
 
     // У щитка вход и выход: два кабеля по сторонам от середины. Кабель второго прибора в той же клетке идёт рядом с первым
-    private const float PairShift = 5f / 32f, BesideShift = 7f / 32f;
+    private const float PairShift = 5f / 32f, BesideShift = 7f / 32f, FeederShift = 7f / 32f;
 
     // После вводного щита кабель под полом сдвинут, а из щита выходит рядом с вводом
     private const float MainShift = 12f / 32f, OutShift = 12f / 32f;
@@ -44,6 +44,9 @@ public class WiresLens : HouseLens {
     // Ближе этого шнур сливается с отвесным проводом
     private const float FreeColumn = 10f / 32f;
     private const int PlugHalf = 3;
+
+    // Шнур от розетки, вплотную к которой коробка: насколько он заходит на прибор, опускается и провисает
+    private const float TurnCordIn = 0.3f, TurnCordDrop = 0.7f, TurnCordBend = 0.15f;
 
     // Где на рисунке насосов моторы, от левой клетки
     private static readonly float[] Motors = { 0.7f, 2.35f };
@@ -143,6 +146,7 @@ public class WiresLens : HouseLens {
         }
 
         AddBoxes(wires);
+        AddPartings(wires);
         if (house.Flat == 0) {
             ShowCorners(wires);
         }
@@ -157,6 +161,19 @@ public class WiresLens : HouseLens {
 
         bool IsOverRun(Vector3Int position, LensCell drop) {
             return Enumerable.Range(0, Layers).Any(z => wires.Runs.Cells.TryGetValue(new Vector3Int(position.x, position.y, z), out LensCell run) && run != drop && (run.Sides & Vertical) != 0);
+        }
+    }
+
+    // Кабели двух квартир на одной дорожке какое-то время лежат друг на друге. Где они расходятся, стоит коробка, иначе поворот обрывается под чужим кабелем
+    private static void AddPartings(WireLayers wires) {
+        HouseWires house = wires.House;
+        foreach (HouseWires other in wires.View.Owners.Cast<HouseWires>().Where(o => o != house && house.Flat != 0 && o.Flat != 0 && o.Lane == house.Lane)) {
+            foreach (Vector2Int cell in house.Plan.Wires.Keys.Where(c => other.Plan.Wires.ContainsKey(c) && house.Plan.Feeder != c && !house.Plan.Overhead.Contains(c) && !other.Plan.Overhead.Contains(c))) {
+                WireSides mine = GetRun(house, cell), others = GetRun(other, cell);
+                if ((mine & others) != 0 && mine != others && AllSides.Count(s => ((mine | others) & s) != 0) > 2) {
+                    AddBox(wires, cell + house.Position, house.Power, house.Plan.Loads[cell]);
+                }
+            }
         }
     }
 
@@ -233,7 +250,9 @@ public class WiresLens : HouseLens {
 
             // У фонаря кабель тоже кончается в самом приборе
             bool isSocket = point.Type is WirePointType.Socket or WirePointType.BigSocket or WirePointType.WallLamp;
-            if (point.Type == WirePointType.Meter && house.IsFromPole) {
+            if (point.Type == WirePointType.FloorBoard && house.Flat == 0 && GetSlot(view, point.Position, 0) is { } slot && slot != 0f) {
+                AddKnee(layer, cell, GetRun(house, point.Position), slot, point.Circuit, height);
+            } else if (point.Type == WirePointType.Meter && house.IsFromPole) {
                 BypassHook(layer, house, cell, height);
             } else if (house.Plan.Wires.ContainsKey(point.Position) && height < WiringPlan.RunHeight) {
                 // Щит квартиры питается от стояка, а квартиры от него: у каждой свой кабель
@@ -267,6 +286,16 @@ public class WiresLens : HouseLens {
             foreach (FurniturePlan device in house.Plan.Devices.Where(d => d.Value == point).Select(d => d.Key)) {
                 Vector2 plug = GetPlug(device, point, house.Position), socket = cell + Vector2.down * SocketShift + aside;
                 bool isBehindWall = device.Footprint.yMin > point.Position.y;
+                if (IsAtTurn(layer, point)) {
+                    // Коробка рядом: шнур идёт ниже неё и поверх кабелей, до самого корпуса
+                    plug = Snap(plug + new Vector2(Mathf.Sign(plug.x - socket.x) * TurnCordIn, -TurnCordDrop));
+                    PixelLine low = new();
+                    low.AddBent(socket + Vector2.down * SocketShift, plug, Vector2.down * TurnCordBend, _config.DeviceCord, CordThickness);
+                    view.AddLine(low, "Cord", PointOrder, new Part { Cell = cell, Area = house.Area, IsBehindWall = isBehindWall, GetColor = () => power.IsLive(point.Circuit) ? _config.DeviceCord : _config.DeadCord });
+                    AddPlug(view, house, point, cell, plug, power, isBehindWall);
+                    continue;
+                }
+
                 if (Vector2.Distance(plug, socket) > LongCord) {
                     if (device != point.Device && device.Footprint.width > 1) {
                         // Вторую машину включают посередине, а не у края, где может идти чужой кабель
@@ -350,24 +379,78 @@ public class WiresLens : HouseLens {
 
         // Верхний кабель встаёт с той стороны, куда общий не сворачивает: тогда он обходит его снаружи, а нижний до него не достаёт
         WireSides common = wires.View.Owners.Where(o => o.Flat == 0).Aggregate(WireSides.None, (all, o) => all | GetRun((HouseWires)o, cell)) & Horizontal;
-        float side = Mathf.Sign(wires.Lane) * (common == WireSides.Right ? -1f : 1f), shift = side * BesideShift;
-        AddColumn(wires, source, shift, Circuits.Street, height);
-        if (along == Horizontal || (run & Vertical) != 0) {
+        float side = Mathf.Sign(wires.Lane) * (common == WireSides.Right ? -1f : 1f), shift = GetSlot(wires.View, cell, (int)Mathf.Sign(wires.Lane)) ?? side * BesideShift;
+        if (!AddKnee(wires, source, run, shift, Circuits.Street, height)) {
             return;
-        }
-
-        // Кабель здесь кончается и сворачивает к щиту коленом
-        Join(wires.Get(shift, wires.Lane + RunShift), source, WiringPlan.RunHeight, house.Power, Circuits.Street, along);
-        float gap = along == WireSides.Right ? wires.Lane - shift : shift - wires.Lane;
-        WireCell end = Join(wires.Runs, source, WiringPlan.RunHeight, house.Power, Circuits.Street, WireSides.None);
-        if (gap < 2f / 32f && end.Sides == along) {
-            end.Sides = WireSides.None;
         }
 
         // Квартира напротив берёт ток на той же дорожке, и её кабель уходит в другую сторону: расходятся они в коробке
         if (wires.View.Owners.Cast<HouseWires>().Any(o => o != house && o.Lane == house.Lane && o.Plan.Feeder == cell && (GetRun(o, cell) & Horizontal) == (Horizontal & ~along))) {
             AddBox(wires, source, new Vector2(shift, wires.Lane), Circuits.Street);
         }
+    }
+
+    // Кабель у щита кончается и сворачивает к нему коленом, в shift от середины. false — он идёт дальше, и к щиту от него только спуск
+    private static bool AddKnee(WireLayers wires, Vector2Int source, WireSides run, float shift, Circuits load, int height) {
+        WireSides along = run & Horizontal;
+        AddColumn(wires, source, shift, load, height);
+        if (along == Horizontal || (run & Vertical) != 0) {
+            return false;
+        }
+
+        Join(wires.Get(shift, wires.Lane + RunShift), source, WiringPlan.RunHeight, wires.House.Power, load, along);
+        float gap = along == WireSides.Right ? wires.Lane - shift : shift - wires.Lane;
+        WireCell end = Join(wires.Runs, source, WiringPlan.RunHeight, wires.House.Power, load, WireSides.None);
+        if (gap < 2f / 32f && end.Sides == along) {
+            // Колено рисует почти весь кусок сам, от кабеля остаётся край: без него на границе клетки щель в пиксель
+            const int edge = 6, size = 32;
+            end.CutSides = along;
+            (end.CutFrom, end.CutTo) = along == WireSides.Right ? (size - edge, size) : (0, edge);
+        }
+
+        return true;
+    }
+
+    // В каком порядке кабели входят в щит на площадке: так, чтобы они меньше пересекались. lane — дорожка кабеля, 0 у общего.
+    // null — щит питает квартиры без поворотов, порядок ни на что не влияет
+    private static float? GetSlot(StoreyView view, Vector2Int cell, int lane) {
+        Dictionary<int, WireSides> runs = new();
+        foreach (HouseWires owner in view.Owners.Cast<HouseWires>().Where(o => o.Flat == 0 ? o.Plan.Wires.ContainsKey(cell) : o.Plan.Feeder == cell)) {
+            WireSides run = GetRun(owner, cell);
+            if (owner.Flat != 0 && (owner.Lane == 0 || (run & Horizontal) == 0) || (run & Vertical) != 0) {
+                return null;
+            }
+
+            runs[owner.Lane] = runs.GetValueOrDefault(owner.Lane) | run;
+        }
+
+        if (!runs.ContainsKey(0) || !runs.ContainsKey(lane) || runs.Count < 2) {
+            return null;
+        }
+
+        (float Cost, Dictionary<int, int> Slots) best = (float.MaxValue, null);
+        foreach (int common in new[] { 0, -1, 1 }) {
+            foreach (int upper in new[] { -1, 0, 1 }.Where(s => s != common)) {
+                Dictionary<int, int> slots = new() { [0] = common, [1] = upper, [-1] = -common - upper };
+                float cost = common == 0 ? 0f : 0.1f;
+                foreach ((int one, WireSides sides) in runs) {
+                    foreach (int other in runs.Keys.Where(o => o != one)) {
+                        // Спуск другого кабеля проходит через этот
+                        int aside = slots[other] - slots[one];
+                        cost += other > one && (sides & (aside > 0 ? WireSides.Right : WireSides.Left)) != 0 ? 1f : 0f;
+                        // Коробка другого закрывает колено этого
+                        bool isBox = runs[other] == Horizontal && Mathf.Abs(other - one) == 1;
+                        cost += isBox && sides == (aside > 0 ? WireSides.Right : WireSides.Left) && Mathf.Abs(aside) == 1 ? 0.5f : 0f;
+                    }
+                }
+
+                if (cost < best.Cost) {
+                    best = (cost, slots);
+                }
+            }
+        }
+
+        return best.Slots[lane] * FeederShift;
     }
 
     // На боковой стене щит сдвинут от кабеля, который идёт мимо него дальше, иначе кажется, что кабель проходит щит насквозь
@@ -496,6 +579,10 @@ public class WiresLens : HouseLens {
         }
 
         view.AddLine(cable, "FloorCable", LineOrder, new Part { Cell = cell, Area = house.Area, IsBehindWall = isBehindWall, GetColor = GetCableColor });
+        AddPlug(view, house, point, cell, plug, power, isBehindWall);
+    }
+
+    private void AddPlug(StoreyView view, HouseWires house, WirePoint point, Vector2Int cell, Vector2 plug, HousePower power, bool isBehindWall) {
         // Вилка на самом приборе. Второй значок розетки читался бы ещё одной розеткой
         Vector2Int end = Vector2Int.RoundToInt(plug * 32f);
         PixelLine head = new();
@@ -637,7 +724,7 @@ public class WiresLens : HouseLens {
                 continue;
             }
 
-            WireCell crossing = IsCorner(wire.Sides) ? drops[(Vector2Int)position].FirstOrDefault(d => d.Source != wire.Source && d.Sides == Vertical) : null;
+            WireCell crossing = IsCorner(wire.Sides) ? drops[(Vector2Int)position].FirstOrDefault(d => d.Source != wire.Source && (d.Sides == Vertical || IsRiserFoot(d))) : null;
             bool isFork = AllSides.Count(s => (wire.Sides & s) != 0) > 2;
             if ((crossing != null || isFork) && !AddBox(layers, wire.Source, wire.Power, wire.Load | (crossing?.Load ?? 0)) && isFork) {
                 WireSides through = (wire.Sides & Horizontal) == Horizontal ? Horizontal : Vertical;
@@ -647,6 +734,9 @@ public class WiresLens : HouseLens {
                 }
             }
         }
+
+        // Стояк кончается у пола, но дальше его продолжает кабель под полом, и поворот под ним тоже не виден
+        bool IsRiserFoot(WireCell drop) => drop.Sides == WireSides.Up && layers.House.House.Wiring.Points.Any(p => p.Type == WirePointType.Riser && p.Position + layers.House.Position == drop.Source);
 
         static bool IsCorner(WireSides sides) => (sides & Vertical) is WireSides.Up or WireSides.Down && (sides & Horizontal) is WireSides.Left or WireSides.Right;
     }
