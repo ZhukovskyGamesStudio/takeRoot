@@ -53,6 +53,7 @@ namespace LevelGeneration {
         private readonly DistrictPlan _plan;
         private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();
+        private readonly Dictionary<PlacedHouse, HouseTelecom> _telecoms = new();
         private readonly Dictionary<PlacedHouse, WallDecor> _meters = new();
         private readonly Dictionary<PlacedHouse, Roof> _roofs = new();
         private readonly List<PoleSilhouette> _poles = new();
@@ -493,7 +494,7 @@ namespace LevelGeneration {
             // Пока у подвала нет своей проводки, свет в нём общий со всем домом
             HouseElectricity power = AddWires(plan, house, storey) ?? (plan.IsBasement ? _powers.GetValueOrDefault(house) : null);
             HousePlumbing water = AddPipes(plan, house, storey);
-            AddNetworks(plan, house, position);
+            AddNetworks(plan, house, storey);
 
             // Стены подвала с улицы не видно: снаружи грунт
             bool IsOnStreet(Vector2Int wall) => !plan.IsBasement && !plan.IsInside(wall + Vector2Int.down);
@@ -546,6 +547,10 @@ namespace LevelGeneration {
                     ConnectWallLamp(decor, WatchLamp(power, plan, storey, item.Position, WirePointType.WallLamp));
                 }
 
+                if (item.Type is WallItemType.WallRouter or WallItemType.FloorTelecomBox && decor.TryGetComponent(out AutoLamp signal)) {
+                    ConnectSignal(signal, item, house, plan, storey);
+                }
+
                 if (decor.TryGetComponent(out SwitchPanel panel)) {
                     InitPanel(panel, item, house, plan, position);
                 }
@@ -565,6 +570,9 @@ namespace LevelGeneration {
                 }
 
                 _nodes.ConnectInside(spawned, item, house, position);
+                if (item.Type == FurnitureType.TelecomRack && spawned.TryGetComponent(out AutoLamp signal)) {
+                    signal.Connect(GetTelecom(house).IsWorking);
+                }
             }
 
             if (power != null && plan.Wiring != null) {
@@ -624,13 +632,48 @@ namespace LevelGeneration {
             return water;
         }
 
-        private void AddNetworks(HousePlan plan, PlacedHouse house, Vector2Int position) {
+        private void AddNetworks(HousePlan plan, PlacedHouse house, int storey) {
+            Vector2Int position = GetPosition(house, storey);
             foreach (HouseNetwork network in plan.Networks) {
+                if (network.Kind == NetworkKind.Telecom) {
+                    AddTelecom(network, plan, house, storey);
+                    continue;
+                }
+
                 // Частный дом топит газовый котёл
                 NetworkKind supply = network.Kind == NetworkKind.Heat && house.Plan.IsPrivate ? NetworkKind.Gas : network.Kind;
                 NetworkNode inlet = Utilities.GetInlet(house, supply);
                 Networks.Add(new HouseNetworkStorey { House = plan, Plan = network, IsLive = Utilities.Watch(house, supply), IsClosed = () => inlet != null && !Utilities.Flow.IsOpen(inlet, supply), Position = position, Area = new RectInt(position, plan.Size) });
             }
+        }
+
+        // Каждый кусок связи гаснет сам: у кабеля квартиры и разводки от роутера свои хозяева и свои дорожки в общей стене
+        private void AddTelecom(HouseNetwork network, HousePlan plan, PlacedHouse house, int storey) {
+            HouseTelecom telecom = GetTelecom(house);
+            NetworkNode inlet = Utilities.GetInlet(house, NetworkKind.Telecom);
+            Vector2Int position = GetPosition(house, storey);
+            foreach (HouseNetwork part in network.Parts.DefaultIfEmpty(network)) {
+                Networks.Add(new HouseNetworkStorey {
+                    House = plan, Plan = part, Flat = part.Flat, IsLive = telecom.Watch(part.Part, storey, part.Flat), IsRouterLive = telecom.WatchRouter(storey, part.Flat),
+                    IsClosed = () => inlet != null && !Utilities.Flow.IsOpen(inlet, NetworkKind.Telecom), Position = position, Area = new RectInt(position, plan.Size)
+                });
+            }
+        }
+
+        // Звать, когда проводка дома уже собрана: подвал рисуется после первого этажа
+        private HouseTelecom GetTelecom(PlacedHouse house) {
+            if (!_telecoms.TryGetValue(house, out HouseTelecom telecom)) {
+                _telecoms[house] = telecom = new HouseTelecom(Utilities.WatchSupply(house, NetworkKind.Telecom), Utilities.Watch(house, NetworkKind.Telecom), _powers.GetValueOrDefault(house));
+            }
+
+            return telecom;
+        }
+
+        // Огонёк на роутере и коробке горит, пока есть связь и ток
+        private void ConnectSignal(AutoLamp signal, WallItemPlan item, PlacedHouse house, HousePlan plan, int storey) {
+            HouseTelecom telecom = GetTelecom(house);
+            HouseNode node = plan.Networks.Find(n => n.Kind == NetworkKind.Telecom)?.Nodes.Find(n => n.Item == item);
+            signal.Connect(node?.Type == HouseNodeType.Router ? telecom.WatchRouter(storey, node.Flat) : telecom.IsWorking);
         }
 
         // Лампа берёт ток от того автомата, к которому её подключили

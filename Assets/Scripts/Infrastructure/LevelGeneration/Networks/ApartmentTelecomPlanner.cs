@@ -1,67 +1,89 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
-    // Связь в доме с подъездами: в каждом подъезде на первом этаже коробка, от неё слаботочный стояк, на этаже кабель в каждую квартиру
+    // Связь в доме с подъездами: оптика приходит в шкаф подвала, а без подвала в коробку каждого подъезда, поднимается слаботочным стояком,
+    // на этаже маленькая коробка, от неё свой кабель в каждую квартиру к роутеру в прихожей, а от роутера к розеткам
     public class ApartmentTelecomPlanner {
         private const float CommonWallCost = 2f;
 
         private readonly HousePlan _house;
-        private readonly List<StoreyParts> _storeys;
+        private readonly List<StoreyParts> _parts;
+        private readonly List<TelecomStorey> _storeys;
+
+        // Шкаф провайдера в подвале, null — его нет
+        private readonly FurniturePlan _rack;
 
         public ApartmentTelecomPlanner(HousePlan house) {
             _house = house;
-            _storeys = house.AllStoreys.Select(s => new StoreyParts(s)).ToList();
+            _parts = house.AllStoreys.Select(s => new StoreyParts(s)).ToList();
+            _storeys = house.AllStoreys.Select(s => new TelecomStorey(s)).ToList();
+            _rack = BuildingTelecomPlanner.GetRack(house);
         }
 
         public void PlanAll() {
-            List<HouseNetwork> networks = _storeys.Select(s => TelecomOutlets.AddNetwork(s.Plan)).ToList();
-            List<HashSet<Vector2Int>> taken = _storeys.Select(s => TelecomOutlets.GetTaken(s.Plan)).ToList();
-            List<Vector2Int> boxes = new(), risers = new();
-            for (int section = 0; section < _storeys[0].Commons.Count; section++) {
-                BoardColumn column = PlanSection(section, networks, taken);
-                boxes.Add(column.Boards[0].Position);
-                risers.Add(column.Riser);
-            }
-
+            HouseNetwork inlet = _rack == null ? _storeys[0].AddPart(TelecomPart.Inlet) : null;
+            List<HouseNetwork> trunks = _storeys.Select(s => s.AddPart(TelecomPart.Trunk)).ToList();
+            List<List<HouseNode>> boxes = Enumerable.Range(0, _parts[0].Commons.Count).Select(s => PlanSection(s, trunks)).ToList();
             for (int i = 0; i < _storeys.Count; i++) {
-                foreach (HousePart flat in _storeys[i].Flats) {
-                    ConnectFlat(networks[i], _storeys[i].Commons[flat.Section], flat, risers[flat.Section], taken[i]);
+                foreach (HousePart flat in _parts[i].Flats) {
+                    ConnectFlat(_storeys[i], _parts[i].Commons[flat.Section], flat, boxes[flat.Section][i]);
                 }
             }
 
-            LayUnderFloor(networks[0], boxes);
-        }
-
-        private BoardColumn PlanSection(int section, List<HouseNetwork> networks, List<HashSet<Vector2Int>> taken) {
-            HousePart common = _storeys[0].Commons[section];
-            List<BoardPlace> places = common.Plan.Rooms.Where(r => r.Type != RoomType.LiftShaft).SelectMany(r => BoardPlaces.Find(common.Plan, new WallSpace(common.Plan), r, WallItemType.TelecomBox)).Where(p => !taken[0].Contains(p.Position)).ToList();
-            BoardColumn column = BoardColumn.Pick(_storeys.Select(s => s.Commons[section].Plan).ToList(), common.Plan.Walls, new[] { places }, w => taken.Any(t => t.Contains(w)), _ => 0f);
-            BoardPlace box = column.Boards[0];
-            WallItemPlan item = null;
-            if (box.IsSeen) {
-                item = new WallItemPlan { Type = WallItemType.TelecomBox, Position = box.Position };
-                _house.WallItems.Add(item);
+            if (inlet != null) {
+                LayUnderFloor(inlet, boxes.Select(b => b[0].Position).ToList());
+            } else {
+                BuildingTelecomPlanner.AddRackInlet(_house, _rack);
             }
 
-            networks[0].Nodes.Add(new HouseNode { Type = HouseNodeType.TelecomBox, Position = box.Position, Height = RoomWiring.GetMiddle(WallItemType.TelecomBox), Item = item });
-            new WallRouter(common.IsOpen, networks[0].Lines, box.Position, _ => 1f).Lay(column.Riser);
+            _storeys.ForEach(s => s.Finish());
+        }
+
+        // Стояк подъезда и коробка каждого этажа, снизу вверх
+        private List<HouseNode> PlanSection(int section, List<HouseNetwork> trunks) {
+            List<HousePart> commons = _parts.Select(p => p.Commons[section]).ToList();
+            List<WallItemType> types = _storeys.Select((_, i) => i == 0 && _rack == null ? WallItemType.TelecomBox : WallItemType.FloorTelecomBox).ToList();
+            List<List<BoardPlace>> places = commons.Select((c, i) => {
+                WallSpace space = new(c.Plan);
+                return c.Plan.Rooms.Where(r => r.Type != RoomType.LiftShaft).SelectMany(r => BoardPlaces.Find(c.Plan, space, r, types[i])).Where(p => !_storeys[i].Taken.Contains(p.Position)).ToList();
+            }).ToList();
+            BoardColumn column = BoardColumn.Pick(commons.Select(c => c.Plan).ToList(), commons[0].Plan.Walls, places, w => _storeys.Any(s => s.Taken.Contains(w)), _ => 0f);
+            List<HouseNode> boxes = new();
             for (int i = 0; i < _storeys.Count; i++) {
-                networks[i].Nodes.Add(new HouseNode { Type = HouseNodeType.Riser, Position = column.Riser, Height = i < _storeys.Count - 1 ? WiringPlan.RunHeight : 0f });
-                networks[i].Lines.TryAdd(column.Riser, WireSides.None);
-                taken[i].Add(column.Riser);
+                HouseNode box = _storeys[i].HangBox(types[i], column.Boards[i]);
+                if (box.Item != null) {
+                    // Квартирам этого подъезда тоже видно, что место занято
+                    commons[i].Plan.WallItems.Add(box.Item);
+                }
+
+                BuildingTelecomPlanner.AddRiser(_storeys[i], trunks[i], box, column.Riser, i < _storeys.Count - 1, commons[i].IsOpen);
+                boxes.Add(box);
             }
 
-            return column;
+            return boxes;
         }
 
-        private static void ConnectFlat(HouseNetwork network, HousePart common, HousePart flat, Vector2Int riser, HashSet<Vector2Int> taken) {
-            HouseNode outlet = TelecomOutlets.Find(flat.Plan, flat.Flat, taken);
-            Dictionary<Vector2Int, WireSides> lines = new();
-            new WallRouter(c => flat.IsOpen(c) || common.IsOpen(c), lines, riser, c => flat.IsOpen(c) ? 1f : CommonWallCost).Lay(outlet.Position);
-            network.Nodes.Add(outlet);
-            network.Lines.Merge(lines);
+        private static void ConnectFlat(TelecomStorey storey, HousePart common, HousePart flat, HouseNode box) {
+            Vector2 door = flat.Entrance.Area.center;
+            bool hasInternet = flat.Flat < 0 || TelecomRouters.HasInternet(flat.Plan.Rooms[0].Household, flat.Flat);
+            HouseNode router = hasInternet && TelecomRouters.FindPlace(flat.Plan, door, storey.Taken) is { } place ? TelecomRouters.Hang(flat.Plan, place, flat.Flat, storey.Taken) : null;
+            flat.ReturnItems(storey.Plan);
+            Func<Vector2Int, bool> isOpen = c => flat.IsOpen(c) || common.IsOpen(c);
+            Func<Vector2Int, float> getCost = c => flat.IsOpen(c) ? 1f : CommonWallCost;
+            if (router == null) {
+                // Роутера нет: кабель идёт прямо к телевизору
+                storey.Lay(TelecomPart.Line, flat.Flat, box, new[] { TelecomOutlets.Find(flat.Plan, flat.Flat, storey.Taken) }, isOpen, getCost);
+                return;
+            }
+
+            HouseNetwork line = storey.Lay(TelecomPart.Line, flat.Flat, box, new[] { router }, isOpen, getCost);
+            List<HouseNode> outlets = TelecomOutlets.FindAll(flat.Plan, flat.Flat, storey.Taken);
+            if (outlets.Count > 0) {
+                storey.Lay(TelecomPart.Rooms, flat.Flat, router, outlets, flat.IsOpen, _ => 1f, line);
+            }
         }
 
         private void LayUnderFloor(HouseNetwork network, List<Vector2Int> boxes) {

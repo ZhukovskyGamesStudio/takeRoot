@@ -14,6 +14,10 @@ public class NetworksLensConfig : LensConfig {
     public Color HeatReturn { get; private set; } = new(0.4f, 0.62f, 1f);
 
     [field: SerializeField]
+    [field: Tooltip("Витая пара в квартирах: тоньше оптики и другого тона")]
+    public NetworkStyle Pair { get; private set; } = new();
+
+    [field: SerializeField]
     [field: Tooltip("Всё, до чего сеть не доходит")]
     public Color Dead { get; private set; } = new(0.42f, 0.44f, 0.5f);
 

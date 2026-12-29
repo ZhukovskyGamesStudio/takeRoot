@@ -49,6 +49,9 @@ public class HouseNetworkStorey : HouseStorey {
     public HouseNetwork Plan;
     public IReadOnlyReactiveProperty<bool> IsLive;
 
+    // Только у связи: роутеру нужен ещё и ток своей квартиры
+    public IReadOnlyReactiveProperty<bool> IsRouterLive;
+
     // Перекрыто ли на вводе в дом
     public Func<bool> IsClosed;
     public override IEnumerable<Vector2Int> Cells => Plan.Lines.Keys;
