@@ -99,7 +99,10 @@ namespace LevelGeneration {
             }
 
             tiler.AddSupports();
-            tiler.RemoveCovered();
+            if (!isCutWithWall) {
+                tiler.RemoveCovered();
+            }
+
             tiler.AddShadows(tiler._shadows, PipeSheet.Shadow);
             tiler.AddShadows(tiler._softShadows, PipeSheet.SoftShadow);
             return tiler._pieces.OrderByDescending(p => p.Depth).ThenBy(p => p.Rank).ToList();
@@ -126,10 +129,30 @@ namespace LevelGeneration {
                 points.Add(next);
             }
 
+            if (pipe.End != PipeEnd.Joint) {
+                StraightenJogs(points);
+            }
+
             if (points.Count > 1) {
                 points[0] = pipe.Start == PipeEnd.Wall ? LeaveWall(points[0], points[1]) : points[0];
                 points[^1] = pipe.End == PipeEnd.Wall ? LeaveWall(points[^1], points[^2]) : points[^1];
                 _paths.Add(new Path { Look = look, Points = points, Start = pipe.Start, End = pipe.End });
+            }
+        }
+
+        // Шаг вглубь на пару пикселей ломает колено. Остаток трубы переносится в ту же глубину, на экране он там же
+        private static void StraightenJogs(List<Vector3Int> points) {
+            const int longest = 8;
+            for (int i = 1; i < points.Count - 2; i++) {
+                int jog = points[i + 1].y - points[i].y;
+                if (GetAxis(points[i], points[i + 1]) != PipeAxis.Deep || Mathf.Abs(jog) > longest) {
+                    continue;
+                }
+
+                points.RemoveAt(i);
+                for (int j = i; j < points.Count; j++) {
+                    points[j] += new Vector3Int(0, -jog, jog);
+                }
             }
         }
 
