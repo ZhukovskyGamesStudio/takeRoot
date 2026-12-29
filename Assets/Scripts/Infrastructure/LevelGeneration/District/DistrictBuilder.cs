@@ -495,6 +495,7 @@ namespace LevelGeneration {
             HouseElectricity power = AddWires(plan, house, storey) ?? (plan.IsBasement ? _powers.GetValueOrDefault(house) : null);
             HousePlumbing water = AddPipes(plan, house, storey);
             AddNetworks(plan, house, storey);
+            DrainPipesView.Create(plan, position, _root, _config, house.Plan.IsApartments && !house.Plan.IsTall);
 
             // Стены подвала с улицы не видно: снаружи грунт
             bool IsOnStreet(Vector2Int wall) => !plan.IsBasement && !plan.IsInside(wall + Vector2Int.down);
