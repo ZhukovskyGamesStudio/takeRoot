@@ -47,6 +47,9 @@ namespace LevelGeneration {
         public HousePlan Basement;
         public bool IsBasement;
 
+        // У подвала: прямой проход вдоль всего дома, где идут магистрали. Его дальняя стена глухая и пустая, а у дома торцом — боковая, что напротив подъездов
+        public RectInt Mains;
+
         // Трубы и кабели подвала, которые видно и в мире, и в линзе
         public readonly List<BasementPipe> Pipes = new();
 
