@@ -91,7 +91,7 @@ namespace LevelGeneration {
 
             for (int i = 0; i < PoleInsulators.Length; i++) {
                 Vector2 from = pole.Object.Position + PoleInsulators[i], to = kiosk.Object.Position + KioskInsulators[i];
-                AddWire(from, to, Vector2.Distance(from, to) * MidSag, 1f);
+                AddWire(from, to, Vector2.Distance(from, to) * MidSag);
             }
 
             tree.Add(pole, kiosk, new List<Vector2> { pole.Position, kiosk.Position }).IsOverhead = true;
@@ -135,7 +135,7 @@ namespace LevelGeneration {
             tree.Add(a, b, new List<Vector2> { a.Position, b.Position }).IsOverhead = true;
             foreach (Vector2 insulator in insulators) {
                 Vector2 from = a.Object.Position + insulator, to = b.Object.Position + insulator;
-                AddWire(from, to, Vector2.Distance(from, to) * sag, 1f);
+                AddWire(from, to, Vector2.Distance(from, to) * sag);
             }
         }
 
@@ -154,14 +154,14 @@ namespace LevelGeneration {
             float step = insulators == TowerInsulators ? TowerStep : PoleStep;
             Vector2 way = edge - (Vector2)item.Position;
             foreach (Vector2 insulator in insulators) {
-                AddWire(item.Position + insulator, item.Position + insulator + way.normalized * step, step * sag, Mathf.Clamp01(way.magnitude / step));
+                OutgoingWire.Add(_plan, item.Position + insulator - Vector2.one / 2f, way.normalized * step, insulator.y, step * sag);
             }
         }
 
         // Рисунок сдвинут на полклетки от середины клетки
-        private void AddWire(Vector2 from, Vector2 to, float sag, float part) {
+        private void AddWire(Vector2 from, Vector2 to, float sag) {
             Vector2 half = Vector2.one / 2f;
-            _plan.PowerLines.Add(new StreetLine { From = from - half, To = to - half, Sag = sag, Part = part });
+            _plan.PowerLines.Add(new StreetLine { From = from - half, To = to - half, Sag = sag, Part = 1f });
         }
 
         // Ближайшее к нужному месту вдоль линии. Большие деревья линия уже убрала, молодое можно пересадить

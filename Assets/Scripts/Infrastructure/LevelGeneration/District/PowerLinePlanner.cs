@@ -86,14 +86,17 @@ namespace LevelGeneration {
                 Vector2 pole = last.Position, here = CityCurve.GetPoint(road.Points, CityCurve.GetNearest(road.Points, pole).along).point, there = CityCurve.GetPoint(road.Points, Mathf.Clamp(along, 0f, length)).point;
                 Vector2 to = pole + (there - here).normalized * distance;
                 float inside = GetInsidePart(pole, to);
-                AddSpan(pole, to, inside);
+                foreach (Vector2 shift in GetInsulators()) {
+                    OutgoingWire.Add(_plan, pole + shift, to - pole, InsulatorHeight, distance * Sag);
+                }
+
                 NetworkNode edge = new() { Type = NetworkNodeType.Edge, Kind = NetworkKind.LowVoltage, Position = Vector2.Lerp(pole, to, inside) };
                 AddLink(edge, _poles[last]);
             }
         }
 
         private void Join(NetworkNode from, NetworkNode to) {
-            AddSpan(from.Position, to.Position, 1f);
+            AddSpan(from.Position, to.Position);
             AddLink(from, to);
         }
 
@@ -132,12 +135,13 @@ namespace LevelGeneration {
             return 1f;
         }
 
-        private void AddSpan(Vector2 from, Vector2 to, float part) {
-            foreach (float insulator in new[] { LeftInsulator, RightInsulator }) {
-                Vector2 shift = new(insulator - 0.5f, InsulatorHeight - 0.5f);
-                _plan.PowerLines.Add(new StreetLine { From = from + shift, To = to + shift, Sag = Vector2.Distance(from, to) * Sag, Part = part });
+        private void AddSpan(Vector2 from, Vector2 to) {
+            foreach (Vector2 shift in GetInsulators()) {
+                _plan.PowerLines.Add(new StreetLine { From = from + shift, To = to + shift, Sag = Vector2.Distance(from, to) * Sag, Part = 1f });
             }
         }
+
+        private static IEnumerable<Vector2> GetInsulators() => new[] { LeftInsulator, RightInsulator }.Select(i => new Vector2(i - 0.5f, InsulatorHeight - 0.5f));
 
         private void ConnectHouse(PlacedHouse house) {
             if (house.Plan.Inlets.Find(i => i.Kind == NetworkKind.LowVoltage) is not { } inlet) {
