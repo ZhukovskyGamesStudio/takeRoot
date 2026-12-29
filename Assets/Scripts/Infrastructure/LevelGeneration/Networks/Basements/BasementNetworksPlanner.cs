@@ -99,7 +99,8 @@ namespace LevelGeneration {
 
         // Все вводы приходят к узлу в подвале, а ток — под свой щит
         private void ConnectInlets(BasementHeat heat) {
-            _house.Inlets.RemoveAll(i => i.Kind != NetworkKind.Sewer);
+            // Газ в подвал не ведут: он идёт по фасаду
+            _house.Inlets.RemoveAll(i => i.Kind is not (NetworkKind.Sewer or NetworkKind.Gas));
             FurniturePlan substation = Find(FurnitureType.HeatSubstation), meter = Find(FurnitureType.WaterMeterNode), pump = Find(FurnitureType.WaterPump), rack = Find(FurnitureType.TelecomRack);
             RectInt utility = _basement.Rooms.Find(r => r.Type == RoomType.BasementUtility)?.Bounds ?? _basement.Mains;
             Vector2Int place = Vector2Int.FloorToInt(utility.center);
@@ -171,7 +172,7 @@ namespace LevelGeneration {
 
         // Под полом первого этажа больше ничего нет, а вводы видно в подвале
         private void MoveNetworks() {
-            foreach (HouseNetwork network in _house.Networks) {
+            foreach (HouseNetwork network in _house.Networks.Where(n => n.Kind != NetworkKind.Gas)) {
                 network.Under.Clear();
                 if (_house.Inlets.All(i => i.Kind != network.Kind)) {
                     continue;

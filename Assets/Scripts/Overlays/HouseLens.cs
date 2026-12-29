@@ -608,6 +608,43 @@ public abstract class HouseLens {
         }
     }
 
+    // Открытые трубы подвала и стрелки на них: вверх на первый этаж, с улицы и на улицу. runs — трубы одного цвета, isTinted — красить ли стрелку в него
+    protected static void AddBasementPipes(StoreyView view, HouseStorey house, Sprite arrow, bool isTinted, params (Func<BasementPipe, bool> IsOwn, Func<Color> GetColor)[] runs) {
+        BasementPipeLines lines = new(house.House);
+        List<List<BasementPipe>> pipes = runs.Select(r => house.House.Pipes.Where(r.IsOwn).ToList()).ToList();
+        for (int i = 0; i < runs.Length; i++) {
+            pipes[i].ForEach(p => lines.Add(p, i));
+        }
+
+        foreach (BasementPipeLines.Part part in lines.Create(house.Position)) {
+            Func<Color> getColor = runs[part.Run].GetColor;
+            Color tone = part.Tone;
+            tone.a *= part.IsBuried ? HiddenAlpha : 1f;
+            view.AddLine(part.Line, "BasementPipes", part.IsBuried ? StreetOrder : LineOrder, new Part { Cell = part.Cell, Area = house.Area, GetColor = () => getColor() * tone });
+        }
+
+        for (int i = 0; i < runs.Length; i++) {
+            foreach (BasementPipe pipe in pipes[i]) {
+                AddArrow(pipe, pipe.Start, pipe.Way[0], pipe.Way[1], runs[i].GetColor);
+                AddArrow(pipe, pipe.End, pipe.Way[^1], pipe.Way[^2], runs[i].GetColor);
+            }
+        }
+
+        void AddArrow(BasementPipe pipe, PipeEnd end, Vector3 point, Vector3 next, Func<Color> getColor) {
+            // Там, где кончился подвал, труба идёт дальше в земле
+            bool isCut = house.House.Pipes.Any(p => p != pipe && p.Kind == pipe.Kind && (p.Way[0] == point || p.Way[^1] == point));
+            if (end != PipeEnd.Ceiling && (end != PipeEnd.Wall || isCut)) {
+                return;
+            }
+
+            const float right = 90f;
+            Vector2 way = end == PipeEnd.Ceiling ? Vector2.up : pipe.Kind.IsDrain() ? point - next : next - point;
+            Vector2Int cell = house.Position + new Vector2Int(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y));
+            SpriteRenderer icon = view.AddIcon(arrow, house.Position + new Vector2(point.x, point.y + point.z), new Part { Cell = cell, Area = house.Area, GetColor = isTinted ? getColor : () => Color.white });
+            icon.transform.rotation = Quaternion.Euler(0f, 0f, way.x > 0f ? -right : way.x < 0f ? right : way.y < 0f ? 2f * right : 0f);
+        }
+    }
+
     // Крепление с середины прямого куска трубы
     protected static Sprite CreateCollar(List<Sprite> lines) {
         const int below = 4, above = 4;

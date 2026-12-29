@@ -166,6 +166,15 @@ public class WiresLens : HouseLens {
 
     protected override void AddStorey(StoreyView view, HouseStorey storey) {
         HouseWires house = (HouseWires)storey;
+        if (house.House.IsBasement && house.Flat == 0) {
+            AddBasementPipes(view, house, _config.Riser, false, (p => p.Kind == NetworkKind.LowVoltage && p.Start != PipeEnd.Wall, () => house.Main.IsLive(Circuits.Main) ? _config.StreetWire : _config.Dead), (p => p.Kind == NetworkKind.LowVoltage && p.Start == PipeEnd.Wall, () => house.Main.IsLive(Circuits.Street) ? _config.StreetWire : _config.Dead));
+        }
+
+        // Своей проводки в подвале может и не быть
+        if (house.House.Wiring == null) {
+            return;
+        }
+
         float lane = GetLaneShift(house, LaneShift);
         Vector2 runShift = new(lane, lane + RunShift);
         WireLayers wires = new() { View = view, House = house, Lane = lane, Create = s => view.AddLayer("Wires", LineOrder, s, (position, cell) => GetTile(position, (WireCell)cell)) };
@@ -176,7 +185,7 @@ public class WiresLens : HouseLens {
         bool isBoardTurned = house.HasUnder && AddUnder(view, house, wires);
         AddWires(view, house, wires);
         if (house.HasUnder) {
-            AddRises(house, wires, isBoardTurned);
+            AddRises(view, house, wires, isBoardTurned);
         }
 
         foreach (WirePoint point in house.Plan.Points) {
@@ -863,12 +872,18 @@ public class WiresLens : HouseLens {
         }
     }
 
-    // По стене кабели из-под пола поднимаются к щиту и стоякам
-    private static void AddRises(HouseWires house, WireLayers wires, bool isBoardTurned) {
+    // По стене кабели из-под пола или из подвала поднимаются к щиту и стоякам
+    private void AddRises(StoreyView view, HouseWires house, WireLayers wires, bool isBoardTurned) {
         List<WirePoint> points = house.House.Wiring.Points;
         WirePoint board = points.Find(p => p.Type == WirePointType.MainBoard) ?? points.Find(p => p.Type == WirePointType.Panel);
-        foreach (WirePoint point in points.Where(p => house.House.Wiring.Under.ContainsKey(p.Position) && (p == board || p.Type == WirePointType.Riser))) {
+        bool hasMains = BasementNetworksPlanner.HasMains(house.House);
+        foreach (WirePoint point in points.Where(p => (hasMains || house.House.Wiring.Under.ContainsKey(p.Position)) && (p == board || p.Type == WirePointType.Riser))) {
             Circuits load = point == board ? Circuits.Street : Circuits.Main;
+            if (hasMains) {
+                Vector2Int foot = house.Position + point.Position;
+                view.AddIcon(_config.Riser, foot, new Part { Cell = foot, Area = house.Area, GetColor = () => house.Main.IsLive(load) ? Color.white : _config.Dead }).flipY = true;
+            }
+
             for (int i = 0; i < Mathf.RoundToInt(point.Height); i++) {
                 // Нижнюю половину клетки у пола занимает колено
                 if (i > 0 || point != board || !isBoardTurned) {

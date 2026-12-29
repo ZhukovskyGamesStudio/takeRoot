@@ -54,10 +54,19 @@ namespace LevelGeneration {
             }
         }
 
-        // Шкаф в трансформаторной будке, теплообменник и насосы в тепловом пункте
+        // Шкаф в трансформаторной будке, теплообменник и насосы в тепловом пункте. В подвале дома — ввод тепла и ввод воды
         public void ConnectInside(GridObject spawned, FurniturePlan item, PlacedHouse house, Vector2Int position) {
             if (item.Type == FurnitureType.TelecomRack && spawned.TryGetComponent(out SwitchPanel panel)) {
                 ConnectRack(panel, house, new RectInt(item.Footprint.position + position, item.Footprint.size));
+                return;
+            }
+
+            if (item.Type is FurnitureType.HeatSubstation or FurnitureType.WaterMeterNode) {
+                NetworkNode inlet = _utilities.GetInlet(house, item.Type == FurnitureType.HeatSubstation ? NetworkKind.Heat : NetworkKind.ColdWater);
+                if (inlet != null) {
+                    spawned.gameObject.AddComponent<HouseTap>().Init(GetSwitches(new[] { inlet }, new RectInt(item.Footprint.position + position, item.Footprint.size)));
+                }
+
                 return;
             }
 

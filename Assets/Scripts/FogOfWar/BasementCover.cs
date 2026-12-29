@@ -22,14 +22,25 @@ public class BasementCover : MonoBehaviour {
     // Комнаты со стенами вокруг: между ними, под пристройками без подвала, земля, и туман там не нужен
     public IReadOnlyList<RectInt> Rooms { get; private set; }
 
+    // Земля вплотную к ним
+    public IReadOnlyList<Vector2Int> SoilAround { get; private set; }
+
     // entrances — клетки у нижних ступеней: мимо них в подвал не попасть
     public void Init(RectInt cells, IEnumerable<RectInt> rooms, IEnumerable<Vector2Int> entrances) {
         Cells = cells;
         Rooms = rooms.Select(r => new RectInt(r.position - Vector2Int.one, r.size + new Vector2Int(2, 2 + WallHeight))).ToList();
+        HashSet<Vector2Int> inside = new(Rooms.SelectMany(GetCells));
+        SoilAround = Rooms.SelectMany(r => GetCells(new RectInt(r.position - Vector2Int.one, r.size + Vector2Int.one * 2))).Where(c => !inside.Contains(c)).Distinct().ToList();
         _entrances = entrances.ToList();
         _renderer = GetComponent<MeshRenderer>();
         _mesh = GetComponent<MeshFilter>().sharedMesh;
         _colors = _mesh.colors;
+    }
+
+    private static IEnumerable<Vector2Int> GetCells(RectInt area) {
+        foreach (Vector2Int cell in area.allPositionsWithin) {
+            yield return cell;
+        }
     }
 
     // climberCells — где нарисованы те, кто сейчас на лестнице. Возвращает, поменялось ли что-нибудь

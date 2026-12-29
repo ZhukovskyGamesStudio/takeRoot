@@ -11,6 +11,9 @@ public class BasementsView {
     // Вокруг них сплошная земля, и туман там не нужен
     public IEnumerable<RectInt> Opened => _covers.Where(c => c.IsOpened).SelectMany(c => c.Rooms);
 
+    // На границе с землёй туман не оставляет каймы: иначе она видна вдоль стен разведанной комнаты
+    public IEnumerable<Vector2Int> SoilAround => _covers.Where(c => c.IsOpened).SelectMany(c => c.SoilAround);
+
     // Возвращает, поменялся ли хоть один
     public bool UpdateOpened(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> climberCells) {
         bool isChanged = false;
