@@ -29,7 +29,7 @@ namespace LevelGeneration {
         private readonly float[] _cost, _toTree, _reached;
         private readonly byte[] _beside, _over, _trench;
         private readonly bool[] _nearWell;
-        private readonly int[] _from, _stamp;
+        private readonly int[] _from, _stamp, _passed;
         private readonly StateHeap _heap = new();
         private readonly Queue<int> _spreading = new();
         private NetworkKind _kind;
@@ -49,6 +49,7 @@ namespace LevelGeneration {
             _reached = new float[ground.Count * Turns];
             _from = new int[ground.Count * Turns];
             _stamp = new int[ground.Count * Turns];
+            _passed = new int[ground.Count * Turns];
         }
 
         // Следующая сеть: заново, что по дороге лежит чужого
@@ -166,10 +167,10 @@ namespace LevelGeneration {
         public List<Vector2> Find(IReadOnlyList<(Vector2Int cell, Vector2Int direction)> starts, short plot) {
             const float straight = 3f;
             float cheapest = _kind == NetworkKind.HotWater ? InTrench : 1f;
-            return Find(starts, plot, cheapest, MaxSteps) ?? Find(starts, plot, cheapest * straight, _reached.Length);
+            return Find(starts, plot, cheapest, false) ?? Find(starts, plot, cheapest * straight, true);
         }
 
-        private List<Vector2> Find(IReadOnlyList<(Vector2Int cell, Vector2Int direction)> starts, short plot, float hope, int maxSteps) {
+        private List<Vector2> Find(IReadOnlyList<(Vector2Int cell, Vector2Int direction)> starts, short plot, float hope, bool isQuick) {
             _search++;
             _hope = hope;
             _heap.Clear();
@@ -187,14 +188,21 @@ namespace LevelGeneration {
             }
 
             int width = _ground.Width, height = _ground.Area.height;
-            for (int step = 0; step < maxSteps && _heap.TryPop(out float estimate, out int state); step++) {
+            for (int step = 0; (isQuick || step < MaxSteps) && _heap.TryPop(out float estimate, out int state); step++) {
                 int index = state / Turns, turn = state % Turns;
                 float reached = _reached[state];
+                // Второй раз туда же не заходят, поэтому быстрый поиск всегда доходит до конца
+                if (_passed[state] == _search) {
+                    continue;
+                }
+
                 if (_toTree[index] == 0f) {
                     return Restore(state);
                 }
 
-                if (estimate > reached + _toTree[index] * hope + 0.01f) {
+                if (isQuick) {
+                    _passed[state] = _search;
+                } else if (estimate > reached + _toTree[index] * hope + 0.01f) {
                     continue;
                 }
 
@@ -218,7 +226,7 @@ namespace LevelGeneration {
         }
 
         private void Reach(int state, float cost, int from) {
-            if (_stamp[state] == _search && _reached[state] <= cost) {
+            if (_stamp[state] == _search && _reached[state] <= cost || _passed[state] == _search) {
                 return;
             }
 

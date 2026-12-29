@@ -186,11 +186,14 @@ namespace LevelGeneration {
 
         // За крышей от столба видна одна верхушка, перед дверью он мешает ходить, а вплотную к другому столбу сливается с ним
         private bool IsInTheWay(FurniturePlan item) {
-            const int approach = 10, apart = 5;
+            const int approach = 10, apart = 5, verge = 4;
             RectInt area = item.Footprint;
-            return _plan.Houses.Any(h => h.Drawn.Overlaps(area) || h.Plan.Passages.Any(p => p.IsEntrance && new RectInt(h.Position.x + p.Area.xMin - 1, h.Position.y + p.Area.yMin - approach, p.Area.width + 2, approach).Overlaps(area))) ||
+            return _plan.Houses.Any(h => h.Drawn.Overlaps(area) || h.Plan.IsPrivate && Shrink(h.Plot).Overlaps(area) || h.Plan.Passages.Any(p => p.IsEntrance && new RectInt(h.Position.x + p.Area.xMin - 1, h.Position.y + p.Area.yMin - approach, p.Area.width + 2, approach).Overlaps(area))) ||
                    _plan.IsTouchingPavilion(area) || _plan.Playgrounds.Concat(_plan.Surfaces).Any(area.Overlaps) ||
                    _plan.Objects.Any(o => o.Type is FurnitureType.PowerPole or FurnitureType.Lamppost or FurnitureType.TallLamp or FurnitureType.MidVoltagePole && (o.Position - item.Position).sqrMagnitude < apart * apart);
+
+            // У самого забора опора стоит, посреди огорода нет
+            RectInt Shrink(RectInt plot) => new(plot.xMin + verge, plot.yMin + verge, Mathf.Max(0, plot.width - 2 * verge), Mathf.Max(0, plot.height - 2 * verge));
         }
     }
 }

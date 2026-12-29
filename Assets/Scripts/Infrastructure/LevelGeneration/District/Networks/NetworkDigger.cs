@@ -127,6 +127,12 @@ namespace LevelGeneration {
             }
         }
 
+        // Не проходит ли линия под домом
+        public bool IsClear(List<Vector2> line) {
+            const float toWall = 1.2f;
+            return Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(line)) + 1).All(i => _ground.GetDistanceToHouse(CityCurve.GetPoint(line, i).point) >= toWall);
+        }
+
         // Насколько тесно вдоль всей линии
         public float GetCrowding(List<Vector2> line) {
             float length = CityCurve.GetLength(line), crowding = 0f;
@@ -135,12 +141,13 @@ namespace LevelGeneration {
                 crowding += _ground.Area.Contains(cell) ? _router.GetCrowding(cell) + _ground.GetCost(_ground.GetIndex(cell), _tree.Kind) : 0f;
             }
 
-            return crowding;
+            const float underHouse = 1000000f;
+            return IsClear(line) ? crowding : underHouse;
         }
 
         public float GetDistance(NetworkConsumer consumer) => consumer.Starts.Min(s => _router.GetDistanceToGoal(s.cell));
 
-        private bool TryConnect(NetworkConsumer consumer) {
+        public bool TryConnect(NetworkConsumer consumer) {
             List<Vector2> points = _router.Find(consumer.Starts, _ground.GetPlot(consumer.Node.House));
             if (points == null) {
                 return false;

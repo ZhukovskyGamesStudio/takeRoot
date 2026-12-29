@@ -70,7 +70,7 @@ namespace LevelGeneration {
 
                 float place = isOverhead ? StreetSection.GetPolePlace(road) : StreetSection.GetPlace(road, asKind ?? kind);
                 foreach ((float from, float to, bool isForward, bool isBackward, bool isTrunk) in joined) {
-                    foreach (StreetMain part in StreetMain.Cut(CityCurve.Shift(CityCurve.Cut(road.Points, from, to), place), _plan.Area)) {
+                    foreach (StreetMain part in CutBeside(CityCurve.Cut(road.Points, from, to), place)) {
                         (part.Road, part.IsTrunk, part.IsFedAtStart, part.IsFedAtEnd) = (road, isTrunk, part.IsStartOutside && isForward, part.IsEndOutside && isBackward);
                         mains.Add(part);
                     }
@@ -78,6 +78,22 @@ namespace LevelGeneration {
             }
 
             return mains;
+        }
+
+        // Место в поперечнике, а если там уже дом, то ближе к дороге
+        private List<StreetMain> CutBeside(List<Vector2> middle, float place) {
+            const int maxShift = 10;
+            List<StreetMain> first = null;
+            for (int shift = 0; shift <= maxShift && shift < Mathf.Max(1f, Mathf.Abs(place)); shift++) {
+                List<StreetMain> parts = StreetMain.Cut(CityCurve.Shift(middle, place - Mathf.Sign(place) * shift), _plan.Area);
+                if (parts.All(p => IsClear(p.Points))) {
+                    return parts;
+                }
+
+                first ??= parts;
+            }
+
+            return first;
         }
 
         // Проездом или полем сети идут рядом, каждая на своём месте. Задело дом — вся полоса чуть сдвигается. Не обойти — дальше ведут уже по двору
@@ -136,7 +152,7 @@ namespace LevelGeneration {
         }
 
         private IEnumerable<StreetMain> Cut(RoadLine road, float place) {
-            List<StreetMain> parts = StreetMain.Cut(CityCurve.Shift(road.Points, place), _plan.Area);
+            List<StreetMain> parts = CutBeside(road.Points, place);
             parts.ForEach(p => p.Road = road);
             return parts;
         }

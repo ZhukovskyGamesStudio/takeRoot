@@ -58,7 +58,8 @@ namespace LevelGeneration {
                 NetworkKind.ColdWater => half * 0.68f,
                 NetworkKind.Telecom => half + shoulder,
                 NetworkKind.Gas => -half - gasShoulder,
-                NetworkKind.Heat or NetworkKind.HotWater => half + 2f * beyondGas,
+                NetworkKind.Heat => half + 2f * beyondGas,
+                NetworkKind.HotWater => half + 2f * beyondGas + 1f,
                 _ => -half - gasShoulder - beyondGas
             };
         }

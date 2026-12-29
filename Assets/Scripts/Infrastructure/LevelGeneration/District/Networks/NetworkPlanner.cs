@@ -15,6 +15,9 @@ namespace LevelGeneration {
         private readonly List<NetworkTree> _trees = new();
         private readonly List<NetworkNode> _transformers = new(), _heatPoints = new(), _gasPoints = new();
         private readonly List<(NetworkNode node, List<PlacedHouse> houses)> _cabinets = new();
+
+        // Дома, которые греют воду сами
+        private readonly Dictionary<PlacedHouse, NetworkNode> _ownHeat = new();
         private NetworkGround _ground;
         private NetworkDigger _digger;
 
@@ -49,6 +52,7 @@ namespace LevelGeneration {
             Wells.AddSewer(sewer);
             ConnectHouses(water, taps);
             Wells.AddWater(water);
+            FeedOwnHeat(water);
             AddGas(gas);
             AddMidVoltage(midVoltage);
             AddLowVoltage();
@@ -57,6 +61,10 @@ namespace LevelGeneration {
             foreach (NetworkTree tree in _trees) {
                 tree.Merge();
                 _plan.Networks.Lines.AddRange(tree.GetLines());
+            }
+
+            foreach (NetworkNode node in _digger.Lost) {
+                Debug.LogWarning($"No way for {node.Kind} to {node.Type} at {node.Position}");
             }
 
             _plan.Networks.Nodes.AddRange(_plan.Networks.Lines.SelectMany(l => new[] { l.From, l.To }).Distinct());
@@ -172,6 +180,9 @@ namespace LevelGeneration {
 
         private void AddHeat() {
             List<NetworkConsumer> houses = GetInlets(NetworkKind.Heat), hotHouses = GetInlets(NetworkKind.HotWater);
+            List<PlacedHouse> own = hotHouses.Select(h => h.Node.House).Where(h => IsFarFromHeatPoint(h) && houses.Any(c => c.Node.House == h)).Distinct().ToList();
+            own.ForEach(h => HeatOwnWater(houses.Find(c => c.Node.House == h), hotHouses.Where(c => c.Node.House == h)));
+            hotHouses.RemoveAll(h => own.Contains(h.Node.House));
             NetworkTree main = null;
             bool hasCity = _streets.HasCityMain(NetworkKind.Heat);
             Vector2? neighbour = _heatPoints.Count == 0 && !hasCity && houses.Count + hotHouses.Count > 0 ? FindInCity(GetMiddle(houses.Concat(hotHouses)), BuildingKind.HeatPoint) : null;
@@ -195,6 +206,34 @@ namespace LevelGeneration {
 
             hot.Prune(IsUsed);
             Wells.ShareChambers(hot, new[] { main, heat }.Where(t => t != null));
+        }
+
+        // До ближайшего теплового пункта слишком далеко: воду такой дом греет сам, в своём узле ввода тепла
+        private bool IsFarFromHeatPoint(PlacedHouse house) {
+            const float reach = 380f * CityCells.TilesPerMeter;
+            return _heatPoints.Count == 0 && !_city.Buildings.Any(b => b.Kind == BuildingKind.HeatPoint && Vector2.Distance(_streets.ToTiles(b.Area.center), house.Area.center) < reach);
+        }
+
+        private void HeatOwnWater(NetworkConsumer heat, IEnumerable<NetworkConsumer> hot) {
+            heat.Node.Type = NetworkNodeType.HeatPoint;
+            _ownHeat[heat.Node.House] = heat.Node;
+            NetworkTree tree = new(NetworkKind.HotWater);
+            tree.Roots.Add(heat.Node);
+            foreach (NetworkConsumer inlet in hot) {
+                tree.Add(heat.Node, inlet.Node, GetInside(heat.Node.Position, inlet.Node.Position));
+            }
+
+            _trees.Add(tree);
+        }
+
+        // Внутри дома вдоль стен
+        private static List<Vector2> GetInside(Vector2 from, Vector2 to) => NetworkTree.RemoveStraight(new List<Vector2> { from, new(to.x, from.y), to });
+
+        // Холодная вода от ввода доходит до своего нагревателя
+        private void FeedOwnHeat(NetworkTree water) {
+            foreach (NetworkNode inlet in water.Nodes.Where(n => n.Type == NetworkNodeType.Inlet && n.House != null && _ownHeat.ContainsKey(n.House)).ToList()) {
+                water.Add(inlet, _ownHeat[inlet.House], GetInside(inlet.Position, _ownHeat[inlet.House].Position));
+            }
         }
 
         private NetworkTree LayHotWater(Vector2 middle) {
@@ -296,10 +335,6 @@ namespace LevelGeneration {
             _trees.Add(tree);
             _wires.JoinLines(line => line.Any(n => n.Type == NetworkNodeType.Edge));
             List<NetworkConsumer> consumers = GetInlets(NetworkKind.LowVoltage);
-            consumers.AddRange(_wires.Unreached.Where(h => consumers.All(c => c.Node.House != h)).Select(h => {
-                Vector2Int meter = h.Position + h.Plan.Wiring.Points.Find(p => p.Type == WirePointType.Meter).Position;
-                return NetworkConsumer.AtWall(new NetworkNode { Type = NetworkNodeType.Inlet, Kind = NetworkKind.LowVoltage, House = h, Position = meter }, h.IsStreetOnNorth ? Side.North : Side.South, _ground);
-            }));
             consumers.AddRange(_plan.Pavilions.Where(p => p.Type is FurnitureType.Kiosk or FurnitureType.KioskModern).Select(p => CreateThing(p, NetworkKind.LowVoltage)));
             _digger.Begin(tree);
             _transformers.ForEach(_digger.AddOrigin);
@@ -334,11 +369,11 @@ namespace LevelGeneration {
             _trees.Add(tree);
             _digger.Begin(tree);
             _transformers.ForEach(_digger.AddOrigin);
-            AddBorderIfDark(tree, consumers);
             foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks)) {
                 AddLampLine(tree, road, consumers);
             }
 
+            AddBorderIfDark(tree, consumers);
             _digger.ConnectAll(consumers);
         }
 
@@ -351,20 +386,48 @@ namespace LevelGeneration {
                 return;
             }
 
-            NetworkConsumer nearest = row.Select(r => r.lamp).OrderBy(_digger.GetDistance).First();
-            _digger.ConnectAll(new[] { nearest });
-            consumers.Remove(nearest);
-            List<Vector2> middle = CityCurve.Cut(road.Points, row[0].along, row[^1].along);
-            float place = StreetSection.GetPlace(road, NetworkKind.Lighting);
+            float place = StreetSection.GetPlace(road, NetworkKind.Lighting), first = row[0].along, last = row[^1].along;
+            // Своей будки нет: кабель приходит вдоль этой же улицы с ближнего края
+            float? start = _transformers.Count > 0 ? null : FindExit(road, place, first, -1), end = _transformers.Count > 0 ? null : FindExit(road, place, last, 1);
+            if (start != null && (end == null || first - start <= end - last)) {
+                (first, end) = (start.Value, null);
+            } else if (end != null) {
+                (last, start) = (end.Value, null);
+            }
+
+            List<Vector2> middle = CityCurve.Cut(road.Points, first, last);
             // Рядом с уже проложенным кабелем, а не на нём
             List<Vector2> cable = new[] { 0f, -1f, 1f, -2f, 2f, -3f, -4f }.Select(shift => CityCurve.Shift(middle, place + shift)).OrderBy(_digger.GetCrowding).First();
+            if (!_digger.IsClear(cable)) {
+                return;
+            }
+
+            NetworkNode edge = null;
+            if (start != null || end != null) {
+                edge = new NetworkNode { Type = NetworkNodeType.Edge, Kind = NetworkKind.Lighting, Position = start != null ? cable[0] : cable[^1], IsSource = true };
+                tree.Roots.Add(edge);
+            } else {
+                AddBorderIfDark(tree, consumers);
+                NetworkConsumer nearest = row.Select(r => r.lamp).OrderBy(_digger.GetDistance).FirstOrDefault(_digger.TryConnect);
+                if (nearest == null) {
+                    return;
+                }
+
+                consumers.Remove(nearest);
+            }
+
             NetworkNode Joint(Vector2 place) => new() { Type = NetworkNodeType.Joint, Kind = NetworkKind.Lighting, Position = place };
             List<NetworkLink> added = new();
-            NetworkNode previous = null;
+            NetworkNode previous = start != null ? edge : null;
             for (int i = 0; i < row.Count; i++) {
                 float along = CityCurve.GetNearest(cable, row[i].lamp.Node.Position).along;
                 NetworkNode joint = Joint(CityCurve.GetPoint(cable, along).point);
-                if (previous != null) {
+                // Фонарь на самом краю карты подключён прямо к началу кабеля
+                if (edge != null && (edge.Position - joint.Position).magnitude < 0.5f) {
+                    joint = edge;
+                }
+
+                if (previous != null && previous != joint) {
                     float from = CityCurve.GetNearest(cable, previous.Position).along;
                     if (along - from < 0.5f) {
                         continue;
@@ -378,7 +441,26 @@ namespace LevelGeneration {
                 previous = joint;
             }
 
+            if (end != null && previous != edge) {
+                added.Add(tree.Add(previous, edge, CityCurve.Cut(cable, CityCurve.GetNearest(cable, previous.Position).along, CityCurve.GetLength(cable))));
+            }
+
             _digger.Open(added);
+        }
+
+        // Где полоса улицы доходит до края карты. null — улица кончается раньше
+        private float? FindExit(RoadLine road, float place, float from, int step) {
+            const float margin = 1f;
+            float length = CityCurve.GetLength(road.Points);
+            for (float along = from; along >= 0f && along <= length; along += step) {
+                (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
+                Vector2 cell = point + Vector2.Perpendicular(direction) * place;
+                if (cell.x < margin || cell.y < margin || cell.x > _plan.Area.xMax - 1 - margin || cell.y > _plan.Area.yMax - 1 - margin) {
+                    return along;
+                }
+            }
+
+            return null;
         }
 
         // Своей будки нет: кабель приходит с края, за которым стоит ближайшая

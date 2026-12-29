@@ -137,7 +137,7 @@ namespace LevelGeneration {
         }
 
         private void AddRoads() {
-            const float zebraMargin = 1f, kerb = 0.4f, toKerb = 1.3f;
+            const float zebraMargin = 1f, toLine = 1.3f, kerb = 0.4f, toKerb = 1.3f;
             foreach (RoadLine road in _plan.Roads.Where(r => r.IsPaved && !r.IsTrack)) {
                 float half = road.Width / 2f;
                 bool hasKerb = !road.IsRough;
@@ -154,7 +154,7 @@ namespace LevelGeneration {
                         }
 
                         bool isAtKerb = hasKerb && Mathf.Abs(aside - half - kerb / 2f) < toKerb;
-                        bool isAtLine = road.HasMarking && aside < Hatch;
+                        bool isAtLine = road.HasMarking && aside < toLine;
                         bool isAtZebra = aside < half + Hatch && IsNearZebra(zebras, along + part * length, ZebraPlanner.Width / 2f + zebraMargin);
                         _noHatch[index] |= isAtKerb || isAtLine || isAtZebra;
                     }
@@ -232,7 +232,7 @@ namespace LevelGeneration {
             AddSoil(new RectInt(0, Area.yMax - edgeWidth, Area.width, edgeWidth), edge);
             for (int i = 0; i < Count; i++) {
                 Vector2Int cell = GetCell(i);
-                _noHatch[i] |= cell.x < edgeWidth || cell.y < edgeWidth || cell.x >= Width - edgeWidth || cell.y >= Area.height - edgeWidth;
+                _noHatch[i] |= cell.x < 1 || cell.y < 1 || cell.x >= Width - 1 || cell.y >= Area.height - 1;
             }
         }
 

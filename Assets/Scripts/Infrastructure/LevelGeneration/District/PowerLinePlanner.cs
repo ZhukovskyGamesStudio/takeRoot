@@ -27,9 +27,6 @@ namespace LevelGeneration {
         // Столбы, провода между ними и вводы частных домов
         public NetworkTree Network { get; } = new(NetworkKind.LowVoltage);
 
-        // Дома, до которых от столба не дотянуться: им кабель
-        public List<PlacedHouse> Unreached { get; } = new();
-
         public PowerLinePlanner(DistrictPlan plan) {
             _plan = plan;
         }
@@ -50,7 +47,7 @@ namespace LevelGeneration {
                 ConnectPoles(road, distance);
             }
 
-            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.Wiring != null)) {
+            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsPrivate)) {
                 ConnectHouse(house);
             }
         }
@@ -108,6 +105,8 @@ namespace LevelGeneration {
         public void JoinLines(System.Func<HashSet<NetworkNode>, bool> isReady) {
             while (true) {
                 List<HashSet<NetworkNode>> lines = Network.GetComponents().Where(l => l.Any(n => n.Type == NetworkNodeType.Pole)).ToList();
+                // Одинокий столб в тупике тоже часть линии
+                lines.AddRange(_poles.Values.Where(p => !lines.Any(l => l.Contains(p))).Select(p => new HashSet<NetworkNode> { p }));
                 (NetworkNode from, NetworkNode to) = lines.Where(l => !isReady(l)).SelectMany(l => lines.Where(o => o != l).SelectMany(o => GetPoles(l).SelectMany(a => GetPoles(o).Select(b => (a, b)))))
                     .Where(p => Vector2.Distance(p.a.Position, p.b.Position) < MaxJoin && !_plan.Houses.Any(h => IsCrossing(p.a.Position, p.b.Position, h.Area)))
                     .OrderBy(p => (p.a.Position - p.b.Position).sqrMagnitude).FirstOrDefault();
@@ -141,12 +140,11 @@ namespace LevelGeneration {
         }
 
         private void ConnectHouse(PlacedHouse house) {
-            WirePoint meter = house.Plan.Wiring.Points.Find(p => p.Type == WirePointType.Meter);
-            if (meter == null) {
+            if (house.Plan.Inlets.Find(i => i.Kind == NetworkKind.LowVoltage) is not { } inlet) {
                 return;
             }
 
-            Vector2Int cell = house.Position + meter.Position;
+            Vector2Int cell = house.Position + inlet.Position;
             float height = house.IsStreetOnNorth ? BackHookHeight + house.Lift : HookHeight;
             Vector2 hook = new(cell.x + HookShift, cell.y - 0.5f + height);
             foreach (FurniturePlan pole in _plan.Objects.Where(o => o.Type == FurnitureType.PowerPole).OrderBy(o => (o.Position - cell).sqrMagnitude)) {
@@ -169,7 +167,6 @@ namespace LevelGeneration {
             }
 
             // Столба рядом нет: кабель лежит под землёй, и видно его только в линзе
-            Unreached.Add(house);
             if (house.Plan.WallItems.Find(i => i.Type == WallItemType.ElectricMeter) is { } box) {
                 box.Type = WallItemType.ElectricMeterInGround;
             }
