@@ -1,6 +1,7 @@
 """Подвал: стены, полы, земля вокруг, двери, лестница с люком. Запуск из корня: python Tools/ArtGeneration/basement.py [имя ...]
 
 Оборудование и вещи подвала рисует basement_items.py."""
+import math
 import os
 import random
 import sys
@@ -9,9 +10,9 @@ import guard  # не даёт писать поверх нарисованног
 import draw
 from apartments import bricks
 from courtyard import finish, tones
-from draw import Canvas
+from draw import SHADOW, Canvas
 from garages import fit_opening, hinge, leaf, rust_along
-from networks_indoor import WIDE as LETTERS, write_wide
+from networks_indoor import WIDE as LETTERS
 from solids import Scene, box
 from yard import CELL, WALLPAPERS, shade
 
@@ -48,11 +49,25 @@ def tint(c, x, y, k):
     c.im.putpixel((x, y), (round(r * k), round(g * k), round(b * k), a))
 
 
-def damp(c, rnd, low=15, high=23):
-    """Снизу бетон сырой: у пола темнее, выше полутон."""
+def ragged(rnd, low, high):
+    """Граница облезшей побелки: крупные языки и мелкие зубцы, концы сходятся."""
+    rows = noise(rnd, W, 11)[7] * 0.7 + noise(rnd, W, 60)[9] * 0.3
+    rows = (rows - rows.min()) / (rows.max() - rows.min())
+    return [round(low + v * (high - low)) for v in rows]
+
+
+def blots(rnd, count, wide, high):
+    """Пятна со рваным краем: списки точек вокруг случайной середины."""
+    for _ in range(count):
+        x, y, a, b = rnd.randrange(W), rnd.random(), rnd.randint(*wide) / 2, rnd.randint(*high) / 2
+        yield x, y, [(i, j) for i in range(-5, 6) for j in range(-3, 4) if math.hypot(i / (a + 0.3), j / (b + 0.3)) < rnd.uniform(0.85, 1.1)]
+
+
+def damp(c, rnd, low=15, high=23, wet=0.85):
+    """Снизу стена сырая: у пола темнее, выше полутон."""
     for x, level in enumerate(wave(rnd, low, high, (5, 14))):
         for y in range(WALL - level, WALL):
-            tint(c, x, y, 0.93 if y < WALL - level // 2 - 1 else 0.85)
+            tint(c, x, y, (1 + wet) / 2 if y < WALL - level // 2 - 1 else wet)
     c.px = c.im.load()
 
 
@@ -66,40 +81,107 @@ def blocks(name, base, mortar, lime=None):
     rnd = random.Random(name)
     c = Canvas(W, WALL)
     y0 = 0
-    washed = wave(rnd, 44, 54, (3, 9))
+    # Швы белила держат лучше выступающих блоков
+    washed = ragged(rnd, 34, 64) if lime else None
+    painted = lambda x, y, slack=0: lime and y < WALL - washed[x % W] + slack
+    corners = []
     for joints, high in zip(JOINTS, COURSES):
         tone_of = [rnd.choice((0.97, 0.985, 1, 1.015, 1.03)) for _ in joints]
+        # Верхнее ребро блока выбито местами: сплошная фаска делает из блоков кнопки
+        worn = {(x + i) % W for x in (rnd.randrange(W) for _ in range(14)) for i in range(rnd.randint(4, 14))}
+        corners += [(j + 2, y0, 1) for j in joints] + [(j - 1, y0 + high - 3, -1) for j in joints]
         for x in range(W):
             block = max((i for i, j in enumerate(joints) if x >= j), default=len(joints) - 1)
             near, to_right = min((x - j) % W for j in joints), min((j - x) % W for j in joints)
             for up in range(high):
                 is_mortar = up >= high - 2 or near < 2
-                is_light, is_dark = up == 0 or near == 2, up == high - 3 or to_right == 1
-                if lime and y0 + up < WALL - washed[x]:
-                    k = 0.86 if is_mortar else 1.03 if is_light else 0.94 if is_dark else (tone_of[block] - 1) * 0.5 + 1
+                is_light, is_dark = (up == 0 or near == 2) and x not in worn, up == high - 3 or to_right == 1
+                if painted(x, y0 + up, 6 if is_mortar else 0):
+                    k = 0.88 if is_mortar else 1.03 if is_light else 0.94 if is_dark else (tone_of[block] - 1) * 0.5 + 1
                     c.dot(x, y0 + up, shade(lime, k))
+                elif lime and not is_mortar and x % 23 > 9 and painted(x, y0 + up, 2):
+                    c.dot(x, y0 + up, "989589")
                 else:
                     c.dot(x, y0 + up, mortar if is_mortar else shade(base, tone_of[block] * (1.07 if is_light else 0.9 if is_dark else 1)))
         y0 += high
+    # Сколы на углах блоков
+    for x, y, down in rnd.sample(corners, 9):
+        wide, high = rnd.randint(3, 6), rnd.randint(2, 3)
+        for j in range(high):
+            for i in range(wide - j):
+                c.dot((x + i * (1 if down > 0 else -1)) % W, y + j * down, "6c6964" if j < high - 1 else "938f89" if down > 0 else "6c6964")
+    # Трещины: от шва вниз ступеньками
+    for x, y in ((236, 40), (92, 118)):
+        for i in range(rnd.randint(16, 24)):
+            c.dot(x, y + i, shade(lime, 0.8) if painted(x, y + i) else "5c5955")
+            x += rnd.choice((0, 0, 1, -1, 1))
+    if lime:
+        flakes(c, rnd, washed, shade(base, 1), "a8a49b")
     # Поры и крошка: редкие короткие чёрточки в полтона
     for _ in range(300):
         x, y, k = rnd.randrange(W), rnd.randrange(WALL), rnd.choice((0.955, 0.955, 1.04))
         for i in range(rnd.randint(1, 3)):
             tint(c, (x + i) % W, y, k)
-    damp(c, rnd)
+    damp(c, rnd, wet=0.92)
     cut_wall(c, name)
+
+
+def flakes(c, rnd, washed, bare, lime):
+    """Проплешины выше края побелки и островки ниже."""
+    for tone, side in ((bare, -1), (lime, 1)):
+        for x, share, spots in blots(rnd, 12, (4, 10), (2, 5)):
+            y = WALL - washed[x] + side * round(6 + share * 14)
+            for i, j in spots:
+                c.dot((x + i) % W, min(WALL - 4, y + j), tone)
+
+
+def old_bricks(rnd, brick, mortar, spread=True):
+    """Кладка, в которой разнятся сами кирпичи, а шов кое-где выкрошился."""
+    c = Canvas(W, WALL)
+    bricks(c, rnd, 0, WALL, brick, mortar)
+    joint, seen, px = draw.color(mortar), set(), c.im.load()
+    for y in range(WALL):
+        for x in range(W):
+            if (x, y) in seen or px[x, y] == joint:
+                continue
+            stack, whole = [(x, y)], []
+            seen.add((x, y))
+            while stack:
+                a, b = stack.pop()
+                whole.append((a, b))
+                for n in (((a + 1) % W, b), ((a - 1) % W, b), (a, b + 1), (a, b - 1)):
+                    if 0 <= n[1] < WALL and n not in seen and px[n] != joint:
+                        seen.add(n)
+                        stack.append(n)
+            luck = rnd.random()
+            tone = shade(brick, 0.86) if luck < 0.05 else "88654f" if luck < 0.12 else None
+            if spread and tone:
+                for a, b in whole:
+                    c.dot(a, b, tone)
+    return c
 
 
 def brick_wall(name, brick, mortar, lime=None):
     """Перегородки кладовых и погреб: старый кирпич. lime — побелён, снизу облез до кирпича."""
     rnd = random.Random(name)
-    c = Canvas(W, WALL)
-    bricks(c, rnd, 0, WALL, brick, mortar)
+    c = old_bricks(rnd, brick, mortar)
+    seam = draw.color(mortar)
+    seams = [(x, y) for y in range(WALL) for x in range(W) if c.im.getpixel((x, y)) == seam and c.im.getpixel(((x + 1) % W, y)) == seam]
+    for x, y in rnd.sample(seams, 15):
+        for i in range(rnd.randint(4, 8)):
+            if c.im.getpixel(((x + i) % W, y)) == seam:
+                c.dot((x + i) % W, y, shade(mortar, 0.76))
     if lime:
-        white = Canvas(W, WALL)
-        bricks(white, random.Random(name), 0, WALL, lime, shade(lime, 0.88))
-        for x, level in enumerate(wave(rnd, 34, 46, (3, 8))):
+        white = old_bricks(random.Random(name), lime, shade(lime, 0.93), False)
+        # Белила местами затянули шов
+        for x, y in rnd.sample(seams, 40):
+            for i in range(rnd.randint(6, 14)):
+                white.dot((x + i) % W, y, lime)
+        washed = ragged(rnd, 28, 56)
+        for x, level in enumerate(washed):
             c.im.paste(white.im.crop((x, 0, x + 1, WALL - level)), (x, 0))
+        c.px = c.im.load()
+        flakes(c, rnd, washed, brick, shade(lime, 0.97))
     damp(c, rnd)
     cut_wall(c, name)
 
@@ -157,10 +239,12 @@ def packed_earth():
     c = Canvas(size, size)
     patches(c, rnd, size, ((0.16, shade(base, 0.96)), (0.86, base), (2, shade(base, 1.035))), (9, 21))
     specks(c, rnd, size, 150, (shade(base, 0.82), shade(base, 1.17)))
-    for _ in range(16):
+    for wide, high in ((1, 0), (2, 1), (3, 1), (1, 1), (2, 1), (1, 0), (3, 2)):
         x, y = rnd.randrange(4, size - 6), rnd.randrange(4, size - 6)
-        c.rect(x, y, x + 2, y + 1, "7b736a")
-        c.rect(x, y + 2, x + 2, y + 2, shade(base, 0.7))
+        c.rect(x, y, x + wide, y + high, "6c645b", 1 if wide > 1 and high else 0)
+        if wide > 1:
+            c.rect(x + 1, y, x + wide - 1, y, "787066")
+        c.rect(x, y + high + 1, x + wide, y + high + 1, shade(base, 0.78))
     cut_floor(c, "packed_earth")
 
 
@@ -168,7 +252,7 @@ def soil():
     """Земля вокруг подвалов, 8 на 8 метров: почти чёрная, редкие камни. Спорить с комнатами не должна."""
     size, rnd, base = 512, random.Random("soil"), "2f2822"
     c = Canvas(size, size)
-    patches(c, rnd, size, ((0.25, shade(base, 0.88)), (0.78, base), (2, shade(base, 1.11))), (9, 23))
+    patches(c, rnd, size, ((0.3, shade(base, 0.95)), (0.74, base), (2, shade(base, 1.05))), (12, 29))
     specks(c, rnd, size, 700, (shade(base, 0.76), shade(base, 1.25)))
     stone = tones("4d463f")
     for _ in range(44):
@@ -183,14 +267,14 @@ def soil():
 HEIGHT = 4 * CELL
 
 
-def padlock(c, x, y):
-    """Навесной замок, x и y — левый верхний угол корпуса, дужка уходит под накладку."""
-    c.rect(x + 1, y - 4, x + 6, y - 1, "2d2f33")
-    c.rect(x + 2, y - 4, x + 5, y - 1, "9a9d9f")
-    c.rect(x + 3, y - 4, x + 4, y - 1, "2d2f33")
-    c.framed(x, y, x + 7, y + 8, "8f7a45", "2f2718")
-    c.rect(x + 1, y + 1, x + 6, y + 1, "b39c62")
-    c.rect(x + 3, y + 4, x + 4, y + 6, "2f2718")
+def padlock(c, x, y, reach, body="8f7a45"):
+    """Навесной замок, x и y — левый верхний угол корпуса, дужка продета сквозь ушко накладки на reach выше."""
+    c.rect(x + 1, y - reach - 1, x + 6, y - 1, "2d2f33", 1)
+    c.rect(x + 2, y - reach, x + 5, y - 1, "9a9d9f")
+    c.rect(x + 3, y - reach + 1, x + 4, y - 1, "2d2f33")
+    c.framed(x, y, x + 7, y + 8, body, "2a2620")
+    c.rect(x + 1, y + 1, x + 6, y + 1, shade(body, 1.25))
+    c.rect(x + 3, y + 4, x + 4, y + 6, "2a2620")
 
 
 def basement_door():
@@ -216,22 +300,31 @@ def basement_door():
     c.rect(15, 20, 49, 34, k[1])
     c.framed(14, 19, 48, 33, "cbc6bb", "4a4a49")
     c.rect(15, 32, 47, 32, "a39d92")
-    write_wide(c, 16, 23, "ПОДВАЛ", "35322f")
+    # Буквы 4 на 7, Д шире: у неё ножки
+    x = 16
+    for letter in ("1111 1001 1001 1001 1001 1001 1001", "0110 1001 1001 1001 1001 1001 0110", "00110 01010 01010 01010 01010 11111 10001",
+                   "1110 1001 1001 1110 1001 1001 1110", "0110 1001 1001 1111 1001 1001 1001", "0111 0101 0101 0101 0101 0101 1001"):
+        for y, line in enumerate(letter.split()):
+            for i, bit in enumerate(line):
+                if bit == "1":
+                    c.dot(x + i, 23 + y, "35322f")
+        x += len(letter.split()[0]) + 1
     # Засов: полоса в двух скобах уходит в косяк
     c.rect(28, 68, 60, 69, k[1])
     c.rect(28, 62, 61, 67, "2d2f33")
     c.rect(29, 63, 61, 66, "7f8387")
     c.rect(29, 63, 61, 63, "a3a5a6")
-    for x in (32, 49):
+    for x in (32, 49, 57):
         c.framed(x, 60, x + 5, 69, "64686d", "2d2f33")
         c.rect(x + 1, 61, x + 4, 61, "9a9d9f")
-    padlock(c, 39, 71)
+    padlock(c, 40, 72, 7)
     # Ручка из прутка
     c.rect(52, 76, 54, 89, k[1])
     c.rect(50, 75, 53, 88, "2d2f33")
     c.rect(51, 76, 52, 87, "7f8387")
     c.rect(51, 76, 51, 86, "a3a5a6")
-    rust_along(c, random.Random("basement door"), 6, 57, HEIGHT - 4, 2, "6b4d43")
+    for x0, x1 in ((7, 18), (46, 56)):
+        rust_along(c, random.Random(x0), x0, x1, HEIGHT - 4, 1, "6b4d43")
     c.rect(0, HEIGHT - 2, 63, HEIGHT - 1, k[0])
     fit_opening(c, "basement_door")
 
@@ -239,8 +332,10 @@ def basement_door():
 DIGITS = {"1": "010110010010111", "2": "111001111100111", "3": "111001011001111", "4": "101101111001001", "7": "111001010010010"}
 
 
-def storage_door(name, base, number):
-    """Дверь кладовой жильца: планки с просветами на трёх поперечинах, навесной замок, номер на фанерке."""
+def storage_door(name, base, number, plate=(0, 0), patch=None, short=None, lock="8f7a45"):
+    """Дверь кладовой жильца: планки с просветами на трёх поперечинах, навесной замок, номер на фанерке.
+
+    plate — сдвиг фанерки, None — номер краской по доскам; patch — чужая доска взамен сломанной; short — обломанная снизу."""
     rnd, k, f = random.Random(name), tones(base), tones("5e5348")
     c = Canvas(64, HEIGHT)
     c.rect(0, 0, 63, HEIGHT - 1, f[0])
@@ -258,12 +353,14 @@ def storage_door(name, base, number):
     for i, x in enumerate((7, 16, 25, 33, 42, 51)):
         width = 6 if x in (25, 51) else 7
         end = HEIGHT - 5 - i * 5 % 3
-        tone = shade(base, (1, 0.94, 1.05, 0.98, 1.04, 0.95)[i])
+        if i == short:
+            end -= 7
+        tone = patch[1] if patch and patch[0] == i else shade(base, (1, 0.94, 1.05, 0.98, 1.04, 0.95)[i])
         c.rect(x, 8, x + width - 1, end, tone)
         c.rect(x, 8, x, end, shade(tone, 1.12))
         c.rect(x + width - 1, 8, x + width - 1, end, shade(tone, 0.8))
         c.rect(x, 8, x + width - 1, 9, shade(tone, 0.8))
-        c.rect(x, end - 6, x + width - 1, end, shade(tone, 0.86))
+        c.rect(x, end - 2 - i * 2 % 3 - (i % 4 == 1) * 2, x + width - 1, end, shade(tone, 0.86))
         a, y = x + rnd.randint(2, 4), rnd.choice((30, 44, 76, 84))
         c.rect(a, y, a, y + rnd.randint(9, 15), shade(tone, 0.88))
         for y in rails:
@@ -273,20 +370,36 @@ def storage_door(name, base, number):
     for y in (17, 105):
         c.framed(3, y, 24, y + 5, "57534f", "262322")
         c.rect(4, y + 1, 23, y + 1, "76706a")
+        c.rect(6, y, 6, y + 5, "262322")
+        for bolt in (10, 15, 21):
+            c.dot(bolt, y + 3, "262322")
+            c.dot(bolt, y + 2, "8f8982")
     # Накладка через косяк и замок
     c.framed(43, 63, 61, 68, "66686b", "2a2a2d")
     c.rect(44, 64, 60, 64, "85878a")
-    padlock(c, 49, 72)
+    for y in (65, 67):
+        c.dot(59, y, "2a2a2d")
+    padlock(c, 49, 73, 8, lock)
     wide = len(number) * 8 + 4
-    x0 = 31 - wide // 2
-    c.rect(x0 + 1, 35, x0 + wide + 1, 50, k[1])
-    c.framed(x0, 34, x0 + wide, 49, "b3a483", "4c3f2e")
-    c.rect(x0 + 1, 35, x0 + wide - 1, 35, "c6b898")
+    x0, y0, ink = 31 - wide // 2, 34, "3f4a55"
+    if plate:
+        x0, y0 = x0 + plate[0], y0 + plate[1]
+        gap = draw.color("1f1b19")
+        for x in range(x0 + 1, x0 + wide + 2):
+            if c.im.getpixel((x, y0 + 16)) != gap:
+                c.dot(x, y0 + 16, k[1])
+        c.framed(x0, y0, x0 + wide, y0 + 15, "b3a483", "4c3f2e")
+        c.rect(x0 + 1, y0 + 1, x0 + wide - 1, y0 + 1, "c6b898")
+    else:
+        ink = "c9c1ae"
     for i, digit in enumerate(number):
         for j, bit in enumerate(DIGITS[digit]):
             if bit == "1":
-                x, y = x0 + 3 + i * 8 + j % 3 * 2, 37 + j // 3 * 2
-                c.rect(x, y, x + 1, y + 1, "3f4a55")
+                x, y = (x0 + 3 if plate else 25) + i * 8 + j % 3 * 2, y0 + 3 + j // 3 * 2
+                for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                    # Краска не держится в щели между досками
+                    if plate or c.im.getpixel((x + a, y + b)) != draw.color("1f1b19"):
+                        c.dot(x + a, y + b, ink)
     # Порог
     c.rect(0, HEIGHT - 3, 63, HEIGHT - 1, f[1])
     c.rect(0, HEIGHT - 3, 63, HEIGHT - 3, f[2])
@@ -299,23 +412,36 @@ OLD_WOOD = "33271f", "4b3b2e", "5f4b3a", "765e48", "8c725a", "a1876c"
 LADDER_CUT = 112
 
 
-def leaning(x0, x1, high, d0, thick, slope):
-    """Брус, наклонённый от нас: чем выше, тем дальше."""
-    return lambda x, h, d: np.maximum(np.maximum(np.maximum(x0 - x, x - x1), np.maximum(-h, h - high)), np.maximum(d0 - (d - slope * h), d - slope * h - d0 - thick))
+def rails(c, y0, y1, dark=lambda y: 1):
+    """Два бруса приставной лестницы шириной 53 см. dark — насколько темно в этой строке."""
+    for x in (15, 44):
+        for y in range(y0, y1 + 1):
+            for i, tone in enumerate((0, 4, 3, 2, 0)):
+                c.dot(x + i, y, shade(OLD_WOOD[tone], dark(y)))
+
+
+def rung(c, y, dark=lambda y: 1, worn=0):
+    for j, tone in enumerate((0, 5, 5, 3, 3, 3, 0)):
+        c.rect(20, y + j, 43, y + j, shade(OLD_WOOD[tone], dark(y)))
+    if worn:
+        c.rect(worn, y + 1, worn + 7, y + 2, "b39a7e")
 
 
 def cellar_ladder():
-    """Приставная лестница в погребе: два бруса и перекладины. Нижняя и верхняя половины отдельно, как у лестниц дома."""
-    ground, slope, near = 252, 0.2, 10
-    c, s, rnd = Canvas(2 * CELL, 256), Scene(2 * CELL, 256, ground), random.Random(3)
+    """Приставная лестница в погребе, от пола до люка в потолке. Нижняя и верхняя половины отдельно, как у лестниц дома."""
+    high = 260
+    c = Canvas(2 * CELL, high)
+    foot = high - 13
+    # Тень: у ног на полу, выше пола на стене за лестницей, она начинается в 2 м от низа
     for x in (15, 44):
-        s.add(leaning(x, x + 5, 192, near, 7, slope), OLD_WOOD, 0.1)
-    for i in range(8):
-        h = 16 + i * 22
-        d = near + slope * h
-        s.add(box(19, 45, h, h + 4, d + 1, d + 5), OLD_WOOD, rnd.choice((0, 0.3, 0.5)))
-    finish(c, s, None, back=80, skirt=9)
-    for part, y0, y1 in (("upper", 0, 256 - LADDER_CUT), ("lower", 256 - LADDER_CUT, 256)):
+        c.rect(x + 5, 0, x + 7, high - 70, SHADOW)
+        c.rect(x + 2, foot + 1, x + 9, foot + 2, SHADOW)
+    rails(c, 0, foot)
+    for x in (15, 44):
+        c.rect(x, foot, x + 4, foot, OLD_WOOD[0])
+    for i in range(13):
+        rung(c, 5 + i * 18, worn={8: 26, 10: 30, 11: 24, 12: 28}.get(i, 0))
+    for part, y0, y1 in (("upper", 0, high - LADDER_CUT), ("lower", high - LADDER_CUT, high)):
         half = Canvas(64, y1 - y0)
         half.im = c.im.crop((0, y0, 64, y1))
         half.save(f"cellar_ladder_{part}", flat="половина готового рисунка")
@@ -338,8 +464,11 @@ def cellar_hatch():
         t = (y - y0) / (y1 - y0)
         return next(tone for limit, tone in ((0.12, 1), (0.28, 0.78), (0.46, 0.56), (0.66, 0.38), (2, 0.25)) if t < limit)
 
-    for y in range(y0, y1 + 1):
-        c.rect(x0, y, x1, y, shade("625d56", depth(y)))
+    # Граница темноты рваная: ровные полосы видны как ступени
+    uneven = [round(1.5 * math.sin(x / 5) + math.sin(x / 2.3)) for x in range(64)]
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            c.dot(x, y, shade("625d56", depth(y + uneven[x])))
     # Швы кладки на освещённой части стенки
     for y, start in ((y0 + 7, 0), (y0 + 15, 9), (y0 + 23, 0)):
         c.rect(x0, y, x1, y, shade("4d4943", depth(y)))
@@ -348,27 +477,21 @@ def cellar_hatch():
     # Бока проёма в тени кромки
     for x in (x0, x1 - 1):
         c.rect(x, y0, x + 1, y1, "211e1c")
-    # Верх лестницы: чем ниже, тем темнее
-    for y in range(y0 + 3, y1 + 1):
-        dark = max(0.3, depth(y))
-        for x in (18, 41):
-            c.rect(x - 1, y, x + 4, y, shade(k[0], dark))
-            c.rect(x, y, x + 3, y, shade(k[4], dark))
-            c.dot(x + 3, y, shade(k[2], dark))
-    for y in (y0 + 9, y0 + 27, y0 + 43):
-        dark = max(0.3, depth(y))
-        c.rect(22, y - 1, 41, y + 4, shade(k[0], dark))
-        c.rect(22, y, 41, y + 1, shade(k[5], dark))
-        c.rect(22, y + 2, 41, y + 3, shade(k[3], dark))
-    for x in (18, 41):
-        c.rect(x - 1, y0 + 1, x + 4, y0 + 3, k[0])
-        c.rect(x, y0 + 2, x + 3, y0 + 3, k[5])
+    # Верх лестницы: чем ниже, тем темнее; она ближе к свету, чем стенка
+    dark = lambda y: max(0.3, depth(y - 4))
+    rails(c, y0 + 1, y1, dark)
+    for x in (15, 44):
+        c.rect(x, y0 + 1, x + 4, y0 + 1, k[0])
+        c.rect(x + 1, y0 + 2, x + 3, y0 + 3, k[5])
+    for y in (62, 80, 98):
+        rung(c, y, dark)
     # Крышка стоит, чуть отклонившись назад: видны её торец и нижняя сторона с двумя поперечинами
     top = 2
     c.rect(4, top, 59, floor + 2, k[0])
     c.rect(5, top + 1, 58, top + 2, k[5])
+    c.rect(60, top + 6, 62, floor - 1, SHADOW)
     x = 5
-    for width, tone in zip((11, 10, 12, 10, 11), (1, 1.05, 0.96, 1.04, 0.98)):
+    for width, tone in zip((11, 10, 12, 10, 12), (1, 1.05, 0.96, 1.04, 0.98)):
         tone = shade(k[3], tone)
         c.rect(x, top + 4, x + width - 2, floor + 1, tone)
         c.rect(x, top + 4, x, floor + 1, shade(tone, 1.1))
@@ -391,12 +514,12 @@ def cellar_hatch():
 ITEMS = {
     "blocks": lambda: blocks("basement_blocks", "85827c", "6c6964"),
     "whitewash": lambda: blocks("basement_whitewash", "85827c", "6c6964", "aba79d"),
-    "brick": lambda: brick_wall("basement_brick", "7d5a4c", "8a7b70"),
+    "brick": lambda: brick_wall("basement_brick", "7d5a4c", "786a5f"),
     "cellar_brick": lambda: brick_wall("cellar_brick", "7a594b", "695d54", "aca598"),
     "screed": screed, "packed_earth": packed_earth, "soil": soil, "basement_door": basement_door,
     "storage_door_1": lambda: storage_door("storage_door_1", "857261", "12"),
-    "storage_door_2": lambda: storage_door("storage_door_2", "6f6a5b", "7"),
-    "storage_door_3": lambda: storage_door("storage_door_3", "7a5f4c", "34"),
+    "storage_door_2": lambda: storage_door("storage_door_2", "6f6a5b", "7", (3, 4), (1, "857261")),
+    "storage_door_3": lambda: storage_door("storage_door_3", "7a5f4c", "34", None, None, 3, "7f8387"),
     "cellar_ladder": cellar_ladder, "cellar_hatch": cellar_hatch}
 
 if __name__ == "__main__":

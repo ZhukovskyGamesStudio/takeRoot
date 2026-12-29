@@ -13,30 +13,82 @@ import solids
 from basement import OLD_WOOD, OUT
 from courtyard import FLAT, drum, finish, picker, rod, tones
 from draw import SHADOW, Canvas
-from market import POTATO, pile
-from networks_indoor import (BLUE_PIPE, CAST, FRAME, PAINT_GREEN, RED_HANDLE, RED_PIPE, base_frame, bolted, butterfly_x, dial, lay_under,
-                             outline_handles, rod_x)
+from market import POTATO
+from networks_indoor import (BLUE_PIPE, CAST, FRAME, PAINT_GREEN, RED_HANDLE, RED_PIPE, base_frame, dial, lay_under,
+                             rod_x)
 from solids import DEPTH, Scene, box, post, rod_d, union
 from yard import CELL, shade
 
-BRASS = tones("a08a4e")
+BRASS = tones("8f7b4e")
 STEEL = tones("9a9d9f")
 FLOOR = 4      # строк под полом: там тень
+
+
+RUST = "69473d"
+
+
+def rust(c, *spots):
+    """Потёки под сальниками и на стыках: x, y, ширина, высота. Прозрачное и обводку не трогает."""
+    for x0, y0, wide, high in spots:
+        for y in range(y0, y0 + high):
+            # Книзу потёк сходит на нет
+            for x in range(x0, x0 + max(1, round(wide * (1 - (y - y0) / high)))):
+                r, g, b, a = c.im.getpixel((x, y))
+                if a == 255 and r + g + b > 190:
+                    c.dot(x, y, RUST)
+
+
+def outline_wheels(c):
+    """Красная ручка обведена снаружи. Просветы между спицами остаются просветами, а не точками."""
+    paint = {solids.color(k) for k in RED_HANDLE}
+    w, h = c.im.size
+    source = c.im.copy()
+    is_red = lambda x, y: source.getpixel((x, y)) in paint
+    outside, seen = set(), set()
+    for start in ((x, y) for y in range(h) for x in range(w)):
+        if start in seen or is_red(*start):
+            continue
+        stack, area = [start], [start]
+        seen.add(start)
+        while stack:
+            x, y = stack.pop()
+            for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= n[0] < w and 0 <= n[1] < h and n not in seen and not is_red(*n):
+                    seen.add(n)
+                    stack.append(n)
+                    area.append(n)
+        if len(area) > 40:
+            outside.update(area)
+        else:
+            for x, y in area:
+                c.dot(x, y, "2f3134")
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            if is_red(x, y) and any((x + a, y + b) in outside for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                c.dot(x, y, RED_HANDLE[0])
+
+
+def flange_top(x_at, cd, r):
+    """Четыре болта и отверстие трубы на верхнем фланце патрубка."""
+    def rule(x, y, d, n):
+        top, a, b = n[1] > 0.7, x - x_at, (d - cd) / FLAT
+        return [(top & (np.hypot(a, b) < r * 0.5), "35383b")] + [(top & (np.hypot(a - i * r * 0.78, b - j * r * 0.5) < 1.1), "474a4f") for i in (-1, 1) for j in (-1, 1)]
+    return picker(rule)
 
 
 def wheel(cx, h, cd, r=8.5, thick=1.7):
     """Штурвал плашмя: обод эллипсом и одна спица поперёк."""
     return union(lambda x, y, d: np.hypot(np.hypot(x - cx, (d - cd) / FLAT) - r, y - h) - thick,
-                 box(cx - r, cx + r, h - 1, h + 1, cd - 1, cd + 1), post(cx, cd, 2.2, h - 2, h + 2))
+                 box(cx - r, cx + r, h - 0.7, h + 0.7, cd - 0.7, cd + 0.7), post(cx, cd, 1.6, h - 2, h + 1.5))
 
 
 def gate_valve(s, x, cd, ch, r, stem=11, size=8.5):
     """Задвижка на трубе вдоль экрана: корпус между фланцами, крышка, шток, штурвал. x — середина."""
     for at in (x - 8, x + 5):
         s.add(rod_x(cd, ch, r + 3, at, at + 3), CAST, 0.2)
-    s.add(rod_x(cd, ch, r + 1.6, x - 5, x + 5), CAST, -0.5)
+    s.add(rod_x(cd, ch, r + 1.6, x - 5, x + 5), CAST, -0.5, merge=f"valve {x}", seam=False)
     top = ch + r + 7
-    s.add(box(x - 4, x + 4, ch, top, cd - 4, cd + 4), CAST, 0)
+    s.add(box(x - 4, x + 4, ch, top, cd - 4, cd + 4), CAST, -0.2, merge=f"valve {x}", seam=False)
     s.add(box(x - 5.5, x + 5.5, top, top + 2.5, cd - 5, cd + 5), CAST, 0.3)
     s.add(post(x, cd, 1.5, top + 2, top + stem), STEEL, 0.5)
     s.add(wheel(x, top + stem, cd, size), RED_HANDLE, 0.2)
@@ -51,14 +103,14 @@ def pipe_up(s, name, k, cd, r, low, ends, tops, bend=9):
     for x, sign, top in ((x0, 1, tops[0]), (x1, -1, tops[1])):
         if top is None:
             continue
-        parts = []
-        for i in range(7):
-            spot = lambda t: (x + sign * bend * (1 - math.sin(t)), low + bend * (1 - math.cos(t)), cd)
-            parts.append(rod(spot(math.pi / 2 * i / 7), spot(math.pi / 2 * (i + 1) / 7), flat + (r - flat) * i / 6))
-        s.add(union(*parts), k, 0, merge=name, seam=False)
+        def bent(px, h, d, cx=x + sign * bend, sign=sign):
+            out, up = sign * (cx - px), low + bend - h
+            thick = flat + (r - flat) * np.clip(np.arctan2(out, np.maximum(up, 1e-6)) / (math.pi / 2), 0, 1)
+            return np.maximum(np.hypot(np.hypot(out, up) - bend, d - cd) - thick, np.maximum(-out, -up))
+        s.add(bent, k, 0, merge=name, seam=False)
         high = top - 1 - DEPTH * cd - r * 0.6
         s.add(drum(x, cd, r, low + bend, high - 2), k, 0, merge=name, seam=False)
-        s.add(drum(x, cd, r + 2.5, high - 3, high), CAST, 0.3)
+        s.add(drum(x, cd, r + 2.5, high - 3, high), CAST, 0.3, flange_top(x, cd, r + 2.5))
 
 
 def thermometer(s, x, foot, cd):
@@ -69,66 +121,98 @@ def thermometer(s, x, foot, cd):
 
 
 def heat_substation():
-    """Узел ввода тепла 2,5 на 1 м: подача спереди с грязевиком, обратка сзади выше, задвижки, манометры и термометры.
+    """Элеваторный узел 2,5 на 1 м: подача спереди через грязевик в элеватор, обратка сзади выше, перемычка подмешивает её в подачу.
 
     Патрубки подачи x = 24 и 112, обратки 48 и 136, верх в 112 px: сюда приходят трубы подвала."""
     w, h = 5 * CELL, 150
     ground = h - FLOOR
     c, s = Canvas(w, h), Scene(w, h, ground)
-    base_frame(s, 10, 152, 4, 54, 10, 61, 146)
+    base_frame(s, 10, 152, 4, 54, 10, 146)
     r, front, back, low, high = 6, 14, 42, 26, 50
-    # Стойки с хомутами
-    for x in (80,):
-        s.add(box(x, x + 6, 0, low - 4, front - 2, front + 2), FRAME, 0.2)
-        s.add(rod_x(front, low, r, x + 1, x + 5), CAST, 0)
     for x in (54, 122):
         s.add(box(x, x + 6, 6, high - 4, back + 6, back + 10), FRAME, 0.2)
     pipe_up(s, "supply", RED_PIPE, front, r, low, (24, 112), (112, 112))
     pipe_up(s, "return", BLUE_PIPE, back, r, high, (48, 136), (112, 112))
-    # Грязевик: бочка с глухой крышкой на болтах, стоит на поперечине рамы
-    s.add(drum(64, front, 11.5, 6, 42), RED_PIPE, -0.2)
+    # Грязевик: бочка на лапах, лапы стоят на переднем брусе
+    for x in (54, 70):
+        s.add(box(x, x + 4, 6, 18, 5, 9), FRAME, 0.3)
+    under_lid = lambda x, y, d, n: np.where((y > 36) & (n[1] < 0.5), -1.2, 0)
+    s.add(drum(64, front, 11.5, 11, 42), RED_PIPE, -0.1, under_lid)
     s.add(drum(64, front, 14, 40, 43), CAST, 0)
     s.add(drum(64, front, 14, 43, 46), CAST, 0.3)
     gate_valve(s, 41, front, low, 5, 12)
-    gate_valve(s, 97, front, low, 5, 12)
-    gate_valve(s, 74, back, high, 5, 12)
-    dial(s, 83, low + 4, 13, front - 1)
-    dial(s, 91, high + 4, 13, back)
-    thermometer(s, 101, high + 3, back)
+    gate_valve(s, 72, back, high, 5, 12)
+    # Элеватор: камера смешения сужается в горловину, сверху в неё приходит обратка
+    for x in (79, 100):
+        s.add(rod_x(front, low, 8.5, x, x + 3), CAST, 0.2)
+    chamber = lambda x, y, d: np.maximum(np.hypot(y - low, d - front) - np.interp(x, (82, 91, 95, 100), (8, 8, 5.4, 6)), np.maximum(82 - x, x - 100))
+    s.add(chamber, CAST, -0.2)
+    s.add(rod((87, low, front), (87, high, back), 4), BLUE_PIPE, 0, merge="return", seam=False)
+    s.add(rod((87, low + 5, front + 6), (87, low + 8, front + 9), 6), CAST, 0.2)
+    s.add(rod_x(back, high, 6.4, 82, 92), CAST, 0)
+    # Стойка под элеватором
+    s.add(box(88, 94, 6, low - 5, 5, 9), FRAME, 0.2)
+    dial(s, 64, 46, 12, front)
+    thermometer(s, 97, high + 3, back)
     finish(c, s, None, back=80, skirt=10)
-    outline_handles(c)
-    lay_under(c, [(13, h - 48, 155, h - 2)])
+    outline_wheels(c)
+    # Тень стояка на трубе за ним и ржавчина у сальников
+    for y in range(ground - 94, ground - 78):
+        for x in (119, 120):
+            r0, g0, b0, a0 = c.im.getpixel((x, y))
+            if b0 > r0 and a0 == 255:
+                c.dot(x, y, shade("5c7688", 0.78))
+    rust(c, (42, ground - 44, 2, 5), (24, ground - 60, 2, 9), (73, ground - 91, 2, 4))
+    lay_under(c, [(13, ground - 4, 154, ground - 2), (16, ground - 42, 146, ground - 38), (16, ground - 42, 19, ground - 9), (52, ground - 15, 80, ground - 9)])
     c.save("heat_substation")
 
 
 def water_pump():
-    """Насосная установка 1,5 на 1 м: два вертикальных насоса на раме, красный бак, спереди коллектор. Патрубки x = 14 и 82, верх в 72 px."""
+    """Насосная установка 1,5 на 1 м: два вертикальных насоса и бак на плите, спереди коллектор. Патрубки x = 14 и 82, верх в 72 px."""
     w, h = 3 * CELL, 112
     ground = h - FLOOR
     c, s = Canvas(w, h), Scene(w, h, ground)
     base_frame(s, 4, 92, 2, 54, 4, 86)
-    low, front, back, r = 16, 8, 38, 3.5
+    s.add(box(22, 86, 6, 8, 7, 48), FRAME, -0.5)
+    low, front, back, r, tank = 18, 6, 38, 3.5, tones("8c4d45")
     pipe_up(s, "out", BLUE_PIPE, back, r, 20, (30, 82), (None, 72), 6)
-    pipe_up(s, "in", BLUE_PIPE, front, r, low, (14, 60), (72, None), 6)
-    s.add(rod_x(front, low, r + 2, 60, 63), CAST, 0.2)
-    for cx in (34, 54):
-        s.add(box(cx - 9, cx + 9, 6, 9, 14, 36), FRAME, 0.4)
+    pipe_up(s, "in", BLUE_PIPE, front, r, low, (14, 62), (72, None), 6)
+    # Затвор на вводе
+    for a, b in ((36, 39), (43, 46)):
+        s.add(drum(14, front, r + 2.5, a, b), CAST, 0.2)
+    s.add(drum(14, front, r + 1.4, 39, 43), CAST, -0.6)
+    s.add(box(14, 25, 40, 42, front - 7, front - 5), RED_HANDLE, 0.2)
+    s.add(rod_x(front, low, r + 2, 61, 64), CAST, 0.2)
+    s.add(box(42, 46, 8, low - 2, front - 1, front + 3), FRAME, 0.3)
+    s.add(rod_x(front, low, r + 0.8, 42, 46), CAST, 0)
+    dial(s, 44, low + 3, 12, front)
+    for i, cx in enumerate((33, 55)):
+        s.add(box(cx - 9, cx + 9, 8, 11, 16, 34), FRAME, 0.6)
         s.add(rod_d(cx, low, r, front, 24), BLUE_PIPE, 0, seam=False)
-        s.add(drum(cx, 25, 8.5, 9, 20), CAST, 0)
-        s.add(drum(cx, 25, 6.5, 20, 44), STEEL, 0.2)
+        s.add(drum(cx, 25, 8.5, 11, 21), CAST, 0)
+        plate = picker(lambda x, y, d, n, cx=cx, i=i: [((n[2] < -0.5) & (np.abs(x - cx) < 2.6) & (y > 33) & (y < 37) & (i == 0), "c9c1ae")])
+        s.add(drum(cx, 25, 6.5, 21, 44), tones("85898c"), 0.2, plate)
+        s.add(drum(cx, 25, 7.2, 28, 30), CAST, 0)
         s.add(drum(cx, 25, 8.5, 44, 47), CAST, 0.2)
-        fins = lambda x, y, d, n, cx=cx: np.where((np.abs(n[1]) < 0.5) & (np.mod(np.floor(x - cx), 3) == 0), -1.0, 0.0)
+        fins = lambda x, y, d, n, cx=cx: np.where((np.abs(n[1]) < 0.5) & (np.mod(np.floor(x - cx), 3) == 0), -1.0, np.where(y < 49, -1, 0))
         s.add(drum(cx, 25, 7.5, 47, 61), PAINT_GREEN, 0, fins)
         s.add(drum(cx, 25, 8.5, 61, 65), PAINT_GREEN, 0.3)
-    # Расширительный бак на ножках
-    for x in (72, 86):
-        s.add(box(x, x + 3, 6, 12, 12, 15), CAST, -0.4)
-    s.add(drum(80, 16, 11, 11, 32), tones("93443a"), 0)
-    s.add(drum(80, 16, 11.8, 20, 22), tones("93443a"), -0.4)
-    s.add(drum(80, 16, 11, 32, 36, 6), tones("93443a"), 0.2)
+        # Клеммная коробка, от неё кабель к раме
+        side = -1 if i == 0 else 1
+        s.add(box(cx + side * 9 - 2.5, cx + side * 9 + 2.5, 51, 57, 20, 26), PAINT_GREEN, 0.4)
+        s.add(rod((cx + side * 10, 51, 24), (cx + side * 10, 8, 26), 0.8), tones("3a3b3f"), 0)
+    # Мембранный бак на ножках, подводка от коллектора
+    s.add(rod((64, low, front), (76, low, front), 2), BLUE_PIPE, 0, merge="tank", seam=False)
+    s.add(rod((76, low, front), (76, 24, 14), 2), BLUE_PIPE, 0, merge="tank", seam=False)
+    for x in (67, 82):
+        s.add(box(x, x + 3, 8, 26, 12, 15), CAST, -0.2)
+    s.add(drum(76, 17, 10, 23, 41), tank, 0)
+    s.add(drum(76, 17, 10.7, 31, 33), tank, -0.4)
+    s.add(drum(76, 17, 10, 41, 45, 5.5), tank, 0.2)
     finish(c, s, None, back=80, skirt=10)
-    outline_handles(c)
-    lay_under(c, [(7, h - 48, 94, h - 2)])
+    outline_wheels(c)
+    rust(c, (54, ground - 35, 2, 5), (62, ground - 20, 2, 5))
+    lay_under(c, [(7, ground - 2, 94, ground), (10, ground - 42, 22, ground - 38), (10, ground - 42, 13, ground - 7)])
     c.save("water_pump")
 
 
@@ -139,25 +223,29 @@ def water_meter_node():
     c, s = Canvas(w, h), Scene(w, h, ground)
     low, cd, r = 24, 13, 3.5
     pipe_up(s, "pipe", BLUE_PIPE, cd, r, low, (10, 86), (56, 56), 6)
-    for x in (31, 67):
+    for x in (31, 66):
         s.add(box(x - 2, x + 2, 0, low - 3, cd - 2, cd + 2), FRAME, 0.2)
-        s.add(box(x - 5, x + 5, 0, 2, cd - 6, cd + 6), FRAME, 0.4)
+        s.add(box(x - 6, x + 6, 0, 1.6, cd - 4, cd + 4), FRAME, 0.4, picker(lambda px, y, d, n, x=x: [((n[1] > 0.7) & (np.abs(np.abs(px - x) - 4.3) < 0.7) & (np.abs(d - cd) < 0.8), "33363a")]))
         s.add(rod_x(cd, low, r + 1.3, x - 2, x + 2), CAST, 0)
     for x in (22, 75):
         s.add(rod_x(cd, low, r + 1.8, x - 4, x + 4), BRASS, 0)
         s.add(box(x - 1.5, x + 1.5, low + r, low + r + 6, cd - 1.5, cd + 1.5), BRASS, 0.3)
-        s.add(wheel(x, low + r + 7, cd, 5.5, 1.5), RED_HANDLE, 0.2)
+        s.add(wheel(x, low + r + 7, cd, 4.4, 1.2), RED_HANDLE, 0)
     # Косой фильтр: колба смотрит вниз
     s.add(rod_x(cd, low, r + 1.8, 34, 43), BRASS, 0)
-    s.add(rod((38, low, cd), (45, low - 10, cd - 4), 3.4), BRASS, -0.2, seam=False)
+    s.add(rod((38, low, cd), (43.5, low - 7, cd - 3), 3.2), BRASS, -0.2, seam=False)
+    s.add(rod((43.5, low - 7, cd - 3), (45, low - 9, cd - 4), 4), tones("7b6a45"), 0)
     # Счётчик: латунный корпус, синяя головка с окошком
     s.add(rod_x(cd, low, r + 1.6, 48, 64), BRASS, 0)
     s.add(drum(56, cd, 8, low, low + 7), BRASS, 0)
-    glass = lambda x, y, d, n: [((n[1] > 0.7) & (np.hypot(x - 56, (d - cd) / FLAT) < 6), "d9d6cc"), ((n[1] > 0.7) & (np.abs(x - 56) < 4) & (np.abs(d - cd - 0.6) < 0.8), "2c3033"),
-                                ((n[1] > 0.7) & (x > 57.5) & (x < 60) & (np.abs(d - cd - 0.6) < 0.8), "a8473d")]
+    glass = lambda x, y, d, n: [((n[1] > 0.7) & (np.hypot(x - 56, (d - cd) / FLAT) < 6), "d9d6cc"), ((n[1] > 0.7) & (np.abs(x - 56) < 3.6) & (d > cd - 0.3) & (d < cd + 2), "2c3033"),
+                                ((n[1] > 0.7) & (np.isin(np.floor(x), (53, 55, 57))) & (d > cd + 0.2) & (d < cd + 1.4), "b9b6ac"), ((n[1] > 0.7) & (np.abs(x - 57) < 0.8) & (np.abs(d - cd + 1.8) < 0.6), "a8473d")]
     s.add(drum(56, cd, 8, low + 7, low + 12), tones("4d6a86"), 0, picker(glass))
+    # Откинутая крышка счётчика
+    s.add(box(51, 61, low + 9, low + 15, cd + 3.5, cd + 4.5), tones("4d6a86"), 0.2)
     finish(c, s, None, back=50, skirt=10)
-    outline_handles(c)
+    outline_wheels(c)
+    lay_under(c, [(27, ground - 11, 39, ground - 6), (62, ground - 11, 74, ground - 6)])
     c.save("water_meter_node")
 
 
@@ -176,15 +264,37 @@ def sump_pit():
     c.rect(x0, y0, x1, y0 + 9, "3a3834")
     c.rect(x0, y0 + 10, x1, y0 + 12, "2b2b29")
     c.rect(x0, y0 + 13, x1, y1, "222b2c")
-    for y, a, b in ((y0 + 18, 14, 27), (y0 + 20, 18, 34), (y0 + 31, 33, 48), (y0 + 33, 37, 44), (y0 + 40, 12, 20)):
-        c.rect(a, y, b, y, "3f5052")
-    for x in range(x0 + 1, x1, 6):
-        c.rect(x, y0, x + 1, y1, "6a5f57")
-        c.rect(x, y0, x, y1, "85786c")
-        c.rect(x + 2, y0, x + 2, y1, "171817")
+    c.rect(14, y0 + 17, 25, y0 + 17, "3f5052")
+    c.rect(18, y0 + 19, 32, y0 + 19, "3f5052")
+    # Плавает щепка
+    c.rect(37, y0 + 38, 43, y0 + 39, "6b5b47")
+    c.rect(38, y0 + 37, 41, y0 + 37, "806d56")
+    for i, x in enumerate(range(x0 + 1, x1, 6)):
+        for y in range(y0, y1 + 1):
+            # Один прут погнут, у другого выржавел кусок
+            bend = (i == 3) * ((22 < y < 42) + (27 < y < 37))
+            if i == 6 and y0 + 37 < y < y0 + 44:
+                continue
+            c.dot(x + bend, y, "85786c")
+            c.dot(x + 1 + bend, y, "6a5f57")
+            c.dot(x + 2 + bend, y, "171817")
+        if i in (1, 4, 6):
+            c.rect(x, y0 if i != 4 else y1 - 1, x + 1, y0 + 2 if i != 4 else y1, RUST)
+        if i == 6:
+            for y in (y0 + 37, y0 + 44):
+                c.rect(x, y, x + 1, y, RUST)
     for y in (y0 + 11, y0 + 33):
         c.rect(x0, y, x1, y + 1, "7b6f64")
         c.rect(x0, y + 2, x1, y + 2, "171817")
+    # Две петли, за которые решётку поднимают
+    for x in (18, 40):
+        c.rect(x, 53, x + 6, 59, "2a2725", 1)
+        c.rect(x + 1, 54, x + 5, 58, "8f9294", 1)
+        c.rect(x + 2, 55, x + 4, 57, "3a3834")
+    # Скол и трещина в бетоне, потёк
+    c.rect(56, 59, 61, 61, "4d4a46", 1)
+    c.path(((5, 5), (3, 4), (2, 1)), "4d4a46")
+    c.rect(28, 59, 35, 61, "565349", 1)
     c.save("sump_pit", flat="плоская решётка в полу")
 
 
@@ -194,20 +304,37 @@ CARD = tones("a08767")
 JARS = {"red": "8a4238", "green": "6f7a45", "yellow": "a9843f", "plum": "5b3a4a"}
 
 
+def contact(s, x0, x1, h, d0, d1):
+    """Тень предмета на полке: вправо и вперёд."""
+    s.add(box(x0 + 1, x1 + 2, h, h + 0.4, max(1.2, d0 - 2), d1), OLD_WOOD, -2.2, casts=False, seam=False, line=OLD_WOOD[1])
+
+
 def jar(s, cx, cd, h, r, high, fill):
-    """Банка с заготовкой: стекло с содержимым, плечики, жестяная крышка."""
+    """Банка с заготовкой: под горлом чистое стекло, плечики уже, жестяная крышка."""
     k = tones(JARS[fill])
-    s.add(drum(cx, cd, r, h, h + high), k, 0.2, lambda x, y, d, n: np.where((np.abs(n[1]) < 0.5) & (np.floor(x) == math.floor(cx - r * 0.5)), 1.5, 0))
-    s.add(drum(cx, cd, r * 0.8, h + high, h + high + 2.5), tones("a89a72"), 0.3)
+    contact(s, cx - r, cx + r - 1, h, cd - r * 0.6, cd)
+    glass = picker(lambda x, y, d, n: [((np.abs(n[1]) < 0.5) & (y > h + high - 4), "a3a593"), ((np.abs(n[1]) < 0.5) & (np.floor(x) == math.floor(cx - r * 0.5)) & (y > h + 3), "c3beab")])
+    s.add(drum(cx, cd, r, h, h + high - 2), k, 0.2, glass)
+    s.add(drum(cx, cd, r * 0.7, h + high - 2, h + high), tones("a3a593"), -0.4, seam=False)
+    s.add(drum(cx, cd, r * 0.82, h + high, h + high + 1.8), tones("a08f63"), 0.3)
 
 
-def carton(s, x0, x1, h, high, d0, d1, seam, label=True):
+def carton(s, x0, x1, h, high, d0, d1, seam, label=False, stain=False):
+    contact(s, x0, x1, h, d0, d0 + 3)
+
     def rule(x, y, d, n):
         front, top = n[2] < -0.6, n[1] > 0.7
         middle = np.abs(x - seam) < 2
         return [(middle & (top | front & (y > h + high - 5)), "b9a27c"),
+                (front & stain & (np.hypot((x - x1 + 4) / 6, (y - h) / 9) < 1), "8f7657"),
                 (front & label & (x > x0 + 3) & (x < x0 + 10) & (y > h + 3) & (y < h + 8), "c4bba6"), (front & label & (np.floor(y) == h + 5) & (x > x0 + 4) & (x < x0 + 8), "6d675f")]
     s.add(box(x0, x1, h, h + high, d0, d1), CARD, 0, picker(rule))
+
+
+def shelf_edges(c, ground, boards, x0, x1):
+    """Нижняя кромка полки сплошной линией: вещи под ней не должны срастаться с доской."""
+    for h in boards:
+        c.rect(x0, ground - h - 1, x1, ground - h - 1, OLD_WOOD[0])
 
 
 def shelf_frame(s, wide=(3, 91), high=112, depth=25, boards=(9, 42, 76, 109)):
@@ -216,6 +343,8 @@ def shelf_frame(s, wide=(3, 91), high=112, depth=25, boards=(9, 42, 76, 109)):
     for x in (x0, x1 - 4):
         for d in (0, depth - 4):
             s.add(box(x, x + 4, 0, high, d, d + 4), OLD_WOOD, 0 if d == 0 else -0.6)
+    # Задняя стенка из фанеры в тени полок
+    s.add(box(x0 + 3, x1 - 3, boards[0], high, depth - 0.5, depth), OLD_WOOD, -2.4)
     for h in boards:
         s.add(box(x0 + 0.5, x1 - 0.5, h, h + 3, 1, depth - 1), OLD_WOOD, 0.3, lambda x, y, d, n: np.where((n[1] > 0.7) & (np.abs(d - depth / 2) < 0.6), -2.0, 0))
 
@@ -228,47 +357,81 @@ def basement_shelf(view):
     shelf_frame(s)
     a, b, m, t = 12, 45, 79, 112
     if view == 0:
-        for i, (x, r, high, fill) in enumerate(((13, 5, 14, "red"), (25, 5, 14, "red"), (37, 5, 14, "green"), (49, 5, 14, "yellow"), (62, 6, 17, "green"), (77, 6, 17, "red"))):
-            jar(s, x, 9 + i % 2, m, r, high, fill)
-        for x, r, high, fill in ((14, 6, 17, "yellow"), (28, 6, 17, "green"), (42, 6, 17, "plum")):
-            jar(s, x, 9, b, r, high, fill)
-        carton(s, 53, 82, b, 17, 3, 20, 68)
-        carton(s, 10, 42, a, 21, 3, 22, 27)
-        for x in (54, 68, 80):
-            jar(s, x, 10, a, 5.5, 15, "plum" if x == 68 else "red")
-        carton(s, 14, 40, t, 12, 4, 22, 28, False)
+        for x, r, high, fill, d in ((13, 5.4, 13, "red", 9), (26, 5.4, 13, "red", 12), (38, 5.4, 13, "green", 8), (52, 5.4, 13, "yellow", 9), (66, 6.4, 16, "green", 10), (80, 6.4, 16, "red", 8)):
+            jar(s, x, d, m, r, high, fill)
+        for x, high, fill, d in ((15, 16, "yellow", 9), (30, 16, "green", 11), (45, 16, "plum", 8)):
+            jar(s, x, d, b, 6.4, high, fill)
+        carton(s, 56, 84, b, 16, 3, 20, 70)
+        carton(s, 10, 42, a, 20, 3, 22, 27, label=True)
+        for x, fill, d in ((56, "red", 9), (74, "plum", 11)):
+            jar(s, x, d, a, 5.8, 15, fill)
+        carton(s, 14, 40, t, 9, 3, 16, 28, stain=True)
     elif view == 1:
-        carton(s, 9, 39, m, 20, 3, 22, 24)
-        carton(s, 44, 66, m, 15, 4, 20, 55, False)
-        s.add(drum(77, 11, 7, m, m + 13), tones("6b7f86"), 0.2)
-        s.add(drum(77, 11, 7.6, m + 13, m + 15), CAST, 0.3)
+        carton(s, 10, 38, m, 18, 3, 22, 24, stain=True)
+        # Стопка книг
+        for i, (x0, x1, tone) in enumerate(((43, 64, "6b3f39"), (44, 63, "44607f"), (42, 62, "55694a"), (45, 64, "6b3f39"))):
+            pages = picker(lambda x, y, d, n, x1=x1, i=i: [((n[2] < -0.6) & (x > x1 - 3) & (np.floor(y) != m + i * 4), "b9b2a0")])
+            s.add(box(x0, x1, m + i * 4, m + i * 4 + 4, 4, 18), tones(tone), 0, pages)
+        contact(s, 70, 84, m, 6, 10)
+        s.add(drum(77, 11, 7, m, m + 12), tones("6b7f86"), 0.2)
+        s.add(drum(77, 11, 7.6, m + 12, m + 14), CAST, 0.3)
         # Ящик с инструментом и бидон
+        contact(s, 11, 45, b, 4, 8)
         s.add(box(11, 45, b, b + 12, 4, 20), tones("4f6250"), 0.1)
         s.add(box(24, 32, b + 12, b + 15, 11, 13), CAST, 0)
-        s.add(drum(59, 11, 8, b, b + 17), STEEL, 0)
-        s.add(drum(59, 11, 5, b + 17, b + 22), STEEL, 0.2)
-        jar(s, 78, 10, b, 5, 14, "yellow")
-        carton(s, 12, 48, a, 24, 2, 22, 30)
-        carton(s, 53, 84, a, 17, 3, 20, 68, False)
-        # Свёрнутый ковёр наверху
-        s.add(rod_x(12, t + 6, 6, 8, 84), tones("7a4a42"), 0, lambda x, y, d, n: np.where(np.isin(np.floor(x), (12, 13, 78, 79)), 1.5, 0))
+        contact(s, 52, 67, b, 6, 10)
+        s.add(drum(59, 11, 8, b, b + 14), STEEL, -0.4)
+        s.add(drum(59, 11, 5, b + 14, b + 17), STEEL, 0)
+        jar(s, 78, 10, b, 5.4, 14, "yellow")
+        carton(s, 12, 48, a, 20, 2, 22, 30, label=True)
+        carton(s, 53, 84, a, 16, 3, 20, 68)
+        # Чемодан наверху
+        straps = lambda x, y, d, n: np.where(np.isin(np.floor(x), (32, 33, 62, 63)), -1.4, 0)
+        s.add(box(24, 72, t, t + 11, 3, 15), tones("7a4a42"), 0, straps)
+        s.add(box(43, 53, t + 4, t + 7, 1.5, 3), tones("4b3b2e"), 0)
     else:
-        for x, r, high, fill in ((12, 5, 13, "yellow"), (24, 5, 13, "plum"), (36, 5, 13, "green")):
-            jar(s, x, 9, m, r, high, fill)
+        for x, fill, d in ((14, "yellow", 9), (27, "plum", 11), (39, "green", 8)):
+            jar(s, x, d, m, 5.4, 13, fill)
         # Стопка газет с бечёвкой
-        s.add(box(48, 74, m, m + 11, 3, 20), tones("a49c89"), 0, lambda x, y, d, n: np.where((np.abs(x - 61) < 1), -2.0, np.where((n[2] < -0.6) & (np.floor(y) % 3 == 0), -0.8, 0)))
-        carton(s, 9, 34, b, 18, 3, 21, 22)
-        s.add(drum(49, 11, 8, b, b + 15), tones("6b5b4a"), 0)
-        s.add(drum(49, 11, 8.6, b + 10, b + 12), CAST, 0)
-        s.add(drum(69, 11, 9, b, b + 12, 10.5), tones("5f7486"), 0.1)
-        for x, fill in ((14, "red"), (28, "green"), (42, "red")):
-            jar(s, x, 9, a, 6, 18, fill)
-        carton(s, 52, 85, a, 22, 2, 22, 66)
+        contact(s, 50, 76, m, 3, 8)
+        for i in range(4):
+            s.add(box(50 + (0, 1, 0, 1)[i], 76 - (0, 0, 1, 0)[i], m + i * 3, m + i * 3 + 3, 3, 20), tones("99917e"), (0, -0.4, 0.2, 0)[i], lambda x, y, d, n: np.where((np.abs(x - 62) < 0.9) | (n[1] > 0.7) & (np.abs(d - 11) < 0.9), -2.0, 0), merge="papers")
+        carton(s, 10, 35, b, 18, 3, 21, 22, stain=True)
+        contact(s, 42, 57, b, 5, 9)
+        s.add(drum(49, 11, 8, b, b + 14), tones("6b5b4a"), 0)
+        s.add(drum(49, 11, 8.6, b + 9, b + 11), CAST, 0)
+        contact(s, 60, 78, b, 5, 9)
+        s.add(drum(69, 11, 9, b, b + 11, 10.5), tones("5f7486"), 0.1)
+        for x, fill, d in ((15, "red", 9), (30, "green", 11), (45, "red", 8)):
+            jar(s, x, d, a, 6.4, 17, fill)
+        carton(s, 56, 85, a, 20, 2, 22, 70, label=True)
+        # Эмалированный таз
+        inside = lambda x, y, d, n: np.where((n[1] > 0.7) & (np.hypot(x - 36, (d - 9) / FLAT) < 13), -2.2, 0)
+        s.add(drum(36, 9, 11, t, t + 8, 14), tones("8d938f"), 0.1, inside)
+        s.add(drum(36, 9, 15, t + 8, t + 9.5), tones("5f7486"), 0, inside)
     finish(c, s, None, back=50, skirt=9)
+    shelf_edges(c, ground, (42, 76, 109), 7, 86)
+    lay_under(c, [(7, ground - 22, 92, ground)])
     c.save(f"basement_shelf_{view}")
 
 
 # ---------- Ларь и хлам ----------
+
+def tuber(c, rnd, x, y, a, inside):
+    b, turn = a * rnd.uniform(0.68, 0.8), rnd.uniform(-0.6, 0.6)
+    hi, base, low, line = rnd.choice(POTATO)
+    for j in range(-7, 8):
+        for i in range(-7, 8):
+            px, py = round(x) + i, round(y) + j
+            u, v = (i * math.cos(turn) + j * math.sin(turn)) / a, (j * math.cos(turn) - i * math.sin(turn)) / b
+            far = math.hypot(u, v)
+            if far > 1.1 or not inside(px, py):
+                continue
+            light = -j / b - i / a * 0.4
+            c.dot(px, py, line if far > 0.86 and light < 0.6 else low if light < -0.4 else hi if light > 0.4 and far < 0.62 else base)
+    if rnd.random() < 0.25:
+        c.dot(round(x) + 1, round(y), low)
+
 
 def potato_bin():
     """Ларь с картошкой 140 × 80 см: доски на стойках, перед ниже, внутри картошка горкой."""
@@ -282,79 +445,175 @@ def potato_bin():
         s.add(box(x0, x1, y, y + 12, wide - 3, wide), OLD_WOOD, (-0.2, 0, 0.2)[i])
     s.add(box(x0 + 3, x1 - 3, 0, 22, 3, wide - 3), tones("786038"), -1, casts=False)
     for i in range(2):
-        s.board(x0, x1, 1 + i * 14, 14 + i * 14, 0, 3, OLD_WOOD, rnd, tone=(0.1, -0.1)[i], wear=0)
+        s.board(x0, x1, 1 + i * 14, 14 + i * 14, 0, 3, OLD_WOOD, rnd, tone=(0.1, -0.1)[i], wear=0, marks=0)
     for x in (x0, x1 - 3):
         s.add(box(x, x + 3, 0, front + 1, 3, wide - 3), OLD_WOOD, 0.2)
     for x in (x0 + 1, x1 - 6):
         s.add(box(x, x + 5, 0, front + 3, -2, 0), OLD_WOOD, 0.4)
         s.add(box(x, x + 5, 0, 43, wide - 5, wide - 3), OLD_WOOD, 0.1)
     finish(c, s, None, back=60, skirt=10)
-    heap = Canvas(w, h)
-    top, low = ground - 22 - round(DEPTH * (wide - 3)), ground - front - 4
-    pile(heap, (x0 + 4, top - 2, x1 - 5, low), 4, POTATO, 11, 1.25)
-    for x in range(w):
-        for y in range(h):
-            if heap.im.getpixel((x, y))[3] and s.ident[y, x] == 3:
-                c.im.putpixel((x, y), heap.im.getpixel((x, y)))
-    c.px = c.im.load()
+    x0, x1, top, low = 7, 86, ground - 22 - round(DEPTH * (wide - 3)) - 2, ground - front - 4
+    is_open = lambda x, y: 0 <= x < w and 0 <= y < h and s.ident[y, x] == 3
+    # Тень задней доски, перед ней неровная горка
+    crest = lambda x: top + 6 - round(3 * math.sin((x - x0) / (x1 - x0) * math.pi) + 1.2 * math.sin(x / 7))
+    for y in range(top - 2, low + 1):
+        for x in range(x0 - 2, x1 + 3):
+            if is_open(x, y):
+                c.dot(x, y, "3a2d1f" if y < crest(x) else "5f4a2a")
+    spots = []
+    for _ in range(4000):
+        x, y, a = rnd.uniform(x0, x1), rnd.uniform(top, low + 1), rnd.uniform(4.3, 5.8)
+        if y - 3 > crest(x) and all(math.hypot(x - i, (y - j) * 1.4) > (a + b) * 0.76 for i, j, b in spots):
+            spots.append((x, y, a))
+    for x, y, a in sorted(spots, key=lambda i: i[1]):
+        tuber(c, rnd, x, y, a, is_open)
+    for x in range(x0 - 1, x1 + 2):
+        if is_open(x, low):
+            c.dot(x, low, OLD_WOOD[0])
+    # Горка с верхом: несколько клубней лежат на кромке передней доски
+    for x, a in ((17, 5), (27, 4.4), (49, 5.4), (70, 4.6), (79, 5)):
+        tuber(c, rnd, x, low - 1, a, lambda px, py: py <= low + 2)
+    for x in (13, 80):
+        for y in (ground - 25, ground - 18, ground - 11, ground - 4):
+            c.dot(x, y, OLD_WOOD[0])
     c.save("potato_bin")
 
 
 def basement_junk(view):
-    w, h = 3 * CELL, (132, 76, 134, 92)[view]
+    w, h = 3 * CELL, (132, 76, 136, 92)[view]
     ground = h - FLOOR
     c, s = Canvas(w, h), Scene(w, h, ground)
     if view == 0:
-        # Санки стоят на полозьях, за ними у стены две пары лыж
-        for x, k, high in ((73, "7a3f36", 98), (80, "7a3f36", 96), (88, "44607f", 102)):
-            s.add(ski(x, high), tones(k), 0, lambda px, y, d, n, high=high: np.where((y > 40) & (y < 47), -2.0, np.where(np.abs(px - x) < 0.6, -0.8, 0)))
-        steel = STEEL
+        # Санки на полозьях: гнутая трубка, четыре планки, спинка-ручка
         for d in (4, 22):
-            s.add(rod((10, 1.5, d), (58, 1.5, d), 1.5), steel, 0)
-            s.add(rod((10, 1.5, d), (4, 8, d), 1.5), steel, 0)
-            s.add(rod((4, 8, d), (6, 17, d), 1.5), steel, 0)
-            s.add(rod((6, 15, d), (58, 15, d), 1.5), steel, 0)
+            curve = [(58, 1.5), (14, 1.5), (9, 2.5), (5.5, 5), (4, 9), (4.5, 13), (7, 16), (12, 17)]
+            for a, b in zip(curve, curve[1:]):
+                s.add(rod((*a, d), (*b, d), 1.5), STEEL, 0, merge=f"runner {d}", seam=False)
             for x in (18, 36, 54):
-                s.add(rod((x, 1.5, d), (x, 15, d), 1.4), steel, 0)
+                s.add(rod((x, 1.5, d), (x, 15, d), 1.4), STEEL, 0, merge=f"runner {d}", seam=False)
+            s.add(rod((59, 17, d), (66, 34, d), 1.5), STEEL, 0)
+        s.add(rod((66, 34, 4), (66, 34, 22), 1.5), STEEL, 0.3)
         for i, d in enumerate((2, 8, 14, 20)):
-            s.add(box(8, 60, 16, 18.5, d, d + 5), tones(("9a7a4a", "a5503f", "9a7a4a", "4d6a86")[i]), 0.2)
-        s.add(rod((60, 17, 4), (66, 34, 4), 1.5), steel, 0)
-        s.add(rod((60, 17, 22), (66, 34, 22), 1.5), steel, 0)
-        s.add(rod((66, 34, 4), (66, 34, 22), 1.5), steel, 0.3)
+            worn = lambda x, y, d, n, i=i: [((np.abs(x - (0, 24, 0, 45)[i]) < 3) & (i % 2 == 1) & (n[1] > 0.7), "8a7150")]
+            s.add(box(8 + (0, 1, 0, 2)[i], 60 - (1, 0, 0, 1)[i], 16, 18.5, d, d + 5), tones(("9a7a4a", "9c5145", "9a7a4a", "4d6a86")[i]), 0.2, picker(worn))
     elif view == 1:
         rubber = "17171a", "242427", "2f2f33", "3d3d41", "4b4b50", "57575c"
-        for cx, cd, levels in ((26, 14, 3), (70, 14, 2)):
+        for cx, cd, levels in ((25, 14, 3), (71, 14, 2)):
             for i in range(levels):
-                tyre(s, cx + (0, 2, -1)[i], cd, i * 12, 23, rubber)
-    elif view == 2:
-        plank = tones("85715c")
-        # Дверь прислонена к стене, перед ней доски
-        s.add(leaning_x(20, 74, 106, 14, 4), tones("a39c8c"), 0, door_panels(20, 74))
-        for x, wide, high, d, tone in ((5, 9, 96, 10, 0), (13, 8, 84, 8, -0.4), (70, 9, 101, 9, 0.2), (80, 8, 90, 7, -0.2)):
-            s.add(leaning_x(x, x + wide, high, d, 3), plank, tone)
-    else:
-        carton(s, 4, 40, 0, 26, 2, 28, 22)
-        carton(s, 8, 34, 26, 18, 4, 24, 21, False)
+                tyre(s, cx + (0, 2, -1)[i], cd, i * 12, (23, 22.5, 22)[i], rubber, step=(3, 4, 2.6)[i] + (cx > 50) * 0.5, dust=(cx > 50 and i == 1) * 0.8)
+    elif view == 3:
+        carton(s, 6, 42, 0, 26, 2, 30, 24, label=True)
+        carton(s, 13, 38, 26, 16, 11, 27, 27)
     finish(c, s, None, back=50, skirt=10)
+    if view == 0:
+        # Пара лыж и палки прислонены к стене позади санок
+        back = Canvas(w, h)
+        foot = ground - 14
+        for x, lean, top, tone, wide in ((69, 4, 20, "7a3f36", 6), (77, 4, 17, "7a3f36", 6)):
+            leaning_strip(back, x, foot, x + lean, foot - 104 + (x > 75) * -2, wide, tones(tone))
+        for x, lean in ((87, 2), (91, 1)):
+            pole(back, x, foot, x + lean, foot - 84)
+        back.im.alpha_composite(c.im)
+        c.im = back.im
+        lay_under(c, [(10, ground - 13, 62, ground)])
+        c.px = c.im.load()
+    if view == 2:
+        old_door(c, ground)
     if view == 3:
         chair = Image.open("Assets/Sprites/Furniture/chair_1.png").convert("RGBA")
         chair = chair.crop(chair.getbbox())
-        c.im.alpha_composite(chair, (52, h - 2 - chair.height))
+        c.im.alpha_composite(chair, (48, h - 4 - chair.height))
         c.px = c.im.load()
+        # На сиденье пачка газет
+        k = tones("99917e")
+        c.rect(55, h - 47, 72, h - 37, k[0])
+        c.rect(56, h - 46, 71, h - 41, k[4])
+        c.rect(56, h - 40, 71, h - 38, k[2])
+        c.rect(63, h - 46, 64, h - 38, k[1])
+        c.rect(56, h - 43, 71, h - 43, k[1])
+    c.has_top = True
     c.save(f"basement_junk_{view}")
 
 
-def leaning_x(x0, x1, high, d0, thick, slope=0.12):
-    """Доска, прислонённая к стене за ней."""
-    return lambda x, h, d: np.maximum(np.maximum(np.maximum(x0 - x, x - x1), np.maximum(-h, h - high)), np.maximum(d0 - (d - slope * h), d - slope * h - d0 - thick))
+def leaning_strip(c, x0, y0, x1, y1, wide, k):
+    """Лыжа, прислонённая к стене: наклон уступами, носок сужен и загнут, посередине крепление. Низ y0, верх y1."""
+    for y in range(y1, y0 + 1):
+        x = round(x0 + (x1 - x0) * (y0 - y) / (y0 - y1))
+        # Носок сходится к середине
+        nose = (y - y1 < 7) + (y - y1 < 2)
+        x, half = x + nose, wide - 2 * nose
+        c.rect(x + half + 1, y, x + half + 2, y, SHADOW)
+        c.rect(x, y, x + half, y, k[0])
+        if y1 < y < y0:
+            c.rect(x + 1, y, x + half - 1, y, k[3])
+            c.dot(x + 1, y, k[4])
+            c.dot(x + half // 2, y, k[2])
+        if (y0 + y1) // 2 - x0 % 4 < y < (y0 + y1) // 2 + 9 - x0 % 4:
+            c.rect(x + 1, y, x + half - 1, y, "3a3c3f")
+    c.rect(x0, y0 + 1, x0 + wide + 2, y0 + 2, SHADOW)
 
 
-def ski(x, high):
-    """Лыжа 7 см шириной носком вверх."""
-    return lambda px, h, d: np.maximum(np.maximum(np.abs(px - x) - 2.6 + np.clip(h - high + 7, 0, 7) * 0.33, np.maximum(-h, h - high)), np.maximum(18 + 0.08 * h - d, d - 20 - 0.08 * h))
+def pole(c, x0, y0, x1, y1):
+    """Лыжная палка: бамбук, кольцо у низа, ремешок у ручки."""
+    for y in range(y1, y0 + 1):
+        x = round(x0 + (x1 - x0) * (y0 - y) / (y0 - y1))
+        c.dot(x + 2, y, SHADOW)
+        c.dot(x, y, "a08a5c" if y > y1 + 12 else "4b3b2e")
+        c.dot(x + 1, y, "6b5a3a" if y > y1 + 12 else "33271f")
+    c.rect(x0 - 3, y0 - 9, x0 + 4, y0 - 6, "3a3c3f", 1)
+    c.rect(x0 - 1, y0 - 8, x0 + 2, y0 - 7, "8f9294")
+    c.dot(x0, y0 - 8, "a08a5c")
 
 
-def tyre(s, cx, cd, h0, radius, k, tall=12):
+def old_door(c, ground):
+    """Снятая дверь и доски у стены. Полотно — перекрашенная копия двери художника, укороченная на 12 строк."""
+    door = Image.open("Assets/Sprites/Furniture/door.png").convert("RGBA")
+    rows = [y for y in range(door.height) if not 30 <= y < 36 and not 92 <= y < 98]
+    lights = sorted({sum(door.getpixel((x, y))[:3]) for y in rows for x in range(64)})
+    paint = tones("8f9183")
+    top = ground - 8 - len(rows)
+    for j, y in enumerate(rows):
+        for x in range(64):
+            level = sum(door.getpixel((x, y))[:3]) / 3
+            c.dot(14 + x, top + j, paint[0] if level < 38 else paint[2] if level < 55 else paint[3] if level < 68 else paint[4] if level < 110 else paint[5])
+    c.rect(14, top, 77, top, paint[0])
+    c.rect(14, top, 14, ground - 9, paint[0])
+    c.rect(77, top, 77, ground - 9, paint[0])
+    # Ручку сняли, краска сбита
+    c.rect(69, top + 60, 76, top + 78, paint[3])
+    c.rect(71, top + 66, 73, top + 68, "2b2622", 1)
+    for x, y, wide, high in ((20, ground - 14, 6, 4), (58, ground - 13, 9, 3), (15, top + 40, 3, 7), (40, top + 58, 5, 2)):
+        c.rect(x, y, x + wide, y + high, "765e48", 1)
+        c.rect(x + 1, y, x + wide - 1, y, paint[2])
+    for y in (top + 14, top + 88):
+        c.framed(12, y, 16, y + 9, "64686d", "2d2f33")
+    c.rect(16, ground - 8, 80, ground - 6, SHADOW)
+    c.rect(78, top + 6, 80, ground - 9, SHADOW)
+    wood = OLD_WOOD
+    # Доска наискось поверх двери и одна прямо
+    for x0, y0, x1, y1, wide, tone in ((3, ground - 5, 7, ground - 92, 8, 3), (62, ground - 4, 81, ground - 112, 10, 4)):
+        for y in range(y1, y0 + 1):
+            x = round(x0 + (x1 - x0) * (y0 - y) / (y0 - y1))
+            c.rect(x + wide + 1, y, x + wide + 2, y, shade(paint[2], 0.7) if 14 < x + wide + 1 < 76 and y < ground - 9 else SHADOW)
+            c.rect(x, y, x + wide, y, wood[0])
+            if y1 < y < y0:
+                c.rect(x + 1, y, x + wide - 1, y, wood[5] if y < y1 + 4 else wood[tone])
+                if y >= y1 + 4:
+                    c.dot(x + 1, y, wood[tone + 1])
+                    if (y - y1) % 41 < 24:
+                        c.dot(x + 3 + wide // 4, y, wood[tone - 1])
+        for y in (y1 + 9, y0 - 8):
+            c.dot(round(x0 + (x1 - x0) * (y0 - y) / (y0 - y1)) + wide // 2, y, wood[0])
+        c.rect(x0 + 1, y0 + 1, x0 + wide + 3, y0 + 2, SHADOW)
+    # Третья лежит на полу перед дверью
+    c.rect(18, ground + 1, 60, ground + 2, SHADOW)
+    c.framed(15, ground - 8, 58, ground, wood[3], wood[0])
+    c.rect(16, ground - 7, 57, ground - 4, wood[5])
+    c.rect(24, ground - 6, 41, ground - 6, wood[4])
+    c.rect(16, ground - 3, 57, ground - 3, wood[2])
+
+
+def tyre(s, cx, cd, h0, radius, k, tall=12, step=3, dust=0):
     spread = lambda x, d: np.hypot(x - cx, (d - cd) / FLAT)
 
     def ring(x, h, d):
@@ -364,52 +623,40 @@ def tyre(s, cx, cd, h0, radius, k, tall=12):
     def grooves(x, h, d, n):
         out, r, angle = np.zeros(x.shape), spread(x, d), np.arctan2((d - cd) / FLAT, x - cx)
         side = n[1] < 0.6
-        out[side & (np.floor(angle * radius / 3) % 2 == 0) & (h > h0 + 2) & (h < h0 + tall - 3)] = -1
+        out[side & (r > 16) & (np.floor(angle * radius / step) % 2 == 0) & (h > h0 + 2) & (h < h0 + tall - 3)] = -1
         out[~side & (np.abs(r - 18.5) < 0.6)] = -1
-        return out
+        return out + dust * ~side
     s.add(ring, k, 0, grooves)
     s.add(lambda x, h, d: np.maximum(spread(x, d) - 12.6, np.maximum(h0 - h, h - h0 - 3)) * FLAT, k, -2, seam=False)
 
 
-def door_panels(x0, x1):
-    """Две филёнки и ручка на старой двери."""
-    def rule(x, y, d, n):
-        front = n[2] < -0.6
-        out = []
-        for low, high in ((8, 46), (54, 98)):
-            on = front & (x > x0 + 7) & (x < x1 - 7) & (y > low) & (y < high)
-            inner = on & (x > x0 + 9) & (x < x1 - 9) & (y > low + 2) & (y < high - 2)
-            out += [(on, "7d7668"), (inner, "968f80")]
-        return out + [(front & (np.abs(x - x1 + 4) < 1.5) & (y > 46) & (y < 54), "4b4e53")]
-    return picker(rule)
-
-
 def basement_lamp():
-    """Светильник-таблетка 28 см в решётке: круглый корпус на стене, матовый плафон, сверху ввод кабеля."""
+    """Светильник НСП 22 × 28 см: литой патрон на стене, под ним плафон в проволочной сетке, сверху входит кабель."""
     c = Canvas(24, 32)
-    cx, cy, k = 12, 20, CAST
-    # Корпус отступает от стены на 10 см: виден верх обода, на стене тень
-    for y in range(32):
-        for x in range(24):
-            far = lambda dx, dy: math.hypot(x + 0.5 - cx - dx, y + 0.5 - cy - dy)
-            if far(1.5, 3) < 9.5:
-                c.dot(x, y, SHADOW)
-            if min(far(0, -i) for i in range(5)) < 9.6:
-                c.dot(x, y, k[0] if min(far(0, -i) for i in range(5)) > 8.7 else k[4] if y < cy - 6 else k[3])
-            if far(0, 0) < 9.6:
-                c.dot(x, y, k[0] if far(0, 0) > 8.7 else k[3] if y < cy else k[2])
-            if far(0, 0) < 7:
-                c.dot(x, y, "8a7f5e" if far(0, 0) > 6.1 else "f0e4b4" if far(-1.5, -2) < 3 else "ddcf9c" if far(-0.5, -1) < 5.2 else "c4b580")
-    # Прутья решётки концами на ободе
-    for y in (cy - 4, cy + 3):
-        half = 7
-        c.rect(cx - half, y, cx + half - 1, y, k[1])
-    c.rect(cx - 1, cy - 8, cx, cy + 7, k[1])
-    c.rect(cx - 1, cy - 8, cx - 1, cy + 7, k[3])
-    # Сальник, в который сверху входит кабель
-    c.rect(cx - 3, 1, cx + 2, 7, k[0])
-    c.rect(cx - 2, 2, cx + 1, 6, k[3])
-    c.rect(cx - 2, 2, cx + 1, 3, k[5])
+    k, wire = CAST, "4f5255"
+    # Тень на стене
+    c.rect(8, 12, 20, 30, SHADOW, 4)
+    c.rect(11, 0, 12, 7, "3a3b3f")
+    c.rect(11, 0, 11, 7, "55575c")
+    # Плафон, внутри лампочка
+    c.rect(6, 13, 17, 29, "5b553f", 4)
+    c.rect(7, 14, 16, 28, "b3a67a", 4)
+    c.rect(8, 15, 14, 26, "cdbf8e", 3)
+    c.rect(9, 17, 12, 22, "e9dcaa", 1)
+    # Сетка: прут посередине, поясок выгнут, кольцо внизу
+    for x, y, tone in [(x, 20 + (x in (9, 10, 11, 12, 13, 14)), wire) for x in range(6, 18)] + [(11, y, "837a5a") for y in range(14, 28)]:
+        c.dot(x, y, tone)
+    c.rect(9, 28, 14, 29, wire, 1)
+    # Патрон с видимым верхом и проушинами
+    c.framed(3, 9, 6, 12, k[3], k[0])
+    c.framed(17, 9, 20, 12, k[3], k[0])
+    c.rect(5, 6, 18, 14, k[0], 1)
+    c.rect(6, 7, 17, 9, k[5])
+    c.rect(6, 10, 17, 13, k[3])
+    c.rect(6, 10, 7, 13, k[4])
+    c.rect(16, 10, 17, 13, k[2])
+    c.rect(10, 5, 13, 8, k[0])
+    c.rect(11, 6, 12, 7, k[4])
     c.has_top = True
     c.save("basement_lamp")
 
