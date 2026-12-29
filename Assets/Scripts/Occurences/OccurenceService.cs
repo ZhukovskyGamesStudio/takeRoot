@@ -56,8 +56,8 @@ public class OccurenceService : IOccurenceService, IUpdatable {
         var settlers = _settlers.AllSettlers();
         var minXR = settlers.Max(s => s.transform.position.x) + _minDistanceFromSettlers;
         var minXL = settlers.Min(s => s.transform.position.x) - _minDistanceFromSettlers;
-        var minYT = settlers.Max(s => s.transform.position.y) + _minDistanceFromSettlers;
-        var minYB = settlers.Min(s => s.transform.position.y) - _minDistanceFromSettlers;
+        var minYT = settlers.Max(GetGroundY) + _minDistanceFromSettlers;
+        var minYB = settlers.Min(GetGroundY) - _minDistanceFromSettlers;
         var distanceX = 25;
         var distanceY = 20;
         while (true) {
@@ -66,7 +66,7 @@ public class OccurenceService : IOccurenceService, IUpdatable {
             var x = isLeft ? Random.Range(minXL - distanceX, minXL) : Random.Range(minXR, minXR + distanceX);
             var y = isBottom ? Random.Range(minYB - distanceY, minYB) : Random.Range(minYT, minYT + distanceY);
             pos = new Vector3(x, y, 0);
-            if (!_grid.OnMap(pos) || _grid.IsOccupiedPos(pos)) {
+            if (!_grid.OnMap(pos) || _grid.IsOccupiedPos(pos) || Storeys.GetStorey(y) != 0) {
                 distanceX--;
                 distanceY--;
             } else
@@ -74,6 +74,9 @@ public class OccurenceService : IOccurenceService, IUpdatable {
         }
 
         return pos;
+
+        // Приходят с улицы, где бы ни были поселенцы: на верхнем этаже или в подвале
+        static float GetGroundY(AI.Settler settler) => Storeys.GetGroundY(Mathf.RoundToInt(settler.transform.position.y));
     }
 
     public void Dispose() {

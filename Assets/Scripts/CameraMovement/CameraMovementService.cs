@@ -81,6 +81,7 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
         }
 
         if (_lowerStorey != null) {
+            _lowerStorey.Storey = storey;
             _lowerStorey.gameObject.SetActive(storey > 0);
         }
     }
@@ -173,6 +174,11 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
     private void ClampCameraPosition() {
         Rect bounds = Bounds;
         bounds.position += Storeys.GetViewShift(_storey.Value);
+        if (_storey.Value < 0) {
+            // Пол подвала на экране ниже земли: у домов на переднем краю карты его иначе не увидеть
+            bounds.yMin -= Storeys.Height;
+        }
+
 
         float halfHeight = _main.orthographicSize;
         float halfWidth = halfHeight * _main.aspect;

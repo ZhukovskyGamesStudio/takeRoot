@@ -33,9 +33,11 @@ public class DoorsView {
         }
     }
 
-    public void UpdateTransparency(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> blockingViews) {
+    // Издали дома закрыты крышами вместе с дверями. У подвала крыши нет
+    public void UpdateTransparency(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> blockingViews, bool isFar) {
         foreach (Door door in _doors.Values) {
-            door.Renderers.IsTransparent = GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !blockingViews.Contains(c));
+            bool isUnderRoof = isFar && !Storeys.IsUnderground(door.Object.Y);
+            door.Renderers.IsTransparent = !isUnderRoof && GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !blockingViews.Contains(c));
             door.Renderers.SetVisible(!_walls.IsDoorCovered(Enumerable.Range(0, door.Object.SizeX).Select(x => new Vector2Int(door.Object.X + x, door.Object.Y))));
         }
     }

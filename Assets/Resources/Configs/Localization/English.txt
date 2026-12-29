@@ -307,6 +307,8 @@
 играть за растения (tab)	play as plants (tab)
 второй этаж (f)	upper floor (f)
 первый этаж (f)	ground floor (f)
+подвал (f)	basement (f)
+этаж {0} из {1} (f)	floor {0} of {1} (f)
 открыть исследования	open research
 ничего не посажено	nothing planted
 ждёт посадки	waiting to be planted
@@ -341,6 +343,8 @@
 нет воды	no water
 квартира {0}	apartment {0}
 свет, этаж {0}	lights, floor {0}
+свет в подвале	basement lights
+розетки в подвале	basement sockets
 розетки, этаж {0}	sockets, floor {0}
 кухня, этаж {0}	kitchen, floor {0}
 плита, этаж {0}	stove, floor {0}

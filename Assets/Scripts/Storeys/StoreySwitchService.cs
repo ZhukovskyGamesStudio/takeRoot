@@ -15,7 +15,7 @@ public class StoreySwitchService : IStoreySwitchService, IUpdatable, IDisposable
         _camera = camera;
         _input = input;
         _updateService = updateService;
-        CanSwitch = Storeys.Count > 1;
+        CanSwitch = Storeys.Count > 1 || Storeys.HasBasements;
         _updateService.Register(this);
     }
 
@@ -27,7 +27,7 @@ public class StoreySwitchService : IStoreySwitchService, IUpdatable, IDisposable
 
     public void Switch() {
         if (CanSwitch) {
-            _camera.ShowStorey((Storey.Value + 1) % Storeys.Count);
+            _camera.ShowStorey(Storeys.GetNext(Storey.Value));
         }
     }
 

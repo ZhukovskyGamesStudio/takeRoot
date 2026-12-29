@@ -17,4 +17,7 @@
 
         // Крыши, под которые сейчас не видно
         public IEnumerable<Rect> OpaqueRoofs { get; }
+
+    // Подвалы, куда ещё не заглядывали: поверх них нарисована земля
+    public IEnumerable<Rect> ClosedBasements { get; }
     }

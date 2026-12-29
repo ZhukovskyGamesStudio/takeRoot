@@ -21,12 +21,12 @@ public class LightView {
     private readonly Texture2D _daylightTexture, _lampsTexture;
     private readonly Color32[] _daylightPixels, _lampsPixels;
 
-    // Для каждой точки экрана точка пола, чей свет на ней виден, Sky или -1
+    // Для каждой точки экрана точка пола, чей свет на ней виден, Sky или Dark
     private readonly int[] _shownPoints;
     private readonly bool[] _isSideWall;
 
-    // Крыша освещена небом, а не комнатой под ней
-    private const int Sky = -2;
+    // Крыша освещена небом, а не комнатой под ней. Земля над подвалом не освещена ничем
+    private const int Sky = -2, Dark = -1;
 
     // Свет лампы видно в каждое окно комнаты, даже если она стоит в другом углу
     private const int GlowDistance = 11;
@@ -57,15 +57,15 @@ public class LightView {
         _daylight.color = color;
     }
 
-    public void SetWalls(Func<Vector2Int, bool> isFullWall, IEnumerable<WallDecor> windows, IEnumerable<Rect> roofs) {
+    public void SetWalls(Func<Vector2Int, bool> isFullWall, IEnumerable<WallDecor> windows, IEnumerable<Rect> roofs, IEnumerable<Rect> buried) {
         Parallel.For(0, _cells.width, x => {
             for (int y = 0; y < _cells.height; y++) {
                 Vector2Int cell = _cells.min + new Vector2Int(x, y);
                 int wallY = GetCoveringWall(cell, isFullWall);
-                bool isSideWall = wallY != int.MaxValue && !IsFloor(new Vector2Int(cell.x, wallY - 1));
+                bool isSideWall = wallY != int.MaxValue && !IsLitFloor(new Vector2Int(cell.x, wallY - 1));
                 for (int dx = 0; dx < PointsPerCell; dx++) {
                     int column = x * PointsPerCell + dx;
-                    int wallPoint = wallY == int.MaxValue ? -1 : GetPointNearWall(column, new Vector2Int(cell.x, wallY));
+                    int wallPoint = wallY == int.MaxValue ? Dark : GetPointNearWall(column, new Vector2Int(cell.x, wallY));
                     for (int dy = 0; dy < PointsPerCell; dy++) {
                         int point = (y * PointsPerCell + dy) * _map.Width + column;
                         _shownPoints[point] = wallY == int.MaxValue ? point : wallPoint;
@@ -76,12 +76,12 @@ public class LightView {
         });
 
         foreach (Rect roof in roofs) {
-            for (int row = Mathf.Max(0, ToPoint(roof.yMin, _cells.y)); row < Mathf.Min(_map.Height, ToPoint(roof.yMax, _cells.y)); row++) {
-                for (int column = Mathf.Max(0, ToPoint(roof.xMin, _cells.x)); column < Mathf.Min(_map.Width, ToPoint(roof.xMax, _cells.x)); column++) {
-                    _shownPoints[row * _map.Width + column] = Sky;
-                    _isSideWall[row * _map.Width + column] = false;
-                }
-            }
+            Cover(roof, Sky);
+        }
+
+        // Иначе лампы подвала, куда ещё не заглядывали, просвечивали бы сквозь землю
+        foreach (Rect area in buried) {
+            Cover(area, Dark);
         }
 
         _pointsBehindGlass.Clear();
@@ -90,6 +90,15 @@ public class LightView {
             AddGlass(window, isFullWall);
             if (window.Glow != null) {
                 _pointsBehindGlow[window.Glow] = FindRoomBehind(window, isFullWall);
+            }
+        }
+    }
+
+    private void Cover(Rect area, int shown) {
+        for (int row = Mathf.Max(0, ToPoint(area.yMin, _cells.y)); row < Mathf.Min(_map.Height, ToPoint(area.yMax, _cells.y)); row++) {
+            for (int column = Mathf.Max(0, ToPoint(area.xMin, _cells.x)); column < Mathf.Min(_map.Width, ToPoint(area.xMax, _cells.x)); column++) {
+                _shownPoints[row * _map.Width + column] = shown;
+                _isSideWall[row * _map.Width + column] = false;
             }
         }
     }
@@ -144,7 +153,7 @@ public class LightView {
     // Стену освещает пол перед ней, а боковую, у которой спереди снова стена, более светлая из сторон
     private int GetPointNearWall(int column, Vector2Int wall) {
         int row = (wall.y - _cells.y) * PointsPerCell;
-        if (IsFloor(wall + Vector2Int.down)) {
+        if (IsLitFloor(wall + Vector2Int.down)) {
             return (row - 1) * _map.Width + column;
         }
 
@@ -153,7 +162,7 @@ public class LightView {
         foreach (Vector2Int side in new[] {
                      Vector2Int.left, Vector2Int.right, new Vector2Int(-1, -1), new Vector2Int(1, -1), new Vector2Int(-1, 1), new Vector2Int(1, 1)
                  }) {
-            if (!IsFloor(wall + side)) {
+            if (!IsLitFloor(wall + side)) {
                 continue;
             }
 
@@ -226,6 +235,9 @@ public class LightView {
     }
 
     private bool IsFloor(Vector2Int cell) => _cells.Contains(cell) && !_map.IsWall(cell);
+
+    // Грунт за стеной подвала всегда тёмный, стену освещает комната
+    private bool IsLitFloor(Vector2Int cell) => IsFloor(cell) && !_map.IsSoil(cell);
 
     private static int ToPoint(float position, int cellsMin) => Mathf.RoundToInt((position - cellsMin + 0.5f) * PointsPerCell);
 
