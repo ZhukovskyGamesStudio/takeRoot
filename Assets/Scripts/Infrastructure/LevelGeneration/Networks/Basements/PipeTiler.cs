@@ -1361,7 +1361,10 @@ namespace LevelGeneration {
         // Поселенец у самой стены стоит перед трубой второго ряда
         private int GetDepth(Vector3Int place) {
             const int nearest = 29;
-            return FindWall(place) is { } wall ? Mathf.Max(place.y, wall * Size - nearest) : place.y;
+            // В квартире труба сразу за всем, что стоит у стены и висит на ней, но перед обоями: обои ниже стены на 0.1 клетки,
+            // а кухня сортируется по своей середине, на 0.17 ниже
+            const int behindFurniture = 4;
+            return FindWall(place) is not { } wall ? place.y : _isCutWithWall ? wall * Size - behindFurniture : Mathf.Max(place.y, wall * Size - nearest);
         }
 
         // Ряд стены, к которой прижата труба
