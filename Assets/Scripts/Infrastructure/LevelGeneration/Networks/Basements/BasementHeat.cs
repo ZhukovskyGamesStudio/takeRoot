@@ -30,12 +30,17 @@ namespace LevelGeneration {
             public BasementMain[] Mains;
         }
 
-        // shared — в каких клетках рядом стоят и стояки воды
+        // shared — в каких клетках рядом стоят и другие стояки
         public BasementHeat(BasementAxes axes, BasementRouter router, BasementMain feed, BasementMain back, List<Vector2Int> risers, IEnumerable<Vector2Int> shared, FurniturePlan substation) {
             _axes = axes;
             _router = router;
             _mains = new[] { feed, back };
             _shared = shared.ToHashSet();
+            foreach (Vector2Int riser in risers) {
+                router.ReserveRiser(NetworkKind.Heat, PipeThickness.Thin, GetTop(riser, 0));
+                router.ReserveRiser(NetworkKind.Heat, PipeThickness.Thin, GetTop(riser, 1));
+            }
+
             foreach (IGrouping<float, Vector2Int> line in risers.GroupBy(r => _axes.ToAxes(r, 0f).y)) {
                 if (Mathf.Abs(line.Key - feed.Across) < FarAway || line.Count() < MinInRow) {
                     _single.AddRange(line);
@@ -106,10 +111,13 @@ namespace LevelGeneration {
         public void Finish() => _rows.ForEach(r => r.Mains.ToList().ForEach(_router.Finish));
 
         private void AddRiser(BasementMain main, Vector2Int riser, int index) {
-            // Полотенцесушитель стоит на стояке рядом с водой: пара труб отопления по сторонам от пары труб воды
+            _router.AddBranch(main, new PipeStart(GetTop(riser, index), PipeEnd.Ceiling), PipeThickness.Thin);
+        }
+
+        private Vector3 GetTop(Vector2Int riser, int index) {
+            // Полотенцесушитель стоит на стояке рядом с водой или канализацией: пара труб отопления по сторонам от них
             float shift = _shared.Contains(riser) ? WidePairShift : BasementNetworksPlanner.PairShift;
-            Vector3 top = _axes.ToAxes(riser, BasementNetworksPlanner.Ceiling) + Vector3.right * (index == 0 ? -shift : shift);
-            _router.AddBranch(main, new PipeStart(top, PipeEnd.Ceiling), PipeThickness.Thin);
+            return _axes.ToAxes(riser, BasementNetworksPlanner.Ceiling) + Vector3.right * (index == 0 ? -shift : shift);
         }
     }
 }
