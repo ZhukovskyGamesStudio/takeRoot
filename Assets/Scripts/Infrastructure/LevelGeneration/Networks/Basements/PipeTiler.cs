@@ -107,6 +107,7 @@ namespace LevelGeneration {
             tiler.CutShared();
             tiler.Merge();
             tiler.LeaveSideWalls();
+            tiler.NudgeFromWalls();
             tiler.FindHosts();
             tiler.ArrangeRisers();
             tiler.ClearFrontHoles();
@@ -162,10 +163,12 @@ namespace LevelGeneration {
             PipeEnd start = LeaveNearWall(points, pipe.Start);
             StraightenRiser(points, start);
             StraightenEntry(points, start);
+            HideFarDrop(points, start);
             points.Reverse();
             PipeEnd end = LeaveNearWall(points, pipe.End);
             StraightenRiser(points, end);
             StraightenEntry(points, end);
+            HideFarDrop(points, end);
             points.Reverse();
             if (points.Count > 1) {
                 points[0] = start == PipeEnd.Wall ? LeaveWall(points[0], points[1]) : points[0];
@@ -275,6 +278,37 @@ namespace LevelGeneration {
 
             // Или на стыке боковой стены с поперечной
             bool IsInSideWall(Vector3Int place) => IsWall(place) && (IsSideWall(place) || IsSideWall(place + Vector3Int.up * Size) || IsSideWall(place + Vector3Int.down * Size));
+        }
+
+        // Крайний стояк пучка вплотную к боковой стене: чашка и хомут легли бы на её срез, поэтому весь пучок чуть отходит
+        private void NudgeFromWalls() {
+            const int flange = 4, farthest = 8, chain = 14;
+            foreach (int side in new[] { 1, -1 }) {
+                List<Path> loops = _paths.Where(p => p.Start == PipeEnd.Ceiling && p.Points.Count > 2 && !PipeSheet.IsCable(p.Look)).OrderBy(p => p.Points[0].x * side).ToList();
+                foreach (Path first in loops) {
+                    int edge = first.Points[0].x - side * (first.Radius + flange), cell = GetCell(edge);
+                    if (!first.Points.Any(p => p.x == first.Points[0].x && IsSideWall(new Vector3Int(cell * Size, p.y, 0)))) {
+                        continue;
+                    }
+
+                    int shift = cell * Size + side * Half - edge, x = first.Points[0].x;
+                    if (shift * side <= 0 || shift * side > farthest) {
+                        continue;
+                    }
+
+                    foreach (Path path in loops.Where(p => p.Points[0].x * side >= x * side && Mathf.Abs(p.Points[0].y - first.Points[0].y) <= Size * 2).ToList()) {
+                        int from = path.Points[0].x;
+                        if (Mathf.Abs(from - x) > chain) {
+                            break;
+                        }
+
+                        x = from;
+                        for (int i = 0; i < path.Points.Count && path.Points[i].x == from; i++) {
+                            path.Points[i] += Vector3Int.right * shift;
+                        }
+                    }
+                }
+            }
         }
 
         private bool IsSideWall(Vector3Int place) => IsWall(place) && !IsWall(place + Vector3Int.right * Size) && !IsWall(place + Vector3Int.left * Size);
@@ -983,11 +1017,11 @@ namespace LevelGeneration {
             }
         }
 
-        // Лежак у пола повернул вниз в дальнем своём конце
-        private static bool IsFromViewer(Path path, Vector3Int point, Vector3Int next) {
-            List<Vector3Int> points = path.Points;
-            Vector3Int before = points[^1] == point && points[^2] == next ? points[Mathf.Max(0, points.Count - 3)] : points[Mathf.Min(2, points.Count - 1)];
-            return GetLength(point, next) <= LowHeight && before.y < next.y && before.x == next.x;
+        // Лежак у пола повернул вниз в дальнем своём конце: спуска за ним не видно, остаётся труба, которая входит в кольцо
+        private static void HideFarDrop(List<Vector3Int> points, PipeEnd end) {
+            if (end == PipeEnd.Floor && points.Count > 2 && GetAxis(points[0], points[1]) == PipeAxis.Up && points[1].z <= LowHeight && GetAxis(points[1], points[2]) == PipeAxis.Deep && points[2].y < points[1].y) {
+                points.RemoveAt(0);
+            }
         }
 
         // Возвращает, сколько трубы не рисовать у этого конца
@@ -998,9 +1032,9 @@ namespace LevelGeneration {
                 case PipeEnd.Ceiling:
                     AddPart(path, point, PipePart.CeilingHole, PipeRank.Joint);
                     return 0;
-                case PipeEnd.Floor when axis == PipeAxis.Up && IsFromViewer(path, point, next):
-                    // Труба пришла со стороны зрителя: дальше неё видна дальняя дуга кольца
-                    AddPart(path, next, PipePart.FloorHoleFar, PipeRank.Hole);
+                case PipeEnd.Floor when axis == PipeAxis.Deep:
+                    // Труба пришла со стороны зрителя: за ней видна дальняя дуга кольца
+                    AddPart(path, point, PipePart.FloorHoleFar, PipeRank.Hole);
                     return 0;
                 case PipeEnd.Floor:
                     AddPart(path, point, PipePart.FloorHole, PipeRank.Joint);
@@ -1038,7 +1072,8 @@ namespace LevelGeneration {
             }
 
             if (axis == host.Axis) {
-                AddPart(path, point, PipeSheet.GetPart(PipePart.Joint, axis), PipeRank.Joint);
+                // Переход на другую толщину закрывает муфта по толстой трубе
+                AddPart(host.Path.Radius > path.Radius ? host.Path : path, point, PipeSheet.GetPart(PipePart.Joint, axis), PipeRank.Joint);
                 return 0;
             }
 
@@ -1334,8 +1369,19 @@ namespace LevelGeneration {
                     Vector3Int back = bundle[0].Place;
                     back.y = GetCell(back.y) * Size + Half;
                     int left = bundle.Min(s => s.Place.x - s.Radius) - side, right = bundle.Max(s => s.Place.x + s.Radius) + side, low = row.Key + bundle.Min(s => s.Place.z) - PipeSheet.Shelf.height;
-                    AddRod(back, left + 1, low, row.Key);
-                    AddRod(back, right - 3, low, row.Key);
+                    // У боковой стены полка заделана в неё, а тяга там не нужна
+                    if (IsWall(new Vector3Int(left, row.Key, 0))) {
+                        left = GetCell(left) * Size + Half;
+                    } else {
+                        AddRod(back, left + 1, low, row.Key);
+                    }
+
+                    if (IsWall(new Vector3Int(right, row.Key, 0))) {
+                        right = GetCell(right) * Size - Half;
+                    } else {
+                        AddRod(back, right - 3, low, row.Key);
+                    }
+
                     Add(new RectInt(PipeSheet.Shelf.position, new Vector2Int(right - left, PipeSheet.Shelf.height)), new Vector2Int(left, low), back, PipeRank.Support);
                     Add(PipeSheet.ShelfEnd, new Vector2Int(left, low), back, PipeRank.Support);
                     Add(PipeSheet.ShelfEnd, new Vector2Int(right - 1, low), back, PipeRank.Support);
@@ -1531,7 +1577,7 @@ namespace LevelGeneration {
         private int GetDepth(Vector3Int place) {
             const int nearest = 29, cabinet = 48;
             foreach (Vector3Int entry in _cabinets) {
-                if (Mathf.Abs(place.x - entry.x) < Half / 2 && place.y <= entry.y && place.y > entry.y - cabinet) {
+                if (Mathf.Abs(place.x - entry.x) < Half && place.y <= entry.y && place.y > entry.y - cabinet) {
                     return entry.y - cabinet;
                 }
             }

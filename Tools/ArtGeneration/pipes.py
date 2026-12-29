@@ -327,15 +327,16 @@ def box(p):
 
 def floor_hole_far(p, kind):
     """Кольцо на полу за концом трубы, которая пришла от зрителя: видна дальняя дуга и тёмная щель."""
-    a, b = kind.r + 4, (kind.r + 4) / 2 + 0.5
-    for y in range(-8, 8):
+    # Дуга шире, чем у кольца спереди: её половину закрывает сама труба, и светлый верх должен остаться
+    a, b = kind.r + 4, (kind.r + 4) / 2 + 2
+    for y in range(-9, 8):
         for x in range(-12, 12):
             far = math.hypot((x + 0.5) / a, (y + 0.5) / b)
             if far > 1 or y >= 0 and abs(x + 0.5) < kind.r:
                 continue
             is_edge = math.hypot((abs(x + 0.5) + 1) / a, (y + 0.5) / b) > 1 or math.hypot((x + 0.5) / a, (abs(y + 0.5) + 1) / b) > 1
-            is_gap = abs(x + 0.5) < kind.r + 1 and y >= -3
-            p.dot(x, y, CLAMP[0] if is_edge or is_gap else CLAMP[4] if y < 0 else CLAMP[2])
+            is_gap = abs(x + 0.5) < kind.r + 1 and y >= -2
+            p.dot(x, y, CLAMP[0] if is_edge or is_gap else CLAMP[4] if x < 1 else CLAMP[3])
 
 
 def tray(p, axis, length):
