@@ -16,7 +16,7 @@ namespace LevelGeneration {
         private const int MaxLowRiseStoreys = 3;
 
         // Что умеем строить. Остановки, гаражи и прочую мелочь пропускаем: без них двор остаётся двором
-        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk, BuildingKind.School, BuildingKind.Kindergarten, BuildingKind.Supermarket };
+        private static readonly HashSet<BuildingKind> Supported = new() { BuildingKind.PrivateHouse, BuildingKind.Shed, BuildingKind.Garage, BuildingKind.Transformer, BuildingKind.Shop, BuildingKind.Parking, BuildingKind.BusStop, BuildingKind.Kiosk, BuildingKind.School, BuildingKind.Kindergarten, BuildingKind.Supermarket, BuildingKind.HeatPoint, BuildingKind.TransformerKiosk, BuildingKind.GasCabinet };
 
         // Больше такого куска дома с подъездами на краю клетки заметно, что её не хватает
         private const int MaxCutLength = 25;
@@ -72,7 +72,7 @@ namespace LevelGeneration {
             Dictionary<Vector2Int, int> houses = new();
             Dictionary<Vector2Int, int> apartments = new();
             HashSet<Vector2Int> whole = new();
-            HashSet<Vector2Int> closed = new();
+            HashSet<Vector2Int> closed = city.Utilities.Facilities.SelectMany(f => GetCells(f.Area)).ToHashSet();
             foreach (CityBuilding building in city.Buildings) {
                 if (building.Kind == BuildingKind.PrivateHouse) {
                     // Дом на границе клеток может не встать ни в одну, поэтому он не в счёт

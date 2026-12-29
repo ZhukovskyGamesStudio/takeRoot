@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AYellowpaper.SerializedCollections;
 using LevelGeneration;
 using TMPro;
 using UnityEngine;
@@ -17,6 +18,13 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     private const float ClosedBrightness = 0.55f;
     private const float OpenBorderBrightness = 0.86f;
 
+    private const float LegendRow = 28f, LegendGap = 10f, SwatchSize = 14f;
+
+    private static readonly Dictionary<NetworkKind, string> NetworkNames = new() {
+        { NetworkKind.Heat, "тепло" }, { NetworkKind.MidVoltage, "ток 10 кВ" }, { NetworkKind.ColdWater, "вода" }, { NetworkKind.Sewer, "канализация" }, { NetworkKind.Storm, "ливнёвка" },
+        { NetworkKind.Gas, "газ" }, { NetworkKind.Telecom, "связь" }
+    };
+
     [SerializeField]
     private RawImage _map;
 
@@ -29,6 +37,14 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     [SerializeField]
     private Button _enterButton, _newCityButton, _closeButton;
 
+    // Значки станций, 24 на 24. Без значка на карте остаётся закрашенный участок
+    [SerializeField]
+    private SerializedDictionary<FacilityKind, Sprite> _facilityIcons;
+
+    private readonly List<GameObject> _facilityMarks = new();
+    private Texture2D _plainMap, _networksMap;
+    private GameObject _legend;
+    private bool _hasNetworks;
     private CityPlan _city;
     private Dictionary<Vector2Int, int> _openCells;
     private Vector2Int? _selected;
@@ -39,6 +55,7 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         _enterButton.onClick.AddListener(Enter);
         _newCityButton.onClick.AddListener(CreateNewCity);
         _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
+        CreateNetworksButton();
     }
 
     public void Open() {
@@ -69,10 +86,13 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
             _city = await CityStorage.GetAsync(seed);
             _openCells = CityCells.FindOpen(_city);
             CityMapPainter painter = new(_city, MetersPerPixel);
-            Color32[] pixels = await Task.Run(() => DimClosedCells(painter.Paint(), painter.Size.x));
+            (Color32[] plain, Color32[] networks) = await Task.Run(() => {
+                Color32[] map = DimClosedCells(painter.Paint(), painter.Size.x);
+                return (painter.PaintUtilities(map, false), painter.PaintUtilities(map, true));
+            });
             // Пока считали, из меню могли выйти
             if (this != null) {
-                Show(pixels, painter.Size);
+                Show(plain, networks, painter.Size);
             }
         } catch (System.Exception e) {
             Debug.LogException(e);
@@ -81,21 +101,105 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         }
     }
 
-    private void Show(Color32[] pixels, Vector2Int size) {
-        Texture2D texture = new(size.x, size.y, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-        texture.SetPixels32(pixels);
-        texture.Apply(false, true);
-        if (_map.texture != null) {
-            Destroy(_map.texture);
-        }
-
-        _map.texture = texture;
+    private void Show(Color32[] plain, Color32[] networks, Vector2Int size) {
+        DestroyMaps();
+        _plainMap = CreateTexture(plain, size);
+        _networksMap = CreateTexture(networks, size);
+        ShowNetworks(_hasNetworks);
         _map.color = Color.white;
         _map.rectTransform.sizeDelta = size;
         _map.rectTransform.localScale = Vector3.one;
         _map.rectTransform.anchoredPosition = -(_city.Center / MetersPerPixel - (Vector2)size / 2f);
+        AddFacilityMarks();
         _newCityButton.interactable = true;
         _description.SetLocalized("Выбери светлую клетку");
+    }
+
+    private static Texture2D CreateTexture(Color32[] pixels, Vector2Int size) {
+        Texture2D texture = new(size.x, size.y, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        return texture;
+    }
+
+    private void DestroyMaps() {
+        foreach (Texture2D texture in new[] { _plainMap, _networksMap }) {
+            if (texture != null) {
+                Destroy(texture);
+            }
+        }
+    }
+
+    private void ShowNetworks(bool hasNetworks) {
+        _hasNetworks = hasNetworks;
+        _map.texture = hasNetworks ? _networksMap : _plainMap;
+        _legend.SetActive(hasNetworks);
+    }
+
+    // Кнопка такая же, как внизу экрана, но в углу карты, под ней расшифровка цветов
+    private void CreateNetworksButton() {
+        RectTransform viewport = (RectTransform)_map.transform.parent;
+        Button button = Instantiate(_closeButton, viewport);
+        button.name = "Networks Button";
+        button.GetComponentInChildren<TextMeshProUGUI>().SetLocalized("сети");
+        button.onClick.AddListener(() => {
+            if (!_isLoading && _networksMap != null) {
+                ShowNetworks(!_hasNetworks);
+            }
+        });
+        RectTransform place = (RectTransform)button.transform;
+        PlaceInCorner(place, Vector2.one * LegendGap, place.sizeDelta);
+        CreateLegend(viewport, new Vector2(LegendGap, LegendGap * 2f + place.sizeDelta.y), place.sizeDelta.x);
+    }
+
+    private void CreateLegend(RectTransform parent, Vector2 offset, float width) {
+        List<(string name, Color32 color)> rows = CityMapPainter.Networks.Select(n => (NetworkNames[n.kind], n.color)).Append(("ЛЭП 110 кВ", CityMapPainter.PowerLine)).ToList();
+        Image back = CreateImage("Legend", parent, new Color(0.07f, 0.09f, 0.08f, 0.85f));
+        PlaceInCorner(back.rectTransform, offset, new Vector2(width, rows.Count * LegendRow + LegendGap));
+        _legend = back.gameObject;
+        for (int i = 0; i < rows.Count; i++) {
+            float top = LegendGap / 2f + i * LegendRow;
+            PlaceInCorner(CreateImage("Swatch", back.transform, rows[i].color).rectTransform, new Vector2(LegendGap, top + (LegendRow - SwatchSize) / 2f), Vector2.one * SwatchSize);
+            TextMeshProUGUI text = Instantiate(_description, back.transform);
+            text.raycastTarget = false;
+            text.SetLocalized(rows[i].name);
+            PlaceInCorner(text.rectTransform, new Vector2(LegendGap * 2f + SwatchSize, top), new Vector2(width - LegendGap * 3f - SwatchSize, LegendRow));
+        }
+
+        _legend.SetActive(false);
+    }
+
+    private static Image CreateImage(string name, Transform parent, Color color) {
+        Image image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+        image.transform.SetParent(parent, false);
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    // Отступ от левого верхнего угла вправо и вниз
+    private static void PlaceInCorner(RectTransform rect, Vector2 offset, Vector2 size) {
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.up;
+        rect.sizeDelta = size;
+        rect.anchoredPosition = new Vector2(offset.x, -offset.y);
+    }
+
+    // Значки лежат на карте под рамками клеток и растут вместе с ней
+    private void AddFacilityMarks() {
+        _facilityMarks.ForEach(Destroy);
+        _facilityMarks.Clear();
+        foreach (CityFacility facility in _city.Utilities.Facilities) {
+            if (!_facilityIcons.TryGetValue(facility.Kind, out Sprite icon) || icon == null) {
+                continue;
+            }
+
+            Image mark = CreateImage(facility.Kind.ToString(), _map.transform, Color.white);
+            mark.sprite = icon;
+            mark.SetNativeSize();
+            mark.rectTransform.anchoredPosition = Vector2Int.RoundToInt(facility.Area.center / MetersPerPixel - _map.rectTransform.sizeDelta / 2f);
+            mark.transform.SetAsFirstSibling();
+            _facilityMarks.Add(mark.gameObject);
+        }
     }
 
     private Color32[] DimClosedCells(Color32[] pixels, int width) {
@@ -120,8 +224,15 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     }
 
     public void OnPointerClick(PointerEventData eventData) {
-        if (!eventData.dragging && FindOpenCell(eventData) is { } cell) {
+        if (eventData.dragging || FindCell(eventData) is not { } cell) {
+            return;
+        }
+
+        if (_openCells.ContainsKey(cell)) {
             Select(cell);
+        } else if (_city.Utilities.Facilities.Find(f => CityCells.GetCell(f.Area.center) == cell) is { } facility) {
+            Select(null);
+            _description.text = Localization.Get(facility.Name);
         }
     }
 
@@ -134,14 +245,15 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         map.localScale = new Vector3(zoom, zoom, 1f);
     }
 
-    private Vector2Int? FindOpenCell(PointerEventData eventData) {
+    private Vector2Int? FindOpenCell(PointerEventData eventData) => FindCell(eventData) is { } cell && _openCells.ContainsKey(cell) ? cell : null;
+
+    private Vector2Int? FindCell(PointerEventData eventData) {
         if (_isLoading || _city == null || !RectTransformUtility.RectangleContainsScreenPoint((RectTransform)_map.transform.parent, eventData.position, eventData.enterEventCamera)) {
             return null;
         }
 
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_map.rectTransform, eventData.position, eventData.enterEventCamera, out Vector2 point);
-        Vector2Int cell = CityCells.GetCell((point + _map.rectTransform.sizeDelta / 2f) * MetersPerPixel);
-        return _openCells.ContainsKey(cell) ? cell : null;
+        return CityCells.GetCell((point + _map.rectTransform.sizeDelta / 2f) * MetersPerPixel);
     }
 
     private void Select(Vector2Int? cell) {
@@ -177,8 +289,6 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     }
 
     private void OnDestroy() {
-        if (_map.texture != null) {
-            Destroy(_map.texture);
-        }
+        DestroyMaps();
     }
 }
