@@ -56,6 +56,11 @@ namespace LevelGeneration {
 
         // Шкаф в трансформаторной будке, теплообменник и насосы в тепловом пункте
         public void ConnectInside(GridObject spawned, FurniturePlan item, PlacedHouse house, Vector2Int position) {
+            if (item.Type == FurnitureType.TelecomRack && spawned.TryGetComponent(out SwitchPanel panel)) {
+                ConnectRack(panel, house, new RectInt(item.Footprint.position + position, item.Footprint.size));
+                return;
+            }
+
             if (item.Type is not (FurnitureType.TransformerCabinet or FurnitureType.HeatExchanger or FurnitureType.PumpGroup)) {
                 return;
             }
@@ -64,6 +69,12 @@ namespace LevelGeneration {
             if (switches.Count > 0) {
                 spawned.gameObject.AddComponent<HouseTap>().Init(switches);
             }
+        }
+
+        // Шкаф провайдера отключает интернет всего дома
+        private void ConnectRack(SwitchPanel panel, PlacedHouse house, RectInt area) {
+            NetworkNode inlet = _utilities.GetInlet(house, NetworkKind.Telecom);
+            InitPanel(panel, inlet == null ? new List<IHouseSwitch>() : GetSwitches(new[] { inlet }, area), area.position);
         }
 
         // Узел ввода тепла в самом доме: width клеток стены от cell
