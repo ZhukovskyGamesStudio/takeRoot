@@ -331,7 +331,7 @@ namespace LevelGeneration {
             List<Vector2> middle = CityCurve.Cut(road.Points, row[0].along, row[^1].along);
             float place = StreetSection.GetPlace(road, NetworkKind.Lighting);
             // Рядом с уже проложенным кабелем, а не на нём
-            List<Vector2> cable = new[] { 0f, -1f, 1f, -2f, 2f }.Select(shift => CityCurve.Shift(middle, place + shift)).OrderBy(_digger.GetCrowding).First();
+            List<Vector2> cable = new[] { 0f, -1f, 1f, -2f, 2f, -3f, -4f }.Select(shift => CityCurve.Shift(middle, place + shift)).OrderBy(_digger.GetCrowding).First();
             NetworkNode Joint(Vector2 place) => new() { Type = NetworkNodeType.Joint, Kind = NetworkKind.Lighting, Position = place };
             List<NetworkLink> added = new();
             NetworkNode previous = null;

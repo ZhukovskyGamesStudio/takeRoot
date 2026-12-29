@@ -137,7 +137,7 @@ namespace LevelGeneration {
         }
 
         private void AddRoads() {
-            const float zebraMargin = 1f, kerb = 0.4f;
+            const float zebraMargin = 1f, kerb = 0.4f, toKerb = 1.3f;
             foreach (RoadLine road in _plan.Roads.Where(r => r.IsPaved && !r.IsTrack)) {
                 float half = road.Width / 2f;
                 bool hasKerb = !road.IsRough;
@@ -146,14 +146,14 @@ namespace LevelGeneration {
                 for (int i = 1; i < road.Points.Count; i++) {
                     Vector2 from = road.Points[i - 1], way = road.Points[i] - from;
                     float length = way.magnitude;
-                    foreach ((Vector2Int cell, float part, float aside) in GetNear(from, road.Points[i], half + kerb + Hatch)) {
+                    foreach ((Vector2Int cell, float part, float aside) in GetNear(from, road.Points[i], half + kerb + toKerb)) {
                         int index = GetIndex(cell);
                         if (aside < half) {
                             byte kind = road.IsStreet ? Street : Drive;
                             _asphalt[index] = _asphalt[index] == Street ? Street : kind;
                         }
 
-                        bool isAtKerb = hasKerb && Mathf.Abs(aside - half - kerb / 2f) < Hatch;
+                        bool isAtKerb = hasKerb && Mathf.Abs(aside - half - kerb / 2f) < toKerb;
                         bool isAtLine = road.HasMarking && aside < Hatch;
                         bool isAtZebra = aside < half + Hatch && IsNearZebra(zebras, along + part * length, ZebraPlanner.Width / 2f + zebraMargin);
                         _noHatch[index] |= isAtKerb || isAtLine || isAtZebra;
