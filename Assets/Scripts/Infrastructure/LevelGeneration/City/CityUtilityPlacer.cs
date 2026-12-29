@@ -170,11 +170,16 @@ namespace LevelGeneration {
             List<(Vector2 point, float weight)> waiting = consumers.Select((c, i) => (c, weights[i])).Where(c => !chosen.Any(p => IsWithin(p, c.c, reach))).ToList();
             Vector2? best = null;
             float bestScore = 0f;
+            // Зовётся миллионы раз, поэтому без обёрток Vector2
+            float square = reach * reach;
+            (float x, float y, float weight)[] needy = waiting.Select(w => (w.point.x, w.point.y, w.weight)).ToArray();
             foreach (Vector2 place in places) {
-                float score = 0f;
-                foreach ((Vector2 point, float weight) in waiting) {
-                    float distance = (place - point).sqrMagnitude / (reach * reach);
-                    score += distance <= 1f ? weight * (full - distance * edge) : 0f;
+                float score = 0f, placeX = place.x, placeY = place.y;
+                for (int i = 0; i < needy.Length; i++) {
+                    float x = placeX - needy[i].x, y = placeY - needy[i].y, distance = x * x + y * y;
+                    if (distance <= square) {
+                        score += needy[i].weight * (full - distance / square * edge);
+                    }
                 }
 
                 if (score > bestScore) {

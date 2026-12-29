@@ -102,9 +102,14 @@ namespace LevelGeneration {
         private static List<Vector2> Thin(IEnumerable<Vector2> points, int size) => points.GroupBy(p => Vector2Int.FloorToInt(p / size)).Select(g => g.First()).ToList();
 
         private static float GetNearest(List<Vector2> points, Vector2 to) {
-            float best = float.MaxValue;
-            foreach (Vector2 point in points) {
-                best = Mathf.Min(best, (point - to).sqrMagnitude);
+            // Зовётся миллионы раз, поэтому без обёрток Vector2 и Mathf
+            float best = float.MaxValue, toX = to.x, toY = to.y;
+            for (int i = 0, count = points.Count; i < count; i++) {
+                Vector2 point = points[i];
+                float x = point.x - toX, y = point.y - toY, distance = x * x + y * y;
+                if (distance < best) {
+                    best = distance;
+                }
             }
 
             return Mathf.Sqrt(best);
