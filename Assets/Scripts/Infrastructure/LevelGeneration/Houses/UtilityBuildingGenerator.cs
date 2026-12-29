@@ -123,6 +123,7 @@ namespace LevelGeneration {
                     new WindowPlacer(plan).PlaceAll();
                     new WallItemsPlacer(plan, _random).HangAll(0f);
                     new CeilingLampsPlacer(plan, _random).PlaceAll();
+                    HouseNetworksPlanner.PlanAll(plan);
                     return plan;
                 }
             }

@@ -68,6 +68,7 @@ namespace LevelGeneration {
 
             plumbing[0].PlaceMeter();
             plumbing.ForEach(p => p.ConnectAll());
+            HouseNetworksPlanner.PlanAll(house);
         }
     }
 }

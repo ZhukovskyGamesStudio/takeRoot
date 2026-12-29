@@ -52,7 +52,14 @@ namespace LevelGeneration {
             { WallItemType.ElectricPanel, new WallItemShape(1, 2.6f, 1.1f) },
             { WallItemType.ElectricMeter, new WallItemShape(1, 2.1f, 2.6f) },
             { WallItemType.ElectricMeterInGround, new WallItemShape(1, 0.1f, 3.4f) },
-            { WallItemType.Boiler, new WallItemShape(1, 2.6f, 2.19f) }
+            { WallItemType.Boiler, new WallItemShape(1, 2.6f, 2.19f) },
+            { WallItemType.MainBoard, new WallItemShape(2, 0.3f, 4f) },
+            { WallItemType.FloorBoard, new WallItemShape(2, 1.2f, 2.6f) },
+            { WallItemType.HeatNode, new WallItemShape(3, 0f, 3f) },
+            { WallItemType.TowelRail, new WallItemShape(1, 2.2f, 1.6f) },
+            { WallItemType.GasMeter, new WallItemShape(1, 2.8f, 1f) },
+            { WallItemType.TelecomBox, new WallItemShape(1, 3.4f, 0.9f) },
+            { WallItemType.HydrantSign, new WallItemShape(1, 3.2f, 0.7f) }
         };
 
         public static WallItemShape Get(WallItemType type) {
@@ -97,6 +104,17 @@ namespace LevelGeneration {
         ElectricMeterInGround,
 
         // Настенный газовый котёл частного дома
-        Boiler
+        Boiler,
+
+        // Коммуникации: номера заданы явно
+        MainBoard = 300,
+        FloorBoard,
+        HeatNode,
+        TowelRail,
+        GasMeter,
+        TelecomBox,
+
+        // Табличка на фасаде: где искать гидрант
+        HydrantSign
     }
 }

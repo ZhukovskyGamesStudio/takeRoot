@@ -21,6 +21,7 @@ namespace LevelGeneration {
         // Отведённые участки: парк, больница, школа. Улицы их обходят
         public readonly List<RectInt> Plots = new();
         public CityGround Ground;
+        public CityUtilities Utilities = new();
 
         public int Population => Buildings.Sum(b => b.Residents);
 
@@ -176,6 +177,15 @@ namespace LevelGeneration {
         BoilerHouse,
         Transformer,
         Garage,
-        Grandstand
+        Grandstand,
+
+        // Центральный тепловой пункт квартала
+        HeatPoint,
+
+        // Железный киоск с трансформатором в частном секторе
+        TransformerKiosk,
+
+        // Жёлтый шкаф: понижает давление газа для квартала
+        GasCabinet
     }
 }

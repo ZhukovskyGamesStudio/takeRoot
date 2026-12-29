@@ -19,6 +19,9 @@ namespace LevelGeneration {
         public int Height;
         public bool HasCold = true, HasHot;
 
+        // Номер квартиры, 0 — общее место или отдельный дом
+        public int Flat;
+
         // У крана: к чему он подведён и где на рисунке смеситель, в клетках от начала дома
         public FurniturePlan Device;
         public Vector2 Mixer;
@@ -33,6 +36,9 @@ namespace LevelGeneration {
         Tap,
 
         // Стояк на соседний этаж
-        Riser
+        Riser,
+
+        // Ввод на весь дом. Meter — краны и счётчики одной квартиры
+        Inlet
     }
 }

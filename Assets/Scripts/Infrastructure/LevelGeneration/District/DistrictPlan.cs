@@ -32,6 +32,8 @@ namespace LevelGeneration {
 
         // Водопровод под улицами и вводы в частные дома
         public readonly List<StreetLine> WaterLines = new();
+        // Все сети клетки: под землёй и на столбах
+        public readonly DistrictNetworks Networks = new();
         public readonly List<RectInt> Playgrounds = new();
 
         // Большие деревья с побелённым стволом

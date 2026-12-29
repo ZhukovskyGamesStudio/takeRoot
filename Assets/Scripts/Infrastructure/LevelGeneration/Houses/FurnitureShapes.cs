@@ -178,7 +178,15 @@ namespace LevelGeneration {
             { FurnitureType.WicketClosed, new FurnitureShape(2, 1, 1.88f) },
             { FurnitureType.WicketOpen, new FurnitureShape(1, 1, 3.41f) },
             { FurnitureType.CarGateClosed, new FurnitureShape(7, 1, 1.88f) },
-            { FurnitureType.CarGateOpen, new FurnitureShape(1, 1, 4.78f) }
+            { FurnitureType.CarGateOpen, new FurnitureShape(1, 1, 4.78f) },
+            { FurnitureType.TransformerKiosk, new FurnitureShape(5, 3, 7f) },
+            { FurnitureType.GasCabinet, new FurnitureShape(3, 2, 4.31f) },
+            { FurnitureType.TelecomCabinet, new FurnitureShape(2, 1, 3.28f) },
+            { FurnitureType.MidVoltagePole, new FurnitureShape(2, 2, 17f) },
+            { FurnitureType.HighVoltageTower, new FurnitureShape(6, 6, 36f) },
+            { FurnitureType.HeatPointDoor, new FurnitureShape(2, 1, 4f) },
+            { FurnitureType.HeatExchanger, new FurnitureShape(4, 2, 4.5f) },
+            { FurnitureType.PumpGroup, new FurnitureShape(4, 2, 3.5f) }
         };
 
         // Лежит на полу: по нему ходят
@@ -362,6 +370,18 @@ namespace LevelGeneration {
         WicketClosed,
         WicketOpen,
         CarGateClosed,
-        CarGateOpen
+        CarGateOpen,
+
+        // Коммуникации города: номера заданы явно
+        TransformerKiosk = 700,
+        GasCabinet,
+        TelecomCabinet,
+
+        // Столб линии 10 кВ и решётчатая опора 110 кВ
+        MidVoltagePole,
+        HighVoltageTower,
+        HeatPointDoor,
+        HeatExchanger,
+        PumpGroup
     }
 }

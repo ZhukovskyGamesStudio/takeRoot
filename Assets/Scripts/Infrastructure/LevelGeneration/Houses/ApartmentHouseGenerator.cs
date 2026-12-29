@@ -42,6 +42,7 @@ namespace LevelGeneration {
                 above = plan;
             }
 
+            HouseNetworksPlanner.PlanAll(above);
             return above;
         }
 

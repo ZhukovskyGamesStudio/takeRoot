@@ -21,9 +21,18 @@ namespace LevelGeneration {
         public readonly List<WallItemPlan> WallItems = new();
         public readonly List<BalconyPlan> Balconies = new();
 
-        // Есть только у частных домов
+        // Чего в доме нет, то null
         public WiringPlan Wiring;
         public PlumbingPlan Plumbing;
+
+        // Отопление, стоки, газ и связь
+        public readonly List<HouseNetwork> Networks = new();
+
+        // Только у первого этажа
+        public readonly List<HouseInlet> Inlets = new();
+
+        // Готовят на газе
+        public bool HasGas;
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
         public HouseScheme Scheme;
@@ -57,7 +66,7 @@ namespace LevelGeneration {
         public bool IsSupermarket => Scheme == HouseScheme.Supermarket;
 
         // Гаражи, будки и магазины: ничей двор, плоская крыша, номера нет
-        public bool IsUtility => Scheme is HouseScheme.Garages or HouseScheme.Transformer || IsShop || IsSheds;
+        public bool IsUtility => Scheme is HouseScheme.Garages or HouseScheme.Transformer or HouseScheme.HeatPoint || IsShop || IsSheds;
 
         // Дощатые клети в ряд
         public bool IsSheds => Scheme == HouseScheme.Sheds;
@@ -287,6 +296,7 @@ namespace LevelGeneration {
         MedicalRoom,
         Laundry,
         LiftShaft,
+        HeatPoint,
         Toilet = 250
     }
 

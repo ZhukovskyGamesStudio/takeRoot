@@ -259,6 +259,9 @@ namespace LevelGeneration {
         Sheds,
         School,
         Kindergarten,
-        Supermarket
+        Supermarket,
+
+        // Центральный тепловой пункт
+        HeatPoint
     }
 }
