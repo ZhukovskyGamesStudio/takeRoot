@@ -23,6 +23,7 @@ namespace LevelGeneration {
 
         // Есть только у частных домов
         public WiringPlan Wiring;
+        public PlumbingPlan Plumbing;
         public readonly HashSet<Vector2Int> Walls = new();
         public Vector2Int Size;
         public HouseScheme Scheme;

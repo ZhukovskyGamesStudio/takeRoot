@@ -37,7 +37,11 @@ namespace LevelGeneration {
 
         // Проводка домов по этажам и провода на улице
         public List<HouseWires> Wires { get; } = new();
-        public IReadOnlyList<PowerLine> PowerLines => _plan.PowerLines;
+        public IReadOnlyList<StreetLine> PowerLines => _plan.PowerLines;
+
+        // Водопровод домов по этажам и под улицами
+        public List<HousePipes> Pipes { get; } = new();
+        public IReadOnlyList<StreetLine> WaterLines => _plan.WaterLines;
 
         private readonly DistrictPlan _plan;
         private readonly Dictionary<PlacedHouse, HousePower> _powers = new();
@@ -92,7 +96,7 @@ namespace LevelGeneration {
         // Провода висят выше крыш и деревьев, но под туманом
         private void DrawPowerLines() {
             PixelLine lines = new();
-            foreach (PowerLine line in _plan.PowerLines.Where(l => !l.IsUnderground)) {
+            foreach (StreetLine line in _plan.PowerLines.Where(l => !l.IsUnderground)) {
                 if (line.House == null) {
                     lines.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, 0f, line.Part);
                 } else if (_meters.TryGetValue(line.House, out WallDecor meter)) {
@@ -108,7 +112,7 @@ namespace LevelGeneration {
             lines.Create("PowerLines", _root, _config.TileMaterial, PowerLineOrder);
         }
 
-        private Mesh CreateDrop(PowerLine line, float start, float end) {
+        private Mesh CreateDrop(StreetLine line, float start, float end) {
             PixelLine drop = new();
             drop.Add(line.From, line.To, line.Sag, PowerLineColor, PowerLineThickness, start, end);
             MeshRenderer renderer = drop.Create("PowerLine", _root, _config.TileMaterial, PowerLineOrder);
@@ -117,7 +121,7 @@ namespace LevelGeneration {
         }
 
         // С какой доли длины провод висит уже над домом
-        private static float GetHouseEdge(PowerLine line) {
+        private static float GetHouseEdge(StreetLine line) {
             const int steps = 200;
             int step = steps;
             while (step > 0 && line.House.Area.Contains(Vector2Int.RoundToInt(line.GetPoint((step - 1) / (float)steps)))) {
@@ -409,6 +413,10 @@ namespace LevelGeneration {
             HousePower power = _powers.GetValueOrDefault(house);
             if (power != null) {
                 Wires.Add(new HouseWires { House = plan, Power = power, Position = position, Area = new RectInt(position, plan.Size) });
+            }
+
+            if (plan.Plumbing != null) {
+                Pipes.Add(new HousePipes { House = plan, Position = position, Area = new RectInt(position, plan.Size) });
             }
 
             ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);

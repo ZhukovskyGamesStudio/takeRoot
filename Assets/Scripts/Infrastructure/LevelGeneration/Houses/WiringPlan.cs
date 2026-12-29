@@ -20,16 +20,6 @@ namespace LevelGeneration {
 
         // Из какой розетки работает прибор
         public readonly Dictionary<FurniturePlan, WirePoint> Devices = new();
-
-        public void Connect(Vector2Int from, Vector2Int to) {
-            WireSides side = GetSide(to - from);
-            Wires[from] = Wires.GetValueOrDefault(from) | side;
-            Wires[to] = Wires.GetValueOrDefault(to) | GetSide(from - to);
-        }
-
-        public static WireSides GetSide(Vector2Int step) {
-            return step.x > 0 ? WireSides.Right : step.x < 0 ? WireSides.Left : step.y > 0 ? WireSides.Up : WireSides.Down;
-        }
     }
 
     // Концы провода: ввод, щиток, розетки, лампы
@@ -94,14 +84,5 @@ namespace LevelGeneration {
 
         // Не автомат: провод от столба до щитка, под током всегда
         Street = 64
-    }
-
-    [Flags]
-    public enum WireSides {
-        None = 0,
-        Up = 1,
-        Right = 2,
-        Down = 4,
-        Left = 8
     }
 }

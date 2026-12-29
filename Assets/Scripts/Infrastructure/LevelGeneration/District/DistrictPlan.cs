@@ -28,7 +28,10 @@ namespace LevelGeneration {
         public readonly List<FurniturePlan> Objects = new();
 
         // Провода на столбах и вводы в дома
-        public readonly List<PowerLine> PowerLines = new();
+        public readonly List<StreetLine> PowerLines = new();
+
+        // Водопровод под улицами и вводы в частные дома
+        public readonly List<StreetLine> WaterLines = new();
         public readonly List<RectInt> Playgrounds = new();
 
         // Большие деревья с побелённым стволом

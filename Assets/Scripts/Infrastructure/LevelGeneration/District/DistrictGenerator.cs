@@ -151,6 +151,7 @@ namespace LevelGeneration {
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);
             new PowerLinePlanner(_plan).ConnectAll(PoleDistance);
+            new WaterLinePlanner(_plan).ConnectAll();
             Vector2 center = _plan.Area.center;
             _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;

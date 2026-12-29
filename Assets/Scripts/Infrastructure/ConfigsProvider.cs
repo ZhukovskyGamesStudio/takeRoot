@@ -21,6 +21,7 @@ public class ConfigsProvider : IConfigsProvider {
     public LevelGenerationConfig LevelGenerationConfig { get; set; }
     public LightingConfig LightingConfig { get; set; }
     public WiresLensConfig WiresLensConfig { get; set; }
+    public PipesLensConfig PipesLensConfig { get; set; }
 
     public ConfigsProvider() {
         CacheConfigs();
@@ -41,6 +42,7 @@ public class ConfigsProvider : IConfigsProvider {
         LevelGenerationConfig = Resources.LoadAll<LevelGenerationConfig>("Configs").FirstOrDefault();
         LightingConfig = Resources.LoadAll<LightingConfig>("Configs").FirstOrDefault();
         WiresLensConfig = Resources.LoadAll<WiresLensConfig>("Configs").FirstOrDefault();
+        PipesLensConfig = Resources.LoadAll<PipesLensConfig>("Configs").FirstOrDefault();
 
         OccurenceMainConfig = Resources.LoadAll<OccurenceMainConfig>("Configs").FirstOrDefault();
         OccurenceConfigs = Resources.LoadAll<OccurenceConfig>("Configs/Occurencies").ToList();

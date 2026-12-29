@@ -77,7 +77,7 @@ namespace LevelGeneration {
                     return;
                 }
 
-                Vector2 here = GetNearest(road.Points, pole), there = CityCurve.GetPoint(road.Points, Mathf.Clamp(along, 0f, length)).point;
+                Vector2 here = StreetMain.GetNearest(road.Points, pole), there = CityCurve.GetPoint(road.Points, Mathf.Clamp(along, 0f, length)).point;
                 Vector2 to = pole + (there - here).normalized * distance;
                 AddSpan(pole, to, GetInsidePart(pole, to));
             }
@@ -98,7 +98,7 @@ namespace LevelGeneration {
         private void AddSpan(Vector2 from, Vector2 to, float part) {
             foreach (float insulator in new[] { LeftInsulator, RightInsulator }) {
                 Vector2 shift = new(insulator - 0.5f, InsulatorHeight - 0.5f);
-                _plan.PowerLines.Add(new PowerLine { From = from + shift, To = to + shift, Sag = Vector2.Distance(from, to) * Sag, Part = part });
+                _plan.PowerLines.Add(new StreetLine { From = from + shift, To = to + shift, Sag = Vector2.Distance(from, to) * Sag, Part = part });
             }
         }
 
@@ -120,18 +120,18 @@ namespace LevelGeneration {
                 bool isAboveOthers = _plan.Houses.Any(h => h != house && IsCrossing(pole.Position, cell, h.Area));
                 if (!isAboveOthers) {
                     float insulator = pole.Position.x < cell.x ? RightInsulator : LeftInsulator;
-                    _plan.PowerLines.Add(new PowerLine { From = pole.Position + new Vector2(insulator - 0.5f, InsulatorHeight - 0.5f), To = hook, Sag = distance * Sag, Part = 1f, House = house });
+                    _plan.PowerLines.Add(new StreetLine { From = pole.Position + new Vector2(insulator - 0.5f, InsulatorHeight - 0.5f), To = hook, Sag = distance * Sag, Part = 1f, House = house });
                     return;
                 }
             }
 
             // Столба рядом нет: кабель лежит под землёй, и видно его только в линзе
-            RoadLine street = _plan.Roads.Where(r => r.IsStreet && !r.IsTrack).OrderBy(r => CityCurve.GetNearest(r.Points, cell).distance).FirstOrDefault();
+            RoadLine street = StreetMain.FindStreet(_plan, cell);
             if (street != null) {
                 // Траншея идёт перед домом, а не под его стеной, и к счётчику поворачивает у фасада
                 Vector2 turn = cell + (house.IsStreetOnNorth ? Vector2.up : Vector2.down) * ToTrench;
                 List<Vector2> main = LayMain(street, turn);
-                AddUnderground(GetNearest(main, turn), turn, house);
+                AddUnderground(StreetMain.GetNearest(main, turn), turn, house);
                 AddUnderground(turn, cell, house);
                 if (house.Plan.WallItems.Find(i => i.Type == WallItemType.ElectricMeter) is { } box) {
                     box.Type = WallItemType.ElectricMeterInGround;
@@ -145,26 +145,16 @@ namespace LevelGeneration {
                 return main;
             }
 
-            (Vector2 near, Vector2 along) = CityCurve.GetPoint(street.Points, CityCurve.GetNearest(street.Points, house).along);
-            float side = Mathf.Sign(Vector2.Dot(Vector2.Perpendicular(along), house - near)) * (street.Width / 2f + ToMain);
-            _mains[street] = main = new List<Vector2>();
-            for (int i = 0; i < street.Points.Count; i++) {
-                Vector2 direction = street.Points[Mathf.Min(i + 1, street.Points.Count - 1)] - street.Points[Mathf.Max(i - 1, 0)];
-                main.Add(street.Points[i] + Vector2.Perpendicular(direction.normalized) * side);
-                if (i > 0) {
-                    AddUnderground(main[i - 1], main[i], null);
-                }
+            _mains[street] = main = StreetMain.Lay(street, house, street.Width / 2f + ToMain);
+            for (int i = 1; i < main.Count; i++) {
+                AddUnderground(main[i - 1], main[i], null);
             }
 
             return main;
         }
 
         private void AddUnderground(Vector2 from, Vector2 to, PlacedHouse house) {
-            _plan.PowerLines.Add(new PowerLine { From = from, To = to, Part = 1f, House = house, IsUnderground = true });
-        }
-
-        private static Vector2 GetNearest(IReadOnlyList<Vector2> points, Vector2 to) {
-            return CityCurve.GetPoint(points, CityCurve.GetNearest(points, to).along).point;
+            _plan.PowerLines.Add(new StreetLine { From = from, To = to, Part = 1f, House = house, IsUnderground = true });
         }
 
         private static bool IsCrossing(Vector2 from, Vector2 to, RectInt area) {
@@ -177,20 +167,5 @@ namespace LevelGeneration {
 
             return false;
         }
-    }
-
-    // Провод на улице, концы — там, где они нарисованы на экране
-    public class PowerLine {
-        public Vector2 From, To;
-        public float Sag;
-
-        // До какой доли длины провод нарисован: дальше кончается карта
-        public float Part;
-
-        // Чей это ввод. Пусто у проводов между столбами
-        public PlacedHouse House;
-        public bool IsUnderground;
-
-        public Vector2 GetPoint(float part) => Vector2.Lerp(From, To, part) + Vector2.down * (4f * Sag * part * (1f - part));
     }
 }

@@ -29,9 +29,6 @@ namespace LevelGeneration {
         private readonly WallSpace _space;
         private readonly WiringPlan _wiring = new();
 
-        // Всё, до чего ток уже доходит от щитка
-        private readonly HashSet<Vector2Int> _connected = new();
-
         // Весь второй этаж на одном автомате
         private readonly bool _isUpper;
 
@@ -112,11 +109,10 @@ namespace LevelGeneration {
                 return;
             }
 
-            _wiring.Wires[source.Position] = WireSides.None;
-            _connected.Add(source.Position);
+            WallRouter router = new(_plan, _wiring.Wires, source.Position, _ => 1f);
             foreach (WirePoint point in _wiring.Points.Where(p => p != source).OrderBy(p => p.Type == WirePointType.Meter ? 0f : (p.Position - source.Position).sqrMagnitude).ToList()) {
                 Vector2Int end = point.Type == WirePointType.Lamp ? LeadToWall(point.Position) : point.Position;
-                Lay(end);
+                router.Lay(end);
             }
 
             _wiring.Overhead.UnionWith(_wiring.Wires.Keys.Where(c => !_plan.Walls.Contains(c) && !_plan.IsPassage(c)));
@@ -131,7 +127,7 @@ namespace LevelGeneration {
             while (queue.Count > 0) {
                 Vector2Int cell = queue.Dequeue();
                 foreach (Vector2Int step in Steps) {
-                    if ((_wiring.Wires[cell] & WiringPlan.GetSide(step)) != 0 && previous.TryAdd(cell + step, cell)) {
+                    if ((_wiring.Wires[cell] & WireSidesExtensions.GetSide(step)) != 0 && previous.TryAdd(cell + step, cell)) {
                         queue.Enqueue(cell + step);
                     }
                 }
@@ -277,50 +273,10 @@ namespace LevelGeneration {
                     }
 
                     for (int i = 0; i < distance; i++) {
-                        _wiring.Connect(lamp + step * i, lamp + step * (i + 1));
+                        _wiring.Wires.Connect(lamp + step * i, lamp + step * (i + 1));
                     }
 
                     return lamp + step * distance;
-                }
-            }
-        }
-
-        // Кратчайший путь по стенам от точки до уже проложенного провода
-        private void Lay(Vector2Int end) {
-            Dictionary<Vector2Int, float> costs = new() { [end] = 0f };
-            Dictionary<Vector2Int, Vector2Int> next = new();
-            HashSet<Vector2Int> done = new();
-            while (true) {
-                Vector2Int? closest = null;
-                foreach ((Vector2Int cell, float cost) in costs) {
-                    if (!done.Contains(cell) && (closest == null || cost < costs[closest.Value])) {
-                        closest = cell;
-                    }
-                }
-
-                if (closest is not { } current) {
-                    return;
-                }
-
-                if (_connected.Contains(current)) {
-                    while (next.TryGetValue(current, out Vector2Int previous)) {
-                        _wiring.Connect(current, previous);
-                        _connected.Add(previous);
-                        current = previous;
-                    }
-
-                    return;
-                }
-
-                done.Add(current);
-                foreach (Vector2Int step in Steps) {
-                    Vector2Int neighbour = current + step;
-                    bool isPassage = _plan.IsPassage(neighbour);
-                    float cost = costs[current] + 1f;
-                    if ((isPassage || _plan.Walls.Contains(neighbour)) && !done.Contains(neighbour) && cost < costs.GetValueOrDefault(neighbour, float.MaxValue)) {
-                        costs[neighbour] = cost;
-                        next[neighbour] = current;
-                    }
                 }
             }
         }

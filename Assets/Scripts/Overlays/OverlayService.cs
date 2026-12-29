@@ -4,7 +4,7 @@ using LevelGeneration;
 using UniRx;
 using UnityEngine;
 
-// Линзы видит только тот, кто их включил. Провода видят роботы
+// Линзы видит только тот, кто их включил. Провода видят только роботы, воду все
 public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     private const float RefreshCooldown = 0.3f;
 
@@ -14,41 +14,54 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     private readonly DistrictBuilder _district;
     private readonly IDisposable _raceSubscription;
 
-    private WiresLens _wires;
+    private readonly Dictionary<OverlayType, HouseLens> _lenses = new();
+    private OverlayType _current;
     private float _cooldown;
 
-    // На нарисованной карте города проводки в домах нет
+    // На нарисованной карте города проводки и труб в домах нет
     public OverlayService(IConfigsProvider configs, IUpdateService updateService, INetworkService network, IFogOfWarService fog, DistrictBuilder district) {
         _configs = configs;
         _updateService = updateService;
         _fog = fog;
         _district = district;
         _updateService.Register(this);
-        _raceSubscription = network.MyRace.Where(r => r != Race.Robots).Subscribe(_ => ShowWires(false));
+        _raceSubscription = network.MyRace.Where(r => r != Race.Robots && _current == OverlayType.Electricity).Subscribe(_ => ChangeOverlayTo(OverlayType.None));
     }
 
-    public void ChangeOverlayTo(OverlayType type) => ShowWires(type == OverlayType.Electricity);
-
-    private void ShowWires(bool isShown) {
-        if (isShown && _wires == null) {
-            IEnumerable<HouseWires> houses = _district?.Wires ?? new List<HouseWires>();
-            IEnumerable<PowerLine> street = _district?.PowerLines ?? new List<PowerLine>();
-            _wires = new WiresLens(_configs.WiresLensConfig, _fog, _configs.FogOfWarConfig.MapRect, houses, street);
+    public void ChangeOverlayTo(OverlayType type) {
+        if (_lenses.TryGetValue(_current, out HouseLens previous)) {
+            previous.SetActive(false);
         }
 
-        _wires?.SetActive(isShown);
+        _current = type;
+        if (type != OverlayType.None) {
+            if (!_lenses.TryGetValue(type, out HouseLens lens)) {
+                _lenses[type] = lens = CreateLens(type);
+            }
+
+            lens.SetActive(true);
+        }
+    }
+
+    private HouseLens CreateLens(OverlayType type) {
+        RectInt map = _configs.FogOfWarConfig.MapRect;
+        if (type == OverlayType.Electricity) {
+            return new WiresLens(_configs.WiresLensConfig, _fog, map, _district?.Wires ?? new List<HouseWires>(), _district?.PowerLines ?? new List<StreetLine>());
+        }
+
+        return new PipesLens(_configs.PipesLensConfig, _fog, map, _district?.Pipes ?? new List<HousePipes>(), _district?.WaterLines ?? new List<StreetLine>());
     }
 
     // Пока линза включена, поселенцы открывают новые комнаты
     public void Update() {
-        if (_wires is not { IsActive: true }) {
+        if (!_lenses.TryGetValue(_current, out HouseLens lens)) {
             return;
         }
 
         _cooldown += Time.unscaledDeltaTime;
         if (_cooldown >= RefreshCooldown) {
             _cooldown = 0f;
-            _wires.Refresh();
+            lens.Refresh();
         }
     }
 

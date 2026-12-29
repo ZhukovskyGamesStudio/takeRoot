@@ -42,11 +42,13 @@ namespace LevelGeneration {
 
         private void Decorate(HousePlan house, bool isStreetOnNorth) {
             List<WiringPlanner> wiring = house.AllStoreys.Select(p => new WiringPlanner(p, isStreetOnNorth, p != house)).ToList();
+            List<PlumbingPlanner> plumbing = house.AllStoreys.Select(p => new PlumbingPlanner(p)).ToList();
             foreach (HousePlan plan in house.AllStoreys) {
                 new WindowPlacer(plan).PlaceAll();
                 new CurtainsPlacer(_random).HangAll(plan);
                 if (plan == house) {
                     wiring[0].HangPanel();
+                    plumbing[0].HangBoiler();
                 }
 
                 new WallItemsPlacer(plan, _random).HangAll();
@@ -59,6 +61,13 @@ namespace LevelGeneration {
             }
 
             wiring.ForEach(w => w.ConnectAll());
+            plumbing.ForEach(p => p.PlanTaps());
+            if (house.Upper != null) {
+                PlumbingPlanner.AddRiser(house, house.Upper);
+            }
+
+            plumbing[0].PlaceMeter();
+            plumbing.ForEach(p => p.ConnectAll());
         }
     }
 }

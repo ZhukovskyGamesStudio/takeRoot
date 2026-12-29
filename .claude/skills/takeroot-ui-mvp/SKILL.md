@@ -66,7 +66,7 @@ description: >-
 
 - ⚠️ `Dispose()` презентеров часто пуст/не вызывается → подписки живут весь lifetime сцены, утекают при перезагрузке.
 - ⚠️ Смешан legacy `Input` и новый Input System (камера); `EventSystem.current` разыменовывается без null-чека.
-- `OverlayService`: работает только линза проводов у роботов, водопровод — заглушка (см. `takeroot-grid-pathfinding`).
+- `OverlayService`: линза проводов у роботов и линза воды у обеих рас (см. `takeroot-grid-pathfinding`).
 - `CoreCanvasUi.OpenInfoPanel` — `[Obsolete]` (используй `SelectionServicePresenter`).
 - Локализация: Ключ — русский текст, перевод — в `Resources/Configs/Localization/English.txt` (TSV). В коде `text.SetLocalized(...)` / `Localization.Get(...)`, статичным текстам в префабах — компонент `LocalizedText`. Новую строку сразу добавляй в таблицу.
 - Кнопки меню провязаны через инспектор `onClick` — открой префаб, чтобы найти вызовы. `MenuEntryPoint.Play` — host-only.
