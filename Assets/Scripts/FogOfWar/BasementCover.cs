@@ -6,6 +6,8 @@ using UnityEngine;
 public class BasementCover : MonoBehaviour {
     private const float FadeTime = 0.35f;
 
+    private const int WallHeight = WallsView.FULL_WALL_HEIGHT;
+
     private List<Vector2Int> _entrances;
     private MeshRenderer _renderer;
     private Mesh _mesh;
@@ -17,9 +19,13 @@ public class BasementCover : MonoBehaviour {
     public Rect Area => new(Cells.position - Vector2.one / 2f, Cells.size);
     public bool IsOpened { get; private set; }
 
+    // Комнаты со стенами вокруг: между ними, под пристройками без подвала, земля, и туман там не нужен
+    public IReadOnlyList<RectInt> Rooms { get; private set; }
+
     // entrances — клетки у нижних ступеней: мимо них в подвал не попасть
-    public void Init(RectInt cells, IEnumerable<Vector2Int> entrances) {
+    public void Init(RectInt cells, IEnumerable<RectInt> rooms, IEnumerable<Vector2Int> entrances) {
         Cells = cells;
+        Rooms = rooms.Select(r => new RectInt(r.position - Vector2Int.one, r.size + new Vector2Int(2, 2 + WallHeight))).ToList();
         _entrances = entrances.ToList();
         _renderer = GetComponent<MeshRenderer>();
         _mesh = GetComponent<MeshFilter>().sharedMesh;

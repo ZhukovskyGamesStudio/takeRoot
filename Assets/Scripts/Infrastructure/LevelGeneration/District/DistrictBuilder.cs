@@ -316,7 +316,7 @@ namespace LevelGeneration {
             Vector2Int min = plan.Walls.Aggregate(Vector2Int.Min), max = plan.Walls.Aggregate(Vector2Int.Max) + Vector2Int.one;
             RectInt area = new(min + position, max - min + Vector2Int.up * Storeys.Height);
             MeshRenderer soil = SoilMesh.Create("BasementCover", area, _config, coverOrder, _root);
-            soil.gameObject.AddComponent<BasementCover>().Init(area, plan.Stairs.Select(s => s.Foot + position));
+            soil.gameObject.AddComponent<BasementCover>().Init(area, plan.Rooms.Select(r => new RectInt(r.Bounds.position + position, r.Bounds.size)), plan.Stairs.Select(s => s.Foot + position));
         }
 
         // Клетки карты, по которым можно ходить, одним объектом на всю землю или этаж
