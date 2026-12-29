@@ -233,8 +233,6 @@ def water_meter_node():
         s.add(wheel(x, low + r + 7, cd, 4.4, 1.2), RED_HANDLE, 0)
     # Косой фильтр: колба смотрит вниз
     s.add(rod_x(cd, low, r + 1.8, 34, 43), BRASS, 0)
-    s.add(rod((38, low, cd), (43.5, low - 7, cd - 3), 3.2), BRASS, -0.2, seam=False)
-    s.add(rod((43.5, low - 7, cd - 3), (45, low - 9, cd - 4), 4), tones("7b6a45"), 0)
     # Счётчик: латунный корпус, синяя головка с окошком
     s.add(rod_x(cd, low, r + 1.6, 48, 64), BRASS, 0)
     s.add(drum(56, cd, 8, low, low + 7), BRASS, 0)
@@ -245,6 +243,17 @@ def water_meter_node():
     s.add(box(51, 61, low + 9, low + 15, cd + 3.5, cd + 4.5), tones("4d6a86"), 0.2)
     finish(c, s, None, back=50, skirt=10)
     outline_wheels(c)
+    # Косой отвод фильтра, на конце шестигранная пробка под ключ
+    k = BRASS
+    for y in range(29, 37):
+        x = 38 + (y - 29) // 2
+        c.rect(x, y, x + 7, y, k[0])
+        c.rect(x + 1, y, x + 6, y, k[3])
+        c.rect(x + 1, y, x + 2, y, k[4])
+        c.dot(x + 6, y, k[2])
+    c.rect(40, 37, 49, 42, k[0])
+    for x, tone in ((41, 5), (44, 3), (47, 2)):
+        c.rect(x, 38, x + (2 if x < 47 else 1), 41, k[tone])
     lay_under(c, [(27, ground - 11, 39, ground - 6), (62, ground - 11, 74, ground - 6)])
     c.save("water_meter_node")
 
@@ -511,11 +520,17 @@ def basement_junk(view):
         foot = ground - 14
         for x, lean, top, tone, wide in ((69, 4, 20, "7a3f36", 6), (77, 4, 17, "7a3f36", 6)):
             leaning_strip(back, x, foot, x + lean, foot - 104 + (x > 75) * -2, wide, tones(tone))
-        for x, lean in ((87, 2), (91, 1)):
-            pole(back, x, foot, x + lean, foot - 84)
+        for x, lean, ring in ((87, 1, foot - 9), (92, 1, foot - 13)):
+            pole(back, x, foot, x + lean, foot - 84, ring)
         back.im.alpha_composite(c.im)
         c.im = back.im
-        lay_under(c, [(10, ground - 13, 62, ground)])
+        c.px = c.im.load()
+        lay_under(c, [(10, ground - 13, 59, ground - 3)])
+        # Тень вплотную к полозу, иначе санки висят
+        for y in range(ground - 14, h):
+            for x in range(68):
+                if c.im.getpixel((x, y))[3] < 255 and (y > ground - 3 or x < 10 or x > 60):
+                    c.im.putpixel((x, y), (0, 0, 0, 0))
         c.px = c.im.load()
     if view == 2:
         old_door(c, ground)
@@ -524,13 +539,6 @@ def basement_junk(view):
         chair = chair.crop(chair.getbbox())
         c.im.alpha_composite(chair, (48, h - 4 - chair.height))
         c.px = c.im.load()
-        # На сиденье пачка газет
-        k = tones("99917e")
-        c.rect(55, h - 47, 72, h - 37, k[0])
-        c.rect(56, h - 46, 71, h - 41, k[4])
-        c.rect(56, h - 40, 71, h - 38, k[2])
-        c.rect(63, h - 46, 64, h - 38, k[1])
-        c.rect(56, h - 43, 71, h - 43, k[1])
     c.has_top = True
     c.save(f"basement_junk_{view}")
 
@@ -553,16 +561,15 @@ def leaning_strip(c, x0, y0, x1, y1, wide, k):
     c.rect(x0, y0 + 1, x0 + wide + 2, y0 + 2, SHADOW)
 
 
-def pole(c, x0, y0, x1, y1):
+def pole(c, x0, y0, x1, y1, ring):
     """Лыжная палка: бамбук, кольцо у низа, ремешок у ручки."""
     for y in range(y1, y0 + 1):
         x = round(x0 + (x1 - x0) * (y0 - y) / (y0 - y1))
         c.dot(x + 2, y, SHADOW)
         c.dot(x, y, "a08a5c" if y > y1 + 12 else "4b3b2e")
         c.dot(x + 1, y, "6b5a3a" if y > y1 + 12 else "33271f")
-    c.rect(x0 - 3, y0 - 9, x0 + 4, y0 - 6, "3a3c3f", 1)
-    c.rect(x0 - 1, y0 - 8, x0 + 2, y0 - 7, "8f9294")
-    c.dot(x0, y0 - 8, "a08a5c")
+    c.rect(x0 - 2, ring, x0 + 2, ring + 2, "3a3c3f", 1)
+    c.rect(x0 - 1, ring + 1, x0 + 1, ring + 1, "9a9d9f")
 
 
 def old_door(c, ground):
@@ -594,7 +601,12 @@ def old_door(c, ground):
     for x0, y0, x1, y1, wide, tone in ((3, ground - 5, 7, ground - 92, 8, 3), (62, ground - 4, 81, ground - 112, 10, 4)):
         for y in range(y1, y0 + 1):
             x = round(x0 + (x1 - x0) * (y0 - y) / (y0 - y1))
-            c.rect(x + wide + 1, y, x + wide + 2, y, shade(paint[2], 0.7) if 14 < x + wide + 1 < 76 and y < ground - 9 else SHADOW)
+            for a in (x + wide + 1, x + wide + 2):
+                # На двери тень своя, непрозрачная: иначе сквозь полотно видна стена
+                if c.im.getpixel((a, y))[3] < 255:
+                    c.dot(a, y, SHADOW)
+                elif y < ground - 8:
+                    c.dot(a, y, paint[0] if a in (14, 77) else shade(paint[2], 0.7))
             c.rect(x, y, x + wide, y, wood[0])
             if y1 < y < y0:
                 c.rect(x + 1, y, x + wide - 1, y, wood[5] if y < y1 + 4 else wood[tone])

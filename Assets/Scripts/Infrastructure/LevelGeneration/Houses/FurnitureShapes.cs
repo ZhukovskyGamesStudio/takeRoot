@@ -196,7 +196,7 @@ namespace LevelGeneration {
             { FurnitureType.TelecomRack, new FurnitureShape(2, 1, 5f) },
             { FurnitureType.BasementShelf, new FurnitureShape(3, 1, 4.32f) },
             { FurnitureType.PotatoBin, new FurnitureShape(3, 2, 2.7f) },
-            { FurnitureType.BasementJunk, new FurnitureShape(3, 1, 4.1f) },
+            { FurnitureType.BasementJunk, new FurnitureShape(3, 1, 3.9f) },
             { FurnitureType.Router, new FurnitureShape(1, 1, 1f) }
         };
 
