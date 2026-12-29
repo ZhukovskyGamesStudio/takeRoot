@@ -65,6 +65,9 @@ class Part:
     def rect(self, x0, y0, x1, y1, k, cut=0):
         self.c.rect(x0 + self.ox, y0 + self.oy, x1 + self.ox, y1 + self.oy, k, cut)
 
+    def clear(self, x, y):
+        self.c.im.putpixel((x + self.ox, y + self.oy), (0, 0, 0, 0))
+
     def framed(self, x0, y0, x1, y1, fill, line, cut=0):
         self.c.framed(x0 + self.ox, y0 + self.oy, x1 + self.ox, y1 + self.oy, fill, line, cut)
 
@@ -133,8 +136,6 @@ def curve(p, kind, right, down, axis):
     k, r, bend = kind.k, kind.r, kind.bend
     cx, cy = right * bend, down * bend
     level, upright = direction(right, 0, X), direction(0, down, axis)
-    # На малом колене шов один, два слились бы в крошку
-    cuts = (0.42, 1.15) if r > 4 else (0.78,)
     for y in range(-12, 12):
         for x in range(-12, 12):
             dx, dy = x + 0.5 - cx, y + 0.5 - cy
@@ -144,7 +145,8 @@ def curve(p, kind, right, down, axis):
             # Ноль там, где дуга встречает лежащую ногу
             t = math.atan2(-dx * right, -dy * down)
             along = -level * math.cos(t) + upright * math.sin(t)
-            shift = -0.4 if kind.joint == "band" and any(abs(t - cut) * far < 0.55 for cut in cuts) else 0
+            # Один мягкий шов утеплителя: от двух тёмных колено читалось каменной аркой
+            shift = -0.18 if kind.joint == "band" and abs(t - math.pi / 4) * far < 0.55 else 0
             shift = -0.45 if kind.ribs and int(t * bend + 9) % 3 == 1 else shift
             shade(p, x, y, k, far - bend, (dx / far, -dy / far), along / np.linalg.norm(along), r, shift)
 
@@ -203,15 +205,19 @@ def clamp(p, kind, axis):
 
 
 def tee(p, kind, axis):
-    """Тройник: литой кусок чуть толще трубы, по краям раструбы. У стальной трубы врезка в муфте."""
+    """Тройник: литой кусок чуть толще трубы. Контур только вдоль трубы, торцы темнее тела, иначе выходит коробка в рамке."""
     k, r = kind.k, kind.r + 1
+    if kind.joint not in ("socket", "weld", "band"):
+        return
+    half = 9 if kind.joint == "socket" else 8
+    run(p, k, r, axis, -half, half * 2)
+    for at in (-half, half - 1):
+        edge(p, r - 1, axis, at, k[1])
+        for side in (-r, r - 1):
+            p.clear(*((at, side) if axis is X else (side, at)))
     if kind.joint == "socket":
-        sleeve(p, k, r, axis, -9, 18)
-        if axis is X:
-            edge(p, r, axis, -6, k[1])
-            edge(p, r, axis, 5, k[1])
-    elif kind.joint in ("weld", "band"):
-        sleeve(p, k, r, axis, -8, 16)
+        edge(p, r - 1, axis, 3 - half, k[2])
+        edge(p, r - 1, axis, half - 4, k[2])
 
 
 def ring(p, kind, axis):
@@ -229,27 +235,32 @@ def plug(p, kind, side):
 
 
 def cleanout(p, kind):
-    """Ревизия на стояке: крышка со срезанными углами на двух болтах."""
+    """Ревизия на стояке: выпуклая крышка со срезанными углами, прижатая двумя болтами."""
     k, r = kind.k, kind.r
     sleeve(p, k, r + 1, Z, -11, 22)
-    p.framed(-r + 1, -5, r - 2, 5, k[4], k[0], 1)
+    p.framed(-r + 1, -5, r - 2, 5, k[4], k[1], 1)
+    p.rect(-r + 2, 5, r - 3, 5, k[0])
+    p.rect(r - 2, -4, r - 2, 4, k[0])
     p.rect(-r + 2, -4, r - 3, -4, k[5])
-    for y in (-8, 8):
-        p.dot(-1, y, k[0])
+    p.rect(r - 3, -3, r - 3, 4, k[2])
+    for y in (-7, 6):
+        p.rect(-1, y, 0, y + 1, k[0])
+        p.dot(-1, y, k[4])
 
 
 def wall_hole(p, kind):
-    """Труба уходит вглубь сквозь стену: стальная гильза кольцом, внутри темно."""
-    outer = kind.r + 3
-    for y in range(-outer, outer):
-        for x in range(-outer, outer):
+    """Труба уходит вглубь сквозь стену: стальная гильза ровным кольцом, внутри темно."""
+    r = kind.r
+    for y in range(-r - 3, r + 3):
+        for x in range(-r - 3, r + 3):
             far = math.hypot(x + 0.5, y + 0.5)
-            if y < 0 and far <= kind.r + 0.05:
+            if far <= r + 0.05:
                 # Круглая спина трубы: ровный срез посреди дыры читался обрезком
-                lit = 0.95 - abs(x + 1.5) / kind.r * 0.6
-                p.dot(x, y, kind.k[0] if far > kind.r - 1 else kind.k[5] if lit > 0.85 else kind.k[4] if lit > 0.65 else kind.k[3])
-            elif far <= outer:
-                p.dot(x, y, CLAMP[0] if far > outer - 1 else CLAMP[5 if x + y < -2 else 2] if far > outer - 2.4 else "242325")
+                lit = 0.95 - abs(x + 1.5) / r * 0.6
+                tone = kind.k[0] if far > r - 1 else kind.k[5] if lit > 0.85 else kind.k[4] if lit > 0.65 else kind.k[3]
+                p.dot(x, y, tone if y < 0 else "242325")
+            elif far <= r + 3.05:
+                p.dot(x, y, CLAMP[0] if far > r + 2.05 else CLAMP[5 if x + y < -r else 3 if x + y < r else 2])
 
 
 def side_hole(p, kind, side):
@@ -271,26 +282,32 @@ def front_hole(p, kind):
 
 
 def cut_top(p, kind):
-    """Срез стояка на высоте срезанной стены: лежащее кольцо, внутри темно."""
+    """Срез стояка на высоте срезанной стены: лежащее кольцо с целым контуром, внутри темно."""
     r, k = kind.r, kind.k
+    b = r / 2 + 1
+
+    def is_in(x, y):
+        return math.hypot((x + 0.5) / r, (y + 0.5) / b) <= 1.02
+
     for y in range(-r, r):
         for x in range(-r, r):
-            far = math.hypot((x + 0.5) / r, (y + 0.5) / (r / 2 + 0.5))
-            if far <= 1:
-                p.dot(x, y, "242325" if far < 0.5 else k[5] if far < 0.8 and r > 3 else k[0])
+            if is_in(x, y):
+                is_edge = not all(is_in(x + a, y + d) for a, d in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                is_deep = math.hypot((x + 0.5) / max(r - 2, 1), (y + 0.5) / max(b - 2, 0.6)) <= 1 if r > 2 else True
+                p.dot(x, y, k[0] if is_edge else "242325" if is_deep else k[4])
 
 
 def floor_hole(p, kind):
     """Кольцо на полу, в которое уходит труба: видна передняя дуга, у самой трубы тёмная щель."""
-    a, b = kind.r + 4, (kind.r + 4) / 2
+    a, b = kind.r + 4, (kind.r + 4) / 2 + 0.5
     for y in range(-7, 9):
         for x in range(-12, 12):
             far = math.hypot((x + 0.5) / a, (y + 0.5) / b)
             if far > 1 or y < 0 and abs(x + 0.5) < kind.r:
                 continue
             is_edge = math.hypot((abs(x + 0.5) + 1) / a, (y + 0.5) / b) > 1 or math.hypot((x + 0.5) / a, (abs(y + 0.5) + 1) / b) > 1
-            is_gap = abs(x + 0.5) < kind.r + 1 and y < 2
-            p.dot(x, y, IRON[0] if is_edge or is_gap else IRON[4] if x < 1 else IRON[2])
+            is_gap = abs(x + 0.5) < kind.r + 1 and y < 1
+            p.dot(x, y, CLAMP[0] if is_edge or is_gap else CLAMP[3] if x < 1 else CLAMP[2])
 
 
 CABLES = "2b2c30", "3a3b3f", "24262b", "4a4d52"
@@ -309,31 +326,16 @@ def tray(p, axis, length):
                 tone = deep[j]
             else:
                 is_rung = i % 24 in (10, 11, 12) and 2 < j < 9
-                tone = (k[5], k[3], k[0])[i % 24 - 10] if is_rung else deep[j] if j != 10 else k[2]
+                tone = (k[4], k[3], k[1])[i % 24 - 10] if is_rung else deep[j] if j != 10 else k[2]
             p.dot(i if axis is X else j - 6, j - 6 if axis is X else i, tone)
 
 
-def tray_corner(p, right, down):
-    """Угол лотка: борт с внешней стороны, кабели поворачивают дугой вокруг внутреннего угла."""
-    k = tones("8b8f90")
-    turn = k[0], k[4], k[0], CABLES[1], CABLES[0], CABLES[3], CABLES[1], CABLES[0], CABLES[1], k[3], k[4], k[0]
-    for y in range(-6, 6):
-        for x in range(-6, 6):
-            far = math.hypot(x + 0.5 - right * 6, y + 0.5 - down * 6)
-            is_out = x == (-6 if right > 0 else 5) or y == (-6 if down > 0 else 5)
-            p.dot(x, y, k[0] if is_out else turn[int(far)] if far < 11 else k[3])
-
-
 def tray_end(p, side):
-    """Лоток кончился: борт отогнут, кабели свисают из него на разную длину. side — где стена или пустота."""
+    """Торец лотка: борт загнут, кабели уходят в отвод. side — где кончается лоток."""
     k = tones("8b8f90")
     x = 0 if side < 0 else -1
-    p.rect(x, -6, x, 5, k[0])
-    p.rect(x - side, -2, x - side, 4, k[4])
-    for i, (length, tone) in enumerate(((6, CABLES[1]), (4, CABLES[3]), (2, CABLES[0]))):
-        far = x + side * (3 - i)
-        p.rect(min(x + side, far), i - 6, max(x + side, far), i - 6, tone)
-        p.rect(far, i - 6, far, i - 6 + length, tone)
+    p.rect(x, -1, x, 5, k[0])
+    p.rect(x - side, -1, x - side, 4, k[4])
 
 
 def block(c, index, kind):
@@ -347,8 +349,6 @@ def block(c, index, kind):
 
     # Колена: вправо-вверх, влево-вверх, вправо-вниз, влево-вниз, сначала к стояку, потом вглубь
     if kind.joint == "tray":
-        for i in range(8):
-            tray_corner(cell(i), 1 if i % 2 == 0 else -1, -1 if i % 4 < 2 else 1)
         tray_end(cell(21), -1)
         tray_end(cell(22), 1)
     else:
@@ -384,7 +384,8 @@ def lever(p, axis):
         sleeve(p, brass, 4, axis, at, 3)
     if axis is X:
         p.rect(-1, -7, 0, -5, brass[0])
-        p.framed(-2, -9, 8, -7, red[4], red[0])
+        p.framed(-2, -10, 8, -7, red[4], red[0])
+        p.rect(-1, -9, 7, -9, red[5])
     else:
         p.framed(-2, -1, 0, 9, red[4], red[0])
         # Ручка сидит на оси под гайкой и бросает тень на корпус
@@ -396,6 +397,10 @@ def lever(p, axis):
 def common(c, y0):
     """Общее для всех труб: задвижка, краны, тень, стойка для хомутов, подвесы."""
     gate_valve(Part(c, 0, y0), 16, 32)
+    # Фланец сплошной полосой: его светлый верх, отрезанный чертой, читался глазом
+    for x in (9, 21):
+        for top, low, tone in ((26, 27, 4), (28, 32, 3), (33, 35, 2), (36, 37, 1)):
+            c.rect(x, y0 + top, x + 1, y0 + low, IRON[tone])
     lever(Part(c, 32 + 16, y0 + 32), X)
     lever(Part(c, 64 + 16, y0 + 24), Z)
     # Перфорированная стойка на стене
@@ -418,9 +423,8 @@ def common(c, y0):
     c.rect(144, y0 + 112, 144 + 191, y0 + 116, CLAMP[0])
     c.rect(144, y0 + 113, 144 + 191, y0 + 113, CLAMP[5])
     c.rect(144, y0 + 114, 144 + 191, y0 + 115, CLAMP[3])
-    # Тень сплошным куском, от него отрезают сколько нужно. На полу далеко под трубой она слабее
+    # Тень сплошным куском, от него отрезают сколько нужно
     c.rect(144, y0, 144 + 191, y0 + 47, (0, 0, 0, 0x41))
-    c.rect(144, y0 + 56, 144 + 191, y0 + 56 + 47, (0, 0, 0, 0x24))
 
 
 def main():

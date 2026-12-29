@@ -18,7 +18,7 @@ namespace LevelGeneration {
 
         // Стойка на стене, тяга подвеса, полка под трубами с торцом, крепление тяги к потолку
         public static readonly RectInt Rail = new(96, CommonY, 6, TallStrip), Rod = new(104, CommonY, 2, TallStrip), ShelfEnd = new(110, CommonY, 1, 5), Shelf = new(144, CommonY + 112, LongStrip, 5), RodPlate = new(110, CommonY + 8, 8, 6);
-        public static readonly RectInt Shadow = new(144, CommonY, LongStrip, 48), SoftShadow = new(144, CommonY + 56, LongStrip, 48);
+        public static readonly RectInt Shadow = new(144, CommonY, LongStrip, 48);
 
         public static int GetRadius(PipeLook look) => Sizes[(int)look].Radius;
         public static int GetBend(PipeLook look) => Sizes[(int)look].Bend;
