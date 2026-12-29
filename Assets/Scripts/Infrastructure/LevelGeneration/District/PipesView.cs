@@ -12,8 +12,8 @@ namespace LevelGeneration {
 
         private static Material _material;
 
-        public static void Create(string name, HousePlan plan, IEnumerable<(BasementPipe, PipeLook)> pipes, Vector2Int position, Transform root, LevelGenerationConfig config) {
-            List<PipePiece> pieces = PipeTiler.Lay(plan, pipes);
+        public static void Create(string name, HousePlan plan, IEnumerable<(BasementPipe, PipeLook)> pipes, Vector2Int position, Transform root, LevelGenerationConfig config, bool isCutWithWall = false) {
+            List<PipePiece> pieces = PipeTiler.Lay(plan, pipes, isCutWithWall);
             if (pieces.Count == 0) {
                 return;
             }
@@ -26,15 +26,17 @@ namespace LevelGeneration {
             Transform parent = new GameObject(name).transform;
             parent.SetParent(root, false);
             foreach (IGrouping<PipeGroup, PipePiece> group in pieces.GroupBy(p => p.Group)) {
-                CreateGroup(group.Key, group.ToList(), position, parent, config.Pipes);
+                CreateGroup(group.Key, group.ToList(), position, parent, config.Pipes, isCutWithWall);
             }
         }
 
-        private static void CreateGroup(PipeGroup group, List<PipePiece> pieces, Vector2Int position, Transform parent, Texture sheet) {
+        private static void CreateGroup(PipeGroup group, List<PipePiece> pieces, Vector2Int position, Transform parent, Texture sheet, bool isCutWithWall) {
+            // Верх стояка закрывает срез на его нижней части
+            const float aboveCut = 0.01f;
             Vector2Int low = pieces.Select(p => p.Target).Aggregate(Vector2Int.Min), high = pieces.Select(p => p.Target + p.Source.size).Aggregate(Vector2Int.Max);
             GameObject view = new("Pipes");
             // По этой точке решается, что ближе: труба, поселенец или мебель
-            Vector2 place = new((low.x + high.x) / 2 * Pixel, pieces.Max(p => p.Depth) * Pixel);
+            Vector2 place = new((low.x + high.x) / 2 * Pixel, pieces.Max(p => p.Depth) * Pixel - (group.Wall == null ? 0f : aboveCut));
             Mesh mesh = CreateMesh(pieces, place, sheet);
             view.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = view.AddComponent<MeshRenderer>();
@@ -48,12 +50,12 @@ namespace LevelGeneration {
             }
 
             if (group.Wall is { } wall) {
-                // Стену срезало, и труба на ней просвечивает, как окно
+                // Стену срезало: труба подвала просвечивает, как окно, а стояк в квартире срезан вместе со стеной
                 Vector2Int left = new(Mathf.FloorToInt(low.x * Pixel + HalfCell), wall);
                 WallDecor decor = new GameObject("PipesOnWall").AddComponent<WallDecor>();
                 decor.transform.SetParent(parent, false);
                 decor.transform.position = (Vector2)(left + position);
-                decor.Init(Mathf.Max(1, Mathf.CeilToInt(high.x * Pixel - HalfCell) - left.x + 1), mesh);
+                decor.Init(Mathf.Max(1, Mathf.CeilToInt(high.x * Pixel - HalfCell) - left.x + 1), mesh, isCutWithWall);
                 parent = decor.transform;
             }
 

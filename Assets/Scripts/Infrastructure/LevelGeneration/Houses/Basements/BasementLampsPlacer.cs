@@ -3,10 +3,17 @@ using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
-    // Окон в подвале нет: светильники по всем комнатам. Дальняя стена прохода занята трубами, там свет только под потолком
+    // Окон в подвале нет: светильники по всем комнатам. Дальняя стена прохода занята трубами, там свет только под потолком,
+    // как и там, куда светильник со стены не достаёт
     public class BasementLampsPlacer {
         // Одна лампа освещает кусок комнаты примерно такого размера
         private const float LitSize = 11f;
+
+        // На столько клеток от стены светит светильник на ней
+        private const float WallLampReach = 8f;
+
+        // Лестница поднимается к самому светильнику, даже когда стоит чуть дальше от стены
+        private const int StairsGap = 1;
 
         private readonly HousePlan _plan;
         private readonly WallSpace _space;
@@ -20,13 +27,15 @@ namespace LevelGeneration {
             foreach (RoomPlan room in _plan.Rooms.Where(r => r.Type != RoomType.LiftShaft)) {
                 RectInt bounds = room.Bounds;
                 int columns = Mathf.CeilToInt(bounds.width / LitSize), rows = Mathf.CeilToInt(bounds.height / LitSize);
-                for (int x = 0; x < columns; x++) {
-                    float center = bounds.xMin + (x + 0.5f) * bounds.width / columns - 0.5f;
+                List<float> centers = Enumerable.Range(0, columns).Select(x => bounds.xMin + (x + 0.5f) * bounds.width / columns - 0.5f).ToList();
+                List<Vector2Int> onWalls = centers.Select(c => HangOnWall(room, c)).OfType<Vector2Int>().ToList();
+                foreach (float center in centers) {
                     for (int y = 0; y < rows; y++) {
-                        Hang(room, new Vector2(center, bounds.yMin + (y + 0.5f) * bounds.height / rows - 0.5f));
+                        Vector2 position = new(center, bounds.yMin + (y + 0.5f) * bounds.height / rows - 0.5f);
+                        if (!onWalls.Any(w => (w - position).magnitude <= WallLampReach)) {
+                            Hang(room, position);
+                        }
                     }
-
-                    HangOnWall(room, center);
                 }
             }
         }
@@ -35,12 +44,19 @@ namespace LevelGeneration {
             _plan.CeilingLamps.Add(room.Cells.OrderBy(c => (c - position).sqrMagnitude).ThenBy(c => c.x).ThenBy(c => c.y).First());
         }
 
-        private void HangOnWall(RoomPlan room, float x) {
-            List<Vector2Int> places = _space.GetVisibleWalls(room).Where(w => !IsForPipes(w) && _space.IsFree(room, WallItemType.BasementLamp, w)).ToList();
-            if (places.Count > 0) {
-                Vector2Int place = places.OrderBy(p => Mathf.Abs(p.x - x)).ThenBy(p => p.x).ThenByDescending(p => p.y).First();
-                _plan.WallItems.Add(new WallItemPlan { Type = WallItemType.BasementLamp, Position = place });
+        private Vector2Int? HangOnWall(RoomPlan room, float x) {
+            List<Vector2Int> places = _space.GetVisibleWalls(room).Where(w => !IsForPipes(w) && !IsBehindStairs(w) && _space.IsFree(room, WallItemType.BasementLamp, w)).ToList();
+            if (places.Count == 0) {
+                return null;
             }
+
+            Vector2Int place = places.OrderBy(p => Mathf.Abs(p.x - x)).ThenBy(p => p.x).ThenByDescending(p => p.y).First();
+            _plan.WallItems.Add(new WallItemPlan { Type = WallItemType.BasementLamp, Position = place });
+            return place;
+        }
+
+        private bool IsBehindStairs(Vector2Int wall) {
+            return _plan.Stairs.Any(s => wall.x >= s.Area.xMin - StairsGap && wall.x < s.Area.xMax + StairsGap && wall.y >= s.Area.yMin && wall.y <= s.Area.yMax + StairsGap);
         }
 
         private bool IsForPipes(Vector2Int wall) => _plan.Mains.Contains(wall + Vector2Int.down);

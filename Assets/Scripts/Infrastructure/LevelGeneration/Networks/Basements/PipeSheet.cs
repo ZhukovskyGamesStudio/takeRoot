@@ -16,15 +16,16 @@ namespace LevelGeneration {
         public static readonly RectInt Gate = new(0, CommonY, 32, 48), LevelTap = new(32, CommonY + 20, 32, 24), UprightTap = new(64, CommonY + 12, 32, 24);
         public const int GateAxis = 16;
 
-        // Стойка на стене, тяга подвеса, полка под трубой
-        public static readonly RectInt Rail = new(96, CommonY, 6, TallStrip), Rod = new(104, CommonY, 2, TallStrip), Shelf = new(110, CommonY, 26, 5);
-        public static readonly RectInt Shadow = new(144, CommonY, LongStrip, 48), SoftShadow = new(144, CommonY + 56, LongStrip, 48);
+        // Стойка на стене, тяга подвеса, полка под трубами с торцом, крепление тяги к потолку
+        public static readonly RectInt Rail = new(96, CommonY, 6, TallStrip), Rod = new(104, CommonY, 2, TallStrip), ShelfEnd = new(110, CommonY, 1, 5), Shelf = new(144, CommonY + 112, LongStrip, 5), RodPlate = new(110, CommonY + 8, 8, 6);
+        public static readonly RectInt Shadow = new(144, CommonY, LongStrip, 48);
 
         public static int GetRadius(PipeLook look) => Sizes[(int)look].Radius;
         public static int GetBend(PipeLook look) => Sizes[(int)look].Bend;
 
         public static bool HasSockets(PipeLook look) => look is >= PipeLook.SewerBig and <= PipeLook.PaintedIronThin;
-        public static bool IsInsulated(PipeLook look) => look <= PipeLook.ReturnMiddle;
+        public static bool HasRings(PipeLook look) => look <= PipeLook.ReturnThin;
+        public static bool IsReturn(PipeLook look) => look is PipeLook.Return or PipeLook.ReturnMiddle or PipeLook.ReturnThin;
         public static bool IsCable(PipeLook look) => look >= PipeLook.Tray;
 
         // Полоса трубы от начала from длиной length: вдоль стены отсчёт слева, у остальных сверху
@@ -120,7 +121,22 @@ namespace LevelGeneration {
 
         // Стена справа и слева от трубы
         SideHoleRight,
-        SideHoleLeft
+        SideHoleLeft,
+
+        // Красная или синяя метка отопления
+        Ring,
+
+        // Срез стояка вровень со срезанной стеной
+        CutTop = 32,
+
+        // Гильза в ближней стене
+        FrontHole,
+
+        // Коробка на развилке кабеля
+        Box,
+
+        // Кольцо на полу, если труба приходит к нему от зрителя
+        FloorHoleFar
     }
 
     // Кусок листа на карте дома

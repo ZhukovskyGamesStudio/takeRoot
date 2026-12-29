@@ -1143,6 +1143,7 @@ MonoBehaviour:
   <KindergartenBuilding>k__BackingField: {fileID: 11400000, guid: 6d1a8279e51caff4594c15c3ec95f705, type: 2}
   <Basement>k__BackingField: {fileID: 11400000, guid: 118bf1deec85e333c479828a6809bb3c, type: 2}
   <Cellar>k__BackingField: {fileID: 11400000, guid: 4d96aefefad2509b5a5a38dd49ad0743, type: 2}
+  <BasementStairs>k__BackingField: {fileID: 2768912466084343582, guid: 5b3e0c71a94d4f0e8d26c1f7aa30e913, type: 3}
   <CellarLadder>k__BackingField: {fileID: 2768912466084343582, guid: f0875b2453c1430e2b75569a9e3f57cf, type: 3}
   <CellarHatch>k__BackingField: {fileID: 4033676821349839695, guid: 689e87cc16966c7e98f95f3420c86388, type: 3}
   <Soil>k__BackingField: {fileID: 21300000, guid: f8420adbe01229175bed300fdb30b0e3, type: 3}

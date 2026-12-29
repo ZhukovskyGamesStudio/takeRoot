@@ -29,8 +29,9 @@ public class WallDecor : MonoBehaviour {
     public RectInt? CellsBehind { get; set; }
 
     // Для того, что собирают в коде: сколько клеток стены закрывает и чем рисуется
-    public void Init(int width, Mesh line) {
+    public void Init(int width, Mesh line, bool isHiddenWithWall = false) {
         _width = width;
+        IsHiddenWithWall = isHiddenWithWall;
         Line = line;
     }
 

@@ -314,8 +314,9 @@ namespace LevelGeneration {
             }
 
             foreach (StairsPlan flight in plan.Stairs) {
+                GridObject view = flight.IsLadder ? _config.CellarLadder : _config.BasementStairs != null ? _config.BasementStairs : stairs;
                 bool isFree = !flight.IsLadder && plan.GetRoom(new Vector2Int(flight.Area.xMin, flight.Area.yMax)) != null;
-                AddStairs(flight, position, flight.IsLadder ? _config.CellarLadder : stairs, flight.IsLadder ? _config.CellarHatch : opening, isFree);
+                AddStairs(flight, position, view, flight.IsLadder ? _config.CellarHatch : opening, isFree);
             }
 
             Vector2Int min = plan.Walls.Aggregate(Vector2Int.Min), max = plan.Walls.Aggregate(Vector2Int.Max) + Vector2Int.one;
@@ -697,8 +698,6 @@ namespace LevelGeneration {
         private static void ConnectWallLamp(WallDecor decor, IObservable<bool> power) {
             if (decor.GetComponentInChildren<AutoLamp>(true) is { } lamp) {
                 lamp.Connect(power, true);
-            } else if (decor.GetComponentInChildren<LightSource>(true) is { } source) {
-                power.Subscribe(isOn => source.enabled = isOn).AddTo(decor);
             }
         }
 

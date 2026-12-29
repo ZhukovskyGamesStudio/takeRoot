@@ -139,6 +139,8 @@ namespace LevelGeneration {
 
         // Вдоль боковых стен
         private void AddDeepRuns() {
+            // Под дверью труба в полу, и чашка не должна лежать на пороге
+            const float underDoor = 0.5f, inWall = 0.75f;
             foreach (Vector2Int start in _network.Lines.Keys.Where(c => GetDeepSide(c) != null && !IsLinked(c + Vector2Int.down, c))) {
                 Vector2Int side = GetDeepSide(start).Value, end = start;
                 while (IsLinked(end, end + Vector2Int.up)) {
@@ -149,8 +151,8 @@ namespace LevelGeneration {
                 float x = start.x + side.x * FromWall;
                 Vector2Int above = end + Vector2Int.up;
                 bool isTurning = Has(end, WireSides.Up) && Has(above, side.x > 0 ? WireSides.Right : WireSides.Left) && IsLevel(above + side);
-                (Vector2, PipeEnd) far = isTurning ? (new Vector2(x, above.y - FromWall), PipeEnd.Joint) : Has(end, WireSides.Up) ? _plan.IsPassage(above) ? (new Vector2(x, end.y), PipeEnd.Floor) : (new Vector2(x, end.y + 0.5f), PipeEnd.Wall) : (new Vector2(x, end.y), PipeEnd.Joint);
-                (Vector2, PipeEnd) near = !Has(start, WireSides.Down) ? (new Vector2(x, start.y), PipeEnd.Joint) : _plan.IsPassage(start + Vector2Int.down) ? (new Vector2(x, start.y), PipeEnd.Floor) : (new Vector2(x, start.y - 0.5f), PipeEnd.Wall);
+                (Vector2, PipeEnd) far = isTurning ? (new Vector2(x, above.y - FromWall), PipeEnd.Joint) : Has(end, WireSides.Up) ? _plan.IsPassage(above) || _plan.IsPassage(above + side) ? (new Vector2(x, end.y - underDoor), PipeEnd.Floor) : (new Vector2(x, end.y + 0.5f), PipeEnd.Wall) : (new Vector2(x, end.y), PipeEnd.Joint);
+                (Vector2, PipeEnd) near = !Has(start, WireSides.Down) ? (new Vector2(x, start.y), PipeEnd.Joint) : _plan.IsPassage(start + Vector2Int.down) ? (new Vector2(x, start.y), PipeEnd.Floor) : (new Vector2(x, start.y - inWall), PipeEnd.Wall);
                 AddRun(cells, side, c => new Vector2(x, c.y), near, far);
             }
 
