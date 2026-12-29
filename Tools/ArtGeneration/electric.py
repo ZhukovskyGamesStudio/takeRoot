@@ -277,6 +277,19 @@ def cable_box():
     Image.open(f"{OUT}/cable_15.png").convert("RGBA").crop((8, 8, 24, 24)).save(f"{OUT}/cable_box.png")
 
 
+def small_cable_box():
+    """Коробка 5 на 5 см для пучка: вдвое меньше обычной и не накрывает соседние кабели, до которых 8 точек."""
+    line, low, body, light, bolt = "3f4246", "8f9290", "c9cbc4", "e6e7e0", "b07f1e"
+    c = Canvas(9, 9)
+    c.rect(0, 0, 8, 8, line, 1)
+    c.rect(1, 1, 7, 7, low)
+    c.rect(1, 1, 6, 6, light)
+    c.rect(2, 2, 6, 6, body)
+    for x, y in ((5, 2), (4, 3), (3, 4), (4, 4), (5, 4), (4, 5), (3, 6)):
+        c.dot(x, y, bolt)
+    c.save("cable_box_small", flat="значок коробки на схеме, как у обычной")
+
+
 def paint(c, x, y, across, line, low, body, light):
     """Плоский кабель поперёк: две жилы, между ними ложбинка. Без неё он похож на водопроводную трубу. across — расстояние от середины к свету."""
     if abs(across) <= 3:
@@ -310,6 +323,7 @@ if __name__ == "__main__":
     cables()
     cable_plug()
     cable_box()
+    small_cable_box()
     bulb()
     joint()
     copies()

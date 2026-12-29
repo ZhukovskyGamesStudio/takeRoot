@@ -44,6 +44,10 @@ public class WiresLensConfig : LensConfig {
     [field: Tooltip("Распаечная коробка")]
     public Sprite Box { get; private set; }
 
+    // Для пучка кабелей: обычная накрыла бы соседние
+    [field: SerializeField]
+    public Sprite SmallBox { get; private set; }
+
     [field: SerializeField]
     public Sprite Joint { get; private set; }
 

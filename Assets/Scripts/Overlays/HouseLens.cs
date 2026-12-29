@@ -173,6 +173,10 @@ public abstract class HouseLens {
             _walls = _lens.CreateTilemap("Walls", WallOrder, _root.transform);
             AddWalls(_owners[0]);
             SetLanes(_owners);
+            if (_lens.OuterLane > 1) {
+                SpreadLanes(_owners, _lens.OuterLane, _lens.IsOuter);
+            }
+
             // Общее раньше квартир: им придётся обходить его коробки
             foreach (HouseStorey owner in _owners.OrderBy(o => o.Flat != 0)) {
                 _lens.AddStorey(this, owner);
@@ -431,6 +435,35 @@ public abstract class HouseLens {
 
                 bool isWithCommon = Enumerable.Range(0, owners.Count).Any(j => owners[j].Flat == 0 && cells[i].Overlaps(cells[j]));
                 owners[i].Lane = !hasShared && !isWithCommon ? 0 : cost < 0f || cost == 0f && i % 2 != 0 ? 1 : -1;
+            }
+        }
+    }
+
+    // Самая дальняя от середины стены дорожка
+    protected virtual int OuterLane => 1;
+
+    // Ему место только на дальней дорожке
+    protected virtual bool IsOuter(HouseStorey storey) => false;
+
+    // Две квартиры на одной дорожке одной стены читаются одним кабелем. Одна из них уходит на дорожку дальше от середины
+    private static void SpreadLanes(List<HouseStorey> owners, int outer, Func<HouseStorey, bool> isOuter) {
+        const int rounds = 4;
+        const float same = 100f, crossing = 10f, far = 3f;
+        List<HouseStorey> flats = owners.Where(o => o.Flat != 0 && o.Lane != 0).ToList();
+        int[] lanes = Enumerable.Range(-outer, 2 * outer + 1).Where(l => l != 0).ToArray();
+        for (int round = 0; round < rounds; round++) {
+            bool isChanged = false;
+            foreach (HouseStorey flat in flats) {
+                List<HouseStorey> others = owners.Where(o => o != flat && (o.Flat == 0 || o.Lane != 0) && flat.Cells.Any(c => o.GetSides(c) != WireSides.None)).ToList();
+                int best = lanes.OrderBy(GetCost).ThenBy(l => l != flat.Lane).First();
+                isChanged |= best != flat.Lane;
+                flat.Lane = best;
+
+                float GetCost(int lane) => (isOuter(flat) ? same * (outer - Mathf.Abs(lane)) : far * (Mathf.Abs(lane) - 1)) + (Math.Sign(lane) != Math.Sign(flat.Lane) ? 1f : 0f) + others.Sum(o => o.Lane == lane ? same * flat.Cells.Count(c => o.GetSides(c) != WireSides.None) : crossing * CountCrossings(flat, o, lane));
+            }
+
+            if (!isChanged) {
+                return;
             }
         }
     }
