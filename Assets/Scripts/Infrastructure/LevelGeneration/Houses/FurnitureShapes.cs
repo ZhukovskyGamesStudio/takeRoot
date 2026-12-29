@@ -189,14 +189,14 @@ namespace LevelGeneration {
             { FurnitureType.PumpGroup, new FurnitureShape(4, 2, 3.5f) },
             { FurnitureType.BasementDoor, new FurnitureShape(2, 1, 4f) },
             { FurnitureType.StorageDoor, new FurnitureShape(2, 1, 4f) },
-            { FurnitureType.HeatSubstation, new FurnitureShape(5, 2, 4.5f) },
-            { FurnitureType.WaterPump, new FurnitureShape(3, 2, 3f) },
-            { FurnitureType.WaterMeterNode, new FurnitureShape(3, 1, 2.5f) },
+            { FurnitureType.HeatSubstation, new FurnitureShape(5, 2, 3.7f) },
+            { FurnitureType.WaterPump, new FurnitureShape(3, 2, 2.9f) },
+            { FurnitureType.WaterMeterNode, new FurnitureShape(3, 1, 1.8f) },
             { FurnitureType.SumpPit, new FurnitureShape(2, 2, 2f) },
             { FurnitureType.TelecomRack, new FurnitureShape(2, 1, 5f) },
-            { FurnitureType.BasementShelf, new FurnitureShape(3, 1, 4f) },
-            { FurnitureType.PotatoBin, new FurnitureShape(3, 2, 2.6f) },
-            { FurnitureType.BasementJunk, new FurnitureShape(3, 1, 2.6f) },
+            { FurnitureType.BasementShelf, new FurnitureShape(3, 1, 4.32f) },
+            { FurnitureType.PotatoBin, new FurnitureShape(3, 2, 2.7f) },
+            { FurnitureType.BasementJunk, new FurnitureShape(3, 1, 4.1f) },
             { FurnitureType.Router, new FurnitureShape(1, 1, 1f) }
         };
 
