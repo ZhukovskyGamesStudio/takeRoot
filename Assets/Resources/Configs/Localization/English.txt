@@ -116,6 +116,7 @@
 Нужен уход	Need care
 Нет воды: нужен полный кулер	No water: a full cooler is needed
 Негде зарядиться роботам	Robots have nowhere to charge
+Негде зарядиться роботам: в розетках нет тока	Robots have nowhere to charge: the sockets have no power
 Негде спать: нет места отдыха	Nowhere to sleep: no resting place
 Нет склада: постройте ящик	No storage: build a box
 На складе нет места	Storage is full

@@ -243,7 +243,9 @@ namespace LevelGeneration {
             }
 
             Circuits circuit = type == WirePointType.BigSocket ? Circuits.Stove : room.Type is RoomType.Kitchen or RoomType.Bathroom or RoomType.Toilet ? Circuits.Kitchen : Circuits.Sockets;
-            return AddPoint(type, place, 0f, isBestSeen, circuit, device);
+            WirePoint socket = AddPoint(type, place, 0f, isBestSeen, circuit, device);
+            socket.Room = room;
+            return socket;
 
             bool IsOverlapping(Vector2Int wall) {
                 return taken.Contains(wall + Vector2Int.left) || taken.Contains(wall + Vector2Int.right)

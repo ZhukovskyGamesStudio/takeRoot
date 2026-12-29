@@ -91,12 +91,12 @@ namespace AI.Node.Jobs {
 				targets.SitOnCareStation.ReleaseCareSettler();
 			}
 
-			if (targets.ElectricitySource) {
+			if (targets.ElectricitySource.Exists()) {
 				if (needs.SatietyData.isDrinking) {
-					targets.ElectricitySource.DirectChargeCable.Disconnect();
+					targets.ElectricitySource.Disconnect();
 				}
 
-				targets.ElectricitySource.ConnectedSettler = null;
+				targets.ElectricitySource.User = null;
 			}
 
 			if (needs.SatietyData.isDrinking) {

@@ -106,7 +106,12 @@ public class WarningsService : IWarningsService, IUpdatable {
             return FindAll<Cooler>().Any(c => c.HasWater) ? null : Localization.Get("Нет воды: нужен полный кулер");
         }
 
-        return FindAll<ElectricityLevel>().Any(e => e.CanDirectlyCharge && e.EnoughToDirectCharge) ? null : Localization.Get("Негде зарядиться роботам");
+        List<IChargingPlace> places = ActiveObjects<IChargingPlace>.All.Where(p => p.IsKnownTo(Race.Robots)).ToList();
+        if (places.Any(p => p.IsWorthGoing)) {
+            return null;
+        }
+
+        return Localization.Get(places.Any(p => p is HouseSocket) ? "Негде зарядиться роботам: в розетках нет тока" : "Негде зарядиться роботам");
     }
 
     private string GetNoBeds(List<AI.Settler> settlers) {

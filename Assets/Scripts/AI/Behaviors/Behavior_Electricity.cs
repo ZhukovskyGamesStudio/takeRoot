@@ -16,7 +16,7 @@ namespace AI.Behaviors {
                 .AddChild(hascooler)
                 //.AddChild(new Action_GetFreePosNearBed(settler))
                 .AddChild(new ConditionalAction().Do(new Action_MoveToPos(settler)).While(() =>
-                    settler.Data.needs.Value.SatietyData.LowSatiety && settler.Data.targets.ElectricitySource != null))
+                    settler.Data.needs.Value.SatietyData.LowSatiety && settler.Data.targets.ElectricitySource.Exists()))
                 .AddChild(new Action_ConsumeElectricity(settler));
 
             Selector consumeBehaviour = new Selector().AddChild(consumeElectricity);

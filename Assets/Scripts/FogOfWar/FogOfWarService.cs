@@ -91,6 +91,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         return _openedCells.Contains(new Vector2Int(cell.x, cell.y));
     }
 
+    public bool IsExplored(Race race, Vector2Int cell) => _openedCellsD[race].Contains(cell);
+
     private void OnObstaclesChanged() {
         _areBlockingViewsOutdated = true;
     }

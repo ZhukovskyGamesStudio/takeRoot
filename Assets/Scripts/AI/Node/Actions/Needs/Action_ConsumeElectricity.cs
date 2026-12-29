@@ -11,7 +11,7 @@ public class Action_ConsumeElectricity : BTNode {
     public override BTNodeState Evaluate() {
         var target = _settler.Data.targets.ElectricitySource;
         // Постройку могли сломать, пока поселенец ею пользовался
-        if (target == null) {
+        if (!target.Exists()) {
             if (_settler.Data.needs.Value.SatietyData.isDrinking) {
                 _settler.Data.needs.Value.SatietyData.isDrinking = false;
                 _settler.WakeUp();
@@ -23,8 +23,8 @@ public class Action_ConsumeElectricity : BTNode {
         if (!target.HasElectricity ||_settler.Data.needs.Value.SatietyData.HighSatiety) {
             _settler.WakeUp();
             _settler.Data.targets.ElectricitySource = null;
-            target.DirectChargeCable.Disconnect();
-            target.ConnectedSettler=null;
+            target.Disconnect();
+            target.User = null;
             _settler.Data.needs.Value.SatietyData.isDrinking = false;
             return _state = BTNodeState.Success;
         }
@@ -32,12 +32,12 @@ public class Action_ConsumeElectricity : BTNode {
         if (!_settler.Data.needs.Value.SatietyData.isDrinking) {
             _settler.Data.needs.Value.SatietyData.isDrinking = true;
             _settler.Sleep();
-            target.DirectChargeCable.Connect(_settler);
+            target.Connect(_settler);
         }
         
-        var energyTransferSpeed = _settler.Data.targets.ElectricitySource.DirectChargeSpeed * Time.deltaTime;
+        var energyTransferSpeed = target.ChargeSpeed * Time.deltaTime;
         _settler.Data.needs.Value.SatietyData.currentSatiety += energyTransferSpeed;
-        _settler.Data.targets.ElectricitySource.DecreaseElectricity(energyTransferSpeed);
+        target.Spend(energyTransferSpeed);
         return _state = BTNodeState.Running;
     }
 }

@@ -4,14 +4,13 @@ using Unity.Netcode;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class ElectricityLevel : NetworkBehaviour, IWorkplace {
+public class ElectricityLevel : NetworkBehaviour, IWorkplace, IChargingPlace {
     [Header("Electricity Settings")]
     public float maxElectricity = 100;
 
     [Header("DirectCharge Settings")]
     public bool CanDirectlyCharge = true;
-    [HideInInspector]
-    public AI.Settler ConnectedSettler;
+
     [SerializeField]
     public DirectChargeCable DirectChargeCable;
 
@@ -25,7 +24,10 @@ public class ElectricityLevel : NetworkBehaviour, IWorkplace {
     [field: SerializeField]
     public Transform DirectChargePos;
 
-    public bool EnoughToDirectCharge => CurrentElectricity.Value / maxElectricity >= _canDirectChargeThreshold;
+    public AI.Settler User { get; set; }
+    public Vector2 Position => transform.position;
+    public float ChargeSpeed => DirectChargeSpeed;
+    public bool IsWorthGoing => CanDirectlyCharge && CurrentElectricity.Value / maxElectricity >= _canDirectChargeThreshold;
 
     [SerializeField]
     private Progress _linkedProgress;
@@ -60,15 +62,24 @@ public class ElectricityLevel : NetworkBehaviour, IWorkplace {
         yield return (DirectChargePos, RaceFlags.Robots);
     }
 
-    public void DecreaseElectricity(float amount) {
+    // Поселенцы строят их сами, искать не нужно
+    public bool IsKnownTo(Race race) => true;
+
+    public bool TryGetReachablePlace(AI.Settler settler, out Vector3 position) => settler.TryGetReachablePlace(this, DirectChargePos.position, out position);
+
+    public void Connect(AI.Settler settler) => DirectChargeCable.Connect(settler);
+
+    public void Disconnect() => DirectChargeCable.Disconnect();
+
+    public void Spend(float amount) {
         ChangeElecticity(-amount);
     }
 
     private void OnEnable() {
-        ActiveObjects<ElectricityLevel>.Add(this);
+        ActiveObjects<IChargingPlace>.Add(this);
     }
 
     private void OnDisable() {
-        ActiveObjects<ElectricityLevel>.Remove(this);
+        ActiveObjects<IChargingPlace>.Remove(this);
     }
 }

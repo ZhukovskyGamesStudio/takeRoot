@@ -89,6 +89,9 @@ namespace LevelGeneration {
         public WallDecor PorchLamp { get; private set; }
 
         [field: SerializeField]
+        public HouseSocket Socket { get; private set; }
+
+        [field: SerializeField]
         public WallDecor HouseNumber { get; private set; }
 
         [field: SerializeField]

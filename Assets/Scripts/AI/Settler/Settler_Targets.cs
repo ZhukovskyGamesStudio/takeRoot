@@ -13,7 +13,8 @@ namespace AI {
 		public Bed Bed;
 		public Cooler Cooler;
 		public Cooler CoolerToFill;
-		public ElectricityLevel ElectricitySource;
+		[NonSerialized]
+		public IChargingPlace ElectricitySource;
 		public ResearchStation ResearchStation;
 	}
 }

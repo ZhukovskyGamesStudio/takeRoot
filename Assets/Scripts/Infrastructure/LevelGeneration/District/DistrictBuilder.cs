@@ -26,6 +26,9 @@ namespace LevelGeneration {
         private static readonly Color CeilingLampColor = new(0.55f, 0.49f, 0.4f);
         private const float CeilingLampRadius = 7f;
 
+        // Середина розетки ниже середины клетки
+        private const float SocketShift = 0.22f;
+
         private readonly LevelGenerationConfig _config;
         private List<FenceSprites> _fences;
 
@@ -465,7 +468,20 @@ namespace LevelGeneration {
                 }
             }
 
+            if (power != null) {
+                PlaceSockets(plan, position, power);
+            }
+
             return decors;
+        }
+
+        // В занятые приборами розетки робот не включится
+        private void PlaceSockets(HousePlan plan, Vector2Int position, HousePower power) {
+            foreach (WirePoint point in plan.Wiring.Points.Where(p => p.Type == WirePointType.Socket && !plan.Wiring.Devices.ContainsValue(p) && HouseSocket.HasPlace(plan, p))) {
+                Vector2Int cell = point.Position + position;
+                HouseSocket socket = Object.Instantiate(_config.Socket, new Vector3(cell.x, cell.y - SocketShift), Quaternion.identity, _root);
+                socket.Init(power, plan, point, position);
+            }
         }
 
         private void LayFloors(HousePlan plan, Vector2Int position, PlacedHouse house, IEnumerable<Vector2Int> cells) {

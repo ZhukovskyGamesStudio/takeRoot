@@ -45,6 +45,9 @@ namespace LevelGeneration {
         // Чей это прибор, если точка сделана под него
         public FurniturePlan Device;
 
+        // Из какой комнаты в розетку включают
+        public RoomPlan Room;
+
         // Розетку видно в комнате: она на той стене, что смотрит на нас
         public bool IsSeen;
 

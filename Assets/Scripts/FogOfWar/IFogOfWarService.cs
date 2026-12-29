@@ -8,6 +8,9 @@
 
         public bool IsOpened(Vector3Int cell);
 
+        // Разведана ли клетка этой расой, кем бы сейчас ни играли
+        public bool IsExplored(Race race, Vector2Int cell);
+
         // Стена срезана, когда за неё уже заглянули
         public event Action OnWallsChanged;
         public bool IsWallFull(Vector2Int cell);

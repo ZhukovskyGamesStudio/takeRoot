@@ -46,7 +46,7 @@ namespace AI {
         }
 
         private bool IsGoingToEat() {
-            return Data.targets.Cooler || Data.targets.ElectricitySource;
+            return Data.targets.Cooler || Data.targets.ElectricitySource.Exists();
         }
 
         private bool CanEat() {

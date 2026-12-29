@@ -1,0 +1,101 @@
+using System.Collections.Generic;
+using System.Linq;
+using CodeBase.Services;
+using LevelGeneration;
+using UnityEngine;
+
+// Свободная розетка частного дома: пока автомат включён, от неё заряжаются роботы.
+// Саму розетку рисует навесной предмет, здесь только кабель
+public class HouseSocket : MonoBehaviour, IChargingPlace {
+    // Докуда дотягивается кабель, если вплотную к розетке стоит мебель
+    private const float CableLength = 2.3f;
+
+    // Наискосок от розетки или дальше: вплотную робот закрывает собой и её, и кабель
+    private const float ClearViewDistance = 1.4f;
+
+    [SerializeField]
+    private LineRenderer _line;
+
+    [SerializeField]
+    private int _segments = 14;
+
+    [SerializeField]
+    private float _sag = 0.3f, _speed = 0.5f, _pulseLength = 0.15f;
+
+    [field: SerializeField]
+    public float ChargeSpeed { get; private set; } = 10f;
+
+    private HousePower _power;
+    private Circuits _circuit;
+    private List<Vector2Int> _places;
+    private ChargeCable _cable;
+    private AI.Settler _connected;
+    private IGridService _grid;
+    private IFogOfWarService _fog;
+
+    public AI.Settler User { get; set; }
+    public Vector2 Position => transform.position;
+    public bool HasElectricity => _power.IsLive(_circuit);
+    public bool IsWorthGoing => HasElectricity;
+
+    private IGridService Grid => _grid ??= ServiceLocator.Container.Single<IGridService>();
+    private IFogOfWarService Fog => _fog ??= ServiceLocator.Container.Single<IFogOfWarService>();
+
+    // Есть ли у розетки место, где робот поместится. Спящий он шире клетки, и вплотную к боковой стене голова уходит в неё
+    public static bool HasPlace(HousePlan plan, WirePoint socket) => GetPlaces(plan, socket).Any();
+
+    private static IEnumerable<Vector2Int> GetPlaces(HousePlan plan, WirePoint socket) {
+        return socket.Room.Cells
+            .Where(c => (c - socket.Position).magnitude <= CableLength && !plan.Walls.Contains(c + Vector2Int.left) && !plan.Walls.Contains(c + Vector2Int.right))
+            .OrderBy(c => (c - socket.Position).magnitude < ClearViewDistance)
+            .ThenBy(c => (c - socket.Position).sqrMagnitude);
+    }
+
+    public void Init(HousePower power, HousePlan plan, WirePoint socket, Vector2Int house) {
+        _power = power;
+        _circuit = socket.Circuit;
+        _places = GetPlaces(plan, socket).Select(c => c + house).ToList();
+        _cable = new ChargeCable(_line, _segments, _sag, _speed, _pulseLength);
+        _cable.Hide();
+    }
+
+    public bool IsKnownTo(Race race) => _places.Any(p => Fog.IsExplored(race, p));
+
+    public bool TryGetReachablePlace(AI.Settler settler, out Vector3 position) {
+        foreach (Vector2Int place in _places) {
+            position = new Vector3(place.x, place.y);
+            if (Fog.IsExplored(settler.Race, place) && Grid.OnMap(position) && !Grid.IsOccupiedPos(position) && settler.Mover.HasPath(position)) {
+                return true;
+            }
+        }
+
+        position = default;
+        return false;
+    }
+
+    public void Connect(AI.Settler settler) {
+        _connected = settler;
+    }
+
+    public void Disconnect() {
+        _connected = null;
+        _cable.Hide();
+    }
+
+    // Ток приходит с улицы, он не кончается
+    public void Spend(float amount) { }
+
+    private void OnEnable() {
+        ActiveObjects<IChargingPlace>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<IChargingPlace>.Remove(this);
+    }
+
+    private void Update() {
+        if (_connected != null) {
+            _cable.Draw(transform.position, _connected.transform.position);
+        }
+    }
+}
