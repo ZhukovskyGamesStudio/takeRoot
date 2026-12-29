@@ -96,7 +96,7 @@ namespace LevelGeneration {
                 float score = ways.Sum(w => w.Costs.GetValueOrDefault(cell, TooFar) * w.Point.Weight) / weight;
                 score += _points.Any(p => p.Position == cell) ? SamePlace : 0f;
                 score += ways.Any(w => IsLikeLoop(w.Point.Position - cell, w.Costs.GetValueOrDefault(cell, TooFar))) ? LooksLoop : 0f;
-                score += others.Any(o => (o - cell).sqrMagnitude <= 1) ? NearOther : 0f;
+                score += others.Contains(cell) ? BadPlace * 2f : others.Any(o => (o - cell).sqrMagnitude <= 1) ? NearOther : 0f;
                 score += StoreyMap.Steps.Any(s => IsOutside(map, cell + s)) ? OuterWall : 0f;
                 score += map.IsForeign(cell, flat) ? BadPlace : flat > 0 && map.IsShared(cell, flat) ? SharedWall : 0f;
                 for (int storey = 0; storey <= top; storey++) {
