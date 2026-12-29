@@ -186,12 +186,23 @@ namespace LevelGeneration {
             { FurnitureType.HighVoltageTower, new FurnitureShape(6, 6, 36f) },
             { FurnitureType.HeatPointDoor, new FurnitureShape(2, 1, 4f) },
             { FurnitureType.HeatExchanger, new FurnitureShape(4, 2, 4.2f) },
-            { FurnitureType.PumpGroup, new FurnitureShape(4, 2, 3.5f) }
+            { FurnitureType.PumpGroup, new FurnitureShape(4, 2, 3.5f) },
+            { FurnitureType.BasementDoor, new FurnitureShape(2, 1, 4f) },
+            { FurnitureType.StorageDoor, new FurnitureShape(2, 1, 4f) },
+            { FurnitureType.HeatSubstation, new FurnitureShape(5, 2, 4.5f) },
+            { FurnitureType.WaterPump, new FurnitureShape(3, 2, 3f) },
+            { FurnitureType.WaterMeterNode, new FurnitureShape(3, 1, 2.5f) },
+            { FurnitureType.SumpPit, new FurnitureShape(2, 2, 2f) },
+            { FurnitureType.TelecomRack, new FurnitureShape(2, 1, 5f) },
+            { FurnitureType.BasementShelf, new FurnitureShape(3, 1, 4f) },
+            { FurnitureType.PotatoBin, new FurnitureShape(3, 2, 2.6f) },
+            { FurnitureType.BasementJunk, new FurnitureShape(3, 1, 2.6f) },
+            { FurnitureType.Router, new FurnitureShape(1, 1, 1f) }
         };
 
         // Лежит на полу: по нему ходят
         public static bool IsFlat(FurnitureType type) {
-            return type is FurnitureType.Carpet or FurnitureType.CarpetClassic or FurnitureType.CarpetModern or FurnitureType.BathMat;
+            return type is FurnitureType.Carpet or FurnitureType.CarpetClassic or FurnitureType.CarpetModern or FurnitureType.BathMat or FurnitureType.SumpPit;
         }
 
         // По номеру: спрашивают миллионы раз за одну клетку города
@@ -382,6 +393,25 @@ namespace LevelGeneration {
         HighVoltageTower,
         HeatPointDoor,
         HeatExchanger,
-        PumpGroup
+        PumpGroup,
+
+        // Подвал и связь: номера заданы явно. Дверь железная и дощатая у кладовых
+        BasementDoor = 800,
+        StorageDoor,
+
+        // Узел ввода тепла на полу: задвижки, грязевик, приборы
+        HeatSubstation,
+        WaterPump,
+        WaterMeterNode,
+
+        // Приямок под решёткой, по нему ходят
+        SumpPit,
+
+        // Напольный шкаф провайдера
+        TelecomRack,
+        BasementShelf,
+        PotatoBin,
+        BasementJunk,
+        Router
     }
 }

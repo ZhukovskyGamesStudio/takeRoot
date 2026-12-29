@@ -59,7 +59,10 @@ namespace LevelGeneration {
             { WallItemType.TowelRail, new WallItemShape(1, 1.47f, 2f) },
             { WallItemType.GasMeter, new WallItemShape(1, 2.38f, 1.6f) },
             { WallItemType.TelecomBox, new WallItemShape(1, 2.81f, 1.34f) },
-            { WallItemType.HydrantSign, new WallItemShape(1, 3.2f, 0.7f) }
+            { WallItemType.HydrantSign, new WallItemShape(1, 3.2f, 0.7f) },
+            { WallItemType.BasementLamp, new WallItemShape(1, 3.9f, 0.8f) },
+            { WallItemType.WallRouter, new WallItemShape(1, 3.4f, 0.7f) },
+            { WallItemType.FloorTelecomBox, new WallItemShape(1, 3.9f, 0.8f) }
         };
 
         public static WallItemShape Get(WallItemType type) {
@@ -115,6 +118,11 @@ namespace LevelGeneration {
         TelecomBox,
 
         // Табличка на фасаде: где искать гидрант
-        HydrantSign
+        HydrantSign,
+
+        // Подвал и связь: светильник в сетке, роутер квартиры, коробка на этаже
+        BasementLamp,
+        WallRouter,
+        FloorTelecomBox
     }
 }

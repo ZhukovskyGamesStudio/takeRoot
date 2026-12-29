@@ -253,6 +253,25 @@ namespace LevelGeneration {
         public HouseStyle KindergartenBuilding { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Подвал дома с подъездами, школы и детского сада")]
+        public HouseStyle Basement { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Погреб частного дома")]
+        public HouseStyle Cellar { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Приставная лестница в погребе и люк над ней")]
+        public GridObject CellarLadder { get; private set; }
+
+        [field: SerializeField]
+        public GridObject CellarHatch { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Земля вокруг подвалов")]
+        public Sprite Soil { get; private set; }
+
+        [field: SerializeField]
         public WallDecor SchoolSign { get; private set; }
 
         [field: SerializeField]

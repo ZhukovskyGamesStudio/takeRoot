@@ -21,6 +21,9 @@ namespace LevelGeneration {
             BuildingDrainPlanner.Plan(house);
             BuildingGasPlanner.Plan(house);
             BuildingTelecomPlanner.Plan(house);
+            if (house.Basement != null) {
+                BasementNetworksPlanner.Plan(house);
+            }
         }
 
         // Временный ввод посередине передней стены, пока у сети нет своего планировщика

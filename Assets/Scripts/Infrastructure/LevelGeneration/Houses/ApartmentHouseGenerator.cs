@@ -42,6 +42,7 @@ namespace LevelGeneration {
                 above = plan;
             }
 
+            BasementGenerator.TryAdd(above, _random);
             HouseNetworksPlanner.PlanAll(above);
             return above;
         }

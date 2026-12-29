@@ -42,6 +42,14 @@ namespace LevelGeneration {
         public HousePlan Upper;
         public readonly List<StairsPlan> Stairs = new(), StairsBelow = new();
 
+        // Подвал, этаж −1. Клетки те же, что у дома: стена подвала стоит ровно под стеной первого этажа. Нет подвала — null.
+        // В AllStoreys он не входит, его марш наверх лежит в Stairs подвала и в StairsBelow первого этажа
+        public HousePlan Basement;
+        public bool IsBasement;
+
+        // Трубы и кабели подвала, которые видно и в мире, и в линзе
+        public readonly List<BasementPipe> Pipes = new();
+
         // Кто живёт в этой квартире или доме. У дома с квартирами у каждой свои хозяева, они записаны в комнатах
         public Household Household;
 
@@ -210,6 +218,10 @@ namespace LevelGeneration {
         public RectInt Area;
         public bool IsRisingRight;
 
+        // Приставная лестница в погреб под люком в полу: занимает LadderSize клеток
+        public bool IsLadder;
+        public static readonly Vector2Int LadderSize = new(2, 2);
+
         // На лестницу заходят сбоку, посередине её ширины
         public Vector2Int Foot => new(IsRisingRight ? Area.xMin - 1 : Area.xMax, Area.yMin + 1);
         public Vector2Int Top => new(IsRisingRight ? Area.xMax : Area.xMin - 1, Area.yMin + 1);
@@ -301,6 +313,13 @@ namespace LevelGeneration {
         Laundry,
         LiftShaft,
         HeatPoint,
+
+        // Подвал: проход с магистралями, узел ввода воды и тепла, электрощитовая со связью, кладовые жильцов, погреб частного дома
+        BasementPassage,
+        BasementUtility,
+        BasementSwitchroom,
+        BasementStorage,
+        Cellar,
         Toilet = 250
     }
 
