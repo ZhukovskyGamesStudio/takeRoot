@@ -673,9 +673,23 @@ def basement_lamp():
     c.save("basement_lamp")
 
 
+def basement_lamp_on():
+    """Свет поверх basement_lamp: горит лампочка, к краю стекла сходит на нет. Прутья сетки остаются тёмными."""
+    c = Canvas(24, 32)
+    for y in range(15, 28):
+        for x in range(7, 17):
+            is_wire = x == 11 or y == 20 + (9 <= x <= 14)
+            if is_wire or min(x - 7, 16 - x) + min(y - 14, 27 - y) < 4:
+                continue
+            far = math.hypot((x - 11) / 1, (y - 19) / 1.5)
+            c.dot(x, y, (0xFF, 0xF0, 0xC4, 255) if far < 1.6 else (0xFF, 0xE2, 0xA0, 255) if far < 2.8 else (0xFF, 0xD8, 0x8A, 150) if far < 4 else (0xFF, 0xCE, 0x7A, 80) if far < 5.4 else (0, 0, 0, 0))
+    c.save("basement_lamp_on", flat="свечение поверх светильника")
+
+
 ITEMS = {"heat_substation": heat_substation, "water_pump": water_pump, "water_meter_node": water_meter_node, "sump_pit": sump_pit,
          **{f"basement_shelf_{i}": (lambda i=i: basement_shelf(i)) for i in range(3)}, "potato_bin": potato_bin,
-         **{f"basement_junk_{i}": (lambda i=i: basement_junk(i)) for i in range(4)}, "basement_lamp": basement_lamp}
+         **{f"basement_junk_{i}": (lambda i=i: basement_junk(i)) for i in range(4)}, "basement_lamp": basement_lamp,
+         "basement_lamp_on": basement_lamp_on}
 
 if __name__ == "__main__":
     draw.OUT = OUT
