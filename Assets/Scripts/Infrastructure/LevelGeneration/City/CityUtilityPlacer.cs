@@ -256,7 +256,7 @@ namespace LevelGeneration {
         // До каких пор растёт участок частного дома, если ему никто не мешает: до улицы, вглубь дальше.
         // Между двумя улицами неясно, к какой дом повернётся: занято и так, и так
         private void TakePrivatePlot(CityBuilding house) {
-            const int aside = 11, front = 15, back = 26, near = 60;
+            const int aside = 13, front = 15, back = 26, near = 60;
             const float unsure = 6f;
             Vector2 center = house.Area.center;
             List<Vector2> ways = new();
