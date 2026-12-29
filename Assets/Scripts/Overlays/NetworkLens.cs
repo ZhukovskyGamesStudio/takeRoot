@@ -10,7 +10,7 @@ public class NetworkLens : HouseLens {
     private static readonly Vector2 PairShift = new(5f / 32f, -5f / 32f);
 
     // Стояк в боковой стене идёт рядом с трубой, которая на экране поднимается вдоль той же стены
-    private const int RiserAside = 12;
+    private const int RiserAside = 14;
 
     // Между патрубками счётчика трубы нет: до какого столбца клетки она доходит слева и с какого продолжается
     private const int CutTo = 13, CutFrom = 18, FarCutTo = 29, FarCutFrom = 2, FullCell = 32;
@@ -97,6 +97,10 @@ public class NetworkLens : HouseLens {
                 }
             }
 
+            foreach (HouseNode node in house.Plan.Nodes) {
+                CutLoop(lines, house, node);
+            }
+
             foreach (HouseNode meter in house.Plan.Nodes.Where(n => n.Type == HouseNodeType.GasMeter && n.Exit == null)) {
                 LineCell line = Join(lines, house, meter.Position, 0, WireSides.None);
                 if (line.Sides == (WireSides.Left | WireSides.Right)) {
@@ -133,6 +137,28 @@ public class NetworkLens : HouseLens {
         for (int i = 0; i < height; i++) {
             Join(lines, house, position, i, WireSides.Up);
             Join(lines, house, position, i + 1, WireSides.Down);
+        }
+    }
+
+    // На боковой стене труба у пола приходит к прибору сверху, а подъём к нему идёт обратно по ней же. Ниже прибора трубы нет
+    private static void CutLoop(CellLayer lines, HouseNetworkStorey house, HouseNode node) {
+        int height = GetHeight(house, node);
+        if (height == 0 || node.Type == HouseNodeType.Riser || node.Exit != null || house.Plan.Lines.GetValueOrDefault(node.Position) != WireSides.Up || house.Plan.Under.ContainsKey(node.Position)) {
+            return;
+        }
+
+        int last = 0;
+        while (last < height && (last == 0 || IsStraight(node.Position + Vector2Int.up * last))) {
+            lines.Cells.Remove(GetScreenCell(house.Position + node.Position, last));
+            lines.Cells.Remove(GetScreenCell(house.Position + node.Position + Vector2Int.up * last, 0));
+            last++;
+        }
+
+        Join(lines, house, node.Position + Vector2Int.up * last, 0, WireSides.None).Sides &= ~WireSides.Down;
+        Join(lines, house, node.Position, last, WireSides.None).Sides &= ~WireSides.Down;
+
+        bool IsStraight(Vector2Int cell) {
+            return house.Plan.Lines.GetValueOrDefault(cell) == (WireSides.Up | WireSides.Down) && !house.House.IsPassage(cell) && house.Plan.Nodes.All(n => n.Position != cell);
         }
     }
 
