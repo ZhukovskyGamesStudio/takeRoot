@@ -3,7 +3,7 @@ using UniRx;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Кнопка, которая показывает следующий этаж. Без высоких домов её нет
+// Кнопка, которая показывает следующий этаж. Без высоких домов и подвалов её нет
 public class StoreyView : MonoBehaviour {
     [SerializeField]
     private Button _button;
@@ -24,12 +24,15 @@ public class StoreyView : MonoBehaviour {
     }
 
     private void OnStoreyChanged(int storey) {
-        bool isLast = storey == Storeys.Count - 1;
-        _icon.sprite = isLast ? _downIcon : _upIcon;
-        if (Storeys.Count == 2) {
-            _text.SetLocalized(isLast ? "первый этаж (f)" : "второй этаж (f)");
+        int next = Storeys.GetNext(storey);
+        _icon.sprite = next < storey ? _downIcon : _upIcon;
+        if (Storeys.Count <= 2) {
+            // Этажей мало: кнопка называет тот, который покажет
+            _text.SetLocalized(next switch { Storeys.Basement => "подвал (f)", 0 => "первый этаж (f)", _ => "второй этаж (f)" });
+        } else if (storey == Storeys.Basement) {
+            _text.SetLocalized("подвал (f)");
         } else {
-            _text.text = $"этаж {storey + 1} из {Storeys.Count} (f)";
+            _text.SetLocalized("этаж {0} из {1} (f)", storey + 1, Storeys.Count);
         }
     }
 }

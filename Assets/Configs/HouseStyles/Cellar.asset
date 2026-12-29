@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99267fe7b5283a442baf3fade8e9bacf, type: 3}
+  m_Name: Cellar
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.HouseStyle
+  _wallpaper: {fileID: 11400000, guid: fbe4902d43cddb285fa42a2e2fd8af51, type: 2}
+  _roomWallpapers:
+    _serializedList: []
+  _floor: {fileID: 11400000, guid: d9673d9b0eb985e3ea1c1b4830cf270b, type: 2}
+  _roomFloors:
+    _serializedList: []
+  _furniture:
+    _serializedList: []
+  _wallItems:
+    _serializedList: []
+  <Facade>k__BackingField: {fileID: 11400000, guid: fbe4902d43cddb285fa42a2e2fd8af51, type: 2}
+  <Roof>k__BackingField: []

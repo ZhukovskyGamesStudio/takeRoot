@@ -53,6 +53,7 @@ namespace LevelGeneration {
         private readonly DistrictPlan _plan;
         private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();
+        private readonly Dictionary<PlacedHouse, HouseTelecom> _telecoms = new();
         private readonly Dictionary<PlacedHouse, WallDecor> _meters = new();
         private readonly Dictionary<PlacedHouse, Roof> _roofs = new();
         private readonly List<PoleSilhouette> _poles = new();
@@ -89,6 +90,10 @@ namespace LevelGeneration {
         public void Build() {
             ClearCity();
             DrawGround();
+            if (Storeys.HasBasements) {
+                DrawSoil();
+            }
+
             foreach (PlacedHouse house in _plan.Houses) {
                 DrawHouse(house);
             }
@@ -212,6 +217,14 @@ namespace LevelGeneration {
             _roadPainter.Paint(roads);
         }
 
+        // Подвалы стоят в сплошном грунте. Дальше полосы его не видно: туда не доходит камера
+        private void DrawSoil() {
+            const int margin = 2;
+            Vector2Int position = _plan.Area.position + Vector2Int.up * (Storeys.Basement * Storeys.MapOffset), size = _plan.Area.size + Vector2Int.up * Storeys.Height;
+            SoilMesh.Create("Soil", new RectInt(position - Vector2Int.one * margin, size + Vector2Int.one * (margin * 2)), _config, GrassOrder, _root);
+        }
+
+        // Подвал ниже нуля
         private static Vector2Int GetPosition(PlacedHouse house, int storey) => house.Position + Vector2Int.up * (storey * Storeys.MapOffset);
 
         // У каждой квартиры свои хозяева. Общее, фасад и крыша — как у всего дома
@@ -223,6 +236,13 @@ namespace LevelGeneration {
 
             _fences ??= _config.Styles.Select(s => s.Fence).GroupBy(f => f.Post).Select(g => g.First()).ToList();
             return _fences[house.FenceNumber % _fences.Count];
+        }
+
+        private HouseStyle GetStyle(PlacedHouse house, HousePlan plan, RoomPlan room) => plan.IsBasement ? GetBasementStyle(house) : GetStyle(house, room);
+
+        private HouseStyle GetBasementStyle(PlacedHouse house) {
+            HouseStyle style = house.Plan.IsPrivate ? _config.Cellar : _config.Basement;
+            return style != null ? style : GetStyle(house);
         }
 
         private HouseStyle GetStyle(PlacedHouse house, RoomPlan room) {
@@ -271,6 +291,32 @@ namespace LevelGeneration {
             for (int i = 1; i < storeys.Count; i++) {
                 _yards.AddUpperRoof(roofs[0], i, storeys.Count - 1);
             }
+
+            if (house.Plan.Basement != null) {
+                DrawBasement(house, house.Plan.Basement, stairs, opening);
+            }
+        }
+
+        // После первого этажа: ток, вода и связь приходят в дом там
+        private void DrawBasement(PlacedHouse house, HousePlan plan, GridObject stairs, GridObject opening) {
+            const int coverOrder = 900;
+            Vector2Int position = GetPosition(house, Storeys.Basement);
+            DrawStorey(plan, house, Storeys.Basement);
+            BasementPipesView.Create(plan, position, _root, _config);
+            // Подвал бывает меньше дома, а по грунту не ходят
+            foreach (RectInt part in plan.Rooms.Select(r => r.Bounds).Concat(plan.Passages.Select(p => p.Area))) {
+                AddWalkable("BasementFloor", new RectInt(part.position + position, part.size));
+            }
+
+            foreach (StairsPlan flight in plan.Stairs) {
+                bool isFree = !flight.IsLadder && plan.GetRoom(new Vector2Int(flight.Area.xMin, flight.Area.yMax)) != null;
+                AddStairs(flight, position, flight.IsLadder ? _config.CellarLadder : stairs, flight.IsLadder ? _config.CellarHatch : opening, isFree);
+            }
+
+            Vector2Int min = plan.Walls.Aggregate(Vector2Int.Min), max = plan.Walls.Aggregate(Vector2Int.Max) + Vector2Int.one;
+            RectInt area = new(min + position, max - min + Vector2Int.up * Storeys.Height);
+            MeshRenderer soil = SoilMesh.Create("BasementCover", area, _config, coverOrder, _root);
+            soil.gameObject.AddComponent<BasementCover>().Init(area, plan.Rooms.Select(r => new RectInt(r.Bounds.position + position, r.Bounds.size)), plan.Stairs.Select(s => s.Foot + position));
         }
 
         // Клетки карты, по которым можно ходить, одним объектом на всю землю или этаж
@@ -295,14 +341,19 @@ namespace LevelGeneration {
         }
 
         private void AddStairs(StairsPlan plan, Vector2Int position, GridObject prefab, GridObject opening, bool isFree) {
-            Stairs stairs = SpawnStairs(prefab, plan, position).gameObject.AddComponent<Stairs>();
+            // Пока рисунка нет, по лестнице всё равно можно ходить
+            GameObject flight = prefab != null ? SpawnStairs(prefab, plan, position).gameObject : new GameObject("Stairs");
+            flight.transform.SetParent(_root, true);
+            Stairs stairs = flight.AddComponent<Stairs>();
             Vector2Int up = Vector2Int.up * Storeys.MapOffset;
             stairs.Init(plan.Foot + position, plan.Top + position + up);
             if (isFree) {
                 stairs.FadeWhole(new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height));
             }
 
-            SpawnStairs(opening, plan, position + up);
+            if (opening != null) {
+                SpawnStairs(opening, plan, position + up);
+            }
         }
 
         private GridObject SpawnStairs(GridObject prefab, StairsPlan plan, Vector2Int offset) {
@@ -428,7 +479,7 @@ namespace LevelGeneration {
         // Возвращает то, что висит на стенах
         private List<WallDecor> DrawStorey(HousePlan plan, PlacedHouse house, int storey) {
             Vector2Int position = GetPosition(house, storey);
-            HouseStyle StyleAt(Vector2Int cell) => GetStyle(house, FindRoomNear(plan, cell));
+            HouseStyle StyleAt(Vector2Int cell) => GetStyle(house, plan, FindRoomNear(plan, cell));
             List<WallDecor> decors = new();
             // Под внутренними стенами тоже пол: у срезанной стены виден её низ
             List<Vector2Int> floor = plan.Rooms.SelectMany(r => r.Cells)
@@ -440,18 +491,21 @@ namespace LevelGeneration {
             Fill(_tilemaps[TilemapType.Floor], floor.Select(c => c + position), _config.Floor);
 
             Walls.UnionWith(plan.Walls.Select(c => c + position));
-            HouseElectricity power = AddWires(plan, house, storey);
+            // Пока у подвала нет своей проводки, свет в нём общий со всем домом
+            HouseElectricity power = AddWires(plan, house, storey) ?? (plan.IsBasement ? _powers.GetValueOrDefault(house) : null);
             HousePlumbing water = AddPipes(plan, house, storey);
-            AddNetworks(plan, house, position);
+            AddNetworks(plan, house, storey);
             DrainPipesView.Create(plan, position, _root, _config, house.Plan.IsApartments && !house.Plan.IsTall);
 
-            ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
+            // Стены подвала с улицы не видно: снаружи грунт
+            bool IsOnStreet(Vector2Int wall) => !plan.IsBasement && !plan.IsInside(wall + Vector2Int.down);
+            ILookup<bool, Vector2Int> walls = plan.Walls.ToLookup(IsOnStreet, c => c + position);
             Fill(_tilemaps[TilemapType.Other], walls[true], _config.StreetWall);
             Fill(_tilemaps[TilemapType.Other], walls[false], _config.InnerWall);
 
             // Над проёмом стена продолжается
             ILookup<bool, Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells())
-                .ToLookup(c => !plan.IsInside(c + Vector2Int.down), c => c + position);
+                .ToLookup(IsOnStreet, c => c + position);
             Fill(_tilemaps[TilemapType.Other], lintels[true], _config.StreetLintel);
             Fill(_tilemaps[TilemapType.Other], lintels[false], _config.InnerLintel);
 
@@ -486,8 +540,16 @@ namespace LevelGeneration {
             foreach (WallItemPlan item in plan.WallItems) {
                 WallDecor decor = SpawnDecor(_config.WallItems[item.Type], item.Position + position, StyleAt(item.Position).GetWallItem(item.Type));
                 decors.Add(decor);
-                if (item.Type == WallItemType.ElectricMeter) {
+                if (item.Type == WallItemType.ElectricMeter && !plan.IsBasement) {
                     _meters[house] = decor;
+                }
+
+                if (item.Type == WallItemType.BasementLamp && power != null) {
+                    ConnectWallLamp(decor, WatchLamp(power, plan, storey, item.Position, WirePointType.WallLamp));
+                }
+
+                if (item.Type is WallItemType.WallRouter or WallItemType.FloorTelecomBox && decor.TryGetComponent(out AutoLamp signal)) {
+                    ConnectSignal(signal, item, house, plan, storey);
                 }
 
                 if (decor.TryGetComponent(out SwitchPanel panel)) {
@@ -497,9 +559,9 @@ namespace LevelGeneration {
 
             foreach (FurniturePlan item in plan.Furniture) {
                 GridObject spawned = Spawn(item, position, StyleAt(item.Footprint.position));
-                if (power != null && spawned.TryGetComponent(out AutoLamp lamp)) {
+                if (power != null && item.Type != FurnitureType.TelecomRack && spawned.TryGetComponent(out AutoLamp lamp)) {
                     // Лампа без своей розетки гаснет вместе со всей квартирой
-                    lamp.Connect(plan.Wiring.Devices.TryGetValue(item, out WirePoint socket)
+                    lamp.Connect(plan.Wiring != null && plan.Wiring.Devices.TryGetValue(item, out WirePoint socket)
                         ? power.Get(storey, socket.Flat).Watch(socket.Circuit)
                         : power.Get(storey, plan.GetRoom(item.Footprint.position)?.Flat ?? 0).Watch(Circuits.Main));
                 }
@@ -509,9 +571,12 @@ namespace LevelGeneration {
                 }
 
                 _nodes.ConnectInside(spawned, item, house, position);
+                if (item.Type == FurnitureType.TelecomRack && spawned.TryGetComponent(out AutoLamp signal)) {
+                    signal.Connect(GetTelecom(house).IsWorking);
+                }
             }
 
-            if (power != null) {
+            if (power != null && plan.Wiring != null) {
                 PlaceSockets(plan, position, power, storey);
             }
 
@@ -568,8 +633,14 @@ namespace LevelGeneration {
             return water;
         }
 
-        private void AddNetworks(HousePlan plan, PlacedHouse house, Vector2Int position) {
+        private void AddNetworks(HousePlan plan, PlacedHouse house, int storey) {
+            Vector2Int position = GetPosition(house, storey);
             foreach (HouseNetwork network in plan.Networks) {
+                if (network.Kind == NetworkKind.Telecom) {
+                    AddTelecom(network, plan, house, storey);
+                    continue;
+                }
+
                 // Частный дом топит газовый котёл
                 NetworkKind supply = network.Kind == NetworkKind.Heat && house.Plan.IsPrivate ? NetworkKind.Gas : network.Kind;
                 NetworkNode inlet = Utilities.GetInlet(house, supply);
@@ -577,10 +648,48 @@ namespace LevelGeneration {
             }
         }
 
+        // Каждый кусок связи гаснет сам: у кабеля квартиры и разводки от роутера свои хозяева и свои дорожки в общей стене
+        private void AddTelecom(HouseNetwork network, HousePlan plan, PlacedHouse house, int storey) {
+            HouseTelecom telecom = GetTelecom(house);
+            NetworkNode inlet = Utilities.GetInlet(house, NetworkKind.Telecom);
+            Vector2Int position = GetPosition(house, storey);
+            foreach (HouseNetwork part in network.Parts.DefaultIfEmpty(network)) {
+                Networks.Add(new HouseNetworkStorey {
+                    House = plan, Plan = part, Flat = part.Flat, IsLive = telecom.Watch(part.Part, storey, part.Flat), IsRouterLive = telecom.WatchRouter(storey, part.Flat),
+                    IsClosed = () => inlet != null && !Utilities.Flow.IsOpen(inlet, NetworkKind.Telecom), Position = position, Area = new RectInt(position, plan.Size)
+                });
+            }
+        }
+
+        // Звать, когда проводка дома уже собрана: подвал рисуется после первого этажа
+        private HouseTelecom GetTelecom(PlacedHouse house) {
+            if (!_telecoms.TryGetValue(house, out HouseTelecom telecom)) {
+                _telecoms[house] = telecom = new HouseTelecom(Utilities.WatchSupply(house, NetworkKind.Telecom), Utilities.Watch(house, NetworkKind.Telecom), _powers.GetValueOrDefault(house));
+            }
+
+            return telecom;
+        }
+
+        // Огонёк на роутере и коробке горит, пока есть связь и ток
+        private void ConnectSignal(AutoLamp signal, WallItemPlan item, PlacedHouse house, HousePlan plan, int storey) {
+            HouseTelecom telecom = GetTelecom(house);
+            HouseNode node = plan.Networks.Find(n => n.Kind == NetworkKind.Telecom)?.Nodes.Find(n => n.Item == item);
+            signal.Connect(node?.Type == HouseNodeType.Router ? telecom.WatchRouter(storey, node.Flat) : telecom.IsWorking);
+        }
+
         // Лампа берёт ток от того автомата, к которому её подключили
         private static IObservable<bool> WatchLamp(HouseElectricity power, HousePlan plan, int storey, Vector2Int cell, WirePointType type) {
-            WirePoint point = plan.Wiring.Points.Find(p => p.Type == type && p.Position == cell);
+            WirePoint point = plan.Wiring?.Points.Find(p => p.Type == type && p.Position == cell);
             return point == null ? power.Main.Watch(Circuits.Main) : power.Get(storey, point.Flat).Watch(point.Circuit);
+        }
+
+        // В подвале всегда темно, поэтому светильник горит, пока есть ток
+        private static void ConnectWallLamp(WallDecor decor, IObservable<bool> power) {
+            if (decor.GetComponentInChildren<AutoLamp>(true) is { } lamp) {
+                lamp.Connect(power, true);
+            } else if (decor.GetComponentInChildren<LightSource>(true) is { } source) {
+                power.Subscribe(isOn => source.enabled = isOn).AddTo(decor);
+            }
         }
 
         // Фонари у входов: у магазина в жилом доме свой щиток. Без щитка фонарь от автоматов не зависит, а со щитком всегда исправен: игрок видит в линзе, что ток до него доходит
@@ -623,7 +732,7 @@ namespace LevelGeneration {
         private void LayFloors(HousePlan plan, Vector2Int position, PlacedHouse house, IEnumerable<Vector2Int> cells) {
             foreach (Vector2Int cell in cells) {
                 RoomPlan room = plan.GetRoom(cell);
-                TileBase floor = room == null ? GetStyle(house, FindRoomNear(plan, cell)).DefaultFloor : GetStyle(house, room).GetFloor(room.Type);
+                TileBase floor = room == null ? GetStyle(house, plan, FindRoomNear(plan, cell)).DefaultFloor : GetStyle(house, plan, room).GetFloor(room.Type);
                 if (floor != null) {
                     _houseFloors.SetTile((Vector3Int)(cell + position), floor);
                 }
@@ -636,6 +745,13 @@ namespace LevelGeneration {
             HashSet<Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells()).ToHashSet();
             foreach (Vector2Int cell in plan.Walls.Concat(lintels)) {
                 Vector2Int front = cell + Vector2Int.down;
+                if (!plan.IsInside(front) && plan.IsBasement) {
+                    // Целым спереди остаётся только угол: он такой же, как стены внутри
+                    HouseStyle inner = GetBasementStyle(house);
+                    HangWallpaper(inner.Facade != null ? inner.Facade : inner.GetWallpaper(FindRoomNear(plan, cell)?.Type ?? RoomType.BasementPassage), cell + position, lintels.Contains(cell));
+                    continue;
+                }
+
                 if (!plan.IsInside(front)) {
                     Wallpaper facade = GetFacade(plan, cell, plan.IsEndOn && style.EndFacade != null ? style.EndFacade : style.Facade);
                     if (isUpper && facade != null && facade.UpperWall != null) {
@@ -653,7 +769,7 @@ namespace LevelGeneration {
 
                 // Перед стеной может быть проём, тогда обои те же, что рядом с ним
                 RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
-                HangWallpaper(room == null ? null : GetStyle(house, room).GetWallpaper(room.Type), cell + position, lintels.Contains(cell));
+                HangWallpaper(room == null ? null : GetStyle(house, plan, room).GetWallpaper(room.Type), cell + position, lintels.Contains(cell));
             }
         }
 

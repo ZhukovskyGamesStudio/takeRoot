@@ -9,6 +9,9 @@ public class LowerStoreyView : MonoBehaviour {
     private MeshRenderer _picture;
     private Mesh _mesh;
 
+    // Какой этаж сейчас над улицей
+    public int Storey { get; set; }
+
     public static LowerStoreyView Create(Camera main, Material material) {
         LowerStoreyView view = new GameObject("LowerStorey").AddComponent<LowerStoreyView>();
         view.Init(main, material);
@@ -45,7 +48,7 @@ public class LowerStoreyView : MonoBehaviour {
         UpdateTexture();
         Vector3 position = _main.transform.position;
         _lower.orthographicSize = _main.orthographicSize;
-        _lower.transform.position = position - (Vector3)Storeys.GetViewShift(Storeys.GetStorey(position.y));
+        _lower.transform.position = position - (Vector3)Storeys.GetViewShift(Storey);
         float height = _main.orthographicSize * 2f;
         _picture.transform.position = new Vector3(position.x, position.y, 0f);
         _picture.transform.localScale = new Vector3(height * _main.aspect, height, 1f);

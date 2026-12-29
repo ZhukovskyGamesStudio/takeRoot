@@ -6,20 +6,21 @@ namespace LevelGeneration {
         // Земля без этажей: в этих пределах ходит камера
         public static RectInt? Ground { get; private set; }
 
-        // Земля и все этажи над ней
+        // Земля, все этажи над ней и полоса подвалов под ней
         public static RectInt? Map { get; private set; }
 
         // Выше этого на нарисованной карте ничего нет
         private static readonly RectInt DrawnGround = new(-500, -500, 1000, 1000);
 
-        public static void SetGenerated(RectInt ground, int storeys) {
-            Storeys.PlaceAbove(ground, storeys);
+        public static void SetGenerated(RectInt ground, int storeys, bool hasBasements) {
+            Storeys.Place(ground, storeys, hasBasements);
             Ground = ground;
-            Map = new RectInt(ground.position, new Vector2Int(ground.width, ground.height + (storeys - 1) * Storeys.MapOffset));
+            int below = hasBasements ? Storeys.MapOffset : 0;
+            Map = new RectInt(ground.x, ground.y - below, ground.width, below + ground.height + (storeys - 1) * Storeys.MapOffset);
         }
 
         public static void SetDrawn() {
-            Storeys.PlaceAbove(DrawnGround, 1);
+            Storeys.Place(DrawnGround, 1, false);
             Ground = null;
             Map = null;
         }

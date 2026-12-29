@@ -340,6 +340,26 @@ MonoBehaviour:
       Value: {fileID: 4041664775979916256, guid: bfdb3505ca906fa4faca0a7f79f8421d, type: 3}
     - Key: 707
       Value: {fileID: 4041664775979916256, guid: 6e9f51018404b714fb6a628dd3f135ca, type: 3}
+    - Key: 800
+      Value: {fileID: 4041664775979916256, guid: bed568674153d0fb3e6cd5cc920372f6, type: 3}
+    - Key: 801
+      Value: {fileID: 4041664775979916256, guid: 7cab7808e7bfb45b7b27f63aef0716bb, type: 3}
+    - Key: 802
+      Value: {fileID: 4041664775979916256, guid: 2240e906ffc8ea5668bc13b223fc62d4, type: 3}
+    - Key: 803
+      Value: {fileID: 4041664775979916256, guid: fa5eeba4cc68ee76023408c71522136b, type: 3}
+    - Key: 804
+      Value: {fileID: 4041664775979916256, guid: 5471b97854aeed7523a0546cff2ea129, type: 3}
+    - Key: 805
+      Value: {fileID: 4041664775979916256, guid: 3610badbbf932cca021d09a78985e02a, type: 3}
+    - Key: 807
+      Value: {fileID: 4041664775979916256, guid: e392fedcc72d03fac4ec3b5d2ae2d5ca, type: 3}
+    - Key: 808
+      Value: {fileID: 4041664775979916256, guid: ac390f8d5e77f1ff1ba78e341e4f2d32, type: 3}
+    - Key: 809
+      Value: {fileID: 4041664775979916256, guid: cfe2e3e274c941769f0bb38551806466, type: 3}
+    - Key: 806
+      Value: {fileID: 4328722215501271583, guid: fbbedc4035f0cec9af1d3c61ef82d03c, type: 3}
   <Views>k__BackingField:
     _serializedList:
     - Key: 600
@@ -551,6 +571,25 @@ MonoBehaviour:
         - {fileID: 21300000, guid: c9302f1fa64f9e749ab9310c5baf4684, type: 3}
         - {fileID: 21300000, guid: 5c1d7a20e9b44f6c8a3be0f7d2916c45, type: 3}
         - {fileID: 21300000, guid: b83e6f14a7d049c2951fd06c7ae32b98, type: 3}
+    - Key: 801
+      Value:
+        Sprites:
+        - {fileID: 21300000, guid: 0a73577c22168f3afdc91718c70d69aa, type: 3}
+        - {fileID: 21300000, guid: a4e29896e50cefbdc401d30791a8d84a, type: 3}
+        - {fileID: 21300000, guid: 254ba9a4dec62a5ed5d8bb884942c090, type: 3}
+    - Key: 807
+      Value:
+        Sprites:
+        - {fileID: 21300000, guid: 5e0cfb11ec5564f17bbb1fd6106ac25b, type: 3}
+        - {fileID: 21300000, guid: d6e13f958e5eaef63f010be5e4cfee9c, type: 3}
+        - {fileID: 21300000, guid: eb22d858531338b0de73d326c3d380dd, type: 3}
+    - Key: 809
+      Value:
+        Sprites:
+        - {fileID: 21300000, guid: 2a74520d31e396357e0cd8633aa951bc, type: 3}
+        - {fileID: 21300000, guid: 902619532479751c165a5a3b8da21197, type: 3}
+        - {fileID: 21300000, guid: 6fe7a62787bd9469da22202a6272b3e3, type: 3}
+        - {fileID: 21300000, guid: d6d6e4e8e89529127963586a0f3e639f, type: 3}
   <GrassTiles>k__BackingField:
   - Kind: 0
     Sprites:
@@ -688,6 +727,12 @@ MonoBehaviour:
       Value: {fileID: 4904022281247563331, guid: 6322e26c25c6cc34986704fb8240fc3e, type: 3}
     - Key: 306
       Value: {fileID: 4904022281247563331, guid: 3de566cf4bf0a5d4ab2a9dfb35b8c4ad, type: 3}
+    - Key: 307
+      Value: {fileID: 4904022281247563331, guid: 007cd9babd2a60b9cf9e7b974996bb37, type: 3}
+    - Key: 308
+      Value: {fileID: 4904022281247563331, guid: e28d9d8f1d2ad08574bb94d3222042e3, type: 3}
+    - Key: 309
+      Value: {fileID: 4904022281247563331, guid: 60a22b0c7f9d72983a2920361a218756, type: 3}
   <Stairs>k__BackingField: {fileID: 2768912466084343582, guid: ec514f4a97d18b24284acec682fe8fc2, type: 3}
   <StairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: ca0ae81862a0aa14591c6b861bc11895, type: 3}
   <Roof>k__BackingField: {fileID: 4177916151606837088, guid: 8423d442d6174ea4294e9f86b59f0046, type: 3}
@@ -1096,6 +1141,11 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 99e03a7bd7e899f40b01a8445c739487, type: 3}
   <SchoolBuilding>k__BackingField: {fileID: 11400000, guid: d8cdc4424ac3dbb488964962c7b7429a, type: 2}
   <KindergartenBuilding>k__BackingField: {fileID: 11400000, guid: 6d1a8279e51caff4594c15c3ec95f705, type: 2}
+  <Basement>k__BackingField: {fileID: 11400000, guid: 118bf1deec85e333c479828a6809bb3c, type: 2}
+  <Cellar>k__BackingField: {fileID: 11400000, guid: 4d96aefefad2509b5a5a38dd49ad0743, type: 2}
+  <CellarLadder>k__BackingField: {fileID: 2768912466084343582, guid: f0875b2453c1430e2b75569a9e3f57cf, type: 3}
+  <CellarHatch>k__BackingField: {fileID: 4033676821349839695, guid: 689e87cc16966c7e98f95f3420c86388, type: 3}
+  <Soil>k__BackingField: {fileID: 21300000, guid: f8420adbe01229175bed300fdb30b0e3, type: 3}
   <SchoolSign>k__BackingField: {fileID: 2301234142464479284, guid: a784254d6e7be3542bd45d71e33e0404, type: 3}
   <KindergartenSign>k__BackingField: {fileID: 2301234142464479284, guid: 451d17357f7ee5242a7616d2a8587890, type: 3}
   <KidsLockers>k__BackingField:

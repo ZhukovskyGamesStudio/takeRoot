@@ -18,33 +18,40 @@ public class UtilitySwitch : IHouseSwitch {
         NetworkNodeType.Transformer => _kind == NetworkKind.Lighting ? "уличное освещение" : "линии к домам",
         NetworkNodeType.HeatPoint or NetworkNodeType.HeatChamber => _kind == NetworkKind.Heat ? "отопление" : "горячая вода",
         NetworkNodeType.GasPoint => "газ",
-        NetworkNodeType.Inlet => "отопление дома",
+        NetworkNodeType.TelecomCabinet => "интернет домов",
+        NetworkNodeType.Inlet => _kind == NetworkKind.Telecom ? "интернет дома" : "отопление дома",
         _ => "задвижка"
     };
 
     public string StateKey {
         get {
             if (!IsOn) {
-                return _kind.IsPower() ? "выключено" : "закрыто";
+                return IsElectric ? "выключено" : "закрыто";
             }
 
             if (IsLive) {
-                return _kind.IsPower() ? "включено" : "открыто";
+                return IsElectric ? "включено" : "открыто";
             }
 
             return _kind switch {
                 NetworkKind.Heat => "нет тепла",
                 NetworkKind.Gas => "нет газа",
+                NetworkKind.Telecom => HasPower ? "нет связи" : "нет тока",
                 _ => _kind.IsPower() ? "нет тока" : "нет воды"
             };
         }
     }
 
+    private bool IsElectric => _kind.IsPower() || _kind == NetworkKind.Telecom;
+
+    // Шкафу провайдера нужен ток дома, а в уличном шкафу только стекло и муфты
+    private bool HasPower => _node.Type != NetworkNodeType.Inlet || _node.House == null || _utilities.Watch(_node.House, NetworkKind.LowVoltage).Value;
+
     // Будка делает из 10 кВ то, что выключает, а тепловой пункт — горячую воду из холодной
     private bool HasSupply => _node.Type switch {
         NetworkNodeType.Transformer => _utilities.Flow.IsLive(_node, NetworkKind.MidVoltage),
         NetworkNodeType.HeatPoint when _kind == NetworkKind.HotWater => _utilities.Flow.IsLive(_node, NetworkKind.Heat) && _utilities.Flow.IsLive(_node, NetworkKind.ColdWater),
-        _ => _utilities.Flow.IsLive(_node, _kind)
+        _ => _utilities.Flow.IsLive(_node, _kind) && (_kind != NetworkKind.Telecom || HasPower)
     };
 
     public UtilitySwitch(DistrictUtilities utilities, NetworkNode node, NetworkKind kind, Vector2Int place, IReadOnlyList<Vector2Int> standingCells) {

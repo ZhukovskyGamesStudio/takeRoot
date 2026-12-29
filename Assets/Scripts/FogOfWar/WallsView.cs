@@ -37,8 +37,13 @@ public class WallsView {
     // Проёмы, вместо которых нарисована сплошная стена
     private readonly HashSet<Vector2Int> _filledOpenings = new();
 
-    public WallsView(List<WallTilePair> tilePairs) {
+    // Передние стены подвалов: спереди их закрывает грунт, видно только срез
+    private readonly HashSet<Vector2Int> _buried = new();
+    private readonly Func<Vector2Int, bool> _isSoil;
+
+    public WallsView(List<WallTilePair> tilePairs, Func<Vector2Int, bool> isSoil) {
         _tilePairs = tilePairs;
+        _isSoil = isSoil;
     }
 
     public void FindWalls() {
@@ -65,6 +70,9 @@ public class WallsView {
             }
         }
 
+        // Угол остаётся целым, как у верхних этажей: за ним боковая стена
+        _buried.Clear();
+        _buried.UnionWith(_walls.Keys.Where(c => _isSoil(c + Vector2Int.down) && _walls.ContainsKey(c + Vector2Int.left) && _walls.ContainsKey(c + Vector2Int.right)));
         FindCovers();
     }
 
@@ -93,6 +101,7 @@ public class WallsView {
         KeepNarrowCutsFull(cutted);
         // Одинокий целый тайл посреди среза торчал бы столбиком
         cutted.UnionWith(_walls.Keys.Where(c => !isKeptFull(c) && IsRoomWall(c) && cutted.Contains(c + Vector2Int.left) && cutted.Contains(c + Vector2Int.right)).ToList());
+        cutted.UnionWith(_buried);
         foreach ((Vector2Int cell, Wall wall) in _walls) {
             bool isCutted = cutted.Contains(cell);
             if (wall.IsCutted == isCutted) {

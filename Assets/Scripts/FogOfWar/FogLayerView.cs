@@ -57,7 +57,7 @@ public class FogLayerView {
         _fade = 1f;
     }
 
-    // Там, где лежат вторые этажи, туман закрывает только foggedAreas в клетках: между домами видно улицу внизу
+    // Там, где лежат верхние этажи и подвалы, туман закрывает только foggedAreas в клетках: между домами видно улицу внизу или землю
     public void Draw(CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
         Parallel.For(0, _tiles.height, row => DrawRow(row, clearCells, climberCells, foggedAreas));
         _previousMask.SetPixelData(_shownPixels, 0);
@@ -74,7 +74,7 @@ public class FogLayerView {
     private void DrawRow(int row, CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
         int start = row * _tiles.width, y = row + _tiles.y;
         KeepShownFog(start);
-        System.Array.Fill(_pixels, Storeys.IsUpper(y / (float)TilesPerCell) ? (byte)0 : byte.MaxValue, start, _tiles.width);
+        System.Array.Fill(_pixels, Storeys.GetStorey(y / (float)TilesPerCell) != 0 ? (byte)0 : byte.MaxValue, start, _tiles.width);
         foreach (RectInt area in foggedAreas) {
             if (y >= area.yMin * TilesPerCell && y < area.yMax * TilesPerCell) {
                 System.Array.Fill(_pixels, byte.MaxValue, start + area.xMin * TilesPerCell - _tiles.x, area.width * TilesPerCell);

@@ -20,10 +20,13 @@ public class HouseElectricity {
     public HouseElectricity(HousePlan house, Func<int, Vector2Int> getPosition, IReadOnlyReactiveProperty<bool> street) {
         List<HousePlan> storeys = house.AllStoreys.ToList();
         List<WirePoint> points = house.Wiring.Points;
-        WirePoint main = points.Find(p => p.Type == WirePointType.MainBoard) ?? points.Find(p => p.Type == WirePointType.Panel);
-        Vector2Int panel = getPosition(0) + main.Position;
+        WiringPlan basement = house.Basement?.Wiring;
+        // Вводной щит дома с подвалом может стоять в его электрощитовой
+        WirePoint buried = basement?.Points.Find(p => p.Type == WirePointType.MainBoard);
+        WirePoint main = buried ?? points.Find(p => p.Type == WirePointType.MainBoard) ?? points.Find(p => p.Type == WirePointType.Panel);
+        Vector2Int panel = getPosition(buried == null ? 0 : Storeys.Basement) + main.Position;
         if (storeys.All(s => s.Wiring == null || s.Wiring.Points.All(p => p.Type != WirePointType.FloorBoard))) {
-            Main = new HousePower(points, panel, street);
+            Main = new HousePower(basement == null ? points : points.Concat(basement.Points), panel, street);
             return;
         }
 
@@ -33,6 +36,10 @@ public class HouseElectricity {
             if (storeys[i].Wiring != null) {
                 AddStorey(storeys[i].Wiring, i, getPosition(i), supply);
             }
+        }
+
+        if (basement != null) {
+            AddStorey(basement, Storeys.Basement, getPosition(Storeys.Basement), supply);
         }
     }
 
@@ -55,8 +62,9 @@ public class HouseElectricity {
         }
 
         // Свет на этаже общий на все подъезды, и хватает одного щита, до которого можно дойти
-        if (boards.Count > 0 && boards.All(b => !b.IsSeen)) {
-            _hidden.AddRange(shared.CreateBreakers(Main.Panel, storey + 1));
+        // А в подвале своего щита может и не быть
+        if ((boards.Count > 0 || storey < 0) && boards.All(b => !b.IsSeen)) {
+            _hidden.AddRange(shared.CreateBreakers(Main.Panel, storey < 0 ? storey : storey + 1));
         }
 
         foreach (WirePoint board in boards) {

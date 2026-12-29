@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99267fe7b5283a442baf3fade8e9bacf, type: 3}
+  m_Name: Basement
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.HouseStyle
+  _wallpaper: {fileID: 11400000, guid: 9110548108810af04c846cf3c6d44de4, type: 2}
+  _roomWallpapers:
+    _serializedList:
+    - Key: 36
+      Value: {fileID: 11400000, guid: eadf2fe613fa388bb2d34a7c08705169, type: 2}
+    - Key: 37
+      Value: {fileID: 11400000, guid: eadf2fe613fa388bb2d34a7c08705169, type: 2}
+    - Key: 38
+      Value: {fileID: 11400000, guid: ee8370fe0882fa697fd1d9b301705af7, type: 2}
+  _floor: {fileID: 11400000, guid: 10538b65ae171909e3ffabc9f81e9cce, type: 2}
+  _roomFloors:
+    _serializedList:
+    - Key: 38
+      Value: {fileID: 11400000, guid: d9673d9b0eb985e3ea1c1b4830cf270b, type: 2}
+  _furniture:
+    _serializedList: []
+  _wallItems:
+    _serializedList: []
+  <Facade>k__BackingField: {fileID: 11400000, guid: 9110548108810af04c846cf3c6d44de4, type: 2}
+  <Roof>k__BackingField: []

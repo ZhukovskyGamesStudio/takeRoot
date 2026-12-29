@@ -87,9 +87,7 @@ namespace LevelGeneration {
             _gasPoints.AddRange(_buildings.GasCabinets.Select(c => CreatePoint(NetworkNodeType.GasPoint, NetworkKind.Gas, null, c)));
             _transformers.AddRange(_plan.Houses.Where(h => h.Plan.Scheme == HouseScheme.Transformer).Select(h => CreatePoint(NetworkNodeType.Transformer, NetworkKind.MidVoltage, h, null)));
             foreach ((FurniturePlan item, List<PlacedHouse> houses) in _buildings.AddTelecomCabinets()) {
-                NetworkNode node = CreatePoint(NetworkNodeType.TelecomCabinet, NetworkKind.Telecom, null, item);
-                node.HasSwitch = false;
-                _cabinets.Add((node, houses));
+                _cabinets.Add((CreatePoint(NetworkNodeType.TelecomCabinet, NetworkKind.Telecom, null, item), houses));
             }
         }
 

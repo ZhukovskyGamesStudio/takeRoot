@@ -58,7 +58,7 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
             OverlayType.Heating => CreateNetworkLens(NetworkKind.Heat),
             OverlayType.Sewer => CreateNetworkLens(NetworkKind.Sewer, NetworkKind.Storm),
             OverlayType.Gas => CreateNetworkLens(NetworkKind.Gas),
-            OverlayType.Telecom => CreateNetworkLens(NetworkKind.Telecom),
+            OverlayType.Telecom => new TelecomLens(networks, _fog, map, _district?.Networks ?? new List<HouseNetworkStorey>(), utilities),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
         };
 

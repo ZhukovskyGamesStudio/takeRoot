@@ -89,9 +89,9 @@ namespace LevelGeneration {
             return GetStairs(wallY).Any(s => s.Overlaps(area));
         }
 
-        // Лестница закрывает стену за собой целиком
+        // Лестница закрывает стену за собой целиком, а люк лежит на полу
         private IEnumerable<Rect> GetStairs(int wallY) {
-            foreach (StairsPlan stairs in _plan.AllStairs.Where(s => s.Area.yMax == wallY)) {
+            foreach (StairsPlan stairs in _plan.AllStairs.Where(s => s.Area.yMax == wallY && !s.IsLadder)) {
                 yield return new Rect(stairs.Area.xMin, 0f, stairs.Area.width, WallHeight);
             }
         }
