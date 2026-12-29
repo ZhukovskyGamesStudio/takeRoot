@@ -54,11 +54,11 @@ namespace LevelGeneration {
             { WallItemType.ElectricMeterInGround, new WallItemShape(1, 0.1f, 3.4f) },
             { WallItemType.Boiler, new WallItemShape(1, 2.6f, 2.19f) },
             { WallItemType.MainBoard, new WallItemShape(2, 0.3f, 4f) },
-            { WallItemType.FloorBoard, new WallItemShape(2, 1.2f, 2.6f) },
+            { WallItemType.FloorBoard, new WallItemShape(2, 1.75f, 2.4f) },
             { WallItemType.HeatNode, new WallItemShape(3, 0f, 3f) },
-            { WallItemType.TowelRail, new WallItemShape(1, 2.2f, 1.6f) },
-            { WallItemType.GasMeter, new WallItemShape(1, 2.8f, 1f) },
-            { WallItemType.TelecomBox, new WallItemShape(1, 3.4f, 0.9f) },
+            { WallItemType.TowelRail, new WallItemShape(1, 1.47f, 2f) },
+            { WallItemType.GasMeter, new WallItemShape(1, 2.38f, 1.6f) },
+            { WallItemType.TelecomBox, new WallItemShape(1, 2.81f, 1.34f) },
             { WallItemType.HydrantSign, new WallItemShape(1, 3.2f, 0.7f) }
         };
 

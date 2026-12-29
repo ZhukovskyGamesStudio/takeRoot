@@ -10,7 +10,7 @@ namespace LevelGeneration {
         private static readonly Dictionary<WallItemType, WallItemType> UpperParts = new() {
             { WallItemType.MainBoard, WallItemType.KitchenCabinet },
             { WallItemType.FloorBoard, WallItemType.PictureLandscape },
-            { WallItemType.ElectricPanel, WallItemType.TelecomBox }
+            { WallItemType.ElectricPanel, WallItemType.Clock }
         };
 
         // Лучше отойти на столько клеток, чем повесить щит там, где низа не видно. Совсем спрятанный — только если других мест нет

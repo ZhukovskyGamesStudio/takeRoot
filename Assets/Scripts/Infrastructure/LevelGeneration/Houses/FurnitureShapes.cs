@@ -179,13 +179,13 @@ namespace LevelGeneration {
             { FurnitureType.WicketOpen, new FurnitureShape(1, 1, 3.41f) },
             { FurnitureType.CarGateClosed, new FurnitureShape(7, 1, 1.88f) },
             { FurnitureType.CarGateOpen, new FurnitureShape(1, 1, 4.78f) },
-            { FurnitureType.TransformerKiosk, new FurnitureShape(5, 3, 7f) },
-            { FurnitureType.GasCabinet, new FurnitureShape(3, 2, 4.31f) },
-            { FurnitureType.TelecomCabinet, new FurnitureShape(2, 1, 3.28f) },
+            { FurnitureType.TransformerKiosk, new FurnitureShape(5, 3, 9.2f) },
+            { FurnitureType.GasCabinet, new FurnitureShape(3, 2, 5.6f) },
+            { FurnitureType.TelecomCabinet, new FurnitureShape(2, 1, 3.5f) },
             { FurnitureType.MidVoltagePole, new FurnitureShape(2, 2, 17f) },
             { FurnitureType.HighVoltageTower, new FurnitureShape(6, 6, 36f) },
             { FurnitureType.HeatPointDoor, new FurnitureShape(2, 1, 4f) },
-            { FurnitureType.HeatExchanger, new FurnitureShape(4, 2, 4.5f) },
+            { FurnitureType.HeatExchanger, new FurnitureShape(4, 2, 4.2f) },
             { FurnitureType.PumpGroup, new FurnitureShape(4, 2, 3.5f) }
         };
 
