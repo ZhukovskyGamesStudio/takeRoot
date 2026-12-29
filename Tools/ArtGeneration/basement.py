@@ -6,6 +6,7 @@ import os
 import random
 import sys
 import numpy as np
+from PIL import Image
 import guard  # не даёт писать поверх нарисованного
 import draw
 from apartments import bricks
@@ -200,6 +201,16 @@ def brick_wall(name, brick, mortar, lime=None):
         flakes(c, rnd, washed, brick, shade(lime, 0.97))
     damp(c, rnd)
     cut_wall(c, name)
+
+
+def cellar_corner():
+    """Торцы стен погреба: они в земле, поэтому темнее и теплее, чем стена внутри. Рисунок тот же, что у cellar_brick."""
+    warm = 0.69, 0.63, 0.575
+    for i in range(TILES):
+        for part in ("", "lintel_"):
+            im = Image.open(f"{WALLPAPERS}/cellar_brick_{part}{i}.png").convert("RGB")
+            im = Image.merge("RGB", [band.point(lambda v, k=k: round(v * k)) for band, k in zip(im.split(), warm)])
+            im.save(f"{WALLPAPERS}/cellar_corner_{part}{i}.png")
 
 
 def cut_floor(c, name, size=FLOOR_TILES):
@@ -543,6 +554,7 @@ ITEMS = {
     "whitewash": lambda: blocks("basement_whitewash", "85827c", "6c6964", "aba79d"),
     "brick": lambda: brick_wall("basement_brick", "7d5a4c", "786a5f"),
     "cellar_brick": lambda: brick_wall("cellar_brick", "7a594b", "695d54", "aca598"),
+    "cellar_corner": cellar_corner,
     "screed": screed, "packed_earth": packed_earth, "soil": soil, "basement_door": basement_door,
     "basement_door_inner": lambda: basement_door(True),
     "storage_door_1": lambda: storage_door("storage_door_1", "857261", "12"),
