@@ -18,13 +18,12 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly WallDecorsView _wallDecors;
     private readonly DoorsView _doors;
     private readonly RoofsView _roofs = new();
+    private readonly BasementsView _basements = new();
     private readonly ICameraMovementService _camera;
     private FogOfWarConfig _config;
 
     private readonly FogLayerView _blackFog, _greyFog;
     private readonly CellMask _clearMask, _climberMask;
-
-    private static readonly HashSet<Vector2Int> NoCells = new();
 
     private float _cooldown;
     private readonly IDisposable _raceSubscription, _zoomSubscription;
@@ -42,7 +41,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _greyFog = new FogLayerView(tilemaps.First(t => t.Type == TilemapType.FogOfWarGrey).Tilemap, _config.FogMaterial, _config.MapRect);
         _clearMask = new CellMask(_config.MapRect);
         _climberMask = new CellMask(_config.MapRect);
-        _walls = new WallsView(_config.WallTiles);
+        _walls = new WallsView(_config.WallTiles, c => Storeys.IsUnderground(c.y) && !_grid.OnMap(new Vector3(c.x, c.y)));
         _doors = new DoorsView(_walls);
         _wallDecors = new WallDecorsView(_walls);
         _updateService.Register(this);
@@ -82,6 +81,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     public bool IsWallFull(Vector2Int cell) => _walls.IsFull(cell);
 
     public IEnumerable<Rect> OpaqueRoofs => _roofs.OpaqueCovers;
+
+    public IEnumerable<Rect> ClosedBasements => _basements.Closed;
 
     public bool IsOpened(Vector2Int cell) {
         return _openedCells.Contains(cell);
@@ -196,18 +197,19 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         bool isFar = _camera.IsFar.Value;
         List<Vector2Int> settlers = _settlersService.MySettlers(_networkService.MyRace.Value).Select(s => s.PosOnGrid).ToList();
         bool areRoofsChanged = _roofs.UpdateTransparency(_openedCells, _blockingViews, settlers, isFar);
-        // Издали улицу видно целиком: дома закрыты, а внутрь смотрят вблизи
-        if (_walls.UpdateTiles(_openedCells, c => isFar && !_roofs.IsWallHidden(c)) || areRoofsChanged) {
+        bool areBasementsChanged = _basements.UpdateOpened(_openedCells, _climberCells);
+        // Издали улицу видно целиком: дома закрыты, а внутрь смотрят вблизи. Подвалы видны и издали
+        if (_walls.UpdateTiles(_openedCells, c => isFar && !Storeys.IsUnderground(c.y) && !_roofs.IsWallHidden(c)) || areRoofsChanged || areBasementsChanged) {
             OnWallsChanged?.Invoke();
         }
 
         _wallDecors.UpdateTransparency(settlers);
-        _doors.UpdateTransparency(isFar ? NoCells : _openedCells, _blockingViews);
-        List<RectInt> upperStoreys = _roofs.OpenedUpperStoreys.ToList();
+        _doors.UpdateTransparency(_openedCells, _blockingViews, isFar);
+        List<RectInt> foggedAreas = _roofs.OpenedUpperStoreys.Concat(_basements.Opened).ToList();
         _climberMask.Clear();
         _climberMask.Add(_climberCells);
-        _greyFog.Draw(GetClearCells(_visibleCells), _climberMask, upperStoreys);
-        _blackFog.Draw(GetClearCells(_openedCells), _climberMask, upperStoreys);
+        _greyFog.Draw(GetClearCells(_visibleCells), _climberMask, foggedAreas);
+        _blackFog.Draw(GetClearCells(_openedCells), _climberMask, foggedAreas);
     }
 
     private CellMask GetClearCells(HashSet<Vector2Int> seen) {
@@ -268,6 +270,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _doors.Animate();
         _wallDecors.Animate();
         _roofs.Animate(_camera.Storey.Value);
+        _basements.Animate();
         _cooldown += Time.deltaTime;
 
         if (_cooldown >= _config.UpdateFogCooldown) {

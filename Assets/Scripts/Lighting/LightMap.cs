@@ -20,6 +20,9 @@ public class LightMap {
 
     private readonly LightingConfig _config;
     private readonly RectInt _cells;
+
+    // Карта без полосы подвалов: туда дневной свет не попадает, и считать его незачем
+    private readonly RectInt _sky;
     private readonly bool[] _isOpaque, _isWall, _isIndoor;
 
     // Лампы зажигаются и гаснут по одной, и пересчитывать остальные не нужно
@@ -39,7 +42,11 @@ public class LightMap {
 
     public LightMap(LightingConfig config, RectInt cells) {
         _config = config;
-        _cells = cells;
+        _cells = _sky = cells;
+        while (_sky.height > 0 && Storeys.IsUnderground(_sky.yMin)) {
+            _sky.yMin++;
+        }
+
         Width = cells.width * PointsPerCell;
         Height = cells.height * PointsPerCell;
         _isOpaque = new bool[cells.width * cells.height];
@@ -76,35 +83,41 @@ public class LightMap {
         }
 
         RectInt changed = new(min, max - min);
-        foreach (LightSource source in _spots.Keys.Where(s => s == null || Expand(changed, Mathf.CeilToInt(s.Radius) + 1).Contains(Vector2Int.RoundToInt(_spots[s].origin))).ToList()) {
+        foreach (LightSource source in _spots.Keys.Where(s => s == null || Expand(changed, Mathf.CeilToInt(s.Radius) + 1, _cells).Contains(Vector2Int.RoundToInt(_spots[s].origin))).ToList()) {
             _spots.Remove(source);
         }
 
-        SpreadDaylight(changed);
+        changed = Expand(changed, 0, _sky);
+        if (changed.width > 0 && changed.height > 0) {
+            SpreadDaylight(changed);
+        }
     }
 
-    private RectInt Expand(RectInt area, int margin) {
-        Vector2Int min = Vector2Int.Max(_cells.min, area.min - Vector2Int.one * margin);
-        return new RectInt(min, Vector2Int.Min(_cells.max, area.max + Vector2Int.one * margin) - min);
+    private static RectInt Expand(RectInt area, int margin, RectInt limits) {
+        Vector2Int min = Vector2Int.Max(limits.min, area.min - Vector2Int.one * margin);
+        return new RectInt(min, Vector2Int.Min(limits.max, area.max + Vector2Int.one * margin) - min);
     }
+
+    // Грунт вокруг подвала
+    public bool IsSoil(Vector2Int cell) => _cells.Contains(cell) && !_sky.Contains(cell) && !_isIndoor[GetIndex(cell)];
 
     public bool IsWall(Vector2Int cell) => _cells.Contains(cell) && _isWall[GetIndex(cell)];
 
     private void SpreadDaylight(RectInt changed) {
-        RectInt lit = Expand(changed, _config.OpeningRadius + 1);
+        RectInt lit = Expand(changed, _config.OpeningRadius + 1, _sky);
         foreach (int point in GetPointsIn(lit)) {
             _directDaylight[point] = _isIndoor[GetCellIndex(point)] ? 0f : 1f;
         }
 
         List<(Vector2Int cell, Vector2Int inside)> openings = new();
-        foreach (Vector2Int cell in Expand(lit, _config.OpeningRadius + 1).allPositionsWithin) {
+        foreach (Vector2Int cell in Expand(lit, _config.OpeningRadius + 1, _sky).allPositionsWithin) {
             int index = GetIndex(cell);
             if (!_isIndoor[index] || _isOpaque[index]) {
                 continue;
             }
 
             foreach (Vector2Int side in Sides) {
-                if (_cells.Contains(cell + side) && !_isIndoor[GetIndex(cell + side)]) {
+                if (_sky.Contains(cell + side) && !_isIndoor[GetIndex(cell + side)]) {
                     openings.Add((cell, -side));
                 }
             }
@@ -117,7 +130,7 @@ public class LightMap {
             _directDaylight[point] = Mathf.Min(1f, _directDaylight[point] + light);
         }
 
-        BounceDaylight(Expand(lit, BounceSteps / PointsPerCell));
+        BounceDaylight(Expand(lit, BounceSteps / PointsPerCell, _sky));
     }
 
     private IEnumerable<int> GetPointsIn(RectInt cells) {
@@ -203,7 +216,7 @@ public class LightMap {
     // Свет, отражённый от пола и стен: заполняет комнату и слабо затекает за угол
     private void BounceDaylight(RectInt area) {
         // Соседние комнаты за краем тоже участвуют, но сами не меняются
-        List<int> indoor = GetPointsIn(Expand(area, BounceSteps / PointsPerCell)).Where(p => _isIndoor[GetCellIndex(p)] && !_isOpaque[GetCellIndex(p)]).ToList();
+        List<int> indoor = GetPointsIn(Expand(area, BounceSteps / PointsPerCell, _sky)).Where(p => _isIndoor[GetCellIndex(p)] && !_isOpaque[GetCellIndex(p)]).ToList();
         foreach (int point in indoor) {
             _isBounced[point] = true;
             _bounced[point] = _directDaylight[point];

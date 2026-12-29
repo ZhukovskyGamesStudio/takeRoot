@@ -71,7 +71,7 @@ public class ExplorationService : IExplorationService, IDisposable {
         Vector3 center = new(cell.x, cell.y);
         IEnumerable<AI.Settler> settlers = _settlers.MySettlers(race)
             .Where(CanExplore)
-            .OrderBy(s => (s.transform.position - center).sqrMagnitude);
+            .OrderBy(s => GetDistance(s.transform.position, center));
         foreach (AI.Settler settler in settlers) {
             foreach (Vector3 destination in destinations) {
                 if (!settler.Mover.HasPath(destination)) {
@@ -87,6 +87,13 @@ public class ExplorationService : IExplorationService, IDisposable {
         }
 
         return false;
+    }
+
+    // Этажи на карте далеко друг от друга, а в доме — один над другим
+    private static float GetDistance(Vector2 from, Vector2 to) {
+        int fromY = Mathf.RoundToInt(from.y), toY = Mathf.RoundToInt(to.y);
+        Vector2 way = new(from.x - to.x, Storeys.GetGroundY(fromY) - Storeys.GetGroundY(toY));
+        return way.magnitude + Mathf.Abs(Storeys.GetStorey(fromY) - Storeys.GetStorey(toY)) * Stairs.PathCost;
     }
 
     public bool RemoveOrder(Race race, Vector2Int cell) {

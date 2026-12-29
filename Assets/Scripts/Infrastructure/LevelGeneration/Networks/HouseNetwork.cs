@@ -12,6 +12,31 @@ namespace LevelGeneration {
         // Под полом: разводка подвала или подполья. Стены ей не нужны
         public readonly Dictionary<Vector2Int, WireSides> Under = new();
         public readonly List<HouseNode> Nodes = new();
+
+        // Только у связи: та же сеть по кускам, каждый гаснет сам по себе и рисуется своей линией. Сверху — их сумма
+        public readonly List<HouseNetwork> Parts = new();
+        public TelecomPart Part;
+
+        // Чей это кусок: номер квартиры, 0 — общий
+        public int Flat;
+
+        // Коробка или роутер, от которого кусок начинается. Сам узел записан в предыдущем куске
+        public HouseNode Source;
+    }
+
+    // Куски связи от улицы к комнате
+    public enum TelecomPart {
+        // Оптика с улицы до шкафа, коробки или роутера. Своего питания ей не нужно
+        Inlet,
+
+        // Оптика после шкафа: стояк и коробки этажей
+        Trunk,
+
+        // Витая пара от коробки этажа в одну квартиру
+        Line,
+
+        // Витая пара от роутера к розеткам
+        Rooms
     }
 
     public class HouseNode {
@@ -56,7 +81,14 @@ namespace LevelGeneration {
         Outlet,
 
         // Коробка связи в подъезде или коридоре
-        TelecomBox
+        TelecomBox,
+
+        // Маленькая коробка у стояка на этаже
+        FloorTelecomBox,
+        Router,
+
+        // Шкаф провайдера в подвале
+        TelecomRack
     }
 
     // Где сеть проходит сквозь наружную стену первого этажа. Уличная линия приходит ровно сюда

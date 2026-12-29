@@ -25,6 +25,9 @@ public class DistrictUtilities {
     // Дошла ли сеть до дома. Дом без ввода ни от кого не зависит
     public IReadOnlyReactiveProperty<bool> Watch(PlacedHouse house, NetworkKind kind) => Watch((house, kind), _houseInlets[(house, kind)], kind);
 
+    // То же, но выключатель на самом вводе не в счёт: до него сеть всё равно доходит
+    public IReadOnlyReactiveProperty<bool> WatchSupply(PlacedHouse house, NetworkKind kind) => Watch((house, kind, true), _houseInlets[(house, kind)], kind, true);
+
     // Горит ли то, что стоит на улице: фонарь, остановка, ларёк
     public IReadOnlyReactiveProperty<bool> Watch(FurniturePlan item) => Watch(item, _objects[item].Where(n => n.Type is NetworkNodeType.Lamp or NetworkNodeType.Inlet), null);
 
@@ -33,14 +36,14 @@ public class DistrictUtilities {
     // Закрытая задвижка на самом вводе тоже отрезает дом
     public bool IsPassing(NetworkNode node, NetworkKind kind) => Flow.IsLive(node, kind) && Flow.IsOpen(node, kind);
 
-    private IReadOnlyReactiveProperty<bool> Watch(object key, IEnumerable<NetworkNode> nodes, NetworkKind? kind) {
+    private IReadOnlyReactiveProperty<bool> Watch(object key, IEnumerable<NetworkNode> nodes, NetworkKind? kind, bool isSupply = false) {
         if (!_watched.TryGetValue(key, out WatchedNodes watched)) {
             List<NetworkNode> found = nodes.ToList();
             if (found.Count == 0) {
                 return AlwaysLive;
             }
 
-            _watched[key] = watched = new WatchedNodes(found, kind);
+            _watched[key] = watched = new WatchedNodes(found, kind, isSupply);
             watched.Refresh(this);
         }
 
@@ -56,16 +59,18 @@ public class DistrictUtilities {
     private class WatchedNodes {
         private readonly List<NetworkNode> _nodes;
         private readonly NetworkKind? _kind;
+        private readonly bool _isSupply;
 
         public readonly ReactiveProperty<bool> IsLive = new();
 
-        public WatchedNodes(List<NetworkNode> nodes, NetworkKind? kind) {
+        public WatchedNodes(List<NetworkNode> nodes, NetworkKind? kind, bool isSupply) {
             _nodes = nodes;
             _kind = kind;
+            _isSupply = isSupply;
         }
 
         public void Refresh(DistrictUtilities utilities) {
-            IsLive.Value = _nodes.Any(n => utilities.IsPassing(n, _kind ?? n.Kind));
+            IsLive.Value = _nodes.Any(n => _isSupply ? utilities.Flow.IsLive(n, _kind ?? n.Kind) : utilities.IsPassing(n, _kind ?? n.Kind));
         }
     }
 }

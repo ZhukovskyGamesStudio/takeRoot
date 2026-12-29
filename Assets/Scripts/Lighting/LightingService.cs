@@ -34,7 +34,7 @@ public class LightingService : ILightingService, IUpdatable {
     public IReadOnlyReactiveProperty<float> SkyBrightness => _dayBrightness;
 
     public LightingService(IConfigsProvider configsProvider, IUpdateService updateService, IGridService grid, IFogOfWarService fogOfWar,
-        IIngameTimeService ingameTime, InGameDaynightLightView globalLight) {
+        IIngameTimeService ingameTime, ICameraMovementService camera, InGameDaynightLightView globalLight) {
         _updateService = updateService;
         _grid = grid;
         _fogOfWar = fogOfWar;
@@ -47,7 +47,9 @@ public class LightingService : ILightingService, IUpdatable {
 
         _grid.OnObstaclesChanged += OnObstaclesChanged;
         _fogOfWar.OnWallsChanged += OnWallsChanged;
-        _timeSubscription = ingameTime.IngameTimeData.TimeOfDayInSeconds.Subscribe(SetTimeOfDay);
+        _timeSubscription = ingameTime.IngameTimeData.TimeOfDayInSeconds
+            .CombineLatest(camera.Storey, (seconds, storey) => (seconds, isUnderground: storey < 0))
+            .Subscribe(t => SetTimeOfDay(t.seconds, t.isUnderground));
         _updateService.Register(this);
     }
 
@@ -66,7 +68,7 @@ public class LightingService : ILightingService, IUpdatable {
 
         if (_areWallsOutdated) {
             _areWallsOutdated = false;
-            _view.SetWalls(_fogOfWar.IsWallFull, _windows, _fogOfWar.OpaqueRoofs);
+            _view.SetWalls(_fogOfWar.IsWallFull, _windows, _fogOfWar.OpaqueRoofs, _fogOfWar.ClosedBasements);
             _isPictureOutdated = true;
         }
 
@@ -93,12 +95,17 @@ public class LightingService : ILightingService, IUpdatable {
         _areWallsOutdated = true;
     }
 
-    private void SetTimeOfDay(float seconds) {
+    // Пока смотрят в подвал, там темно, как ночью
+    private void SetTimeOfDay(float seconds, bool isUnderground) {
         Color sky = _timeConfig.DaynightLightColorGradient.Evaluate(seconds / (_timeConfig.IngameDayInMinutes * 60));
         Color darkest = _config.Darkest, indoor = sky * _config.IndoorShare;
         indoor = new Color(Mathf.Max(indoor.r, darkest.r), Mathf.Max(indoor.g, darkest.g), Mathf.Max(indoor.b, darkest.b));
         sky = new Color(Mathf.Max(sky.r, indoor.r), Mathf.Max(sky.g, indoor.g), Mathf.Max(sky.b, indoor.b));
         _dayBrightness.Value = sky.maxColorComponent;
+        if (isUnderground) {
+            sky = indoor = darkest;
+        }
+
         _globalLight.SetColor(indoor);
         _globalLight.SetSkyColor(sky);
         Color outdoor = sky - indoor;

@@ -24,7 +24,7 @@ public class NetworkLens : HouseLens {
     // Колено между стояком и трубой рядом с ним сходится посередине
     private const int KneeTo = 23, KneeFrom = 9;
 
-    private class LineTiles {
+    protected class LineTiles {
         public List<LensTile> Clamped, Plain, Under;
         private readonly Dictionary<(WireSides, int, int), LensTile> _cuts = new();
 
@@ -37,13 +37,13 @@ public class NetworkLens : HouseLens {
         }
     }
 
-    private class LineCell : LensCell {
+    protected class LineCell : LensCell {
         public int From, To = FullCell;
         public bool IsCut => From > 0 || To < FullCell;
     }
 
     // Одна труба: у отопления их две
-    private class Run {
+    protected class Run {
         public Vector2 Shift;
         public Color Color;
         public bool IsReturn;
@@ -169,7 +169,7 @@ public class NetworkLens : HouseLens {
         }
     }
 
-    private static LensTile GetLine(LineTiles set, Vector3Int position, LineCell cell) {
+    protected static LensTile GetLine(LineTiles set, Vector3Int position, LineCell cell) {
         return cell.IsCut ? set.GetCut(cell) : ((position.x + position.y) % 2 == 0 ? set.Clamped : set.Plain)[(int)cell.Sides];
     }
 
@@ -211,7 +211,7 @@ public class NetworkLens : HouseLens {
         return pipes;
     }
 
-    private static bool IsOnDevice(HouseNode node) => node.Type == HouseNodeType.HeatNode && node.Device != null;
+    private static bool IsOnDevice(HouseNode node) => node.Type is HouseNodeType.HeatNode or HouseNodeType.TelecomRack && node.Device != null;
 
     private bool IsAside(HouseNetworkStorey house, HouseNode node) {
         return _runs.Count == 1 && node.Type == HouseNodeType.Riser && GetHeight(house, node) > 0 && (house.Plan.Lines.GetValueOrDefault(node.Position) & WireSides.Up) != 0 && GetTee(house, node) == 0;
@@ -263,7 +263,7 @@ public class NetworkLens : HouseLens {
 
     private static float GetAside(HouseNetworkStorey house, HouseNode node) => (node.Position.x * 2 < house.House.Size.x ? -RiserAside : RiserAside) / 32f;
 
-    private static void AddRise(CellLayer lines, HouseStorey house, Vector2Int position, int height) {
+    protected static void AddRise(CellLayer lines, HouseStorey house, Vector2Int position, int height) {
         for (int i = 0; i < height; i++) {
             Join(lines, house, position, i, WireSides.Up);
             Join(lines, house, position, i + 1, WireSides.Down);
@@ -271,7 +271,7 @@ public class NetworkLens : HouseLens {
     }
 
     // На боковой стене труба у пола приходит к прибору сверху, а подъём к нему идёт обратно по ней же. Ниже прибора трубы нет
-    private static void CutLoop(CellLayer lines, HouseNetworkStorey house, HouseNode node) {
+    protected static void CutLoop(CellLayer lines, HouseNetworkStorey house, HouseNode node) {
         int height = GetHeight(house, node);
         if (height == 0 || IsOnDevice(node) || node.Type == HouseNodeType.Riser || node.Exit != null || house.Plan.Lines.GetValueOrDefault(node.Position) != WireSides.Up || house.Plan.Under.ContainsKey(node.Position)) {
             return;
@@ -299,7 +299,7 @@ public class NetworkLens : HouseLens {
         Join(lines, house, from, height, side);
     }
 
-    private void AddNode(StoreyView view, HouseNetworkStorey house, HouseNode node) {
+    protected void AddNode(StoreyView view, HouseNetworkStorey house, HouseNode node) {
         Vector2Int cell = house.Position + node.Position;
         // Котёл висит ровно там, где он в комнате
         Vector2 place = node.Type == HouseNodeType.Boiler ? cell + Vector2.down * WallItemShift : cell + Vector2.up * GetHeight(house, node);
@@ -324,27 +324,27 @@ public class NetworkLens : HouseLens {
             icon = view.AddIcon(sprite, place, CreatePart(house, cell, GetColor));
 
             Color GetColor() {
-                bool isClosed = node.Type == HouseNodeType.HeatNode && house.IsClosed();
+                bool isClosed = node.Type is HouseNodeType.HeatNode or HouseNodeType.TelecomRack && house.IsClosed();
                 icon.sprite = isClosed ? _config.Closed : sprite;
-                return isClosed || house.IsLive.Value ? Color.white : _config.Dead;
+                return isClosed || (node.Type == HouseNodeType.Router ? house.IsRouterLive : house.IsLive).Value ? Color.white : _config.Dead;
             }
         }
     }
 
     // Стояк снизу доходит до потолка, а там, где он кончается, уходит в пол
-    private static int GetHeight(HouseNetworkStorey house, HouseNode node) {
+    protected static int GetHeight(HouseNetworkStorey house, HouseNode node) {
         return node.Type != HouseNodeType.Riser ? Mathf.RoundToInt(node.Height) : IsGoingUp(house, node) ? WiringPlan.RunHeight : 0;
     }
 
-    private static bool IsGoingUp(HouseNetworkStorey house, HouseNode riser) {
+    protected static bool IsGoingUp(HouseNetworkStorey house, HouseNode riser) {
         return house.House.Upper?.Networks.Find(n => n.Kind == house.Plan.Kind)?.Nodes.Any(n => n.Type == HouseNodeType.Riser && n.Position == riser.Position) == true;
     }
 
-    private static Part CreatePart(HouseStorey house, Vector2Int cell, System.Func<Color> getColor) => new() { Cell = cell, Area = house.Area, GetColor = getColor };
+    protected static Part CreatePart(HouseStorey house, Vector2Int cell, System.Func<Color> getColor) => new() { Cell = cell, Area = house.Area, GetColor = getColor };
 
-    private static LineTiles GetSet(Run run, HouseNetworkStorey house) => house.IsLive.Value ? run.Live : run.Dead;
+    protected static LineTiles GetSet(Run run, HouseNetworkStorey house) => house.IsLive.Value ? run.Live : run.Dead;
 
-    private static LineCell Join(CellLayer layer, HouseStorey house, Vector2Int position, int height, WireSides sides) {
+    protected static LineCell Join(CellLayer layer, HouseStorey house, Vector2Int position, int height, WireSides sides) {
         Vector2Int source = house.Position + position;
         Vector3Int cell = GetScreenCell(source, height);
         if (!layer.Cells.TryGetValue(cell, out LensCell line)) {
@@ -355,7 +355,7 @@ public class NetworkLens : HouseLens {
         return (LineCell)line;
     }
 
-    private Run CreateRun(NetworkStyle style, Color color, Vector2 shift, bool isReturn = false) {
+    protected Run CreateRun(NetworkStyle style, Color color, Vector2 shift, bool isReturn = false) {
         return new Run { Shift = shift + style.Shift, Color = color, IsReturn = isReturn, Live = CreateSet(color), Dead = CreateSet(_config.Dead) };
 
         LineTiles CreateSet(Color tint) {
