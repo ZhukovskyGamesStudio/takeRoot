@@ -38,7 +38,7 @@ namespace LevelGeneration {
             }
         }
 
-        private static StairsPlan CreateFlight(Vector2Int near, int storey, int gap) {
+        public static StairsPlan CreateFlight(Vector2Int near, int storey, int gap = 0) {
             bool isFar = storey % 2 == 0;
             RectInt area = new(near + (isFar ? Vector2Int.up * (StairsPlan.Depth + gap) : Vector2Int.zero), new Vector2Int(StairsPlan.Width, StairsPlan.Depth));
             return new StairsPlan { Area = area, IsRisingRight = isFar };
