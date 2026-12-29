@@ -49,6 +49,14 @@ namespace LevelGeneration {
             AddPlace(node);
         }
 
+        // Отсюда — только через выход в стене
+        public void AddOutlet(NetworkNode node, HouseInlet outlet) {
+            Vector2Int wall = node.House.Position + outlet.Position, start = NetworkConsumer.AtWall(new NetworkNode { Position = wall }, outlet.Side, _ground).Starts[0].cell;
+            _tree.Roots.Add(node);
+            _origins[start] = (node, wall);
+            _router.AddGoal(new[] { start });
+        }
+
         // К этому узлу тоже можно подойти: столб или само здание
         public void AddPlace(NetworkNode node) {
             RectInt body = GetBody(node);
@@ -97,6 +105,9 @@ namespace LevelGeneration {
                 }
             }
         }
+
+        private List<Vector2Int> GetCommon(List<Vector2> points) => Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(points))).Select(i => Vector2Int.RoundToInt(CityCurve.GetPoint(points, i).point))
+            .Where(c => _ground.Area.Contains(c) && _ground.GetPlot(_ground.GetIndex(c)) == 0).ToList();
 
         // Готовый кусок, до которого уже дотянулись: дальше подключаются и к нему
         public void Open(IEnumerable<NetworkLink> links) {
@@ -173,9 +184,10 @@ namespace LevelGeneration {
             points.Reverse();
             points = NetworkTree.RemoveStraight(points);
             _tree.Add(end, consumer.Node, points);
-            // К чужому дому через соседский участок не подключаются: у каждого своя ветка от улицы
+            // К чужому дому через соседский участок не подключаются. Общей бывает только часть ветки на ничьей земле
             if (consumer.Node.House is { Plan: { IsPrivate: true } }) {
                 _router.Mark(points, _tree.Kind);
+                _router.AddGoal(GetCommon(points));
             } else {
                 _router.AddGoal(points);
             }

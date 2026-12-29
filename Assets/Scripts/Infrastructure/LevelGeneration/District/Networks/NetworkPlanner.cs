@@ -68,6 +68,7 @@ namespace LevelGeneration {
             }
 
             _plan.Networks.Nodes.AddRange(_plan.Networks.Lines.SelectMany(l => new[] { l.From, l.To }).Distinct());
+            new HydrantSigns(_plan).HangAll();
         }
 
         private void AddHighVoltage() {
@@ -93,7 +94,10 @@ namespace LevelGeneration {
         }
 
         private static NetworkNode CreatePoint(NetworkNodeType type, NetworkKind kind, PlacedHouse house, FurniturePlan item) {
-            return new NetworkNode { Type = type, Kind = kind, House = house, Object = item, HasSwitch = true, Position = (house?.Area ?? item.Footprint).center - Vector2.one / 2f };
+            // В тепловом пункте узел стоит на теплообменнике горячей воды
+            FurniturePlan exchanger = house?.Plan.Furniture.Where(f => f.Type == FurnitureType.HeatExchanger).OrderBy(f => f.Position.x).FirstOrDefault();
+            Vector2 center = exchanger != null ? house.Position + exchanger.Footprint.center : (house?.Area ?? item.Footprint).center;
+            return new NetworkNode { Type = type, Kind = kind, House = house, Object = item, HasSwitch = true, Position = center - Vector2.one / 2f };
         }
 
         // Где нет тротуаров, 10 кВ идут по своим столбам. Город их не провёл, а киоск стоит — линия приходит к нему с края карты
@@ -257,7 +261,15 @@ namespace LevelGeneration {
             }
 
             _digger.Begin(tree);
-            points.ForEach(_digger.AddOrigin);
+            foreach (NetworkNode point in points) {
+                // У теплового пункта последний ввод каждой сети — выход к домам
+                if (point.House?.Plan.Inlets.FindLast(i => i.Kind == tree.Kind) is { } outlet) {
+                    _digger.AddOutlet(point, outlet);
+                } else {
+                    _digger.AddOrigin(point);
+                }
+            }
+
             NetworkNode edge = points.Count == 0 && tree.Links.Count == 0 && neighbour is { } target ? _digger.AddBorder(GetMiddle(consumers), target) : null;
             _digger.ConnectAll(consumers);
             return edge;
@@ -330,20 +342,23 @@ namespace LevelGeneration {
 
         // Частные дома висят на столбах, остальным кабель от будки. Сами столбы питаются от будки или киоска, если те рядом
         private void AddLowVoltage() {
-            const float maxCable = 170f;
+            const float maxCable = 170f, branch = 30f;
             NetworkTree tree = _wires.Network;
             _trees.Add(tree);
-            _wires.JoinLines(line => line.Any(n => n.Type == NetworkNodeType.Edge));
+            // От своей будки все улицы питает одна воздушная линия, а без неё каждая приходит со своего края
+            _wires.JoinLines(line => _transformers.Count == 0 && line.Any(n => n.Type == NetworkNodeType.Edge));
             List<NetworkConsumer> consumers = GetInlets(NetworkKind.LowVoltage);
             consumers.AddRange(_plan.Pavilions.Where(p => p.Type is FurnitureType.Kiosk or FurnitureType.KioskModern).Select(p => CreateThing(p, NetworkKind.LowVoltage)));
             _digger.Begin(tree);
             _transformers.ForEach(_digger.AddOrigin);
-            List<HashSet<NetworkNode>> lines = tree.GetComponents().Where(l => l.Any(n => n.Type == NetworkNodeType.Pole)).ToList();
+            List<HashSet<NetworkNode>> lines = tree.GetComponents().Where(l => l.Any(n => n.Type == NetworkNodeType.Pole)).OrderBy(GetToTransformer).ToList();
+            bool hasFeeder = false;
             foreach (HashSet<NetworkNode> line in lines) {
                 NetworkConsumer nearest = _transformers.Count == 0 ? null : line.Where(n => n.Type == NetworkNodeType.Pole).Select(_digger.CreateAround).OrderBy(_digger.GetDistance).First();
                 NetworkNode edge = line.FirstOrDefault(n => n.Type == NetworkNodeType.Edge);
-                if (nearest != null && (edge == null || _digger.GetDistance(nearest) < maxCable)) {
+                if (nearest != null && (edge == null || _digger.GetDistance(nearest) < (hasFeeder ? branch : maxCable))) {
                     _digger.ConnectAll(new[] { nearest });
+                    hasFeeder = true;
                 } else if (edge != null) {
                     edge.IsSource = true;
                     tree.Roots.Add(edge);
@@ -356,6 +371,8 @@ namespace LevelGeneration {
 
             AddBorderIfDark(tree, consumers);
             _digger.ConnectAll(consumers);
+
+            float GetToTransformer(HashSet<NetworkNode> line) => _transformers.Count == 0 ? 0f : line.Where(n => n.Type == NetworkNodeType.Pole).Min(n => _transformers.Min(t => Vector2.Distance(t.Position, n.Position)));
         }
 
         private void AddLighting() {

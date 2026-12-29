@@ -23,9 +23,7 @@ namespace LevelGeneration {
             const float outlet = 7f, lastOutlet = 14f;
             AddAtTurns(tree);
             foreach (NetworkNode node in tree.Nodes.Where(n => n.Type == NetworkNodeType.Joint).ToList()) {
-                if (!Open(node, NetworkNodeType.Manhole) && node.Type == NetworkNodeType.Joint && AddBeside(tree, node)) {
-                    Hidden.Remove(node);
-                }
+                OpenOrBeside(tree, node, NetworkNodeType.Manhole);
             }
 
             foreach (NetworkLink link in tree.Links.Where(l => l.A.Type == NetworkNodeType.Inlet || l.B.Type == NetworkNodeType.Inlet).ToList()) {
@@ -41,15 +39,21 @@ namespace LevelGeneration {
         }
 
         // Точно на месте люк не лёг: разметка, бордюр или соседний люк. Колодец рядом, на одной из труб
-        private bool AddBeside(NetworkTree tree, NetworkNode node) {
+        private bool AddBeside(NetworkTree tree, NetworkNode node, NetworkNodeType type) {
             const float beside = 6f, shift = 6f;
             foreach (NetworkLink link in tree.GetLinks(node).OrderByDescending(l => l.IsStreet).ToList()) {
-                if (AddAlong(tree, link, link.A == node ? beside : link.Length - beside, NetworkNodeType.Manhole, shift) != null) {
+                if (AddAlong(tree, link, link.A == node ? beside : link.Length - beside, type, shift) != null) {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        private void OpenOrBeside(NetworkTree tree, NetworkNode node, NetworkNodeType type) {
+            if (!Open(node, type) && node.Type == NetworkNodeType.Joint && AddBeside(tree, node, type)) {
+                Hidden.Remove(node);
+            }
         }
 
         private static void AddAtTurns(NetworkTree tree) {
@@ -118,7 +122,7 @@ namespace LevelGeneration {
 
         public void AddTelecom(NetworkTree tree) {
             foreach (NetworkNode node in tree.Nodes.Where(n => n.Type == NetworkNodeType.Joint && tree.GetLinks(n).Count() > 2).ToList()) {
-                Open(node, NetworkNodeType.Manhole);
+                OpenOrBeside(tree, node, NetworkNodeType.Manhole);
             }
 
             foreach (NetworkLink link in tree.Links.Where(l => l.IsStreet).ToList()) {
@@ -251,7 +255,7 @@ namespace LevelGeneration {
         }
 
         private void AddEvenly(NetworkTree tree, NetworkLink link, float step, NetworkNodeType type) {
-            const float spare = 0.12f;
+            const float spare = 0.3f;
             float length = link.Length;
             int gaps = Mathf.CeilToInt(length / step);
             for (int i = 1; i < gaps; i++) {
@@ -266,7 +270,7 @@ namespace LevelGeneration {
             float length = link.Length;
             for (float shift = 0f; shift <= maxShift; shift += 0.5f) {
                 foreach (float place in new[] { along - shift, along + shift }) {
-                    if (place > toEnd && place < length - toEnd && _ground.IsHatchFree(CityCurve.GetPoint(link.Points, place).point)) {
+                    if (place > toEnd && place < length - toEnd && _ground.IsHatchFree(CityCurve.GetPoint(link.Points, place).point, type == NetworkNodeType.HeatChamber)) {
                         NetworkNode node = tree.Split(link, place);
                         Open(node, type);
                         return node;
@@ -282,7 +286,7 @@ namespace LevelGeneration {
                 return false;
             }
 
-            if (!_ground.IsHatchFree(node.Position)) {
+            if (!_ground.IsHatchFree(node.Position, type == NetworkNodeType.HeatChamber)) {
                 Hidden.Add(node);
                 return false;
             }

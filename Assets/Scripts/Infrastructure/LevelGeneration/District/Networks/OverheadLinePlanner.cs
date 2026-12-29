@@ -9,16 +9,23 @@ namespace LevelGeneration {
 
         // Где на рисунках изоляторы, в клетках от левого нижнего угла места
         private static readonly Vector2[] PoleInsulators = { new(-0.13f, 16.5f), new(1f, 16.8f), new(2.12f, 16.5f) };
-        private static readonly Vector2[] TowerInsulators = { new(-1.13f, 20.9f), new(7.13f, 20.9f), new(-3.69f, 25.5f), new(9.69f, 25.5f), new(-1.13f, 30.1f), new(7.13f, 30.1f) };
+        private static readonly Vector2[] TowerInsulators = { new(-1.14f, 20.6f), new(7.14f, 20.6f), new(-3.69f, 25.2f), new(9.69f, 25.2f), new(-1.14f, 29.8f), new(7.14f, 29.8f) };
 
-        // Ввод на крыше киоска
-        private static readonly Vector2 KioskInsulator = new(2.5f, 8.6f);
+        // Ввод на крыше киоска, слева направо в том же порядке, что на столбе
+        private static readonly Vector2[] KioskInsulators = { new(0.66f, 8.8f), new(1.19f, 8.8f), new(1.72f, 8.8f) };
 
         private readonly DistrictPlan _plan;
 
+        // Кусты вплотную друг к другу — живая изгородь: дыр в ней не делают
+        private readonly HashSet<FurniturePlan> _hedges;
+
         public OverheadLinePlanner(DistrictPlan plan) {
             _plan = plan;
+            List<FurniturePlan> bushes = plan.Objects.Where(o => o.Type == FurnitureType.Bush).ToList();
+            _hedges = bushes.Where(b => bushes.Any(o => o != b && o.Footprint.Overlaps(GetAround(b.Footprint)))).ToHashSet();
         }
+
+        private static RectInt GetAround(RectInt area) => new(area.xMin - 1, area.yMin - 1, area.width + 2, area.height + 2);
 
         // Столбы вдоль каждого куска линии. На перекрёстках провода переходят с одной улицы на другую
         public NetworkTree AddMidVoltage(List<StreetMain> mains) {
@@ -82,8 +89,8 @@ namespace LevelGeneration {
                 return false;
             }
 
-            foreach (Vector2 insulator in PoleInsulators) {
-                Vector2 from = pole.Object.Position + insulator, to = kiosk.Object.Position + KioskInsulator + Vector2.right * (insulator.x - 1f) * 0.6f;
+            for (int i = 0; i < PoleInsulators.Length; i++) {
+                Vector2 from = pole.Object.Position + PoleInsulators[i], to = kiosk.Object.Position + KioskInsulators[i];
                 AddWire(from, to, Vector2.Distance(from, to) * MidSag, 1f);
             }
 
@@ -159,20 +166,24 @@ namespace LevelGeneration {
 
         // Ближайшее к нужному месту вдоль линии. Большие деревья линия уже убрала, молодое можно пересадить
         private FurniturePlan FindPlace(List<Vector2> way, float along, float reach, FurnitureType type) {
+            // Мимо изгороди столб сдвигают и поперёк улицы
+            float[] asides = type == FurnitureType.MidVoltagePole ? new[] { 0f, 1f, -1f, 2f, -2f, 3f, -3f } : new[] { 0f };
             FurnitureShape shape = FurnitureShapes.Get(type);
             float length = CityCurve.GetLength(way);
             foreach (bool canClear in new[] { false, true }) {
                 for (float shift = 0f; shift < reach; shift += 2f) {
                     foreach (float place in new[] { along + shift, along - shift }.Where(p => p > 2f && p < length - 2f)) {
-                        Vector2 point = CityCurve.GetPoint(way, place).point;
-                        FurniturePlan item = new() { Type = type, Position = Vector2Int.RoundToInt(point - new Vector2(shape.Width - 1, shape.Depth - 1) / 2f) };
-                        if (!item.Footprint.GetCells().All(c => IsFree(c, canClear)) || IsInTheWay(item)) {
-                            continue;
-                        }
+                        (Vector2 middle, Vector2 direction) = CityCurve.GetPoint(way, place);
+                        foreach (Vector2 point in asides.Select(a => middle + Vector2.Perpendicular(direction) * a)) {
+                            FurniturePlan item = new() { Type = type, Position = Vector2Int.RoundToInt(point - new Vector2(shape.Width - 1, shape.Depth - 1) / 2f) };
+                            if (!item.Footprint.GetCells().All(c => IsFree(c, canClear)) || IsInTheWay(item, canClear)) {
+                                continue;
+                            }
 
-                        _plan.RemoveObjects(o => IsPlant(o) && o.Footprint.Overlaps(item.Footprint));
-                        _plan.AddObject(item);
-                        return item;
+                            _plan.RemoveObjects(o => IsPlant(o) && o.Footprint.Overlaps(item.Footprint));
+                            _plan.AddObject(item);
+                            return item;
+                        }
                     }
                 }
             }
@@ -180,16 +191,16 @@ namespace LevelGeneration {
             return null;
         }
 
-        private static bool IsPlant(FurniturePlan item) => item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree or FurnitureType.Bush;
+        private bool IsPlant(FurniturePlan item) => item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree or FurnitureType.Bush && !_hedges.Contains(item);
 
         private bool IsFree(Vector2Int cell, bool canClear) => _plan.IsFree(cell) || canClear && _plan.Area.Contains(cell) && !_plan.IsBuilt(cell) && _plan.Objects.Any(o => IsPlant(o) && o.Footprint.Contains(cell));
 
         // За крышей от столба видна одна верхушка, перед дверью он мешает ходить, а вплотную к другому столбу сливается с ним
-        private bool IsInTheWay(FurniturePlan item) {
+        private bool IsInTheWay(FurniturePlan item, bool canClear) {
             const int approach = 10, apart = 5, verge = 4;
-            RectInt area = item.Footprint;
+            RectInt area = item.Footprint, around = GetAround(item.Footprint);
             return _plan.Houses.Any(h => h.Drawn.Overlaps(area) || h.Plan.IsPrivate && Shrink(h.Plot).Overlaps(area) || h.Plan.Passages.Any(p => p.IsEntrance && new RectInt(h.Position.x + p.Area.xMin - 1, h.Position.y + p.Area.yMin - approach, p.Area.width + 2, approach).Overlaps(area))) ||
-                   _plan.IsTouchingPavilion(area) || _plan.Playgrounds.Concat(_plan.Surfaces).Any(area.Overlaps) ||
+                   _plan.Fences.Any(f => f.Area.Overlaps(around)) || _hedges.Any(h => h.Footprint.Overlaps(around)) || !canClear && _plan.Objects.Any(o => IsPlant(o) && o.Footprint.Overlaps(around)) || _plan.IsTouchingPavilion(area) || _plan.Playgrounds.Concat(_plan.Surfaces).Any(area.Overlaps) ||
                    _plan.Objects.Any(o => o.Type is FurnitureType.PowerPole or FurnitureType.Lamppost or FurnitureType.TallLamp or FurnitureType.MidVoltagePole && (o.Position - item.Position).sqrMagnitude < apart * apart);
 
             // У самого забора опора стоит, посреди огорода нет

@@ -10,6 +10,9 @@ namespace LevelGeneration {
 
         // Крышка люка вместе с каймой
         private const float Hatch = 1f;
+
+        // До границы тротуара или дорожки с травой
+        private const float ToSurfaceEdge = 1.2f;
         private const byte Street = 1, Drive = 2;
 
         // Стволы: по корням не копают, вплотную люк не ставят
@@ -71,9 +74,9 @@ namespace LevelGeneration {
         }
 
         // Другой люк не ближе полутора метров
-        public bool IsHatchFree(Vector2 point) {
+        public bool IsHatchFree(Vector2 point, bool isPair = false) {
             const float apart = 3f;
-            return IsHatchPlace(point) && _hatches.All(h => (h - point).sqrMagnitude >= apart * apart);
+            return IsHatchPlace(point) && (!isPair || IsHatchPlace(point + Vector2.left) && IsHatchPlace(point + Vector2.right)) && _hatches.All(h => (h - point).sqrMagnitude >= apart * apart);
         }
 
         public void AddHatch(Vector2 point) => _hatches.Add(point);
@@ -137,7 +140,7 @@ namespace LevelGeneration {
         }
 
         private void AddRoads() {
-            const float zebraMargin = 1f, toLine = 1.3f, kerb = 0.4f, toKerb = 1.3f;
+            const float zebraMargin = 1f, toLine = 1.3f, kerb = 0.4f, toKerb = 1.3f, toEdge = 1.4f;
             foreach (RoadLine road in _plan.Roads.Where(r => r.IsPaved && !r.IsTrack)) {
                 float half = road.Width / 2f;
                 bool hasKerb = !road.IsRough;
@@ -156,12 +159,31 @@ namespace LevelGeneration {
                         bool isAtKerb = hasKerb && Mathf.Abs(aside - half - kerb / 2f) < toKerb;
                         bool isAtLine = road.HasMarking && aside < toLine;
                         bool isAtZebra = aside < half + Hatch && IsNearZebra(zebras, along + part * length, ZebraPlanner.Width / 2f + zebraMargin);
-                        _noHatch[index] |= isAtKerb || isAtLine || isAtZebra;
+                        bool isAtShoulder = !hasKerb && Mathf.Abs(aside - half) < toEdge;
+                        _noHatch[index] |= isAtKerb || isAtLine || isAtZebra || isAtShoulder;
+                    }
+
+                    if (road.HasSidewalks) {
+                        BlockEdge(from, road.Points[i], half + road.Lawn);
+                        BlockEdge(from, road.Points[i], half + road.Lawn + road.Sidewalk);
                     }
 
                     along += length;
                     MarkSlanted(road, from, way);
                 }
+            }
+
+            foreach (TrailLine trail in _plan.Trails.Where(t => t.IsPaved)) {
+                for (int i = 1; i < trail.Points.Count; i++) {
+                    BlockEdge(trail.Points[i - 1], trail.Points[i], trail.HalfWidth);
+                }
+            }
+        }
+
+        // Люк целиком на плитке или целиком на траве, но не на границе
+        private void BlockEdge(Vector2 from, Vector2 to, float aside) {
+            foreach ((Vector2Int cell, float _, float distance) in GetNear(from, to, aside + ToSurfaceEdge)) {
+                _noHatch[GetIndex(cell)] |= Mathf.Abs(distance - aside) < ToSurfaceEdge;
             }
         }
 
