@@ -244,8 +244,8 @@ def cleanout(p, kind):
     p.rect(-r + 2, -4, r - 3, -4, k[5])
     p.rect(r - 3, -3, r - 3, 4, k[2])
     for y in (-7, 6):
-        p.rect(-1, y, 0, y + 1, k[0])
-        p.dot(-1, y, k[4])
+        p.rect(-1, y, 0, y, k[5])
+        p.rect(-1, y + 1, 0, y + 1, k[0])
 
 
 def wall_hole(p, kind):
@@ -284,7 +284,8 @@ def front_hole(p, kind):
 def cut_top(p, kind):
     """Срез стояка на высоте срезанной стены: лежащее кольцо с целым контуром, внутри темно."""
     r, k = kind.r, kind.k
-    b = r / 2 + 1
+    # У пяти пикселей овал с обычной высотой давал бугорок сверху и снизу
+    b = 4.2 if r == 5 else r / 2 + 1
 
     def is_in(x, y):
         return math.hypot((x + 0.5) / r, (y + 0.5) / b) <= 1.02
@@ -311,6 +312,31 @@ def floor_hole(p, kind):
 
 
 CABLES = "2b2c30", "3a3b3f", "24262b", "4a4d52"
+
+
+def box(p):
+    """Распаечная коробка на развилке кабеля: крышка на четырёх винтах."""
+    k = tones("8b8f90")
+    p.framed(-7, -7, 6, 6, k[3], k[0], 1)
+    p.rect(-6, -6, 5, -6, k[5])
+    p.rect(-6, 5, 5, 5, k[1])
+    for x in (-5, 4):
+        for y in (-4, 3):
+            p.dot(x, y, k[1])
+
+
+def floor_hole_far(p, kind):
+    """Кольцо на полу за концом трубы, которая пришла от зрителя: видна дальняя дуга и тёмная щель."""
+    # Дуга шире, чем у кольца спереди: её половину закрывает сама труба, и светлый верх должен остаться
+    a, b = kind.r + 4, (kind.r + 4) / 2 + 2
+    for y in range(-9, 8):
+        for x in range(-12, 12):
+            far = math.hypot((x + 0.5) / a, (y + 0.5) / b)
+            if far > 1 or y >= 0 and abs(x + 0.5) < kind.r:
+                continue
+            is_edge = math.hypot((abs(x + 0.5) + 1) / a, (y + 0.5) / b) > 1 or math.hypot((x + 0.5) / a, (abs(y + 0.5) + 1) / b) > 1
+            is_gap = abs(x + 0.5) < kind.r + 1 and y >= -2
+            p.dot(x, y, CLAMP[0] if is_edge or is_gap else CLAMP[4] if x < 1 else CLAMP[3])
 
 
 def tray(p, axis, length):
@@ -374,6 +400,9 @@ def block(c, index, kind):
     side_hole(cell(28), kind, 1)
     cut_top(cell(32), kind)
     front_hole(cell(33), kind)
+    if kind.joint not in ("socket", "tray"):
+        box(cell(34))
+    floor_hole_far(cell(35), kind)
 
 
 def lever(p, axis):
