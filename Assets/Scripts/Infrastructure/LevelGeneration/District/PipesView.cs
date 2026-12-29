@@ -13,7 +13,7 @@ namespace LevelGeneration {
         private static Material _material;
 
         public static void Create(string name, HousePlan plan, IEnumerable<(BasementPipe, PipeLook)> pipes, Vector2Int position, Transform root, LevelGenerationConfig config, bool isCutWithWall = false) {
-            List<PipePiece> pieces = PipeTiler.Lay(plan, pipes, isCutWithWall);
+            List<PipePiece> pieces = PipeTiler.Lay(plan, pipes, isCutWithWall).SelectMany(Split).ToList();
             if (pieces.Count == 0) {
                 return;
             }
@@ -27,6 +27,25 @@ namespace LevelGeneration {
             parent.SetParent(root, false);
             foreach (IGrouping<PipeGroup, PipePiece> group in pieces.GroupBy(p => p.Group)) {
                 CreateGroup(group.Key, group.ToList(), position, parent, config.Pipes, isCutWithWall);
+            }
+        }
+
+        // Прозрачность записана в углах кусков, поэтому они не больше клетки: иначе труба погасла бы далеко от поселенца
+        private static IEnumerable<PipePiece> Split(PipePiece piece) {
+            const int cell = 32;
+            if (piece.Group.IsOnFloor || piece.Source.width <= cell && piece.Source.height <= cell) {
+                yield return piece;
+                yield break;
+            }
+
+            for (int x = 0; x < piece.Source.width; x += cell) {
+                for (int y = 0; y < piece.Source.height; y += cell) {
+                    Vector2Int size = new(Mathf.Min(cell, piece.Source.width - x), Mathf.Min(cell, piece.Source.height - y));
+                    // У листа y сверху вниз, у карты снизу вверх
+                    yield return new PipePiece {
+                        Source = new RectInt(piece.Source.x + x, piece.Source.yMax - y - size.y, size.x, size.y), Target = piece.Target + new Vector2Int(x, y), Depth = piece.Depth, Rank = piece.Rank, Group = piece.Group
+                    };
+                }
             }
         }
 
@@ -49,18 +68,16 @@ namespace LevelGeneration {
                 renderer.localBounds = new Bounds(Vector3.zero, size);
             }
 
-            if (group.Wall is { } wall) {
-                // Стену срезало: труба подвала просвечивает, как окно, а стояк в квартире срезан вместе со стеной
-                Vector2Int left = new(Mathf.FloorToInt(low.x * Pixel + HalfCell), wall);
-                WallDecor decor = new GameObject("PipesOnWall").AddComponent<WallDecor>();
-                decor.transform.SetParent(parent, false);
-                decor.transform.position = (Vector2)(left + position);
-                decor.Init(Mathf.Max(1, Mathf.CeilToInt(high.x * Pixel - HalfCell) - left.x + 1), mesh, isCutWithWall);
-                parent = decor.transform;
-            }
-
             view.transform.SetParent(parent, false);
             view.transform.position = place + position;
+            if (group.IsOnFloor) {
+                return;
+            }
+
+            // Стену срезало: труба подвала просвечивает, как окно, а стояк в квартире срезан вместе со стеной
+            int left = Mathf.FloorToInt(low.x * Pixel + HalfCell), right = Mathf.CeilToInt(high.x * Pixel - HalfCell);
+            Vector2Int wall = new Vector2Int(left, group.Wall ?? 0) + position;
+            view.AddComponent<FadingPipes>().Init(mesh, place + position, place.y + position.y, wall, group.Wall == null ? 0 : Mathf.Max(1, right - left + 1), isCutWithWall);
         }
 
         private static Mesh CreateMesh(List<PipePiece> pieces, Vector2 origin, Texture sheet) {

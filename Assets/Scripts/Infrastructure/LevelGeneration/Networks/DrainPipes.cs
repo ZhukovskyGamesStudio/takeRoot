@@ -187,7 +187,7 @@ namespace LevelGeneration {
             foreach (Vector2Int cell in cells.Where(_risers.ContainsKey)) {
                 Vector2 riser = _risers[cell], axis = getPoint(cell);
                 // Стояк может стоять у другой стены того же угла
-                if (Mathf.Min(Mathf.Abs(riser.x - axis.x), Mathf.Abs(riser.y - axis.y)) < 0.01f) {
+                if (Mathf.Abs(front.x != 0 ? riser.x - axis.x : riser.y - axis.y) < 0.01f) {
                     Add(start, (riser, PipeEnd.Joint), hasToilet);
                     if (Vector2.Dot(end.Point - riser, end.Point - start.Point) <= 0f) {
                         // Стояк сдвинут за конец трубы

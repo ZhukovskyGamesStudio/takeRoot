@@ -19,6 +19,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly IGridService _grid;
     private readonly WallsView _walls;
     private readonly WallDecorsView _wallDecors;
+    private readonly PipesFadingView _pipes;
     private readonly DoorsView _doors;
     private readonly RoofsView _roofs = new();
     private readonly BasementsView _basements = new();
@@ -47,6 +48,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _walls = new WallsView(_config.WallTiles, c => Storeys.IsUnderground(c.y) && !_grid.OnMap(new Vector3(c.x, c.y)));
         _doors = new DoorsView(_walls);
         _wallDecors = new WallDecorsView(_walls);
+        _pipes = new PipesFadingView(_walls);
         _updateService.Register(this);
 
         _openedCellsD[Race.Robots] = new HashSet<Vector2Int>();
@@ -135,6 +137,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             }
 
             _wallDecors.FindDecors();
+            _pipes.FindPipes();
             _roofs.FindRoofs();
         }
 
@@ -207,6 +210,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         }
 
         _wallDecors.UpdateTransparency(settlers);
+        _pipes.UpdateTransparency(settlers);
         _doors.UpdateTransparency(_openedCells, _blockingViews, isFar);
         List<RectInt> foggedAreas = _roofs.OpenedUpperStoreys.Concat(_basements.Opened).ToList();
         _climberMask.Clear();
@@ -273,6 +277,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _blackFog.Animate();
         _doors.Animate();
         _wallDecors.Animate();
+        _pipes.Animate();
         _roofs.Animate(_camera.Storey.Value);
         _basements.Animate();
         _cooldown += Time.deltaTime;
