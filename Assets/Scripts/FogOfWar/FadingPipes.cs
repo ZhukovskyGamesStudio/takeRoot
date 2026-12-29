@@ -18,7 +18,8 @@ public class FadingPipes : MonoBehaviour {
     private float _depth;
     private Vector2Int _wall;
     private int _wallWidth;
-    private bool _isHiddenWithWall, _isFaded, _isChanging;
+    private bool _isHiddenWithWall, _isChanging;
+    private int _state = 1f.GetHashCode();
 
     // Точки сетки и глубина на карте. wallWidth — сколько клеток стены за трубами, 0 — стены нет
     public void Init(Mesh mesh, Vector2 position, float depth, Vector2Int wall, int wallWidth, bool isHiddenWithWall) {
@@ -36,22 +37,37 @@ public class FadingPipes : MonoBehaviour {
     }
 
     public void UpdateTransparency(WallsView walls, IReadOnlyCollection<Vector2Int> settlers) {
-        bool isWallCut = Enumerable.Range(0, _wallWidth).Any(x => !walls.IsFull(_wall + Vector2Int.right * x));
+        bool isWallCut = IsWallCut(walls);
         float whole = !isWallCut ? 1f : _isHiddenWithWall ? 0f : FadingRenderers.GhostAlpha;
-        // Стоящих ближе к зрителю трубы не закрывают
-        List<Vector2> bodies = settlers.Where(s => s.y > _depth).Select(s => s + Vector2.up * BodyHeight).Where(_reach.Contains).ToList();
-        bool isFaded = isWallCut || bodies.Count > 0;
-        if (!isFaded && !_isFaded) {
+        // Сеток сотни, а поселенцы почти всегда далеко от них: список и точки считаются, только если что-то сменилось
+        int state = settlers.Where(IsBehind).Aggregate(whole.GetHashCode(), (hash, s) => hash * 397 ^ s.GetHashCode());
+        if (state == _state) {
             return;
         }
 
-        _isFaded = isFaded;
+        _state = state;
+        List<Vector2> bodies = settlers.Where(IsBehind).Select(GetBody).ToList();
         _isChanging = true;
         for (int i = 0; i < _points.Length; i++) {
             float distance = bodies.Count == 0 ? FullRadius : bodies.Min(b => Vector2.Distance(b, _points[i]));
             _targets[i] = Mathf.Min(whole, Mathf.Lerp(FadingRenderers.GhostAlpha, 1f, Mathf.InverseLerp(ClearRadius, FullRadius, distance)));
         }
     }
+
+    private bool IsWallCut(WallsView walls) {
+        for (int x = 0; x < _wallWidth; x++) {
+            if (!walls.IsFull(_wall + Vector2Int.right * x)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Стоящих ближе к зрителю трубы не закрывают
+    private bool IsBehind(Vector2Int settler) => settler.y > _depth && _reach.Contains(GetBody(settler));
+
+    private static Vector2 GetBody(Vector2Int settler) => settler + Vector2.up * BodyHeight;
 
     public void Animate() {
         if (!_isChanging) {
