@@ -74,6 +74,10 @@ public class NetworkLens : HouseLens {
 
     protected override void AddStorey(StoreyView view, HouseStorey storey) {
         HouseNetworkStorey house = (HouseNetworkStorey)storey;
+        if (house.House.IsBasement) {
+            AddBasementPipes(view, house, _config.Riser, true, _runs.Select(r => ((System.Func<BasementPipe, bool>)(p => p.Kind == house.Plan.Kind && p.IsReturn == r.IsReturn), (System.Func<Color>)(() => house.IsLive.Value ? r.Color : r.Color * _config.Dead))).ToArray());
+        }
+
         foreach (Run run in _runs) {
             CellLayer under = view.AddLayer("Under", LineOrder, run.Shift, (_, cell) => GetSet(run, house).Under[(int)cell.Sides]);
             CellLayer lines = view.AddLayer("Lines", LineOrder, run.Shift, (position, cell) => GetLine(GetSet(run, house), position, (LineCell)cell));
@@ -128,6 +132,12 @@ public class NetworkLens : HouseLens {
                 }
 
                 bool isTurning = tee == 0 && (house.Plan.Lines.GetValueOrDefault(node.Position) & ~WireSides.Up) != WireSides.None;
+                if (node.Type == HouseNodeType.Riser && GetHeight(house, node) > 0 && BasementNetworksPlanner.HasMains(house.House)) {
+                    // Труба приходит снизу, из подвала
+                    Vector2Int foot = house.Position + node.Position;
+                    view.AddIcon(_config.Riser, foot + run.Shift, CreatePart(house, foot, GetColor)).flipY = true;
+                }
+
                 if (_collar != null && node.Type == HouseNodeType.Riser && GetHeight(house, node) > 0 && !isTurning && house.Plan.Under.ContainsKey(node.Position)) {
                     Vector2Int cell = house.Position + node.Position;
                     AddCollar(view, house, _collar, cell + run.Shift, cell, GetColor);
