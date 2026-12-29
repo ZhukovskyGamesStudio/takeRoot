@@ -207,8 +207,9 @@ def tee(p, kind, axis):
     k, r = kind.k, kind.r + 1
     if kind.joint == "socket":
         sleeve(p, k, r, axis, -9, 18)
-        edge(p, r, axis, -6, k[1])
-        edge(p, r, axis, 5, k[1])
+        if axis is X:
+            edge(p, r, axis, -6, k[1])
+            edge(p, r, axis, 5, k[1])
     elif kind.joint in ("weld", "band"):
         sleeve(p, k, r, axis, -8, 16)
 
@@ -222,26 +223,19 @@ def ring(p, kind, axis):
 def plug(p, kind, side):
     """Прочистка: на конце лежака заглушка с гранями под ключ."""
     sleeve(p, kind.k, kind.r + 1, X, -4, 8)
-    x, r = 4 if side > 0 else -7, kind.r
+    x, r = 3 if side > 0 else -6, kind.r
     p.framed(x, -r + 1, x + 2, r - 2, IRON[3], IRON[0])
     p.rect(x + 1, 0, x + 1, r - 3, IRON[2])
 
 
 def cleanout(p, kind):
-    """Ревизия на стояке: овальная крышка на двух болтах."""
+    """Ревизия на стояке: крышка со срезанными углами на двух болтах."""
     k, r = kind.k, kind.r
-    sleeve(p, k, r + 1, Z, -12, 24)
-    a, b = r - 0.4, 6.6
-    for y in range(-7, 7):
-        for x in range(-r, r):
-            far = math.hypot((x + 0.5) / a, (y + 0.5) / b)
-            if far <= 1:
-                is_edge = math.hypot((abs(x + 0.5) + 1) / a, (y + 0.5) / b) > 1 or math.hypot((x + 0.5) / a, (abs(y + 0.5) + 1) / b) > 1
-                p.dot(x, y, k[0] if is_edge else k[5] if y < -2 else k[4] if x < 1 else k[3])
-    p.rect(-2, 7, 1, 7, k[1])
-    for y in (-9, 8):
-        p.rect(-1, y, 0, y + 1, k[0])
-        p.dot(-1, y, k[5])
+    sleeve(p, k, r + 1, Z, -11, 22)
+    p.framed(-r + 1, -5, r - 2, 5, k[4], k[0], 1)
+    p.rect(-r + 2, -4, r - 3, -4, k[5])
+    for y in (-8, 8):
+        p.dot(-1, y, k[0])
 
 
 def wall_hole(p, kind):
@@ -250,7 +244,11 @@ def wall_hole(p, kind):
     for y in range(-outer, outer):
         for x in range(-outer, outer):
             far = math.hypot(x + 0.5, y + 0.5)
-            if far <= outer:
+            if y < 0 and far <= kind.r + 0.05:
+                # Круглая спина трубы: ровный срез посреди дыры читался обрезком
+                lit = 0.95 - abs(x + 1.5) / kind.r * 0.6
+                p.dot(x, y, kind.k[0] if far > kind.r - 1 else kind.k[5] if lit > 0.85 else kind.k[4] if lit > 0.65 else kind.k[3])
+            elif far <= outer:
                 p.dot(x, y, CLAMP[0] if far > outer - 1 else CLAMP[5 if x + y < -2 else 2] if far > outer - 2.4 else "242325")
 
 
@@ -264,6 +262,12 @@ def ceiling_hole(p, kind):
     p.framed(-kind.r - 5, -4, kind.r + 4, 0, CLAMP[3], CLAMP[0])
     p.rect(-kind.r - 4, -3, kind.r + 3, -3, CLAMP[5])
     sleeve(p, CLAMP, kind.r + 2, Z, 0, 6)
+
+
+def front_hole(p, kind):
+    """Труба уходит в ближнюю стену: видно только гильзу и край фланца."""
+    sleeve(p, CLAMP, kind.r + 2, Y, -6, 6)
+    p.framed(-kind.r - 4, 0, kind.r + 3, 3, CLAMP[2], CLAMP[0])
 
 
 def cut_top(p, kind):
@@ -369,6 +373,7 @@ def block(c, index, kind):
     side_hole(cell(27), kind, -1)
     side_hole(cell(28), kind, 1)
     cut_top(cell(32), kind)
+    front_hole(cell(33), kind)
 
 
 def lever(p, axis):

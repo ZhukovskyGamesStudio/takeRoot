@@ -127,7 +127,10 @@ namespace LevelGeneration {
         Ring,
 
         // Срез стояка вровень со срезанной стеной
-        CutTop = 32
+        CutTop = 32,
+
+        // Гильза в ближней стене
+        FrontHole
     }
 
     // Кусок листа на карте дома
