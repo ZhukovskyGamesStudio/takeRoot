@@ -90,7 +90,13 @@ namespace Survival {
         // house — единственный дом, куда можно заходить. isAnyHouse — можно в любой открытый проём
         public List<Vector2Int> FindPath(Vector2Int start, Vector2Int end, PlacedHouse house, bool isAnyHouse, int limit = int.MaxValue) {
             Refresh();
-            if (!_area.Contains(start) || !_area.Contains(end) || !CanEnter(end, house, isAnyHouse)) {
+            if (!_area.Contains(start) || !_area.Contains(end)) {
+                return null;
+            }
+
+            // Забежал в чужой дом за добычей — должен суметь и выйти
+            PlacedHouse current = _ground[GetIndex(start)] == Ground.Indoors ? _rooms.Get(start).House : null;
+            if (!CanEnter(end, house, current, isAnyHouse)) {
                 return null;
             }
 
@@ -107,12 +113,12 @@ namespace Survival {
                 Vector2Int cell = GetCell(index);
                 foreach (Vector2Int step in Steps) {
                     Vector2Int next = cell + step;
-                    if (!_area.Contains(next) || !CanEnter(next, house, isAnyHouse)) {
+                    if (!_area.Contains(next) || !CanEnter(next, house, current, isAnyHouse)) {
                         continue;
                     }
 
                     bool isDiagonal = step.x != 0 && step.y != 0;
-                    if (isDiagonal && (!CanEnter(cell + new Vector2Int(step.x, 0), house, isAnyHouse) || !CanEnter(cell + new Vector2Int(0, step.y), house, isAnyHouse))) {
+                    if (isDiagonal && (!CanEnter(cell + new Vector2Int(step.x, 0), house, current, isAnyHouse) || !CanEnter(cell + new Vector2Int(0, step.y), house, current, isAnyHouse))) {
                         continue;
                     }
 
@@ -145,10 +151,10 @@ namespace Survival {
             return path;
         }
 
-        private bool CanEnter(Vector2Int cell, PlacedHouse house, bool isAnyHouse) {
+        private bool CanEnter(Vector2Int cell, PlacedHouse house, PlacedHouse current, bool isAnyHouse) {
             return _ground[GetIndex(cell)] switch {
                 Ground.Outdoors => true,
-                Ground.Indoors => isAnyHouse || house != null && house.Area.Contains(cell),
+                Ground.Indoors => isAnyHouse || house != null && house.Area.Contains(cell) || current != null && current.Area.Contains(cell),
                 _ => false
             };
         }
