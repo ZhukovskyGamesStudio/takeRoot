@@ -194,6 +194,7 @@ namespace LevelGeneration {
             { FurnitureType.WaterMeterNode, new FurnitureShape(3, 1, 1.8f) },
             { FurnitureType.SumpPit, new FurnitureShape(2, 2, 2f) },
             { FurnitureType.TelecomRack, new FurnitureShape(2, 1, 5f) },
+            { FurnitureType.Curtains, new FurnitureShape(3, 1, 4f) },
             { FurnitureType.BasementShelf, new FurnitureShape(3, 1, 4.32f) },
             { FurnitureType.PotatoBin, new FurnitureShape(3, 2, 2.7f) },
             { FurnitureType.BasementJunk, new FurnitureShape(3, 1, 3.9f) },
@@ -412,6 +413,9 @@ namespace LevelGeneration {
         BasementShelf,
         PotatoBin,
         BasementJunk,
-        Router
+        Router,
+
+        // Снимаются на ткань. Ставит DistrictBuilder там, где у окна есть шторы
+        Curtains = 900
     }
 }

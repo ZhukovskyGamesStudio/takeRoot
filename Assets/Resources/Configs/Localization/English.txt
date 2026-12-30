@@ -677,3 +677,39 @@
 свои растения	our plants
 солнце в окнах	sun in the windows
 стены и вещи	walls and furniture
+ткань	cloth
+провода	wires
+микросхема	microchip
+семена	seeds
+уголь	coal
+уголёк	ember
+студень	frost jelly
+искра	spark
+рябь	ripple
+пусто	empty
+выломать\n(b)	break down\n(b)
+убрать\n(g)	clean up\n(g)
+мешает закрытая дверь, её надо выломать	a closed door is in the way, break it down
+всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
+Не дойти: {0}	Can't get there: {0}
+Не дойти до {0} из {1}: {2}	Can't reach {0} of {1}: {2}
+поленница	woodpile
+дрова на зиму, которую встретили без хозяев	firewood for a winter that came without its owners
+собирались чинить забор	somebody was going to fix the fence
+бочка	barrel
+в неё собирали дождь для огорода	it collected rain for the garden
+последний урожай так и не выкопали	nobody dug up the last harvest
+скамейка	bench
+здесь знали всё обо всех	they knew everything about everyone here
+будка	doghouse
+миска пустая, цепь отстёгнута	the bowl is empty, the chain is unclipped
+урна	litter bin
+мимо всё равно попадали чаще	most people still missed
+мусорная площадка	garbage site
+раздельный сбор, если приглядеться	sorted waste, if you look closely
+седан	sedan
+хэтчбек	hatchback
+кроссовер	crossover
+завести не выйдет, зато внутри полно железа	it won't start, but there is plenty of metal inside
+шторы	curtains
+ткани хватит на одеяло маленькому поселенцу	enough cloth for a small settler's blanket
