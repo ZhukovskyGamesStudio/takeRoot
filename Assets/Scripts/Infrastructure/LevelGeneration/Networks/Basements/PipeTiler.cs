@@ -91,6 +91,9 @@ namespace LevelGeneration {
         // Где кабель входит сверху в шкаф: там он лежит перед ним, а не за ним
         private readonly List<Vector3Int> _cabinets = new();
 
+        // Лежачая труба соединена с отвесной за ней перемычкой, которой на экране не видно
+        private readonly List<(Host Level, Host Under)> _crossings = new();
+
         // Где уже стоит колено, тройник или кран: креплению и раструбу там не место
         private readonly Dictionary<Path, List<Vector3Int>> _fittings = new();
         private readonly Dictionary<PipeGroup, (int Depth, List<RectInt> Rects)> _shadows = new();
@@ -126,6 +129,7 @@ namespace LevelGeneration {
                 tiler.LayPath(path);
             }
 
+            tiler.AddCrossings();
             tiler.AddSupports();
             if (!isCutWithWall) {
                 tiler.RemoveCovered();
@@ -708,6 +712,11 @@ namespace LevelGeneration {
 
             // Перемычка лежит на экране поверх трубы, в которую врезана
             foreach (Path path in _paths.Where(p => p.StartHost != null && p.EndHost != null && p.Points.All(v => v.x == p.Points[0].x) && (IsOver(p, p.StartHost) || IsOver(p, p.EndHost))).ToList()) {
+                Host level = path.StartHost.Axis == PipeAxis.Across ? path.StartHost : path.EndHost, under = level == path.StartHost ? path.EndHost : path.StartHost;
+                if (level.Axis == PipeAxis.Across && under.Axis != PipeAxis.Across) {
+                    _crossings.Add((level, under));
+                }
+
                 Remove(path);
             }
 
@@ -1108,6 +1117,16 @@ namespace LevelGeneration {
             Path main = path.EndHost.Path;
             Remove(path);
             TrimEnds(main);
+        }
+
+        // Без тройника на пересечении трубы выглядели бы чужими
+        private void AddCrossings() {
+            const int socket = 1;
+            foreach ((Host level, Host under) in _crossings.Where(c => _paths.Contains(c.Level.Path) && _paths.Contains(c.Under.Path))) {
+                Mark(level.Path, level.Point);
+                AddPart(level.Path, level.Point, PipeSheet.GetPart(PipePart.Tee, PipeAxis.Across), PipeRank.Tee);
+                AddPart(under.Path, level.Point + Vector3Int.back * (level.Path.Radius + socket), PipeSheet.GetPart(PipePart.Joint, PipeAxis.Up), PipeRank.Joint);
+            }
         }
 
         private void Remove(Path path) {
