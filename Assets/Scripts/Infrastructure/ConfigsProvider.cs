@@ -24,6 +24,8 @@ public class ConfigsProvider : IConfigsProvider {
     public PipesLensConfig PipesLensConfig { get; set; }
     public NetworksLensConfig NetworksLensConfig { get; set; }
 
+    public Survival.SurvivalConfigs Survival { get; } = new();
+
     public ConfigsProvider() {
         CacheConfigs();
     }

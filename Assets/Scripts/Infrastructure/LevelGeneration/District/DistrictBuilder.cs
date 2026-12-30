@@ -54,6 +54,7 @@ namespace LevelGeneration {
         // Сети улицы и всё, что от них зависит
         public DistrictUtilities Utilities { get; }
 
+        public DistrictPlan Plan => _plan;
         private readonly DistrictPlan _plan;
         private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();

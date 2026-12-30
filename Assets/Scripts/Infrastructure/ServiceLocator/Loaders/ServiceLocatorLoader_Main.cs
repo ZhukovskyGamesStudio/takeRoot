@@ -19,6 +19,8 @@ public class ServiceLocatorLoader_Main {
 
     private readonly MapFromSceneObjects _mapFromSceneObjects;
 
+    public Survival.SurvivalLoader Survival { get; private set; }
+
     private IUpdateService _updateService;
     private ICoroutineRunner _coroutineRunner;
     private readonly ServiceLocator _services;
@@ -127,6 +129,8 @@ public class ServiceLocatorLoader_Main {
 
         _services.RegisterSingle<ICursorService>(new CursorService(_services.Single<IInputService>(), _cursorIcon));
 
+        Survival = new Survival.SurvivalLoader(_services, district);
+        Survival.RegisterServices();
     }
 
     // null — играем на нарисованной карте города

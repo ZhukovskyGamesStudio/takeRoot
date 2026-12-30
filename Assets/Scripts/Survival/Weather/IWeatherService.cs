@@ -1,0 +1,35 @@
+using System.Collections.Generic;
+using UniRx;
+
+namespace Survival {
+    public interface IWeatherService : IService {
+        IReadOnlyReactiveProperty<Season> Season { get; }
+        IReadOnlyReactiveProperty<WeatherType> Weather { get; }
+
+        // Счёт с единицы
+        int DayOfSeason { get; }
+        int DaysInSeason { get; }
+
+        float OutdoorTemperature { get; }
+        float OutdoorHumidity { get; }
+
+        // Солнце вместе с временем суток, сезоном и тучами, 0…1
+        float Sunlight { get; }
+
+        // Что ждёт в ближайшие сутки, ближнее первым
+        IReadOnlyList<WeatherForecast> Forecast { get; }
+
+        // Насколько земля укрыта снегом, 0…1
+        float SnowCover { get; }
+
+        // Для отладки и съёмки
+        void Force(WeatherType weather, float hours);
+        void SetDay(int day);
+    }
+
+    public struct WeatherForecast {
+        public WeatherType Weather;
+        public float HoursLeft;
+        public float Temperature;
+    }
+}

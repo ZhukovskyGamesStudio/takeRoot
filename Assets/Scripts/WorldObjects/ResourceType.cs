@@ -21,4 +21,17 @@ public enum ResourceType {
     Dirt = 16,
     Oil = 17,
     Fertilizer = 18,
+
+    // Утепление и занавеси
+    Cloth = 19,
+    Wire = 20,
+    Microchip = 21,
+    Seeds = 22,
+    Coal = 23,
+
+    // Разные артефакты, у каждого своё действие
+    ArtifactEmber = 24,
+    ArtifactFrost = 25,
+    ArtifactGlow = 26,
+    ArtifactCalm = 27
 }

@@ -25,4 +25,5 @@ public interface IConfigsProvider : IService {
     public List<OccurenceConfig> OccurenceConfigs { get; set; }
     
     public OccurenceMainConfig OccurenceMainConfig { get; set; }
+    public Survival.SurvivalConfigs Survival { get; }
 }

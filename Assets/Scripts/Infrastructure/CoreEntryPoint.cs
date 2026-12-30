@@ -55,6 +55,7 @@ public class CoreEntryPoint : EntryPointBase {
         Single<IDataProvider>().CreaturesData = new CreaturesData();
 
         InitPresenters();
+        loader.Survival.InitPresenters(_coreCanvasUi);
     }
 
     protected override void OnNetworkPostSpawn() {
