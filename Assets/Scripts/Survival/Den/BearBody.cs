@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Survival {
+    // Вид медведя: кадры по состоянию, разворот и храп
+    public class BearBody : MonoBehaviour {
+        private const float PixelSize = 1f / 32f, SnoreHeight = 2.2f;
+
+        private DenConfig _config;
+        private SpriteRenderer _view, _snore;
+        private Sprite[] _frames;
+        private float _time, _frameTime = 0.2f;
+
+        public static BearBody Create(DenConfig config, Vector2 position) {
+            GameObject body = new("Bear");
+            body.transform.position = position;
+            BearBody bear = body.AddComponent<BearBody>();
+            bear._config = config;
+            bear._view = bear.AddRenderer("View", 0);
+            bear._snore = bear.AddRenderer("Snore", 1);
+            bear._snore.transform.localPosition = new Vector3(0f, SnoreHeight);
+            return bear;
+        }
+
+        private SpriteRenderer AddRenderer(string partName, int order) {
+            GameObject part = new(partName);
+            part.transform.SetParent(transform, false);
+            SpriteRenderer sprite = part.AddComponent<SpriteRenderer>();
+            sprite.sharedMaterial = _config.Material;
+            sprite.spriteSortPoint = SpriteSortPoint.Pivot;
+            sprite.sortingOrder = order;
+            return sprite;
+        }
+
+        public void Show(BearState state, bool isMoving, bool isLookingRight) {
+            Sprite[] frames = state switch {
+                BearState.Sleeping or BearState.Hibernating when !isMoving => _config.Sleep,
+                BearState.Eating or BearState.Baited when !isMoving => _config.Sit,
+                BearState.Sniffing => _config.Sniff,
+                BearState.Roaring or BearState.Trapped => _config.Roar,
+                _ => isMoving ? _config.Walk : _config.Idle
+            };
+            _frameTime = state == BearState.Chasing ? 0.09f : frames == _config.Walk ? 0.16f : frames == _config.Sleep ? 0.9f : 0.35f;
+            if (frames != _frames) {
+                _frames = frames;
+                _time = 0f;
+            }
+
+            _view.flipX = !isLookingRight;
+            _snore.enabled = frames == _config.Sleep;
+        }
+
+        private void LateUpdate() {
+            _time += Time.deltaTime;
+            Play(_view, _frames, _frameTime);
+            if (_snore.enabled) {
+                Play(_snore, _config.Snore, 0.4f);
+            }
+
+            // Рисунок стоит по целым пикселям, а шаг плавный
+            Vector3 position = transform.position;
+            _view.transform.localPosition = new Vector3(Snap(position.x) - position.x, Snap(position.y) - position.y);
+        }
+
+        private void Play(SpriteRenderer target, IReadOnlyList<Sprite> frames, float frameTime) {
+            if (frames is { Count: > 0 }) {
+                target.sprite = frames[Mathf.FloorToInt(_time / frameTime) % frames.Count];
+            }
+        }
+
+        private static float Snap(float value) => Mathf.Round(value / PixelSize) * PixelSize;
+    }
+}

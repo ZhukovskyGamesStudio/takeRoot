@@ -12,6 +12,9 @@ namespace AI {
 
         public ZombieData Data;
 
+        // Толпы и одиночки живут по своим повадкам, а не по дереву
+        public Survival.IGiantBrain Brain { get; set; }
+
         public Vector3 Position => new Vector3((int)transform.position.x, (int)transform.position.y, transform.position.z);
 
         public IZombieMover Mover;
@@ -47,7 +50,13 @@ namespace AI {
         }
 
         public void Update() {
-            if (IsHost) {
+            if (!IsHost) {
+                return;
+            }
+
+            if (Brain != null) {
+                Brain.Update();
+            } else {
                 _root.Evaluate();
             }
         }

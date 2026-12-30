@@ -37,6 +37,9 @@ namespace AI {
         public WorkerAnimator WorkerAnimator { get; private set; }
         private bool _isInited;
 
+        // Как быстро для него идёт время: в зыби медленнее, и нужды растут не так быстро
+        public float TimeRate { get; set; } = 1f;
+
         private const float AngryStress = 0.6f;
         private const float SadStress = 0.25f;
         private const float HappyLevel = 0.7f;

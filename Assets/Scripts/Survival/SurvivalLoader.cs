@@ -13,6 +13,7 @@ namespace Survival {
         }
 
         public void RegisterServices() {
+            _services.RegisterSingle<INoiseService>(new NoiseService(Single<INetworkService>()));
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
             _services.RegisterSingle<IWeatherService>(new WeatherService());
             _services.RegisterSingle<IClimateService>(new ClimateService(Single<IWeatherService>()));
@@ -22,8 +23,7 @@ namespace Survival {
             _services.RegisterSingle<ILootService>(new LootService());
             _services.RegisterSingle<IPopulationService>(new PopulationService());
             _services.RegisterSingle<ICityDecayService>(new CityDecayService());
-            _services.RegisterSingle<IAnomalyService>(new AnomalyService());
-            _services.RegisterSingle<IDenService>(new DenService());
+            new DangerLoader(_services, _district?.Plan).RegisterServices();
             _services.RegisterSingle<IGoalService>(new GoalService());
         }
 

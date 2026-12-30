@@ -21,6 +21,9 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
 
     private GameObject _targetIconInstance;
 
+    // Раны, аномалии и испуг. Настроение меняет сам moveTime
+    public float SpeedFactor { get; set; } = 1f;
+
     private Vector2 _targetPosition;
     private const float HurryMultiplier = 2f;
 
@@ -182,7 +185,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
 
         RotateToMoveDirection(diff);
         workerAnimator?.PlayMove();
-        yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, StairsClimber.GetDuration(transform.localPosition, target3, moveTime), workerAnimator));
+        yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, StairsClimber.GetDuration(transform.localPosition, target3, moveTime / SpeedFactor), workerAnimator));
         workerAnimator?.ResetToIdle();
         if (!_isHurrying) {
             yield return new WaitForSeconds(0.1f);

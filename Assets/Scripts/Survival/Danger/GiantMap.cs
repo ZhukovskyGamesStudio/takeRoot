@@ -1,0 +1,227 @@
+using System.Collections.Generic;
+using LevelGeneration;
+using UnityEngine;
+
+namespace Survival {
+    // Земля глазами великана: где он пролезет и что видит. Верхних этажей и подвалов для него нет
+    public class GiantMap {
+        private enum Ground : byte {
+            Blocked,
+            Outdoors,
+            Indoors
+        }
+
+        private static readonly Vector2Int[] Steps = {
+            Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right, new(1, 1), new(1, -1), new(-1, 1), new(-1, -1)
+        };
+
+        // У стены тесно: посередине прохода идти приятнее
+        private const float TightCost = 1.5f, HazardCost = 12f, Diagonal = 1.41f;
+
+        private readonly IGridService _grid;
+        private readonly IRoomService _rooms;
+        private readonly RectInt _area;
+        private readonly Ground[] _ground;
+        private readonly bool[] _isTight, _isHazard, _isReachable;
+        private readonly HashSet<Vector2Int> _viewBlockers = new();
+
+        private readonly float[] _cost;
+        private readonly int[] _from, _stamp;
+        private readonly CellHeap _open;
+        private int _search;
+        private bool _isOutdated = true;
+
+        // Растёт, когда на карте что-то построили или сломали
+        public int Version { get; private set; }
+
+        public GiantMap(IGridService grid, IRoomService rooms, RectInt area) {
+            _grid = grid;
+            _rooms = rooms;
+            _area = area;
+            int count = area.width * area.height;
+            _ground = new Ground[count];
+            _isTight = new bool[count];
+            _isHazard = new bool[count];
+            _isReachable = new bool[count];
+            _cost = new float[count];
+            _from = new int[count];
+            _stamp = new int[count];
+            _open = new CellHeap(count);
+            _grid.OnObstaclesChanged += () => {
+                _isOutdated = true;
+                Version++;
+            };
+        }
+
+        public RectInt Area => _area;
+
+        public bool IsFree(Vector2Int cell) {
+            Refresh();
+            return _area.Contains(cell) && _ground[GetIndex(cell)] != Ground.Blocked;
+        }
+
+        public bool IsOutdoors(Vector2Int cell) {
+            Refresh();
+            return _area.Contains(cell) && _ground[GetIndex(cell)] == Ground.Outdoors;
+        }
+
+        // Дотянется ли сюда великан с улицы через открытые проёмы
+        public bool IsReachable(Vector2Int cell) {
+            Refresh();
+            return _area.Contains(cell) && _isReachable[GetIndex(cell)];
+        }
+
+        public bool IsTight(Vector2Int cell) => !IsFree(cell) || _isTight[GetIndex(cell)];
+
+        public bool CanSee(Vector2Int from, Vector2Int to) {
+            Refresh();
+            return LineOfViewAlgorithm.CanSee(from, to, _viewBlockers);
+        }
+
+        // Аномалий сторонятся и звери
+        public void SetHazard(IEnumerable<Vector2Int> cells) {
+            foreach (Vector2Int cell in cells) {
+                if (_area.Contains(cell)) {
+                    _isHazard[GetIndex(cell)] = true;
+                }
+            }
+        }
+
+        // house — единственный дом, куда можно заходить. isAnyHouse — можно в любой открытый проём
+        public List<Vector2Int> FindPath(Vector2Int start, Vector2Int end, PlacedHouse house, bool isAnyHouse, int limit = int.MaxValue) {
+            Refresh();
+            if (!_area.Contains(start) || !_area.Contains(end) || !CanEnter(end, house, isAnyHouse)) {
+                return null;
+            }
+
+            _search++;
+            _open.Clear();
+            int startIndex = GetIndex(start), endIndex = GetIndex(end);
+            Visit(startIndex, startIndex, 0f, Vector2Int.Distance(start, end));
+            for (int visited = 0; _open.Count > 0 && visited < limit; visited++) {
+                int index = _open.Pop();
+                if (index == endIndex) {
+                    return CollectPath(startIndex, endIndex);
+                }
+
+                Vector2Int cell = GetCell(index);
+                foreach (Vector2Int step in Steps) {
+                    Vector2Int next = cell + step;
+                    if (!_area.Contains(next) || !CanEnter(next, house, isAnyHouse)) {
+                        continue;
+                    }
+
+                    bool isDiagonal = step.x != 0 && step.y != 0;
+                    if (isDiagonal && (!CanEnter(cell + new Vector2Int(step.x, 0), house, isAnyHouse) || !CanEnter(cell + new Vector2Int(0, step.y), house, isAnyHouse))) {
+                        continue;
+                    }
+
+                    int nextIndex = GetIndex(next);
+                    float cost = _cost[index] + (isDiagonal ? Diagonal : 1f) + (_isTight[nextIndex] ? TightCost : 0f) + (_isHazard[nextIndex] ? HazardCost : 0f);
+                    if (_stamp[nextIndex] != _search || cost < _cost[nextIndex]) {
+                        Visit(nextIndex, index, cost, Vector2Int.Distance(next, end));
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private void Visit(int index, int from, float cost, float left) {
+            _stamp[index] = _search;
+            _from[index] = from;
+            _cost[index] = cost;
+            _open.Push(index, cost + left);
+        }
+
+        private List<Vector2Int> CollectPath(int start, int end) {
+            List<Vector2Int> path = new();
+            for (int index = end; index != start; index = _from[index]) {
+                path.Add(GetCell(index));
+            }
+
+            path.Add(GetCell(start));
+            path.Reverse();
+            return path;
+        }
+
+        private bool CanEnter(Vector2Int cell, PlacedHouse house, bool isAnyHouse) {
+            return _ground[GetIndex(cell)] switch {
+                Ground.Outdoors => true,
+                Ground.Indoors => isAnyHouse || house != null && house.Area.Contains(cell),
+                _ => false
+            };
+        }
+
+        private void Refresh() {
+            if (!_isOutdated) {
+                return;
+            }
+
+            _isOutdated = false;
+            for (int i = 0; i < _ground.Length; i++) {
+                Vector2Int cell = GetCell(i);
+                _ground[i] = _grid.IsOccupiedPos(cell.x, cell.y) ? Ground.Blocked : _rooms.Get(cell).IsOutdoors ? Ground.Outdoors : Ground.Indoors;
+            }
+
+            for (int i = 0; i < _ground.Length; i++) {
+                _isTight[i] = HasBlockedNeighbour(GetCell(i));
+            }
+
+            FindViewBlockers();
+            FindReachable();
+        }
+
+        private bool HasBlockedNeighbour(Vector2Int cell) {
+            foreach (Vector2Int step in Steps) {
+                if (!_area.Contains(cell + step) || _ground[GetIndex(cell + step)] == Ground.Blocked) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void FindViewBlockers() {
+            _viewBlockers.Clear();
+            _viewBlockers.UnionWith(_grid.Walls);
+            foreach (GridObject obstacle in _grid.Obstacles) {
+                if (obstacle == null || !obstacle.BlocksView) {
+                    continue;
+                }
+
+                for (int x = 0; x < obstacle.SizeX; x++) {
+                    _viewBlockers.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
+                }
+            }
+        }
+
+        // Заливка со всех уличных клеток сразу
+        private void FindReachable() {
+            System.Array.Clear(_isReachable, 0, _isReachable.Length);
+            Queue<int> queue = new();
+            for (int i = 0; i < _ground.Length; i++) {
+                if (_ground[i] == Ground.Outdoors) {
+                    _isReachable[i] = true;
+                    queue.Enqueue(i);
+                }
+            }
+
+            while (queue.Count > 0) {
+                Vector2Int cell = GetCell(queue.Dequeue());
+                for (int side = 0; side < 4; side++) {
+                    Vector2Int next = cell + Steps[side];
+                    if (!_area.Contains(next) || _ground[GetIndex(next)] == Ground.Blocked || _isReachable[GetIndex(next)]) {
+                        continue;
+                    }
+
+                    _isReachable[GetIndex(next)] = true;
+                    queue.Enqueue(GetIndex(next));
+                }
+            }
+        }
+
+        private int GetIndex(Vector2Int cell) => (cell.y - _area.y) * _area.width + cell.x - _area.x;
+        private Vector2Int GetCell(int index) => new(_area.x + index % _area.width, _area.y + index / _area.width);
+    }
+}

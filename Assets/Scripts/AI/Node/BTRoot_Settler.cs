@@ -8,6 +8,8 @@ namespace AI {
         private readonly Settler _settler;
         private readonly BTNode _tactical, _nonTactical, _needs, _death, _interrupt;
         private readonly NeedsWatcher _watcher;
+        private readonly Survival.Behavior_Shelter _shelter;
+        private bool _isHiding;
         private bool _isServingNeeds;
         private bool _wasTactical;
 
@@ -58,6 +60,7 @@ namespace AI {
                 .AddChild(new Behavior_Care(settler))
                 .AddChild(new Job_GiveCare(settler));
             _watcher = new NeedsWatcher(settler);
+            _shelter = new Survival.Behavior_Shelter(settler);
             _interrupt = new Action_InterruptAll(settler, resources);
         }
 
@@ -66,6 +69,18 @@ namespace AI {
             _death.Evaluate();
             if (_settler.Data.Dead) {
                 return _state = BTNodeState.Failure;
+            }
+
+            // Спасаются раньше, чем едят и работают
+            bool isHiding = _shelter.ShouldHide();
+            if (isHiding != _isHiding) {
+                Interrupt();
+                _shelter.Reset();
+                _isHiding = isHiding;
+            }
+
+            if (_isHiding) {
+                return _state = _shelter.Evaluate();
             }
 
             // Работа может длиться бесконечно, поэтому нужды проверяем поверх неё, а не после
