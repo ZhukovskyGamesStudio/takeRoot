@@ -24,11 +24,11 @@ namespace Survival {
             view.Hint.transform.SetParent(_canvas.transform, false);
 
             IUpdateService update = Single<IUpdateService>();
-            new WeatherPresenter(view.Weather, _config, Single<IWeatherService>(), Single<ICityDecayService>(), Single<INetworkService>(), update);
+            new WeatherPresenter(view.Weather, _config, Single<IWeatherService>(), Single<ICityDecayService>(), Single<ICrowdService>(), Single<IShelterService>(), Single<INetworkService>(), update);
             new GoalsPresenter(view.Goals, _config, Single<IGoalService>(), Single<INetworkService>(), update);
-            new MoodPresenter(view.Mood, _config, mood, Single<IMoodService>(), Single<IHealthService>(), Single<ITraitService>(), Single<ISelectionService>(), Single<INetworkService>(), update);
+            new MoodPresenter(view.Mood, _config, mood, Single<IMoodService>(), Single<IHealthService>(), Single<IWoundService>(), Single<ITraitService>(), Single<ISelectionService>(), Single<INetworkService>(), update);
             new RoomCardPresenter(view.RoomCard, _config, new RoomHighlight(_config.LensMaterial, Single<IFogOfWarService>()), Single<IRoomService>(), Single<IClimateService>(), Single<IInputService>(),
-                Single<ISelectionService>(), Single<INetworkService>(), Single<IFogOfWarService>(), Single<IOverlayService>(), _canvas.PanelTogglesView.Toggles.Values, update);
+                Single<ISelectionService>(), Single<INetworkService>(), Single<IFogOfWarService>(), Single<IOverlayService>(), Single<IDenService>(), Single<IAnomalyService>(), _canvas.PanelTogglesView.Toggles.Values, update);
             new WorkTablePresenter(view.WorkTable, _config, mood, _canvas.PanelTogglesView.Toggles[PanelType.Priorities], Single<IWorkPriorityService>(), Single<IMoodService>(), Single<ISettlersService>(),
                 Single<ISelectionService>(), Single<INetworkService>(), Single<ICameraMovementService>(), update);
             new ClimateLegendPresenter(view.Legend, _config, Single<IOverlayService>(), Single<IWeatherService>(), update);

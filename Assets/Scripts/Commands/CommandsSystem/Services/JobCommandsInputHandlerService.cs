@@ -14,6 +14,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
 
     public Action<JobType> OnJobChanged { get; set; }
     public ReactiveProperty<JobType> PendingCommand { get; set; } = new();
+    public Action<IReadOnlyList<CommandTarget>> OnOrdered { get; set; }
     public bool IsEnabled { get; set; } = true;
     public Func<CommandTarget, JobType, bool> DirectOrder { get; set; }
     public Func<Vector2Int, bool> DirectMove { get; set; }
@@ -50,11 +51,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
         _hinted.Clear();
         _hinted.UnionWith(targets);
         foreach (CommandTarget target in targets) {
-            if (target.CanOrder(PendingCommand.Value)) {
-                target.ShowOrderHint(PendingCommand.Value);
-            } else {
-                target.ShowSearchFirstHint();
-            }
+            target.ShowOrderHint(target.GetJobFor(PendingCommand.Value));
         }
     }
 
@@ -90,11 +87,14 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
 
     // Обводка не должна выдавать то, что скрыто под туманом
     private List<CommandTarget> GetTargetsInArea(Rect area) {
-        return _physics.OverlapArea<CommandTarget>(area).Where(t => IsHintable(t) && t.IsExplored).ToList();
+        // «Разобрать» рамкой не трогает двери: выломанную назад не поставишь. Для них есть свой инструмент
+        return _physics.OverlapArea<CommandTarget>(area)
+            .Where(t => IsHintable(t) && t.IsExplored && (PendingCommand.Value != JobType.Destroy || !t.CanPerform(JobType.BreakDoor)))
+            .ToList();
     }
 
     private bool IsHintable(CommandTarget target) {
-        return target.CanOrder(PendingCommand.Value) || target.NeedsSearchBefore(PendingCommand.Value);
+        return target.CanOrder(target.GetJobFor(PendingCommand.Value));
     }
 
     private static bool IsClick(Rect area) {
@@ -109,6 +109,8 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
         if (_input.GetKeyDown(KeyCode.W)) OnJobChanged?.Invoke(JobType.Water);
         if (_input.GetKeyDown(KeyCode.S)) OnJobChanged?.Invoke(JobType.Search);
         if (_input.GetKeyDown(KeyCode.H)) OnJobChanged?.Invoke(JobType.Transport);
+        if (_input.GetKeyDown(KeyCode.B)) OnJobChanged?.Invoke(JobType.BreakDoor);
+        if (_input.GetKeyDown(KeyCode.G)) OnJobChanged?.Invoke(JobType.Clean);
         if (_input.GetKeyDown(KeyCode.C)) OnJobChanged?.Invoke(JobType.Cancel);
         if (_input.GetKeyDown(KeyCode.E)) OnJobChanged?.Invoke(JobType.Explore);
         
@@ -139,22 +141,21 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
             return;
         }
 
-        foreach (CommandTarget target in GetTargetsInArea(area)) {
+        List<CommandTarget> targets = GetTargetsInArea(area);
+        foreach (CommandTarget target in targets) {
             if (PendingCommand.Value == JobType.Cancel) {
                 CancelCommand(target);
-            } else if (target.NeedsSearchBefore(PendingCommand.Value)) {
-                target.RefuseUntilSearched();
             } else {
-                target.TrySetJob(PendingCommand.Value, _networkService.MyRace.Value);
+                target.TrySetJob(target.GetJobFor(PendingCommand.Value), _networkService.MyRace.Value);
             }
         }
+
+        OnOrdered?.Invoke(targets);
     }
 
     private void HandleClick(CommandTarget target) {
         if (PendingCommand.Value == JobType.Cancel) {
             CancelCommand(target);
-        } else if (target.NeedsSearchBefore(PendingCommand.Value)) {
-            target.RefuseUntilSearched();
         } else {
             CreateCommand(target);
         }
@@ -186,11 +187,13 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     }
 
     private void CreateCommand(CommandTarget target) {
-        if (DirectOrder != null && DirectOrder(target, PendingCommand.Value)) {
+        JobType job = target.GetJobFor(PendingCommand.Value);
+        if (DirectOrder != null && DirectOrder(target, job)) {
             return;
         }
 
-        target.TrySetJob(PendingCommand.Value, _networkService.MyRace.Value);
+        target.TrySetJob(job, _networkService.MyRace.Value);
+        OnOrdered?.Invoke(new List<CommandTarget> { target });
     }
 
     public void Dispose() {

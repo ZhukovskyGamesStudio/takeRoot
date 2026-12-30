@@ -503,6 +503,22 @@
 поселенец	settler
 удобно растениям	good for plants
 удобно роботам	good for robots
+ткань	cloth
+провода	wires
+микросхема	microchip
+семена	seeds
+уголь	coal
+уголёк	ember
+студень	frost jelly
+искра	spark
+рябь	ripple
+пусто	empty
+выломать\n(b)	break down\n(b)
+убрать хлам\n(g)	clear junk\n(g)
+мешает закрытая дверь, её надо выломать	a closed door is in the way, break it down
+всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
+Не дойти: {0}	Can't get there: {0}
+Не дойти до {0} из {1}: {2}	Can't reach {0} of {1}: {2}
 радость пробуждения	joy of awakening
 хочет жить лучше	wants a better life
 Колония растёт, и запросы вместе с ней: нужны музыка, свет и простор.	The colony grows and so do its wishes: music, light and space.
@@ -645,3 +661,13 @@
 Отведите их под крышу, в сухую комнату	Take them under a roof, to a dry room
 Затаиться	Lie low
 Отбой	All clear
+Отбой тревоги [X]	All clear [X]
+Затаиться [X]	Lie low [X]
+Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя	Everyone hides indoors, keeps quiet and turns off the lights. Helps against the crowd and the bear
+Толпа рядом, прячьтесь	The crowd is here, hide
+Толпа людей через {0}	Crowd of people in {0}
+Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь	Maddened people will pass through the streets. Fighting them is useless: take everyone indoors and lie low
+Здесь живёт медведь	A bear lives here
+Привязан к берлоге на {0} %. На нуле уйдёт насовсем	Attached to the den by {0}%. At zero it leaves for good
+ранен	wounded
+Раны лечат другие поселенцы: поднимите приоритет ухода	Other settlers treat wounds: raise the care priority

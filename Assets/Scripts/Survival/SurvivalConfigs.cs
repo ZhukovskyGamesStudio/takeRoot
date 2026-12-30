@@ -10,6 +10,7 @@ namespace Survival {
         public CityDecayConfig CityDecay { get; } = Load<CityDecayConfig>();
         public PopulationConfig Population { get; } = Load<PopulationConfig>();
         public DenConfig Den { get; } = Load<DenConfig>();
+        public CrowdConfig Crowd { get; } = Load<CrowdConfig>();
         public AnomalyConfig Anomaly { get; } = Load<AnomalyConfig>();
         public SurvivalUiConfig Ui { get; } = Load<SurvivalUiConfig>();
         public GoalsConfig Goals { get; } = Load<GoalsConfig>();

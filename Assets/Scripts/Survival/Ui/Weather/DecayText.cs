@@ -32,7 +32,7 @@ namespace Survival {
             };
         }
 
-        private static string GetTime(float hours) {
+        public static string GetTime(float hours) {
             return hours >= 2f * HoursInDay ? Localization.Get("{0} дн", Mathf.FloorToInt(hours / HoursInDay)) : Localization.Get("{0} ч", Mathf.Max(1, Mathf.RoundToInt(hours)));
         }
     }

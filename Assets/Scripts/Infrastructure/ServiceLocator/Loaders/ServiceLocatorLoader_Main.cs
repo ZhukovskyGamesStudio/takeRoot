@@ -146,7 +146,7 @@ public class ServiceLocatorLoader_Main {
         PreparedDistrict prepared = DistrictStorage.Take(seed, cell);
         DistrictPlan plan = prepared.Plan;
         LevelBounds.SetGenerated(plan.Area, plan.Houses.Max(h => h.Plan.AllStoreys.Count()), plan.Houses.Any(h => h.Plan.Basement != null));
-        DistrictBuilder district = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, prepared);
+        DistrictBuilder district = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, _services.Single<IConfigsProvider>().Survival.Loot, prepared);
         district.Build();
         return district;
     }

@@ -38,6 +38,9 @@ namespace AI {
         public WorkerAnimator WorkerAnimator { get; private set; }
         private bool _isInited;
 
+        // Как быстро для него идёт время: в зыби медленнее, и нужды растут не так быстро
+        public float TimeRate { get; set; } = 1f;
+
         // Лицо меняется по тем же ступеням, что и настроение
         private const float AngryMood = 15f, SadMood = 35f, HappyMood = 70f;
         private IMoodService _mood;
@@ -186,7 +189,8 @@ namespace AI {
             if (job != JobType.None) {
                 CommandTarget commandTarget = target.GetComponent<CommandTarget>();
                 if (commandTarget.TryAssign(job, this)) {
-                    Data.currJob = job;
+                    // Необысканное сначала обыщет, даже если велели разобрать
+                    Data.currJob = commandTarget.Data.CurrentJob;
                     Data.currTarget = commandTarget;
                 }
             } else if (target.TryGetComponent(out BuildingBlueprint blueprint)) {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UniRx;
 using UnityEngine;
 
 namespace Survival {
@@ -14,15 +15,21 @@ namespace Survival {
         private readonly SurvivalUiConfig _config;
         private readonly IWeatherService _weather;
         private readonly ICityDecayService _decay;
+        private readonly ICrowdService _crowd;
+        private readonly IShelterService _shelter;
         private readonly INetworkService _network;
         private readonly List<WarningLineData> _warnings = new();
 
-        public WeatherPresenter(WeatherView view, SurvivalUiConfig config, IWeatherService weather, ICityDecayService decay, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
+        public WeatherPresenter(WeatherView view, SurvivalUiConfig config, IWeatherService weather, ICityDecayService decay, ICrowdService crowd, IShelterService shelter, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
             _config = config;
             _weather = weather;
             _decay = decay;
+            _crowd = crowd;
+            _shelter = shelter;
             _network = network;
+            _view.Init(() => _shelter.SetAlarm(!_shelter.IsAlarm.Value));
+            _shelter.IsAlarm.Subscribe(ShowHiding).AddTo(Subscriptions);
         }
 
         protected override void Refresh() {
@@ -30,6 +37,7 @@ namespace Survival {
             ShowNow(comfort);
             ShowForecast(comfort);
             _warnings.Clear();
+            AddCrowd();
             AddDecay();
             _view.SetWarnings(_warnings);
         }
@@ -60,6 +68,24 @@ namespace Survival {
                 IsStrange = forecast.Weather.IsStrange(),
                 Hint = Localization.Get("Через {0} ч: {1}, {2}", hours, forecast.Weather.GetNameKey(), forecast.Temperature.ToDegrees()) + "\n" + Localization.Get(forecast.Weather.GetHintKey())
             };
+        }
+
+        private void ShowHiding(bool isAlarm) {
+            _view.SetHiding(Localization.Get(isAlarm ? "Отбой тревоги [X]" : "Затаиться [X]"), isAlarm ? _config.Bad : _config.Text,
+                Localization.Get("Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя"));
+        }
+
+        private void AddCrowd() {
+            if (!_crowd.IsPassing && _crowd.HoursToCrowd == null) {
+                return;
+            }
+
+            float hours = _crowd.HoursToCrowd ?? 0f;
+            _warnings.Add(new WarningLineData {
+                Text = _crowd.IsPassing ? Localization.Get("Толпа рядом, прячьтесь") : Localization.Get("Толпа людей через {0}", DecayText.GetTime(hours)),
+                Color = _crowd.IsPassing || hours < UrgentHours ? _config.Bad : _config.Text,
+                Hint = Localization.Get("Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь")
+            });
         }
 
         private void AddDecay() {

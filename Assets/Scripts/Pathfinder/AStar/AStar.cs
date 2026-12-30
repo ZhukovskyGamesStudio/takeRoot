@@ -12,7 +12,7 @@ public class AStar : IPathfindService {
 
     // Дороже любого обхода: сквозь чертёж идут, только если другого пути нет
     private const float PlannedObstacleCost = 10000f;
-    private int _cachedVersion;
+    private int _cachedVersion, _cachedHazards;
 
     public AStar(MapFromSceneObjects graph) {
         _graph = graph;
@@ -55,11 +55,12 @@ public class AStar : IPathfindService {
 
     // Построили или снесли препятствие: старые пути могут вести сквозь него
     private void ForgetPathsOfChangedMap() {
-        if (_cachedVersion == _graph.Version) {
+        if (_cachedVersion == _graph.Version && _cachedHazards == Survival.PathHazards.Version) {
             return;
         }
 
         _cachedVersion = _graph.Version;
+        _cachedHazards = Survival.PathHazards.Version;
         _lastPaths.Clear();
     }
 
@@ -104,7 +105,7 @@ public class AStar : IPathfindService {
 
             foreach (SimpleEdge edge in current.outgoingEdges) {
                 SimpleNode neighbor = edge.destinationNode;
-                float tentativeG = gScore[current] + edge.weight + (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f);
+                float tentativeG = gScore[current] + edge.weight + (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f) + Survival.PathHazards.GetCost(neighbor.pos.x, neighbor.pos.y);
 
                 if (!gScore.ContainsKey(neighbor) || tentativeG < gScore[neighbor]) {
                     cameFrom[neighbor] = current;
