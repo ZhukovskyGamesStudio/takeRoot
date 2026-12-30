@@ -31,6 +31,15 @@ public static class LocalizationExtensions {
             ResourceType.Dirt => "земля",
             ResourceType.Oil => "масло",
             ResourceType.Fertilizer => "удобрения",
+            ResourceType.Cloth => "ткань",
+            ResourceType.Wire => "провода",
+            ResourceType.Microchip => "микросхема",
+            ResourceType.Seeds => "семена",
+            ResourceType.Coal => "уголь",
+            ResourceType.ArtifactEmber => "уголёк",
+            ResourceType.ArtifactFrost => "студень",
+            ResourceType.ArtifactGlow => "искра",
+            ResourceType.ArtifactCalm => "рябь",
             _ => type.ToString()
         };
     }
