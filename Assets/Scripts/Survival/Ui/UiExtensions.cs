@@ -15,7 +15,7 @@ namespace Survival {
             text.color = color;
         }
 
-        public static string ToDegrees(this float value) => ToSigned(value) + "°";
+        public static string ToDegrees(this float value) => ToSigned(value) + " C";
 
         public static string ToSigned(this float value) {
             int rounded = Mathf.RoundToInt(value);
