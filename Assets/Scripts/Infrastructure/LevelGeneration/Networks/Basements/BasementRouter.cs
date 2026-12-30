@@ -39,6 +39,7 @@ namespace LevelGeneration {
 
         // Вдоль и поперёк
         private readonly Vector2Int _size;
+        private readonly HashSet<Vector2Int> _wallCells;
         private readonly BasementAxes _axes;
         private readonly List<BasementPipe> _pipes = new();
         private readonly List<Route> _routes = new();
@@ -82,6 +83,7 @@ namespace LevelGeneration {
             _axes = axes;
             _space = new BasementSpace(axes.IsUpright);
             _mains = basement.Mains;
+            _wallCells = basement.Walls.ToHashSet();
             _size = axes.IsUpright ? new Vector2Int(basement.Size.y, basement.Size.x) : basement.Size;
             _ways = new BasementWays(_size);
             // Над лестницей проём в потолке, а в шахте лифта трубам делать нечего
@@ -284,6 +286,7 @@ namespace LevelGeneration {
         // isStraight — ему идти до магистралей одному: заодно обойдёт в перекрытии двери и приборы на этом пути
         public void MoveRiser(Vector3 top, bool isStraight) {
             const float step = 0.25f, inSlab = 0.25f;
+            bool isSewer = _risers[_drops[top]].Kind == NetworkKind.Sewer;
             const int steps = 40;
             Vector3 old = _drops[top], down = Vector3.back * RiserLength;
             BasementPipe pipe = _risers[old];
@@ -291,7 +294,7 @@ namespace LevelGeneration {
             // Лучше там, откуда и до магистралей прямая дорога
             float GetHidden(Vector3 place) => _space.CountHidden(place + down, new Vector3(place.x, wall, place.z - RiserLength), radius);
             // И не прямо над прибором: там подводки к нему
-            bool IsBad(Vector3 place) => _space.IsForbidden(place, place + down, radius) || _devices.Any(d => d.Contains((Vector2)_axes.ToAxes(place)));
+            bool IsBad(Vector3 place) => _space.IsForbidden(place, place + down, radius) || _devices.Any(d => d.Contains((Vector2)_axes.ToAxes(place))) || isSewer && IsOnSideWall(_axes.ToAxes(place));
             // И не там, где на экране уже идёт чужая труба
             bool IsOnPipes(Vector3 place) => _space.IsOnPipes(pipe, place, place + down);
             if (!_tried.Contains(old) && !IsBad(old) && !IsOnPipes(old) && (!isStraight || GetHidden(old) == 0f)) {
@@ -312,6 +315,22 @@ namespace LevelGeneration {
                 _pipes.Add(new BasementPipe { Kind = pipe.Kind, IsReturn = pipe.IsReturn, Thickness = pipe.Thickness, Way = new[] { top, top + up, drop + up, drop }, Start = PipeEnd.Ceiling, End = PipeEnd.Ceiling, IsBuried = true });
             }
         }
+
+        // Толстый стояк с фланцем в боковой стене или на экране поверх её среза: рисовать его там негде
+        private bool IsOnSideWall(Vector3 place) {
+            const float flange = 0.4f;
+            foreach (float x in new[] { place.x - flange, place.x + flange }) {
+                Vector2Int cell = Vector2Int.RoundToInt(new Vector2(x, place.y));
+                if (IsSideWall(cell) || IsSideWall(cell + Vector2Int.up) || IsSideWall(cell + Vector2Int.down) || IsSideWall(Vector2Int.RoundToInt(new Vector2(x, place.y + place.z)))) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // В клетках дома
+        private bool IsSideWall(Vector2Int cell) => _wallCells.Contains(cell) && !_wallCells.Contains(cell + Vector2Int.left) && !_wallCells.Contains(cell + Vector2Int.right);
 
         private void TakeRiser(Vector3 drop) {
             if (_risers.Remove(drop, out BasementPipe riser)) {
