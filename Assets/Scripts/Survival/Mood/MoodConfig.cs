@@ -51,8 +51,8 @@ namespace Survival {
         public float ExtremeThirst = 1.6f;
 
         [Header("Сон: сил в секунду и часы, когда растения ложатся")]
-        public float SleepOnBed = 0.4f;
-        public float SleepOnGround = 0.26f;
+        public float SleepOnBed = 0.5f;
+        public float SleepOnGround = 0.36f;
         public float BedtimeFrom = 21.5f, BedtimeTo = 4.5f, BedtimeEnergy = 75f;
 
         [Header("Приоритеты работ по умолчанию")]
