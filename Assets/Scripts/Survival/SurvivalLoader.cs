@@ -1,5 +1,6 @@
 using CodeBase.Services;
 using LevelGeneration;
+using UnityEngine;
 
 namespace Survival {
     // Все сервисы выживания. Зовётся в конце ServiceLocatorLoader_Main, поэтому любой обычный сервис уже есть
@@ -13,6 +14,9 @@ namespace Survival {
         }
 
         public void RegisterServices() {
+            SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
+            GameClock clock = new(Single<IIngameTimeService>(), Single<IConfigsProvider>().IngameTimeConfig);
+            _services.RegisterSingle(clock);
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
             _services.RegisterSingle<IWeatherService>(new WeatherService());
             _services.RegisterSingle<IClimateService>(new ClimateService(Single<IWeatherService>()));
@@ -21,7 +25,11 @@ namespace Survival {
             _services.RegisterSingle<IWorkPriorityService>(new WorkPriorityService());
             _services.RegisterSingle<ILootService>(new LootService());
             _services.RegisterSingle<IPopulationService>(new PopulationService());
-            _services.RegisterSingle<ICityDecayService>(new CityDecayService());
+            _services.RegisterSingle<ICityDecayService>(new CityDecayService(configs.CityDecay, Single<IUpdateService>(), Single<INotificationsService>(), clock,
+                _district?.Utilities, Random.Range(0, int.MaxValue)));
+            _services.RegisterSingle<IHomeGridService>(new HomeGridService(_district, Single<IRoomService>()));
+            _services.RegisterSingle<IOpeningService>(new OpeningService(_district?.Plan, Single<IClimateService>(), Single<IFogOfWarService>()));
+            _services.RegisterSingle<IWaterSupplyService>(new WaterSupplyService(Single<ICityDecayService>(), Single<IWeatherService>(), Single<INotificationsService>()));
             _services.RegisterSingle<IAnomalyService>(new AnomalyService());
             _services.RegisterSingle<IDenService>(new DenService());
             _services.RegisterSingle<IGoalService>(new GoalService());

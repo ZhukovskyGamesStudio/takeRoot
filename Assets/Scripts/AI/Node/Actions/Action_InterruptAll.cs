@@ -12,6 +12,7 @@ namespace AI.Node.Jobs {
 				new Action_ClearBuilding(settler),
 				new Action_ClearHaulCrafting(settler, resources),
 				new Action_ClearHaulToStorage(settler, resources),
+				new Action_ClearRefuel(settler, resources),
 				new Action_ClearResearch(settler),
 				new Action_ClearTimeMachine(settler)
 			};

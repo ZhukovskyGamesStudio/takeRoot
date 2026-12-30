@@ -55,6 +55,9 @@ namespace LevelGeneration {
         public DistrictUtilities Utilities { get; }
 
         public DistrictPlan Plan => _plan;
+
+        // null, если проводки в доме нет
+        public HouseElectricity GetPower(PlacedHouse house) => _powers.GetValueOrDefault(house);
         private readonly DistrictPlan _plan;
         private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();

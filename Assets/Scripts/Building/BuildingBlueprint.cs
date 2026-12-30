@@ -24,6 +24,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private CommandTarget _buildingPrefab;
 
+    // Есть у занавеса и утепления: они встают в проём или на окно, а не на пол
+    private IPlacementRule _placement;
+
     [FormerlySerializedAs("Builded")]
     public bool WasBuilded;
 
@@ -133,6 +136,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _builtPart.sortingOrder = _sprite.sortingOrder + 1;
 
         _buildingPrefab = config.BuildingPrefab;
+        _placement = _buildingPrefab.GetComponent<IPlacementRule>();
         ShowBuiltPixels();
         ShowWorkplaces();
         //_update.Register(this);
@@ -249,6 +253,11 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         Vector3 mousePosition = _camera.ScreenToWorldPoint(Input.mousePosition);
         Vector3 newPosition = AdjustPositionToGrid(mousePosition);
         newPosition.z = transform.position.z;
+        if (_placement != null && _placement.TryFit(Vector2Int.RoundToInt(newPosition), out RectInt area)) {
+            newPosition = new Vector3(area.x, area.y, newPosition.z);
+            FitTo(area);
+        }
+
         MoveToMouseServerRpc(newPosition);
     }
 
@@ -268,7 +277,26 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void CheckObstacles() {
-        SetCanPlaceClientRpc(_grid.CanBuild(_gridObject));
+        SetCanPlaceClientRpc(_placement == null ? _grid.CanBuild(_gridObject) : CanFitHere());
+    }
+
+    private bool CanFitHere() {
+        Vector2Int cell = Vector2Int.RoundToInt(transform.position);
+        return _placement.TryFit(cell, out RectInt area) && area.position == cell && !_grid.IsPlannedPos(transform.position);
+    }
+
+    private void FitTo(RectInt area) {
+        Sprite sprite = _placement.GetView(area, out Vector3 offset);
+        foreach (SpriteRenderer part in new[] { _sprite, _builtPart }) {
+            part.sprite = sprite;
+            part.transform.localPosition = offset;
+        }
+
+        _gridObject.MultiplyGridOffset = area.size - Vector2Int.one;
+        BoxCollider2D box = GetComponent<BoxCollider2D>();
+        box.size = area.size;
+        box.offset = (box.size - Vector2.one) / 2f;
+        ShowBuiltPixels();
     }
 
     [ClientRpc]
