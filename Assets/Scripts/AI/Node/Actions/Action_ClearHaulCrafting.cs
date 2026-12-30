@@ -24,7 +24,7 @@ namespace AI.Node.Jobs {
 			}
 			if (transportData.resourceInHands.ResourceType != ResourceType.None) {
 				_resourceManager.SpawnResource(
-					_settler.transform.position, 
+					(UnityEngine.Vector2)_settler.Mover.Cell, 
 					transportData.resourceInHands.ResourceType,
 					transportData.resourceInHands.Amount);
 				_settler.ResourceCarrier.DropResource();

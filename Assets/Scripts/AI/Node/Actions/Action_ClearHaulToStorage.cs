@@ -16,7 +16,7 @@ namespace AI.Node.Jobs {
                 }
 
                 if (data.isInHands) {
-                    _resources.SpawnResource(_settler.transform.position, data.reservedType, data.amount);
+                    _resources.SpawnResource((UnityEngine.Vector2)_settler.Mover.Cell, data.reservedType, data.amount);
                     _settler.ResourceCarrier.DropResource();
                 } else if (data.resource != null) {
                     data.resource.Reserved -= data.amount;

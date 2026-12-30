@@ -138,7 +138,8 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public bool HasPath(Vector2 target) {
-        return _pathfindService.IsReachable(position, target);
+        // На лестнице тело нарисовано посреди стен, и путь оттуда не находится: ношу роняли на первой же ступеньке
+        return _pathfindService.IsReachable(_climber?.Cell ?? position, target);
     }
 
     public void SetMoveTime(float time) {
