@@ -479,12 +479,12 @@ def curtain_side():
                 tone = "hi" if y < top + 2 else front[k + 4] if d == 0 else "low" if slope < 0 else "dark"
                 paint = BLANKET[tone]
                 if 8 <= up < 14 or 17 <= up < 19:
-                    paint = STRIPE[paint]
+                    paint = STRIPE[paint] if d < 16 else paint
                 c.dot(round(x + k), y, paint)
                 cells.add((round(x + k), y))
     c.edge(cells, BLANKET["line"], BLANKET["line"])
     # Верёвка идёт над кромкой, прищепки сидят на ней
-    for d in range(-6, deep + 5):
+    for d in range(-6, deep + 6):
         y = ground - tall - 3 - round(d * 0.98)
         c.dot(16, y, "b7a582")
         c.dot(17, y, "5b4c36")
