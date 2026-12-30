@@ -23,6 +23,16 @@ namespace AI.Node.Jobs {
                 }
             }
 
+            if (data.extraAmount > 0) {
+                if (data.storage != null) {
+                    data.storage.ReleaseSpace(data.reservedType, data.extraAmount);
+                }
+
+                if (data.resource != null) {
+                    data.resource.Reserved -= data.extraAmount;
+                }
+            }
+
             _settler.Data.storageTransport = new Settler_TransportToStorage();
             return _state = BTNodeState.Failure;
         }
