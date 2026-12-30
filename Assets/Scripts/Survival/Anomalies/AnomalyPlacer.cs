@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     // Где завелись аномалии. Жарка и студень чаще в домах: там их можно приспособить под тепло или холод
     public class AnomalyPlacer {
-        private const int Tries = 300, RoomyCells = 20, MinPlaces = 4;
+        private const int Tries = 900, OpenTries = 700, OpenWidth = 3, CrownHeight = 8, RoomyCells = 20, MinPlaces = 4;
 
         private readonly AnomalyConfig _config;
         private readonly DistrictPlan _plan;
@@ -61,12 +61,26 @@ namespace Survival {
             RectInt area = _plan.Area;
             for (int i = 0; i < Tries; i++) {
                 Vector2Int cell = new(Random.Range(area.xMin + 4, area.xMax - 4), Random.Range(area.yMin + 4, area.yMax - 4));
-                if (!_map.IsTight(cell) && IsWhole(cell, c => _rooms.Get(c).IsOutdoors) && !_plan.RoadCells.Contains(cell) && IsApart(cell)) {
+                if (!_map.IsTight(cell) && IsWhole(cell, c => _rooms.Get(c).IsOutdoors) && !_plan.RoadCells.Contains(cell) && IsApart(cell) && (i > OpenTries || IsInTheOpen(cell))) {
                     return cell;
                 }
             }
 
             return null;
+        }
+
+        // Крона дерева и стена дома, стоящие ближе к камере, закрыли бы её
+        private bool IsInTheOpen(Vector2Int center) {
+            for (int x = -OpenWidth; x <= OpenWidth; x++) {
+                for (int y = -CrownHeight; y <= 1; y++) {
+                    Vector2Int cell = center + new Vector2Int(x, y);
+                    if (_grid.IsOccupiedPos(cell.x, cell.y) || !_rooms.Get(cell).IsOutdoors) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         // Не лежит на стене и не вылезает из-под крыши

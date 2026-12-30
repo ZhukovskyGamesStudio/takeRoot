@@ -102,11 +102,11 @@ Shader "TakeRoot/Anomaly"
 
                 // Пол раскалён пятнами, каждое дышит само по себе
                 float breath = 0.09 * sin(time * 1.4 + Noise(p * 0.8 + seed) * 9);
-                float hot = heat * 0.75 + (Noise(p * 1.55 + seed * 1.7) - 0.5) * 1.35 + (Noise(p * 6.5) - 0.5) * 0.2 + breath;
-                if (hot > 0.42)
+                float hot = heat * 0.62 + (Noise(p * 1.75 + seed * 1.7) - 0.5) * 1.45 + (Noise(p * 6.5) - 0.5) * 0.24 + breath;
+                if (hot > 0.46 && heat > 0.24)
                 {
-                    half3 color = hot > 1.02 ? half3(1, 0.87, 0.5) : hot > 0.8 ? half3(0.98, 0.55, 0.16) : hot > 0.6 ? half3(0.8, 0.25, 0.08) : half3(0.42, 0.1, 0.06);
-                    Put(paint, color, hot > 0.5 ? 1 : 0.85, hot > 0.6 ? 1 : 0.75);
+                    half3 color = hot > 1.0 ? half3(1, 0.87, 0.5) : hot > 0.82 ? half3(0.98, 0.55, 0.16) : hot > 0.64 ? half3(0.8, 0.25, 0.08) : half3(0.42, 0.1, 0.06);
+                    Put(paint, color, hot > 0.52 ? 0.96 : 0.8, hot > 0.64 ? 1 : 0.7);
                 }
             }
 
@@ -133,7 +133,7 @@ Shader "TakeRoot/Anomaly"
             // Больше нуля — внутри лужи, в клетках от края
             float InJelly(float2 p, float r, float seed, float time)
             {
-                return r * (0.72 + 0.2 * Noise(p * 0.75 + seed) + 0.07 * Noise(p * 1.9 + seed) + 0.012 * sin(time * 1.3 + p.x * 1.7)) - Flat(p);
+                return r * (0.62 + 0.36 * Noise(p * 0.8 + seed) + 0.12 * Noise(p * 2.1 + seed) + 0.012 * sin(time * 1.3 + p.x * 1.7)) - Flat(p);
             }
 
             void JellyGround(inout Paint paint, float2 p, float r, float seed, float time)
@@ -172,7 +172,7 @@ Shader "TakeRoot/Anomaly"
                     return;
                 }
 
-                float depth = saturate(inside / r) + (Noise(p * 1.4 + float2(time * 0.08, seed)) - 0.5) * 0.55;
+                float depth = saturate(inside / r) + (Noise(p * 1.4 + float2(time * 0.08, seed)) - 0.5) * 0.7 + (Noise(p * 4.4 + seed) - 0.5) * 0.22;
                 half3 color = depth > 0.5 ? half3(0.36, 0.86, 0.7) : depth > 0.24 ? half3(0.2, 0.67, 0.58) : half3(0.12, 0.5, 0.48);
                 Put(paint, color, depth > 0.24 ? 0.86 : 0.8, 0.6);
 
