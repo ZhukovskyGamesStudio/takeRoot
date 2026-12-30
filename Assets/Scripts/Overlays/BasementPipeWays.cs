@@ -101,7 +101,7 @@ public class BasementPipeWays {
     // runs — трубы каждой сети
     public BasementPipeWays(IReadOnlyList<List<BasementPipe>> runs) {
         for (int i = 0; i < runs.Count; i++) {
-            AddRun(runs[i], i);
+            AddRun(runs[i].Where(p => !IsAfterLift(p, runs[i])).ToList(), i);
         }
 
         CutTails();
@@ -122,6 +122,9 @@ public class BasementPipeWays {
     public static Vector2Int GetPixel(Vector3 point) => Vector2Int.RoundToInt(new Vector2(point.x, point.y + point.z) * Size);
 
     public static int GetWidth(BasementPipe pipe) => Mathf.RoundToInt(BasementSpace.GetRadius(pipe.Kind, pipe.Thickness) * 2f * Size);
+
+    // Кабель поднялся из прибора прямо в потолок: его продолжение в перекрытии легло бы на экране петлёй на тот же прибор, стрелки у потолка достаточно
+    private static bool IsAfterLift(BasementPipe pipe, List<BasementPipe> pipes) => pipe is { IsBuried: true, Start: PipeEnd.Ceiling, End: PipeEnd.Ceiling } && pipes.Any(p => p is { IsBuried: false, Start: PipeEnd.Device, End: PipeEnd.Ceiling } && p.Way.Length == 2 && (p.Way[1] == pipe.Way[0] || p.Way[1] == pipe.Way[^1]));
 
     // Узлы — настоящие стыки и повороты. Трубы соединяет только конец одной из них: поворот, прижатый к чужой трубе, — не стык
     private void AddRun(List<BasementPipe> pipes, int run) {
