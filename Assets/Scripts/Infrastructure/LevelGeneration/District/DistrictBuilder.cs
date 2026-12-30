@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Survival;
 using UniRx;
 using Unity.Netcode;
 using UnityEngine;
@@ -56,6 +57,8 @@ namespace LevelGeneration {
 
         public DistrictPlan Plan => _plan;
         private readonly DistrictPlan _plan;
+        private readonly LootConfig _loot;
+        private readonly DoorPlanner _doors;
         private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();
         private readonly Dictionary<PlacedHouse, HouseTelecom> _telecoms = new();
@@ -74,9 +77,11 @@ namespace LevelGeneration {
         private readonly YardBuilder _yards;
         private readonly UtilityNodesBuilder _nodes;
 
-        public DistrictBuilder(LevelGenerationConfig config, PreparedDistrict district) {
+        public DistrictBuilder(LevelGenerationConfig config, LootConfig loot, PreparedDistrict district) {
             _config = config;
+            _loot = loot;
             _plan = district.Plan;
+            _doors = new DoorPlanner(loot, _plan);
             _roadPainter = district.Roads;
             _grassPainter = district.Grass;
             _tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -520,7 +525,12 @@ namespace LevelGeneration {
             HangWallpapers(plan, position, house, storey > 0);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
-                Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
+                GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
+                if (_doors.IsOpen(house, plan, door, position)) {
+                    Doorway.Create(_loot.Doors.Find(d => d.Door == door.Door), spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root);
+                    Object.DestroyImmediate(spawned.gameObject);
+                }
+
                 if (door.Door == FurnitureType.Door) {
                     SpawnDecor(_config.DoorFrame, door.Area.position + position);
                 }
@@ -874,6 +884,8 @@ namespace LevelGeneration {
             GridObject prefab = _config.Prefabs[item.Type];
             Vector2Int position = item.Position + offset;
             GridObject spawned = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            LootContainer.TryAttach(spawned, item.Type, _loot);
+            BreakableDoor.TryAttach(spawned, item.Type, _loot);
             FurnitureShape shape = FurnitureShapes.Get(item.Type);
             if (!spawned.BlocksView) {
                 spawned.SetFootprint(new RectInt(0, shape.FootprintOffset, shape.Width, shape.Depth));

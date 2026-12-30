@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using CodeBase.Services;
 using GameResources;
+using Survival;
 using Unity.Netcode;
 
 public class Health : NetworkBehaviour {
@@ -35,10 +36,16 @@ public class Health : NetworkBehaviour {
     }
 
     public void Die() {
-           OnDeath?.Invoke();
+        OnDeath?.Invoke();
         _grid.FreeTiles();
-        foreach (ResourcesData drop in _drop) {
-            _resources.SpawnResource(transform.position, drop.type, drop.amount);
+        if (TryGetComponent(out BreakableDoor door)) {
+            door.Break();
+        } else if (TryGetComponent(out LootContainer _)) {
+            ServiceLocator.Container.Single<ILootService>().Dismantle(_grid, GetComponent<CommandTarget>().Data.AssignedSettler);
+        } else {
+            foreach (ResourcesData drop in _drop) {
+                _resources.SpawnResource(transform.position, drop.type, drop.amount);
+            }
         }
 
         GetComponent<NetworkObject>().Despawn(false);

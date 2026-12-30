@@ -155,6 +155,11 @@ public class TacticalService : ITacticalService, IUpdatable {
 			return true;
 		}
 
+		if (target.CanPerform(JobType.BreakDoor)) {
+			job = JobType.BreakDoor;
+			return true;
+		}
+
 		if (target.CanPerform(JobType.Water) && !target.EnoughWater) {
 			job = JobType.Water;
 			return true;

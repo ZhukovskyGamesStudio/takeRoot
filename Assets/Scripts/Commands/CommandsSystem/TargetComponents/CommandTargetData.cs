@@ -13,6 +13,10 @@ public class CommandTargetData {
 
     [HideInInspector]
     public JobType CurrentJob;
+    // Необысканный шкаф сначала обыщут, а потом сразу разберут
+    [HideInInspector]
+    public JobType NextJob;
+
     [HideInInspector]
     public Race RacePlacedBy;
     

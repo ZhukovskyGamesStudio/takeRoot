@@ -1,4 +1,5 @@
 using System;
+using Survival;
 using UniRx;
 using UnityEngine.UI;
 
@@ -14,6 +15,7 @@ public class CommandPresenter : IDisposable {
         PendingCommand.Subscribe(cursor.SetToolCursor);
 
         _view = view;
+        LootTools.AddToggles(view);
 
         foreach (var kvp in _view.Toggles) {
             kvp.Value.isOn = false;

@@ -13,13 +13,17 @@ namespace Survival {
         }
 
         public void RegisterServices() {
+            LootConfig loot = Single<IConfigsProvider>().Survival.Loot;
+            _services.RegisterSingle<INoiseService>(new NoiseService(Single<INetworkService>()));
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
             _services.RegisterSingle<IWeatherService>(new WeatherService());
             _services.RegisterSingle<IClimateService>(new ClimateService(Single<IWeatherService>()));
             _services.RegisterSingle<ITraitService>(new TraitService());
             _services.RegisterSingle<IMoodService>(new MoodService());
             _services.RegisterSingle<IWorkPriorityService>(new WorkPriorityService());
-            _services.RegisterSingle<ILootService>(new LootService());
+            _services.RegisterSingle<ILootService>(new LootService(loot, Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), _district?.Plan));
+            new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
+                Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()));
             _services.RegisterSingle<IPopulationService>(new PopulationService());
             _services.RegisterSingle<ICityDecayService>(new CityDecayService());
             _services.RegisterSingle<IAnomalyService>(new AnomalyService());

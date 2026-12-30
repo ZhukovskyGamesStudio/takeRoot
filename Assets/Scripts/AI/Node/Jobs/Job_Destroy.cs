@@ -2,11 +2,9 @@ using System;
 
 namespace AI.Node.Jobs {
     public class Job_Destroy : Sequence {
-        private Settler _settler;
-
-        public Job_Destroy(Settler settler) {
+        public Job_Destroy(Settler settler, JobType job = JobType.Destroy) {
             SettlerData data = settler.Data;
-            Func<bool> condition = () => Jobs.JobCondition(data, JobType.Destroy);
+            Func<bool> condition = () => Jobs.JobCondition(data, job);
             ConditionalAction move = new ConditionalAction().Do(new Action_MoveTo(settler)).While(condition);
             ConditionalAction hit = new ConditionalAction().Do(new Action_Hit(settler)).While(condition);
 
