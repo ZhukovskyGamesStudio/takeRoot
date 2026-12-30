@@ -3,7 +3,7 @@
 
 // Зыбь: травинки, листья и комья дёрна вырвало из земли, и они застыли в воздухе.
 // Отдельно от остальных, потому что искажение картинки их обходит: время в них стоит
-#define BLADES 12
+#define BLADES 14
 
 half4 _DaylightColor;
 
@@ -35,10 +35,10 @@ void RippleGround(inout Paint paint, float2 p, float r, float seed)
 
         // Лунка, откуда вырвало ком: дальняя стенка в тени, вокруг крошки земли
         float ragged = 0.18 * (Hash(float2(floor(pixel.x / 2), i)) - 0.5);
-        float hole = length(pixel / float2(8.5, 4.5)) + ragged;
+        float hole = length(pixel / float2(9.5, 5)) + ragged;
         if (hole < 1)
         {
-            bool isWall = length((pixel + float2(0, 2)) / float2(8.5, 4.5)) + ragged >= 1;
+            bool isWall = length((pixel + float2(0, 2)) / float2(9.5, 5)) + ragged >= 1;
             Put(paint, isWall ? half3(0.17, 0.115, 0.08) : hole > 0.72 && pixel.y < 0 ? half3(0.4, 0.29, 0.19) : half3(0.29, 0.204, 0.137), 1, 0);
         }
 
@@ -59,10 +59,10 @@ void RippleGround(inout Paint paint, float2 p, float r, float seed)
 float3 GetClod(int i)
 {
     int kind = i / 3 % 3;
-    return kind == 0 ? float3(8.5, 7, 2) : kind == 1 ? float3(6.5, 10, -1.5) : float3(7.5, 6, -3);
+    return kind == 0 ? float3(10, 8, 2.5) : kind == 1 ? float3(7.5, 11, -1.5) : float3(9, 7, -3);
 }
 
-float ToTurf(float2 q, float3 clod) { return length(q / float2(clod.x, 2.9)); }
+float ToTurf(float2 q, float3 clod) { return length(q / float2(clod.x, 3.4)); }
 
 bool IsTurf(float2 q, float3 clod, float key) { return ToTurf(q, clod) + 0.22 * (Hash(float2(floor(q.x / 2), key)) - 0.4) < 1; }
 
