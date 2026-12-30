@@ -11,6 +11,7 @@ Shader "TakeRoot/SeasonSprite"
         _Flat("Snow all over", Range(0, 1)) = 0
         _Leaves("Leaves change colour", Range(0, 1)) = 1
         _Mottled("Colour changes in patches", Range(0, 1)) = 0
+        _OneHue("The same yellow for everyone", Range(0, 1)) = 0
     }
 
     SubShader
@@ -57,6 +58,7 @@ Shader "TakeRoot/SeasonSprite"
                 float _Flat;
                 float _Leaves;
                 float _Mottled;
+                float _OneHue;
             CBUFFER_END
 
             Varyings SeasonVertex(Attributes input)
@@ -78,6 +80,7 @@ Shader "TakeRoot/SeasonSprite"
             {
                 // Деревья желтеют вразнобой, каждое целиком, а трава пятнами
                 float kind = lerp(Hash(floor(tree) + 7.7), Noise(p * 0.5) * 0.6 + Noise(p * 1.9) * 0.4, _Mottled);
+                kind = _OneHue > 0.5 ? 0.5 : kind;
                 float light = dot(c, half3(0.35, 0.5, 0.15));
                 half3 yellow = half3(1.75, 1.3, 0.42), orange = half3(1.85, 0.98, 0.35), brown = half3(1.4, 1.05, 0.6);
                 half3 hue = _Mottled > 0.5 ? (kind > 0.55 ? half3(1.22, 1.08, 0.55) : half3(1.1, 1.08, 0.57)) : kind > 0.62 ? orange : kind > 0.4 ? yellow : brown;
@@ -134,7 +137,7 @@ Shader "TakeRoot/SeasonSprite"
                         // В листве снег ложится на светлые, верхние листья
                         float onLeaves = isLeaf && light > lerp(0.75, 0.3, _SnowCover) + Noise(p * 1.3) * 0.12 ? 0.55 : 0;
                         cap = max(cap, onLeaves);
-                        painted = lerp(painted, cap > 0.6 ? half3(0.95, 0.97, 1) : half3(0.8, 0.86, 0.94), cap > 0 ? lerp(0.75, 1, cap) : 0);
+                        painted = lerp(painted, cap > 0.6 ? half3(0.95, 0.97, 1) : half3(0.85, 0.885, 0.93), cap > 0 ? lerp(0.75, 1, cap) : 0);
                     }
                 }
 
