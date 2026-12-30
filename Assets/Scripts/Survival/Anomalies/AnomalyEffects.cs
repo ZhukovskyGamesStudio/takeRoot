@@ -50,7 +50,7 @@ namespace Survival {
 
         public static Anomaly Find(IReadOnlyList<Anomaly> anomalies, Vector2Int cell) {
             for (int i = 0; i < anomalies.Count; i++) {
-                if (Vector2Int.Distance(anomalies[i].Center, cell) <= anomalies[i].Radius) {
+                if (anomalies[i].Contains(cell)) {
                     return anomalies[i];
                 }
             }
@@ -65,7 +65,7 @@ namespace Survival {
         };
 
         private void Affect(AI.Settler settler, Anomaly anomaly, float seconds) {
-            bool isInCore = Vector2Int.Distance(anomaly.Center, settler.PosOnGrid) <= anomaly.Radius * Core;
+            bool isInCore = anomaly.GetDepth(settler.PosOnGrid) <= Core;
             switch (anomaly.Type) {
                 case AnomalyType.Scorcher when isInCore:
                     _wounds.Wound(settler, _config.ScorcherWound * seconds, "обжёгся в жарке");
@@ -84,7 +84,7 @@ namespace Survival {
             IReadOnlyList<AI.Settler> settlers = ActiveObjects<AI.Settler>.All;
             for (int i = settlers.Count - 1; i >= 0; i--) {
                 AI.Settler settler = settlers[i];
-                if (settler.Mover == null || settler.Data.Dead || Vector2Int.Distance(anomaly.Center, settler.PosOnGrid) > anomaly.Radius) {
+                if (settler.Mover == null || settler.Data.Dead || !anomaly.Contains(settler.PosOnGrid)) {
                     continue;
                 }
 
@@ -96,12 +96,12 @@ namespace Survival {
                 }
             }
 
-            if (_den.Bear != null && Vector2.Distance(anomaly.Center, _den.Bear.Position) <= anomaly.Radius) {
+            if (_den.Bear != null && anomaly.Contains(_den.Bear.Position)) {
                 _den.Bear.Stun();
             }
 
             foreach (MadHuman human in _crowd.Humans) {
-                if (Vector2.Distance(anomaly.Center, human.Position) <= anomaly.Radius) {
+                if (anomaly.Contains(human.Position)) {
                     human.Stun();
                 }
             }

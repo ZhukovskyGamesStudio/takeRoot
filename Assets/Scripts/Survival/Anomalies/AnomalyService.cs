@@ -117,7 +117,7 @@ namespace Survival {
 
         private static IEnumerable<Vector2Int> GetCells(Anomaly anomaly) {
             int reach = Mathf.CeilToInt(anomaly.Radius);
-            return new RectInt(anomaly.Center - Vector2Int.one * reach, Vector2Int.one * (reach * 2 + 1)).GetCells().Where(c => Vector2Int.Distance(c, anomaly.Center) <= anomaly.Radius);
+            return new RectInt(anomaly.Center - Vector2Int.one * reach, Vector2Int.one * (reach * 2 + 1)).GetCells().Where(c => anomaly.Contains(c));
         }
 
         private void UpdateElectras() {

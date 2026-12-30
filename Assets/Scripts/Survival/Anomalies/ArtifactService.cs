@@ -88,7 +88,7 @@ namespace Survival {
             // Внутри круга: за находкой надо сунуться
             for (int i = 0; i < 30; i++) {
                 Vector2Int cell = anomaly.Center + Vector2Int.RoundToInt(Random.insideUnitCircle * anomaly.Radius);
-                if (!_grid.IsOccupiedPos(cell.x, cell.y)) {
+                if (anomaly.Contains(cell) && !_grid.IsOccupiedPos(cell.x, cell.y)) {
                     _resources.SpawnResource(new Vector3(cell.x, cell.y), type, 1);
                     return cell;
                 }
