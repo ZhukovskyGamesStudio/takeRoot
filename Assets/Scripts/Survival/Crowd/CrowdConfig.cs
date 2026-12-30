@@ -20,7 +20,7 @@ namespace Survival {
 
         [Header("Повадки, клетки и секунды")]
         public float WalkSpeed = 1.6f;
-        public float ChaseSpeed = 2f;
+        public float ChaseSpeed = 2.6f;
         public float SightInDark = 3.5f;
         public float SightInLight = 11f;
         public float LampRadius = 18f;

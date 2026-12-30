@@ -14,7 +14,7 @@ namespace Survival {
 
         [Header("Ходьба, клеток в секунду")]
         public float WalkSpeed = 1.5f;
-        public float ChaseSpeed = 2.5f;
+        public float ChaseSpeed = 3.2f;
 
         [Header("Чутьё, клетки")]
         public float NoticeRadius = 9f;
