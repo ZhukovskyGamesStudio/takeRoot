@@ -11,7 +11,7 @@ namespace Survival {
 
         private static readonly int Kind = Shader.PropertyToID("_Kind"), IsAir = Shader.PropertyToID("_IsAir"), Shape = Shader.PropertyToID("_Shape"), Charge = Shader.PropertyToID("_Charge");
 
-        private readonly MaterialPropertyBlock _block = new();
+        private MaterialPropertyBlock _block;
         private MeshRenderer _ground, _air, _warp;
         private Mesh _mesh;
 
@@ -25,6 +25,7 @@ namespace Survival {
 
         private void Init(Anomaly anomaly, AnomalyConfig config) {
             _mesh = CreateQuad(anomaly.Radius + Margin);
+            _block = new MaterialPropertyBlock();
             _block.SetFloat(Kind, (int)anomaly.Type);
             _block.SetVector(Shape, new Vector4(anomaly.Radius, Mathf.Repeat(anomaly.Center.x * 0.37f + anomaly.Center.y * 0.61f, 50f)));
             _ground = AddLayer("Ground", config.Material);
