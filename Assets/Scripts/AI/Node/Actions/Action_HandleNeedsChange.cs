@@ -1,13 +1,14 @@
+using Survival;
 using UnityEngine;
 
 namespace AI.Node.Jobs {
     public class Action_HandleNeedsChange : BTNode {
         private Settler_EnergyData Energy => _settler.Data.needs.Value.Energy;
-        private Settler_StressData Stress => _settler.Data.needs.Value.StressData;
         private Settler_SatietyData Satiety => _settler.Data.needs.Value.SatietyData;
         private Settler_CareData Care => _settler.Data.needs.Value.CareData;
 
         private readonly Settler _settler;
+        private readonly SettlerThirst _thirst = new();
 
         public Action_HandleNeedsChange(Settler settler) {
             _settler = settler;
@@ -17,37 +18,8 @@ namespace AI.Node.Jobs {
             Energy.currentEnergy += Energy.energyChange;
         }
 
-        private void HandleStress() {
-            if (_settler.Data.Condition == SettlerCondition.Breakdown) {
-                return;
-            }
-
-            if (Stress.CanBreakdown) {
-                if (Random.value <= Stress.breakdownChance) {
-                    _settler.StartBreakdown();
-                    return;
-                }
-            }
-
-            Stress.stressChange = 0;
-            if (Satiety.LowSatiety) {
-                Stress.stressChange += Stress.lowSatietyStressChange;
-            }
-
-            if (Care.LowCare) {
-                Stress.stressChange += Stress.lowCareStressChange;
-            }
-
-            // Нужды закрыты — поселенец постепенно успокаивается
-            if (!Satiety.LowSatiety && !Care.LowCare) {
-                Stress.stressChange = Stress.highSatietyStressChange;
-            }
-
-            Stress.currentStress += Stress.stressChange;
-        }
-
         private void HandleSatiety() {
-            Satiety.currentSatiety += Satiety.satietyChange;
+            Satiety.currentSatiety += Satiety.satietyChange * _thirst.Get(_settler);
         }
 
         private void HandleCare() {
@@ -56,7 +28,6 @@ namespace AI.Node.Jobs {
 
         public override BTNodeState Evaluate() {
             _settler.Data.needsUpdateTimer += Time.deltaTime;
-            if (_settler.Data.Condition == SettlerCondition.Breakdown) Stress.breakdownTimer += Time.deltaTime;
 
             if (Settler.GlobalGodmode) return BTNodeState.Success;
 
@@ -64,18 +35,12 @@ namespace AI.Node.Jobs {
                 _settler.Data.needsUpdateTimer = 0;
 
                 HandleEnergy();
-                HandleStress();
                 HandleSatiety();
                 HandleCare();
 
                 Energy.currentEnergy = Mathf.Clamp(Energy.currentEnergy, 0, Energy.maxEnergy);
-                Stress.currentStress = Mathf.Clamp(Stress.currentStress, 0, Stress.maxStress);
                 Satiety.currentSatiety = Mathf.Clamp(Satiety.currentSatiety, 0, Satiety.maxSatiety);
                 Care.currentCare = Mathf.Clamp(Care.currentCare, 0, Care.maxCare);
-            }
-
-            if (Stress.breakdownTimer >= Stress.breakdownDuration) {
-                _settler.EndBreakdown();
             }
 
             if (_settler.Data.needs.Value != null) {

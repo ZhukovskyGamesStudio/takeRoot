@@ -19,6 +19,15 @@ namespace Survival {
         // Что ждёт в ближайшие сутки, ближнее первым
         IReadOnlyList<WeatherForecast> Forecast { get; }
 
+        // Сколько ещё продлится нынешняя погода
+        float HoursOfCurrent { get; }
+
+        // Насколько земля мокрая после дождя, 0…1
+        float Wetness { get; }
+
+        // 0 — тишь, 1 — метёт
+        float Wind { get; }
+
         // Насколько земля укрыта снегом, 0…1
         float SnowCover { get; }
 
@@ -29,6 +38,7 @@ namespace Survival {
 
     public struct WeatherForecast {
         public WeatherType Weather;
+        // Через сколько часов начнётся
         public float HoursLeft;
         public float Temperature;
     }

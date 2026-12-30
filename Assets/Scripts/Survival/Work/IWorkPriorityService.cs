@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using AI.Node;
 
 namespace Survival {
     public interface IWorkPriorityService : IService {
@@ -6,6 +8,15 @@ namespace Survival {
         int Get(AI.Settler settler, WorkType work);
         void Set(AI.Settler settler, WorkType work, int priority);
         event Action Changed;
+
+        // Растёт с каждым изменением: поселенцу дешевле сравнить число, чем пересобирать порядок дел
+        int Version { get; }
+
+        // Новое дело для всех поселенцев, одной строкой при регистрации своего сервиса:
+        // work.AddWork(WorkType.Repair, s => new Job_Repair(s), s => release(s));
+        // create — узел дерева: Failure, пока делать нечего, Running, пока занят. cancel освобождает всё занятое, когда дело прервали
+        void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null);
+        IReadOnlyList<ExtraWork> ExtraWorks { get; }
     }
 
     // Столбцы таблицы работ
@@ -19,5 +30,12 @@ namespace Survival {
         Build,
         Haul,
         Care
+    }
+
+    // Дело, которое добавила другая система
+    public class ExtraWork {
+        public WorkType Type;
+        public Func<AI.Settler, BTNode> Create;
+        public Action<AI.Settler> Cancel;
     }
 }

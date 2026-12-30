@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 public class Farmer : MonoBehaviour, IPlanter {
@@ -40,7 +41,7 @@ public class Farmer : MonoBehaviour, IPlanter {
         _animator.LeanTo(target);
         _animator.PlayCraft();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(PlantTime, token);
+            await _asyncRunner.Wait(this.GetWorkTime(PlantTime), token);
             if (token.IsCancellationRequested) {
                 break;
             }
@@ -54,7 +55,7 @@ public class Farmer : MonoBehaviour, IPlanter {
         _animator.LeanTo(target);
         _animator.PlayCraft();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(HarvestTime, token);
+            await _asyncRunner.Wait(this.GetWorkTime(HarvestTime), token);
             if (token.IsCancellationRequested) {
                 break;
             }

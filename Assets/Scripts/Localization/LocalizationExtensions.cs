@@ -60,6 +60,9 @@ public static class LocalizationExtensions {
             DeathCause.Hunger => "не хватило воды или заряда",
             DeathCause.Care => "не хватило ухода",
             DeathCause.Hp => "смертельные раны",
+            DeathCause.Cold => "холод",
+            DeathCause.Overheat => "перегрев",
+            DeathCause.Rust => "ржавчина",
             _ => "причина смерти неизвестна"
         };
     }

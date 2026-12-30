@@ -16,6 +16,9 @@ namespace Survival {
         public float Sunlight => 1f;
         public IReadOnlyList<WeatherForecast> Forecast { get; } = new List<WeatherForecast>();
         public float SnowCover => 0f;
+        public float HoursOfCurrent => 12f;
+        public float Wetness => 0f;
+        public float Wind => 0f;
 
         public void Force(WeatherType weather, float hours) {
             _weather.Value = weather;
