@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -46,6 +48,12 @@ namespace LevelGeneration {
 
         // Кусок, который у каждого направления свой: первым идёт тот, что вдоль стены
         public static PipePart GetPart(PipePart first, PipeAxis axis) => first + (int)axis;
+
+        // Открытые трубы подвала. В девятиэтажках канализация пластиковая, в домах постарше чугунная
+        public static IEnumerable<(BasementPipe, PipeLook)> GetLooks(HousePlan basement) {
+            bool isOld = basement.IsApartments && !basement.IsTall;
+            return basement.Pipes.Where(p => !p.IsBuried).Select(p => (p, GetLook(p, isOld)));
+        }
 
         public static PipeLook GetLook(BasementPipe pipe, bool isOld) {
             bool isBig = pipe.Thickness == PipeThickness.Big, isMiddle = pipe.Thickness == PipeThickness.Middle;
