@@ -519,6 +519,160 @@
 всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
 Не дойти: {0}	Can't get there: {0}
 Не дойти до {0} из {1}: {2}	Can't reach {0} of {1}: {2}
+поленница	woodpile
+дрова на зиму, которую встретили без хозяев	firewood for a winter that came without its owners
+собирались чинить забор	somebody was going to fix the fence
+бочка	barrel
+в неё собирали дождь для огорода	it collected rain for the garden
+последний урожай так и не выкопали	nobody dug up the last harvest
+скамейка	bench
+здесь знали всё обо всех	they knew everything about everyone here
+будка	doghouse
+миска пустая, цепь отстёгнута	the bowl is empty, the chain is unclipped
+урна	litter bin
+мимо всё равно попадали чаще	most people still missed
+мусорная площадка	garbage site
+раздельный сбор, если приглядеться	sorted waste, if you look closely
+седан	sedan
+хэтчбек	hatchback
+кроссовер	crossover
+завести не выйдет, зато внутри полно железа	it won't start, but there is plenty of metal inside
+шторы	curtains
+ткани хватит на одеяло маленькому поселенцу	enough cloth for a small settler's blanket
+полить и разбудить	water and wake up
+стенд занят	the stand is busy
+починить найденного	repair a found robot
+собрать тостер с нуля	assemble a toaster from scratch
+несут	being carried
+ждёт мастера	waiting for a mechanic
+нужны детали	needs parts
+чинится	being repaired
+нет тока рядом	no power nearby
+заряжается	charging
+починка	repair
+прорастить ромашку	grow a chamomile
+сажают	being planted
+можно посадить	ready to plant
+росток	sprout
+Гость	Guest
+Принять	Accept
+Отказать	Refuse
+К дому вышло одинокое растение: {0}. Просится жить с вами.\n\nЛишние руки пригодятся, но каждому растению нужны вода, тёплое место и кровать.	A lonely plant has come to the house: {0}. It asks to live with you.\n\nExtra hands are useful, but every plant needs water, a warm place and a bed.
+К дому пришёл одинокий робот: {0}. Просится жить с вами.\n\nЛишние руки пригодятся, но каждому роботу нужны ток, прохлада и место для сна.	A lonely robot has come to the house: {0}. It asks to live with you.\n\nExtra hands are useful, but every robot needs power, a cool place and somewhere to sleep.
+Запасти воду	Store some water
+Без воды растения гибнут на второй день. Постройте кулер: растения сами наполнят его и будут из него пить.	Without water plants die on the second day. Build a cooler: the plants will fill it and drink from it on their own.
+построить кулер	build a cooler
+набрать воды	collect water
+Уложить растения спать	Give the plants beds
+На голой земле растения спят плохо и просыпаются не в духе. Их кровати есть в книге построек. Летом хорошо и на улице, но к осени кровати понадобятся в тёплой комнате.	Plants sleep badly on bare ground and wake up grumpy. Their beds are in the building book. In summer outdoors is fine, but by autumn the beds must be in a warm room.
+кровати для растений	beds for plants
+Вырастить новенького	Grow a newcomer
+Больше рук — больше дел за день. Семена лежат на кухнях и в кладовых. Поставьте проращиватель в тепле и на свету, посадите ромашку и поливайте: через три дня она станет поселенцем.	More hands get more done in a day. Seeds are found in kitchens and pantries. Put a germinator in a warm and bright place, plant a chamomile and water it: in three days it becomes a settler.
+построить проращиватель	build a germinator
+посадить семена	plant the seeds
+дождаться нового поселенца	wait for the new settler
+Найти ток	Find power
+Разряженный робот погибает. Пока в городе есть ток, роботы сами подключаются к розеткам в разведанных комнатах. Сеть скоро отключат, поэтому заранее постройте свою динамо-машину или батарею.	A drained robot dies. While the city still has power, robots plug into sockets in explored rooms on their own. The grid will go down soon, so build your own dynamo or battery early.
+найти живую розетку	find a working socket
+запасти свой заряд	store your own charge
+Уложить роботов спать	Give the robots beds
+На полу робот отдыхает вдвое дольше. Поставьте кровати роботов в прохладной комнате: в жаре они перегреваются.	A robot rests twice as long on the floor. Put robot beds in a cool room: they overheat in the warmth.
+кровати для роботов	beds for robots
+Починить новенького	Repair a newcomer
+В домах спят сломанные тостеры и лампы, над ними мерцает искра. Постройте ремонтный стенд у розетки или батареи, прикажите отнести на него находку и принесите детали.	Broken toasters and lamps sleep in the houses, a spark flickers above them. Build a repair stand next to a socket or a battery, order the find carried there and bring parts.
+построить ремонтный стенд	build a repair stand
+починить робота	repair a robot
+Осмотреть свой дом	Look around your house
+Стены здесь не строят, поэтому сначала узнайте, какие комнаты есть: светлая у окна для растений, прохладная для роботов. Прикажите разведать комнаты и обыскать шкафы.	Walls are not built here, so first learn which rooms there are: a bright one by the window for plants, a cool one for robots. Order rooms explored and cabinets searched.
+заглянуть в комнаты дома	look into the rooms
+Подготовиться к зиме	Prepare for winter
+Зимой на улице до −15, а город останется без тока, воды и тепла. Растения выживут только в тёплой комнате с печкой, роботам нужен свой ток. Договоритесь, кому какая комната, и сделайте запасы до двенадцатого дня.	Winter gets down to −15 outside, and the city loses power, water and heating. Plants survive only in a warm room with a stove, robots need power of their own. Agree on who gets which room and stock up before day twelve.
+кровати растений в тёплой комнате	plant beds in a warm room
+растопить свою печку	light a stove of your own
+запас топлива	fuel supply
+запас воды	water supply
+запас заряда	charge supply
+Пережить зиму	Survive the winter
+Держите печку растопленной, а растения рядом с ней. Роботам холод нравится, но их комната не должна промёрзнуть совсем. С весной всё снова пойдёт в рост.	Keep the stove burning and the plants next to it. Robots like the cold, but their room must not freeze through. In spring everything will grow again.
+дожить до весны	make it to spring
+Освободить магазин	Take back the shop
+В магазине устроил берлогу медведь. Внутри много добра и холодная кладовая. В драке он сильнее, поэтому сначала окрепните, а потом выживайте его ловушками, приманкой, шумом и светом.	A bear made its den in the shop. There are plenty of goods and a cold storeroom inside. It wins any fight, so grow stronger first, then drive it out with traps, bait, noise and light.
+прогнать медведя насовсем	drive the bear away for good
+в поселении новенький: {0}	a newcomer joined: {0}
+не стало поселенца: {0}	a settler is gone: {0}
+сделано: {0}	done: {0}
+наступила осень	autumn came
+наступила зима	winter came
+наступила весна	spring came
+наступило лето	summer came
+Поселение прижилось!	The settlement took root!
+Никого не осталось	Nobody is left
+Играть дальше	Keep playing
+Осмотреться	Look around
+Зима позади, магазин снова ваш.	Winter is behind and the shop is yours again.
+Зима позади, поселение живо.	Winter is behind and the settlement lives.
+Дом опустел. В следующий раз запасов нужно больше.	The house is empty. Next time you will need more supplies.
+Прожито дней: {0}	Days lived: {0}
+Растений: {0}, роботов: {1}	Plants: {0}, robots: {1}
+Выращено: {0}, починено: {1}, приютили: {2}	Grown: {0}, repaired: {1}, taken in: {2}
+Погибло: {0}	Lost: {0}
+день {0}: {1}	day {0}: {1}
+Проращиватель	Germinator
+Ремонтный стенд	Repair stand
+Спящий робот	Sleeping robot
+Живой, но разряжен и сломан. Отнесите на ремонтный стенд, и в поселении станет на одного робота больше.	Alive, but drained and broken. Carry it to a repair stand and the settlement gains a robot.
+Засохший суккулент	Dried succulent
+Держится на последней капле. Полейте в тепле, и он проснётся. Вырастить такого из семян нельзя.	Hanging on by the last drop. Water it somewhere warm and it wakes up. It cannot be grown from seeds.
+Боря	Borya
+Варя	Varya
+Глаша	Glasha
+Даня	Danya
+Егор	Yegor
+Женя	Zhenya
+Зина	Zina
+Игнат	Ignat
+Клава	Klava
+Лёва	Lyova
+Люся	Lyusya
+Макар	Makar
+Маша	Masha
+Митя	Mitya
+Нина	Nina
+Никита	Nikita
+Оля	Olya
+Петя	Petya
+Рита	Rita
+Рома	Roma
+Саша	Sasha
+Света	Sveta
+Сёма	Syoma
+Соня	Sonya
+Степан	Stepan
+Тася	Tasya
+Тимофей	Timofey
+Толик	Tolik
+Ульяна	Ulyana
+Федя	Fedya
+Филипп	Filipp
+Шура	Shura
+Эдик	Edik
+Юля	Yulya
+Яша	Yasha
+Агата	Agata
+Антон	Anton
+Аркаша	Arkasha
+Валера	Valera
+Вася	Vasya
+Витя	Vitya
+Галя	Galya
+Гена	Gena
+Денис	Denis
+Захар	Zakhar
+Инна	Inna
+Катя	Katya
+Костя	Kostya
+Лида	Lida
+Лиза	Liza
 Батареи остывают: часов через {0} отопление встанет на время	Radiators are cooling: heating stops for a while in about {0} h
 Батареи остыли, но ещё могут ожить	The radiators went cold but may come back
 Батареи снова теплеют	The radiators are warming up again
@@ -578,9 +732,9 @@
 зарядная стойка	charging dock
 копит ток из дома и заряжает роботов втрое быстрее розетки. Нужен ток в доме	stores house power and charges robots three times faster than a socket. Needs power in the house
 Проращивание	Sprouting
-проращиватель	sprouter
 проращиватель: из семян и земли вырастает новое растение-поселенец. Семена ищите в домах	sprouter: a new plant settler grows from seeds and soil. Look for seeds in houses
 Починка роботов	Robot repair
+проращиватель	sprouter
 ремонтный стенд	repair stand
 ремонтный стенд: найденного сломанного робота можно оживить. Нужны провода и платы	repair stand: bring a broken robot you found back to life. Needs wire and microchips
 Свой запас тока	Stored power
@@ -736,7 +890,6 @@
 чуткий к явлению	sensitive to the phenomenon
 Заранее чувствует странную погоду и любит аномалии, но сама она его пугает.	Feels strange weather in advance and likes anomalies, but the weather itself frightens them.
 приказы	orders
-починка	repair
 вода и ток	water and power
 исследования	research
 станки	workbenches
@@ -901,6 +1054,9 @@
 свои растения	our plants
 солнце в окнах	sun in the windows
 стены и вещи	walls and furniture
+переждали толпу людей, все целы	waited out the crowd, everyone is safe
+толпа людей застала нас врасплох	the crowd caught us off guard
+медведь ушёл из магазина	the bear left the shop
 через {0} ч	in {0} h
 Приоритеты работ	Work priorities
 Что греет и что холодит	What warms and what cools
@@ -913,24 +1069,24 @@
 Показать связь	Show telecom
 Температура комнат: где тепло растениям, где прохладно роботам	Room temperature: warm for plants, cool for robots
 Влажность комнат: где сыро растениям, где сухо роботам	Room humidity: moist for plants, dry for robots
-поленница	woodpile
-дрова на зиму, которую встретили без хозяев	firewood for a winter that came without its owners
-собирались чинить забор	somebody was going to fix the fence
-бочка	barrel
-в неё собирали дождь для огорода	it collected rain for the garden
-последний урожай так и не выкопали	nobody dug up the last harvest
-скамейка	bench
-здесь знали всё обо всех	they knew everything about everyone here
-будка	doghouse
-миска пустая, цепь отстёгнута	the bowl is empty, the chain is unclipped
-урна	litter bin
-мимо всё равно попадали чаще	most people still missed
-мусорная площадка	garbage site
-раздельный сбор, если приглядеться	sorted waste, if you look closely
-седан	sedan
-хэтчбек	hatchback
-кроссовер	crossover
-завести не выйдет, зато внутри полно железа	it won't start, but there is plenty of metal inside
-шторы	curtains
-ткани хватит на одеяло маленькому поселенцу	enough cloth for a small settler's blanket
 плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts
+исследовать проращивание	research sprouting
+исследовать починку роботов	research robot repair
+отнести на стенд	carry to the stand
+уже идут	on the way
+нужен стенд	needs a stand
+сломан	broken
+нет места	no room
+засохло	dried out
+никого не нашли	none found yet
+можно чинить	can be repaired
+можно собрать	can be built
+нужны семена	needs seeds
+завял	withered
+сохнет	drying out
+мёрзнет	freezing
+темно	too dark
+ждёт места	waiting for room
+медленно	slowly
+Нужны 3 семени и 4 земли. Росток любит тепло, свет и воду, взрослеет три дня.	Needs 3 seeds and 4 dirt. The sprout likes warmth, light and water and grows up in three days.
+Починка: 4 металла, 3 провода, 1 микросхема. Новый тостер: 14, 8, 3. Рядом нужен ток.	Repair: 4 metal, 3 wires, 1 microchip. New toaster: 14, 8, 3. Power must be nearby.
