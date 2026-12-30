@@ -160,7 +160,9 @@ Shader "TakeRoot/SeasonSprite"
                 float right = 11 + ragged, down = 25 + ragged, left = 4 + floor(ragged * 0.4);
                 bool isEnd = _Base > 0.5;
                 bool isTop = IsSolid(uv, texel, -left, 0, true) && IsSolid(uv, texel, right, 0, true) && (!isEnd || IsSolid(uv, texel, 0, -down, false));
-                if (!isTop || _SnowCover < 0.3)
+                // Сначала островками, сплошь только к середине зимы
+                float covered = Noise(p * float2(1.1, 2.3) + 3.7) * 0.7 + Noise(p * 4.9) * 0.3;
+                if (!isTop || covered > _SnowCover * 1.7 - 0.15)
                 {
                     return 0;
                 }
