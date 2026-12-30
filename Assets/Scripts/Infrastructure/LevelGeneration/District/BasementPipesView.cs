@@ -10,7 +10,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            PipesView.Create("BasementPipes", basement, PipeSheet.GetOpen(basement), position, root, config);
+            PipesView.Create("BasementPipes", basement, PipeSheet.GetLooks(basement), position, root, config);
         }
     }
 }

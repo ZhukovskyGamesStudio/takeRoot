@@ -40,7 +40,7 @@ namespace LevelGeneration {
         }
 
         private bool LeaveAll() {
-            _columns = PipeTiler.GetColumns(_basement, PipeSheet.GetOpen(_basement));
+            _columns = PipeTiler.GetColumns(_basement, PipeSheet.GetLooks(_basement));
             bool isMoved = false;
             foreach (PipeColumn column in _columns.Where(c => c.Look >= PipeLook.Cable && !c.IsTap && IsOnPipe(c.Look, c.Area)).ToList()) {
                 isMoved |= Leave(column);

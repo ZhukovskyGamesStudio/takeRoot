@@ -46,8 +46,22 @@ namespace LevelGeneration {
             return new RectInt(block.x + Cell * (2 + (int)part % row), block.y + Cell * (1 + (int)part / row), Cell, Cell);
         }
 
+        // Чей это кусок листа. axis — у полосы её направление, у остальных деталей пусто. Общие детали ничьи
+        public static bool TryGetLook(RectInt source, out PipeLook look, out PipeAxis? axis) {
+            look = (PipeLook)(source.y / BlockHeight * Columns + source.x / BlockWidth);
+            Vector2Int place = source.position - GetBlock(look);
+            axis = place.x < Cell ? PipeAxis.Deep : place.x < Cell * 2 ? PipeAxis.Up : place.y < Cell ? PipeAxis.Across : null;
+            return source.y < CommonY;
+        }
+
         // Кусок, который у каждого направления свой: первым идёт тот, что вдоль стены
         public static PipePart GetPart(PipePart first, PipeAxis axis) => first + (int)axis;
+
+        // Открытые трубы подвала. В девятиэтажках канализация пластиковая, в домах постарше чугунная
+        public static IEnumerable<(BasementPipe, PipeLook)> GetLooks(HousePlan basement) {
+            bool isOld = basement.IsApartments && !basement.IsTall;
+            return basement.Pipes.Where(p => !p.IsBuried).Select(p => (p, GetLook(p, isOld)));
+        }
 
         public static PipeLook GetLook(BasementPipe pipe, bool isOld) {
             bool isBig = pipe.Thickness == PipeThickness.Big, isMiddle = pipe.Thickness == PipeThickness.Middle;
@@ -61,9 +75,6 @@ namespace LevelGeneration {
                 _ => isBig || isMiddle ? PipeLook.Tray : pipe.Kind == NetworkKind.Telecom ? PipeLook.CableGrey : PipeLook.Cable
             };
         }
-
-        // В девятиэтажках канализация пластиковая, в домах постарше чугунная
-        public static List<(BasementPipe Pipe, PipeLook Look)> GetOpen(HousePlan basement) => basement.Pipes.Where(p => !p.IsBuried).Select(p => (p, GetLook(p, basement.IsApartments && !basement.IsTall))).ToList();
 
         private static Vector2Int GetBlock(PipeLook look) => new((int)look % Columns * BlockWidth, (int)look / Columns * BlockHeight);
     }

@@ -46,6 +46,9 @@ namespace LevelGeneration {
         Floor,
 
         // Приходит к патрубку оборудования
-        Device
+        Device,
+
+        // Стояк внутри стены: на рисунке труба просто уходит в неё. Бывает только на схеме, см. DrawnPipes
+        Riser
     }
 }
