@@ -67,13 +67,13 @@ namespace Survival {
         }
 
         private void WakeUp(AI.Settler settler, Night night) {
-            bool isBad = Remember(settler, night, night.GroundHours, "спал на голой земле", -7f);
-            isBad |= Remember(settler, night, night.HumHours, "кто-то гудел всю ночь", -7f);
-            isBad |= Remember(settler, night, night.ColdHours, "мёрз во сне", -6f);
+            bool isBad = Remember(settler, night, night.GroundHours, "сон на голой земле", -7f);
+            isBad |= Remember(settler, night, night.HumHours, "гул рядом всю ночь", -7f);
+            isBad |= Remember(settler, night, night.ColdHours, "холодно было спать", -6f);
             isBad |= Remember(settler, night, night.HotHours, "душная ночь", -6f);
             isBad |= Remember(settler, night, night.QuietHours, "странные сны", -5f);
             if (!isBad) {
-                _mood.Remember(settler, "хорошо выспался", 6f, RememberHours);
+                _mood.Remember(settler, "крепкий сон", 6f, RememberHours);
             }
         }
 

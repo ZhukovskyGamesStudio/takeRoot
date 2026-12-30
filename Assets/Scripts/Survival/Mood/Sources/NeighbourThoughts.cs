@@ -24,7 +24,7 @@ namespace Survival {
 
             if (_traits.Has(settler, SettlerTrait.Loner)) {
                 if (near == 0) {
-                    thoughts.Add(new Thought("наконец-то один", 6f));
+                    thoughts.Add(new Thought("наконец-то тишина", 6f));
                 } else if (near >= Crowd) {
                     thoughts.Add(new Thought("слишком много соседей", -8f, "Одиночке нужна своя комната или тихий угол двора."));
                 }
