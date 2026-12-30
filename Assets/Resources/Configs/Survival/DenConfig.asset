@@ -13,8 +13,34 @@ MonoBehaviour:
   m_Name: DenConfig
   m_EditorClassIdentifier: 
   Material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  MarkMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  Walk:
+  - {fileID: 21300000, guid: a1c8d47cd8b54514a69ba5a83ce3cf82, type: 3}
+  - {fileID: 21300000, guid: 48b6d36e848040a8814ebfad98508e56, type: 3}
+  - {fileID: 21300000, guid: cc0792a190e440e4942028cb2a6c910b, type: 3}
+  - {fileID: 21300000, guid: 91e786708bc1496db0be1f1d8132044b, type: 3}
+  - {fileID: 21300000, guid: 5345196531474e3aae5f029e99a586ed, type: 3}
+  - {fileID: 21300000, guid: cfdc55166f30470cbee1e0b0d7615ac8, type: 3}
+  Idle:
+  - {fileID: 21300000, guid: 004957d08b164374bb48415637bce3f7, type: 3}
+  - {fileID: 21300000, guid: 9ed16d9588ab42b3aa1babb17ddc26c6, type: 3}
+  Sniff:
+  - {fileID: 21300000, guid: 8cfe3b73b700459cbcf6fecd7947854b, type: 3}
+  - {fileID: 21300000, guid: 3063d1f05c5d404f8eaca0543dd1dbce, type: 3}
+  Roar:
+  - {fileID: 21300000, guid: 5d0f87819b414e3295d13237ce0e9319, type: 3}
+  - {fileID: 21300000, guid: 884db1062b124355a94b71fc5c477330, type: 3}
+  - {fileID: 21300000, guid: e906313acdc24e819129190234e36b87, type: 3}
+  Sit:
+  - {fileID: 21300000, guid: 7fed0dde01cf44c29e0fee3181f70bd4, type: 3}
+  - {fileID: 21300000, guid: 913d3c6d96b4449985f0c0e06514e053, type: 3}
+  Sleep:
+  - {fileID: 21300000, guid: f3cb52a8c9f5499e823e69306fe3d3b6, type: 3}
+  - {fileID: 21300000, guid: 228870c811ba4bf99bba0b7d4fe5b32c, type: 3}
   Snore:
   - {fileID: 21300000, guid: b3632594204163f438aff04e9e12a6f8, type: 3}
   - {fileID: 21300000, guid: c5559100ad8b93648b945b47d6ac0dca, type: 3}
   - {fileID: 21300000, guid: 83d81d5944ff8fb4a814b0e8dcaec5dd, type: 3}
   - {fileID: 21300000, guid: 4b57f6a928fd38d459626bd4ba8048dd, type: 3}
+  Track: {fileID: 21300000, guid: deafc509c8dc4af0af29007c09f4782b, type: 3}
+  Mark: {fileID: 21300000, guid: dc2df9a54a164a70b571b63310f0a03a, type: 3}

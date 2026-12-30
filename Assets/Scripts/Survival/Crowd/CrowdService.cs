@@ -134,7 +134,7 @@ namespace Survival {
                 Add(_crowd, road[0], new CrowdHabit(_map, road, side, i * DelayBetween * Random.Range(0.8f, 1.2f)));
             }
 
-            _news.Tell(NotificationType.Alarm, "Толпа идёт. Сидите тихо, она пройдёт мимо");
+            _news.TellAt(road[0], "Затаитесь: клавиша X", NotificationType.Alarm, "Толпа идёт. Сидите тихо, она пройдёт мимо");
             return true;
         }
 

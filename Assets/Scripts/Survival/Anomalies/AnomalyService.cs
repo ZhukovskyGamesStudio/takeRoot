@@ -143,7 +143,7 @@ namespace Survival {
 
                 anomaly.IsKnown = true;
                 PathHazards.Set(anomaly, GetCells(anomaly));
-                _news.Tell(NotificationType.Warning, "Аномалия «{0}». {1}", Localization.Get(GetName(anomaly.Type)), Localization.Get(GetDescription(anomaly.Type)));
+                _news.TellAt(anomaly.Center, GetDescription(anomaly.Type), NotificationType.Warning, "Аномалия «{0}»", Localization.Get(GetName(anomaly.Type)));
                 Discovered?.Invoke(anomaly);
             }
         }

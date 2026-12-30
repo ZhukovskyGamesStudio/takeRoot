@@ -51,7 +51,7 @@ namespace Survival {
 
         public void Update() {
             // Зомби обновляет и Unity, и общий список обновлений
-            if (_lastFrame == Time.frameCount) {
+            if (_body == null || _lastFrame == Time.frameCount) {
                 return;
             }
 
@@ -131,8 +131,9 @@ namespace Survival {
             if (Vector2.Distance(Prey.transform.position, Position) < _config.HitRadius) {
                 _animator.PlayAttack();
                 _isAnimatedWalk = false;
-                _senses.Hurt(Prey, _config.HitWound);
+                AI.Settler victim = Prey;
                 LoseInterest();
+                _senses.Hurt(victim, _config.HitWound);
             }
         }
 
@@ -184,6 +185,7 @@ namespace Survival {
 
         public void Leave() {
             if (_body != null && _body.NetworkObject.IsSpawned) {
+                _body.Dispose();
                 _body.NetworkObject.Despawn();
             }
         }

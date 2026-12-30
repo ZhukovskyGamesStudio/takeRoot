@@ -7,6 +7,8 @@ using Object = UnityEngine.Object;
 
 namespace Survival {
     public class DenService : IDenService, IUpdatable {
+        // Перед самым входом тоже не прячутся
+        private const int Porch = 2;
         private const float WarnDistance = 14f, SlowInterval = 1f;
 
         // Сцена и сеть поднимаются не сразу
@@ -102,10 +104,10 @@ namespace Survival {
             }
 
             ChillStoreroom();
-            PathHazards.Set(this, _rooms.Rooms.Where(r => r.House == Den.House).SelectMany(r => r.Cells));
+            PathHazards.Set(this, new RectInt(Den.House.Area.position + Vector2Int.down * Porch, Den.House.Area.size + Vector2Int.up * Porch).GetCells());
             Sprite mark = _config.Mark != null ? _config.Mark : _config.Track;
-            _mark = DenMark.Create(mark, _config.Material, MarkPosition);
-            _news.Tell(NotificationType.Warning, "В магазине рядом живёт медведь. Там много добра, но пока туда лучше не ходить");
+            _mark = DenMark.Create(mark, _config.MarkMaterial, MarkPosition);
+            _news.TellAt(MarkPosition, "Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью", NotificationType.Warning, "Рядом берлога медведя. Там много добра, но пока туда лучше не ходить");
         }
 
         // Самое просторное место зала
@@ -167,7 +169,7 @@ namespace Survival {
         private void WarnNearby() {
             bool isNear = ActiveObjects<AI.Settler>.All.Any(s => s.Mover != null && Vector2.Distance(s.PosOnGrid, MarkPosition) < WarnDistance);
             if (isNear && !_isWarned) {
-                _news.Tell(NotificationType.Warning, Bear.IsAsleep ? "Берлога рядом. Медведь спит: не шумите" : "Берлога рядом. Хозяин где-то поблизости");
+                _news.TellAt(MarkPosition, null, NotificationType.Warning, Bear.IsAsleep ? "Берлога рядом. Медведь спит: не шумите" : "Берлога рядом. Хозяин где-то поблизости");
             }
 
             _isWarned = isNear;
@@ -180,7 +182,7 @@ namespace Survival {
             PathHazards.Remove(this);
             Object.Destroy(_mark.gameObject);
             Bear.GoAway();
-            _news.Tell(NotificationType.Info, "Медведь ушёл насовсем. Магазин ваш!");
+            _news.TellAt(MarkPosition, "Обыщите её: внутри запасы и холодная кладовая", NotificationType.Info, "Медведь ушёл насовсем. Берлога ваша!");
             Cleared?.Invoke();
         }
 
