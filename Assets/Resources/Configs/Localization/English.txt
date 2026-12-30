@@ -389,3 +389,118 @@
 Водозабор	Water intake
 Очистные	Sewage works
 ГРС	Gas distribution station
+Цель достигнута: {0}	Goal reached: {0}
+Мёрзнут	Freezing
+Отведите их в тёплую комнату: печка, занавес в проём, утеплённое окно	Take them to a warm room: a stove, a curtain in the doorway, an insulated window
+Перегреваются	Overheating
+Отведите их в прохладную комнату: подвал, вентилятор, перекрытая батарея	Take them to a cool room: a basement, a fan, a radiator turned off
+Грустят	Sad
+Выберите поселенца: рядом с ним написано, чего ему не хватает	Select a settler to see what they are missing
+Цели: {0}	Goals: {0}
+на улице {0}	outdoors {0}
+Температура	Temperature
+Влажность	Humidity
+слишком холодно	too cold
+слишком жарко	too hot
+слишком сыро	too damp
+слишком сухо	too dry
+холодновато	chilly
+жарковато	warm
+сыровато	a bit damp
+суховато	a bit dry
+удобно	comfortable
+растениям {0}	plants: {0}
+роботам {0}	robots: {0}
+сейчас здесь: {0}, спальных мест: {1}	here now: {0}, beds: {1}
+улица	outdoors
+под открытым небом	under the open sky
+подвал	basement
+этаж {0}	floor {0}
+прихожая	hallway
+гостиная	living room
+кухня	kitchen
+спальня	bedroom
+кабинет	study
+ванная	bathroom
+туалет	toilet
+кладовка	pantry
+мастерская	workshop
+лестничная площадка	landing
+лестница	stairwell
+тамбур	vestibule
+крыльцо	porch
+гараж	garage
+трансформаторная	transformer room
+торговый зал	shop floor
+склад	storeroom
+комната персонала	staff room
+сарай	shed
+коридор	corridor
+класс	classroom
+столовая	canteen
+кухня столовой	canteen kitchen
+спортзал	gym
+раздевалка	changing room
+библиотека	library
+игровая	playroom
+спальня группы	dormitory
+музыкальный зал	music hall
+медкабинет	medical room
+прачечная	laundry
+шахта лифта	lift shaft
+тепловой пункт	heat point
+проход подвала	basement passage
+узел ввода	utility inlet
+электрощитовая	switchroom
+кладовая жильцов	residents' storage
+погреб	cellar
+комната	room
+на грани срыва	about to break down
+грустит	sad
+в порядке	fine
+в восторге	inspired
+{0}, скорость работы {1} %	{0}, work speed {1}%
+Пройдёт через {0} ч	Fades in {0} h
+{0}: перебои через {1}	{0}: outage in {1}
+{0}: конец через {1}	{0}: gone in {1}
+{0}: перебои в городе	{0}: city outage
+{0}: город больше не подаёт	{0}: the city no longer supplies it
+Ток	Power
+Фонари	Street lights
+Стоки	Sewage
+Роботам понадобится свой ток: генератор и зарядные места	Robots will need their own power: a generator and charging spots
+Растениям понадобится своё тепло: печка, занавес в проём, утеплённые окна	Plants will need their own heat: a stove, doorway curtains, insulated windows
+Проживём и без этого	We can live without it
+Растениям понадобится запас воды: наполните баки и кулеры	Plants will need a water supply: fill tanks and coolers
+{0} дн	{0} d
+{0} ч	{0} h
+Растениям на улице {0}	Plants outdoors: {0}
+Роботам на улице {0}	Robots outdoors: {0}
+Влажность {0} %	Humidity {0}%
+{0}, день {1} из {2}	{0}, day {1} of {2}
+Через {0} ч: {1}, {2}	In {0} h: {1}, {2}
+{0}: клик меняет сразу у всех	{0}: click to change for everyone
+и ещё {0}	and {0} more
+Уведите своих внутрь или обойдите	Take your settlers inside or go around
+Наполните кулер или пустите воду по трубам	Fill a cooler or run water through the pipes
+Нужна розетка с током или зарядное место	They need a live socket or a charging spot
+Каждому нужно своё место отдыха	Everyone needs their own place to rest
+За ними ухаживают другие поселенцы: поднимите приоритет ухода	Other settlers look after them: raise the care priority
+Кулер строится в разделе «Постройки» и наполняется водой	Build a cooler from the Buildings panel and fill it with water
+Проверьте автоматы в щите или подключите свой генератор	Check the breakers or connect your own generator
+Осмотрите дом: роботы заряжаются от розеток	Explore the house: robots charge from sockets
+Постройте место отдыха там, где удобно этой расе	Build a rest spot where this race is comfortable
+Без склада добытое лежит на полу	Without storage everything lies on the floor
+Постройте ещё один ящик	Build another crate
+Обыщите или разберите мебель, либо снесите чертёж	Search or dismantle furniture, or cancel the blueprint
+Откройте «Технологии» и выберите, что изучать	Open Technologies and pick something to study
+Что сделать	What to do
+Мысли	Thoughts
+Характер	Character
+Откуда тепло	Where the heat comes from
+Откуда влага	Where the moisture comes from
+Кто чем занят	Who does what
+4 - раньше всего, 1 - в последнюю очередь, прочерк - не делает. Левый клик больше, правый меньше	4 - first, 1 - last, dash - never. Left click raises, right click lowers
+поселенец	settler
+удобно растениям	good for plants
+удобно роботам	good for robots

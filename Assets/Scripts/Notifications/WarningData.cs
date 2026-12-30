@@ -23,7 +23,7 @@ public class WarningData {
 
         // При полусотне поселенцев все имена в строку не влезут
         string names = string.Join(", ", troubled.Take(MaxNames).Select(s => Localization.Get(s.Data.names.Name)));
-        string left = troubled.Count > MaxNames ? Localization.Get(" и ещё {0}", troubled.Count - MaxNames) : string.Empty;
+        string left = troubled.Count > MaxNames ? " " + Localization.Get("и ещё {0}", troubled.Count - MaxNames) : string.Empty;
         return new WarningData { Message = $"{Localization.Get(titleKey)}: {names}{left}", Hint = hint, Position = troubled[0].transform.position };
     }
 }
