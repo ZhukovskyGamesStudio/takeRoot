@@ -287,7 +287,7 @@ Shader "TakeRoot/SeasonSprite"
                         // Крыша светлеет ровно, ярче верхний край, а вблизи ещё рёбра и швы
                         float usual = dot(c, half3(0.3, 0.59, 0.11));
                         float around = (GetLight(uv, texel, 2, 0, usual) + GetLight(uv, texel, -2, 0, usual) + GetLight(uv, texel, 0, 2, usual) + GetLight(uv, texel, 0, -2, usual)) / 4;
-                        float white = isEdge ? 0.6 : usual > around + 0.012 ? lerp(0.2, 0.36, near) : 0.2;
+                        float white = isEdge ? 0.6 : usual > around + 0.035 ? lerp(0.2, 0.32, near) : 0.2;
                         return lerp(c, half3(0.8, 0.87, 0.95), white * _Frost);
                     }
 
