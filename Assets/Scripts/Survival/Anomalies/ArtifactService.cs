@@ -69,20 +69,20 @@ namespace Survival {
                 _nextBirth = _clock.Now + _config.ArtifactEveryDays * 24f * Random.Range(0.8f, 1.2f);
             }
 
-            if (TrySpawn()) {
-                _news.Tell(NotificationType.Info, isAfterStrange ? "После странной погоды у аномалии что-то появилось" : "У одной из аномалий что-то блестит");
+            if (TrySpawn() is { } place) {
+                _news.TellAt(place, "Отнесите находку в комнату, где она нужнее", NotificationType.Info, isAfterStrange ? "После странной погоды у аномалии что-то появилось" : "У одной из аномалий что-то блестит");
             }
         }
 
-        public bool TrySpawn(Anomaly at = null) {
+        public Vector2Int? TrySpawn(Anomaly at = null) {
             if (_anomalies.Anomalies.Count == 0 || at == null && _resources.ResourcesOnGround.Count(r => IsArtifact(r.Type)) >= _config.MaxLying) {
-                return false;
+                return null;
             }
 
             Anomaly anomaly = at ?? _anomalies.Anomalies[Random.Range(0, _anomalies.Anomalies.Count)];
             ResourceType type = AnomalyConfig.GetArtifact(anomaly.Type);
             if (_configs.ResourcesConfig.ResourcesPrefabs.All(p => p.Type != type)) {
-                return false;
+                return null;
             }
 
             // Внутри круга: за находкой надо сунуться
@@ -90,11 +90,11 @@ namespace Survival {
                 Vector2Int cell = anomaly.Center + Vector2Int.RoundToInt(Random.insideUnitCircle * anomaly.Radius);
                 if (!_grid.IsOccupiedPos(cell.x, cell.y)) {
                     _resources.SpawnResource(new Vector3(cell.x, cell.y), type, 1);
-                    return true;
+                    return cell;
                 }
             }
 
-            return false;
+            return null;
         }
 
         private static bool IsArtifact(ResourceType type) => type is ResourceType.ArtifactEmber or ResourceType.ArtifactFrost or ResourceType.ArtifactGlow or ResourceType.ArtifactCalm;

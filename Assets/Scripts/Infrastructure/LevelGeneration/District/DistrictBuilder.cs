@@ -55,6 +55,11 @@ namespace LevelGeneration {
         // Сети улицы и всё, что от них зависит
         public DistrictUtilities Utilities { get; }
 
+        // Всё построенное и материал, которым оно нарисовано: погода одевает уличное в снег
+        public Transform Root => _root;
+        public Material TileMaterial => _config.TileMaterial;
+        public List<Renderer> Grass { get; } = new();
+
         public DistrictPlan Plan => _plan;
         private readonly DistrictPlan _plan;
         private readonly LootConfig _loot;
@@ -220,6 +225,8 @@ namespace LevelGeneration {
             Tilemap tufts = CreateTilemap("GrassTufts", TilemapType.Grass);
             tufts.GetComponent<TilemapRenderer>().sortingOrder = TuftsOrder;
             tiler.ScatterTufts(tufts, _grassPainter.Tufts);
+            Grass.Add(grass);
+            Grass.Add(tufts.GetComponent<TilemapRenderer>());
             _grassPainter.Clear();
             AddWalkable("Ground", _plan.Area);
             Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
@@ -733,6 +740,9 @@ namespace LevelGeneration {
                     break;
                 case WallItemType.Boiler:
                     panel.Init(cell, _waters[house].Get(plan.Plumbing.Points.Find(p => p.Type == PipePointType.Boiler).Flat).Common);
+                    break;
+                case WallItemType.Radiator:
+                    panel.Init(cell, new[] { Survival.RadiatorsFinder.GetValve(item, house, plan, position, Utilities) });
                     break;
                 default:
                     panel.Init(cell, _powers[house].GetSwitches(cell));
