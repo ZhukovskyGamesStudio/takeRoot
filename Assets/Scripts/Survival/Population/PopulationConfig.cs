@@ -109,7 +109,7 @@ namespace Survival {
         public int FirstGuestDay { get; private set; } = 5;
 
         [field: SerializeField]
-        public Vector2Int DaysBetweenGuests { get; private set; } = new(4, 6);
+        public Vector2Int DaysBetweenGuests { get; private set; } = new(3, 5);
 
         public SpeciesConfig Get(Subrace subrace) => Species.Find(s => s.Subrace == subrace);
     }

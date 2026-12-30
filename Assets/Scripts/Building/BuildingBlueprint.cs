@@ -72,6 +72,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private WorkplaceCellView _workplaceCellPrefab;
 
     private readonly List<WorkplaceCellView> _workplaceCells = new();
+    private WorkplaceGuard _guard;
     private IUpdateService _update;
     private IGridService _grid;
     private GridObject _gridObject;
@@ -169,6 +170,10 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     public int GetMissingAmount(ResourceType type) {
         return RequiredResources[type] - ReservedRequiredResources[type] - ResourceStorage[type];
     }
+
+    public IEnumerable<Vector2Int> WorkplaceCells => GetWorkplaces().Select(p => p.cell);
+
+    private List<(Vector2Int cell, RaceFlags races)> GetWorkplaces() => WorkplaceGuard.GetCells(_buildingPrefab.gameObject, transform.position).ToList();
 
     public bool CanBuild() {
         var canBuild = true;
@@ -275,7 +280,8 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void CheckObstacles() {
-        SetCanPlaceClientRpc(_placement == null ? _grid.CanBuild(_gridObject) : CanFitHere());
+        _guard ??= new WorkplaceGuard(_grid, _buildingService.Blueprints);
+        SetCanPlaceClientRpc(_placement == null ? _grid.CanBuild(_gridObject) && _guard.Allows(_gridObject, GetWorkplaces()) : CanFitHere());
     }
 
     private bool CanFitHere() {
@@ -305,6 +311,10 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private void TryPlaceBuildingBlueprint() {
         if (!_canPlace) {
+            if (IsHost && _placement == null && _grid.CanBuild(_gridObject)) {
+                ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, "Здесь стоит работник, место занято", transform.position, "К станкам и кроватям нужно подойти. Поставьте чертёж рядом");
+            }
+
             return;
         }
 

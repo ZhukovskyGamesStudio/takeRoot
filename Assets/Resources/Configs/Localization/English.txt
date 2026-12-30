@@ -1160,3 +1160,5 @@
 изучается	studying
 изучить	study
 стол (вкладка «станции»)	table (stations tab)
+Здесь стоит работник, место занято	A worker stands here, the spot is taken
+К станкам и кроватям нужно подойти. Поставьте чертёж рядом	Stations and beds need room to walk up to. Place the blueprint nearby
