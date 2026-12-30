@@ -2,6 +2,7 @@ using UnityEngine;
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 public class CareGiver : MonoBehaviour, ICareGiver {
@@ -33,7 +34,7 @@ public class CareGiver : MonoBehaviour, ICareGiver {
         _animator.LeanTo(target);
         _animator.PlayCraft();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(CareTime, token);
+            await _asyncRunner.Wait(this.GetWorkTime(CareTime), token);
             if (token.IsCancellationRequested) {
                 break;
             }

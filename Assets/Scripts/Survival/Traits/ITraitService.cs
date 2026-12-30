@@ -6,5 +6,8 @@ namespace Survival {
         bool Has(AI.Settler settler, SettlerTrait trait);
         string GetName(SettlerTrait trait);
         string GetDescription(SettlerTrait trait);
+
+        // Новичок с заранее известным характером. Без этого характер достаётся случайно при первом вопросе
+        void Set(AI.Settler settler, IEnumerable<SettlerTrait> traits);
     }
 }

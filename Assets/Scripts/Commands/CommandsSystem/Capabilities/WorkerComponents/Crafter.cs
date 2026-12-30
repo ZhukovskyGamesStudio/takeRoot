@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 public class Crafter : MonoBehaviour, ICrafter {
 	public float craftTime = 2f;
@@ -28,7 +29,7 @@ public class Crafter : MonoBehaviour, ICrafter {
 		_animator.LeanTo(craftingStation);
 		_animator.PlayCraft();
 		while (!token.IsCancellationRequested) {
-			await _asyncRunner.Wait(craftTime, token);
+			await _asyncRunner.Wait(this.GetWorkTime(craftTime), token);
 			if (token.IsCancellationRequested) {
 				break;
 			}

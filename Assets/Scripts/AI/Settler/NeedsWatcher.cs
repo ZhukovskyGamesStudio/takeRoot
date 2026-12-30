@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using CodeBase.Services;
+using Survival;
 using UnityEngine;
 
 namespace AI {
@@ -9,6 +11,8 @@ namespace AI {
         private const float RetryDelay = 10f;
 
         private readonly Settler _settler;
+        private readonly IComfortService _comfort;
+        private readonly IWorkPriorityService _works;
         private float _nextCheckTime;
 
         private SettlerData Data => _settler.Data;
@@ -16,6 +20,8 @@ namespace AI {
 
         public NeedsWatcher(Settler settler) {
             _settler = settler;
+            _comfort = ServiceLocator.Container.Single<IComfortService>();
+            _works = ServiceLocator.Container.Single<IWorkPriorityService>();
         }
 
         // Нужду закрыть не вышло: не дёргаем поселенца от работы каждую секунду
@@ -41,7 +47,7 @@ namespace AI {
         }
 
         // Короткий приказ игрока поселенец доводит до конца. Стройка и исследования могут длиться сколько угодно
-        private bool HasDirectOrder() {
+        public bool HasDirectOrder() {
             return Data.tactical.IsTactical && (Data.tactical.HasTacticalMovePos || Data.tactical.Target || Data.HasJob);
         }
 
@@ -60,7 +66,7 @@ namespace AI {
         }
 
         private bool CanGoToBed() {
-            return Needs.Energy.IsTired && Find<Bed>().Any(b => (b.IsFree || b == Data.targets.Bed) && b.Race == _settler.Race && _settler.Mover.HasPath(b.NearPos.position));
+            return _comfort.IsBedtime(_settler) || _comfort.WantsToSleep(_settler) && _comfort.FindBed(_settler) != null;
         }
 
         private bool CanGetCare() {
@@ -68,7 +74,7 @@ namespace AI {
         }
 
         private bool IsAwaitedForCare() {
-            return Find<CareStation>().Any(s => s.CareSettlerReady && !s.IsFree && s.IsFreeCaregiver && s.SettlerRace != _settler.Race &&
+            return _works.Get(_settler, WorkType.Care) > 0 && Find<CareStation>().Any(s => s.CareSettlerReady && !s.IsFree && s.IsFreeCaregiver && s.SettlerRace != _settler.Race &&
                                                 _settler.Mover.HasPath(s.CaregiverPos.position));
         }
 

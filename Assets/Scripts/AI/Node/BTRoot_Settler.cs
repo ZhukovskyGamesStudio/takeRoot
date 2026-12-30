@@ -2,59 +2,40 @@ using System.Collections.Generic;
 using AI.Behaviors;
 using AI.Node;
 using AI.Node.Jobs;
+using CodeBase.Services;
+using Survival;
 
 namespace AI {
     public class BTRoot_Settler : BTNode {
         private readonly Settler _settler;
-        private readonly BTNode _tactical, _nonTactical, _needs, _death, _interrupt;
+        private readonly IComfortService _comfort;
+        private readonly WorkSelector _works;
+        private readonly BTNode _tactical, _needs, _death, _interrupt, _leisure, _breakdown;
+        private readonly Behavior_SeekComfort _seekComfort;
         private readonly NeedsWatcher _watcher;
-        private bool _isServingNeeds;
+        private bool _isServingNeeds, _isBrokenDown;
         private bool _wasTactical;
 
-        public List<BTNode> Children => new() { _needs, _tactical, _nonTactical };
+        public List<BTNode> Children => new() { _seekComfort, _needs, _breakdown, _tactical, _works, _leisure };
 
         public BTRoot_Settler(Settler settler, ICommandService commands, ICraftingService crafting,
             IResourceManager resources, IBuildingService building, IFarmingService farming, ITimeScaleService timeScale,
             IResearchService researches, IStorageService storages, IExplorationService exploration, IHouseSwitchService switches) {
             _settler = settler;
-            var nonTactical = new Selector();
-            //находится в обычном режиме
-            nonTactical
-                
-                .AddChild(new Jobs(settler, commands, resources))
-                .AddChild(new Job_Explore(settler, exploration))
-                .AddChild(new Job_FlipSwitches(settler, switches))
-                .AddChild(new Job_HaulToStorage(settler, resources, storages, r => Job_HaulToStorage.IsOrdered(r, settler.Race)))
-                
-                //зарядка станций
-                .AddChild(new Job_ChargeDinamoMachine(settler))
-                .AddChild(new Job_FillCooler(settler))
-                .AddChild(new Job_ChargeTimeMachine(settler, timeScale))
-                
-                .AddChild(new Job_Research(settler, researches))
-                .AddChild(new Job_Craft(settler, crafting))
-                
-                //фермерство
-                .AddChild(new Job_Harvest(settler,farming))
-                .AddChild(new Job_Plant(settler,farming))
-                .AddChild(new Job_WaterPlant(settler,farming))
-                
-                .AddChild(new Job_Build(settler, building))
-                .AddChild(new Job_HaulResourceForCrafting(settler, crafting, resources))
-                .AddChild(new Job_HaulResourceForBuilding(settler, building, resources))
-                .AddChild(new Job_HaulToStorage(settler, resources, storages, r => !r.CommandTarget.Data.Reserved))
-                .AddChild(new Behavior_Idle(settler));
+            _comfort = ServiceLocator.Container.Single<IComfortService>();
+            _works = CreateWorks(settler, commands, crafting, resources, building, farming, timeScale, researches, storages, exploration, switches);
+            _leisure = new Behavior_Leisure(settler, _comfort);
+            _breakdown = new Behavior_Breakdown(settler);
+            _seekComfort = new Behavior_SeekComfort(settler, _comfort, ServiceLocator.Container.Single<IHealthService>(), ServiceLocator.Container.Single<IConfigsProvider>().Survival.Mood);
 
             //находится в тактическом режиме
             _tactical = new Behavior_Tactical(settler, resources, storages, building, crafting, researches);
-            _nonTactical = nonTactical;
             _death = new Behavior_Death(settler);
             // Сначала еда: пока поселенец спит или ждёт ухода, голод его не ждёт
             _needs = new Selector()
                 .AddChild(new Behavior_Electricity(settler))
                 .AddChild(new Behavior_Water(settler))
-                .AddChild(new Behavior_Energy(settler))         //Идет в кровать
-                .AddChild(new Behavior_CriticalTired(settler))
+                .AddChild(new Behavior_Energy(settler, _comfort))
                 .AddChild(new Behavior_Care(settler))
                 .AddChild(new Job_GiveCare(settler));
             _watcher = new NeedsWatcher(settler);
@@ -66,6 +47,16 @@ namespace AI {
             _death.Evaluate();
             if (_settler.Data.Dead) {
                 return _state = BTNodeState.Failure;
+            }
+
+            // Холод и дождь не ждут, пока поселенец выспится. Но короткий приказ игрока он сначала выполнит
+            if (!_watcher.HasDirectOrder() && _seekComfort.ShouldStart()) {
+                Interrupt();
+                _seekComfort.Begin();
+            }
+
+            if (_seekComfort.IsActive && _seekComfort.Evaluate() == BTNodeState.Running) {
+                return _state = BTNodeState.Running;
             }
 
             // Работа может длиться бесконечно, поэтому нужды проверяем поверх неё, а не после
@@ -86,7 +77,59 @@ namespace AI {
                 }
             }
 
-            return _state = _wasTactical ? _tactical.Evaluate() : _nonTactical.Evaluate();
+            // На срыв приказы не действуют
+            if (_settler.Data.Condition == SettlerCondition.Breakdown) {
+                if (!_isBrokenDown) {
+                    Interrupt();
+                    _isBrokenDown = true;
+                }
+
+                return _state = _breakdown.Evaluate();
+            }
+
+            if (_isBrokenDown) {
+                _isBrokenDown = false;
+                _breakdown.Reset();
+            }
+
+            return _state = _wasTactical ? _tactical.Evaluate() : LiveFreely();
+        }
+
+        private BTNodeState LiveFreely() {
+            if (_works.Evaluate() != BTNodeState.Running) {
+                return _leisure.Evaluate();
+            }
+
+            // Нашлось дело: прогулка и болтовня подождут
+            _leisure.Reset();
+            return BTNodeState.Running;
+        }
+
+        // Порядок строк важен при равных приоритетах. Чужие дела добавляются через IWorkPriorityService.AddWork
+        private WorkSelector CreateWorks(Settler settler, ICommandService commands, ICraftingService crafting,
+            IResourceManager resources, IBuildingService building, IFarmingService farming, ITimeScaleService timeScale,
+            IResearchService researches, IStorageService storages, IExplorationService exploration, IHouseSwitchService switches) {
+            WorkSelector works = new WorkSelector(settler, () => commands.GetJob(t => Action_FindJob.CanDo(settler, t)) != null, Interrupt)
+                .Add(WorkType.Orders, new Jobs(settler, commands, resources))
+                .Add(WorkType.Orders, new Job_Explore(settler, exploration))
+                .Add(WorkType.Orders, new Job_FlipSwitches(settler, switches))
+                .Add(WorkType.Orders, new Job_HaulToStorage(settler, resources, storages, r => Job_HaulToStorage.IsOrdered(r, settler.Race)))
+                .Add(WorkType.Utilities, new Job_ChargeDinamoMachine(settler), true)
+                .Add(WorkType.Utilities, new Job_FillCooler(settler))
+                .Add(WorkType.Utilities, new Job_ChargeTimeMachine(settler, timeScale), true);
+            foreach (ExtraWork extra in ServiceLocator.Container.Single<IWorkPriorityService>().ExtraWorks) {
+                works.Add(extra.Type, extra.Create(settler));
+            }
+
+            return works.Add(WorkType.Research, new Job_Research(settler, researches), true)
+                .Add(WorkType.Craft, new Job_Craft(settler, crafting), true)
+                .Add(WorkType.Farm, new Job_Harvest(settler, farming))
+                .Add(WorkType.Farm, new Job_Plant(settler, farming))
+                .Add(WorkType.Farm, new Job_WaterPlant(settler, farming))
+                .Add(WorkType.Build, new Job_Build(settler, building))
+                .Add(WorkType.Craft, new Job_HaulResourceForCrafting(settler, crafting, resources))
+                .Add(WorkType.Build, new Job_HaulResourceForBuilding(settler, building, resources))
+                .Add(WorkType.Haul, new Job_HaulToStorage(settler, resources, storages, r => !r.CommandTarget.Data.Reserved));
         }
 
         public void SyncMode() {
@@ -103,7 +146,10 @@ namespace AI {
             _interrupt.Evaluate();
             _needs.Reset();
             _tactical.Reset();
-            _nonTactical.Reset();
+            _works.Reset();
+            _leisure.Reset();
+            _seekComfort.Reset();
+            _breakdown.Reset();
         }
     }
 }

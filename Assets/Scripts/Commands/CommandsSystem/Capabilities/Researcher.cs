@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 namespace AI {
@@ -37,7 +38,7 @@ namespace AI {
 			_animator.PlayCraft();
 			researchStation.StartWorking();
 			while (!token.IsCancellationRequested) {
-				await _asyncRunner.Wait(researchTime, token);
+				await _asyncRunner.Wait(this.GetWorkTime(researchTime), token);
 				if (token.IsCancellationRequested) {
 					break;
 				}

@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 public class Waterer : MonoBehaviour, IWaterer {
@@ -34,7 +35,7 @@ public class Waterer : MonoBehaviour, IWaterer {
         _animator.LeanTo(target);
         _animator.PlayWater();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(waterTime, token);
+            await _asyncRunner.Wait(this.GetWorkTime(waterTime), token);
             if (token.IsCancellationRequested) {
                 break;
             }

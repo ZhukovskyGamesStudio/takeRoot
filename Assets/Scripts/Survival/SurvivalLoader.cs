@@ -16,9 +16,7 @@ namespace Survival {
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
             _services.RegisterSingle<IWeatherService>(new WeatherService());
             _services.RegisterSingle<IClimateService>(new ClimateService(Single<IWeatherService>()));
-            _services.RegisterSingle<ITraitService>(new TraitService());
-            _services.RegisterSingle<IMoodService>(new MoodService());
-            _services.RegisterSingle<IWorkPriorityService>(new WorkPriorityService());
+            new MoodLoader(_services, _district?.Plan).RegisterServices();
             _services.RegisterSingle<ILootService>(new LootService());
             _services.RegisterSingle<IPopulationService>(new PopulationService());
             _services.RegisterSingle<ICityDecayService>(new CityDecayService());

@@ -1,15 +1,20 @@
+using CodeBase.Services;
+using Survival;
+
 namespace AI.Node.Jobs {
     public class Action_SleepOnGround : BTNode {
-        private Settler _settler;
+        private readonly Settler _settler;
+        private readonly MoodConfig _config;
 
         public Action_SleepOnGround(Settler settler) {
             _settler = settler;
+            _config = ServiceLocator.Container.Single<IConfigsProvider>().Survival.Mood;
         }
 
         public override BTNodeState Evaluate() {
             if (!_settler.Data.needs.Value.Energy.isSleeping) {
                 _settler.Sleep();
-                _settler.Data.needs.Value.Energy.energyChange = _settler.Data.needs.Value.Energy.onGroundEnergyChange;
+                _settler.Data.needs.Value.Energy.energyChange = _config.SleepOnGround;
             }
 
             if (_settler.Data.needs.Value.Energy.IsRested) {
