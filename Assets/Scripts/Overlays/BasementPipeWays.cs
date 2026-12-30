@@ -243,7 +243,9 @@ public class BasementPipeWays {
                 return;
             }
 
-            Vector3 way = end == PipeEnd.Ceiling ? Vector3.up : pipe.Kind.IsDrain() || end == PipeEnd.Riser ? point - next : next - point;
+            // Стоки и обратка уходят из дома, остальное в него приходит
+            bool isLeaving = pipe.Kind.IsDrain() || pipe.IsReturn || end == PipeEnd.Riser;
+            Vector3 way = end == PipeEnd.Ceiling ? Vector3.up : isLeaving ? point - next : next - point;
             node.IsFixed |= end is PipeEnd.Wall or PipeEnd.Riser;
             node.Arrow = new Arrow { Run = run, Way = new Vector2(way.x, way.y), Cell = new Vector2Int(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y)) };
         }
