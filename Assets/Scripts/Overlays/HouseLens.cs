@@ -611,7 +611,7 @@ public abstract class HouseLens {
     // Открытые трубы подвала и стрелки на них: вверх на первый этаж, с улицы и на улицу. runs — трубы одного цвета, isTinted — красить ли стрелку в него
     protected static void AddBasementPipes(StoreyView view, HouseStorey house, Sprite arrow, bool isTinted, params (Func<BasementPipe, bool> IsOwn, Func<Color> GetColor)[] runs) {
         BasementPipeLines lines = new(house.House);
-        BasementPipeWays ways = new(runs.Select(r => house.House.Pipes.Where(r.IsOwn).ToList()).ToList());
+        BasementPipeWays ways = new(runs.Select(r => DrawnDrains.GetPipes(house.House).Where(r.IsOwn).ToList()).ToList());
         ways.Strokes.ForEach(lines.Add);
 
         foreach (BasementPipeLines.Part part in lines.Create(house.Position)) {
