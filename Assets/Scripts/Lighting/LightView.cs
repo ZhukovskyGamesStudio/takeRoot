@@ -39,10 +39,16 @@ public class LightView {
     private const float GlowPaleness = 0.05f, MaxGlow = 0.3f;
 
     // Стекло прозрачное: сквозь него видно освещённую клетку за стеной
-    private readonly Dictionary<int, int> _pointsBehindGlass = new();
-    private readonly Dictionary<SpriteRenderer, List<int>> _pointsBehindGlow = new();
+    private readonly Dictionary<int, int>[] _pointsBehindGlass;
+    private readonly Dictionary<SpriteRenderer, List<int>>[] _pointsBehindGlow;
 
-    public LightView(LightMap map, LightingConfig config, RectInt cells) {
+    private readonly StoreyBands _bands;
+    private readonly RowsUploader<Color32> _daylightUploader, _lampsUploader;
+
+    public LightView(LightMap map, LightingConfig config, RectInt cells, StoreyBands bands) {
+        _bands = bands;
+        _pointsBehindGlass = Enumerable.Range(0, bands.Count).Select(_ => new Dictionary<int, int>()).ToArray();
+        _pointsBehindGlow = Enumerable.Range(0, bands.Count).Select(_ => new Dictionary<SpriteRenderer, List<int>>()).ToArray();
         _map = map;
         _config = config;
         _cells = cells;
@@ -54,6 +60,8 @@ public class LightView {
         _lampsPixels = new Color32[_shownPoints.Length];
         _daylightTexture = CreateTexture();
         _lampsTexture = CreateTexture();
+        _daylightUploader = new RowsUploader<Color32>(_daylightTexture, bands.MaxHeight * PointsPerCell);
+        _lampsUploader = new RowsUploader<Color32>(_lampsTexture, bands.MaxHeight * PointsPerCell);
         Transform root = new GameObject("Lighting").transform;
         _daylight = CreateLight("Daylight", _daylightTexture, root);
         _lamps = CreateLight("Lamps", _lampsTexture, root);
@@ -63,9 +71,10 @@ public class LightView {
         _daylight.color = color;
     }
 
-    public void SetWalls(Func<Vector2Int, bool> isFullWall, IEnumerable<WallDecor> windows, IEnumerable<Rect> roofs, IEnumerable<Rect> buried) {
+    public void SetWalls(int band, Func<Vector2Int, bool> isFullWall, IEnumerable<WallDecor> windows, IEnumerable<Rect> roofs, IEnumerable<Rect> buried) {
+        RectInt area = _bands.GetArea(band);
         Parallel.For(0, _cells.width, x => {
-            for (int y = 0; y < _cells.height; y++) {
+            for (int y = area.yMin - _cells.yMin; y < area.yMax - _cells.yMin; y++) {
                 Vector2Int cell = _cells.min + new Vector2Int(x, y);
                 int wallY = GetCoveringWall(cell, isFullWall);
                 bool isSideWall = wallY != int.MaxValue && !IsLitFloor(new Vector2Int(cell.x, wallY - 1));
@@ -83,26 +92,27 @@ public class LightView {
         });
 
         foreach (Rect roof in roofs) {
-            Cover(roof, Sky);
+            Cover(roof, area, Sky);
         }
 
         // Иначе лампы подвала, куда ещё не заглядывали, просвечивали бы сквозь землю
-        foreach (Rect area in buried) {
-            Cover(area, Dark);
+        foreach (Rect basement in buried) {
+            Cover(basement, area, Dark);
         }
 
-        _pointsBehindGlass.Clear();
-        _pointsBehindGlow.Clear();
+        _pointsBehindGlass[band].Clear();
+        _pointsBehindGlow[band].Clear();
         foreach (WallDecor window in windows) {
-            AddGlass(window, isFullWall);
+            AddGlass(window, isFullWall, _pointsBehindGlass[band]);
             if (window.Glow != null) {
-                _pointsBehindGlow[window.Glow] = FindRoomBehind(window, isFullWall);
+                _pointsBehindGlow[band][window.Glow] = FindRoomBehind(window, isFullWall);
             }
         }
     }
 
-    private void Cover(Rect area, int shown) {
-        for (int row = Mathf.Max(0, ToPoint(area.yMin, _cells.y)); row < Mathf.Min(_map.Height, ToPoint(area.yMax, _cells.y)); row++) {
+    private void Cover(Rect area, RectInt band, int shown) {
+        int bottom = (band.yMin - _cells.y) * PointsPerCell, top = (band.yMax - _cells.y) * PointsPerCell;
+        for (int row = Mathf.Max(bottom, ToPoint(area.yMin, _cells.y)); row < Mathf.Min(top, ToPoint(area.yMax, _cells.y)); row++) {
             for (int column = Mathf.Max(0, ToPoint(area.xMin, _cells.x)); column < Mathf.Min(_map.Width, ToPoint(area.xMax, _cells.x)); column++) {
                 _shownPoints[row * _map.Width + column] = shown;
                 _isSideWall[row * _map.Width + column] = false;
@@ -110,17 +120,22 @@ public class LightView {
         }
     }
 
-    public void Draw(float dayBrightness, IReadOnlyList<LightSource> sources) {
-        System.Array.Clear(_wallLamps, 0, _wallLamps.Length);
+    public void Draw(int band, float dayBrightness, IReadOnlyList<LightSource> sources) {
+        RectInt area = _bands.GetArea(band);
+        int firstRow = (area.yMin - _cells.y) * PointsPerCell, rows = area.height * PointsPerCell;
+        System.Array.Clear(_wallLamps, firstRow * _map.Width, rows * _map.Width);
         foreach (LightSource source in sources) {
-            LightWall(source);
+            if (area.Contains(Vector2Int.RoundToInt(source.Origin))) {
+                LightWall(source);
+            }
         }
 
         float lampFade = dayBrightness * _config.LampFadeInDaylight;
-        Parallel.For(0, _map.Height, row => DrawRow(row, lampFade));
-        Upload(_daylightTexture, _daylightPixels);
-        Upload(_lampsTexture, _lampsPixels);
-        DrawGlowingWindows(dayBrightness);
+        Dictionary<int, int> glass = _pointsBehindGlass[band];
+        Parallel.For(firstRow, firstRow + rows, row => DrawRow(row, lampFade, glass));
+        _daylightUploader.Upload(_daylightPixels, firstRow, rows);
+        _lampsUploader.Upload(_lampsPixels, firstRow, rows);
+        DrawGlowingWindows(_pointsBehindGlow[band], dayBrightness);
     }
 
     // Стена освещена полом перед ней, поэтому без этого вокруг горящего светильника было бы темнее, чем внизу
@@ -146,12 +161,12 @@ public class LightView {
         }
     }
 
-    private void DrawRow(int row, float lampFade) {
+    private void DrawRow(int row, float lampFade, Dictionary<int, int> glass) {
         for (int i = row * _map.Width; i < (row + 1) * _map.Width; i++) {
             int shown = _shownPoints[i];
             float daylight = shown == Sky ? 1f : shown < 0 ? 0f : _map.Daylight[shown];
             Color lamps = shown < 0 ? Color.clear : Brightest(_map.Lamps[shown], _wallLamps[i]);
-            if (_pointsBehindGlass.TryGetValue(i, out int behind)) {
+            if (glass.TryGetValue(i, out int behind)) {
                 daylight = Mathf.Max(daylight, _map.Daylight[behind]);
                 Color lampsBehind = _map.Lamps[behind];
                 lamps = lampsBehind.maxColorComponent > lamps.maxColorComponent ? lampsBehind : lamps;
@@ -170,6 +185,8 @@ public class LightView {
             Object.Destroy(_daylight.transform.parent.gameObject);
         }
 
+        _daylightUploader.Dispose();
+        _lampsUploader.Dispose();
         Object.Destroy(_daylightTexture);
         Object.Destroy(_lampsTexture);
     }
@@ -212,9 +229,9 @@ public class LightView {
         return best;
     }
 
-    private void DrawGlowingWindows(float dayBrightness) {
+    private void DrawGlowingWindows(Dictionary<SpriteRenderer, List<int>> pointsBehindGlow, float dayBrightness) {
         float darkness = Mathf.InverseLerp(_config.WindowGlowSky.y, _config.WindowGlowSky.x, dayBrightness);
-        foreach ((SpriteRenderer glow, List<int> points) in _pointsBehindGlow) {
+        foreach ((SpriteRenderer glow, List<int> points) in pointsBehindGlow) {
             Color brightest = Color.clear;
             foreach (int point in points) {
                 Color lamps = _map.Lamps[point];
@@ -252,7 +269,7 @@ public class LightView {
         return points;
     }
 
-    private void AddGlass(WallDecor window, Func<Vector2Int, bool> isFullWall) {
+    private void AddGlass(WallDecor window, Func<Vector2Int, bool> isFullWall, Dictionary<int, int> glass) {
         Bounds bounds = window.GetComponentInChildren<SpriteRenderer>().bounds;
         foreach (Vector2Int wall in window.GetWallCells()) {
             if (!isFullWall(wall) || !IsFloor(wall + Vector2Int.up)) {
@@ -265,7 +282,7 @@ public class LightView {
                 int column = (wall.x - _cells.x) * PointsPerCell + dx;
                 for (int row = bottom; row < top; row++) {
                     bool isFloor = IsFloor(new Vector2Int(wall.x, _cells.y + row / PointsPerCell));
-                    _pointsBehindGlass[row * _map.Width + column] = (isFloor ? row : behindRow) * _map.Width + column;
+                    glass[row * _map.Width + column] = (isFloor ? row : behindRow) * _map.Width + column;
                 }
             }
         }
@@ -297,10 +314,5 @@ public class LightView {
         light.intensity = 1f;
         light.color = Color.white;
         return light;
-    }
-
-    private static void Upload(Texture2D texture, Color32[] pixels) {
-        texture.SetPixelData(pixels, 0);
-        texture.Apply(false);
     }
 }

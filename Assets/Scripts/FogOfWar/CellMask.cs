@@ -30,6 +30,18 @@ public class CellMask {
         }
     }
 
+    public int Rows => _area.height;
+
+    // row — от нижнего края карты
+    public bool IsRowEqual(CellMask other, int row) => GetRow(row).SequenceEqual(other.GetRow(row));
+
+    public void CopyRow(CellMask from, int row) {
+        from.GetRow(row).CopyTo(GetRow(row));
+        IsEmpty &= from.IsEmpty;
+    }
+
+    private Span<bool> GetRow(int row) => _cells.AsSpan(row * _area.width, _area.width);
+
     public bool Contains(int x, int y) {
         x -= _area.x;
         y -= _area.y;

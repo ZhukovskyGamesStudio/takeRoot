@@ -66,6 +66,10 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
 
+    // Пока не разведали нового, срез стен и чёрный туман остаются прежними, сколько бы поселенцы ни ходили
+    private (HashSet<Vector2Int> opened, int count, bool isFar, int map) _drawnState;
+    private int _mapVersion;
+
     private static readonly Vector2Int ClimberArea = new(5, 6);
     private HashSet<Vector2Int> _visibleCells = new();
 
@@ -141,6 +145,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         }
 
         if (isMapChanged) {
+            _mapVersion++;
             _wallDecors.FindDecors();
             _pipes.FindPipes();
             _roofs.FindRoofs();
@@ -209,19 +214,30 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         List<Vector2Int> settlers = _settlersService.MySettlers(_networkService.MyRace.Value).Select(s => s.PosOnGrid).ToList();
         bool areRoofsChanged = _roofs.UpdateTransparency(_openedCells, _blockingViews, settlers, isFar);
         bool areBasementsChanged = _basements.UpdateOpened(_openedCells, _climberCells);
+        (HashSet<Vector2Int>, int, bool, int) state = (_openedCells, _openedCells.Count, isFar, _mapVersion);
+        bool isExploredChanged = !state.Equals(_drawnState);
+        _drawnState = state;
+        // Срез стен зависит и от того, какие крыши и подвалы открыты
+        bool areWallsOutdated = isExploredChanged || areRoofsChanged || areBasementsChanged;
         // Издали улицу видно целиком: дома закрыты, а внутрь смотрят вблизи. Подвалы видны и издали
-        if (_walls.UpdateTiles(_openedCells, c => isFar && !Storeys.IsUnderground(c.y) && !_roofs.IsWallHidden(c)) || areRoofsChanged || areBasementsChanged) {
+        if (areWallsOutdated && _walls.UpdateTiles(_openedCells, c => isFar && !Storeys.IsUnderground(c.y) && !_roofs.IsWallHidden(c)) || areRoofsChanged || areBasementsChanged) {
             OnWallsChanged?.Invoke();
         }
 
         _wallDecors.UpdateTransparency(settlers);
         _pipes.UpdateTransparency(settlers);
-        _doors.UpdateTransparency(_openedCells, _blockingViews, isFar);
+        if (areWallsOutdated) {
+            _doors.UpdateTransparency(_openedCells, _blockingViews, isFar);
+        }
+
         List<RectInt> foggedAreas = _roofs.OpenedUpperStoreys.Concat(_basements.Opened).ToList();
+        bool areClimbersChanged = _climberCells.Count > 0 || !_climberMask.IsEmpty;
         _climberMask.Clear();
         _climberMask.Add(_climberCells);
         _greyFog.Draw(GetClearCells(_visibleCells), _climberMask, foggedAreas);
-        _blackFog.Draw(GetClearCells(_openedCells), _climberMask, foggedAreas);
+        if (areWallsOutdated || areClimbersChanged) {
+            _blackFog.Draw(GetClearCells(_openedCells), _climberMask, foggedAreas);
+        }
     }
 
     private CellMask GetClearCells(HashSet<Vector2Int> seen) {
