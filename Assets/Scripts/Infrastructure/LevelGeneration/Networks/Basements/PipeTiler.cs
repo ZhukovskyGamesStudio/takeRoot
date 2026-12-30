@@ -29,6 +29,9 @@ namespace LevelGeneration {
             public PipeEnd Start, End;
             public bool IsMerged;
 
+            // Сток, который вынесли из стены на её лицо
+            public bool IsOnFace;
+
             // Конец спрятан в стене: там труба не кончается, а выходит из неё в другом месте
             public bool IsStartHidden, IsEndHidden;
 
@@ -106,6 +109,9 @@ namespace LevelGeneration {
         // Только для линзы: убранные с рисунка трубы и части одной трубы по разные стороны стены
         private readonly List<Path> _removed = new();
         private readonly List<(Path Path, Path Other)> _splits = new();
+
+        // Спуски от тройников на лице стены к магистрали, которая в эту стену вошла ниже
+        private readonly List<Path> _drops = new();
 
         // Где уже стоит колено, тройник или кран: креплению и раструбу там не место
         private readonly Dictionary<Path, List<Vector3Int>> _fittings = new();
@@ -212,7 +218,7 @@ namespace LevelGeneration {
             // Вся внутри стен. Квартирные стояки в стене остаются: к ним подходят отводы
             float? face = null;
             if (!_isCutWithWall && pipe.Way.All(p => IsWall(Vector3Int.RoundToInt(new Vector3(p.x, p.y) * Size)))) {
-                face = GetDrainFace(pipe);
+                face = GetDrainFace(_plan, pipe);
                 if (face == null) {
                     return;
                 }
@@ -290,7 +296,7 @@ namespace LevelGeneration {
                 ReachNearWall(points, end);
                 points.Reverse();
 
-                Path path = new() { Look = look, Points = points, Start = start, End = end, StartPipe = pipe, EndPipe = pipe, Pipe = pipe };
+                Path path = new() { Look = look, Points = points, Start = start, End = end, StartPipe = pipe, EndPipe = pipe, Pipe = pipe, IsOnFace = face != null };
                 while (path != null) {
                     _paths.Add(path);
                     Path rest = SplitInWall(path);
@@ -304,11 +310,11 @@ namespace LevelGeneration {
         }
 
         // Толстый сток в стену не прячут: отвод, который весь прошёл бы вдоль неё, идёт по её лицу. Возвращает глубину лица в клетках
-        private float? GetDrainFace(BasementPipe pipe) {
+        public static float? GetDrainFace(HousePlan plan, BasementPipe pipe) {
             Vector3 first = pipe.Way[0];
             bool isAlong = pipe is { Kind: NetworkKind.Sewer, Start: PipeEnd.Ceiling, End: PipeEnd.Joint } && pipe.Way.All(p => p.y == first.y) && pipe.Way.Any(p => p.x != first.x);
             int row = Mathf.RoundToInt(first.y);
-            return isAlong && pipe.Way.All(p => _plan.GetRoom(new Vector2Int(Mathf.RoundToInt(p.x), row - 1)) != null) ? row - (Half + 1f) / Size : null;
+            return isAlong && pipe.Way.All(p => plan.GetRoom(new Vector2Int(Mathf.RoundToInt(p.x), row - 1)) != null) ? row - (Half + 1f) / Size : null;
         }
 
         // Труба прошла вдоль внутри боковой стены и вышла из неё от зрителя. На экране это два разных места,
@@ -737,6 +743,7 @@ namespace LevelGeneration {
             }
 
             _paths.ForEach(TrimEnds);
+            _paths.AddRange(_drops);
         }
 
         // Магистраль выпрямила свой короткий шаг и ушла от отвода: он дотягивается до неё, иначе повис бы в воздухе
@@ -944,6 +951,10 @@ namespace LevelGeneration {
                 if (last < points.Count - 1 && start >= low + Clearance && start <= high - Clearance && GetPlace(host.Path, points[0].x, start) is { } side && (!IsWall(side) || !IsWall(points[last])) && !IsUsed(last)) {
                     // Входит сбоку. Магистраль тут уже ушла в стену, а на экране место врезки перед ней
                     side = IsWall(side) ? new Vector3Int(side.x, points[last].y, start - points[last].y) : side;
+                    if (path.IsOnFace && GetAxis(points[0], points[last]) == PipeAxis.Up) {
+                        _drops.Add(new Path { Look = path.Look, Points = new List<Vector3Int> { points[last], points[0] }, Start = PipeEnd.Joint, End = PipeEnd.Joint, IsStartHidden = true, IsEndHidden = true, Pipe = path.Pipe });
+                    }
+
                     points.RemoveRange(0, last);
                     host.Point = side;
                     host.Axis = PipeAxis.Deep;

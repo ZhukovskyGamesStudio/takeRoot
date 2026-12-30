@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace LevelGeneration {
     // Две лежачие трубы одной сети, которые не соединены, на экране не ложатся вплотную друг под другом: иначе читаются одной.
-    // Та, что тоньше, меняет высоту вместе с куском, который на ней идёт вглубь
+    // Та, что тоньше, меняет высоту вместе с куском, который на ней идёт вглубь. А сток на лице стены выходит из-за трубы, которая его закрыла
     public class BasementRows {
         // Просвет между краями и общий кусок, который ещё не считается
         private const float Gap = 4f / 32f, Short = 6f / 32f, Near = 0.02f;
@@ -18,11 +18,15 @@ namespace LevelGeneration {
         private const float Shortest = 12f / 32f;
 
         private readonly HousePlan _basement;
+
+        // Вместе с проёмами: над ними стена продолжается
+        private readonly HashSet<Vector2Int> _walls;
         private readonly List<BasementPipe> _pipes;
         private readonly HashSet<BasementPipe> _moved = new();
 
         public static BasementRows Spread(HousePlan basement) {
             BasementRows rows = new(basement);
+            rows._pipes.ForEach(rows.ShowDrain);
             for (int i = 0; i < rows._pipes.Count; i++) {
                 for (int j = i + 1; j < rows._pipes.Count; j++) {
                     rows.Part(rows._pipes[i], rows._pipes[j]);
@@ -34,11 +38,55 @@ namespace LevelGeneration {
 
         private BasementRows(HousePlan basement) {
             _basement = basement;
+            _walls = basement.Walls.Concat(basement.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells())).ToHashSet();
             _pipes = basement.Pipes.Where(p => !p.IsBuried && p.Kind is not (NetworkKind.LowVoltage or NetworkKind.Telecom)).ToList();
         }
 
         // Лежит ли сдвинутая труба на экране поверх предмета на стене
-        public bool IsBehindMoved(Rect area, float depth) => _moved.Any(p => Enumerable.Range(1, p.Way.Length - 1).Any(i => Mathf.Min(p.Way[i - 1].y, p.Way[i].y) < depth && BasementRisers.GetScreen(p.Way[i - 1], p.Way[i], GetRadius(p)).Overlaps(area)));
+        public bool IsBehindMoved(Rect area, float depth) => _moved.Any(p => GetDrawn(p, p.Way) is var way && Enumerable.Range(1, way.Length - 1).Any(i => Mathf.Min(way[i - 1].y, way[i].y) < depth && BasementRisers.GetScreen(way[i - 1], way[i], GetRadius(p)).Overlaps(area)));
+
+        // Отвод стока, который весь в поперечной стене, нарисован на её лице. Если чужая лежачая труба закрывает его почти целиком,
+        // он ложится выше и спускается к своему стояку уже у самого тройника
+        private void ShowDrain(BasementPipe drain) {
+            // Тройник шире самой трубы
+            const float shortest = 0.5f, gap = 6f / 32f;
+            if (GetFace(drain) == null || drain.Way.Length != 3 || !IsLying(drain.Way[1], drain.Way[2]) || !IsCovered(drain)) {
+                return;
+            }
+
+            Vector3 top = drain.Way[0], turn = drain.Way[1], end = drain.Way[2];
+            HashSet<Rect> covered = BasementColumns.GetCovered(_basement, GetDrawn(drain, drain.Way), GetRadius(drain), false);
+            for (float height = turn.z + shortest; height <= top.z - shortest; height += Step) {
+                Vector3[] way = { top, new(turn.x, turn.y, height), new(end.x, end.y, height), end }, drawn = GetDrawn(drain, way);
+                bool isFree = _basement.Pipes.Where(p => p != drain && !p.IsBuried).All(p => !IsClose(drain, drawn, p, GetDrawn(p, p.Way), gap) && (IsSame(p, drain) || !Hits(drain, way, p) || Hits(drain, drain.Way, p)));
+                if (isFree && BasementColumns.GetCovered(_basement, drawn, GetRadius(drain), false).All(covered.Contains)) {
+                    drain.Way = way;
+                    _moved.Add(drain);
+                    return;
+                }
+            }
+        }
+
+        // Закрыта ли чужими лежачими трубами ближе к нам на большей части длины
+        private bool IsCovered(BasementPipe drain) {
+            Vector3[] way = GetDrawn(drain, drain.Way);
+            float low = Mathf.Min(way[1].x, way[2].x), high = Mathf.Max(way[1].x, way[2].x), row = way[1].y + way[1].z, hidden = 0f;
+            foreach (BasementPipe pipe in _pipes.Where(p => p.Kind != drain.Kind)) {
+                for (int i = 1; i < pipe.Way.Length; i++) {
+                    Vector3 from = pipe.Way[i - 1], to = pipe.Way[i];
+                    if (IsLying(from, to) && from.y < way[1].y && Mathf.Abs(from.y + from.z - row) < GetRadius(pipe)) {
+                        hidden = Mathf.Max(hidden, Mathf.Min(high, Mathf.Max(from.x, to.x)) - Mathf.Max(low, Mathf.Min(from.x, to.x)));
+                    }
+                }
+            }
+
+            return hidden > (high - low) / 2f;
+        }
+
+        // Где труба нарисована: сток из стены выносят на её лицо
+        private Vector3[] GetDrawn(BasementPipe pipe, Vector3[] way) => GetFace(pipe) is { } face ? way.Select(p => new Vector3(p.x, face, p.z)).ToArray() : way;
+
+        private float? GetFace(BasementPipe pipe) => pipe.Way.All(p => _walls.Contains(Vector2Int.RoundToInt(p))) ? PipeTiler.GetDrainFace(_basement, pipe) : null;
 
         private void Part(BasementPipe a, BasementPipe b) {
             if (!IsSame(a, b) || !IsClose(a, a.Way, b, b.Way, Gap) || IsLinked(a, b)) {
@@ -122,7 +170,7 @@ namespace LevelGeneration {
                 bool isSame = IsSame(pipe, other);
                 Vector3[] place = ways.TryGetValue(other, out Vector3[] moved) ? moved : other.Way;
                 bool isBad = IsClose(pipe, way, other, place, isSame ? Gap : ForeignGap) && (isSame ? !IsLinked(pipe, other) && !WasClose(other, Gap) : !WasClose(other, ForeignGap));
-                if (isBad || !ways.ContainsKey(other) && Hits(way, other) && !Hits(pipe.Way, other)) {
+                if (isBad || !ways.ContainsKey(other) && Hits(pipe, way, other) && !Hits(pipe, pipe.Way, other)) {
                     return false;
                 }
             }
@@ -134,9 +182,9 @@ namespace LevelGeneration {
             bool WasClose(BasementPipe other, float gap) => (first == 0 || last == way.Length - 1 || !IsSame(pipe, other)) && IsClose(pipe, pipe.Way, other, other.Way, gap);
 
             bool IsStub(int turn, int next) => Mathf.Abs(way[turn].z - way[next].z) is var length && length > Near && length < Shortest && length < Mathf.Abs(pipe.Way[turn].z - pipe.Way[next].z);
-
-            bool Hits(Vector3[] own, BasementPipe other) => Enumerable.Range(1, own.Length - 1).Any(i => Enumerable.Range(1, other.Way.Length - 1).Any(j => BasementRisers.IsNear(own[i - 1], own[i], other.Way[j - 1], other.Way[j], radius + GetRadius(other))));
         }
+
+        private static bool Hits(BasementPipe pipe, Vector3[] way, BasementPipe other) => Enumerable.Range(1, way.Length - 1).Any(i => Enumerable.Range(1, other.Way.Length - 1).Any(j => BasementRisers.IsNear(way[i - 1], way[i], other.Way[j - 1], other.Way[j], GetRadius(pipe) + GetRadius(other))));
 
         // Лежат ли где-нибудь на экране друг под другом ближе gap
         private static bool IsClose(BasementPipe pipe, Vector3[] way, BasementPipe other, Vector3[] place, float gap) {
