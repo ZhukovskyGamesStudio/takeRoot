@@ -26,6 +26,8 @@ namespace Survival {
         private float _amount, _nextTime;
         private bool _isFrozen, _isFeeding;
 
+        // Замёрзшая не в счёт
+        public float Water => _isFrozen ? 0f : _amount;
         public bool HasWater => _amount >= 1f && !_isFrozen;
 
         public void Take(float amount) {

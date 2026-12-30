@@ -13,7 +13,7 @@ namespace Survival {
 
         public void Collect(AI.Settler settler, List<Thought> thoughts) {
             bool isPlant = settler.Race == Race.Plants;
-            Add(settler, thoughts, Harm.Cold, isPlant ? "продрог" : "застыла смазка", isPlant ? "вянет от холода" : "батарея замерзает", "Срочно в тепло: печка, батарея, тёплая комната.");
+            Add(settler, thoughts, Harm.Cold, isPlant ? "холод до корней" : "застыла смазка", isPlant ? "вянет от холода" : "батарея замерзает", "Срочно в тепло: печка, батарея, тёплая комната.");
             Add(settler, thoughts, Harm.Heat, isPlant ? "листья повисли от жары" : "горячий корпус", isPlant ? "засыхает" : "плавится изоляция", "Срочно в прохладу: подвал или улица ночью.");
             Add(settler, thoughts, Harm.Rust, "скрипят суставы", "ржавчина разъедает", "Держите в сухой комнате: ржавчина сойдёт сама, но нескоро.");
         }

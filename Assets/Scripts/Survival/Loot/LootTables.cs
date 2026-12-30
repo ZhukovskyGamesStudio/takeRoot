@@ -67,9 +67,13 @@ namespace Survival {
         public float Health;
         public bool IsMetal;
 
-        [Tooltip("Пустой косяк на месте выломанной двери")]
-        public Sprite Frame;
-
         public List<LootChance> Loot = new();
+    }
+
+    // Пустой косяк на месте выломанной двери
+    [Serializable]
+    public class DoorFrame {
+        public FurnitureType Door;
+        public Sprite Sprite;
     }
 }

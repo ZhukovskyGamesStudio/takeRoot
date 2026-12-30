@@ -1,3 +1,4 @@
+using CodeBase.Services;
 using System;
 using TMPro;
 using UnityEngine;
@@ -96,7 +97,9 @@ public class SettlerInfoPanel : MonoBehaviour {
         _stressFill.color = _stressGradient.Evaluate(stress);
 
         _typeText.SetLocalized(_settlerData.names.Subrace.GetNameKey());
-        _conditionText.SetLocalized(_settlerData.Condition.GetNameKey());
+        // «Нейтральное» ничего не говорит, а настроение видно и здесь
+        bool isNeutral = _settlerData.Condition == SettlerCondition.Neutral;
+        _conditionText.SetLocalized(isNeutral ? Survival.MoodText.GetKey(ServiceLocator.Container.Single<IConfigsProvider>().Survival.Mood, stress * 100f) : _settlerData.Condition.GetNameKey());
 
         _conditionIcon.sprite = _conditionSprites[_settlerData.Condition];
     }

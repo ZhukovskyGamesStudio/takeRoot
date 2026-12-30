@@ -3,9 +3,8 @@ using UnityEngine;
 namespace Survival {
     // Пустой косяк на месте двери. Гаснет вместе со срезанной стеной, как наличник
     public static class Doorway {
-        public static void Create(DoorTable table, Vector3 position, SpriteRenderer like, Transform parent) {
-            // У обычной двери наличник стоит и при целом полотне, поэтому своего рисунка у неё нет
-            if (table == null || table.Frame == null) {
+        public static void Create(Sprite frame, Vector3 position, SpriteRenderer like, Transform parent) {
+            if (frame == null) {
                 return;
             }
 
@@ -18,9 +17,10 @@ namespace Survival {
             }
 
             view.name = "View";
-            view.sprite = table.Frame;
-            view.transform.position = like.transform.position;
-            doorway.AddComponent<WallDecor>().Init(Mathf.RoundToInt(table.Frame.bounds.size.x), null);
+            view.sprite = frame;
+            // Опора у косяка и у полотна бывает разной, совпадать должны рисунки
+            view.transform.position = like.transform.position + like.sprite.bounds.min - frame.bounds.min;
+            doorway.AddComponent<WallDecor>().Init(Mathf.RoundToInt(frame.bounds.size.x), null);
         }
     }
 }

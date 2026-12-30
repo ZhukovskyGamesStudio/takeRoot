@@ -9,4 +9,6 @@ public enum OverlayType {
     Sewer = 4,
     Gas = 5,
     Telecom = 6,
+    Temperature = 7,
+    Humidity = 8,
 }

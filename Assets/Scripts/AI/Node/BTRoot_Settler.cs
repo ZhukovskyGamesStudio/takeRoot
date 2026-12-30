@@ -13,7 +13,8 @@ namespace AI {
         private readonly BTNode _tactical, _needs, _death, _interrupt, _leisure, _breakdown;
         private readonly Behavior_SeekComfort _seekComfort;
         private readonly NeedsWatcher _watcher;
-        private bool _isServingNeeds, _isBrokenDown;
+        private readonly Survival.Behavior_Shelter _shelter;
+        private bool _isServingNeeds, _isBrokenDown, _isHiding;
         private bool _wasTactical;
 
         public List<BTNode> Children => new() { _seekComfort, _needs, _breakdown, _tactical, _works, _leisure };
@@ -39,6 +40,7 @@ namespace AI {
                 .AddChild(new Behavior_Care(settler))
                 .AddChild(new Job_GiveCare(settler));
             _watcher = new NeedsWatcher(settler);
+            _shelter = new Survival.Behavior_Shelter(settler);
             _interrupt = new Action_InterruptAll(settler, resources);
         }
 
@@ -47,6 +49,18 @@ namespace AI {
             _death.Evaluate();
             if (_settler.Data.Dead) {
                 return _state = BTNodeState.Failure;
+            }
+
+            // Спасаются раньше, чем едят и работают
+            bool isHiding = _shelter.ShouldHide();
+            if (isHiding != _isHiding) {
+                Interrupt();
+                _shelter.Reset();
+                _isHiding = isHiding;
+            }
+
+            if (_isHiding) {
+                return _state = _shelter.Evaluate();
             }
 
             // Холод и дождь не ждут, пока поселенец выспится. Но короткий приказ игрока он сначала выполнит

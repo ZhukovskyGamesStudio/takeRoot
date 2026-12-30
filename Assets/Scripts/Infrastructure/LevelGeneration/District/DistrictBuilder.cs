@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CodeBase.Services;
 using Survival;
 using UniRx;
 using Unity.Netcode;
@@ -19,6 +20,9 @@ namespace LevelGeneration {
         // У домов выше пяти этажей плиты электрические
         private const int MaxWithGas = 5;
         private const int ZombieDistance = 45;
+
+        // Поселенцев каждой расы в начале
+        private const int StartGroup = 3;
         private const int PowerLineOrder = 1, PowerLineThickness = 3;
         private static readonly Color PowerLineColor = new(0.13f, 0.13f, 0.15f);
         private static readonly Color HookColor = new(0.23f, 0.23f, 0.24f), InsulatorColor = new(0.76f, 0.77f, 0.74f);
@@ -62,8 +66,12 @@ namespace LevelGeneration {
 
         public DistrictPlan Plan => _plan;
 
+        // Где стоят поселенцы в начале партии
+        public Survival.StartPlaces Start { get; private set; }
+
         // null, если проводки в доме нет
         public HouseElectricity GetPower(PlacedHouse house) => _powers.GetValueOrDefault(house);
+
         private readonly DistrictPlan _plan;
         private readonly LootConfig _loot;
         private readonly DoorPlanner _doors;
@@ -537,7 +545,7 @@ namespace LevelGeneration {
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
                 GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
                 if (_doors.IsOpen(house, plan, door, position)) {
-                    Doorway.Create(_loot.Doors.Find(d => d.Door == door.Door), spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root);
+                    Doorway.Create(_loot.GetFrame(door.Door), spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root);
                     Object.DestroyImmediate(spawned.gameObject);
                 }
 
@@ -1018,27 +1026,26 @@ namespace LevelGeneration {
 
         private void MoveCreatures() {
             PlacedHouse start = _plan.StartHouse;
-            HashSet<Vector2Int> furniture = start.Plan.Furniture.SelectMany(f => f.Footprint.GetCells()).ToHashSet();
-            RoomPlan room = start.Plan.Rooms.Find(r => r.Type == RoomType.LivingRoom);
-            Vector2 center = room.Bounds.center;
-            List<Vector2Int> free = room.Cells
-                .Where(c => !furniture.Contains(c))
-                .OrderBy(c => (c - center).sqrMagnitude)
-                .ToList();
-
-            // Через клетку, чтобы не стояли вплотную
-            List<Vector2Int> places = free.Where(c => (c.x + c.y) % 2 == 0).Concat(free).ToList();
-            AI.Settler[] settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < settlers.Length; i++) {
-                settlers[i].transform.position = ToWorld(places[i] + start.Position);
-            }
+            List<AI.Settler> settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Include, FindObjectsSortMode.None).ToList();
+            Start = new Survival.StartPlaces(_plan, StartGroup, StartGroup);
+            Place(settlers.Where(s => s.Race == Race.Plants), Start.Plants);
+            Place(settlers.Where(s => s.Race == Race.Robots), Start.Robots);
 
             foreach (AI.Zombie zombie in Object.FindObjectsByType<AI.Zombie>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                 zombie.transform.position = ToWorld(FindFarRoad(start.Area.center));
             }
 
             Transform camera = Camera.main!.transform;
-            camera.position = new Vector3(start.Position.x + center.x, start.Position.y + center.y, camera.position.z);
+            bool isRobots = ServiceLocator.Container.Single<INetworkService>().MyRace.Value == Race.Robots;
+            Vector2 center = Survival.StartPlaces.GetCenter(isRobots ? Start.Robots : Start.Plants);
+            camera.position = new Vector3(center.x, center.y, camera.position.z);
+        }
+
+        private static void Place(IEnumerable<AI.Settler> settlers, List<Vector2Int> cells) {
+            int number = 0;
+            foreach (AI.Settler settler in settlers) {
+                settler.transform.position = ToWorld(cells[number++ % cells.Count]);
+            }
         }
 
         private Vector2Int FindFarRoad(Vector2 from) {

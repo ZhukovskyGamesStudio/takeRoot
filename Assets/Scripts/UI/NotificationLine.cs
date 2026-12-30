@@ -1,9 +1,11 @@
 using System;
 using TMPro;
+using Survival;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class NotificationLine : MonoBehaviour {
+public class NotificationLine : MonoBehaviour, IPointerClickHandler {
     [field: SerializeField]
     public AYellowpaper.SerializedCollections.SerializedDictionary<NotificationType, Color> Colors { get; private set; }
 
@@ -13,13 +15,19 @@ public class NotificationLine : MonoBehaviour {
     [SerializeField]
     private Button _deleteButton;
 
+    [SerializeField]
+    private HintTarget _hint;
+
+    private Action<Vector2> _onFocus;
     private Action<NotificationData> _onDelete;
     private NotificationData _data;
 
-    public void SetData(NotificationData data, Action<NotificationData> onDelete) {
+    public void SetData(NotificationData data, Action<NotificationData> onDelete, Action<Vector2> onFocus) {
         _data = data;
         _onDelete = onDelete;
-        _text.SetLocalized(data.Message);
+        _onFocus = onFocus;
+        _text.text = Localization.Get(data.Message) + (data.Count > 1 ? $" (x{data.Count})" : string.Empty);
+        _hint.Set(Localization.Get(data.Hint));
         SetNotificationColor(data);
         _deleteButton.gameObject.SetActive(data.IsDeletable);
     }
@@ -30,6 +38,13 @@ public class NotificationLine : MonoBehaviour {
         } catch (Exception e) {
             Debug.LogError($"NotificationLine: Color for NotificationType {data.Type} not found. Exception: {e.Message}");
             _text.color = Color.white; // Fallback color
+        }
+    }
+
+    // Клик по надписи показывает, где это случилось
+    public void OnPointerClick(PointerEventData eventData) {
+        if (_data.Position is { } position) {
+            _onFocus?.Invoke(position);
         }
     }
 
