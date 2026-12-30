@@ -919,6 +919,7 @@ namespace LevelGeneration {
             }
 
             FurnitureView.Align(spawned, item, shape.Width);
+            FurnitureView.Shift(spawned, item.Shift);
             return spawned;
         }
 
