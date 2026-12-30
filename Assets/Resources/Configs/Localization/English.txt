@@ -424,7 +424,7 @@
 Завтра осень: ночами холодно и сыро. Растениям пора под крышу	Autumn tomorrow: nights are cold and damp. Time for the plants to get under a roof
 Завтра зима: растениям нужны печка и занавешенные проёмы	Winter tomorrow: plants need a stove and curtained doorways
 Завтра весна: снег растает, станет сыро	Spring tomorrow: the snow will melt and it will get damp
-Трубы замерзают: в доме {0} °C. Согрейте комнаты с водой, иначе прорвёт	Pipes are freezing: {0} °C in the house. Warm the rooms with water or they will burst
+Трубы замерзают: в доме {0} гр. Согрейте комнаты с водой, иначе прорвёт	Pipes are freezing: {0} degrees in the house. Warm the rooms with water or they will burst
 Лопнула труба: в доме нет воды, комнату заливает. Течей: {0}	A pipe has burst: no water in the house, a room is flooding. Leaks: {0}
 лопнувшая труба	burst pipe
 мороз порвал трубу: пока её не починят, в доме нет воды, а в комнате сыро. Держите комнаты с водой теплее нуля	the frost has burst a pipe: until it is repaired there is no water in the house and the room is damp. Keep rooms with water above zero

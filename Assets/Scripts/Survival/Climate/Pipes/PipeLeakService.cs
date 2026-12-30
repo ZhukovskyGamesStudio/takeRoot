@@ -65,7 +65,7 @@ namespace Survival {
                 }
             }
 
-            _warning.Show(coldest == null ? null : Localization.Get("Трубы замерзают: в доме {0} °C. Согрейте комнаты с водой, иначе прорвёт", Mathf.RoundToInt(_climate.GetTemperature(coldest))));
+            _warning.Show(coldest == null ? null : Localization.Get("Трубы замерзают: в доме {0} гр. Согрейте комнаты с водой, иначе прорвёт", Mathf.RoundToInt(_climate.GetTemperature(coldest))));
             _alarm.Show(_leaks.Count == 0 ? null : Localization.Get("Лопнула труба: в доме нет воды, комнату заливает. Течей: {0}", _leaks.Count));
             OrderRepairs(_left);
             _left = 0f;
