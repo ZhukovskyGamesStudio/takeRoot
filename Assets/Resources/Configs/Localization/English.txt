@@ -389,3 +389,63 @@
 Водозабор	Water intake
 Очистные	Sewage works
 ГРС	Gas distribution station
+лето	summer
+осень	autumn
+зима	winter
+весна	spring
+ясно	clear
+облачно	cloudy
+дождь	rain
+ливень	downpour
+туман	fog
+жара	heat
+заморозок	frost
+снег	snow
+метель	blizzard
+тихий час	quiet hour
+вторая луна	second moon
+медный дождь	copper rain
+обратный снег	reversed snow
+Растениям хватает света.	Plenty of light for the plants.
+Света меньше, растения растут медленнее.	Less light, plants grow slower.
+Роботы под дождём ржавеют, растения не хотят пить.	Robots rust in the rain, plants are not thirsty.
+Роботам пора под крышу: ржавчина. Воздух сырой даже в домах с открытыми проёмами.	Robots should get under a roof before they rust. The air is damp even in houses with open doorways.
+Сыро и темно: роботам лучше в сухую комнату.	Damp and dark: robots are better off in a dry room.
+Роботы перегреваются наверху и на солнце. В подвале прохладно.	Robots overheat upstairs and in the sun. The basement is cool.
+Растениям опасно на улице: нужна тёплая комната.	Dangerous for plants outdoors: they need a warm room.
+Растениям на улице не выжить. Роботам холод приятен.	Plants cannot survive outdoors. Robots enjoy the cold.
+Дома быстро остывают через открытые проёмы. Растениям нужна печка.	Houses cool down fast through open doorways. Plants need a stove.
+Пропали звуки и ветер. Поселенцы хуже спят.	Sounds and wind are gone. Settlers sleep worse.
+Ночью светло: растения не спят и быстро растут.	The night is bright: plants stay awake and grow fast.
+Роботам приятно, растения обжигает: их лучше увести под крышу.	Pleasant for robots, burns the plants: take them under a roof.
+Снег летит вверх, в домах теплее на пару градусов.	Snow flies upwards, houses are a couple of degrees warmer.
+Явление близко, через {0} ч: {1}	The phenomenon is near, in {0} h: {1}
+Через {0} ч: {1}	In {0} h: {1}
+Завтра осень: ночами холодно и сыро. Растениям пора под крышу	Autumn tomorrow: nights are cold and damp. Time for the plants to get under a roof
+Завтра зима: растениям нужны печка и занавешенные проёмы	Winter tomorrow: plants need a stove and curtained doorways
+Завтра весна: снег растает, станет сыро	Spring tomorrow: the snow will melt and it will get damp
+Трубы замерзают: в доме {0} °C. Согрейте комнаты с водой, иначе прорвёт	Pipes are freezing: {0} °C in the house. Warm the rooms with water or they will burst
+Лопнула труба: в доме нет воды, комнату заливает. Течей: {0}	A pipe has burst: no water in the house, a room is flooding. Leaks: {0}
+лопнувшая труба	burst pipe
+мороз порвал трубу: пока её не починят, в доме нет воды, а в комнате сыро. Держите комнаты с водой теплее нуля	the frost has burst a pipe: until it is repaired there is no water in the house and the room is damp. Keep rooms with water above zero
+течёт	leaking
+чинят	being repaired
+починена	repaired
+греет, пока в доме есть отопление: роботам в этой комнате жарко, растениям хорошо	heats while the house has heating: too hot for robots in this room, good for plants
+вентиль батареи	radiator valve
+закрыт	closed
+приборы	appliances
+окна	windows
+утеплённые окна	insulated windows
+наружные стены	outer walls
+соседние комнаты	neighbouring rooms
+входная дверь	front door
+занавешенный проём	curtained doorway
+сквозняк с улицы	draught from outside
+сквозняк через проём	draught through a doorway
+лестница	stairs
+крыша	roof
+свои роботы	our robots
+свои растения	our plants
+солнце в окнах	sun in the windows
+стены и вещи	walls and furniture

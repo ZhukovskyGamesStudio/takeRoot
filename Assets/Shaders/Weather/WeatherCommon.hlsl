@@ -3,7 +3,7 @@
 
 #define PIXELS 32.0
 
-// Одни на все слои погоды, ставит WeatherView
+// Одни на все слои погоды, ставит SkyWeatherView
 float _WeatherTime;
 float _SnowCover;
 float _Wetness;

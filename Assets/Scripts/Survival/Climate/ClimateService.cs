@@ -11,7 +11,7 @@ namespace Survival {
         // За сколько игровых часов обходятся все комнаты. Одна секунда на обычной скорости
         private const float CycleHours = 1f / 30f;
         private const int SettlingSteps = 250;
-        private const float SettlingHours = 0.7f, SunShare = 0.4f;
+        private const float SettlingHours = 0.7f;
 
         private readonly ClimateConfig _config;
         private readonly IWeatherService _weather;
@@ -189,7 +189,7 @@ namespace Survival {
             return conductance > 0f ? (sum / conductance, conductance / climate.Size) : (_config.GroundTemperature, 0.1f);
         }
 
-        public float GetSunHeat(RoomClimate climate) => climate.WindowCells * _config.SunInWindow * _weather.Sunlight * SunShare;
+        public float GetSunHeat(RoomClimate climate) => climate.WindowCells * _config.SunInWindow * _weather.Sunlight;
 
         public (float target, float speed) GetVaporBalance(RoomClimate climate) {
             float walls = _config.MoistureInWalls * climate.Size, sum = walls * AirVapor.GetVapor(climate.OwnHumidity, climate.Temperature), conductance = walls;

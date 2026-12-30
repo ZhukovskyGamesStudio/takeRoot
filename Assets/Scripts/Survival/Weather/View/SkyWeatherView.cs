@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 
 namespace Survival {
     // Как погода выглядит: небо, осадки, лужи, снег на земле и на всём, что стоит на улице. На игру не влияет, у каждого игрока своя
-    public class WeatherView : IUpdatable {
+    public class SkyWeatherView : IUpdatable {
         // Выше дорог и люков, ниже пола домов
         private const int GroundOrder = -96;
         private const float ChangeHours = 0.12f, FastestTime = 1.5f, TimeLoop = 3000f;
@@ -32,7 +32,7 @@ namespace Survival {
         private Color _puddle = Puddle;
         private float _time, _flash, _nextFlash;
 
-        public WeatherView(IWeatherService weather, ILightingService lighting, IUpdateService updateService, DistrictBuilder district) {
+        public SkyWeatherView(IWeatherService weather, ILightingService lighting, IUpdateService updateService, DistrictBuilder district) {
             _weather = weather;
             _lighting = lighting;
             _updateService = updateService;
