@@ -10,12 +10,14 @@ namespace Survival {
         private readonly RoomClutter _clutter;
         private readonly Neighbourhood _neighbourhood;
         private readonly ITraitService _traits;
+        private readonly IStorageService _storages;
 
-        public RoomThoughts(IRoomService rooms, RoomClutter clutter, Neighbourhood neighbourhood, ITraitService traits) {
+        public RoomThoughts(IRoomService rooms, RoomClutter clutter, Neighbourhood neighbourhood, ITraitService traits, IStorageService storages) {
             _rooms = rooms;
             _clutter = clutter;
             _neighbourhood = neighbourhood;
             _traits = traits;
+            _storages = storages;
         }
 
         public void Collect(AI.Settler settler, List<Thought> thoughts) {
@@ -39,7 +41,8 @@ namespace Survival {
         }
 
         private void AddOrder(AI.Settler settler, List<Thought> thoughts, bool isMess, bool isRobot) {
-            const string mess = "хлам под ногами", hint = "Унесите вещи на склад.";
+            const string mess = "хлам под ногами";
+            string hint = _storages.Storages.Count == 0 ? "Постройте ящик: вещи с пола перенесут в него." : "Унесите вещи на склад.";
             if (_traits.Has(settler, SettlerTrait.Hoarder)) {
                 thoughts.Add(isMess ? new Thought("вокруг полно добра", 6f) : new Thought("пусто, ни одной вещи", -4f, "Барахольщику нужны вещи на полу."));
             } else if (_traits.Has(settler, SettlerTrait.Tidy)) {

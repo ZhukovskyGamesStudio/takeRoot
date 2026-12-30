@@ -15,8 +15,11 @@ namespace Survival {
         // Множитель скорости работы и ходьбы от настроения и самочувствия
         float GetWorkSpeed(AI.Settler settler);
 
-        // Ещё одна причина работать быстрее или медленнее: 1 — никак не влияет
-        void AddSpeedFactor(Func<AI.Settler, float> factor);
+        // Из чего сложилась эта скорость, обычное не попадает. Список очищается
+        void GetSpeedReasons(AI.Settler settler, List<SpeedReason> reasons);
+
+        // Ещё один источник причин работать быстрее или медленнее
+        void AddSpeedSource(Action<AI.Settler, List<SpeedReason>> collect);
 
         // Срыв, вдохновение или возврат в обычное состояние
         event Action<AI.Settler, AI.SettlerCondition> ConditionChanged;

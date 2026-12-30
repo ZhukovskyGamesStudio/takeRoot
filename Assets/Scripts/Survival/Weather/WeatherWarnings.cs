@@ -26,38 +26,36 @@ namespace Survival {
 
             _nextCheck = Time.unscaledTime + CheckInterval;
             WeatherType now = _weather.Weather.Value;
-            _current.Show(now.IsStrange() || IsDangerous(now) ? $"{Capitalize(Localization.Get(now.GetNameKey()))}. {Localization.Get(now.GetHintKey())}" : null);
-            _coming.Show(GetComing());
-            _season.Show(GetSeason());
+            _current.Show(now.IsStrange() || IsDangerous(now) ? $"{Capitalize(Localization.Get(now.GetNameKey()))}. {Localization.Get(now.GetHintKey())}" : null, "Сколько это продлится, видно справа вверху");
+            ShowComing();
+            ShowSeason();
         }
 
         public void Dispose() {
             _updateService.Unregister(this);
         }
 
-        private string GetComing() {
+        private void ShowComing() {
             foreach (WeatherForecast forecast in _weather.Forecast) {
                 bool isStrange = forecast.Weather.IsStrange();
                 if (forecast.HoursLeft <= (isStrange ? StrangeHours : DangerHours) && (isStrange || IsDangerous(forecast.Weather))) {
-                    return Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", Mathf.CeilToInt(forecast.HoursLeft), Localization.Get(forecast.Weather.GetNameKey()));
+                    _coming.Show(Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", forecast.Hours, Localization.Get(forecast.Weather.GetNameKey())), forecast.Weather.GetHintKey());
+                    return;
                 }
             }
 
-            return null;
+            _coming.Show(null);
         }
 
-        private string GetSeason() {
+        private void ShowSeason() {
             float left = (_weather.DaysInSeason - _weather.DayOfSeason + 1) * GameCalendar.HoursInDay - _weather.Hour;
-            if (left > SeasonHours) {
-                return null;
-            }
-
-            return _weather.Season.Value switch {
-                Season.Summer => Localization.Get("Завтра осень: растениям пора под крышу"),
-                Season.Autumn => Localization.Get("Завтра зима: нужны печка и занавески в проёмах"),
-                Season.Winter => Localization.Get("Завтра весна: снег растает, станет сыро"),
-                _ => null
+            (string message, string hint) = left > SeasonHours ? default : _weather.Season.Value switch {
+                Season.Summer => ("Завтра осень: растениям пора под крышу", "Дождь и холод близко. Выберите растениям тёплую комнату у окна и поставьте там кровати"),
+                Season.Autumn => ("Завтра зима: нужны печка и занавески в проёмах", "Соберите дрова, утеплите окна и запасите воду и заряд"),
+                Season.Winter => ("Завтра весна: снег растает, станет сыро", "Роботам нужна сухая комната, растения снова могут жить во дворе"),
+                _ => default
             };
+            _season.Show(Localization.Get(message), hint);
         }
 
         private bool IsDangerous(WeatherType weather) => weather switch {

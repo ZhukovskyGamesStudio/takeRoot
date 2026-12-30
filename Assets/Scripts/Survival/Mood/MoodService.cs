@@ -18,7 +18,8 @@ namespace Survival {
         private readonly MoodConfig _config;
         private readonly MoodConditions _conditions;
         private readonly List<IThoughtSource> _sources = new();
-        private readonly List<Func<AI.Settler, float>> _speedFactors = new();
+        private readonly List<Action<AI.Settler, List<SpeedReason>>> _speedSources = new();
+        private readonly List<SpeedReason> _speedReasons = new();
         private readonly Dictionary<AI.Settler, SettlerMind> _minds = new();
         private readonly List<string> _forgotten = new();
         private float _nextDeadCheck;
@@ -37,7 +38,7 @@ namespace Survival {
         public float GetMood(AI.Settler settler) => GetMind(settler).Mood;
         public IReadOnlyList<Thought> GetThoughts(AI.Settler settler) => GetMind(settler).Thoughts;
         public void AddSource(IThoughtSource source) => _sources.Add(source);
-        public void AddSpeedFactor(Func<AI.Settler, float> factor) => _speedFactors.Add(factor);
+        public void AddSpeedSource(Action<AI.Settler, List<SpeedReason>> collect) => _speedSources.Add(collect);
 
         public void Remember(AI.Settler settler, string key, float value, float hours) {
             Dictionary<string, Thought> memories = GetMind(settler).Memories;
@@ -50,12 +51,23 @@ namespace Survival {
         }
 
         public float GetWorkSpeed(AI.Settler settler) {
-            float speed = GetMoodSpeed(settler);
-            foreach (Func<AI.Settler, float> factor in _speedFactors) {
-                speed *= factor(settler);
+            GetSpeedReasons(settler, _speedReasons);
+            float speed = 1f;
+            foreach (SpeedReason reason in _speedReasons) {
+                speed *= reason.Factor;
             }
 
             return speed;
+        }
+
+        public void GetSpeedReasons(AI.Settler settler, List<SpeedReason> reasons) {
+            reasons.Clear();
+            reasons.Add(new SpeedReason(settler.Data.Condition == AI.SettlerCondition.Inspiration ? "вдохновение" : "настроение", GetMoodSpeed(settler)));
+            foreach (Action<AI.Settler, List<SpeedReason>> collect in _speedSources) {
+                collect(settler, reasons);
+            }
+
+            reasons.RemoveAll(r => Mathf.Approximately(r.Factor, 1f));
         }
 
         private float GetMoodSpeed(AI.Settler settler) {

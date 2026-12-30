@@ -15,6 +15,17 @@ namespace Survival {
             text.color = color;
         }
 
+        // Рисунок внутри квадрата: увеличиваем и уменьшаем только в целое число раз, иначе пиксели разной ширины
+        public static void SetPixelIcon(this Image image, Sprite sprite, float box) {
+            image.SetIcon(sprite);
+            if (sprite == null) {
+                return;
+            }
+
+            float scale = box / Mathf.Max(sprite.rect.width, sprite.rect.height);
+            image.rectTransform.sizeDelta = sprite.rect.size * (scale >= 1f ? Mathf.Floor(scale) : 1f / Mathf.Ceil(1f / scale));
+        }
+
         public static string ToDegrees(this float value) => ToSigned(value) + " C";
 
         public static string ToSigned(this float value) {

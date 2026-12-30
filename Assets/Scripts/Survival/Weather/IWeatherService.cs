@@ -51,6 +51,9 @@ namespace Survival {
         public WeatherType Weather;
         // Через сколько часов начнётся
         public float HoursLeft;
+
+        // Одно число для всех панелей
+        public int Hours => UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(HoursLeft));
         public float Temperature;
     }
 }

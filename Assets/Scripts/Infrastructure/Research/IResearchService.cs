@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 public interface IResearchService : IService {
     public Action OnResearchFinished { get; set; }
+    // Без стола никто ничего не изучает
+    public bool HasStation { get; }
     public bool IsResearched(Research research);
     public Dictionary<Research, ResearchData> GetInitResearchData();
     public ResearchSaveData GetResearchData();

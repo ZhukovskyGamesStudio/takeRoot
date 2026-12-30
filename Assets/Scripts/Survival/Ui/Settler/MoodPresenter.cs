@@ -8,6 +8,9 @@ namespace Survival {
         private const float Interval = 0.5f;
         private const int MaxNeeds = 3;
 
+        // Мелочи не стоят совета, пока поселенцу хорошо: иначе довольному велят строить печку
+        private const float NoticeableThought = -5f, GoodMood = 50f;
+
         // Меньший вред сам пройдёт, писать о нём рано
         private const float VisibleHarm = 0.1f, SevereHarm = 0.6f;
         private static readonly Harm[] Harms = { Harm.Cold, Harm.Heat, Harm.Rust };
@@ -22,6 +25,7 @@ namespace Survival {
         private readonly INetworkService _network;
         private AI.Settler _settler;
         private List<string> _harmAdvice = new();
+        private readonly List<SpeedReason> _speedReasons = new();
 
         public MoodPresenter(MoodView view, SurvivalUiConfig config, MoodConfig moodConfig, IMoodService mood, IHealthService health, IWoundService wounds, ITraitService traits, ISelectionService selection, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
@@ -64,7 +68,15 @@ namespace Survival {
         private void ShowMood() {
             float mood = _mood.GetMood(_settler);
             Color color = mood < _moodConfig.Sad ? _config.Bad : mood <= _moodConfig.Happy ? _config.Text : _config.Good;
-            _view.SetMood(mood, Localization.Get("{0}, скорость работы {1} %", MoodText.GetKey(_moodConfig, mood), Mathf.RoundToInt(_mood.GetWorkSpeed(_settler) * 100f)), color);
+            _view.SetMood(mood, Localization.Get(MoodText.GetKey(_moodConfig, mood)), color);
+            _view.SetSpeed(GetSpeed());
+        }
+
+        // Счастливый, но сонный работает медленно: без причины это выглядит ошибкой
+        private string GetSpeed() {
+            _mood.GetSpeedReasons(_settler, _speedReasons);
+            string speed = Localization.Get("Скорость работы {0} %", Mathf.RoundToInt(_mood.GetWorkSpeed(_settler) * 100f));
+            return _speedReasons.Count == 0 ? speed : speed + ": " + string.Join(", ", _speedReasons.Select(r => $"{Localization.Get(r.Key)} {((r.Factor - 1f) * 100f).ToSigned()} %"));
         }
 
         private void ShowHarms() {
@@ -85,7 +97,8 @@ namespace Survival {
         private void ShowThoughts() {
             List<Thought> thoughts = _mood.GetThoughts(_settler).Where(t => Mathf.RoundToInt(t.Value) != 0).OrderBy(t => t.Value > 0f).ThenByDescending(t => Mathf.Abs(t.Value)).ToList();
             // Рана и мороз убивают, поэтому совет о них первый
-            _view.SetNeeds(_harmAdvice.Concat(thoughts.Where(t => t.Value < 0f && !string.IsNullOrEmpty(t.Hint)).Select(t => Localization.Get(t.Hint))).Distinct().Take(MaxNeeds).ToList());
+            bool isUnhappy = _mood.GetMood(_settler) < GoodMood;
+            _view.SetNeeds(_harmAdvice.Concat(thoughts.Where(t => (isUnhappy && t.Value < 0f || Mathf.RoundToInt(t.Value) <= NoticeableThought) && !string.IsNullOrEmpty(t.Hint)).Select(t => Localization.Get(t.Hint))).Distinct().Take(MaxNeeds).ToList());
             _view.SetThoughts(thoughts.Select(t => new ThoughtLineData {
                 Value = t.Value.ToSigned(), Text = Localization.Get(t.Key), Color = t.Value < 0f ? _config.Bad : _config.Good, Hint = GetHint(t)
             }).ToList());

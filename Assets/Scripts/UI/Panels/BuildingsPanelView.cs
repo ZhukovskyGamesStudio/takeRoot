@@ -54,6 +54,7 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void InitToggles() {
         foreach (KeyValuePair<BuildingCategory, Toggle> kvp in _categoryToggles) {
+            kvp.Value.gameObject.AddComponent<Survival.HintTarget>().Set(Localization.Get(_categoryNames[kvp.Key]));
             kvp.Value.onValueChanged.AddListener(isOn => {
                 if (isOn) {
                     _currentCategory = kvp.Key;
@@ -167,7 +168,7 @@ public class BuildingsPanelView : NetworkBehaviour {
         if (IsLocked(config)) {
             _infoPage.SetLockedData(config, _researchService.GetInitResearchData()[config.RequiredResearch].DisplayName);
         } else {
-            _infoPage.SetData(config);
+            _infoPage.SetData(config, ServiceLocator.Container.Single<IResourceManager>().TotalResources());
         }
     }
 
