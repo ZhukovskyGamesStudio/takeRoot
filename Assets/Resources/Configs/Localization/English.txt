@@ -388,6 +388,121 @@
 Водозабор	Water intake
 Очистные	Sewage works
 ГРС	Gas distribution station
+Цель достигнута: {0}	Goal reached: {0}
+Мёрзнут	Freezing
+Отведите их в тёплую комнату: печка, занавес в проём, утеплённое окно	Take them to a warm room: a stove, a curtain in the doorway, an insulated window
+Перегреваются	Overheating
+Отведите их в прохладную комнату: подвал, вентилятор, перекрытая батарея	Take them to a cool room: a basement, a fan, a radiator turned off
+Грустят	Sad
+Выберите поселенца: рядом с ним написано, чего ему не хватает	Select a settler to see what they are missing
+Цели: {0}	Goals: {0}
+на улице {0}	outdoors {0}
+Температура	Temperature
+Влажность	Humidity
+слишком холодно	too cold
+слишком жарко	too hot
+слишком сыро	too damp
+слишком сухо	too dry
+холодновато	chilly
+жарковато	warm
+сыровато	a bit damp
+суховато	a bit dry
+удобно	comfortable
+растениям {0}	plants: {0}
+роботам {0}	robots: {0}
+сейчас здесь: {0}, спальных мест: {1}	here now: {0}, beds: {1}
+улица	outdoors
+под открытым небом	under the open sky
+подвал	basement
+этаж {0}	floor {0}
+прихожая	hallway
+гостиная	living room
+кухня	kitchen
+спальня	bedroom
+кабинет	study
+ванная	bathroom
+туалет	toilet
+кладовка	pantry
+мастерская	workshop
+лестничная площадка	landing
+лестница	stairwell
+тамбур	vestibule
+крыльцо	porch
+гараж	garage
+трансформаторная	transformer room
+торговый зал	shop floor
+склад	storeroom
+комната персонала	staff room
+сарай	shed
+коридор	corridor
+класс	classroom
+столовая	canteen
+кухня столовой	canteen kitchen
+спортзал	gym
+раздевалка	changing room
+библиотека	library
+игровая	playroom
+спальня группы	dormitory
+музыкальный зал	music hall
+медкабинет	medical room
+прачечная	laundry
+шахта лифта	lift shaft
+тепловой пункт	heat point
+проход подвала	basement passage
+узел ввода	utility inlet
+электрощитовая	switchroom
+кладовая жильцов	residents' storage
+погреб	cellar
+комната	room
+на грани срыва	about to break down
+грустит	sad
+в порядке	fine
+в восторге	inspired
+{0}, скорость работы {1} %	{0}, work speed {1}%
+Пройдёт через {0} ч	Fades in {0} h
+{0}: перебои через {1}	{0}: outage in {1}
+{0}: конец через {1}	{0}: gone in {1}
+{0}: перебои в городе	{0}: city outage
+{0}: город больше не подаёт	{0}: the city no longer supplies it
+Ток	Power
+Фонари	Street lights
+Стоки	Sewage
+Роботам понадобится свой ток: генератор и зарядные места	Robots will need their own power: a generator and charging spots
+Растениям понадобится своё тепло: печка, занавес в проём, утеплённые окна	Plants will need their own heat: a stove, doorway curtains, insulated windows
+Проживём и без этого	We can live without it
+Растениям понадобится запас воды: наполните баки и кулеры	Plants will need a water supply: fill tanks and coolers
+{0} дн	{0} d
+{0} ч	{0} h
+Растениям на улице {0}	Plants outdoors: {0}
+Роботам на улице {0}	Robots outdoors: {0}
+Влажность {0} %	Humidity {0}%
+{0}, день {1} из {2}	{0}, day {1} of {2}
+Через {0} ч: {1}, {2}	In {0} h: {1}, {2}
+{0}: клик меняет сразу у всех	{0}: click to change for everyone
+и ещё {0}	and {0} more
+Уведите своих внутрь или обойдите	Take your settlers inside or go around
+Наполните кулер или пустите воду по трубам	Fill a cooler or run water through the pipes
+Нужна розетка с током или зарядное место	They need a live socket or a charging spot
+Каждому нужно своё место отдыха	Everyone needs their own place to rest
+За ними ухаживают другие поселенцы: поднимите приоритет ухода	Other settlers look after them: raise the care priority
+Кулер строится в разделе «Постройки» и наполняется водой	Build a cooler from the Buildings panel and fill it with water
+Проверьте автоматы в щите или подключите свой генератор	Check the breakers or connect your own generator
+Осмотрите дом: роботы заряжаются от розеток	Explore the house: robots charge from sockets
+Постройте место отдыха там, где удобно этой расе	Build a rest spot where this race is comfortable
+Без склада добытое лежит на полу	Without storage everything lies on the floor
+Постройте ещё один ящик	Build another crate
+Обыщите или разберите мебель, либо снесите чертёж	Search or dismantle furniture, or cancel the blueprint
+Откройте «Технологии» и выберите, что изучать	Open Technologies and pick something to study
+Что сделать	What to do
+Мысли	Thoughts
+Характер	Character
+Откуда тепло	Where the heat comes from
+Откуда влага	Where the moisture comes from
+Кто чем занят	Who does what
+4 - раньше всего, 1 - в последнюю очередь, прочерк - не делает. Левый клик больше, правый меньше	4 - first, 1 - last, dash - never. Left click raises, right click lowers
+поселенец	settler
+удобно растениям	good for plants
+удобно роботам	good for robots
 ткань	cloth
 провода	wires
 микросхема	microchip
@@ -858,10 +973,104 @@
 занавешенный проём	curtained doorway
 сквозняк с улицы	draught from outside
 сквозняк через проём	draught through a doorway
-лестница	stairs
 крыша	roof
 свои роботы	our robots
 свои растения	our plants
 солнце в окнах	sun in the windows
 стены и вещи	walls and furniture
 убрать\n(g)	clean up\n(g)
+Ржавеют	Rusting
+Отведите их под крышу, в сухую комнату	Take them under a roof, to a dry room
+Затаиться	Lie low
+Отбой	All clear
+Отбой тревоги [X]	All clear [X]
+Затаиться [X]	Lie low [X]
+Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя	Everyone hides indoors, keeps quiet and turns off the lights. Helps against the crowd and the bear
+Толпа рядом, прячьтесь	The crowd is here, hide
+Толпа людей через {0}	Crowd of people in {0}
+Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь	Maddened people will pass through the streets. Fighting them is useless: take everyone indoors and lie low
+Здесь живёт медведь	A bear lives here
+Привязан к берлоге на {0} %. На нуле уйдёт насовсем	Attached to the den by {0}%. At zero it leaves for good
+ранен	wounded
+Раны лечат другие поселенцы: поднимите приоритет ухода	Other settlers treat wounds: raise the care priority
+{0}: срыв	{0}: breakdown
+{0}: вдохновение	{0}: inspired
+Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната	Ignores orders for now. Rest and a comfortable room will lift the mood
+Работает заметно быстрее: дайте важное дело	Works much faster: give them something important
+{0}: {1}. Раненый хромает, на станции ухода заживёт быстрее	{0}: {1}. Limping now, a care station heals faster
+Аномалия «{0}»	Anomaly: {0}
+Берлога рядом. Медведь спит: не шумите	The den is close. The bear is asleep: keep quiet
+Берлога рядом. Хозяин где-то поблизости	The den is close. Its owner is somewhere near
+Бродит	Roaming
+В ловушке	Trapped
+Великан выломал дверь. Проём теперь открыт для всех	A giant broke the door. Anyone can walk in now
+Время здесь тянется втрое медленнее: и шаги, и голод	Time runs three times slower here: both steps and hunger
+Все прячутся: ни света, ни шума. Отбой той же кнопкой	Everyone hides: no light, no noise. Press the same key to stop
+Гонится	Chasing
+Греет всю комнату, а в середине обжигает. Зимой рядом с ней тепло	Heats the whole room and burns in the middle. Warm to be near in winter
+Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью	Lure it away with bait, trap it, or chill and light up the den at night
+Ест	Eating
+Жарка	Scorcher
+Затаитесь: клавиша X	Hide: press X
+Злится	Angry
+Зыбь	Ripple
+Идёт на шум	Heading for a noise
+Идёт спать	Going to sleep
+Копит заряд и бьёт током. Роботы рядом быстро заряжаются	Builds up a charge and shocks. Robots nearby recharge fast
+Медведь вышел из берлоги	The bear has left its den
+Медведь отстал	The bear gave up the chase
+Медведь попался в ловушку! Вырвется — уйдёт из этих мест	The bear is trapped! Once free, it will leave for good
+Медведь проснулся голодным и ищет еду по всей округе	The bear woke up hungry and searches the whole area for food
+Медведь рычит: уходите, пока он только предупреждает	The bear growls: leave while it is only a warning
+Медведь учуял приманку	The bear smells the bait
+Медведь ушёл насовсем. Берлога ваша!	The bear is gone for good. The den is yours!
+Медведю всё меньше нравится берлога: {0}. Держится на {1}%	The bear likes its den less and less: {0}. Attachment {1}%
+Обыщите её: внутри запасы и холодная кладовая	Search it: there are supplies and a cold storeroom inside
+Оглушён	Stunned
+Отбой: можно выходить	All clear: you can come out
+Отложите дела на улице или приготовьте приманку	Put off outdoor work or prepare bait
+Отнесите находку в комнату, где она нужнее	Carry the find to the room that needs it most
+Отойдите за дверь или на другой этаж: туда он не полезет	Go behind a door or to another floor: it will not follow
+Пока он ест, берлога пустая	While it eats, the den is empty
+После странной погоды у аномалии что-то появилось	Something appeared by an anomaly after the strange weather
+Принюхивается	Sniffing
+Рядом берлога медведя. Там много добра, но пока туда лучше не ходить	There is a bear den nearby. It is full of goods, but better stay away for now
+Спит	Asleep
+Спячка	Hibernating
+Толпа идёт. Сидите тихо, она пройдёт мимо	The crowd is here. Stay quiet and it will pass
+Толпа прошла мимо и никого не заметила	The crowd passed by and noticed no one
+Толпа прошла. Осмотрите раненых	The crowd has passed. Check the wounded
+Тянет холодом и сыростью, ноги вязнут. Рядом прохладно и летом	Cold, damp and sticky underfoot. Cool to be near even in summer
+У одной из аномалий что-то блестит	Something glints by one of the anomalies
+Успокаивается	Calming down
+Уходит	Leaving
+Уходите тихо, он пойдёт проверить, кто шумел	Leave quietly, it will come to see who made the noise
+Учуял приманку	Smells bait
+Через {0} ч мимо пройдёт толпа великанов. Спрячьтесь, погасите свет и не шумите	A crowd of giants will pass by in {0} h. Hide, put out the lights and keep quiet
+Шум разбудил медведя	Noise woke the bear
+Электра	Electra
+болит рана	wound hurts
+бусина успокаивает	the bead is calming
+вляпался в студень	stepped into the jelly
+время здесь тянется	time drags here
+задел медведь	hit by the bear
+здесь ловушки	there are traps here
+искра мешает спать	the spark keeps me awake
+искра подмигивает	the spark winks
+испугался великана	scared by a giant
+капля приятно холодит	the drop is pleasantly cool
+кто-то стучал в дверь	someone was at the door
+обжёгся в жарке	burnt by the scorcher
+снится лёд	dreaming of ice
+снится пожар	dreaming of fire
+схватил великан	grabbed by a giant
+сытнее вдали от неё	food is better far from it
+там светло даже ночью	it is light there even at night
+там стало холодно	it got cold in there
+уголёк греет душу	the ember warms the soul
+ударило током	got an electric shock
+шумят и не дают спать	noise keeps it awake
+приманка	bait
+пахучая каша: медведь учует её издалека и уйдёт к ней от берлоги	smelly porridge: the bear scents it from afar and leaves its den for it
+большая ловушка	big trap
+яма под тряпьём: поселенцев держит, великан проваливается. На один раз	a pit under rags: holds settlers, but a giant falls in. Single use

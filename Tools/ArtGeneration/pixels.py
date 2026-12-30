@@ -129,7 +129,7 @@ def with_shadow(im, solid=None):
 SAMPLE = "Assets/Sprites/GameResources/Flat/planks.png.meta"
 
 
-def save(im, path, pivot=None):
+def save(im, path, pivot=None, ppu=32):
     """Картинка и .meta с настройками готового спрайта: 32 px на клетку, Point, без сжатия. pivot — доли, None — центр."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     im.save(path)
@@ -150,6 +150,7 @@ def save(im, path, pivot=None):
     text = re.sub(r"    sprites:\n.*?\n    outline", "    sprites: []\n    outline", text, flags=re.S)
     text = re.sub(r"guid: \w+", "guid: " + guid, text, count=1)
     text = re.sub(r"spriteID: \w+", "spriteID: " + uuid.uuid5(uuid.NAMESPACE_OID, guid).hex, text)
+    text = text.replace("spritePixelsToUnits: 32", f"spritePixelsToUnits: {ppu}")
     if pivot:
         text = text.replace("  alignment: 0", "  alignment: 9", 1)
         text = re.sub(r"  spritePivot: .*", f"  spritePivot: {{x: {pivot[0]}, y: {pivot[1]}}}", text, count=1)

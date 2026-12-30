@@ -40,13 +40,13 @@ namespace Survival {
             _services.RegisterSingle<IWaterSupplyService>(new WaterSupplyService(Single<ICityDecayService>(), Single<IWeatherService>(), Single<INotificationsService>()));
             IResourceManager resources = Single<IResourceManager>();
             Single<IWorkPriorityService>().AddWork(WorkType.Utilities, s => new Job_Refuel(s, resources), s => new Action_ClearRefuel(s, resources).Evaluate());
-            _services.RegisterSingle<IAnomalyService>(new AnomalyService());
-            _services.RegisterSingle<IDenService>(new DenService());
+            new DangerLoader(_services, _district?.Plan).RegisterServices();
             RegisterGoals();
         }
 
         // Зовётся после презентеров основной игры
         public void InitPresenters(CoreCanvasUi canvas) {
+            new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Survival.Ui).Init();
             new DialogPresenter(Single<IDialogService>(), Single<IConfigsProvider>().Survival.Goals.DialogPrefab, canvas.transform);
             new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), Single<IDenService>(), CreateClock(), canvas.ExitCore);
             new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
