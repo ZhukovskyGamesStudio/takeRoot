@@ -112,6 +112,8 @@ namespace LevelGeneration {
 
             tiler.CutShared();
             tiler.Merge();
+            tiler._paths.ForEach(DropAtTurn);
+            tiler._paths.ForEach(tiler.LevelRiser);
             tiler.LeaveSideWalls();
             tiler.NudgeFromWalls();
             tiler.FindHosts();
@@ -171,6 +173,24 @@ namespace LevelGeneration {
             // Из ближней стены вышла и в неё же вернулась: в комнате от неё остался бы обрывок
             const int shortLoop = 64;
             if (points.Count > 1 && IsInNearWall(points[0]) && IsInNearWall(points[^1]) && points.All(p => Mathf.Abs(p.x - points[0].x) + Mathf.Abs(p.y - points[0].y) <= shortLoop)) {
+                return;
+            }
+
+            // Ступенька уклона у самого конца лежака: конец сразу на её высоте
+            const int slope = 2;
+            if (points.Count > 2 && pipe.Start == PipeEnd.Joint && GetAxis(points[0], points[1]) == PipeAxis.Up && GetLength(points[0], points[1]) <= slope) {
+                points.RemoveAt(0);
+            }
+
+            if (points.Count > 2 && pipe.End == PipeEnd.Joint && GetAxis(points[^1], points[^2]) == PipeAxis.Up && GetLength(points[^1], points[^2]) <= slope) {
+                points.RemoveAt(points.Count - 1);
+            }
+
+            StraightenSteps(points, pipe.Start, PipeSheet.GetBend(look) * 2);
+            points.Reverse();
+            StraightenSteps(points, pipe.End, PipeSheet.GetBend(look) * 2);
+            points.Reverse();
+            if (points.Count < 2) {
                 return;
             }
 
@@ -411,10 +431,25 @@ namespace LevelGeneration {
                         }
 
                         x = from;
+                        if (path.Points.All(p => p.x == from) && path.End == PipeEnd.Joint) {
+                            StretchTo(path, path.Points[^1], shift);
+                        }
+
                         for (int i = 0; i < path.Points.Count && path.Points[i].x == from; i++) {
                             path.Points[i] += Vector3Int.right * shift;
                         }
                     }
+                }
+            }
+        }
+
+        // Стояк сдвинулся вместе с врезкой: магистраль, которая у неё кончалась, тянется следом
+        private void StretchTo(Path riser, Vector3Int joint, int shift) {
+            foreach (List<Vector3Int> points in _paths.Where(p => p != riser).Select(p => p.Points)) {
+                if (points[0] == joint && GetAxis(points[0], points[1]) == PipeAxis.Across) {
+                    points[0] += Vector3Int.right * shift;
+                } else if (points[^1] == joint && GetAxis(points[^1], points[^2]) == PipeAxis.Across) {
+                    points[^1] += Vector3Int.right * shift;
                 }
             }
         }
@@ -523,6 +558,23 @@ namespace LevelGeneration {
                 for (int j = isAfterUp ? i : i + 1; j < points.Count; j++) {
                     points[j] += new Vector3Int(0, -jog, jog);
                 }
+            }
+        }
+
+        // Первый же шаг вбок короче двух колен рисуется узлом из обрубков. Начало трубы сразу встаёт туда, куда она шагнёт
+        private void StraightenSteps(List<Vector3Int> points, PipeEnd end, int longest) {
+            int turn = points.FindIndex(p => p.x != points[0].x);
+            if (end != PipeEnd.Ceiling || turn < 2 || Mathf.Abs(points[turn].x - points[0].x) >= longest || turn + 1 < points.Count && points[turn + 1].x != points[turn].x || IsWall(new Vector3Int(points[turn].x, points[0].y, 0)) != IsWall(points[0])) {
+                return;
+            }
+
+            for (int i = 0; i < turn; i++) {
+                points[i] = new Vector3Int(points[turn].x, points[i].y, points[i].z);
+            }
+
+            points.RemoveAt(turn);
+            if (turn < points.Count && GetAxis(points[turn - 2], points[turn - 1]) == GetAxis(points[turn - 1], points[turn]) && Vector3.Dot(points[turn - 1] - points[turn - 2], points[turn] - points[turn - 1]) > 0f) {
+                points.RemoveAt(turn - 1);
             }
         }
 
@@ -722,6 +774,14 @@ namespace LevelGeneration {
 
         // Две трубы последним отрезком идут одна в другой: вторая кончается там, где вошла в первую
         private void CutShared() {
+            foreach (Path path in _paths.Where(p => p.End == PipeEnd.Joint)) {
+                // Тонкая дошла до толстой и дальше повторяет её путь: видно только толстую
+                int shared = _paths.Where(p => p != path && p.Radius > path.Radius).Select(p => CountShared(p.Points, path.Points)).DefaultIfEmpty().Max();
+                if (shared > 2 && shared < path.Points.Count) {
+                    path.Points.RemoveRange(path.Points.Count - shared + 1, shared - 1);
+                }
+            }
+
             foreach (Path path in _paths.Where(p => p.End == PipeEnd.Joint && p.Points.Count > 3)) {
                 List<Vector3Int> points = path.Points;
                 Vector3Int from = points[^3], corner = points[^2];
@@ -733,6 +793,63 @@ namespace LevelGeneration {
                     }
                 }
             }
+        }
+
+        // Спустилась чуть раньше магистрали и дошла до неё коротким шагом: спуск переносится к самой магистрали
+        private static void DropAtTurn(Path path) {
+            const int longest = 32;
+            List<Vector3Int> points = path.Points;
+            for (int turn = 0; turn < 2; turn++) {
+                for (int i = 1; i < points.Count - 3; i++) {
+                    if (GetAxis(points[i - 1], points[i]) == PipeAxis.Deep && GetAxis(points[i], points[i + 1]) == PipeAxis.Up && GetAxis(points[i + 1], points[i + 2]) == PipeAxis.Deep && GetAxis(points[i + 2], points[i + 3]) == PipeAxis.Across && GetLength(points[i + 1], points[i + 2]) <= longest && GetLength(points[i - 1], points[i]) > longest) {
+                        points[i] = new Vector3Int(points[i].x, points[i + 2].y, points[i].z);
+                        points.RemoveAt(i + 1);
+                    }
+                }
+
+                points.Reverse();
+            }
+        }
+
+        // Отвод от стояка делает по дороге шаг вглубь короче колена. Стояк ставим сразу в эту глубину
+        private void LevelRiser(Path path) {
+            const int longest = 32;
+            if (path.Start != PipeEnd.Ceiling && path.End == PipeEnd.Ceiling) {
+                Reverse(path);
+            }
+
+            List<Vector3Int> points = path.Points;
+            int step = points.FindIndex(p => p.y != points[0].y);
+            if (path.Start != PipeEnd.Ceiling || step < 3 || GetAxis(points[step - 2], points[step - 1]) != PipeAxis.Across || step + 1 < points.Count && GetAxis(points[step], points[step + 1]) != PipeAxis.Across) {
+                return;
+            }
+
+            Vector3Int shift = Vector3Int.up * (points[step].y - points[0].y);
+            bool isUsed = _paths.Any(p => p != path && new[] { p.Points[0], p.Points[^1] }.Any(e => Enumerable.Range(1, step - 1).Any(i => IsBetween(e, points[i - 1], points[i]))));
+            if (Mathf.Abs(shift.y) > longest || isUsed || step + 1 < points.Count && (points[step + 1].x > points[step].x) != (points[step - 1].x > points[step - 2].x) || Enumerable.Range(0, step).Any(i => IsWall(points[i] + shift) != IsWall(points[i]))) {
+                return;
+            }
+
+            for (int i = 0; i < step; i++) {
+                points[i] += shift;
+            }
+
+            points.RemoveAt(step);
+            if (step < points.Count && Vector3.Dot(points[step - 1] - points[step - 2], points[step] - points[step - 1]) > 0f) {
+                points.RemoveAt(step - 1);
+            }
+
+            static bool IsBetween(Vector3Int point, Vector3Int from, Vector3Int to) => GetLength(from, point) + GetLength(point, to) <= GetLength(from, to) + 4;
+        }
+
+        // Сколько последних точек у труб общие
+        private static int CountShared(List<Vector3Int> one, List<Vector3Int> two) {
+            int count = 0;
+            while (count < one.Count && count < two.Count && (one[^(count + 1)] - two[^(count + 1)]).sqrMagnitude <= 4) {
+                count++;
+            }
+
+            return count;
         }
 
         // Труба пришла под потолком от зрителя и опускается к прибору за собой же: на экране виден обрубок над прибором.
@@ -801,6 +918,9 @@ namespace LevelGeneration {
                 if ((start < low && end > entry || start > high && end < entry) && high - low > inside * 2 && GetPlace(host.Path, points[0].x, entry) is { } place && !IsWall(place) && CutAt(entry)) {
                     host.Point = place;
                     host.Axis = GetColumnAxis(host.Path, place);
+                } else if (start < low && end <= entry || start > high && end >= entry) {
+                    // Подошла к самому концу магистрали под потолком и возвращается к нему отвесно
+                    CutAt(end);
                 }
 
                 return;
@@ -1117,7 +1237,7 @@ namespace LevelGeneration {
             List<Vector3Int> points = path.Points;
             int last = points.Count - 1, bend = PipeSheet.GetBend(path.Look);
             // Настолько соседние колена могут заходить друг на друга
-            const int squeeze = 2;
+            const int squeeze = 3;
             // Сколько отрезать от начала и конца каждого куска под колено
             int[] starts = new int[last], ends = new int[last];
             bool[] folded = new bool[last], turned = new bool[last + 1];
@@ -1309,6 +1429,12 @@ namespace LevelGeneration {
             }
 
             if (host == null && isHidden) {
+                return 0;
+            }
+
+            if (host == null && axis != PipeAxis.Up && IsInsideWall(point)) {
+                // Кончилась внутри стены: в комнате её начало закрывает гильза
+                AddLastHole(path, axis, LeaveWall(point, next), next);
                 return 0;
             }
 
