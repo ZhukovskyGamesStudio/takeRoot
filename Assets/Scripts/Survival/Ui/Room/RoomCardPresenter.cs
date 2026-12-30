@@ -132,7 +132,7 @@ namespace Survival {
         }
 
         private void ShowRoom() {
-            float temperature = _climate.GetTemperature(_room), humidity = _climate.GetHumidity(_room);
+            float temperature = Mathf.Round(_climate.GetTemperature(_room)), humidity = Mathf.Round(_climate.GetHumidity(_room));
             float light = _room.IsOutdoors ? _climate.GetLight(_cell) : _climate.GetLight(_room);
             _view.SetTitle(Localization.Get(_room.GetNameKey()), _room.GetStorey());
             _view.SetClimate(temperature.ToDegrees(), Mathf.RoundToInt(humidity) + " %", Mathf.RoundToInt(light * 100f) + " %");
