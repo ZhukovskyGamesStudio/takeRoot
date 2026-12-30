@@ -919,6 +919,24 @@
 холод	cold
 перегрев	overheating
 ржавчина	rust
+Ржавеют	Rusting
+Отведите их под крышу, в сухую комнату	Take them under a roof, to a dry room
+Затаиться	Lie low
+Отбой	All clear
+Отбой тревоги [X]	All clear [X]
+Затаиться [X]	Lie low [X]
+Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя	Everyone hides indoors, keeps quiet and turns off the lights. Helps against the crowd and the bear
+Толпа рядом, прячьтесь	The crowd is here, hide
+Толпа людей через {0}	Crowd of people in {0}
+Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь	Maddened people will pass through the streets. Fighting them is useless: take everyone indoors and lie low
+Здесь живёт медведь	A bear lives here
+Привязан к берлоге на {0} %. На нуле уйдёт насовсем	Attached to the den by {0}%. At zero it leaves for good
+ранен	wounded
+Раны лечат другие поселенцы: поднимите приоритет ухода	Other settlers treat wounds: raise the care priority
+{0}: срыв	{0}: breakdown
+{0}: вдохновение	{0}: inspired
+Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната	Ignores orders for now. Rest and a comfortable room will lift the mood
+Работает заметно быстрее: дайте важное дело	Works much faster: give them something important
 лето	summer
 осень	autumn
 зима	winter
@@ -979,24 +997,6 @@
 солнце в окнах	sun in the windows
 стены и вещи	walls and furniture
 убрать\n(g)	clean up\n(g)
-Ржавеют	Rusting
-Отведите их под крышу, в сухую комнату	Take them under a roof, to a dry room
-Затаиться	Lie low
-Отбой	All clear
-Отбой тревоги [X]	All clear [X]
-Затаиться [X]	Lie low [X]
-Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя	Everyone hides indoors, keeps quiet and turns off the lights. Helps against the crowd and the bear
-Толпа рядом, прячьтесь	The crowd is here, hide
-Толпа людей через {0}	Crowd of people in {0}
-Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь	Maddened people will pass through the streets. Fighting them is useless: take everyone indoors and lie low
-Здесь живёт медведь	A bear lives here
-Привязан к берлоге на {0} %. На нуле уйдёт насовсем	Attached to the den by {0}%. At zero it leaves for good
-ранен	wounded
-Раны лечат другие поселенцы: поднимите приоритет ухода	Other settlers treat wounds: raise the care priority
-{0}: срыв	{0}: breakdown
-{0}: вдохновение	{0}: inspired
-Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната	Ignores orders for now. Rest and a comfortable room will lift the mood
-Работает заметно быстрее: дайте важное дело	Works much faster: give them something important
 {0}: {1}. Раненый хромает, на станции ухода заживёт быстрее	{0}: {1}. Limping now, a care station heals faster
 Аномалия «{0}»	Anomaly: {0}
 Берлога рядом. Медведь спит: не шумите	The den is close. The bear is asleep: keep quiet
