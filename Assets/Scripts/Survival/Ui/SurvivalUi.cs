@@ -17,7 +17,7 @@ namespace Survival {
             AddLenses();
             NameLensButtons();
             MoodConfig mood = Single<IConfigsProvider>().Survival.Mood;
-            new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<ICityDecayService>(), Single<IGoalService>());
+            new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<IGoalService>());
 
             SurvivalUiView view = Object.Instantiate(_config.View, _canvas.transform, false);
             // Под панелями и всплывающими окнами игры, а подсказка над всеми

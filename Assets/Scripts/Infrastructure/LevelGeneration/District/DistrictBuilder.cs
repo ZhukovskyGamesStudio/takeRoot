@@ -61,6 +61,9 @@ namespace LevelGeneration {
         public List<Renderer> Grass { get; } = new();
 
         public DistrictPlan Plan => _plan;
+
+        // null, если проводки в доме нет
+        public HouseElectricity GetPower(PlacedHouse house) => _powers.GetValueOrDefault(house);
         private readonly DistrictPlan _plan;
         private readonly LootConfig _loot;
         private readonly DoorPlanner _doors;

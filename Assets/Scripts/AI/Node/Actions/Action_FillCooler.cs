@@ -21,6 +21,11 @@ namespace AI.Node.Jobs {
                 return _state = BTNodeState.Success;
             }
 
+            if (!_settler.Waterer.HasWater) {
+                _settler.Waterer.Cancel();
+                return _state = BTNodeState.Failure;
+            }
+
             _settler.Waterer.Water(cooler.CommandTarget);
             return _state = BTNodeState.Running;
         }

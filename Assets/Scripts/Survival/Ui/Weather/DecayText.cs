@@ -8,8 +8,6 @@ namespace Survival {
 
         public static string Get(CityDecayStep step) => Localization.Get(step.IsOutage ? "{0}: перебои через {1}" : "{0}: конец через {1}", GetNameKey(step.Kind), GetTime(step.HoursLeft));
 
-        public static string GetHappened(CityDecayStep step) => Localization.Get(step.IsOutage ? "{0}: перебои в городе" : "{0}: город больше не подаёт", GetNameKey(step.Kind));
-
         public static string GetNameKey(NetworkKind kind) {
             return kind switch {
                 NetworkKind.HighVoltage or NetworkKind.MidVoltage or NetworkKind.LowVoltage => "Ток",

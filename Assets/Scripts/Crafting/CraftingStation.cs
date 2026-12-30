@@ -123,6 +123,7 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
             return;
         }
 
+        Survival.WorkHeat.Mark(this);
         StationData.CurrentRecipeCraftingPoints++;
         UpdateCraftingPoints();
 

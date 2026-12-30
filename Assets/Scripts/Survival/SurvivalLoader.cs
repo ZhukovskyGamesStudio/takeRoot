@@ -1,5 +1,7 @@
+using AI.Node.Jobs;
 using CodeBase.Services;
 using LevelGeneration;
+using UnityEngine;
 
 namespace Survival {
     // Все сервисы выживания. Зовётся в конце ServiceLocatorLoader_Main, поэтому любой обычный сервис уже есть
@@ -13,9 +15,11 @@ namespace Survival {
         }
 
         public void RegisterServices() {
+            SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
+            GameClock clock = new(Single<IIngameTimeService>(), Single<IConfigsProvider>().IngameTimeConfig);
+            _services.RegisterSingle(clock);
             _services.RegisterSingle<INoiseService>(new NoiseService(Single<INetworkService>()));
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
-            SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
             _services.RegisterSingle<IWeatherService>(new WeatherService(configs.Weather, Single<IIngameTimeService>(), Single<IConfigsProvider>(), Single<IUpdateService>()));
             _services.RegisterSingle<IClimateService>(new ClimateService(configs.Climate, Single<IWeatherService>(), Single<IRoomService>(), Single<IGridService>(), Single<ISettlersService>(),
                 Single<ILightingService>(), Single<IUpdateService>(), _district?.Utilities));
@@ -26,7 +30,13 @@ namespace Survival {
             new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
                 Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()));
             _services.RegisterSingle<IPopulationService>(new PopulationService());
-            _services.RegisterSingle<ICityDecayService>(new CityDecayService());
+            _services.RegisterSingle<ICityDecayService>(new CityDecayService(configs.CityDecay, Single<IUpdateService>(), Single<INotificationsService>(), clock,
+                _district?.Utilities, Random.Range(0, int.MaxValue)));
+            _services.RegisterSingle<IHomeGridService>(new HomeGridService(_district, Single<IRoomService>()));
+            _services.RegisterSingle<IOpeningService>(new OpeningService(_district?.Plan, Single<IClimateService>(), Single<IFogOfWarService>()));
+            _services.RegisterSingle<IWaterSupplyService>(new WaterSupplyService(Single<ICityDecayService>(), Single<IWeatherService>(), Single<INotificationsService>()));
+            IResourceManager resources = Single<IResourceManager>();
+            Single<IWorkPriorityService>().AddWork(WorkType.Utilities, s => new Job_Refuel(s, resources), s => new Action_ClearRefuel(s, resources).Evaluate());
             new DangerLoader(_services, _district?.Plan).RegisterServices();
             _services.RegisterSingle<IGoalService>(new GoalService());
         }
