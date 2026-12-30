@@ -17,6 +17,9 @@ namespace Survival {
 
         // Коробки и хлам: портят порядок в комнате, их выносит инструмент «убрать хлам»
         public bool IsJunk { get; private set; }
+
+        // Ковёр на полу или шторы за мебелью не перехватывают клик у того, что перед ними
+        public bool IsBackdrop { get; private set; }
         public bool CanSearch => _searchable != null && !_searchable.Searched;
         public Vector2Int Cell => Vector2Int.RoundToInt(transform.position);
 
@@ -33,6 +36,9 @@ namespace Survival {
             _hitNoise = config.HitNoise;
             Type = type;
             IsJunk = config.Junk.Contains(type);
+            IsBackdrop = type == FurnitureType.Curtains || FurnitureShapes.IsFlat(type);
+            // У ковров в префабе он выключен: раньше их нельзя было выбрать
+            GetComponent<Collider2D>().enabled = true;
             if (!TryGetComponent(out _searchable) && isSearchable) {
                 _searchable = gameObject.AddComponent<SearchableObj>();
             }

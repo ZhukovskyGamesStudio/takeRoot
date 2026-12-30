@@ -34,11 +34,16 @@ namespace Survival {
         [Range(0f, 1f)]
         public float OpenFlats = 0.15f, OpenRooms = 0.5f, OpenBasements = 0.5f, OpenStorages = 0.15f, OpenGarages = 0.35f, OpenShops = 1f;
 
+        [Tooltip("У обычной двери наличник стоит и при целом полотне, поэтому её здесь нет")]
+        public List<DoorFrame> Frames = new();
+
         [Tooltip("Трещины поверх двери: чем дальше, тем ближе она к тому, чтобы вылететь")]
         public List<Sprite> Cracks = new();
 
         [Tooltip("Значки инструментов «выломать» и «убрать хлам»")]
         public Sprite BreakIcon, CleanIcon;
+
+        public Sprite GetFrame(FurnitureType door) => Frames.Find(f => f.Door == door)?.Sprite;
 
         [Header("Шум: за сколько клеток слышно")]
         public float SearchNoise = 8f;

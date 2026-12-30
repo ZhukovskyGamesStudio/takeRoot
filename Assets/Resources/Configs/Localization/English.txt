@@ -514,7 +514,7 @@
 рябь	ripple
 пусто	empty
 выломать\n(b)	break down\n(b)
-убрать хлам\n(g)	clear junk\n(g)
+убрать\n(g)	clean up\n(g)
 мешает закрытая дверь, её надо выломать	a closed door is in the way, break it down
 всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
 Не дойти: {0}	Can't get there: {0}
@@ -715,7 +715,6 @@
 Рядом берлога медведя. Там много добра, но пока туда лучше не ходить	There is a bear den nearby. It is full of goods, but better stay away for now
 Спит	Asleep
 Спячка	Hibernating
-Студень	Jelly
 Толпа идёт. Сидите тихо, она пройдёт мимо	The crowd is here. Stay quiet and it will pass
 Толпа прошла мимо и никого не заметила	The crowd passed by and noticed no one
 Толпа прошла. Осмотрите раненых	The crowd has passed. Check the wounded
@@ -824,3 +823,23 @@
 Показать связь	Show telecom
 Температура комнат: где тепло растениям, где прохладно роботам	Room temperature: warm for plants, cool for robots
 Влажность комнат: где сыро растениям, где сухо роботам	Room humidity: moist for plants, dry for robots
+поленница	woodpile
+дрова на зиму, которую встретили без хозяев	firewood for a winter that came without its owners
+собирались чинить забор	somebody was going to fix the fence
+бочка	barrel
+в неё собирали дождь для огорода	it collected rain for the garden
+последний урожай так и не выкопали	nobody dug up the last harvest
+скамейка	bench
+здесь знали всё обо всех	they knew everything about everyone here
+будка	doghouse
+миска пустая, цепь отстёгнута	the bowl is empty, the chain is unclipped
+урна	litter bin
+мимо всё равно попадали чаще	most people still missed
+мусорная площадка	garbage site
+раздельный сбор, если приглядеться	sorted waste, if you look closely
+седан	sedan
+хэтчбек	hatchback
+кроссовер	crossover
+завести не выйдет, зато внутри полно железа	it won't start, but there is plenty of metal inside
+шторы	curtains
+ткани хватит на одеяло маленькому поселенцу	enough cloth for a small settler's blanket
