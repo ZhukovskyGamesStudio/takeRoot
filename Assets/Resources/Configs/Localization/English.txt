@@ -1077,3 +1077,5 @@
 толпа людей застала нас врасплох	the crowd caught us off guard
 медведь ушёл из магазина	the bear left the shop
 плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts
+исследовать проращивание	research sprouting
+исследовать починку роботов	research robot repair

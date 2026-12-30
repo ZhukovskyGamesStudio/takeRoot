@@ -10,6 +10,7 @@ namespace Survival {
         private readonly IPopulationService _population;
         private readonly IWeatherService _weather;
         private readonly IDenService _den;
+        private readonly IResearchService _research;
         private readonly GameClock _time;
         private bool _wasWinter;
 
@@ -17,12 +18,13 @@ namespace Survival {
         public bool HasSurvivedWinter { get; private set; }
         public bool IsDenCleared => _den.Den == null || _den.IsCleared;
 
-        public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IDenService den, GameClock time) {
+        public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IDenService den, IResearchService research, GameClock time) {
             _config = config;
             _colony = colony;
             _population = population;
             _weather = weather;
             _den = den;
+            _research = research;
             _time = time;
         }
 
@@ -41,6 +43,7 @@ namespace Survival {
             new GoalPlan(Race.Plants, "Уложить растения спать", "На голой земле растения спят плохо и просыпаются не в духе. Их кровати есть в книге построек. Летом хорошо и на улице, но к осени кровати понадобятся в тёплой комнате.")
                 .Step("кровати для растений", () => _colony.CountBeds(Race.Plants), () => _population.Count(Race.Plants)),
             new GoalPlan(Race.Plants, "Вырастить новенького", "Больше рук — больше дел за день. Семена лежат на кухнях и в кладовых. Поставьте проращиватель в тепле и на свету, посадите ромашку и поливайте: через три дня она станет поселенцем.")
+                .Step("исследовать проращивание", () => _research.IsResearched(Research.Sprouting))
                 .Step("построить проращиватель", () => ActiveObjects<Germinator>.All.Count > 0)
                 .Step("посадить семена", () => HasSprout() || HasGrown())
                 .Step("дождаться нового поселенца", HasGrown)
@@ -53,6 +56,7 @@ namespace Survival {
             new GoalPlan(Race.Robots, "Уложить роботов спать", "На полу робот отдыхает вдвое дольше. Поставьте кровати роботов в прохладной комнате: в жаре они перегреваются.")
                 .Step("кровати для роботов", () => _colony.CountBeds(Race.Robots), () => _population.Count(Race.Robots)),
             new GoalPlan(Race.Robots, "Починить новенького", "В домах спят сломанные тостеры и лампы, над ними мерцает искра. Постройте ремонтный стенд у розетки или батареи, прикажите отнести на него находку и принесите детали.")
+                .Step("исследовать починку роботов", () => _research.IsResearched(Research.RobotRepair))
                 .Step("построить ремонтный стенд", () => ActiveObjects<RepairStand>.All.Count > 0)
                 .Step("починить робота", HasRepaired)
         };
