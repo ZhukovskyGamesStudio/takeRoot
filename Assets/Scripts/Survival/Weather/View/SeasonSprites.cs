@@ -122,29 +122,18 @@ namespace Survival {
                 }
             }
 
-            DressMeshes(district, usual);
+            LowerWires(district, usual);
             foreach (Renderer grass in district.Grass) {
                 grass.sharedMaterial = _grass;
             }
         }
 
-        // Газовые трубы и провода собраны в коде, у труб свой лист рисунков
-        private void DressMeshes(DistrictBuilder district, Material usual) {
-            Dictionary<Material, Material> dressed = new();
-            Material wires = new(_ground) { renderQueue = UnderSky };
-            foreach (MeshRenderer mesh in district.Root.GetComponentsInChildren<MeshRenderer>(true).Where(m => m.sharedMaterial != null && m.sharedMaterial.shader == usual.shader)) {
-                if (mesh.name.StartsWith(Wire)) {
-                    // Провод выше всех предметов, но ниже тумана и метели
-                    mesh.sharedMaterial = wires;
-                    mesh.sortingOrder = 0;
-                    continue;
-                }
-
-                if (!dressed.TryGetValue(mesh.sharedMaterial, out Material material)) {
-                    dressed[mesh.sharedMaterial] = material = new Material(_ground) { mainTexture = mesh.sharedMaterial.mainTexture };
-                }
-
-                mesh.sharedMaterial = material;
+        // Провод выше всех предметов, но ниже тумана и метели
+        private static void LowerWires(DistrictBuilder district, Material usual) {
+            Material material = new(usual) { renderQueue = UnderSky };
+            foreach (MeshRenderer wire in district.Root.GetComponentsInChildren<MeshRenderer>(true).Where(m => m.name.StartsWith(Wire))) {
+                wire.sharedMaterial = material;
+                wire.sortingOrder = 0;
             }
         }
 
