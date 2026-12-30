@@ -201,7 +201,7 @@ namespace LevelGeneration {
             Vector3 top = start.Point;
             bool isRiser = start.End == PipeEnd.Ceiling && _drops.ContainsKey(top);
             if (isRiser) {
-                MoveRiser(top, false);
+                MoveRiser(top, false, main);
             }
 
             start = isRiser ? new PipeStart(GetDrop(top), PipeEnd.Ceiling) : start;
@@ -225,7 +225,7 @@ namespace LevelGeneration {
             void MoveStart() {
                 PutRiser(new BasementPipe { Kind = pipe.Kind, IsReturn = pipe.IsReturn, Thickness = thickness }, top, start.Point);
                 _tried.Add(start.Point);
-                MoveRiser(top, true);
+                MoveRiser(top, true, main);
                 start = new PipeStart(GetDrop(top), PipeEnd.Ceiling);
                 TakeRiser(start.Point);
             }
@@ -284,13 +284,16 @@ namespace LevelGeneration {
         public void MoveRisers() => _drops.Keys.ToList().ForEach(t => MoveRiser(t, false));
 
         // isStraight — ему идти до магистралей одному: заодно обойдёт в перекрытии двери и приборы на этом пути
-        public void MoveRiser(Vector3 top, bool isStraight) {
+        // main — к ней он подключится: от короткой магистрали ряда не уходит
+        public void MoveRiser(Vector3 top, bool isStraight, BasementMain main = null) {
             const float step = 0.25f, inSlab = 0.25f;
             bool isSewer = _risers[_drops[top]].Kind == NetworkKind.Sewer;
             const int steps = 40;
             Vector3 old = _drops[top], down = Vector3.back * RiserLength;
             BasementPipe pipe = _risers[old];
             float radius = BasementSpace.GetRadius(pipe.Kind, pipe.Thickness), wall = _axes.GetAcross(0);
+            bool IsAlongMain(Vector3 place) => main == null || place.x >= main.Place.From - step && place.x <= main.Place.To + step;
+            bool isAlongMain = IsAlongMain(old);
             // Лучше там, откуда и до магистралей прямая дорога
             float GetHidden(Vector3 place) => _space.CountHidden(place + down, new Vector3(place.x, wall, place.z - RiserLength), radius);
             // И не прямо над прибором: там подводки к нему
@@ -306,7 +309,7 @@ namespace LevelGeneration {
             // Сбоку на экране
             Vector3 aside = _axes.ToAxes(Vector3.right) * step;
             Vector3 drop = Enumerable.Range(1, steps * 2).Select(i => top + aside * ((i + 1) / 2 * (i % 2 == 0 ? 1 : -1)))
-                .Where(p => IsInside(p) && !IsBad(p) && !_tried.Contains(p) && !_space.IsInSideWall(p, _axes.ToAxes(Vector3.up)) && _drops.All(d => d.Key == top || (d.Key - p).magnitude > step && (d.Value - p).magnitude > step) && _space.GetHits(pipe, new[] { p, p + down }).Count == 0)
+                .Where(p => IsInside(p) && (!isAlongMain || IsAlongMain(p)) && !IsBad(p) && !_tried.Contains(p) && !_space.IsInSideWall(p, _axes.ToAxes(Vector3.up)) && _drops.All(d => d.Key == top || (d.Key - p).magnitude > step && (d.Value - p).magnitude > step) && _space.GetHits(pipe, new[] { p, p + down }).Count == 0)
                 .OrderBy(IsOnPipes).ThenBy(GetHidden).ThenBy(p => _space.GetHits(pipe, new[] { p + down, new Vector3(p.x, wall, p.z - RiserLength) }).Count).DefaultIfEmpty(old).First();
             PutRiser(pipe, top, drop);
             _pipes.RemoveAll(p => p.IsBuried && p.Way[0] == top);
@@ -348,6 +351,9 @@ namespace LevelGeneration {
         public Vector3 GetDrop(Vector3 top) => _drops.GetValueOrDefault(top, top);
 
         public void AddOutlet(Vector3 point) => _space.AddOutlet(point);
+
+        // Здесь пройдёт труба, которую проложат последней
+        public void Block(BasementPipe pipe) => _space.Add(pipe, pipe.Way);
 
         // Готовый путь
         public void Add(BasementPipe pipe) {
