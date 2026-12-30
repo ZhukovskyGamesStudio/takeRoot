@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using LevelGeneration;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace Survival {
     // Аномалии стоят всю партию. Решает хост; клиенту их передадут вместе с районом
@@ -84,15 +85,15 @@ namespace Survival {
             _nextTick = Time.time + Interval;
             _effects.Apply(_anomalies, Interval);
             Discover();
-            UpdateWarps();
+            UpdateVisibility();
         }
 
-        // Дрожащий воздух рисуется поверх крыш, поэтому прячем его, пока под крышу не заглянули
-        private void UpdateWarps() {
+        // Пока под крышу не заглянули, аномалию выдаёт только свет в окнах
+        private void UpdateVisibility() {
             _roofs.Clear();
             _roofs.AddRange(_fog.OpaqueRoofs);
             foreach ((Anomaly anomaly, AnomalyView view) in _views) {
-                view.SetWarped(anomaly.IsKnown && !_roofs.Any(r => r.Contains(anomaly.Center)));
+                view.SetVisible(_roofs.Any(r => r.Contains(anomaly.Center)), anomaly.IsKnown);
             }
         }
 
@@ -104,6 +105,10 @@ namespace Survival {
             _anomalies = new AnomalyPlacer(_config, _plan, _rooms, _map, _grid, _den.Den).Place();
             foreach (Anomaly anomaly in _anomalies) {
                 AnomalyView view = _views[anomaly] = AnomalyView.Create(anomaly, _config);
+                if (anomaly.Type == AnomalyType.Scorcher && FindFloor(anomaly.Center) is { } floor) {
+                    view.SetFloor(floor);
+                }
+
                 if (anomaly.Type == AnomalyType.Electra) {
                     view.gameObject.AddComponent<ElectraCharging>().Init(anomaly, _config.ElectraChargeSpeed);
                     _electras.Add((anomaly, UnityEngine.Random.value * _config.ElectraPeriod));
@@ -146,6 +151,11 @@ namespace Survival {
                 bool isFlash = next < FlashTime;
                 _views[anomaly].SetCharge(isFlash ? 1f : Mathf.Min(0.95f, next / _config.ElectraPeriod));
             }
+        }
+
+        // Пол дома, а на улице — ничего: у травы и асфальта нет стыков
+        private static Sprite FindFloor(Vector2Int cell) {
+            return UnityEngine.Object.FindObjectsByType<Tilemap>(FindObjectsSortMode.None).Where(t => t.name.StartsWith("HouseFloors")).Select(t => t.GetSprite((Vector3Int)cell)).FirstOrDefault(s => s != null);
         }
 
         private void Discover() {

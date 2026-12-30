@@ -215,13 +215,13 @@ class Bear:
         return im
 
     def shadow(self, px, ident):
-        """Тень под зверем: ступенчатое пятно под опорами, а не ровный овал."""
+        """Тень под зверем: сплюснутый овал под опорами, нижняя дуга замкнута."""
         xs = np.where((ident >= 0).any(0))[0]
         x0, x1 = xs.min() + 8, xs.max() - 6
         x1 = min(x1, MIDDLE + self.reach)
         for y in range(GROUND - 8, GROUND + 10):
-            k = abs(y - GROUND - 0.5) / 9.2
-            cut = int((1 - math.sqrt(max(0, 1 - k * k))) * 34)
+            k = abs(y - GROUND - 0.5) / 9
+            cut = int((1 - math.sqrt(max(0, 1 - k * k))) * (x1 - x0) / 2)
             for x in range(x0 + cut, x1 - cut + 1):
                 px[x, y] = (0, 0, 0, 65)
 
@@ -303,8 +303,8 @@ def standing(legs, bob=0.0, head=(63, 62), turn=-0.12, jaw=0.0, breath=0.0):
     (hx, hh, hl), (fx, fh, _), (hx2, hh2, hl2), (fx2, fh2, _) = legs
     b.hindleg((-44, 47 + up), (-46 + hx, hh, hl), -12, False)
     b.foreleg((26, 46 + up), (24 + fx, fh), -12, False)
-    b.hindleg((-40, 47 + up), (-36 + hx2, hh2, hl2), 12, True)
-    b.foreleg((28, 46 + up), (28 + fx2, fh2), 12, True)
+    b.hindleg((-36, 47 + up), (-29 + hx2, hh2, hl2), 14, True)
+    b.foreleg((25, 46 + up), (23 + fx2, fh2), 14, True)
     b.head(head[0], head[1] + up, turn, jaw)
     return b
 

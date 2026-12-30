@@ -9,8 +9,8 @@ namespace Survival {
         private const float FrameTime = 0.1f, FullCharge = 0.98f;
         private const int LifeInFrames = 3;
 
-        private static readonly int AnchorsId = Shader.PropertyToID("_Anchors"), ArcsId = Shader.PropertyToID("_Arcs");
-        private static readonly Color Glow = new(0.72f, 0.88f, 1f);
+        private static readonly int AnchorsId = Shader.PropertyToID("_Anchors"), ArcsId = Shader.PropertyToID("_Arcs"), DaylightId = Shader.PropertyToID("_DaylightColor");
+        private static readonly Color Glow = new(0.45f, 0.68f, 1f);
 
         private readonly Vector4[] _anchors = new Vector4[Anchors], _arcs = new Vector4[Arcs];
         private readonly int[] _framesLeft = new int[Arcs];
@@ -18,8 +18,9 @@ namespace Survival {
         private float _nextFrame;
 
         public ElectraArcs(Transform parent, float radius) {
+            float turn = Random.value;
             for (int i = 0; i < Anchors; i++) {
-                float way = (i + 0.7f * Random.value) * 2f * Mathf.PI / Anchors, far = radius * Random.Range(0.45f, 0.87f);
+                float way = (i + turn + 0.6f * Random.value) * 2f * Mathf.PI / Anchors, far = radius * (i % 2 == 0 ? Random.Range(0.7f, 0.95f) : Random.Range(0.3f, 0.65f));
                 _anchors[i] = new Vector2(Mathf.Cos(way), Mathf.Sin(way) / Anomaly.Flatness) * far;
             }
 
@@ -61,7 +62,9 @@ namespace Survival {
 
             _arcs[i].w = _framesLeft[i] > 0 ? 1f : 0f;
             _lights[i].enabled = _framesLeft[i] > 0;
-            _lights[i].intensity = (isDischarge ? 0.7f : 0.55f) * _framesLeft[i] / LifeInFrames;
+            // Днём вспышка едва заметна, а в полную силу выбелила бы траву
+            float brightness = Mathf.Lerp(0.6f, 0.25f, Shader.GetGlobalColor(DaylightId).maxColorComponent);
+            _lights[i].intensity = brightness * _framesLeft[i] / LifeInFrames;
         }
 
         private void Strike(int i, bool isDischarge) {

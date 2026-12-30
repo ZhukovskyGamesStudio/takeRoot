@@ -11,6 +11,7 @@ Shader "TakeRoot/Anomaly"
         [HideInInspector] _IsAir("Is Air", Float) = 0
         [HideInInspector] _Shape("Radius, Seed", Vector) = (2,0,0,0)
         [HideInInspector] _Charge("Charge", Float) = 0
+        [HideInInspector] _FloorTex("Floor", 2D) = "black" {}
     }
 
     SubShader
@@ -68,6 +69,23 @@ Shader "TakeRoot/Anomaly"
                 return 1 - Flat(p) / r + (Noise(p * 1.3 + seed) - 0.5) * 0.55 + (Noise(p * 4.1 + seed) - 0.5) * 0.24;
             }
 
+            // Сквозь раскалённое место видны стыки того же пола, что вокруг
+            TEXTURE2D(_FloorTex);
+            float4 _FloorRect;
+
+            float GetFloorLight(float2 cell, float2 shift)
+            {
+                float2 pixel = (floor(frac(cell) * PIXELS) + 0.5 + shift) / PIXELS;
+                return dot(SAMPLE_TEXTURE2D_LOD(_FloorTex, sampler_PointClamp, _FloorRect.xy + frac(pixel) * _FloorRect.zw, 0).rgb, half3(0.3, 0.59, 0.11));
+            }
+
+            bool IsSeam(float2 p)
+            {
+                float2 cell = p + 0.5;
+                float around = max(max(GetFloorLight(cell, float2(2, 0)), GetFloorLight(cell, float2(-2, 0))), max(GetFloorLight(cell, float2(0, 2)), GetFloorLight(cell, float2(0, -2))));
+                return GetFloorLight(cell, 0) < around * 0.84;
+            }
+
             void ScorcherGround(inout Paint paint, float2 p, float r, float seed, float time)
             {
                 float heat = GetHeat(p, r, seed);
@@ -85,14 +103,20 @@ Shader "TakeRoot/Anomaly"
                     Put(paint, half3(0.36, 0.32, 0.29), 0.8, 0);
                 }
 
-                // Пол раскалён пятнами, каждое дышит само по себе
-                float breath = 0.09 * sin(time * 1.4 + Noise(p * 0.8 + seed) * 9);
-                float hot = heat * 0.62 + (Noise(p * 1.75 + seed * 1.7) - 0.5) * 1.45 + (Noise(p * 6.5) - 0.5) * 0.24 + breath;
-                if (hot > 0.46 && heat > 0.24)
+                // Пол раскалён пятнами, они лежат плашмя. Дышит цвет, а край стоит на месте
+                float2 lying = p * float2(1, 2.1);
+                float hot = heat * 0.62 + (Noise(lying * 1.5 + seed * 1.7) - 0.5) * 1.35 + (Noise(p * 6.5) - 0.5) * 0.2;
+                float breath = 0.1 * sin(time * 1.4 + floor(Noise(p * 0.5 + seed) * 4) * 1.7);
+                bool isSeam = IsSeam(p);
+                // Жар уходит по стыкам дальше самого пятна
+                if (heat < 0.24 || hot < (isSeam ? 0.36 : 0.48))
                 {
-                    half3 color = hot > 1.0 ? half3(1, 0.87, 0.5) : hot > 0.82 ? half3(0.98, 0.55, 0.16) : hot > 0.64 ? half3(0.8, 0.25, 0.08) : half3(0.42, 0.1, 0.06);
-                    Put(paint, color, hot > 0.52 ? 0.96 : 0.8, hot > 0.64 ? 1 : 0.7);
+                    return;
                 }
+
+                float tone = hot + breath * step(0.56, hot) - (isSeam ? 0.2 : 0);
+                half3 color = tone > 0.96 ? half3(1, 0.85, 0.48) : tone > 0.76 ? half3(0.98, 0.55, 0.16) : tone > 0.58 ? half3(0.8, 0.25, 0.08) : half3(0.42, 0.1, 0.06);
+                Put(paint, color, 0.95, tone > 0.58 ? 1 : 0.75);
             }
 
             void ScorcherAir(inout Paint paint, float2 p, float r, float seed, float time)
@@ -106,8 +130,7 @@ Shader "TakeRoot/Anomaly"
                     float2 at = float2(cos(way), sin(way) / FLATNESS) * far;
                     at += float2(0.16 * sin(age * 8 + i) + age * 0.25, age * (1.3 + 1.5 * Hash(key + 9)));
                     float2 away = ToPixels(p - at);
-                    float size = age < 0.45 ? 2 : 1;
-                    if (away.x >= 0 && away.x < size && away.y >= 0 && away.y < size + (age < 0.3 ? 1 : 0))
+                    if (away.x == 0 && away.y >= 0 && away.y < (age < 0.5 ? 2 : 1))
                     {
                         Put(paint, age < 0.3 ? half3(1, 0.9, 0.55) : age < 0.7 ? half3(1, 0.6, 0.2) : half3(0.75, 0.24, 0.1), 1, 1);
                     }
@@ -121,6 +144,9 @@ Shader "TakeRoot/Anomaly"
                 return r * (0.62 + 0.36 * Noise(p * 0.8 + seed) + 0.12 * Noise(p * 2.1 + seed) + 0.012 * sin(time * 1.3 + p.x * 1.7)) - Flat(p);
             }
 
+            // Шум на решётке даёт ровные срезы вдоль осей, поэтому решётка повёрнута
+            float2 Turned(float2 p) { return float2(p.x * 0.82 - p.y * 0.57, p.x * 0.57 + p.y * 0.82); }
+
             void JellyGround(inout Paint paint, float2 p, float r, float seed, float time)
             {
                 float inside = InJelly(p, r, seed, time);
@@ -130,7 +156,8 @@ Shader "TakeRoot/Anomaly"
                     float reach = 0.22 + 0.5 * Noise(p * 1.7 + seed);
                     float rime = -inside / reach;
                     // Кристаллы вытянуты от лужи, дальше шести пикселей только они
-                    float needle = Noise(float2(atan2(p.y * FLATNESS, p.x) * r * 6, 3.1)), grain = Hash(floor(p * PIXELS / 2) + 3.1) * 0.35 + needle * 0.65;
+                    float way = atan2(p.y * FLATNESS, p.x) * r;
+                    float needle = Noise(float2(way * 6, 3.1)) * smoothstep(0.32, 0.5, Noise(float2(way * 1.1, seed))), grain = Hash(floor(p * PIXELS / 2) + 3.1) * 0.35 + needle * 0.65;
                     grain = -inside > 6 / PIXELS ? needle - 0.1 : grain;
                     if (rime < 1 && grain > 0.25 + rime * 0.55)
                     {
@@ -159,27 +186,31 @@ Shader "TakeRoot/Anomaly"
                     return;
                 }
 
-                float depth = saturate(inside / r) + (Noise(p * 1.4 + float2(time * 0.08, seed)) - 0.5) * 0.7 + (Noise(p * 4.4 + seed) - 0.5) * 0.22;
+                float depth = saturate(inside / r) + (Noise(Turned(p) * 1.4 + float2(time * 0.08, seed)) - 0.5) * 0.7 + (Noise(Turned(p) * 4.4 + seed) - 0.5) * 0.3;
                 half3 color = depth > 0.5 ? half3(0.36, 0.86, 0.7) : depth > 0.24 ? half3(0.2, 0.67, 0.58) : half3(0.12, 0.5, 0.48);
                 Put(paint, color, depth > 0.24 ? 0.86 : 0.8, 0.6);
 
                 // Блики короткими мазками лежат там, где поверхность выгнута
-                float shine = Noise(float2(p.x * 2.6, p.y * 7.5) + seed * 2.3);
-                if (shine > 0.83 && p.y > -r * 0.15 && inside > 0.16)
+                float2 slope = float2(p.x * 2.6, (p.y + p.x * 0.12) * 7.5) + seed * 2.3;
+                if (Noise(slope) + 0.12 * Noise(Turned(p) * 11) > 0.88 && p.y > -r * 0.15 && inside > 0.3)
                 {
                     Put(paint, half3(0.84, 1, 0.94), 0.95, 0.7);
                 }
 
                 // Пузырь вздувается, постоит и лопается
-                float2 cell = floor(p * 0.95 + seed);
+                float2 place = Turned(p) * 0.95 + seed;
+                place.y += 0.7 * Hash(float2(floor(place.x), 5));
+                float2 cell = floor(place);
                 float turn = time * 0.16 + Hash(cell) * 5;
                 float age = frac(turn);
                 float2 key = cell + floor(turn) * 7.3;
-                float2 center = (cell + 0.3 + 0.4 * float2(Hash(key), Hash(key.yx + 2)) - seed) / 0.95;
+                float2 center = cell + 0.25 + 0.5 * float2(Hash(key), Hash(key.yx + 2)) - seed;
+                center.y -= 0.7 * Hash(float2(floor(place.x), 5));
+                center = float2(center.x * 0.82 + center.y * 0.57, center.y * 0.82 - center.x * 0.57) / 0.95;
                 float2 away = ToPixels(p - center);
                 float size = 2 + floor(min(age * 1.8, 1) * (2 + 3 * Hash(key + 5)));
                 float distance = length(away + 0.5);
-                if (Hash(key + 11) > 0.45 && inside > 0.3)
+                if (Hash(key + 11) > 0.45 && InJelly(center, r, seed, time) > (size + 7) / PIXELS)
                 {
                     if (age > 0.93)
                     {
@@ -239,19 +270,20 @@ Shader "TakeRoot/Anomaly"
 
                     float burn = Flat(away) + (Noise(p * 5.3 + seed) - 0.5) * 0.4;
                     float size = 0.26 + 0.2 * Hash(float2(i, seed + 8));
-                    float ash = Hash(floor(pixel / 2) + seed);
+                    float2 own = pixel + float2(i * 37 + floor(seed * 7), i * 53);
+                    float ash = Hash(floor(own / 2));
                     if (burn < size * 1.7)
                     {
                         // Земля выгорела до рыжего, в середине уголь
                         bool isCoal = burn < size * 0.6;
                         half3 color = isCoal ? half3(0.1, 0.09, 0.1) : burn < size ? half3(0.2, 0.16, 0.13) : half3(0.36, 0.29, 0.19);
-                        Put(paint, ash > 0.9 && burn < size ? half3(0.42, 0.4, 0.39) : color, isCoal ? 0.92 : burn < size ? 0.8 : ash > 0.35 ? 0.6 : 0, 0);
+                        Put(paint, ash > 0.94 && burn < size ? half3(0.36, 0.34, 0.33) : color, isCoal ? 0.92 : burn < size ? 0.8 : ash > 0.35 ? 0.6 : 0, 0);
                     }
 
                     WitheredGrass(paint, pixel, float2(i, seed));
 
                     // Опалина искрит, перед разрядом чаще
-                    if (burn < size && Hash(pixel + floor(time * 7) * 3.7) > 0.994 - 0.035 * _Charge)
+                    if (burn < size && Hash(own + floor(time * (5 + i) + i * 0.37) * 3.7) > 0.994 - 0.02 * _Charge)
                     {
                         Put(paint, half3(0.6, 0.88, 1), 1, 1);
                     }
@@ -274,15 +306,18 @@ Shader "TakeRoot/Anomaly"
                     float2 at = ToPixels(p), a = ToPixels(_Anchors[(int)arc.x].xy), b = ToPixels(_Anchors[(int)arc.y].xy);
                     float2 along = normalize(b - a), side = float2(-along.y, along.x);
                     float2 previous = a;
-                    int first = 3 + floor(3 * Hash(float2(slot, frame + 5))), second = 8 + floor(3 * Hash(float2(slot, frame + 6)));
-                    for (int i = 1; i <= JOINTS; i++)
+                    // Звено не короче семи пикселей, а почти отвесная дуга не выгибается: иначе ломаная ложится сама на себя
+                    int joints = clamp((int)(length(b - a) / 7), 4, JOINTS);
+                    float bow = arc.z * PIXELS * 4 * abs(along.x);
+                    int first = 2 + floor(2 * Hash(float2(slot, frame + 5))), second = joints - 3;
+                    for (int i = 1; i <= joints; i++)
                     {
-                        float part = i / (float)JOINTS;
+                        float part = i / (float)joints;
                         float2 key = float2(i + slot * 17, frame);
-                        float turn = (i % 2 == 0 ? 1 : -1) * (2 + 3.5 * Hash(key));
-                        float2 next = lerp(a, b, part) + float2(0, arc.z * PIXELS * 4 * part * (1 - part));
-                        next = i == JOINTS ? b : floor(next + side * turn + along * 3 * (Hash(key + 40) - 0.5));
-                        near = min(near, ToSegment(at, previous, next) - (Hash(key + 80) > 0.75 ? 0.6 : 0));
+                        bool isTip = i == 1 || i == joints;
+                        float turn = (i % 2 == 0 ? 1 : -1) * (isTip ? 1 : 1.5 + 3 * Hash(key));
+                        float2 next = i == joints ? b : floor(lerp(a, b, part) + float2(0, bow * part * (1 - part)) + side * turn);
+                        near = min(near, ToSegment(at, previous, next) + (isTip ? 0.25 : Hash(key + 80) > 0.75 ? -0.6 : 0));
                         if (i == first || i == second)
                         {
                             float2 away = side * (i % 2 == 0 ? 1 : -1) + along * 0.8;

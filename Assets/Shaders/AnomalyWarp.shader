@@ -60,21 +60,21 @@ Shader "TakeRoot/AnomalyWarp"
                 {
                     // Столб горячего воздуха: строка едет вбок целиком, кверху слабее
                     float width = r * (0.8 + 0.14 * Noise(float2(p.y * 2.3, seed)));
-                    float power = step(abs(p.x), width) * saturate((p.y + r * 0.6) * 3) * saturate((r * 1.9 - p.y) / r);
+                    float power = step(abs(p.x), width) * saturate((p.y + r * 0.2) * 3) * saturate((r * 1.9 - p.y) / r);
                     shift.x = floor(sin(p.y * 7.5 - time * 6 + Noise(float2(seed, p.y * 0.8 - time * 1.2)) * 7) * 2.4 * power + 0.5);
                 }
                 else
                 {
-                    // Картинка колышется, как отражение в воде, волны идут к середине
+                    // Земля медленно плывёт, волны идут к середине. Сдвиг в пиксель: от большего рвутся травинки
                     float d = Flat(p - float2(0, 0.35));
                     float power = saturate((1 - d / (r * 1.12)) * 3);
-                    float wave = sin(d * 4.2 + time * 1.1 + Noise(p * 0.9 + seed) * 4);
-                    shift = floor(normalize(p + 0.001) * wave * 2.4 * power + 0.5);
+                    float wave = sin(d * 3 + time * 0.4 + Noise(p * 0.5 + seed) * 4);
+                    shift = floor(normalize(p + 0.001) * wave * 1.45 * power + 0.5);
                 }
 
                 clip(any(shift != 0) ? 1 : -1);
                 // Что застыло в воздухе, не колышется и за соседними пикселями не тянется
-                clip(_Kind > 0.5 && (InRippleAir(p, r, seed) || InRippleAir(p + shift / PIXELS, r, seed)) ? -1 : 1);
+                clip(_Kind > 0.5 && (IsStill(p, r, seed) || IsStill(p + shift / PIXELS, r, seed)) ? -1 : 1);
                 float2 perCell = float2(ddx(input.screen.x) / ddx(input.offset.x), ddy(input.screen.y) / ddy(input.offset.y));
                 // Из середины пикселя рисунка, иначе по краям лезут полутона
                 float2 uv = input.screen + (p + shift / PIXELS - input.offset) * perCell;

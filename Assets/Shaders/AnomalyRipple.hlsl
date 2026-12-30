@@ -43,11 +43,11 @@ void RippleGround(inout Paint paint, float2 p, float r, float seed)
             Put(paint, isWall ? half3(0.17, 0.115, 0.08) : hole > 0.72 && pixel.y < 0 ? half3(0.4, 0.29, 0.19) : half3(0.29, 0.204, 0.137), 1, 0);
         }
 
-        for (int k = 0; k < 4; k++)
+        for (int k = 0; k < 2 + (int)(4 * Hash(float2(i, seed + 6))); k++)
         {
             float2 key = float2(i * 7 + k, seed);
-            float turn = (k + Hash(key)) * 1.57;
-            float2 crumb = pixel - 0.5 - floor(float2(cos(turn) * 13, sin(turn) * 7.5));
+            float turn = Hash(key) * 6.283, away = 1 + 0.45 * Hash(key + 5);
+            float2 crumb = pixel - 0.5 - floor(float2(cos(turn) * 13, sin(turn) * 7.5) * away);
             if (crumb.x >= 0 && crumb.x < 2 + step(0.5, Hash(key + 3)) && crumb.y >= 0 && crumb.y < 2)
             {
                 Put(paint, crumb.y < 1 ? half3(0.2, 0.14, 0.1) : half3(0.38, 0.27, 0.18), 1, 0);
@@ -81,15 +81,17 @@ void PutClod(inout Paint paint, float2 q, int i, float key, half night)
     if (InClod(q, clod, key))
     {
         half3 color;
-        half glow = 0.12;
+        half glow = 0.12 + 0.22 * night;
         if (IsTurf(q, clod, key))
         {
             float grass = Hash(floor(q / float2(1, 2)) + key);
             color = grass > 0.72 ? half3(0.62, 0.72, 0.34) : grass > 0.25 ? half3(0.47, 0.6, 0.26) : half3(0.35, 0.47, 0.2);
             if (!IsTurf(q + float2(0, 1), clod, key))
             {
-                color = lerp(half3(0.66, 0.76, 0.38), half3(0.56, 0.65, 0.72), night);
-                glow = 0.12 + 0.5 * night;
+                // Ночью верхний край прерывисто ловит холодный свет
+                bool isGlint = Hash(float2(floor(q.x / 3), key + 6)) > 0.35;
+                color = lerp(half3(0.66, 0.76, 0.38), isGlint ? half3(0.56, 0.68, 0.74) : half3(0.5, 0.62, 0.4), night);
+                glow = 0.12 + 0.6 * night;
             }
         }
         else
@@ -99,6 +101,7 @@ void PutClod(inout Paint paint, float2 q, int i, float key, half night)
             float soil = Hash(floor(q / 2) + key);
             bool isUnderTurf = IsTurf(q + float2(0, 1 + floor(fringe)), clod, key);
             color = isUnderTurf ? half3(0.29, 0.39, 0.17) : soil > 0.9 ? half3(0.56, 0.5, 0.43) : soil > 0.55 ? half3(0.43, 0.3, 0.2) : half3(0.35, 0.24, 0.16);
+            glow = 0.12 + 0.1 * night;
             color *= !isUnderTurf && q.x > clod.x * 0.35 ? 0.78 : 1;
         }
 
@@ -134,7 +137,7 @@ void PutClod(inout Paint paint, float2 q, int i, float key, half night)
 
 void RippleAir(inout Paint paint, float2 p, float r, float seed)
 {
-    half night = saturate(1.5 - 3 * max(_DaylightColor.r, max(_DaylightColor.g, _DaylightColor.b)));
+    half night = saturate(2.4 - 3.4 * max(_DaylightColor.r, max(_DaylightColor.g, _DaylightColor.b)));
     for (int i = 0; i < BLADES(r); i++)
     {
         float height;
@@ -162,26 +165,34 @@ void RippleAir(inout Paint paint, float2 p, float r, float seed)
             {
                 bool isLit = pixel.x == bent;
                 half3 color = !isLit && pixel.x - bent == width - 1 ? half3(0.2, 0.29, 0.13) : pixel.y < -reach + 3 ? half3(0.78, 0.78, 0.52) : half3(0.5, 0.63, 0.27);
-                Put(paint, isLit ? lerp(color, half3(0.56, 0.65, 0.72), night) : color, 1, isLit ? 0.2 + 0.45 * night : 0.2);
+                Put(paint, isLit ? lerp(color, half3(0.56, 0.65, 0.72), night) : color, 1, isLit ? 0.2 + 0.5 * night : 0.2 + 0.2 * night);
             }
         }
         else
         {
-            // Сухой лист
-            float2 turned = float2(pixel.x + pixel.y * sign(lean), pixel.y - pixel.x * sign(lean)) * 0.7;
-            if (abs(turned.x) / 5 + abs(turned.y) / 2.6 < 1)
+            // Сухой лист: плашмя, ребром или скрученный
+            float flip = sign(lean);
+            float2 turned = float2(pixel.x + pixel.y * flip * 0.7, pixel.y - pixel.x * flip * 0.7) * 0.8;
+            int form = floor(3 * Hash(float2(i, seed + 13)));
+            bool isIn = form == 0 ? abs(turned.x) / 5.5 + abs(turned.y) / 3.2 < 1
+                : form == 1 ? abs(turned.x) < 5 && abs(turned.y - turned.x * turned.x * 0.06) < 0.8
+                : length(turned / float2(3.4, 2.6)) < 1 && !(turned.x > 1 && abs(turned.y) < 0.8);
+            bool isStalk = form != 1 && turned.x < -3 && turned.x > -7 && abs(turned.y) < 0.6;
+            if (isIn || isStalk)
             {
                 bool isLit = turned.y > 0.6;
-                half3 color = abs(turned.y) < 0.6 ? half3(0.42, 0.28, 0.13) : isLit ? half3(0.8, 0.58, 0.26) : half3(0.62, 0.42, 0.18);
-                Put(paint, isLit ? lerp(color, half3(0.56, 0.65, 0.72), night * 0.7) : color, 1, isLit ? 0.2 + 0.4 * night : 0.2);
+                half3 color = isStalk || form == 0 && abs(turned.y) < 0.6 ? half3(0.42, 0.28, 0.13) : isLit ? half3(0.72, 0.53, 0.25) : half3(0.56, 0.38, 0.17);
+                Put(paint, isLit ? lerp(color, half3(0.56, 0.65, 0.72), night * 0.5) : color, 1, 0.2 + 0.25 * night);
             }
         }
     }
 }
 
-bool InRippleAir(float2 p, float r, float seed)
+// Искажение обходит всё, что вырвано из земли, и сами лунки
+bool IsStill(float2 p, float r, float seed)
 {
     Paint paint = (Paint)0;
+    RippleGround(paint, p, r, seed);
     RippleAir(paint, p, r, seed);
     return paint.alpha > 0;
 }

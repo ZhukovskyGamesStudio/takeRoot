@@ -5,7 +5,7 @@ namespace Survival {
     // Следы: по ним видно, где ходит медведь, ещё до встречи с ним
     public class BearTracks {
         private const int MaxTracks = 160, OrderOnGround = -40;
-        private const float StepLength = 1.6f, HalfWidth = 0.45f;
+        private const float StepLength = 1.6f, HalfWidth = 0.25f;
 
         private readonly DenConfig _config;
         private readonly GiantMap _map;
