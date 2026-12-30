@@ -116,10 +116,6 @@ namespace Survival {
                 }
             }
 
-            foreach ((RoadLine road, List<float> places) in plan.Zebras) {
-                places.ForEach(p => PaveToZebra(road, p));
-            }
-
             Texture2D texture = new(_area.width * PavedDetail, _area.height * PavedDetail, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
@@ -160,21 +156,6 @@ namespace Survival {
                     // За концом улицы тротуар не заворачивает
                     if (along > 0.01f && along < length - 0.01f) {
                         Set(point, 0, (byte)(Mathf.Clamp01(0.5f + road.Sidewalk / 2f - Mathf.Abs(distance - middle)) * byte.MaxValue));
-                    }
-                }
-            }
-
-            // Плитка от тротуара к переходу в своём канале: её обходит только иней
-            void PaveToZebra(RoadLine road, float place) {
-                (Vector2 middle, Vector2 along) = CityCurve.GetPoint(road.Points, place);
-                Vector2 corner = _area.position - Vector2.one / 2f;
-                Vector2Int center = Vector2Int.RoundToInt((middle - corner) * PavedDetail);
-                int reach = Mathf.CeilToInt((road.Reach + ZebraPlanner.Width) * PavedDetail);
-                foreach (Vector2Int point in new RectInt(center - Vector2Int.one * reach, Vector2Int.one * (2 * reach)).GetCells()) {
-                    Vector2 offset = corner + (point + Vector2.one / 2f) / PavedDetail - middle;
-                    bool isInside = Mathf.Abs(Vector2.Dot(offset, along)) < ZebraPlanner.Width / 2f && Mathf.Abs(offset.x * along.y - offset.y * along.x) < road.Reach;
-                    if (isInside && point.x >= 0 && point.y >= 0 && point.x < _area.width * PavedDetail && point.y < _area.height * PavedDetail) {
-                        pixels[point.y * _area.width * PavedDetail + point.x].b = byte.MaxValue;
                     }
                 }
             }

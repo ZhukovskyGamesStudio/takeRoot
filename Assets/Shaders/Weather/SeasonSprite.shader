@@ -15,6 +15,7 @@ Shader "TakeRoot/SeasonSprite"
         _SnowTone("Leaves lighter than this hold snow", Range(0, 1)) = 0.41
         _Base("Snow drift near the ground, in pixels from the bottom", Float) = 16
         _Sink("Pixels at the bottom that sink into deep snow", Float) = 0
+        _Rime("Rime lies in patches, for the lawn", Float) = 0
         // Верхние плоскости в пикселях от левого верхнего угла: лево, верх, право, низ
         _TopA("Top", Vector) = (0, 0, 0, 0)
         _TopB("Top", Vector) = (0, 0, 0, 0)
@@ -72,6 +73,7 @@ Shader "TakeRoot/SeasonSprite"
                 float _SnowTone;
                 float _Base;
                 float _Sink;
+                float _Rime;
                 float4 _TopA;
                 float4 _TopB;
                 float4 _TopC;
@@ -261,6 +263,25 @@ Shader "TakeRoot/SeasonSprite"
                 return painted;
             }
 
+            // Иней на траве: сплошные пятна налёта с рваным краем. Красится сама трава, поэтому дорожки и плитка поверх неё чистые
+            half3 PaintRime(half3 c, float2 p, float near)
+            {
+                float depth = 0.52 - SnowRelief(p + 41.7) - (Noise(p * 9) - 0.5) * 0.12 + (1 - SampleWeatherMask(p).a) * 0.12;
+                if (depth <= 0)
+                {
+                    return c;
+                }
+
+                float2 pixel = floor(p * PIXELS);
+                // Кончики травинок собраны в пучки, столбцы сдвинуты, чтобы пучки не встали рядами. Издали они только рябили бы
+                pixel.y += floor(Hash(float2(floor(pixel.x / 9), 6.2)) * 7);
+                float2 tuft = floor(pixel / float2(9, 7));
+                float2 at = pixel - tuft * float2(9, 7) - float2(1 + floor(Hash(tuft + 5.1) * 4), 1 + floor(Hash(tuft + 8.6) * 3));
+                bool isTip = all(at == float2(0, 0)) || all(at == float2(2, 1 + floor(Hash(tuft + 2.2) * 2))) || all(at == float2(3, 0)) && Hash(tuft + 6.6) > 0.5;
+                c = lerp(c, half3(0.72, 0.8, 0.88), (depth < 0.02 ? 0.2 : depth < 0.1 ? 0.28 : 0.35) * _Frost);
+                return isTip && depth > 0.05 && Hash(tuft + 9.1) < 0.22 ? lerp(c, half3(0.84, 0.92, 0.98), 0.75 * near * _Frost) : c;
+            }
+
             // Жара выжигает траву, заморозок кладёт иней на верхние кромки, вторая луна их подсвечивает
             half3 PaintAir(half3 c, float2 uv, float2 size, float2 texel, float2 p, bool isLeaf)
             {
@@ -279,9 +300,14 @@ Shader "TakeRoot/SeasonSprite"
                 bool isLying = _Cap <= 0 && _Flat < 0.5;
                 bool isEdge = !isLying && !IsSolid(uv, texel, 0, 1, _Flat > 0.5 || _EdgeSolid > 0.5);
                 float random = Hash(floor(p * PIXELS) + 2.7);
-                if (_Frost > 0.001 && !isLying)
+                if (_Frost > 0.001)
                 {
                     float near = saturate(2.5 - abs(ddx(uv.x)) / texel.x);
+                    if (isLying)
+                    {
+                        return _Rime > 0.5 ? PaintRime(c, p, near) : c;
+                    }
+
                     if (_Flat > 0.5)
                     {
                         // Крыша светлеет ровно, ярче верхний край, а вблизи ещё рёбра и швы
@@ -293,11 +319,17 @@ Shader "TakeRoot/SeasonSprite"
 
                     float rime = Noise(p * 1.9 + 6.1);
                     bool isNear = !IsSolid(uv, texel, 0, 3, _EdgeSolid > 0.5);
-                    bool isTop = !isEdge && !isNear && !isLeaf && GetTop(uv, size, p) > 0;
-                    float amount = isEdge ? 0.85 : isNear ? 0.4 : isLeaf ? step(0.36, dot(c, half3(0.3, 0.59, 0.11))) * saturate(rime - 0.15) * 0.6 : isTop ? 0.35 : 0;
-                    half3 frozen = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
-                    // Издали точки на капотах и крышках сливаются в ровный налёт
-                    c = isTop ? lerp(lerp(c, half3(0.85, 0.93, 1), 0.21 * _Frost), frozen, near) : frozen;
+                    // Площадка внутри рисунка — та же плитка, белеет только её передняя кромка
+                    float fromTop = floor((1 - uv.y) * size.y);
+                    if (_TopD.z > 0 && fromTop > _TopD.y - 6)
+                    {
+                        return fromTop == _TopD.w && random < 0.7 * _Frost ? lerp(c, half3(0.85, 0.93, 1), 0.6) : c;
+                    }
+
+                    float amount = isEdge ? 0.85 : isNear ? 0.4 : isLeaf ? step(0.36, dot(c, half3(0.3, 0.59, 0.11))) * saturate(rime - 0.15) * 0.6 : 0;
+                    // Капоты и крышки светлеют ровно, как крыши
+                    c = !isEdge && !isLeaf && GetTop(uv, size, p) > 0 ? lerp(c, half3(0.8, 0.87, 0.95), 0.2 * _Frost) : c;
+                    c = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
                 }
 
                 return isEdge && !isLeaf ? lerp(c, half3(0.72, 0.86, 1), 0.6 * _MoonShadow) : c;
