@@ -105,7 +105,7 @@ namespace Survival {
             _puddle = copper > 0.5f ? Color.Lerp(_puddle, CopperPuddle, 0.02f) : _weather.Wetness < 0.05f || downpour > 0.5f ? Puddle : _puddle;
             Shader.SetGlobalColor(PuddleColor, _puddle);
             Shader.SetGlobalColor(PuddleLight, Color.Lerp(PuddleShine, CopperShine, Mathf.InverseLerp(Puddle.b, CopperPuddle.b, _puddle.b)));
-            Shader.SetGlobalFloat(Grey, _shares[WeatherType.QuietHour] * 0.85f);
+            Shader.SetGlobalFloat(Grey, Mathf.Max(_shares[WeatherType.QuietHour] * 0.85f, _shares[WeatherType.SecondMoon] * 0.35f));
             Shader.SetGlobalFloat(Heat, _shares[WeatherType.Heat]);
             Shader.SetGlobalFloat(Frost, _shares[WeatherType.Frost] * Mathf.Clamp01(1f - 2f * _weather.SnowCover));
             _shadows.Show(_shares[WeatherType.SecondMoon]);

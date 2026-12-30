@@ -19,7 +19,9 @@ namespace Survival {
             ("canopy_concrete", new Vector4[] { new(8, 49, 152, 106) }),
             ("canopy", new Vector4[] { new(14, 2, 146, 48) }),
             ("supermarket_canopy", new Vector4[] { new(2, 2, 142, 32) }),
+            ("dog_house", new Vector4[] { new(4, 24, 75, 52) }),
             ("porch_concrete", new Vector4[] { new(2, 66, 126, 79) }),
+            ("porch", new Vector4[] { new(2, 38, 126, 56), new(18, 67, 112, 82) }),
             ("machine_room", new Vector4[] { new(2, 2, 190, 134) }),
             ("trash_site", new Vector4[] { new(30, 94, 107, 124), new(132, 91, 214, 122), new(245, 92, 327, 122), new(8, 198, 344, 228) }),
             ("bus_stop", new Vector4[] { new(4, 2, 196, 87) }),
@@ -28,7 +30,7 @@ namespace Survival {
         };
 
         private static readonly int[] Areas = { Shader.PropertyToID("_TopA"), Shader.PropertyToID("_TopB"), Shader.PropertyToID("_TopC"), Shader.PropertyToID("_TopD") };
-        private static readonly string[] NotTops = { "bus_stop_back", "bus_stop_side" };
+        private static readonly string[] NotTops = { "bus_stop_back", "bus_stop_side", "porch_back", "porch_lamp", "porch_shadow", "porch_supermarket" };
 
         // null, если всё, на что ложится снег, видно по силуэту
         public static Material Find(string sprite, Material usual, Dictionary<string, Material> found) {

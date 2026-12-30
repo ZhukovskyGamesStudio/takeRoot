@@ -138,7 +138,7 @@ Shader "TakeRoot/GroundWeather"
             half4 GetFrost(float2 p, float paved, half4 usual)
             {
                 float patch = Noise(p * float2(0.45, 0.8) + 3.9) * 0.65 + Noise(p * 2.3 + 1.2) * 0.35 + (1 - SampleWeatherMask(p).a) * 0.18;
-                float amount = saturate((patch - 0.34) * 1.9) * (paved > 0.75 ? 0.1 : 0.62) * _Frost;
+                float amount = saturate((patch - 0.34) * 1.9) * (paved > 0.75 ? 0.05 : paved > 0.25 ? 0.2 : 0.4) * _Frost;
                 float random = Hash(floor(p * PIXELS) + 9.1);
                 return random < amount ? half4(random < amount * 0.35 ? half3(0.86, 0.93, 1) : half3(0.62, 0.72, 0.82), random < amount * 0.35 ? 0.9 : 0.6) : usual;
             }

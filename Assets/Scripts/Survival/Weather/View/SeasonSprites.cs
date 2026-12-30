@@ -72,7 +72,7 @@ namespace Survival {
             foreach (Roof roof in district.Root.GetComponentsInChildren<Roof>(true)) {
                 roof.Tilemap.GetComponent<Renderer>().sharedMaterial = _roofs;
                 foreach (SpriteRenderer part in roof.GetComponentsInChildren<SpriteRenderer>(true).Where(p => p.sharedMaterial == usual && (p.sortingOrder >= 0 || p.sortingOrder == Roof.RailingOrder))) {
-                    part.sharedMaterial = _objects;
+                    part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _objects;
                 }
             }
 
@@ -91,16 +91,18 @@ namespace Survival {
                 Vector3 position = GetOwner(renderer.transform, district.Root).position;
                 if (Storeys.GetStorey(position.y) == 0 && !indoors.Contains(Vector2Int.RoundToInt(position))) {
                     bool isLying = renderer.sortingOrder < GroundOrders;
-                    renderer.sharedMaterial = isLying ? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
+                    renderer.sharedMaterial = isLying ? SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
                     if (!isLying && renderer.sprite != null && renderer.drawMode == SpriteDrawMode.Simple) {
                         Standing.Add(renderer);
                     }
                 }
             }
 
-            // Дороги под снегом не меняются, но в тихий час сереют вместе со всеми
-            foreach (TilemapRenderer tilemap in district.Root.GetComponentsInChildren<TilemapRenderer>(true).Where(t => t.sharedMaterial == usual)) {
-                tilemap.sharedMaterial = _ground;
+            // Дороги и стены под снегом не меняются, но в тихий час сереют вместе со всеми. Висят они не на районе, а на сетке сцены
+            foreach (TilemapRenderer tilemap in Object.FindObjectsByType<TilemapRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                if (tilemap.sharedMaterial != null && tilemap.sharedMaterial.shader == usual.shader) {
+                    tilemap.sharedMaterial = _ground;
+                }
             }
 
             foreach (Renderer grass in district.Grass) {

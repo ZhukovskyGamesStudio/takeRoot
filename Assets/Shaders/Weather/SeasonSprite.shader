@@ -266,7 +266,7 @@ Shader "TakeRoot/SeasonSprite"
                 {
                     float dry = Noise(p * float2(0.28, 0.5) + 21.3) * 0.6 + Noise(p * float2(1.1, 2)) * 0.4 + (Noise(p * 8) - 0.5) * 0.08;
                     float light = dot(c, half3(0.35, 0.5, 0.15));
-                    c = lerp(c, light * (dry > 0.6 ? half3(1.75, 1.42, 0.72) : half3(1.38, 1.2, 0.6)), _Heat * (dry > 0.6 ? 0.9 : dry > 0.47 ? 0.65 : 0.15));
+                    c = lerp(c, light * (dry > 0.6 ? half3(1.38, 1.23, 0.78) : half3(1.18, 1.1, 0.65)), _Heat * (dry > 0.6 ? 0.85 : dry > 0.47 ? 0.6 : 0.15));
                 }
 
                 if (_Frost < 0.001 && _MoonShadow < 0.001)
@@ -281,7 +281,7 @@ Shader "TakeRoot/SeasonSprite"
                 {
                     float rime = Noise(p * 1.9 + 6.1);
                     bool isNear = !IsSolid(uv, texel, 0, 3, _Flat > 0.5 || _EdgeSolid > 0.5);
-                    float amount = isEdge ? 0.85 : isNear ? 0.4 : _Flat > 0.5 ? rime * 0.45 : isLeaf ? saturate(rime - 0.25) * 0.55 : GetTop(uv, size, p) > 0 ? 0.35 : 0;
+                    float amount = isEdge ? 0.85 : isNear ? 0.4 : _Flat > 0.5 ? rime * 0.16 : isLeaf ? saturate(rime - 0.25) * 0.55 : GetTop(uv, size, p) > 0 ? 0.35 : 0;
                     c = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
                 }
 
