@@ -35,7 +35,7 @@ namespace Survival {
         // Зовётся после презентеров основной игры
         public void InitPresenters(CoreCanvasUi canvas) {
             new DialogPresenter(Single<IDialogService>(), Single<IConfigsProvider>().Survival.Goals.DialogPrefab, canvas.transform);
-            new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), CreateClock(), canvas.ExitCore);
+            new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), Single<IDenService>(), CreateClock(), canvas.ExitCore);
         }
 
         private void RegisterGoals() {

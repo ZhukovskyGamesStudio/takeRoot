@@ -12,14 +12,16 @@ namespace Survival {
         private readonly IDialogService _dialogs;
         private readonly IPopulationService _population;
         private readonly IChronicleService _chronicle;
+        private readonly IDenService _den;
         private readonly GameHours _time;
         private readonly Action _exit;
 
-        public ResultsPresenter(IGoalService goals, IDialogService dialogs, IPopulationService population, IChronicleService chronicle, GameHours time, Action exit) {
+        public ResultsPresenter(IGoalService goals, IDialogService dialogs, IPopulationService population, IChronicleService chronicle, IDenService den, GameHours time, Action exit) {
             _goals = goals;
             _dialogs = dialogs;
             _population = population;
             _chronicle = chronicle;
+            _den = den;
             _time = time;
             _exit = exit;
             _goals.Finished += Show;
@@ -42,9 +44,17 @@ namespace Survival {
             });
         }
 
+        private string GetVerdict(bool isVictory) {
+            if (!isVictory) {
+                return "Дом опустел. В следующий раз запасов нужно больше.";
+            }
+
+            return _den.Den == null ? "Зима позади, поселение живо." : "Зима позади, магазин снова ваш.";
+        }
+
         private string GetText(bool isVictory) {
             StringBuilder text = new();
-            text.AppendLine(Localization.Get(isVictory ? "Зима позади, магазин снова ваш." : "Дом опустел. В следующий раз запасов нужно больше.")).AppendLine();
+            text.AppendLine(Localization.Get(GetVerdict(isVictory))).AppendLine();
             text.AppendLine(Localization.Get("Прожито дней: {0}", _time.Day));
             if (isVictory) {
                 text.AppendLine(Localization.Get("Растений: {0}, роботов: {1}", _population.Count(Race.Plants), _population.Count(Race.Robots)));
