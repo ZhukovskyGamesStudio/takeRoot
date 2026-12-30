@@ -31,9 +31,6 @@ public class WallDecor : MonoBehaviour {
     // Стоит не у стены: просвечивает, только пока в этих клетках кто-то есть
     public RectInt? CellsBehind { get; set; }
 
-    // Дверь, которую выламывают, видна целиком и на срезанной стене: иначе не видно ни ударов, ни трещин
-    public bool IsSolid { get; set; }
-
     // Для того, что собирают в коде: сколько клеток стены закрывает и чем рисуется
     public void Init(int width, Mesh line, bool isHiddenWithWall = false) {
         _width = width;
