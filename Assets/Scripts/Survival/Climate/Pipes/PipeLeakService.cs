@@ -131,7 +131,10 @@ namespace Survival {
         private void OnRepairStep(PipeLeak leak) {
             if (!leak.IsRepaired) {
                 // Тот же поселенец продолжает, пока не закончит
-                _switches.TryOrder(leak, Race.Robots);
+                if (!_switches.TryOrder(leak, Race.Robots) && !_switches.TryOrder(leak, Race.Plants)) {
+                    _ordered.Remove(leak);
+                }
+
                 return;
             }
 
