@@ -139,7 +139,7 @@ namespace Survival {
         // Пылинки в воздухе и дымка: по ним погоду узнают, даже если с неба ничего не падает
         private static (float amount, float rise, Color mote, Color veil) GetAir(WeatherType type) => type switch {
             WeatherType.QuietHour => (0f, 0f, Color.clear, new Color(0.56f, 0.57f, 0.6f, 0.14f)),
-            WeatherType.SecondMoon => (0.14f, 6f, new Color(0.8f, 0.9f, 0.92f, 0.8f), new Color(0.42f, 0.56f, 0.6f, 0.07f)),
+            WeatherType.SecondMoon => (0f, 0f, Color.clear, new Color(0.42f, 0.56f, 0.6f, 0.07f)),
             WeatherType.CopperRain => (0f, 0f, Color.clear, new Color(0.75f, 0.45f, 0.2f, 0.06f)),
             WeatherType.ReversedSnow => (0f, 0f, Color.clear, new Color(0.16f, 0.13f, 0.3f, 0.12f)),
             WeatherType.Heat => (0.16f, 5f, new Color(1f, 0.93f, 0.65f, 0.8f), new Color(1f, 0.72f, 0.3f, 0.09f)),

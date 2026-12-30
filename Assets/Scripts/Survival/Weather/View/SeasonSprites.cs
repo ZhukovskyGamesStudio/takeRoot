@@ -13,13 +13,13 @@ namespace Survival {
         private const int GroundOrders = -90;
 
         // Листва узнаётся по имени рисунка: зелёный забор и зелёная машина осенью не желтеют. Живая изгородь желтеет одинаково, кусок к куску
-        private const string Evergreen = "pine", Hedge = "bush";
-        private static readonly string[] Leafy = { "birch", "tree", "shrub", "tuft", "flower", "tyre_bed", "vegetable" };
+        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft";
+        private static readonly string[] Leafy = { "birch", "tree", "shrub", "flower", "tyre_bed", "vegetable" };
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _ground;
+        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _ground, _tufts;
 
         // Продолжается ли изгородь за этим куском вверх и вниз: на стыке нет ни шапки, ни намёта
         private readonly Dictionary<(bool isUp, bool isDown), Material> _hedges = new();
@@ -44,6 +44,8 @@ namespace Survival {
                 }
             }
 
+            _tufts = new Material(material);
+            _tufts.SetFloat(Mottled, 1f);
             _ground = new Material(material);
             _ground.SetFloat(Leaves, 0f);
             _ground.SetFloat(Cap, 0f);
@@ -95,7 +97,7 @@ namespace Survival {
 
         private Material GetMaterial(Sprite sprite, Vector2Int cell, HashSet<Vector2Int> hedges) {
             string name = sprite == null ? string.Empty : sprite.name;
-            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : _objects;
+            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : _objects;
 
             bool IsHedge(int up) => hedges.Contains(cell + Vector2Int.up * up);
         }

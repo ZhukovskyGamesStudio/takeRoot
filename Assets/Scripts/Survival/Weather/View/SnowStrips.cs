@@ -43,7 +43,7 @@ namespace Survival {
                 }
             }
 
-            foreach (RectInt ground in plan.Surfaces.Concat(plan.Playgrounds).Distinct()) {
+            foreach (RectInt ground in plan.Surfaces.Concat(plan.Playgrounds.Where(p => !plan.Surfaces.Any(s => s.Overlaps(p))))) {
                 Vector2 min = ground.min - Vector2.one / 2f, max = ground.max - Vector2.one / 2f;
                 AddLine(min, new Vector2(max.x, min.y), 0f, EdgeWidth, EdgeWidth, Edge);
                 AddLine(new Vector2(min.x, max.y), max, 0f, EdgeWidth, EdgeWidth, Edge);

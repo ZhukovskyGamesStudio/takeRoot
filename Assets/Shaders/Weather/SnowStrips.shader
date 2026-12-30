@@ -93,7 +93,7 @@ Shader "TakeRoot/SnowStrips"
                 if (kind < 1.5)
                 {
                     // Край площадки под снегом
-                    return abs(aside) < 2 * pixels ? (aside > 0 ? half4(0.97, 0.975, 0.98, 1) : half4(0.68, 0.72, 0.78, 1)) : 0;
+                    return abs(aside) < 3 * pixels ? (aside > 0 ? half4(0.98, 0.985, 0.99, 1) : aside > -2 * pixels ? half4(0.6, 0.65, 0.73, 1) : half4(0.74, 0.78, 0.84, 1)) : 0;
                 }
 
                 // Намёт у стены, aside — высота над землёй
@@ -105,6 +105,9 @@ Shader "TakeRoot/SnowStrips"
             {
                 clip(_SnowCover - 0.45);
                 float2 p = SnapToPixel(input.world);
+                // Дорога уходит за карту, а снега там нет
+                float2 inside = (p - _WeatherRect.xy) / _WeatherRect.zw;
+                clip(min(min(inside.x, inside.y), min(1 - inside.x, 1 - inside.y)));
                 // Лента тоже по сетке пикселей
                 float2 shift = p - input.world;
                 input.strip.xy += float2(dot(shift, float2(input.outward.y, -input.outward.x)), dot(shift, input.outward));

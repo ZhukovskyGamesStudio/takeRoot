@@ -56,7 +56,7 @@ namespace Survival {
 
         private void AddPaved(DistrictPlan plan) {
             const byte trampled = 130;
-            foreach (Vector2Int cell in plan.Paths) {
+            foreach (Vector2Int cell in plan.Paths.Concat(plan.Surfaces.SelectMany(s => s.GetCells()))) {
                 SetPaved(cell, trampled);
             }
 

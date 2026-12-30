@@ -70,6 +70,6 @@ float Drifts(float2 p)
 half3 SnowTone(float2 p)
 {
     float shade = Drifts(p) - Drifts(p + float2(-0.22, 0.2));
-    return shade > 0.2 ? half3(0.955, 0.965, 0.975) : shade > -0.21 ? half3(0.915, 0.93, 0.945) : half3(0.868, 0.89, 0.92);
+    return shade > 0.2 ? half3(0.905, 0.925, 0.95) : shade > -0.21 ? half3(0.868, 0.893, 0.925) : half3(0.828, 0.858, 0.9);
 }
 #endif

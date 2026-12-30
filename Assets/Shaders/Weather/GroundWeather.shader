@@ -73,7 +73,7 @@ Shader "TakeRoot/GroundWeather"
                 // Ночью снег светлее травы, но не светится
                 half3 snow = SnowTone(p) * lerp(0.8, 1, saturate(dot(_DaylightColor.rgb, 0.5)));
                 // Укатано и утоптано: темнее и без намётов
-                snow = lerp(snow, half3(0.8, 0.825, 0.86) * (Noise(p * float2(2.1, 6.3)) > 0.68 ? 1.035 : 1), step(0.32, paved) * (paved > 0.75 ? 1 : 0.55));
+                snow = lerp(snow, half3(0.755, 0.785, 0.83) * (Noise(p * float2(2.1, 6.3)) > 0.68 ? 1.035 : 1), step(0.32, paved) * (paved > 0.75 ? 1 : 0.55));
                 bool isEdge = depth < 0.035;
                 return half4(isEdge ? half3(0.74, 0.8, 0.88) : snow, isEdge ? 0.8 : 1);
             }
@@ -87,7 +87,7 @@ Shader "TakeRoot/GroundWeather"
                 float random = Hash(cell + 3.3);
                 float2 center = (cell + 0.3 + 0.4 * float2(Hash(cell + 1.9), Hash(cell.yx + 6.4))) * size;
                 half4 around = SampleWeatherMask(center);
-                if (random > lerp(0.5, 0.85, around.g) || around.a < 0.6)
+                if (random > lerp(0.7, 0.9, around.g) || around.a < 0.6)
                 {
                     return water;
                 }
@@ -109,7 +109,7 @@ Shader "TakeRoot/GroundWeather"
                 bool isShine = at.y > 0.28 && at.y < 0.52 && abs(at.x + 0.12) < 0.42 + ripple * 0.4 || at.y > 0.62 && at.y < 0.72 && abs(at.x - 0.2) < 0.2;
                 color = isShine ? _PuddleLight.rgb : length(above) + ripple > 1 ? color * 0.6 : color;
                 // Патина по краю медной лужи
-                color = _PuddleLight.a > 0.5 && inside > 0.72 && Noise(p * 3.7) > 0.55 ? half3(0.27, 0.47, 0.38) : color;
+                color = _PuddleLight.a > 0.5 && inside > 0.84 && Noise(p * 6.1) > 0.4 ? half3(0.27, 0.47, 0.38) : color;
                 float2 pixel = floor(p * PIXELS);
                 float2 drop = floor(pixel / 16);
                 float turn = _WeatherTime * 2.2 + Hash(drop) * 9;
@@ -138,7 +138,7 @@ Shader "TakeRoot/GroundWeather"
             half4 GroundFragment(Varyings input) : SV_Target
             {
                 float2 p = SnapToPixel(input.world);
-                half4 mask = SampleWeatherMask(p + (Noise(p * 2.7) - 0.5) * 0.35);
+                half4 mask = SampleWeatherMask(p + (Noise(p * 2.7) - 0.5) * 0.15);
                 half4 snow = _SnowCover > 0.001 ? GetSnow(p, mask.g) : 0;
                 half4 color = snow;
                 if (color.a <= 0)
