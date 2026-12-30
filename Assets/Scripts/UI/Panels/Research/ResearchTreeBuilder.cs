@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 // Раскладывает дерево исследований по столбцам и строкам из конфига: полоса на каждую ветку, линии от узла к узлу
 public class ResearchTreeBuilder {
-    private const float StepX = 206f, StepY = 166f, Width = 150f, Margin = 34f, HeaderWidth = 40f;
+    private const float StepX = 206f, StepY = 174f, Width = 150f, Margin = 34f, HeaderWidth = 40f;
     private const float LineWidth = 4f, LineSpread = 7f;
 
     private static readonly Dictionary<ResearchBranch, (Color color, string title)> Branches = new() {

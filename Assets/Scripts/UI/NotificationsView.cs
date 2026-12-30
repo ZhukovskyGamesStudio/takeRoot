@@ -5,10 +5,10 @@ using UnityEngine;
 
 public class NotificationsView : MonoBehaviour {
     // Событий на экране не больше стольких, старые уходят сами
-    private const int MaxEvents = 5;
+    private const int MaxEvents = 4;
 
     // Больше не помещается под целями, остальное сворачивается в «ещё N»
-    private const int MaxLines = 8;
+    private const int MaxLines = 6;
     private const float EventSeconds = 45f, CheckInterval = 1f;
 
     [SerializeField]
@@ -56,11 +56,12 @@ public class NotificationsView : MonoBehaviour {
         FoldExtra();
     }
 
-    // Важное уже сверху, поэтому прячем нижние постоянные предупреждения. Свежие события видны всегда
+    // Сначала прячем старые обычные события, потом нижние предупреждения. Тревоги и самое свежее событие видны всегда
     private void FoldExtra() {
         int extra = _lines.Count - MaxLines;
-        List<NotificationData> hidden = extra <= 0 ? new List<NotificationData>() : _lines.OrderByDescending(l => l.Value.transform.GetSiblingIndex())
-            .Select(l => l.Key).Where(d => !d.IsDeletable && d.Type != NotificationType.Alarm).Take(extra).ToList();
+        List<NotificationData> hidden = extra <= 0 ? new List<NotificationData>() : _events.Select(e => e.Data).SkipLast(1)
+            .Concat(_lines.Where(l => !l.Key.IsDeletable).OrderByDescending(l => l.Value.transform.GetSiblingIndex()).Select(l => l.Key))
+            .Where(d => d.Type != NotificationType.Alarm).Take(extra).ToList();
         foreach ((NotificationData data, NotificationLine line) in _lines) {
             line.gameObject.SetActive(!hidden.Contains(data));
         }

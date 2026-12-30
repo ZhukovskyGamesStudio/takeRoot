@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -29,7 +30,9 @@ public class BuildingPanelGridView : MonoBehaviour {
     [SerializeField]
     private GameObject _newBadge;
 
-    private const float LineHeight = 16f, TwoLinesHeight = 30f, IconShift = 8f;
+    // Кегль, с которым ещё помещаются две строки
+    private const float TwoLinesSize = 13f;
+    private const float LargestSize = 16f, SmallestSize = 9f, LineHeight = 16f, TwoLinesHeight = 30f, IconShift = 8f;
     private Vector2 _iconPosition, _iconSize;
 
     private string _id;
@@ -61,16 +64,23 @@ public class BuildingPanelGridView : MonoBehaviour {
 
     // Длинное название в одну строку сжималось до нечитаемого: даём ему вторую, а рисунку чуть меньше места
     private void FitName() {
-        bool isLong = _name.GetPreferredValues(_name.text, float.PositiveInfinity, float.PositiveInfinity).x > _name.rectTransform.rect.width && _name.text.Contains(' ');
+        float width = _name.rectTransform.rect.width;
+        _name.fontSize = LargestSize;
+        bool isLong = GetWidth(_name.text) > width && _name.text.Contains(' ');
+        // Слово не переносится по буквам, поэтому размер даёт самое длинное
+        float size = Mathf.Clamp(LargestSize * width / _name.text.Split(' ').Max(GetWidth), SmallestSize, isLong ? TwoLinesSize : LargestSize);
         _plate.SetActive(isLong);
         _selectedPlate.SetActive(isLong);
         foreach (TextMeshProUGUI text in new[] { _name, _selectedNameText }) {
+            text.fontSize = Mathf.Floor(size);
             text.rectTransform.sizeDelta = new Vector2(text.rectTransform.sizeDelta.x, isLong ? TwoLinesHeight : LineHeight);
         }
 
         _icon.rectTransform.anchoredPosition = _iconPosition + Vector2.up * (isLong ? IconShift : 0f);
         _icon.rectTransform.sizeDelta = _iconSize - Vector2.up * (isLong ? IconShift * 2f : 0f);
     }
+
+    private float GetWidth(string text) => _name.GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity).x;
 
     public void Open(bool isOn) {
         if (!isOn) {

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 public class ResearchView : MonoBehaviour {
-    private const float RewardSize = 56f;
+    private const float RewardSize = 64f;
     private static readonly Color LockedReward = new(0.3f, 0.32f, 0.25f, 0.85f);
 
     [SerializeField]

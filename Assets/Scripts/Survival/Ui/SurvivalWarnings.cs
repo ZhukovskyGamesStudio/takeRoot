@@ -10,6 +10,7 @@ namespace Survival {
         private readonly IHealthService _health;
         private readonly IMoodService _mood;
         private readonly MoodConfig _moodConfig;
+        private int _starters;
 
         public SurvivalWarnings(IWarningsService warnings, INotificationsService notifications, IHealthService health, IMoodService mood, MoodConfig moodConfig, IGoalService goals, IPopulationService population) {
             _health = health;
@@ -29,7 +30,15 @@ namespace Survival {
                 }
             };
             goals.Completed += goal => notifications.Show(NotificationType.Info, Localization.Get("Цель достигнута: {0}", goal.Title), hint: "Следующая цель уже в списке справа");
-            population.Arrived += settler => notifications.Show(NotificationType.Info, Localization.Get("{0}: новый поселенец", settler.Data.names.Name), settler.transform.position, "Поставьте ему постель и проверьте таблицу приоритетов");
+            population.Arrived += settler => {
+                // С кем начали партию, те не новенькие
+                int starters = population.CountArrived(SettlerOrigin.Start);
+                if (starters == _starters) {
+                    notifications.Show(NotificationType.Info, Localization.Get("{0}: новый поселенец", settler.Data.names.Name), settler.transform.position, "Поставьте ему постель и проверьте таблицу приоритетов");
+                }
+
+                _starters = starters;
+            };
             population.Died += settler => notifications.Show(NotificationType.Alarm, Localization.Get("{0} больше нет с нами", settler.Data.names.Name), settler.transform.position, "Друзья будут горевать: дайте им отдых");
         }
 

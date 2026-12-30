@@ -1148,3 +1148,4 @@
 верстаки	benches
 быт	living
 станции	stations
+Постройте ящик: вещи с пола перенесут в него.	Build a crate: things from the floor will be carried into it.
