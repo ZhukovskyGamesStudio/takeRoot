@@ -110,9 +110,41 @@ namespace LevelGeneration {
                 _power.Branches.ForEach(b => b.IsBuried = true);
             }
 
+            LiftRackCable();
+
             new BasementEarth(_basement, _axes).AddAll(_router.Pipes);
             new BasementLampsPlacer(_basement).MoveHidden(_router.IsBehindPipes);
             MoveNetworks();
+        }
+
+        // Стояки связи рядом со шкафом, без общей магистрали: кабель идёт из шкафа прямо в потолок, а к стоякам
+        // расходится в перекрытии. Под потолком он свис бы петлёй перед дверцей
+        private void LiftRackCable() {
+            const float inSlab = 0.25f;
+            if (Find(FurnitureType.TelecomRack) is not { } rack || _telecom.Branches.Count == 0 || _router.Pipes.Contains(_telecom.Pipe)) {
+                return;
+            }
+
+            Vector3 output = _axes.ToAxes(BasementDevice.GetOutput(rack)), top = new(output.x, output.y, Ceiling), up = Vector3.forward * inSlab;
+            foreach (BasementPipe cable in _telecom.Branches) {
+                if (cable.Start != PipeEnd.Ceiling && cable.End != PipeEnd.Ceiling) {
+                    _router.Remove(cable);
+                    continue;
+                }
+
+                Vector3 riser = cable.Way[cable.Start == PipeEnd.Ceiling ? 0 : ^1];
+                // Стояк уже сдвинут в перекрытии: до шкафа тянется тот же кусок
+                BasementPipe shift = _router.Pipes.FirstOrDefault(p => p != cable && p.IsBuried && p.Kind == NetworkKind.Telecom && p.Way[^1] == riser);
+                riser = shift?.Way[0] ?? riser;
+                Vector3[] way = BasementRouter.Clean(new[] { riser, riser + up, new Vector3(top.x, riser.y, top.z) + up, top + up, top });
+                BasementPipe hidden = shift ?? cable;
+                (hidden.Way, hidden.Start, hidden.End, hidden.IsBuried) = (way, PipeEnd.Ceiling, PipeEnd.Ceiling, true);
+                if (shift != null) {
+                    _router.Remove(cable);
+                }
+            }
+
+            _router.Add(new BasementPipe { Kind = NetworkKind.Telecom, Thickness = PipeThickness.Cable, Way = new[] { output, top }, Start = PipeEnd.Device, End = PipeEnd.Ceiling });
         }
 
         private void ReserveRisers() {

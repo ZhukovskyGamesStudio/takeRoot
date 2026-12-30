@@ -334,6 +334,11 @@ namespace LevelGeneration {
             _space.Add(pipe, pipe.Way);
         }
 
+        public void Remove(BasementPipe pipe) {
+            _pipes.Remove(pipe);
+            _space.Remove(pipe);
+        }
+
         // Не упрётся ли ввод в проём или оборудование
         public bool IsFree(Vector3 from, Vector3 to) => _space.GetHits(new BasementPipe { Kind = NetworkKind.Heat, Thickness = PipeThickness.Big }, new[] { from, to }).Count == 0;
 
