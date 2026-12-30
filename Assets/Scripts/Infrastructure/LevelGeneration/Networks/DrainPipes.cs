@@ -17,6 +17,8 @@ namespace LevelGeneration {
         private readonly Dictionary<Vector2Int, RoomPlan> _rooms = new();
         private readonly HashSet<Vector2Int> _taken, _covered;
         private readonly ILookup<RoomPlan, Vector2Int> _drains;
+        private readonly HashSet<Vector2Int> _riserCells;
+        private readonly Dictionary<Vector2Int, FurnitureType> _devices = new();
         private readonly List<BasementPipe> _pipes = new();
 
         // Клетки стояков, которые видно, и где они стоят
@@ -32,6 +34,13 @@ namespace LevelGeneration {
             }
 
             _drains = network.Nodes.Where(n => n.Type == HouseNodeType.Drain && n.Device != null && GetRoom(n.Device.Footprint.position) != null).ToLookup(n => GetRoom(n.Device.Footprint.position), n => n.Position);
+            _riserCells = network.Nodes.Where(n => n.Type == HouseNodeType.Riser).Select(n => n.Position).ToHashSet();
+            foreach (FurniturePlan device in plan.Furniture.Where(f => f.Type is FurnitureType.Toilet or FurnitureType.Sink)) {
+                foreach (Vector2Int cell in device.Footprint.GetCells()) {
+                    _devices[cell] = device.Type;
+                }
+            }
+
             _wet = _drains.Select(g => g.Key).ToHashSet();
             _taken = plan.Furniture.SelectMany(f => f.Footprint.GetCells()).ToHashSet();
             _covered = plan.WallItems.SelectMany(i => Enumerable.Range(0, WallItemShapes.Get(i.Type).Width).Select(x => i.Position + Vector2Int.right * x)).ToHashSet();
@@ -151,12 +160,65 @@ namespace LevelGeneration {
                 float x = start.x + side.x * FromWall;
                 Vector2Int above = end + Vector2Int.up;
                 bool isTurning = Has(end, WireSides.Up) && Has(above, side.x > 0 ? WireSides.Right : WireSides.Left) && IsLevel(above + side);
-                (Vector2, PipeEnd) far = isTurning ? (new Vector2(x, above.y - FromWall), PipeEnd.Joint) : Has(end, WireSides.Up) ? _plan.IsPassage(above) || _plan.IsPassage(above + side) ? (new Vector2(x, end.y - underDoor), PipeEnd.Floor) : (new Vector2(x, end.y + 0.5f), PipeEnd.Wall) : (new Vector2(x, end.y), PipeEnd.Joint);
-                (Vector2, PipeEnd) near = !Has(start, WireSides.Down) ? (new Vector2(x, start.y), PipeEnd.Joint) : _plan.IsPassage(start + Vector2Int.down) ? (new Vector2(x, start.y), PipeEnd.Floor) : (new Vector2(x, start.y - inWall), PipeEnd.Wall);
-                AddRun(cells, side, c => new Vector2(x, c.y), near, far);
+                // Посреди комнаты линия сворачивает к соседям внутри боковой стены: гильза стены там висела бы в воздухе
+                (Vector2, PipeEnd) far = isTurning ? (new Vector2(x, above.y - FromWall), PipeEnd.Joint) : Has(end, WireSides.Up) ? _plan.IsPassage(above) || !_plan.Walls.Contains(above + side) ? (new Vector2(x, end.y - underDoor), PipeEnd.Floor) : (new Vector2(x, end.y + 0.5f), PipeEnd.Wall) : (new Vector2(x, end.y), PipeEnd.Joint);
+                (Vector2, PipeEnd) near = !Has(start, WireSides.Down) ? (new Vector2(x, start.y), PipeEnd.Joint) : _plan.IsPassage(start + Vector2Int.down) || !_plan.Walls.Contains(start + Vector2Int.down + side) ? (new Vector2(x, start.y), PipeEnd.Floor) : (new Vector2(x, start.y - inWall), PipeEnd.Wall);
+                bool isOuter = GetRoom(start + Vector2Int.down * 2 + side) == null && GetRoom(start + Vector2Int.down * 2) == null;
+                bool hasRiser = cells.Any(_risers.ContainsKey), isNearOut = near.Item2 != PipeEnd.Joint, isFarOut = far.Item2 != PipeEnd.Joint;
+                List<Vector2Int> devices = cells.Where(c => _devices.ContainsKey(c + side)).ToList();
+                if (devices.Count == 0 && !hasRiser && isNearOut && isFarOut) {
+                    // Чужая труба проходит мимо, ни один прибор в неё не сливает: она остаётся в стене
+                    continue;
+                }
+
+                // Сток у прибора один. Второй конец приносит воду из другой комнаты, и на глаз это второй сток
+                bool isNearExtra = devices.Count > 0 && isNearOut && (hasRiser || isFarOut && (isOuter || !IsToRiser(start, Vector2Int.down, cells)));
+                bool isFarExtra = devices.Count > 0 && isFarOut && (hasRiser || isNearOut && !isNearExtra);
+                if (isNearExtra) {
+                    int low = cells.First(c => devices.Contains(c) || _risers.ContainsKey(c)).y;
+                    near = (new Vector2(x, low), PipeEnd.Joint);
+                    cells.RemoveAll(c => c.y < low);
+                }
+
+                if (isFarExtra) {
+                    int high = cells.Last(c => devices.Contains(c) || _risers.ContainsKey(c)).y;
+                    far = (new Vector2(x, high), PipeEnd.Joint);
+                    cells.RemoveAll(c => c.y > high);
+                }
+
+                AddRun(cells, side, c => new Vector2(x, c.y), HideUnderDevice(near, cells[0] + side), HideUnderDevice(far, cells[^1] + side));
             }
 
             bool IsLinked(Vector2Int below, Vector2Int above) => GetDeepSide(below) is { } side && GetDeepSide(above) == side && Has(below, WireSides.Up);
+        }
+
+        // Открытый конец прячется за баком унитаза или чашей раковины, а не торчит муфтой рядом
+        private (Vector2, PipeEnd) HideUnderDevice((Vector2 Point, PipeEnd End) end, Vector2Int cell) {
+            const float tank = 0.35f, basin = 1.05f;
+            // На углу и у стояка труба не кончается, а раковина в дальнем ряду уже у самой стены
+            bool isOpen = end.End == PipeEnd.Joint && Mathf.Abs(end.Point.y - cell.y) < 0.01f && !_risers.Values.Any(r => Mathf.Abs(r.x - end.Point.x) < 0.01f && Mathf.Abs(r.y - cell.y) < 1.5f);
+            float up = !isOpen || !_devices.TryGetValue(cell, out FurnitureType type) ? 0f : type == FurnitureType.Sink && GetRoom(cell + Vector2Int.up) != null ? basin : tank;
+            return (end.Point + Vector2.up * up, end.End);
+        }
+
+        // Есть ли стояк с той стороны, куда линия уходит из клетки from
+        private bool IsToRiser(Vector2Int from, Vector2Int step, List<Vector2Int> run) {
+            HashSet<Vector2Int> seen = new(run) { from + step };
+            Queue<Vector2Int> queue = new(new[] { from + step });
+            while (queue.Count > 0) {
+                Vector2Int cell = queue.Dequeue();
+                if (_riserCells.Contains(cell)) {
+                    return true;
+                }
+
+                foreach ((WireSides side, Vector2Int shift) in new[] { (WireSides.Up, Vector2Int.up), (WireSides.Down, Vector2Int.down), (WireSides.Left, Vector2Int.left), (WireSides.Right, Vector2Int.right) }) {
+                    if (Has(cell, side) && seen.Add(cell + shift)) {
+                        queue.Enqueue(cell + shift);
+                    }
+                }
+            }
+
+            return false;
         }
 
         // С какой стороны боковой стены идёт труба. null — не идёт
