@@ -19,7 +19,10 @@ namespace Survival {
 
         public void Show<TData>(IReadOnlyList<TData> data, Action<T, TData> set) {
             while (_lines.Count < data.Count) {
-                _lines.Add(Object.Instantiate(_sample, _parent));
+                // Сразу за прежними: под списком в той же панели могут стоять другие
+                T line = Object.Instantiate(_sample, _parent);
+                line.transform.SetSiblingIndex(_sample.transform.GetSiblingIndex() + _lines.Count + 1);
+                _lines.Add(line);
             }
 
             for (int i = 0; i < _lines.Count; i++) {

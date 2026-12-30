@@ -140,7 +140,7 @@ namespace Survival {
             Race race = _network.MyRace.Value;
             _view.SetFits(new List<RoomFitData> { GetFit(race, temperature, humidity), GetFit(race.GetOther(), temperature, humidity) });
             _view.SetPeople(GetPeople());
-            _view.SetReasons(GetReasons(_climate.GetReasons, "°", _config.Hot, _config.Cold, MaxReasons), GetReasons(_climate.GetHumidityReasons, " %", _config.Cold, _config.Hot, MaxHumidityReasons));
+            _view.SetReasons(GetReasons(_climate.GetReasons, string.Empty, _config.Hot, _config.Cold, MaxReasons), GetReasons(_climate.GetHumidityReasons, " %", _config.Cold, _config.Hot, MaxHumidityReasons));
             _view.SetNotes(GetNotes());
         }
 

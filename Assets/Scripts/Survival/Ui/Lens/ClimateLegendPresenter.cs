@@ -46,7 +46,7 @@ namespace Survival {
                 float middle = (from + band.Max) / 2f;
                 bands.Add(new LegendBandData {
                     Color = band.Color,
-                    Border = i == scale.Bands.Count - 1 ? string.Empty : Mathf.RoundToInt(band.Max) + (isTemperature ? "°" : "%"),
+                    Border = i == scale.Bands.Count - 1 ? string.Empty : Mathf.RoundToInt(band.Max) + (isTemperature ? string.Empty : "%"),
                     IsGoodForPlants = getLevel(Comfort.Get(Race.Plants), middle) == ComfortLevel.Good,
                     IsGoodForRobots = getLevel(Comfort.Get(Race.Robots), middle) == ComfortLevel.Good
                 });
