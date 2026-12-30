@@ -19,20 +19,26 @@ namespace LevelGeneration {
 
         private readonly HousePlan _basement;
         private readonly List<BasementPipe> _pipes;
+        private readonly HashSet<BasementPipe> _moved = new();
 
-        public static void Spread(HousePlan basement) {
+        public static BasementRows Spread(HousePlan basement) {
             BasementRows rows = new(basement);
             for (int i = 0; i < rows._pipes.Count; i++) {
                 for (int j = i + 1; j < rows._pipes.Count; j++) {
                     rows.Part(rows._pipes[i], rows._pipes[j]);
                 }
             }
+
+            return rows;
         }
 
         private BasementRows(HousePlan basement) {
             _basement = basement;
             _pipes = basement.Pipes.Where(p => !p.IsBuried && p.Kind is not (NetworkKind.LowVoltage or NetworkKind.Telecom)).ToList();
         }
+
+        // Лежит ли сдвинутая труба на экране поверх предмета на стене
+        public bool IsBehindMoved(Rect area, float depth) => _moved.Any(p => Enumerable.Range(1, p.Way.Length - 1).Any(i => Mathf.Min(p.Way[i - 1].y, p.Way[i].y) < depth && BasementRisers.GetScreen(p.Way[i - 1], p.Way[i], GetRadius(p)).Overlaps(area)));
 
         private void Part(BasementPipe a, BasementPipe b) {
             if (!IsSame(a, b) || !IsClose(a, a.Way, b, b.Way, Gap) || IsLinked(a, b)) {
@@ -81,6 +87,7 @@ namespace LevelGeneration {
 
             foreach ((BasementPipe moved, Vector3[] way) in ways) {
                 moved.Way = BasementRouter.Clean(way);
+                _moved.Add(moved);
             }
 
             return true;
@@ -120,8 +127,8 @@ namespace LevelGeneration {
                 }
             }
 
-            HashSet<Rect> covered = BasementColumns.GetCovered(_basement, pipe.Way, radius);
-            return BasementColumns.GetCovered(_basement, way, radius).All(covered.Contains);
+            HashSet<Rect> covered = BasementColumns.GetCovered(_basement, pipe.Way, radius, false);
+            return BasementColumns.GetCovered(_basement, way, radius, false).All(covered.Contains);
 
             // Кого раздвигаем, те и сейчас рядом, но на новом месте им нельзя; у врезанных веток терпимо то, что было
             bool WasClose(BasementPipe other, float gap) => (first == 0 || last == way.Length - 1 || !IsSame(pipe, other)) && IsClose(pipe, pipe.Way, other, other.Way, gap);
