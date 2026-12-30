@@ -6,8 +6,8 @@ namespace LevelGeneration {
     // Канализация, которую в квартире видно на глаз: стояк у стены и лежак над полом. Места те же, что у линий в линзе,
     // только труба стоит не в стене, а перед ней, со стороны приборов, которые в неё сливают
     public class DrainPipes {
-        // Ось трубы от стены и от пола
-        private const float FromWall = 0.5f + 5f / 32f, FromFloor = 8f / 32f;
+        // Ось трубы от боковой стены, от дальней и от пола. От дальней дальше, чтобы на экране труба лежала ниже розеток: они начинаются в трёх пикселях над полом
+        private const float FromWall = 0.5f + 5f / 32f, FromFarWall = 0.5f + 11f / 32f, FromFloor = 8f / 32f;
 
         private readonly HousePlan _plan;
         private readonly HouseNetwork _network;
@@ -74,7 +74,7 @@ namespace LevelGeneration {
         // Где стоит стояк. null, если его не видно или он пришёлся бы на дверь, окно или шкафчик
         private Vector2? FindPlace(Vector2Int cell) {
             if (IsWet(cell + Vector2Int.down)) {
-                return IsFree(cell) ? new Vector2(cell.x, cell.y - FromWall) : null;
+                return IsFree(cell) ? new Vector2(cell.x, cell.y - FromFarWall) : null;
             }
 
             foreach (Vector2Int side in GetSides(cell).Where(s => IsWet(cell + s))) {
@@ -121,7 +121,7 @@ namespace LevelGeneration {
                     end += Vector2Int.right;
                 }
 
-                float y = start.y - FromWall;
+                float y = start.y - FromFarWall;
                 AddRun(Enumerable.Range(0, end.x - start.x + 1).Select(i => start + Vector2Int.right * i).ToList(), Vector2Int.down, c => new Vector2(c.x, y), GetLevelEnd(start, Vector2Int.left, y), GetLevelEnd(end, Vector2Int.right, y));
             }
 
@@ -148,8 +148,9 @@ namespace LevelGeneration {
 
         // Вдоль боковых стен
         private void AddDeepRuns() {
-            // Под дверью труба в полу, и чашка не должна лежать на пороге
-            const float underDoor = 0.5f, inWall = 0.75f;
+            // Под дверью труба в полу, и чашка не должна лежать на пороге. В единственном ряду отступать некуда: там ближняя стена
+            // У ближней стены она уходит в пол, не доходя до её среза
+            const float underDoor = 0.5f, atWall = 0.5f - 8f / 32f;
             foreach (Vector2Int start in _network.Lines.Keys.Where(c => GetDeepSide(c) != null && !IsLinked(c + Vector2Int.down, c))) {
                 Vector2Int side = GetDeepSide(start).Value, end = start;
                 while (IsLinked(end, end + Vector2Int.up)) {
@@ -161,8 +162,8 @@ namespace LevelGeneration {
                 Vector2Int above = end + Vector2Int.up;
                 bool isTurning = Has(end, WireSides.Up) && Has(above, side.x > 0 ? WireSides.Right : WireSides.Left) && IsLevel(above + side);
                 // Посреди комнаты линия сворачивает к соседям внутри боковой стены: гильза стены там висела бы в воздухе
-                (Vector2, PipeEnd) far = isTurning ? (new Vector2(x, above.y - FromWall), PipeEnd.Joint) : Has(end, WireSides.Up) ? _plan.IsPassage(above) || !_plan.Walls.Contains(above + side) ? (new Vector2(x, end.y - underDoor), PipeEnd.Floor) : (new Vector2(x, end.y + 0.5f), PipeEnd.Wall) : (new Vector2(x, end.y), PipeEnd.Joint);
-                (Vector2, PipeEnd) near = !Has(start, WireSides.Down) ? (new Vector2(x, start.y), PipeEnd.Joint) : _plan.IsPassage(start + Vector2Int.down) || !_plan.Walls.Contains(start + Vector2Int.down + side) ? (new Vector2(x, start.y), PipeEnd.Floor) : (new Vector2(x, start.y - inWall), PipeEnd.Wall);
+                (Vector2, PipeEnd) far = isTurning ? (new Vector2(x, above.y - FromFarWall), PipeEnd.Joint) : Has(end, WireSides.Up) ? _plan.IsPassage(above) || !_plan.Walls.Contains(above + side) ? (new Vector2(x, start == end ? end.y : end.y - underDoor), PipeEnd.Floor) : (new Vector2(x, end.y + 0.5f), PipeEnd.Wall) : (new Vector2(x, end.y), PipeEnd.Joint);
+                (Vector2, PipeEnd) near = !Has(start, WireSides.Down) ? (new Vector2(x, start.y), PipeEnd.Joint) : _plan.IsPassage(start + Vector2Int.down) || !_plan.Walls.Contains(start + Vector2Int.down + side) ? (new Vector2(x, start.y), PipeEnd.Floor) : (new Vector2(x, start.y - atWall), PipeEnd.Floor);
                 bool isOuter = GetRoom(start + Vector2Int.down * 2 + side) == null && GetRoom(start + Vector2Int.down * 2) == null;
                 bool hasRiser = cells.Any(_risers.ContainsKey), isNearOut = near.Item2 != PipeEnd.Joint, isFarOut = far.Item2 != PipeEnd.Joint;
                 List<Vector2Int> devices = cells.Where(c => _devices.ContainsKey(c + side)).ToList();
@@ -173,6 +174,8 @@ namespace LevelGeneration {
 
                 // Сток у прибора один. Второй конец приносит воду из другой комнаты, и на глаз это второй сток
                 bool isNearExtra = devices.Count > 0 && isNearOut && (hasRiser || isFarOut && (isOuter || !IsToRiser(start, Vector2Int.down, cells)));
+                // Стояк за дальним углом, а ближе к зрителю сливать нечему: труба начинается у последнего прибора
+                isNearExtra |= devices.Count > 0 && isNearOut && isTurning && IsToRiser(end, Vector2Int.up, cells) && !IsToDevice(cells, devices[0], side);
                 bool isFarExtra = devices.Count > 0 && isFarOut && (hasRiser || isNearOut && !isNearExtra);
                 if (isNearExtra) {
                     int low = cells.First(c => devices.Contains(c) || _risers.ContainsKey(c)).y;
@@ -202,23 +205,28 @@ namespace LevelGeneration {
         }
 
         // Есть ли стояк с той стороны, куда линия уходит из клетки from
-        private bool IsToRiser(Vector2Int from, Vector2Int step, List<Vector2Int> run) {
+        private bool IsToRiser(Vector2Int from, Vector2Int step, List<Vector2Int> run) => GetLine(from, step, run).Any(_riserCells.Contains);
+
+        // Сливает ли в трубу ближе к зрителю, чем device, другой прибор той же квартиры. Сток самого device бывает и там, за углом
+        private bool IsToDevice(List<Vector2Int> run, Vector2Int device, Vector2Int side) {
+            HashSet<Vector2Int> line = GetLine(device, Vector2Int.down, run.Where(c => c.y >= device.y).ToList()).ToHashSet();
+            int flat = GetRoom(device + side).Flat;
+            return _network.Nodes.Any(n => n.Type == HouseNodeType.Drain && n.Device != null && line.Contains(n.Position) && !n.Device.Footprint.Contains(device + side) && GetRoom(n.Device.Footprint.position)?.Flat == flat);
+        }
+
+        // Клетки линии с той стороны, куда она уходит из клетки from
+        private IEnumerable<Vector2Int> GetLine(Vector2Int from, Vector2Int step, List<Vector2Int> run) {
             HashSet<Vector2Int> seen = new(run) { from + step };
             Queue<Vector2Int> queue = new(new[] { from + step });
             while (queue.Count > 0) {
                 Vector2Int cell = queue.Dequeue();
-                if (_riserCells.Contains(cell)) {
-                    return true;
-                }
-
+                yield return cell;
                 foreach ((WireSides side, Vector2Int shift) in new[] { (WireSides.Up, Vector2Int.up), (WireSides.Down, Vector2Int.down), (WireSides.Left, Vector2Int.left), (WireSides.Right, Vector2Int.right) }) {
                     if (Has(cell, side) && seen.Add(cell + shift)) {
                         queue.Enqueue(cell + shift);
                     }
                 }
             }
-
-            return false;
         }
 
         // С какой стороны боковой стены идёт труба. null — не идёт
