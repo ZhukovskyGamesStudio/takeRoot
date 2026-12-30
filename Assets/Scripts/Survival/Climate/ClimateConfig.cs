@@ -5,10 +5,10 @@ namespace Survival {
     public class ClimateConfig : ScriptableObject {
         // Сколько тепла уходит за игровой час через клетку при разнице в градус. Комната в 100 клеток от 100 таких остывает на градус
         [field: Header("Тепло через клетку"), SerializeField]
-        public float OuterWall { get; private set; } = 0.3f;
+        public float OuterWall { get; private set; } = 0.5f;
 
         [field: SerializeField]
-        public float InnerWall { get; private set; } = 0.12f;
+        public float InnerWall { get; private set; } = 0.3f;
 
         [field: SerializeField]
         public float Window { get; private set; } = 2.2f;
@@ -24,13 +24,13 @@ namespace Survival {
         public float OuterOpening { get; private set; } = 6f;
 
         [field: SerializeField]
-        public float Ceiling { get; private set; } = 0.04f;
+        public float Ceiling { get; private set; } = 0.08f;
 
         [field: SerializeField]
-        public float Roof { get; private set; } = 0.07f;
+        public float Roof { get; private set; } = 0.12f;
 
         [field: SerializeField]
-        public float FirstFloor { get; private set; } = 0.06f;
+        public float FirstFloor { get; private set; } = 0.08f;
 
         [field: SerializeField]
         [field: Tooltip("Пол и стены подвала в земле")]
@@ -51,7 +51,7 @@ namespace Survival {
         public float ThinWalls { get; private set; } = 3f;
 
         [field: Header("Батареи"), SerializeField]
-        public float RadiatorPower { get; private set; } = 11f;
+        public float RadiatorPower { get; private set; } = 12f;
 
         [field: SerializeField]
         [field: Tooltip("Воду в батареях делают такой, чтобы в квартире было примерно столько")]
@@ -66,7 +66,7 @@ namespace Survival {
 
         [field: Header("Прочее тепло"), SerializeField]
         [field: Tooltip("Солнце в клетке окна")]
-        public float SunInWindow { get; private set; } = 14f;
+        public float SunInWindow { get; private set; } = 9f;
 
         [field: SerializeField]
         public float RobotHeat { get; private set; } = 0.25f;
@@ -91,7 +91,7 @@ namespace Survival {
 
         [field: Header("Влажность"), SerializeField]
         [field: Tooltip("Влага в стенах и вещах тянет воздух к своей влажности")]
-        public float MoistureInWalls { get; private set; } = 0.2f;
+        public float MoistureInWalls { get; private set; } = 0.35f;
 
         [field: SerializeField]
         public float RoomHumidity { get; private set; } = 45f;

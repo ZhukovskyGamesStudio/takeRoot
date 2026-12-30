@@ -13,17 +13,16 @@ namespace Survival {
         }
 
         public void RegisterServices() {
-            LootConfig loot = Single<IConfigsProvider>().Survival.Loot;
             _services.RegisterSingle<INoiseService>(new NoiseService(Single<INetworkService>()));
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
-            SurvivalConfigs configs = new();
+            SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
             _services.RegisterSingle<IWeatherService>(new WeatherService(configs.Weather, Single<IIngameTimeService>(), Single<IConfigsProvider>(), Single<IUpdateService>()));
             _services.RegisterSingle<IClimateService>(new ClimateService(configs.Climate, Single<IWeatherService>(), Single<IRoomService>(), Single<IGridService>(), Single<ISettlersService>(),
                 Single<ILightingService>(), Single<IUpdateService>(), _district?.Utilities));
             _services.RegisterSingle<IPipeLeakService>(new PipeLeakService(configs.Climate, Single<IClimateService>(), Single<IRoomService>(), Single<IWeatherService>(), Single<INetworkService>(),
                 Single<ISettlersService>(), Single<IHouseSwitchService>(), Single<INotificationsService>(), Single<IUpdateService>(), _district?.Utilities));
             new MoodLoader(_services, _district?.Plan).RegisterServices();
-            _services.RegisterSingle<ILootService>(new LootService(loot, Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), _district?.Plan));
+            _services.RegisterSingle<ILootService>(new LootService(configs.Loot, Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), _district?.Plan));
             new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
                 Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()));
             _services.RegisterSingle<IPopulationService>(new PopulationService());
