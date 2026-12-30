@@ -5,20 +5,26 @@ using UniRx;
 namespace Survival {
     public class ChronicleService : IChronicleService, IDisposable {
         private readonly List<ChronicleLine> _lines = new();
-        private readonly GameHours _time;
+        private readonly GameClock _time;
         private readonly IPopulationService _population;
         private readonly IGoalService _goals;
+        private readonly ICrowdService _crowd;
+        private readonly IDenService _den;
         private readonly IDisposable _season;
 
         public IReadOnlyList<ChronicleLine> Lines => _lines;
 
-        public ChronicleService(GameHours time, IPopulationService population, IGoalService goals, IWeatherService weather) {
+        public ChronicleService(GameClock time, IPopulationService population, IGoalService goals, IWeatherService weather, ICrowdService crowd, IDenService den) {
             _time = time;
             _population = population;
             _goals = goals;
+            _crowd = crowd;
+            _den = den;
             _population.Arrived += OnArrived;
             _population.Died += OnDied;
             _goals.Completed += OnCompleted;
+            _crowd.Passed += OnCrowdPassed;
+            _den.Cleared += OnDenCleared;
             _season = weather.Season.Skip(1).Subscribe(OnSeason);
         }
 
@@ -30,6 +36,8 @@ namespace Survival {
             _population.Arrived -= OnArrived;
             _population.Died -= OnDied;
             _goals.Completed -= OnCompleted;
+            _crowd.Passed -= OnCrowdPassed;
+            _den.Cleared -= OnDenCleared;
             _season.Dispose();
         }
 
@@ -42,6 +50,9 @@ namespace Survival {
 
         private void OnDied(AI.Settler settler) => Record("не стало поселенца: {0}", settler.Data.names.Name);
         private void OnCompleted(Goal goal) => Record("сделано: {0}", goal.Title);
+
+        private void OnCrowdPassed(bool isHarmless) => Record(isHarmless ? "переждали толпу людей, все целы" : "толпа людей застала нас врасплох");
+        private void OnDenCleared() => Record("медведь ушёл из магазина");
 
         private void OnSeason(Season season) {
             Record(season switch {

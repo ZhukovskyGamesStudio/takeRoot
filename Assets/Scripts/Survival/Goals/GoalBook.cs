@@ -10,14 +10,14 @@ namespace Survival {
         private readonly IPopulationService _population;
         private readonly IWeatherService _weather;
         private readonly IDenService _den;
-        private readonly GameHours _time;
+        private readonly GameClock _time;
         private bool _wasWinter;
 
         // Весна после зимы, а не та, с которой мог начаться год
         public bool HasSurvivedWinter { get; private set; }
         public bool IsDenCleared => _den.Den == null || _den.IsCleared;
 
-        public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IDenService den, GameHours time) {
+        public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IDenService den, GameClock time) {
             _config = config;
             _colony = colony;
             _population = population;

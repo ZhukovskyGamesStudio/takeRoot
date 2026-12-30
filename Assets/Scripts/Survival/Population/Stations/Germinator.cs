@@ -28,7 +28,7 @@ namespace Survival {
         private PopulationConfig _config;
         private IPopulationService _population;
         private IClimateService _climate;
-        private GameHours _time;
+        private GameClock _time;
         private OrderSwitch[] _switches;
         private bool _isOrdered, _isThirsty;
         private float _water, _health, _witheredLeft, _hour;
@@ -67,11 +67,11 @@ namespace Survival {
             _config = ServiceLocator.Container.Single<IConfigsProvider>().Survival.Population;
             _population = ServiceLocator.Container.Single<IPopulationService>();
             _climate = ServiceLocator.Container.Single<IClimateService>();
-            _time = new GameHours(ServiceLocator.Container.Single<IIngameTimeService>(), ServiceLocator.Container.Single<IConfigsProvider>());
+            _time = ServiceLocator.Container.Single<GameClock>();
             _switches = new[] {
                 new OrderSwitch("прорастить ромашку", () => new RectInt(Cell, new Vector2Int(_grid.SizeX, _grid.SizeY)), GetState, () => !IsGrowing && (_isOrdered || _population.HasRoomFor(Race.Plants)), ToggleOrder, () => _isOrdered || IsGrowing, () => IsGrowing ? GetSpeed() > 0f : !_isOrdered || _station.HasRequired)
             };
-            _hour = _time.Now;
+            _hour = _time.Hours;
             _sprout = CreateSprout(transform.Find("View").GetComponent<SpriteRenderer>());
             Show();
         }
@@ -96,7 +96,7 @@ namespace Survival {
 
         // Считаем по игровым часам: перемотка времени растит так же, как обычный ход
         private void Update() {
-            float hour = _time.Now;
+            float hour = _time.Hours;
             float passed = hour - _hour;
             if (passed < 0.03f && passed >= 0f) {
                 return;

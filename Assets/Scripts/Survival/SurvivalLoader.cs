@@ -48,7 +48,7 @@ namespace Survival {
         public void InitPresenters(CoreCanvasUi canvas) {
             new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Survival.Ui).Init();
             new DialogPresenter(Single<IDialogService>(), Single<IConfigsProvider>().Survival.Goals.DialogPrefab, canvas.transform);
-            new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), Single<IDenService>(), CreateClock(), canvas.ExitCore);
+            new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), Single<IDenService>(), Single<GameClock>(), canvas.ExitCore);
             new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
             // На нарисованной карте города нет плана, по которому ложится снег
             if (_district != null) {
@@ -58,16 +58,14 @@ namespace Survival {
 
         private void RegisterGoals() {
             SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
-            GameHours time = CreateClock();
+            GameClock time = Single<GameClock>();
             ColonyState colony = new(configs.Goals, Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse);
             GoalBook book = _district == null ? null : new GoalBook(configs.Goals, colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), time);
             _services.RegisterSingle<IDialogService>(new DialogService());
             _services.RegisterSingle<IGoalService>(new GoalService(book, Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>()));
-            _services.RegisterSingle<IChronicleService>(new ChronicleService(time, Single<IPopulationService>(), Single<IGoalService>(), Single<IWeatherService>()));
+            _services.RegisterSingle<IChronicleService>(new ChronicleService(time, Single<IPopulationService>(), Single<IGoalService>(), Single<IWeatherService>(), Single<ICrowdService>(), Single<IDenService>()));
             _services.RegisterSingle<IGuestService>(new GuestService(configs.Population, Single<IPopulationService>(), Single<IDialogService>(), Single<INetworkService>(), Single<IUpdateService>(), _district?.Start, time));
         }
-
-        private GameHours CreateClock() => new(Single<IIngameTimeService>(), Single<IConfigsProvider>());
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();
     }

@@ -13,10 +13,10 @@ namespace Survival {
         private readonly IPopulationService _population;
         private readonly IChronicleService _chronicle;
         private readonly IDenService _den;
-        private readonly GameHours _time;
+        private readonly GameClock _time;
         private readonly Action _exit;
 
-        public ResultsPresenter(IGoalService goals, IDialogService dialogs, IPopulationService population, IChronicleService chronicle, IDenService den, GameHours time, Action exit) {
+        public ResultsPresenter(IGoalService goals, IDialogService dialogs, IPopulationService population, IChronicleService chronicle, IDenService den, GameClock time, Action exit) {
             _goals = goals;
             _dialogs = dialogs;
             _population = population;

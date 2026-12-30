@@ -11,11 +11,11 @@ namespace Survival {
         private readonly INetworkService _network;
         private readonly IUpdateService _update;
         private readonly StartPlaces _places;
-        private readonly GameHours _time;
+        private readonly GameClock _time;
         private int _nextDay;
 
         // places == null на нарисованной карте: там гостей присылает OccurenceService
-        public GuestService(PopulationConfig config, IPopulationService population, IDialogService dialogs, INetworkService network, IUpdateService update, StartPlaces places, GameHours time) {
+        public GuestService(PopulationConfig config, IPopulationService population, IDialogService dialogs, INetworkService network, IUpdateService update, StartPlaces places, GameClock time) {
             _config = config;
             _population = population;
             _dialogs = dialogs;

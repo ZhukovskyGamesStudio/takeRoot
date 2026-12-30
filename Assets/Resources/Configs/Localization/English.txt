@@ -1074,3 +1074,6 @@
 пахучая каша: медведь учует её издалека и уйдёт к ней от берлоги	smelly porridge: the bear scents it from afar and leaves its den for it
 большая ловушка	big trap
 яма под тряпьём: поселенцев держит, великан проваливается. На один раз	a pit under rags: holds settlers, but a giant falls in. Single use
+переждали толпу людей, все целы	waited out the crowd, everyone is safe
+толпа людей застала нас врасплох	the crowd caught us off guard
+медведь ушёл из магазина	the bear left the shop
