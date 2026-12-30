@@ -19,7 +19,7 @@ namespace Survival {
             Rain = Shader.PropertyToID("_Rain"), Snow = Shader.PropertyToID("_Snow"), Fog = Shader.PropertyToID("_Fog"), FallingLeaves = Shader.PropertyToID("_FallingLeaves"),
             Caustics = Shader.PropertyToID("_Caustics"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
 
-        private static readonly Color Puddle = new(0.36f, 0.44f, 0.53f, 0.72f), CopperPuddle = new(0.78f, 0.4f, 0.15f, 0.88f);
+        private static readonly Color Puddle = new(0.4f, 0.45f, 0.5f, 0.72f), CopperPuddle = new(0.66f, 0.36f, 0.17f, 0.85f);
 
         private readonly IWeatherService _weather;
         private readonly ILightingService _lighting;
@@ -98,7 +98,7 @@ namespace Survival {
             _sky.SetVector(Rain, new Vector4(rain * 0.45f + downpour + copper * 0.6f, rain * 9f + downpour * 15f + copper * 11f, 300f + rain * 320f + downpour * 560f + copper * 90f, rain * 0.12f + downpour * 0.3f));
             _sky.SetColor(RainColor, Color.Lerp(new Color(0.74f, 0.83f, 0.93f, 0.6f), new Color(1f, 0.6f, 0.26f, 0.9f), copper));
             _sky.SetVector(Snow, new Vector4(snow * 0.5f + blizzard * 0.95f + reversed * 0.55f, snow + blizzard * 1.7f - reversed, snow * 0.25f + blizzard * 3.4f, blizzard));
-            _sky.SetColor(FlakeColor, Color.Lerp(new Color(1f, 1f, 1f, 0f), new Color(0.88f, 0.82f, 1f, 0.85f), reversed));
+            _sky.SetColor(FlakeColor, Color.Lerp(new Color(1f, 1f, 1f, 0.6f), new Color(0.88f, 0.82f, 1f, 0.85f), reversed));
             _sky.SetFloat(Fog, _shares[WeatherType.Fog] + downpour * 0.25f + blizzard * 0.35f);
             _sky.SetFloat(FallingLeaves, GetFallingLeaves());
             _sky.SetFloat(Caustics, _shares[WeatherType.SecondMoon]);
@@ -148,18 +148,19 @@ namespace Survival {
             _sky.SetFloat(Flash, _flash);
         }
 
+        // До единицы листва желтеет, до двойки сохнет
         private float GetAutumn() {
             const float turningDays = 2.5f, start = 0.35f;
             float days = _weather.DayOfSeason - 1 + _weather.Hour / GameCalendar.HoursInDay;
             return _weather.Season.Value switch {
                 Season.Autumn => Mathf.Clamp01(start + days / turningDays),
-                Season.Winter => 1f,
-                Season.Spring => Mathf.Clamp01(1f - days),
+                Season.Winter => 1f + Mathf.Clamp01(days),
+                Season.Spring => Mathf.Clamp(2f - days * 2f, 0f, 2f),
                 _ => 0f
             };
         }
 
-        private float GetFallingLeaves() => _weather.Season.Value == Season.Autumn && _weather.Weather.Value != WeatherType.QuietHour ? 0.12f + 0.4f * _weather.Wind : 0f;
+        private float GetFallingLeaves() => _weather.Season.Value == Season.Autumn && _weather.Weather.Value != WeatherType.QuietHour ? 0.25f + 0.5f * _weather.Wind : 0f;
 
         // Туман войны закрывает и погоду
         private static int FindFogOrder() {
