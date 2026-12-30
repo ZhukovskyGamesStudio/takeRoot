@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     // Где завелись аномалии. Жарка и студень чаще в домах: там их можно приспособить под тепло или холод
     public class AnomalyPlacer {
-        private const int Tries = 300, RoomyCells = 20;
+        private const int Tries = 300, RoomyCells = 20, MinPlaces = 4;
 
         private readonly AnomalyConfig _config;
         private readonly DistrictPlan _plan;
@@ -49,7 +49,7 @@ namespace Survival {
             for (int i = 0; i < Tries && rooms.Count > 0; i++) {
                 Room room = rooms[Random.Range(0, rooms.Count)];
                 Vector2Int cell = room.Cells.ElementAt(Random.Range(0, room.Cells.Count));
-                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsWhole(cell, room.Cells.Contains) && IsApart(cell)) {
+                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsWhole(cell, room.Cells.Contains) && HasPlaceNear(cell, room) && IsApart(cell)) {
                     return cell;
                 }
             }
@@ -72,6 +72,11 @@ namespace Survival {
         // Не лежит на стене и не вылезает из-под крыши
         private static bool IsWhole(Vector2Int center, System.Func<Vector2Int, bool> isInside) {
             return isInside(center + Vector2Int.left * 2) && isInside(center + Vector2Int.right * 2) && isInside(center + Vector2Int.up * 2) && isInside(center + Vector2Int.down * 2);
+        }
+
+        // К ней можно подойти и встать рядом, не наступая
+        private bool HasPlaceNear(Vector2Int center, Room room) {
+            return room.Cells.Count(c => Vector2Int.Distance(c, center) is > 3f and < 6f && !_grid.IsOccupiedPos(c.x, c.y)) >= MinPlaces;
         }
 
         private bool IsApart(Vector2Int cell) {

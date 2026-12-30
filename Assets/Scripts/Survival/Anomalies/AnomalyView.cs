@@ -5,7 +5,6 @@ namespace Survival {
     public class AnomalyView : MonoBehaviour {
         // Снизу круг на земле, сверху ещё место под искры и марево
         private const float Margin = 1.6f, Tall = 2.2f;
-        private const int OrderOnFloor = 1;
 
         private static readonly int Kind = Shader.PropertyToID("_Kind"), Tint = Shader.PropertyToID("_Tint"), Shape = Shader.PropertyToID("_Shape"), Charge = Shader.PropertyToID("_Charge");
 
@@ -20,7 +19,7 @@ namespace Survival {
             AnomalyView view = body.AddComponent<AnomalyView>();
             view._renderer = body.AddComponent<MeshRenderer>();
             view._renderer.sharedMaterial = config.Material;
-            view._renderer.sortingOrder = OrderOnFloor;
+            // Порядок обычный: крыша закрывает аномалию, пока в дом не вошли
             view._block = new MaterialPropertyBlock();
             view._block.SetFloat(Kind, (int)anomaly.Type);
             view._block.SetColor(Tint, config.GetColor(anomaly.Type));
