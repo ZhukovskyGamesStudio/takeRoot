@@ -294,6 +294,7 @@ Shader "TakeRoot/SeasonSprite"
             {
                 float2 p = SnapToPixel(input.world);
                 float glint = 0;
+                float2 still = input.uv;
                 float2 toRight = ddx(input.uv) / max(ddx(input.world.x), 0.00001) / PIXELS;
                 [branch]
                 if (_Heat > 0.001 && _Cap <= 0 && _Flat < 0.5 && SamplePaved(p) > 0.25)
@@ -308,6 +309,9 @@ Shader "TakeRoot/SeasonSprite"
                 }
 
                 half4 main = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                // За краем куска дороги пусто, и на стыках кусков был бы виден шов
+                half4 unmoved = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, still);
+                main = main.a < unmoved.a - 0.01 ? unmoved : main;
                 main.rgb = lerp(main.rgb, half3(0.95, 0.9, 0.78), glint);
                 bool isLeaf = _Leaves > 0 && IsLeaf(main.rgb);
                 half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p, TransformObjectToWorld(float3(0, 0, 0)).xy) : main.rgb;
