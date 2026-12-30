@@ -4,12 +4,14 @@ using UnityEngine;
 namespace Survival {
     // Вид медведя: кадры по состоянию, разворот и храп
     public class BearBody : MonoBehaviour {
-        private const float PixelSize = 1f / 32f, SnoreHeight = 2.2f;
+        // На кадр ходьбы лапы проходят четверть клетки, иначе они скользят по земле
+        private const float PixelSize = 1f / 32f, SnoreHeight = 2.2f, StepPerFrame = 0.25f;
 
         private DenConfig _config;
         private SpriteRenderer _view, _snore;
         private Sprite[] _frames;
-        private float _time, _frameTime = 0.2f;
+        private float _time, _frameTime = 0.35f;
+        private Vector3 _last;
 
         public static BearBody Create(DenConfig config, Vector2 position) {
             GameObject body = new("Bear");
@@ -40,7 +42,7 @@ namespace Survival {
                 BearState.Roaring or BearState.Trapped => _config.Roar,
                 _ => isMoving ? _config.Walk : _config.Idle
             };
-            _frameTime = state == BearState.Chasing ? 0.09f : frames == _config.Walk ? 0.16f : frames == _config.Sleep ? 0.9f : 0.35f;
+            _frameTime = frames == _config.Walk ? StepPerFrame : frames == _config.Sleep ? 0.9f : 0.35f;
             if (frames != _frames) {
                 _frames = frames;
                 _time = 0f;
@@ -51,14 +53,15 @@ namespace Survival {
         }
 
         private void LateUpdate() {
-            _time += Time.deltaTime;
+            Vector3 position = transform.position;
+            _time += _frames == _config.Walk ? Vector2.Distance(position, _last) : Time.deltaTime;
+            _last = position;
             Play(_view, _frames, _frameTime);
             if (_snore.enabled) {
                 Play(_snore, _config.Snore, 0.4f);
             }
 
             // Рисунок стоит по целым пикселям, а шаг плавный
-            Vector3 position = transform.position;
             _view.transform.localPosition = new Vector3(Snap(position.x) - position.x, Snap(position.y) - position.y);
         }
 
