@@ -37,6 +37,7 @@ namespace Survival {
         private Progress _progress;
         private GameClock _clock;
         private IClimateService _climate;
+        private IRoomService _rooms;
         private GridObject _gridObject;
         private bool _isWarmEnough;
 
@@ -75,6 +76,7 @@ namespace Survival {
             _gridObject = GetComponent<GridObject>();
             _clock = ServiceLocator.Container.Single<GameClock>();
             _climate = ServiceLocator.Container.Single<IClimateService>();
+            _rooms = ServiceLocator.Container.Single<IRoomService>();
         }
 
         protected override void Start() {
@@ -94,7 +96,8 @@ namespace Survival {
 
         protected override void Update() {
             if (_enoughWarmth > 0f) {
-                float temperature = _climate.GetTemperature(Cell);
+                // По комнате, а не по своей клетке: у самой печки жарко, даже когда в комнате зябко
+                float temperature = _climate.GetTemperature(_rooms.Get(Cell));
                 _isWarmEnough = temperature > _enoughWarmth + (_isWarmEnough ? -Hysteresis : 0f);
             }
 
