@@ -60,6 +60,9 @@ namespace Survival {
         public Material Material;
         public Material WarpMaterial;
 
+        // Доски из материала общего пола: сквозь жарку видны их стыки
+        public Texture2D CommonFloor;
+
         // Зыбь не светится, а электра светит только вспышкой
         public AnomalyLight ScorcherGlow = new() { Color = new Color(0.62f, 0.3f, 0.12f), Radius = 6f };
         public AnomalyLight JellyGlow = new() { Color = new Color(0.16f, 0.42f, 0.36f), Radius = 5f };

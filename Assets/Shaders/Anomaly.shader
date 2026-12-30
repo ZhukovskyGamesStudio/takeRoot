@@ -71,19 +71,17 @@ Shader "TakeRoot/Anomaly"
 
             // Сквозь раскалённое место видны стыки того же пола, что вокруг
             TEXTURE2D(_FloorTex);
-            float4 _FloorRect;
+            float4 _FloorPlace;
 
-            float GetFloorLight(float2 cell, float2 shift)
+            float GetFloorLight(float2 p, float2 shift)
             {
-                float2 pixel = (floor(frac(cell) * PIXELS) + 0.5 + shift) / PIXELS;
-                return dot(SAMPLE_TEXTURE2D_LOD(_FloorTex, sampler_PointClamp, _FloorRect.xy + frac(pixel) * _FloorRect.zw, 0).rgb, half3(0.3, 0.59, 0.11));
+                return dot(SAMPLE_TEXTURE2D_LOD(_FloorTex, sampler_PointClamp, frac((p + shift / PIXELS + _FloorPlace.xy) / max(_FloorPlace.z, 1)), 0).rgb, half3(0.3, 0.59, 0.11));
             }
 
             bool IsSeam(float2 p)
             {
-                float2 cell = p + 0.5;
-                float around = max(max(GetFloorLight(cell, float2(2, 0)), GetFloorLight(cell, float2(-2, 0))), max(GetFloorLight(cell, float2(0, 2)), GetFloorLight(cell, float2(0, -2))));
-                return GetFloorLight(cell, 0) < around * 0.88;
+                float around = max(max(GetFloorLight(p, float2(2, 0)), GetFloorLight(p, float2(-2, 0))), max(GetFloorLight(p, float2(0, 2)), GetFloorLight(p, float2(0, -2))));
+                return GetFloorLight(p, 0) < around * 0.88;
             }
 
             void ScorcherGround(inout Paint paint, float2 p, float r, float seed, float time)

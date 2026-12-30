@@ -8,6 +8,8 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Аномалии стоят всю партию. Решает хост; клиенту их передадут вместе с районом
     public class AnomalyService : IAnomalyService, IUpdatable {
+        private const string HouseFloors = "HouseFloors";
+        private const float CommonFloorCells = 2f;
         private const float Interval = 0.5f, StartDelay = 2f, FlashTime = 0.25f;
 
         private readonly AnomalyConfig _config;
@@ -105,8 +107,8 @@ namespace Survival {
             _anomalies = new AnomalyPlacer(_config, _plan, _rooms, _map, _grid, _den.Den).Place();
             foreach (Anomaly anomaly in _anomalies) {
                 AnomalyView view = _views[anomaly] = AnomalyView.Create(anomaly, _config);
-                if (anomaly.Type == AnomalyType.Scorcher && FindFloor(anomaly.Center) is { } floor) {
-                    view.SetFloor(floor);
+                if (anomaly.Type == AnomalyType.Scorcher) {
+                    SetFloor(view, anomaly.Center);
                 }
 
                 if (anomaly.Type == AnomalyType.Electra) {
@@ -153,12 +155,14 @@ namespace Survival {
             }
         }
 
-        // У части домов пол свой, у остальных общий на всю клетку города. У травы и асфальта стыков нет
-        private static Sprite FindFloor(Vector2Int cell) {
-            List<Sprite> floors = UnityEngine.Object.FindObjectsByType<TilemapRenderer>(FindObjectsSortMode.None).Where(r => r.name.Contains("Floor"))
-                .OrderByDescending(r => SortingLayer.GetLayerValueFromID(r.sortingLayerID)).ThenByDescending(r => r.sortingOrder)
-                .Select(r => r.GetComponent<Tilemap>().GetSprite((Vector3Int)cell)).ToList();
-            return floors.FirstOrDefault(s => s != null);
+        // У части домов пол свой, у остальных общий: его рисунок тянется по всей клетке города
+        private void SetFloor(AnomalyView view, Vector2Int cell) {
+            Sprite floor = UnityEngine.Object.FindObjectsByType<Tilemap>(FindObjectsSortMode.None).Where(t => t.name == HouseFloors).Select(t => t.GetSprite((Vector3Int)cell)).FirstOrDefault(s => s != null);
+            if (floor != null) {
+                view.SetFloor(floor.texture, Vector2.one / 2f, 1f);
+            } else if (!_rooms.Get(cell).IsOutdoors) {
+                view.SetFloor(_config.CommonFloor, cell, CommonFloorCells);
+            }
         }
 
         private void Discover() {

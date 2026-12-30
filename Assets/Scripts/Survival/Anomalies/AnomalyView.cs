@@ -10,7 +10,7 @@ namespace Survival {
         private const string WarpLayer = "WatchingSettler";
 
         private static readonly int Kind = Shader.PropertyToID("_Kind"), IsAir = Shader.PropertyToID("_IsAir"), Shape = Shader.PropertyToID("_Shape"), Charge = Shader.PropertyToID("_Charge"),
-            FloorTex = Shader.PropertyToID("_FloorTex"), FloorRect = Shader.PropertyToID("_FloorRect");
+            FloorTex = Shader.PropertyToID("_FloorTex"), FloorPlace = Shader.PropertyToID("_FloorPlace");
 
         private MaterialPropertyBlock _block;
         private MeshRenderer _ground, _air, _warp;
@@ -101,12 +101,11 @@ namespace Survival {
             }
         }
 
-        // Раскалённое место показывает стыки того пола, на котором лежит
-        public void SetFloor(Sprite floor) {
-            Rect area = floor.textureRect;
-            Vector2 size = new(floor.texture.width, floor.texture.height);
-            _block.SetTexture(FloorTex, floor.texture);
-            _block.SetVector(FloorRect, new Vector4(area.x / size.x, area.y / size.y, area.width / size.x, area.height / size.y));
+        // Раскалённое место показывает стыки того пола, на котором лежит.
+        // Рисунок пола повторяется каждые cells клеток, start — где на нём середина аномалии
+        public void SetFloor(Texture floor, Vector2 start, float cells) {
+            _block.SetTexture(FloorTex, floor);
+            _block.SetVector(FloorPlace, new Vector4(Mathf.Repeat(start.x, cells), Mathf.Repeat(start.y, cells), cells));
             SetCharge(0f);
         }
 
