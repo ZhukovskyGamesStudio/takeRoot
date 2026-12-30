@@ -36,12 +36,16 @@ public static class Localization {
 
     // Текст без перевода возвращается как есть: числа, коды и имена, которые дал игрок
     public static string Get(string key) {
-        if (string.IsNullOrEmpty(key) || Current == Language.Russian) {
+        if (string.IsNullOrEmpty(key)) {
             return key;
         }
 
+        if (Current == Language.Russian) {
+            return ToFont(key);
+        }
+
         _english ??= LoadTable();
-        return _english.TryGetValue(key.Trim(), out string translation) ? translation : key;
+        return _english.TryGetValue(key.Trim(), out string translation) ? ToFont(translation) : key;
     }
 
     // Строковые аргументы тоже переводятся: это названия построек, исследований и имена
@@ -52,6 +56,9 @@ public static class Localization {
 
         return string.Format(Get(key), args.Select(a => a is string text ? Get(text) : a).ToArray());
     }
+
+    // В пиксельном шрифте нет ёлочек, тире и знака минуса: на экране вместо них оставалась пустота
+    private static string ToFont(string text) => text.Replace('«', '"').Replace('»', '"').Replace('—', '-').Replace('−', '-');
 
     private static Language LoadLanguage() {
         if (PlayerPrefs.HasKey(SaveKey)) {

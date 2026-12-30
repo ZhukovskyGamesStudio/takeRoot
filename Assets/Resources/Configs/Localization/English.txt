@@ -211,7 +211,7 @@
 вешалка	coat rack
 для одежды и шляп	for clothes and hats
 кулер	water cooler
-растения сами наполняют его из крана, бака или под дождём и пьют из него	plants fill it from a tap, a tank or the rain and drink from it
+растения сами набирают сюда воду и пьют	plants fetch water here themselves and drink it
 динамо-машина	dynamo
 превращает мотивацию в электричество	turns motivation into electricity
 дверь	door
@@ -239,7 +239,7 @@
 стол. стоит	a table. it stands
 стол. стоит. этот со скатертью	a table. it stands. this one has a tablecloth
 горшок для растений	plant pot
-кровать растения: в горшке оно высыпается	a plant's bed: it sleeps well in a pot
+кровать растения: тут оно высыпается	a plant's bed: it sleeps well in a pot
 комфортный горшок для растений	comfy plant pot
 любимым корням нужен отдых	beloved roots need rest
 опора ЛЭП	power pole
@@ -252,7 +252,7 @@
 знак. наверное, ему поклонялись, или вроде того	a sign. they probably worshipped it, or something
 знак. наверное, ему поклонялись, или вроде того. этот прилёг отдохнуть	a sign. they probably worshipped it, or something. this one lay down for a rest
 подставка для техники	device stand
-кровать робота: на подставке он высыпается вдвое быстрее, чем на полу	a robot's bed: it rests twice as fast here as on the floor
+кровать робота: тут он спит вдвое быстрее	a robot's bed: it rests twice as fast here as on the floor
 комфортная подставка для техники	comfy device stand
 любимым шестерёнкам нужен отдых	beloved gears need rest
 душ	shower

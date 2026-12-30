@@ -3653,7 +3653,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4285580466
-  m_fontColor: {r: 0.69803923, g: 0.76862746, b: 0.4392157, a: 1}
+  m_fontColor: {r: 0.92156863, g: 0.9490196, b: 0.8039216, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4196,6 +4196,7 @@ MonoBehaviour:
   _descriptionText: {fileID: 1856770811604385582}
   _progressText: {fileID: 1872572726484679579}
   _selectedText: {fileID: 3061463413607395542}
+  _researchButtonText: {fileID: 8720666942681197547}
   _layoutGroups:
   - {fileID: 5940741038127777804}
   _selectedPanel: {fileID: 8563759168406984909}
