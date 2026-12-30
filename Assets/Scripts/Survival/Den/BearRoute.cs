@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using LevelGeneration;
 using UnityEngine;
 
@@ -9,14 +8,18 @@ namespace Survival {
         private const int Tries = 40, NearRadius = 6;
         private const float FarmChance = 0.5f;
 
+        private static readonly Vector2Int[] Sides = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+
         private readonly DenConfig _config;
         private readonly GiantMap _map;
+        private readonly PlacedHouse _house;
         private readonly Vector2 _den, _start;
 
-        public BearRoute(DenConfig config, GiantMap map, DistrictPlan plan, Vector2 den) {
+        public BearRoute(DenConfig config, GiantMap map, DistrictPlan plan, PlacedHouse house) {
             _config = config;
             _map = map;
-            _den = den;
+            _house = house;
+            _den = house.Area.center;
             _start = plan.StartHouse?.Area.center ?? plan.Area.center;
         }
 
@@ -57,12 +60,31 @@ namespace Survival {
             return best;
         }
 
-        // Ближний край карты
+        // Ближний край карты, до которого можно дойти по улице
         public Vector2Int PickExit(Vector2Int from) {
+            Queue<Vector2Int> queue = new(new[] { from });
+            HashSet<Vector2Int> seen = new() { from };
+            while (queue.Count > 0) {
+                Vector2Int cell = queue.Dequeue();
+                if (IsEdge(cell)) {
+                    return cell;
+                }
+
+                foreach (Vector2Int side in Sides) {
+                    if (CanPass(cell + side) && seen.Add(cell + side)) {
+                        queue.Enqueue(cell + side);
+                    }
+                }
+            }
+
+            return from;
+        }
+
+        private bool CanPass(Vector2Int cell) => _map.IsOutdoors(cell) || _house.Area.Contains(cell) && _map.IsFree(cell);
+
+        private bool IsEdge(Vector2Int cell) {
             RectInt area = _map.Area;
-            IEnumerable<Vector2Int> edge = Enumerable.Range(area.xMin, area.width).SelectMany(x => new[] { new Vector2Int(x, area.yMin), new Vector2Int(x, area.yMax - 1) })
-                .Concat(Enumerable.Range(area.yMin, area.height).SelectMany(y => new[] { new Vector2Int(area.xMin, y), new Vector2Int(area.xMax - 1, y) }));
-            return edge.Where(_map.IsOutdoors).OrderBy(c => (c - from).sqrMagnitude).DefaultIfEmpty(from).First();
+            return cell.x == area.xMin || cell.y == area.yMin || cell.x == area.xMax - 1 || cell.y == area.yMax - 1;
         }
     }
 }

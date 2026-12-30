@@ -97,6 +97,12 @@ namespace Survival {
 
         private void Await() {
             float left = _arrival - _clock.Now;
+            // Время перескочило вперёд: толпа давно прошла без нас
+            if (!_isWarned && left < 0f) {
+                Plan();
+                return;
+            }
+
             if (!_isWarned && left <= _config.WarningHours) {
                 _isWarned = true;
                 _news.Tell(NotificationType.Warning, "Через {0} ч мимо пройдёт толпа великанов. Спрячьтесь, погасите свет и не шумите", Mathf.CeilToInt(left));
