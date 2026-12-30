@@ -3,7 +3,8 @@
 
 // Зыбь: травинки, листья и комья дёрна вырвало из земли, и они застыли в воздухе.
 // Отдельно от остальных, потому что искажение картинки их обходит: время в них стоит
-#define BLADES 14
+// На маленькой зыби меньше предметов, иначе комья висят друг на друге
+#define BLADES(r) (int)(r * 5)
 
 half4 _DaylightColor;
 
@@ -12,14 +13,14 @@ bool IsClod(int i) { return i % 3 == 1; }
 float2 GetBlade(int i, float r, float seed, out float height)
 {
     float way = (i + 0.35 * Hash(float2(i, seed))) * 2.39996;
-    float far = r * 0.88 * sqrt((i + 0.6) / BLADES);
+    float far = r * 0.88 * sqrt((i + 0.6) / BLADES(r));
     height = 0.55 + 0.4 * Hash(float2(seed + 5, i));
     return float2(cos(way), sin(way) / FLATNESS) * far;
 }
 
 void RippleGround(inout Paint paint, float2 p, float r, float seed)
 {
-    for (int i = 0; i < BLADES; i++)
+    for (int i = 0; i < BLADES(r); i++)
     {
         float height;
         float2 pixel = ToPixels(p - GetBlade(i, r, seed, height)) + 0.5;
@@ -134,7 +135,7 @@ void PutClod(inout Paint paint, float2 q, int i, float key, half night)
 void RippleAir(inout Paint paint, float2 p, float r, float seed)
 {
     half night = saturate(1.5 - 3 * max(_DaylightColor.r, max(_DaylightColor.g, _DaylightColor.b)));
-    for (int i = 0; i < BLADES; i++)
+    for (int i = 0; i < BLADES(r); i++)
     {
         float height;
         float2 at = GetBlade(i, r, seed, height);

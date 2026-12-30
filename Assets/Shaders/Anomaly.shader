@@ -210,23 +210,13 @@ Shader "TakeRoot/Anomaly"
                 return length(p - a - along * saturate(dot(p - a, along) / max(dot(along, along), 0.0001)));
             }
 
-            // Высохшая трава и трещины вокруг опалины: место видно и без дуг
-            void Scorched(inout Paint paint, float2 pixel, float2 key)
+            // Высохшая трава вокруг опалины: место видно и без дуг
+            void WitheredGrass(inout Paint paint, float2 pixel, float2 key)
             {
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 7; i++)
                 {
-                    float way = (i + 0.8 * Hash(key + i)) * 1.047;
+                    float way = (i + 0.8 * Hash(key + i)) * 0.9;
                     float2 side = float2(cos(way), sin(way) / FLATNESS);
-                    if (i % 2 == 0)
-                    {
-                        float2 from = side * 8, to = side * (14 + 4 * Hash(key + i + 7));
-                        float2 middle = (from + to) / 2 + float2(-side.y, side.x) * 2.5;
-                        if (min(ToSegment(pixel, from, middle), ToSegment(pixel, middle, to)) < 0.55)
-                        {
-                            Put(paint, half3(0.13, 0.1, 0.09), 0.8, 0);
-                        }
-                    }
-
                     float2 blade = pixel - floor(side * (12 + 5 * Hash(key + i + 3)));
                     float height = 4 + floor(3 * Hash(key + i + 5)), lean = Hash(key + i + 9) - 0.5;
                     if (blade.y >= 0 && blade.y < height && floor(blade.x - blade.y * lean * 1.4 + 0.5) == 0)
@@ -249,15 +239,19 @@ Shader "TakeRoot/Anomaly"
 
                     float burn = Flat(away) + (Noise(p * 5.3 + seed) - 0.5) * 0.4;
                     float size = 0.26 + 0.2 * Hash(float2(i, seed + 8));
-                    if (burn < size)
+                    float ash = Hash(floor(pixel / 2) + seed);
+                    if (burn < size * 1.7)
                     {
-                        Put(paint, burn < size * 0.55 ? half3(0.08, 0.075, 0.1) : half3(0.17, 0.15, 0.15), burn < size * 0.55 ? 0.92 : 0.55, 0);
+                        // Земля выгорела до рыжего, в середине уголь
+                        bool isCoal = burn < size * 0.6;
+                        half3 color = isCoal ? half3(0.1, 0.09, 0.1) : burn < size ? half3(0.2, 0.16, 0.13) : half3(0.36, 0.29, 0.19);
+                        Put(paint, ash > 0.9 && burn < size ? half3(0.42, 0.4, 0.39) : color, isCoal ? 0.92 : burn < size ? 0.8 : ash > 0.35 ? 0.6 : 0, 0);
                     }
 
-                    Scorched(paint, pixel, float2(i, seed));
+                    WitheredGrass(paint, pixel, float2(i, seed));
 
                     // Опалина искрит, перед разрядом чаще
-                    if (burn < size * 0.7 && Hash(pixel + floor(time * 7) * 3.7) > 0.985 - 0.06 * _Charge)
+                    if (burn < size && Hash(pixel + floor(time * 7) * 3.7) > 0.994 - 0.035 * _Charge)
                     {
                         Put(paint, half3(0.6, 0.88, 1), 1, 1);
                     }
