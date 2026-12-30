@@ -735,8 +735,6 @@
 проращиватель: из семян и земли вырастает новое растение-поселенец. Семена ищите в домах	sprouter: a new plant settler grows from seeds and soil. Look for seeds in houses
 Починка роботов	Robot repair
 проращиватель	sprouter
-проращиватель: из семян и земли вырастает новое растение-поселенец. Семена ищите в домах	sprouter: a new plant settler grows from seeds and soil. Look for seeds in houses
-Починка роботов	Robot repair
 ремонтный стенд	repair stand
 ремонтный стенд: найденного сломанного робота можно оживить. Нужны провода и платы	repair stand: bring a broken robot you found back to life. Needs wire and microchips
 Свой запас тока	Stored power
@@ -1056,7 +1054,6 @@
 свои растения	our plants
 солнце в окнах	sun in the windows
 стены и вещи	walls and furniture
-убрать\n(g)	clean up\n(g)
 переждали толпу людей, все целы	waited out the crowd, everyone is safe
 толпа людей застала нас врасплох	the crowd caught us off guard
 медведь ушёл из магазина	the bear left the shop
@@ -1072,26 +1069,6 @@
 Показать связь	Show telecom
 Температура комнат: где тепло растениям, где прохладно роботам	Room temperature: warm for plants, cool for robots
 Влажность комнат: где сыро растениям, где сухо роботам	Room humidity: moist for plants, dry for robots
-поленница	woodpile
-дрова на зиму, которую встретили без хозяев	firewood for a winter that came without its owners
-собирались чинить забор	somebody was going to fix the fence
-бочка	barrel
-в неё собирали дождь для огорода	it collected rain for the garden
-последний урожай так и не выкопали	nobody dug up the last harvest
-скамейка	bench
-здесь знали всё обо всех	they knew everything about everyone here
-будка	doghouse
-миска пустая, цепь отстёгнута	the bowl is empty, the chain is unclipped
-урна	litter bin
-мимо всё равно попадали чаще	most people still missed
-мусорная площадка	garbage site
-раздельный сбор, если приглядеться	sorted waste, if you look closely
-седан	sedan
-хэтчбек	hatchback
-кроссовер	crossover
-завести не выйдет, зато внутри полно железа	it won't start, but there is plenty of metal inside
-шторы	curtains
-ткани хватит на одеяло маленькому поселенцу	enough cloth for a small settler's blanket
 плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts
 исследовать проращивание	research sprouting
 исследовать починку роботов	research robot repair
