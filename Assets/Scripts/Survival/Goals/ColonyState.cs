@@ -30,7 +30,7 @@ namespace Survival {
         // Своя кровать в комнате, где растение не замёрзнет
         public int CountWarmBeds() => ActiveObjects<Bed>.All.Count(b => b.Race == Race.Plants && IsWarmInside(Vector2Int.RoundToInt(b.transform.position)));
 
-        public int CountWater() => Mathf.FloorToInt(ActiveObjects<Cooler>.All.Sum(c => c.GetComponent<WaterLevel>().CurrentWater.Value));
+        public int CountWater() => Mathf.FloorToInt(ActiveObjects<Cooler>.All.Sum(c => c.GetComponent<WaterLevel>().CurrentWater.Value) + ActiveObjects<WaterTank>.All.Sum(t => t.Water));
 
         // Заряд в своих батареях. Городская розетка не в счёт: зимой её не будет
         public int CountCharge() => Mathf.FloorToInt(ActiveObjects<IChargingPlace>.All.OfType<ElectricityLevel>().Sum(e => e.CurrentElectricity.Value));
@@ -45,10 +45,10 @@ namespace Survival {
             return false;
         }
 
-        // Построенная печка, а не батарея отопления, которая остынет вместе с городом
+        // Растопленная печка в доме, а не батарея отопления: та остынет вместе с городом
         public bool HasOwnHeat() {
             foreach (IClimateSource source in ActiveObjects<IClimateSource>.All) {
-                if (source.Heat >= _config.StoveHeat && source is Component heater && heater.GetComponentInParent<CommandTarget>() != null && !_rooms.Get(source.Cell).IsOutdoors) {
+                if (source is Burner and not Generator && source.Heat > 0f && !_rooms.Get(source.Cell).IsOutdoors) {
                     return true;
                 }
             }

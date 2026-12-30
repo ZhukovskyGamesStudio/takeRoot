@@ -23,10 +23,6 @@ namespace Survival {
         [field: SerializeField]
         public int ChargeForRobot { get; private set; } = 60;
 
-        // Слабее греют и сами поселенцы, и включённые приборы
-        [field: SerializeField]
-        public float StoveHeat { get; private set; } = 4f;
-
         [field: SerializeField]
         public float WarmRoom { get; private set; } = 15f;
     }

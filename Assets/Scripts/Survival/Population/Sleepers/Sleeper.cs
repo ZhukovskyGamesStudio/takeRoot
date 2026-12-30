@@ -67,20 +67,24 @@ namespace Survival {
             _carrier = settler;
             _collider.enabled = false;
             _icon.enabled = false;
+            _view.sortingOrder++;
         }
 
         // Носильщика отвлекли: кладёт под ноги
         public void Drop() {
-            if (_carrier != null) {
-                transform.position = new Vector3(_carrier.Mover.Cell.x, _carrier.Mover.Cell.y);
+            if (!IsCarried) {
+                return;
             }
 
+            transform.position = new Vector3(_carrier.Mover.Cell.x, _carrier.Mover.Cell.y);
             _carrier = null;
             CarryBy = null;
+            _view.sortingOrder--;
             _collider.enabled = true;
             _icon.enabled = true;
         }
 
+        // Рисуется поверх стенда, хотя и дальше его передней стенки: порядок остаётся поднятым
         public void LieOn(Vector3 position) {
             _carrier = null;
             CarryBy = null;
