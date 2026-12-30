@@ -277,7 +277,7 @@ MonoBehaviour:
     Price: 200
     Rewards:
     - Name: "\u043f\u0440\u043e\u0440\u0430\u0449\u0438\u0432\u0430\u0442\u0435\u043b\u044c"
-      Sprite: {fileID: 21300000, guid: e1c94d53dc595744c911dedd2f849498, type: 3}
+      Sprite: {fileID: 21300000, guid: 77d9f113046c4af3bd63edc0e6149888, type: 3}
     Requirements: 0d000000
     IsDisabled: 0
     Branch: 1
@@ -301,7 +301,7 @@ MonoBehaviour:
     Price: 200
     Rewards:
     - Name: "\u0440\u0435\u043c\u043e\u043d\u0442\u043d\u044b\u0439 \u0441\u0442\u0435\u043d\u0434"
-      Sprite: {fileID: 21300000, guid: 08b634851363b2c46b62fe1f9e886e64, type: 3}
+      Sprite: {fileID: 21300000, guid: 8f9b1950fe954366b840b194f094461a, type: 3}
     Requirements: 01000000
     IsDisabled: 0
     Branch: 2
@@ -327,7 +327,7 @@ MonoBehaviour:
     Price: 400
     Rewards:
     - Name: "\u0432\u0435\u043d\u0442\u0438\u043b\u044f\u0442\u043e\u0440"
-      Sprite: {fileID: 21300000, guid: 66511a375cd55b4783e78f7fb1ae7a47, type: 3}
+      Sprite: {fileID: 21300000, guid: 8d4b8001666b45d4af3902e3bf624674, type: 3}
     - Name: "\u043e\u0441\u0443\u0448\u0438\u0442\u0435\u043b\u044c"
       Sprite: {fileID: 21300000, guid: 53195ddfb959472ebc4791394b518a0c, type: 3}
     Requirements: 02000000
@@ -352,8 +352,10 @@ MonoBehaviour:
     Id: 30
     Price: 240
     Rewards:
+    - Name: "\u043f\u0440\u0438\u043c\u0430\u043d\u043a\u0430"
+      Sprite: {fileID: 21300000, guid: e494b64da5ff4716883b05650bba0396, type: 3}
     - Name: "\u043b\u043e\u0432\u0443\u0448\u043a\u0430"
-      Sprite: {fileID: 21300000, guid: ab670615171c4f2ea2c8568775e3cec8, type: 3}
+      Sprite: {fileID: 21300000, guid: 7c35872865a3436eb6a911a2038afe98, type: 3}
     Requirements: 0d00000001000000
     IsDisabled: 0
     Branch: 0
