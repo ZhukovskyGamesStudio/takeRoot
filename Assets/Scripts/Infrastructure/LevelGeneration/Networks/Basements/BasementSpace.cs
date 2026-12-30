@@ -19,6 +19,9 @@ namespace LevelGeneration {
         // С такой лишней ценой стоит искать обход
         public const float BadCost = 12f;
 
+        // Чуть выше среза ближней стены
+        private const float CutHeight = 0.7f;
+
         private readonly List<Piece> _pieces = new();
 
         // Куски рядом и их номера по полосам поперёк экрана: перебирать все дорого, это десятки тысяч раз на дом
@@ -37,6 +40,9 @@ namespace LevelGeneration {
         private readonly List<View> _views = new(), _nearViews = new();
         // Крыша шкафа связи на экране: чужая труба, которая кончается над ней, читается воткнутой в шкаф
         private readonly List<Rect> _roofs = new();
+
+        // Столбцы на экране над патрубками приборов: чужая отвесная труба в них читается входящей в чужой фланец
+        private readonly List<(Rect Area, NetworkKind Kind)> _flanges = new();
 
         // Выпуски канализации на экране: чужая труба перед ними закрыла бы и тройник, и спуск под пол
         private readonly List<Vector2> _outlets = new();
@@ -158,6 +164,54 @@ namespace LevelGeneration {
 
         public void AddRoof(Rect area) => _roofs.Add(area);
 
+        // point — верх патрубка
+        public void AddFlange(Vector3 point, NetworkKind kind) {
+            const float height = 3f;
+            float radius = GetRadius(kind, PipeThickness.Big);
+            _isChanged = true;
+            _flanges.Add((new Rect(Piece.GetScreen(point, _isUpright) + Vector2.left * radius, new Vector2(radius * 2f, height)), kind));
+        }
+
+        // Стояк с коротким шагом вбок при рисовании сразу встаёт туда, куда шагнёт
+        private bool IsDrawnOverFlange(BasementPipe pipe, ReadOnlySpan<Vector3> way) {
+            const float shortStep = 19f / 32f;
+            if (_flanges.Count == 0 || pipe.Start != PipeEnd.Ceiling || !_walls.Contains(Vector2Int.RoundToInt((Vector2)way[0]))) {
+                return false;
+            }
+
+            if (_isUpright) {
+                // Из стены от зрителя: до её среза. К зрителю она выходит под потолком
+                int leave = 0;
+                while (leave < way.Length && way[leave].x == way[0].x && way[leave].y == way[0].y) {
+                    leave++;
+                }
+
+                return leave < way.Length && way[leave].x > way[0].x && IsOverFlange(new Piece(way[0], new Vector3(way[0].x, way[0].y, CutHeight), GetRadius(pipe.Kind, pipe.Thickness), true, pipe), Gap);
+            }
+
+            int turn = 0;
+            while (turn < way.Length && way[turn].x == way[0].x) {
+                turn++;
+            }
+
+            if (turn == way.Length || Mathf.Abs(way[turn].x - way[0].x) >= shortStep) {
+                return false;
+            }
+
+            Vector3 top = new(way[turn].x, way[0].y, way[0].z);
+            return IsOverFlange(new Piece(top, new Vector3(top.x, top.y, CutHeight), GetRadius(pipe.Kind, pipe.Thickness), _isUpright, pipe), Gap);
+        }
+
+        private bool IsOverFlange(in Piece piece, float gap) {
+            foreach ((Rect area, NetworkKind kind) in _flanges) {
+                if (piece.Pipe.Kind != kind && piece.ScreenMin.x < area.xMax + gap && piece.ScreenMax.x > area.xMin - gap && piece.ScreenMin.y < area.yMax && piece.ScreenMax.y > area.yMin) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         // point — где на лежаке начинается спуск
         public void AddOutlet(Vector3 point) {
             _isChanged = true;
@@ -206,7 +260,11 @@ namespace LevelGeneration {
             float radius = GetRadius(pipe.Kind, pipe.Thickness);
             const float lowest = BasementRouter.LowestAbove;
             Piece piece = new(top, bottom, radius, _isUpright, pipe), flange = new(top, top, radius, _isUpright, pipe), full = new(top, new Vector3(top.x, top.y, lowest), radius, _isUpright, pipe);
-            if (IsOnRoof(full)) {
+            // Стояк уходит от зрителя из стены: рисуется до самого её среза, а от боковой стены рядом ещё и отходит
+            const float aside = 13f / 32f;
+            Vector2Int cell = Vector2Int.RoundToInt((Vector2)top);
+            bool isInWall = !_isUpright && _walls.Contains(cell), isAside = isInWall && (IsSideWall(top.x - 1f) || IsSideWall(top.x + 1f));
+            if (IsOnRoof(full) || IsOverFlange(isInWall ? new Piece(top, new Vector3(top.x, top.y, CutHeight), radius, _isUpright, pipe) : full, isAside ? aside : Gap)) {
                 return true;
             }
 
@@ -217,6 +275,8 @@ namespace LevelGeneration {
             }
 
             return false;
+
+            bool IsSideWall(float x) => _walls.Contains(new Vector2Int(Mathf.RoundToInt(x), cell.y + 1)) && _walls.Contains(new Vector2Int(Mathf.RoundToInt(x), cell.y + 2));
         }
 
         // Лучше обойти его за клетку
@@ -346,7 +406,7 @@ namespace LevelGeneration {
 
         // Чем путь плох, кроме длины. target и source — трубы, к которым он подключается. Дороже limit не считает
         public float GetCost(BasementPipe pipe, ReadOnlySpan<Vector3> way, BasementPipe target, BasementPipe source, float limit) {
-            float cost = 0f;
+            float cost = IsDrawnOverFlange(pipe, way) ? ColumnCost : 0f;
             for (int i = 1; i < way.Length && cost < limit; i++) {
                 Key key = new(way[i - 1], way[i], target);
                 if (!_known.TryGetValue(key, out (float Cost, bool IsFull) known) || !known.IsFull && cost + known.Cost < limit) {
