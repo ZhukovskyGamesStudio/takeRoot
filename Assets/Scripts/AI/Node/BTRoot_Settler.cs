@@ -24,6 +24,7 @@ namespace AI {
                 .AddChild(new Jobs(settler, commands, resources))
                 .AddChild(new Job_Explore(settler, exploration))
                 .AddChild(new Job_FlipSwitches(settler, switches))
+                .AddChild(new Survival.Job_CarrySleeper(settler, CodeBase.Services.ServiceLocator.Container.Single<Survival.ISleeperService>()))
                 .AddChild(new Job_HaulToStorage(settler, resources, storages, r => Job_HaulToStorage.IsOrdered(r, settler.Race)))
                 
                 //зарядка станций

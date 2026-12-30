@@ -20,7 +20,8 @@ namespace Survival {
             _services.RegisterSingle<IMoodService>(new MoodService());
             _services.RegisterSingle<IWorkPriorityService>(new WorkPriorityService());
             _services.RegisterSingle<ILootService>(new LootService());
-            _services.RegisterSingle<IPopulationService>(new PopulationService());
+            _services.RegisterSingle<IPopulationService>(new PopulationService(Single<IConfigsProvider>().Survival.Population, Single<INetworkService>()));
+            _services.RegisterSingle<ISleeperService>(new SleeperService(Single<IConfigsProvider>().Survival.Population, _district?.Plan, Single<IRoomService>(), Single<IGridService>()));
             _services.RegisterSingle<ICityDecayService>(new CityDecayService());
             _services.RegisterSingle<IAnomalyService>(new AnomalyService());
             _services.RegisterSingle<IDenService>(new DenService());

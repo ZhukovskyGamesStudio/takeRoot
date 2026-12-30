@@ -9,6 +9,7 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     private ISelectionService _selectionService;
     private ICameraMovementService _cameraService;
     private readonly IDisposable _raceSubscription;
+    private int _shownCount;
 
     public AvatarsViewPresenter(AvatarsView view, ISettlersService settlersService, IRaceService raceService, IUpdateService updateService,
         ISelectionService selectionService, ICameraMovementService cameraService) {
@@ -24,6 +25,7 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     }
 
     private void InitSettlers(Race race) {
+        _shownCount = ActiveObjects<AI.Settler>.All.Count;
         _avatarsView.InitSettlers(_service.MySettlers(race), _selectionService.SelectSettler, FocusSettler);
     }
 
@@ -32,6 +34,11 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     }
 
     public void Update() {
+        // Кто-то пришёл или погиб
+        if (_shownCount != ActiveObjects<AI.Settler>.All.Count) {
+            InitSettlers(_raceService.RaceReactive.Value);
+        }
+
         _avatarsView.UpdateSettlers();
     }
 

@@ -269,6 +269,7 @@ namespace AI {
             SetAsDead(cause);
             DieClientRpc(cause);
             SpawnTombstone(cause);
+            ServiceLocator.Container.Single<Survival.IPopulationService>()?.ReportDeath(this, cause);
         }
 
         [ClientRpc]

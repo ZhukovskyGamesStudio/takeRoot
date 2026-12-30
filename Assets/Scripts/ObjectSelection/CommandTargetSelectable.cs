@@ -44,6 +44,10 @@ public class CommandTargetSelectable : Selectable {
             res.Switches = tap.Switches;
         }
 
+        if (TryGetComponent(out Survival.IStationProject project)) {
+            res.Switches = project.Switches;
+        }
+
         res.IsResearchStation = TryGetComponent(out ResearchStation _);
 
         return res;
