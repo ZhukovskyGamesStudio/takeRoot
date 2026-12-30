@@ -47,7 +47,7 @@ namespace Survival {
             Season season = _weather.Season.Value;
             float temperature = _weather.OutdoorTemperature, humidity = _weather.OutdoorHumidity;
             string forUs = _network.MyRace.Value == Race.Plants ? "Растениям на улице {0}" : "Роботам на улице {0}";
-            string hint = Localization.Get(weather.GetHintKey()) + "\n" + Localization.Get(forUs, ComfortText.GetKey(comfort, temperature, humidity)) + "\n" +
+            string hint = Localization.Get(weather.GetHintKey()) + "\n" + Localization.Get(forUs, ComfortText.Get(comfort, temperature, humidity)) + "\n" +
                 Localization.Get("Влажность {0} %", Mathf.RoundToInt(humidity));
             _view.SetWeather(_config.GetIcon(weather), temperature.ToDegrees(), _config.GetComfortColor(comfort.GetTemperature(temperature)), Localization.Get(weather.GetNameKey()),
                 weather.IsStrange() ? _config.Strange : _config.Text, hint);
@@ -64,7 +64,7 @@ namespace Survival {
                 Icon = _config.GetIcon(forecast.Weather),
                 Temperature = forecast.Temperature.ToDegrees(),
                 Color = _config.GetComfortColor(comfort.GetTemperature(forecast.Temperature)),
-                Hours = Localization.Get("{0} ч", hours),
+                Hours = Localization.Get("через {0} ч", hours),
                 IsStrange = forecast.Weather.IsStrange(),
                 Hint = Localization.Get("Через {0} ч: {1}, {2}", hours, forecast.Weather.GetNameKey(), forecast.Temperature.ToDegrees()) + "\n" + Localization.Get(forecast.Weather.GetHintKey())
             };

@@ -734,3 +734,15 @@
 свои растения	our plants
 солнце в окнах	sun in the windows
 стены и вещи	walls and furniture
+через {0} ч	in {0} h
+Приоритеты работ	Work priorities
+Что греет и что холодит	What warms and what cools
+Что увлажняет и что сушит	What moistens and what dries
+Показать провода	Show wires
+Показать водопровод	Show water pipes
+Показать отопление	Show heating
+Показать стоки	Show sewage
+Показать газ	Show gas
+Показать связь	Show telecom
+Температура комнат: где тепло растениям, где прохладно роботам	Room temperature: warm for plants, cool for robots
+Влажность комнат: где сыро растениям, где сухо роботам	Room humidity: moist for plants, dry for robots

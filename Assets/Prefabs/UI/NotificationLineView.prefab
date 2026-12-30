@@ -234,7 +234,7 @@ MonoBehaviour:
     - Key: 1
       Value: {r: 1, g: 0.83486855, b: 0, a: 1}
     - Key: 2
-      Value: {r: 1, g: 0, b: 0.054558277, a: 1}
+      Value: {r: 1, g: 0.42, b: 0.34, a: 1}
   _text: {fileID: 7280007000692673389}
   _deleteButton: {fileID: 9142589390198362193}
   _hint: {fileID: 8979082500154949636}

@@ -35,9 +35,12 @@ public class NotificationsView : MonoBehaviour {
         line.SetData(data, RemoveLine, _onFocus);
         _lines.Add(data, line);
 
-        // Предупреждения всегда над обычными событиями
+        // Сверху тревоги, под ними предупреждения, ниже обычные события
+        if (!data.IsDeletable || data.Type == NotificationType.Alarm) {
+            line.transform.SetSiblingIndex(data.Type == NotificationType.Alarm ? 0 : _lines.Keys.Count(d => d.Type == NotificationType.Alarm));
+        }
+
         if (!data.IsDeletable) {
-            line.transform.SetAsFirstSibling();
             return;
         }
 
@@ -72,7 +75,10 @@ public class NotificationsView : MonoBehaviour {
         shown.Position = data.Position ?? shown.Position;
         _events.RemoveAt(index);
         _events.Add((shown, Time.unscaledTime));
-        _lines[shown].transform.SetAsLastSibling();
+        if (shown.Type != NotificationType.Alarm) {
+            _lines[shown].transform.SetAsLastSibling();
+        }
+
         UpdateLine(shown);
         return true;
     }
