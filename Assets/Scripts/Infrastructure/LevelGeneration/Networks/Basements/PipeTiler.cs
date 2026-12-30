@@ -1106,6 +1106,7 @@ namespace LevelGeneration {
 
             doubled.ForEach(StepAside);
             _paths.ForEach(LeaveForeign);
+            _paths.ForEach(LeaveFarRiser);
             foreach (List<Riser> bundle in Split(risers.Where(r => !IsWall(r.Top)), 24)) {
                 int top = bundle.Max(r => GetScreen(r.Top));
                 foreach (Riser riser in bundle) {
@@ -1163,10 +1164,94 @@ namespace LevelGeneration {
                 return;
             }
 
+            if (StepAlong(path)) {
+                return;
+            }
+
             // Стояк целиком на своей же трубе: чашка поверх неё ничего не объясняет. Без стояка магистраль кончается у своей врезки
             Path main = path.EndHost.Path;
             Remove(path);
             TrimEnds(main);
+        }
+
+        // Стояк целиком лежит на своей же магистрали, уходящей вглубь. Врезка едет вдоль неё, пока рядом не найдётся просвет
+        private bool StepAlong(Path path) => StepAlong(path, true) || StepAlong(path, false);
+
+        // isStrict — чашка не ложится и на лежачие трубы и на срез боковой стены
+        private bool StepAlong(Path path, bool isStrict) {
+            const int farthest = 160, step = 8, nearest = 14, widest = 40;
+            Vector3Int from = path.EndHost.Point, top = path.Points[0];
+            for (int along = 0; along <= farthest; along += step) {
+                foreach (int y in new[] { top.y + along, top.y - along }) {
+                    Vector3Int joint = new(from.x, y, path.Points[1].z);
+                    if (FindHost(joint, path) is not { Axis: PipeAxis.Deep } host || host.Path != path.EndHost.Path || !IsRoom(joint)) {
+                        continue;
+                    }
+
+                    // У края магистрали чашка рядом с ней читается, а колено не лезет на соседние трубы
+                    for (int side = nearest; side <= widest; side++) {
+                        foreach (int shift in new[] { side, -side }) {
+                            Vector3Int place = joint + Vector3Int.right * shift;
+                            List<Vector3Int> points = new() { new Vector3Int(place.x, y, top.z), place, joint };
+                            if (!IsRoom(place) || !IsFree(path, points, place.x, 1) || isStrict && (IsOnLevel(path, points[0]) || IsAtSide(points[0]))) {
+                                continue;
+                            }
+
+                            path.Points = points;
+                            path.EndHost = host;
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsAtSide(Vector3Int top) {
+            const int half = 9;
+            return new[] { half, -half }.Any(s => !IsRoom(top + Vector3Int.right * s) || IsOverSideWall(top + Vector3Int.right * s));
+        }
+
+        private bool IsOnLevel(Path path, Vector3Int top) {
+            const int half = 9;
+            return _paths.Any(p => p != path && Enumerable.Range(1, p.Points.Count - 1).Any(i => GetAxis(p.Points[i - 1], p.Points[i]) == PipeAxis.Across && Mathf.Abs(GetScreen(p.Points[i]) - GetScreen(top)) < p.Radius + half && Mathf.Min(p.Points[i - 1].x, p.Points[i].x) < top.x + half && Mathf.Max(p.Points[i - 1].x, p.Points[i].x) > top.x - half));
+        }
+
+        // Стояк стоит в дальней стене и выходит из неё прямо за магистралью: на экране его нет совсем.
+        // Он встаёт перед стеной, как соседи, у своей врезки или в ближайшем просвете вдоль магистрали
+        private void LeaveFarRiser(Path path) {
+            const int farthest = 48, tee = 18, longest = 16;
+            List<Vector3Int> points = path.Points;
+            bool isBehind = path.Start == PipeEnd.Ceiling && !PipeSheet.IsCable(path.Look) && points.Count > 2 && path.EndHost is { Axis: PipeAxis.Across } && GetAxis(points[^2], points[^1]) == PipeAxis.Deep && points[^2].y > points[^1].y && GetLength(points[^2], points[^1]) < Size && points.Take(points.Count - 1).All(p => IsWall(p) && IsWall(p + Vector3Int.down));
+            // Подача в этом месте пока остаётся за магистралью: рисунок таких домов уже принят
+            if (!isBehind || !PipeSheet.IsReturn(path.Look) || !IsRoom(points[^1])) {
+                return;
+            }
+
+            Host main = path.EndHost;
+            // Магистраль кончается у этой врезки и может чуть вытянуться за ней
+            bool isLast = main.Path.Points[0] == points[^1] || main.Path.Points[^1] == points[^1];
+            for (int away = 0; away <= farthest; away++) {
+                foreach (int shift in new[] { away, -away }) {
+                    Vector3Int joint = points[^1] + Vector3Int.right * shift;
+                    List<Vector3Int> moved = new() { new Vector3Int(joint.x, joint.y, points[0].z), joint };
+                    // Чужой тройник на той же магистрали не должен слиться с этим
+                    bool isTaken = _paths.Any(p => p != path && new[] { p.StartHost, p.EndHost }.Any(h => h?.Path == main.Path && Mathf.Abs(h.Point.x - joint.x) < tee));
+                    bool isOnMain = FindHost(joint, path)?.Path == main.Path;
+                    if (isTaken || !IsRoom(joint) || !isOnMain && (!isLast || away > longest) || !IsFree(path, moved, joint.x, 1)) {
+                        continue;
+                    }
+
+                    if (!isOnMain) {
+                        StretchTo(path, points[^1], shift);
+                    }
+
+                    path.Points = moved;
+                    main.Point = joint;
+                    return;
+                }
+            }
         }
 
         // Стояк вошёл в угол отвода, который тут же опускается в лежак. Отвод прошёл бы поверх лежака без тройника,
@@ -1260,9 +1345,11 @@ namespace LevelGeneration {
         }
 
         // Ни чашка, ни сам подъём не касаются других отвесных труб
-        private bool IsFree(Path path, int x, int gap) {
+        private bool IsFree(Path path, int x, int gap) => IsFree(path, path.Points, x, gap);
+
+        private bool IsFree(Path path, List<Vector3Int> points, int x, int gap) {
             const int flange = 5, height = 8;
-            int top = GetScreen(path.Points[0]) + height, low = path.Points.TakeWhile(p => p.x == path.Points[0].x).Min(GetScreen) - path.Radius;
+            int top = GetScreen(points[0]) + height, low = points.TakeWhile(p => p.x == points[0].x).Min(GetScreen) - path.Radius;
             return _paths.All(p => p == path || !GetUprights(p).Any(u => Mathf.Abs(u.X - x) < p.Radius + path.Radius + flange + gap && u.Low < top && u.High > low));
         }
 
