@@ -26,6 +26,7 @@ public class LightingService : ILightingService, IUpdatable {
     private readonly List<(LightSource source, Vector2 origin)> _shownSources = new();
     private readonly RectInt _cells;
     private HashSet<Vector2Int> _walls = new();
+    private int _windowsVersion;
     private WallDecor[] _windows = Array.Empty<WallDecor>();
     private bool _areObstaclesOutdated = true, _areWallsOutdated = true, _isPictureOutdated = true;
     private readonly ReactiveProperty<float> _dayBrightness = new(1f);
@@ -124,9 +125,11 @@ public class LightingService : ILightingService, IUpdatable {
             }
         }
 
-        if (walls.SetEquals(_walls)) {
+        if (walls.SetEquals(_walls) && WallDecor.WindowsVersion == _windowsVersion) {
             return;
         }
+
+        _windowsVersion = WallDecor.WindowsVersion;
 
         _walls = walls;
         _windows = Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(d => d.IsWindow).ToArray();

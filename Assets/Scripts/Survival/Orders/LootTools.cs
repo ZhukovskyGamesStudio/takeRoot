@@ -1,3 +1,4 @@
+using System.Linq;
 using CodeBase.Services;
 using TMPro;
 using UnityEngine;
@@ -18,9 +19,8 @@ namespace Survival {
             toggle.name = name;
             toggle.transform.SetSiblingIndex(like.transform.GetSiblingIndex() + 1);
             toggle.GetComponentInChildren<TMP_Text>(true).SetLocalized(label);
-            Transform picture = toggle.transform.Find("Icon");
-            if (icon != null && picture != null) {
-                picture.GetComponent<Image>().sprite = icon;
+            foreach (Image picture in toggle.GetComponentsInChildren<Image>(true).Where(i => i.name == "Icon" && icon != null)) {
+                picture.sprite = icon;
             }
 
             return toggle;
