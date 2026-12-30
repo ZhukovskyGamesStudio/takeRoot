@@ -30,6 +30,9 @@ namespace Survival {
         public float LingerSeconds = 14f;
         public float IgnoreSeconds = 25f;
 
+        // Схватив кого-то, надолго уходит по своим делам: иначе один гуляка калечит весь дом за день
+        public float SatedSeconds = 180f;
+
         [Range(0f, 1f)]
         public float HitWound = 0.22f;
 
