@@ -319,9 +319,10 @@ public class NetworkLens : HouseLens {
         } else if (GetCornerSide(house, node) is var side && side != WireSides.None) {
             place.x += (side == WireSides.Right ? CornerMeterRight : CornerMeterLeft) / 32f;
         } else if (IsOnDevice(node)) {
-            // Прибор подвала при прокладке труб мог сдвинуться. Манометр посередине теплообменника, трубы приходят к его патрубкам
+            // Прибор подвала при прокладке труб мог сдвинуться. Манометр посередине прибора, трубы приходят к его патрубкам
             cell = house.House.IsBasement ? house.Position + node.Device.Footprint.position : cell;
-            place = cell + new Vector2(0.5f, GetHeight(house, node) / 2f);
+            float middle = house.House.IsBasement ? (node.Device.Footprint.width - 1) / 2f : 0.5f;
+            place = cell + new Vector2(middle, GetHeight(house, node) / 2f);
         } else if (IsAside(house, node)) {
             place.x += GetAside(house, node);
         }
