@@ -18,11 +18,11 @@ public class ProgressInfoPart : MonoBehaviour {
     }
 
     private void UpdateData() {
+        _titleText.gameObject.SetActive(_progressData.InfoViewEnabled);
+        _progressSlider.gameObject.SetActive(_progressData.InfoViewEnabled);
         if (!_progressData.InfoViewEnabled) {
-            _progressSlider.gameObject.SetActive(false);
             return;
         }
-        _progressSlider.gameObject.SetActive(true);
         
         _progressSlider.value = (float)_progressData.Progress.Value / _progressData.Needed;
         _titleText.SetLocalized(_progressData.Title);

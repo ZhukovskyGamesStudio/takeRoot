@@ -29,7 +29,10 @@ namespace Survival {
             _services.RegisterSingle<ILootService>(new LootService(configs.Loot, Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), _district?.Plan));
             new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
                 Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()));
-            _services.RegisterSingle<IPopulationService>(new PopulationService());
+            _services.RegisterSingle<IPopulationService>(new PopulationService(configs.Population, Single<INetworkService>()));
+            _services.RegisterSingle<ISleeperService>(new SleeperService(configs.Population, _district?.Plan, Single<IRoomService>(), Single<IGridService>()));
+            ISleeperService sleepers = Single<ISleeperService>();
+            Single<IWorkPriorityService>().AddWork(WorkType.Orders, s => new Job_CarrySleeper(s, sleepers), _ => { });
             _services.RegisterSingle<ICityDecayService>(new CityDecayService(configs.CityDecay, Single<IUpdateService>(), Single<INotificationsService>(), clock,
                 _district?.Utilities, Random.Range(0, int.MaxValue)));
             _services.RegisterSingle<IHomeGridService>(new HomeGridService(_district, Single<IRoomService>()));
@@ -37,18 +40,31 @@ namespace Survival {
             _services.RegisterSingle<IWaterSupplyService>(new WaterSupplyService(Single<ICityDecayService>(), Single<IWeatherService>(), Single<INotificationsService>()));
             IResourceManager resources = Single<IResourceManager>();
             Single<IWorkPriorityService>().AddWork(WorkType.Utilities, s => new Job_Refuel(s, resources), s => new Action_ClearRefuel(s, resources).Evaluate());
-            _services.RegisterSingle<IAnomalyService>(new AnomalyService());
-            _services.RegisterSingle<IDenService>(new DenService());
-            _services.RegisterSingle<IGoalService>(new GoalService());
+            new DangerLoader(_services, _district?.Plan).RegisterServices();
+            RegisterGoals();
         }
 
         // Зовётся после презентеров основной игры
         public void InitPresenters(CoreCanvasUi canvas) {
+            new DialogPresenter(Single<IDialogService>(), Single<IConfigsProvider>().Survival.Goals.DialogPrefab, canvas.transform);
+            new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), Single<IDenService>(), Single<GameClock>(), canvas.ExitCore);
+            new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Survival.Ui).Init();
             new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
             // На нарисованной карте города нет плана, по которому ложится снег
             if (_district != null) {
                 new SkyWeatherView(Single<IWeatherService>(), Single<ILightingService>(), Single<IUpdateService>(), _district, Single<IFogOfWarService>());
             }
+        }
+
+        private void RegisterGoals() {
+            SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
+            GameClock time = Single<GameClock>();
+            ColonyState colony = new(configs.Goals, Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse);
+            GoalBook book = _district == null ? null : new GoalBook(configs.Goals, colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), Single<IResearchService>(), time);
+            _services.RegisterSingle<IDialogService>(new DialogService());
+            _services.RegisterSingle<IGoalService>(new GoalService(book, Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>()));
+            _services.RegisterSingle<IChronicleService>(new ChronicleService(time, Single<IPopulationService>(), Single<IGoalService>(), Single<IWeatherService>(), Single<ICrowdService>(), Single<IDenService>()));
+            _services.RegisterSingle<IGuestService>(new GuestService(configs.Population, Single<IPopulationService>(), Single<IDialogService>(), Single<INetworkService>(), Single<IUpdateService>(), _district?.Start, time));
         }
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();

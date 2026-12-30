@@ -12,3 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7ee1f07867914c298eb8f1968c584c8c, type: 3}
   m_Name: AnomalyConfig
   m_EditorClassIdentifier: 
+  Material: {fileID: 2100000, guid: bbf08f97a3cde9a7379e597d356fd1f8, type: 2}

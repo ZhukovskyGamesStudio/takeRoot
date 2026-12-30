@@ -35,12 +35,14 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
     private ICraftingService _craftingService;
     private IResourceManager _resourceManager;
     private GridObject _gridObject;
+    private Survival.IStationProject _project;
 
     public override void OnNetworkSpawn() {
         base.OnNetworkSpawn();
         _resourceManager = ServiceLocator.Container.Single<IResourceManager>();
         _craftingService = ServiceLocator.Container.Single<ICraftingService>();
         _gridObject = GetComponent<GridObject>();
+        _project = GetComponent<Survival.IStationProject>();
         _gridObject.UpdatePosition();
         _craftingService.AddCraftingStation(this);
         Crafters = new() {
@@ -105,7 +107,31 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
         cell.Amount = amount;
     }
 
+    // Своему делу станции нужны материалы не по рецепту
+    public void SetRequired(IEnumerable<ResourceData> cost) {
+        foreach (ResourceType type in StationData.RequiredResources.Keys.ToList()) {
+            StationData.RequiredResources[type] = 0;
+        }
+
+        foreach (ResourceData item in cost) {
+            StationData.RequiredResources[item.ResourceType] = item.Amount;
+        }
+    }
+
+    public bool HasRequired => StationData.RequiredResources.All(r => StationData.ResourceStorage[r.Key] >= r.Value);
+
+    public void ConsumeRequired() {
+        foreach ((ResourceType type, int amount) in StationData.RequiredResources.Where(r => r.Value > 0).ToList()) {
+            StationData.RequiredResources[type] = 0;
+            SetResourceClientRpc(type, StationData.ResourceStorage[type] - amount);
+        }
+    }
+
     public bool CanCraft() {
+        if (_project != null) {
+            return _project.CanWork;
+        }
+
         if (!IsReadyToCraft(StationData.CurrentRecipe)) {
             PickNewRecipe();
         }
@@ -124,6 +150,11 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
         }
 
         Survival.WorkHeat.Mark(this);
+        if (_project != null) {
+            _project.Work();
+            return;
+        }
+
         StationData.CurrentRecipeCraftingPoints++;
         UpdateCraftingPoints();
 
