@@ -27,6 +27,7 @@ namespace Survival {
         private readonly List<CityDecayStep> _upcoming = new();
         private readonly Dictionary<NetworkKind, float> _outagesUntil = new();
         private readonly HashSet<NetworkKind> _ended = new();
+        private readonly Dictionary<NetworkKind, NotificationData> _alarms = new();
         private float _nextCheckTime;
 
         public IReadOnlyList<CityDecayStep> Upcoming => _upcoming;
@@ -66,8 +67,7 @@ namespace Survival {
 
             foreach (PlannedStep step in _steps) {
                 step.Shown.HoursLeft = step.Hour - now;
-                if (!step.IsAnnounced && step.Shown.HoursLeft <= _config.WarningHours) {
-                    step.IsAnnounced = true;
+                if (step.Shown.HoursLeft <= _config.WarningHours) {
                     Warn(step);
                 }
             }
@@ -92,6 +92,7 @@ namespace Survival {
 
         private void Happen(PlannedStep step, float now) {
             NetworkKind kind = step.Shown.Kind;
+            Remove(step.Warning);
             if (_ended.Contains(kind)) {
                 return;
             }
@@ -111,7 +112,8 @@ namespace Survival {
             }
 
             SetSupplied(kind, false);
-            Notify(NotificationType.Alarm, GetHappenedText(step.Shown));
+            ForgetAlarm(kind);
+            _alarms[kind] = Notify(NotificationType.Alarm, GetHappenedText(step.Shown));
             Happened?.Invoke(step.Shown);
         }
 
@@ -119,6 +121,7 @@ namespace Survival {
             foreach (NetworkKind kind in _outagesUntil.Where(o => o.Value <= now).Select(o => o.Key).ToList()) {
                 _outagesUntil.Remove(kind);
                 SetSupplied(kind, true);
+                ForgetAlarm(kind);
                 Notify(NotificationType.Info, Localization.Get(kind switch {
                     NetworkKind.LowVoltage => "Ток снова есть. Надолго ли?",
                     NetworkKind.ColdWater => "Вода снова течёт из кранов",
@@ -143,8 +146,32 @@ namespace Survival {
                 (NetworkKind.Gas, _) => "Газ еле идёт: часов через {0} котлы в частных домах погаснут",
                 _ => null
             };
-            if (text != null) {
-                Notify(NotificationType.Warning, Localization.Get(text, Mathf.Max(1, Mathf.RoundToInt(step.Shown.HoursLeft))));
+            int hours = Mathf.Max(1, Mathf.RoundToInt(step.Shown.HoursLeft));
+            if (text == null || hours == step.WarnedHours) {
+                return;
+            }
+
+            step.WarnedHours = hours;
+            string message = Localization.Get(text, hours);
+            if (step.Warning == null) {
+                step.Warning = Notify(NotificationType.Warning, message);
+                return;
+            }
+
+            // Обратный отсчёт в той же строке. Если игрок её закрыл, вьюха промолчит
+            step.Warning.Message = message;
+            _notifications.NotificationChanged?.Invoke(step.Warning);
+        }
+
+        private void ForgetAlarm(NetworkKind kind) {
+            if (_alarms.Remove(kind, out NotificationData alarm)) {
+                Remove(alarm);
+            }
+        }
+
+        private void Remove(NotificationData notification) {
+            if (notification != null) {
+                _notifications.NotificationRemoved?.Invoke(notification);
             }
         }
 
@@ -158,13 +185,16 @@ namespace Survival {
             _ => "Газ кончился: котлы погасли"
         });
 
-        private void Notify(NotificationType type, string text) {
-            _notifications.NewNotification?.Invoke(new NotificationData { Type = type, Message = text, IsDeletable = true });
+        private NotificationData Notify(NotificationType type, string text) {
+            NotificationData notification = new() { Type = type, Message = text, IsDeletable = true };
+            _notifications.NewNotification?.Invoke(notification);
+            return notification;
         }
 
         private class PlannedStep {
             public float Hour, OutageHours;
-            public bool IsAnnounced;
+            public int WarnedHours;
+            public NotificationData Warning;
             public CityDecayStep Shown;
         }
     }
