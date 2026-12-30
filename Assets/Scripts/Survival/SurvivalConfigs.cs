@@ -11,6 +11,7 @@ namespace Survival {
         public PopulationConfig Population { get; } = Load<PopulationConfig>();
         public DenConfig Den { get; } = Load<DenConfig>();
         public AnomalyConfig Anomaly { get; } = Load<AnomalyConfig>();
+        public SurvivalUiConfig Ui { get; } = Load<SurvivalUiConfig>();
         public GoalsConfig Goals { get; } = Load<GoalsConfig>();
 
         // Без файла работают значения по умолчанию из кода

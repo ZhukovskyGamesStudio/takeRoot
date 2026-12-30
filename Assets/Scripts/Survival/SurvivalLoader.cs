@@ -29,6 +29,7 @@ namespace Survival {
 
         // Зовётся после презентеров основной игры
         public void InitPresenters(CoreCanvasUi canvas) {
+            new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Survival.Ui).Init();
         }
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();

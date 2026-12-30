@@ -64,9 +64,13 @@ public class WarningsService : IWarningsService, IUpdatable {
         }
     }
 
+    public void Add(NotificationType type, Func<List<AI.Settler>, WarningData> get) {
+        _warnings.Add(new Warning(type, get));
+    }
+
     private void Refresh(Warning warning, List<AI.Settler> mySettlers) {
-        string message = warning.GetMessage(mySettlers);
-        if (message == null) {
+        WarningData data = warning.Get(mySettlers);
+        if (data == null) {
             if (warning.Shown != null) {
                 _notifications.NotificationRemoved?.Invoke(warning.Shown);
                 warning.Shown = null;
@@ -76,34 +80,39 @@ public class WarningsService : IWarningsService, IUpdatable {
         }
 
         if (warning.Shown == null) {
-            warning.Shown = new NotificationData { Type = warning.Type, Message = message, IsDeletable = false };
+            warning.Shown = new NotificationData { Type = warning.Type, Message = data.Message, Hint = data.Hint, Position = data.Position, IsDeletable = false };
             _notifications.NewNotification?.Invoke(warning.Shown);
-        } else if (warning.Shown.Message != message) {
-            warning.Shown.Message = message;
+            return;
+        }
+
+        warning.Shown.Position = data.Position;
+        if (warning.Shown.Message != data.Message || warning.Shown.Hint != data.Hint) {
+            warning.Shown.Message = data.Message;
+            warning.Shown.Hint = data.Hint;
             _notifications.NotificationChanged?.Invoke(warning.Shown);
         }
     }
 
-    private string GetZombies(List<AI.Settler> settlers) {
-        int count = FindAll<AI.Zombie>().Count(z => settlers.Any(s => Vector3.Distance(s.transform.position, z.transform.position) < ZOMBIE_ALERT_DISTANCE));
-        return count > 0 ? Localization.Get("Зомби рядом: {0}", count) : null;
+    private WarningData GetZombies(List<AI.Settler> settlers) {
+        List<AI.Zombie> near = FindAll<AI.Zombie>().Where(z => settlers.Any(s => Vector3.Distance(s.transform.position, z.transform.position) < ZOMBIE_ALERT_DISTANCE)).ToList();
+        return near.Count == 0 ? null : new WarningData { Message = Localization.Get("Зомби рядом: {0}", near.Count), Hint = "Уведите своих внутрь или обойдите", Position = near[0].transform.position };
     }
 
-    private string GetHungry(List<AI.Settler> settlers) {
-        return GetNames(IsPlants ? "Хотят пить" : "Разряжаются", settlers, s => s.Data.needs.Value.SatietyData.LowSatiety);
+    private WarningData GetHungry(List<AI.Settler> settlers) {
+        return WarningData.Of(IsPlants ? "Хотят пить" : "Разряжаются", settlers, s => s.Data.needs.Value.SatietyData.LowSatiety, IsPlants ? "Наполните кулер или пустите воду по трубам" : "Нужна розетка с током или зарядное место");
     }
 
-    private string GetTired(List<AI.Settler> settlers) {
-        return GetNames("Валятся с ног", settlers, s => s.Data.needs.Value.Energy.IsCriticalTired);
+    private WarningData GetTired(List<AI.Settler> settlers) {
+        return WarningData.Of("Валятся с ног", settlers, s => s.Data.needs.Value.Energy.IsCriticalTired, "Каждому нужно своё место отдыха");
     }
 
-    private string GetUncared(List<AI.Settler> settlers) {
-        return GetNames("Нужен уход", settlers, s => s.Data.needs.Value.CareData.LowCare);
+    private WarningData GetUncared(List<AI.Settler> settlers) {
+        return WarningData.Of("Нужен уход", settlers, s => s.Data.needs.Value.CareData.LowCare, "За ними ухаживают другие поселенцы: поднимите приоритет ухода");
     }
 
-    private string GetNoFoodSource(List<AI.Settler> settlers) {
+    private WarningData GetNoFoodSource(List<AI.Settler> settlers) {
         if (IsPlants) {
-            return FindAll<Cooler>().Any(c => c.HasWater) ? null : Localization.Get("Нет воды: нужен полный кулер");
+            return FindAll<Cooler>().Any(c => c.HasWater) ? null : new WarningData { Message = Localization.Get("Нет воды: нужен полный кулер"), Hint = "Кулер строится в разделе «Постройки» и наполняется водой" };
         }
 
         List<IChargingPlace> places = ActiveObjects<IChargingPlace>.All.Where(p => p.IsKnownTo(Race.Robots)).ToList();
@@ -111,24 +120,26 @@ public class WarningsService : IWarningsService, IUpdatable {
             return null;
         }
 
-        return Localization.Get(places.Any(p => p is HouseSocket) ? "Негде зарядиться роботам: в розетках нет тока" : "Негде зарядиться роботам");
+        return places.Any(p => p is HouseSocket)
+            ? new WarningData { Message = Localization.Get("Негде зарядиться роботам: в розетках нет тока"), Hint = "Проверьте автоматы в щите или подключите свой генератор" }
+            : new WarningData { Message = Localization.Get("Негде зарядиться роботам"), Hint = "Осмотрите дом: роботы заряжаются от розеток" };
     }
 
-    private string GetNoBeds(List<AI.Settler> settlers) {
-        return FindAll<Bed>().Any(b => b.Race == _network.MyRace.Value) ? null : Localization.Get("Негде спать: нет места отдыха");
+    private WarningData GetNoBeds(List<AI.Settler> settlers) {
+        return FindAll<Bed>().Any(b => b.Race == _network.MyRace.Value) ? null : new WarningData { Message = Localization.Get("Негде спать: нет места отдыха"), Hint = "Постройте место отдыха там, где удобно этой расе" };
     }
 
-    private string GetStorageProblem(List<AI.Settler> settlers) {
+    private WarningData GetStorageProblem(List<AI.Settler> settlers) {
         if (_storages.Storages.Count == 0) {
-            return Localization.Get("Нет склада: постройте ящик");
+            return new WarningData { Message = Localization.Get("Нет склада: постройте ящик"), Hint = "Без склада добытое лежит на полу" };
         }
 
         bool hasNoSpace = FindAll<Resource>().Any(r => _storages.Storages.All(s => s.GetFreeSpace(r.Type) == 0));
-        return hasNoSpace ? Localization.Get("На складе нет места") : null;
+        return hasNoSpace ? new WarningData { Message = Localization.Get("На складе нет места"), Hint = "Постройте ещё один ящик" } : null;
     }
 
     // Что уже принесли к чертежу, знает только хост
-    private string GetMissingMaterials(List<AI.Settler> settlers) {
+    private WarningData GetMissingMaterials(List<AI.Settler> settlers) {
         if (!_network.IsHost) {
             return null;
         }
@@ -139,24 +150,21 @@ public class WarningsService : IWarningsService, IUpdatable {
             .Select(b => b.Name)
             .Distinct()
             .ToList();
-        return names.Count > 0 ? Localization.Get("Не хватает материалов: {0}", string.Join(", ", names.Select(Localization.Get))) : null;
+        return names.Count == 0 ? null : new WarningData {
+            Message = Localization.Get("Не хватает материалов: {0}", string.Join(", ", names.Select(Localization.Get))), Hint = "Обыщите или разберите мебель, либо снесите чертёж"
+        };
     }
 
-    private string GetNoResearch(List<AI.Settler> settlers) {
+    private WarningData GetNoResearch(List<AI.Settler> settlers) {
         if (_researches.GetResearchData().CurrentResearch != Research.None || FindAll<ResearchStation>().Count == 0) {
             return null;
         }
 
         bool canResearch = _researches.GetInitResearchData().Values.Any(r => r.Researchable && !r.IsDisabled && !_researches.IsResearched(r.Id));
-        return canResearch ? Localization.Get("Не выбрано исследование") : null;
+        return canResearch ? new WarningData { Message = Localization.Get("Не выбрано исследование"), Hint = "Откройте «Технологии» и выберите, что изучать" } : null;
     }
 
     private bool IsPlants => _network.MyRace.Value == Race.Plants;
-
-    private static string GetNames(string title, List<AI.Settler> settlers, Func<AI.Settler, bool> hasProblem) {
-        List<string> names = settlers.Where(s => !s.Data.Dead && hasProblem(s)).Select(s => s.Data.names.Name).ToList();
-        return names.Count > 0 ? $"{Localization.Get(title)}: {string.Join(", ", names.Select(Localization.Get))}" : null;
-    }
 
     private static IReadOnlyList<T> FindAll<T>() where T : Object {
         return ActiveObjects<T>.All;
@@ -169,12 +177,12 @@ public class WarningsService : IWarningsService, IUpdatable {
 
     private class Warning {
         public readonly NotificationType Type;
-        public readonly Func<List<AI.Settler>, string> GetMessage;
+        public readonly Func<List<AI.Settler>, WarningData> Get;
         public NotificationData Shown;
 
-        public Warning(NotificationType type, Func<List<AI.Settler>, string> getMessage) {
+        public Warning(NotificationType type, Func<List<AI.Settler>, WarningData> get) {
             Type = type;
-            GetMessage = getMessage;
+            Get = get;
         }
     }
 }
