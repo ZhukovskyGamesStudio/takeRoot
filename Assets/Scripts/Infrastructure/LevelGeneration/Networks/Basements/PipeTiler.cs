@@ -2115,13 +2115,12 @@ namespace LevelGeneration {
             if (!_groups.TryGetValue(cell, out PipeGroup group)) {
                 int? wall = FindWallBehind(cell);
                 int column = cell.x;
-                // Над торцом перегородки труба гаснет вместе с соседними кусками, а не сама по себе
-                if (wall is { } end && !IsWall(new Vector2Int(cell.x - 1, end)) && !IsWall(new Vector2Int(cell.x + 1, end))) {
-                    foreach (int side in new[] { cell.x - 1, cell.x + 1 }) {
-                        if (FindWallBehind(new Vector2Int(side, cell.y)) is { } near) {
-                            (wall, column) = (near, side);
-                            break;
-                        }
+                // У перегородки за стеной снова стена, комнаты там нет. Труба гаснет вместе с соседними кусками, а не сама по себе
+                if (wall is { } end && IsPartition(cell.x, end)) {
+                    List<(int Column, int? Wall)> sides = new[] { cell.x - 1, cell.x + 1 }.Where(x => !IsWall(new Vector2Int(x, cell.y))).Select(x => (x, FindWallBehind(new Vector2Int(x, cell.y))))
+                        .Where(s => s.Item2 is not { } near || !IsPartition(s.x, near)).ToList();
+                    if (sides.Count > 0) {
+                        (column, wall) = sides.OrderBy(s => s.Wall == null).First();
                     }
                 }
 
@@ -2132,6 +2131,9 @@ namespace LevelGeneration {
 
             return place.z <= CutHeight ? new PipeGroup(group.From, GetDepth(place), null, null) : new PipeGroup(group.From, GetDepth(place), group.Wall, group.Behind);
         }
+
+        // Стена здесь уходит вглубь или это её торец
+        private bool IsPartition(int x, int y) => IsWall(new Vector2Int(x, y + 1)) || !IsWall(new Vector2Int(x - 1, y)) && !IsWall(new Vector2Int(x + 1, y));
 
         // Ближайшая стена за этой клеткой, которую закрывает висящая труба
         private int? FindWallBehind(Vector2Int cell) {

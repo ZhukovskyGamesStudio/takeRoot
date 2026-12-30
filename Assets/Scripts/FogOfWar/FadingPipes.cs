@@ -61,7 +61,8 @@ public class FadingPipes : MonoBehaviour {
             }
         }
 
-        return false;
+        // Кусок шириной в клетку бывает как раз у перегородки, а стена там всегда целая: смотрим на соседей
+        return _wallWidth == 1 && (walls.IsCut(_wall + Vector2Int.left) || walls.IsCut(_wall + Vector2Int.right));
     }
 
     // Стоящих ближе к зрителю трубы не закрывают

@@ -89,6 +89,7 @@ public class WallsView {
     private static Vector2Int GetCell(Tilemap tilemap, Vector3Int tilePosition) => Vector2Int.RoundToInt(tilemap.GetCellCenterWorld(tilePosition));
 
     public bool IsFull(Vector2Int cell) => _walls.TryGetValue(cell, out Wall wall) && !wall.IsCutted;
+    public bool IsCut(Vector2Int cell) => _walls.TryGetValue(cell, out Wall wall) && wall.IsCutted;
 
     public bool IsDoorCovered(IEnumerable<Vector2Int> doorCells) {
         return Enumerable.Range(1, DoorCoveringDistance).Any(i => doorCells.All(c => IsFull(c + Vector2Int.down * i)));
