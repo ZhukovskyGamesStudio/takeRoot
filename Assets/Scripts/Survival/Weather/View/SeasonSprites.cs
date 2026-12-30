@@ -71,7 +71,13 @@ namespace Survival {
             HashSet<Vector2Int> indoors = new(district.Plan.Houses.SelectMany(h => h.Plan.Rooms.SelectMany(r => r.Cells).Concat(h.Plan.Walls).Concat(h.Plan.Passages.SelectMany(p => p.Area.GetCells())).Select(c => c + h.Position)));
             foreach (Roof roof in district.Root.GetComponentsInChildren<Roof>(true)) {
                 roof.Tilemap.GetComponent<Renderer>().sharedMaterial = _roofs;
-                foreach (SpriteRenderer part in roof.GetComponentsInChildren<SpriteRenderer>(true).Where(p => p.sharedMaterial == usual && (p.sortingOrder >= 0 || p.sortingOrder == Roof.RailingOrder))) {
+                foreach (SpriteRenderer part in roof.GetComponentsInChildren<SpriteRenderer>(true).Where(p => p.sharedMaterial == usual)) {
+                    // Стены верхних этажей нарисованы вместе с крышей, снег на них не лежит
+                    if (part.sortingOrder < 0 && part.sortingOrder != Roof.RailingOrder) {
+                        part.sharedMaterial = _ground;
+                        continue;
+                    }
+
                     part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _objects;
                 }
             }
