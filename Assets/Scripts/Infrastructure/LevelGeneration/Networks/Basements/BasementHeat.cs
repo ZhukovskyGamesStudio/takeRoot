@@ -10,7 +10,7 @@ namespace LevelGeneration {
         private const int MinInRow = 3;
 
         // Труба вдоль ряда стояков: на столько точек от стены и на такой высоте, выше — над дверями. У дома торцом подача и обратка лежат рядом
-        private const int ToWall = 22, ToWallAside = 40, FeedHeight = 156, ReturnHeight = 138, HighFeedHeight = 176, HighReturnHeight = 158;
+        private const int ToWall = 22, ToWallAside = 40, FeedHeight = 156, ReturnHeight = 138, HighFeedHeight = 182, HighReturnHeight = 158;
 
         private readonly BasementAxes _axes;
         private readonly BasementRouter _router;

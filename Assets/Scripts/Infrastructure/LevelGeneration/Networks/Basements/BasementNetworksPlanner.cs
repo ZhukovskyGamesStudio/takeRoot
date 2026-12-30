@@ -56,7 +56,7 @@ namespace LevelGeneration {
             return main;
         }
 
-        // Стояк опускается в стене перед комнатой и на экране закрыл бы высокий шкаф связи: шкаф встаёт вдоль своей стены чуть в стороне
+        // Стояк опускается в стене перед комнатой и на экране закрыл бы высокий шкаф связи, а в стене за ним упёрся бы в его крышу: шкаф встаёт вдоль своей стены чуть в стороне
         private void MoveRack() {
             if (Find(FurnitureType.TelecomRack) is not { } rack || _basement.Rooms.Find(r => r.Cells.Contains(rack.Position)) is not { } room) {
                 return;
@@ -64,7 +64,7 @@ namespace LevelGeneration {
 
             int width = rack.Footprint.width, y = rack.Position.y, start = rack.Position.x;
             List<Vector2Int> risers = new[] { NetworkKind.Heat, NetworkKind.Sewer, NetworkKind.Telecom }.SelectMany(GetRisers).Concat(_house.Plumbing.Feeds.Select(f => f.Position))
-                .Concat(_house.Wiring.Points.Where(p => p.Type is WirePointType.Riser or WirePointType.MainBoard).Select(p => p.Position)).Where(r => r.y < y && r.y > y - Ceiling).ToList();
+                .Concat(_house.Wiring.Points.Where(p => p.Type is WirePointType.Riser or WirePointType.MainBoard).Select(p => p.Position)).Where(r => r.y <= y + 1 && r.y > y - Ceiling).ToList();
             HashSet<Vector2Int> taken = _basement.Furniture.Where(f => f != rack).SelectMany(f => f.Footprint.GetCells()).ToHashSet();
             bool IsFree(int x) => Enumerable.Range(x, width).Select(i => new Vector2Int(i, y)).All(c => room.Cells.Contains(c) && !taken.Contains(c) && !_basement.IsPassage(c + Vector2Int.up) && !_basement.IsPassage(c + Vector2Int.left) && !_basement.IsPassage(c + Vector2Int.right));
             // Стояки одной клетки расходятся в стороны почти на полклетки

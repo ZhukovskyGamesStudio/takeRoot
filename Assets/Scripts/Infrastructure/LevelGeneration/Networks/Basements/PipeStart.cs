@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -6,14 +5,14 @@ namespace LevelGeneration {
     public readonly struct PipeStart {
         public readonly Vector3 Point;
         public readonly PipeEnd End;
-        private readonly Vector3? _wall;
+
+        // Точка в стене, откуда труба выходит
+        public readonly Vector3? Wall;
 
         public PipeStart(Vector3 point, PipeEnd end, Vector3? wall = null) {
             Point = point;
             End = end;
-            _wall = wall;
+            Wall = wall;
         }
-
-        public Vector3[] Lead(Vector3[] way) => _wall is { } wall ? BasementRouter.Clean(way.Prepend(wall)) : way;
     }
 }
