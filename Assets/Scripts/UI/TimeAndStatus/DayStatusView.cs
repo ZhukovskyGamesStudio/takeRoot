@@ -13,14 +13,14 @@ public class DayStatusView : MonoBehaviour {
     [SerializeField]
     private Sprite _moonIcon, _dayIcon;
 
-    public void SetData(IngameTimeData data) {
+    public void SetData(IngameTimeData data, Survival.IWeatherService weather) {
         data.Day.Subscribe(SetCurrentCycle);
         data.CurrentDayPartType.Subscribe(SetDayIcon);
-        data.TimeLeftToChange.Subscribe(SetTimeUntilChange);
+        data.TimeLeftToChange.Subscribe(_ => SetHour(weather.Hour)).AddTo(this);
         
         SetCurrentCycle(data.Day.Value);
         SetDayIcon(data.CurrentDayPartType.Value);
-        SetTimeUntilChange(data.TimeLeftToChange.Value);
+        SetHour(weather.Hour);
     }
 
     private void SetCurrentCycle(int day) {
@@ -31,9 +31,9 @@ public class DayStatusView : MonoBehaviour {
         _dayIconImage.sprite = day == DayPartType.Daytime ? _moonIcon : _dayIcon;
     }
     
-    private void SetTimeUntilChange(float time) {
-        var minutes = Mathf.FloorToInt(time / 60);
-        var seconds = Mathf.FloorToInt(time % 60);
-        _timeUntilChange.text = $"{minutes:00}:{seconds:00}";
+    // Час суток: в часах считают и прогноз, и отключения города, и мысли
+    private void SetHour(float hour) {
+        int tenMinutes = Mathf.FloorToInt(hour * 6f);
+        _timeUntilChange.text = $"{tenMinutes / 6 % 24:00}:{tenMinutes % 6}0";
     }
 }

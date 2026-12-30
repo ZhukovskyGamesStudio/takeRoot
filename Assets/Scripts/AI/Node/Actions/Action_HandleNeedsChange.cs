@@ -27,7 +27,7 @@ namespace AI.Node.Jobs {
         }
 
         public override BTNodeState Evaluate() {
-            _settler.Data.needsUpdateTimer += Time.deltaTime;
+            _settler.Data.needsUpdateTimer += Time.deltaTime * _settler.TimeRate;
 
             if (Settler.GlobalGodmode) return BTNodeState.Success;
 

@@ -14,11 +14,11 @@ namespace AI.Behaviors {
 
         // Чтобы сменить место, новое должно быть заметно лучше
         private const float WorthMoving = 4f, StrollLoss = 2f;
-        private const float RelocatePause = 25f, ChatPause = 60f, LeisurePause = 90f;
+        private const float RelocatePause = 25f, FleePause = 3f, ChatPause = 110f, LeisurePause = 90f;
         private const float LeisureDistance = 45f;
         private const int StrollRadius = 5, StrollTries = 6, NearTries = 8;
-        private const string ChatKey = "поболтал с соседом";
-        private const float ChatMood = 3f, ChatHours = 7f;
+        private const string ChatKey = "болтовня с соседом";
+        private const float ChatMood = 3f, ChatHours = 5f;
 
         private readonly Settler _settler;
         private readonly IComfortService _comfort;
@@ -76,6 +76,10 @@ namespace AI.Behaviors {
         }
 
         private void Choose() {
+            if (_comfort.IsHarmful(_settler, Cell)) {
+                _nextRelocateTime = Mathf.Min(_nextRelocateTime, Time.time + FleePause);
+            }
+
             if (TryRelocate() || TryEnjoy() || TryMeet() || TryStroll()) {
                 return;
             }
@@ -88,7 +92,8 @@ namespace AI.Behaviors {
                 return false;
             }
 
-            _nextRelocateTime = Time.time + RelocatePause * Random.Range(0.8f, 1.4f);
+            // Там, где плохо уже сейчас, не ждут, пока станет совсем худо
+            _nextRelocateTime = Time.time + (_comfort.IsHarmful(_settler, Cell) ? FleePause : RelocatePause) * Random.Range(0.8f, 1.4f);
             if (!_comfort.TryFindPlace(_settler, out Vector2Int place, out float score) || score < _comfort.GetScore(_settler, Cell) + WorthMoving) {
                 return false;
             }

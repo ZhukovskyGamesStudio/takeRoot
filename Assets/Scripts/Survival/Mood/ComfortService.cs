@@ -9,7 +9,7 @@ namespace Survival {
         private const float LightWeight = 8f, SoilWeight = 4f, MessWeight = 4f, DarkWeight = 8f, LeisureWeight = 4f, NeighbourWeight = 1.5f, MaxNeighbours = 4f;
         private const float AnomalyWeight = 25f, DistanceWeight = 0.08f, MaxDistance = 70f, StoreyDistance = 12f;
         private const float OwnBedWeight = 6f, OtherBedWeight = 5f;
-        private const int Mess = 3, Tries = 5, OutdoorTries = 24;
+        private const int Mess = 3, Tries = 12, OutdoorTries = 24;
         private const int MinOutdoorDistance = 3, MaxOutdoorDistance = 25;
 
         private readonly SettlerComfort _comfort;
@@ -97,7 +97,7 @@ namespace Survival {
 
                 List<Vector2Int> cells = GetCells(room);
                 float distance = GetDistance(ground, storey, cells[0], room.Storey);
-                if (distance > MaxDistance || !TryPickCell(settler, cells, region, out Vector2Int place) || !fog.IsExplored(settler.Race, place) || isSuitable != null && !isSuitable(place)) {
+                if (distance > MaxDistance || !TryPickCell(settler, cells, region, fog, out Vector2Int place) || isSuitable != null && !isSuitable(place)) {
                     continue;
                 }
 
@@ -123,10 +123,11 @@ namespace Survival {
             }
         }
 
-        private bool TryPickCell(AI.Settler settler, List<Vector2Int> cells, int region, out Vector2Int cell) {
+        // Комната часто открыта лишь наполовину, поэтому неизвестную клетку пропускаем, а не бракуем всю комнату
+        private bool TryPickCell(AI.Settler settler, List<Vector2Int> cells, int region, IFogOfWarService fog, out Vector2Int cell) {
             for (int i = 0; i < Tries; i++) {
                 cell = cells[Random.Range(0, cells.Count)];
-                if (_paths.GetRegion(cell) == region && IsFree(cell, settler)) {
+                if (fog.IsExplored(settler.Race, cell) && _paths.GetRegion(cell) == region && IsFree(cell, settler)) {
                     return true;
                 }
             }

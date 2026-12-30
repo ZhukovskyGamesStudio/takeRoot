@@ -6,6 +6,7 @@ namespace Survival {
         private readonly IIngameTimeService _time;
         private readonly float _secondsInHour;
 
+        public int Day => _time.IngameTimeData.Day.Value;
         public float Hours => (_time.IngameTimeData.Day.Value - 1) * HoursInDay + _time.IngameTimeData.TimeOfDayInSeconds.Value / _secondsInHour;
 
         public GameClock(IIngameTimeService time, IngameTimeConfig config) {

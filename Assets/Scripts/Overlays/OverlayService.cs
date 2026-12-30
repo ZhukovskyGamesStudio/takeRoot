@@ -15,7 +15,7 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     private readonly ICameraMovementService _camera;
     private readonly IDisposable _raceSubscription;
 
-    private readonly Dictionary<OverlayType, HouseLens> _lenses = new();
+    private readonly Dictionary<OverlayType, ILens> _lenses = new();
     private float _cooldown;
 
     public OverlayType Current { get; private set; }
@@ -32,19 +32,23 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
     }
 
     public void ChangeOverlayTo(OverlayType type) {
-        if (_lenses.TryGetValue(Current, out HouseLens previous)) {
+        if (_lenses.TryGetValue(Current, out ILens previous)) {
             previous.SetActive(false);
         }
 
         Current = type;
         if (type != OverlayType.None) {
-            if (!_lenses.TryGetValue(type, out HouseLens lens)) {
+            if (!_lenses.TryGetValue(type, out ILens lens)) {
                 _lenses[type] = lens = CreateLens(type);
             }
 
             lens.SetFar(_camera.IsFar.Value);
             lens.SetActive(true);
         }
+    }
+
+    public void AddLens(OverlayType type, ILens lens) {
+        _lenses[type] = lens;
     }
 
     private HouseLens CreateLens(OverlayType type) {
@@ -67,7 +71,7 @@ public class OverlayService : IOverlayService, IUpdatable, IDisposable {
 
     // Пока линза включена, поселенцы открывают новые комнаты
     public void Update() {
-        if (!_lenses.TryGetValue(Current, out HouseLens lens)) {
+        if (!_lenses.TryGetValue(Current, out ILens lens)) {
             return;
         }
 

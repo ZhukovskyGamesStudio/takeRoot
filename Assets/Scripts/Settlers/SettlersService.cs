@@ -3,21 +3,18 @@ using System.Linq;
 using UnityEngine;
 
 public class SettlersService : ISettlersService {
-    private List<AI.Settler> _settlers = new List<AI.Settler>();
-    public SettlersService() {
-        _settlers = Object.FindObjectsOfType<AI.Settler>().ToList();
-    }
+    // Погибшие выключены, поэтому здесь только живые, вместе с теми, кто пришёл по ходу партии
+    private static IReadOnlyList<AI.Settler> Settlers => ActiveObjects<AI.Settler>.All;
+
     public AI.Settler GetSettlerInArea(Rect area) {
-        return _settlers.FirstOrDefault(s => area.Contains(s.transform.position));
+        return Settlers.FirstOrDefault(s => area.Contains(s.transform.position));
     }
 
     public List<AI.Settler> MySettlers(Race myRace) {
-        IEnumerable<AI.Settler> res = ActiveObjects<AI.Settler>.All
-            .Where(s => s.Data.names.Race == myRace);
-        return res.ToList();
+        return Settlers.Where(s => s.Data.names.Race == myRace).ToList();
     }
 
     public List<AI.Settler> AllSettlers() {
-        return _settlers;
+        return Settlers.ToList();
     }
 }
