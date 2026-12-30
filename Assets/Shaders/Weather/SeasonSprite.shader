@@ -247,7 +247,7 @@ Shader "TakeRoot/SeasonSprite"
                     IsSolid(uv, texel, -1, 0, true) ? IsSolid(uv, texel, -2, 0, true) ? IsSolid(uv, texel, -3, 0, true) ? 9 : 3 : 2 : 1);
                 side = min(side, IsSolid(uv, texel, 0, 1, true) ? IsSolid(uv, texel, 0, 2, true) ? IsSolid(uv, texel, 0, 3, true) ? 9 : 3 : 2 : 1);
                 // Издали пиксель рисунка мельче экранного, и тонкий контур рвался бы в пунктир
-                float outline = 1.5 + floor(clamp(fwidth(p.x) * PIXELS, 1, 3) - 0.5);
+                float outline = 1.5 + floor(clamp(abs(ddx(uv.x)) / texel.x, 1, 3) - 0.5);
                 painted = side < outline ? half3(0.42, 0.47, 0.55) * lerp(0.6, 1, GetDay()) : side < 3.5 ? half3(1, 1, 1) : painted;
                 [loop]
                 for (int i = 1; i <= 6; i++)
@@ -293,6 +293,7 @@ Shader "TakeRoot/SeasonSprite"
             half4 SeasonFragment(Varyings input) : SV_Target
             {
                 float2 p = SnapToPixel(input.world);
+                float glint = 0;
                 float2 toRight = ddx(input.uv) / max(ddx(input.world.x), 0.00001) / PIXELS;
                 [branch]
                 if (_Heat > 0.001 && _Cap <= 0 && _Flat < 0.5 && SamplePaved(p) > 0.25)
@@ -301,9 +302,13 @@ Shader "TakeRoot/SeasonSprite"
                     float band = floor((p.y * PIXELS - floor(_WeatherTime * 14)) / 3);
                     float wave = Noise(float2(band * 0.37, floor(_WeatherTime * 5) * 0.21));
                     input.uv += toRight * (wave > 0.66 ? 2 : wave > 0.52 ? 1 : wave < 0.3 ? -1 : 0) * step(0.4, _Heat);
+                    // Редкие длинные блики. Издали их не видно, иначе дорога рябит
+                    float shine = Noise(float2(p.x * 0.35 + 3, (p.y * PIXELS - floor(_WeatherTime * 6)) * 0.31));
+                    glint = _Heat * (shine > 0.86 ? 0.2 : shine > 0.79 ? 0.1 : 0) * saturate(2.5 - abs(ddx(input.world.x)) * PIXELS);
                 }
 
                 half4 main = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                main.rgb = lerp(main.rgb, half3(0.95, 0.9, 0.78), glint);
                 bool isLeaf = _Leaves > 0 && IsLeaf(main.rgb);
                 half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p, TransformObjectToWorld(float3(0, 0, 0)).xy) : main.rgb;
                 bool isSnow = false;

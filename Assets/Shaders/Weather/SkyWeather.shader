@@ -278,14 +278,6 @@ Shader "TakeRoot/SkyWeather"
                     Over(result, still.rgb * sky, still.a * step(Hash(floor(pixel / 40) + 31), _Still));
                 }
 
-                if (_Heat > 0.001 && SamplePaved(p) > 0.75)
-                {
-                    // Марево над асфальтом: дрожащие светлые строчки ползут вверх
-                    float row = pixel.y - floor(_WeatherTime * 9);
-                    float wave = Noise(float2(p.x * 0.9 + sin(row * 0.7 + _WeatherTime * 2) * 0.4, row * 0.23));
-                    Over(result, half3(1, 0.95, 0.82) * sky, _Heat * (wave > 0.68 ? 0.26 : wave > 0.58 ? 0.13 : 0));
-                }
-
                 if (_Motes > 0)
                 {
                     const float size = 38;
