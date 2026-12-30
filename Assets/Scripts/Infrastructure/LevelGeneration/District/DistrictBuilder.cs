@@ -61,6 +61,9 @@ namespace LevelGeneration {
         public List<Renderer> Grass { get; } = new();
 
         public DistrictPlan Plan => _plan;
+
+        // null, если проводки в доме нет
+        public HouseElectricity GetPower(PlacedHouse house) => _powers.GetValueOrDefault(house);
         private readonly DistrictPlan _plan;
         private readonly LootConfig _loot;
         private readonly DoorPlanner _doors;
@@ -534,7 +537,7 @@ namespace LevelGeneration {
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
                 GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
                 if (_doors.IsOpen(house, plan, door, position)) {
-                    Doorway.Create(_loot.Doors.Find(d => d.Door == door.Door), spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root);
+                    Doorway.Create(_loot.GetFrame(door.Door), spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root);
                     Object.DestroyImmediate(spawned.gameObject);
                 }
 
@@ -548,7 +551,12 @@ namespace LevelGeneration {
             }
 
             foreach (WindowPlan window in plan.Windows) {
-                decors.AddRange(SpawnWindow(window, window.Position + position, StyleAt(window.Position)));
+                List<WallDecor> parts = SpawnWindow(window, window.Position + position, StyleAt(window.Position)).ToList();
+                decors.AddRange(parts);
+                // Сквозь ближнюю стену на окно смотрят с улицы: шторы там перехватывали бы клики по мебели за ними
+                if (window.Curtains != CurtainsType.None && !window.IsSeenFromOutside) {
+                    HangCurtains(window, position, parts[^1]);
+                }
             }
 
             foreach (RectInt window in plan.SideWindows) {
@@ -990,6 +998,16 @@ namespace LevelGeneration {
             if (window.Curtains == CurtainsType.Open) {
                 yield return SpawnDecor(_config.OpenCurtains, position, style.OpenCurtains);
             }
+        }
+
+        private void HangCurtains(WindowPlan window, Vector2Int position, WallDecor curtains) {
+            GridObject spawned = Spawn(new FurniturePlan { Type = FurnitureType.Curtains, Position = window.Position }, position);
+            spawned.gameObject.AddComponent<CurtainRod>().Init(() => {
+                Object.DestroyImmediate(curtains.gameObject);
+                if (window.Curtains == CurtainsType.Closed) {
+                    SpawnDecor(_config.InnerWindow, window.Position + position);
+                }
+            });
         }
 
         private WallDecor SpawnDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {

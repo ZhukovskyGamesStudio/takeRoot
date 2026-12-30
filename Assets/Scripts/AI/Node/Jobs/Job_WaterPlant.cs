@@ -4,7 +4,7 @@ namespace AI.Node.Jobs {
     public class Job_WaterPlant: Sequence {
         public Job_WaterPlant(Settler settler, IFarmingService farmingService) {
             AddChild(new Conditional(() => settler.Data.names.Race == Race.Plants));
-            AddChild(new Action_FindFarmingPlotWithCondition(settler, farmingService, NeedsWatering));
+            AddChild(new Action_FindFarmingPlotWithCondition(settler, farmingService, p => NeedsWatering(p) && settler.Waterer.HasWater));
 
             SettlerData data = settler.Data;
             Func<bool> condition = () => NeedsWatering(data.targets.FarmingPlot);

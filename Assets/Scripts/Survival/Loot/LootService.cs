@@ -53,7 +53,8 @@ namespace Survival {
 
             Dictionary<ResourceType, int> found = container.TakeHidden();
             Add(found, RollDismantle(container));
-            Spill(container.Cell, found);
+            // Шторы висят на стене, по другую сторону которой может быть чужая комната
+            Spill(container.Type == FurnitureType.Curtains && settler != null ? Vector2Int.RoundToInt(settler.transform.position) : container.Cell, found);
             _noise.Make(container.Cell, _config.DismantleNoise, settler);
         }
 

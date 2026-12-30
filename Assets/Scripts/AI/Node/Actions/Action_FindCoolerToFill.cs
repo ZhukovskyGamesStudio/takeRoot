@@ -11,7 +11,7 @@ namespace AI.Node.Jobs {
         public override BTNodeState Evaluate() {
             foreach (Cooler cooler in ActiveObjects<Cooler>.All) {
                 // Если игрок сам приказал полить, кулер займёт исполнитель приказа
-                if (!cooler.LowWater || !cooler.IsFreeToFill || cooler.CommandTarget.Data.CurrentJob == JobType.Water ||
+                if (!cooler.LowWater || !_settler.Waterer.HasWater || !cooler.IsFreeToFill || cooler.CommandTarget.Data.CurrentJob == JobType.Water ||
                     !_settler.TryGetReachablePlace(cooler, cooler.CommandTarget.InteractPosition.position, out Vector3 position)) {
                     continue;
                 }

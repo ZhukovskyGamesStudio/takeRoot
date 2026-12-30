@@ -26,5 +26,5 @@ MonoBehaviour:
       Value: 6
     - Key: 19
       Value: 3
-  RequiredResearch: 0
+  RequiredResearch: 30
   IsHumanBuilding: 0

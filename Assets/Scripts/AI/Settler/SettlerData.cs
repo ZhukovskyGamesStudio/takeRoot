@@ -44,6 +44,9 @@ namespace AI {
         [NonSerialized]
         public Settler_TransportToStorage storageTransport = new();
 
+        [NonSerialized]
+        public Settler_Refuel refuel = new();
+
         [Header("Idle move")]
         public float IdleMoveCooldown;
         [HideInInspector]

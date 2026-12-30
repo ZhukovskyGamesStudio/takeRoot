@@ -65,6 +65,7 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void OnEnable() {
         _infoPage.SetEmptyData();
+        ScrollToTop();
     }
 
     protected override void OnNetworkPostSpawn() {
@@ -75,7 +76,11 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void CreateEmptyGrid() {
         _gridItems = new List<BuildingPanelGridView>();
-        for (int i = 0; i < _shownAmount; i++) {
+        AddGridItems(_shownAmount);
+    }
+
+    private void AddGridItems(int amount) {
+        while (_gridItems.Count < amount) {
             BuildingPanelGridView item = Instantiate(_itemPrefab, _gridItemsContainer);
             item.Init(OpenInfoPanel, _toggleGroup);
             _gridItems.Add(item);
@@ -130,14 +135,26 @@ public class BuildingsPanelView : NetworkBehaviour {
             .Where(c => c.BuildingCategory == _currentCategory && IsAvailable(c))
             .Where(c => !IsLocked(c) || CanBeResearched(c.RequiredResearch))
             .OrderBy(IsLocked)
+            // Простое, без исследований, — первым: с него начинают
+            .ThenBy(c => c.RequiredResearch != Research.None)
             .ToList();
 
+        AddGridItems(curShown.Count);
         for (int i = 0; i < curShown.Count; i++) {
             _gridItems[i].gameObject.SetActive(true);
             _gridItems[i].SetData(curShown[i], IsLocked(curShown[i]), _newBuildings.Contains(curShown[i]));
         }
 
         _categoryHeader.SetLocalized(_categoryNames[_currentCategory]);
+        ScrollToTop();
+    }
+
+    private void ScrollToTop() {
+        ScrollRect scroll = _gridItemsContainer.GetComponentInParent<ScrollRect>(true);
+        if (scroll != null && isActiveAndEnabled) {
+            Canvas.ForceUpdateCanvases();
+            scroll.verticalNormalizedPosition = 1f;
+        }
     }
 
     private void OpenInfoPanel(BuildingRecipeConfig config) {

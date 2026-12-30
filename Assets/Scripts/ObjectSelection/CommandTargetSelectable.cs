@@ -28,7 +28,7 @@ public class CommandTargetSelectable : Selectable {
             res.CraftingStation = _craftingStation.StationData;
         }
         
-        if(_progress != null) {
+        if(_progress != null || TryGetComponent(out _progress)) {
             res.ProgressData = _progress.ProgressData;
         }
 

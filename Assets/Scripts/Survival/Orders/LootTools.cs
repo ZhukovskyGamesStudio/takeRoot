@@ -1,3 +1,4 @@
+using System.Linq;
 using CodeBase.Services;
 using TMPro;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace Survival {
         public static void AddToggles(CommandView view) {
             LootConfig config = ServiceLocator.Container.Single<IConfigsProvider>().Survival.Loot;
             Toggle like = view.Toggles[JobType.Destroy];
-            view.Toggles[JobType.Clean] = Copy(like, "Clean Toggle", "убрать хлам\n(g)", config.CleanIcon);
+            view.Toggles[JobType.Clean] = Copy(like, "Clean Toggle", "убрать\n(g)", config.CleanIcon);
             view.Toggles[JobType.BreakDoor] = Copy(like, "Break Door Toggle", "выломать\n(b)", config.BreakIcon);
         }
 
@@ -18,9 +19,8 @@ namespace Survival {
             toggle.name = name;
             toggle.transform.SetSiblingIndex(like.transform.GetSiblingIndex() + 1);
             toggle.GetComponentInChildren<TMP_Text>(true).SetLocalized(label);
-            Transform picture = toggle.transform.Find("Icon");
-            if (icon != null && picture != null) {
-                picture.GetComponent<Image>().sprite = icon;
+            foreach (Image picture in toggle.GetComponentsInChildren<Image>(true).Where(i => i.name == "Icon" && icon != null)) {
+                picture.sprite = icon;
             }
 
             return toggle;

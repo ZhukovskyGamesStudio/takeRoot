@@ -8,7 +8,7 @@ namespace AI.Node.Jobs {
 
         public override BTNodeState Evaluate() {
             CommandTarget target = _settler.Data.currTarget;
-            if (target.EnoughWater) {
+            if (target.EnoughWater || !_settler.Waterer.HasWater) {
                 _settler.Waterer.Cancel();
                 _settler.Data.currTarget.CancelJob();
                 return _state = BTNodeState.Success;

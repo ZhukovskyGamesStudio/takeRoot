@@ -11,7 +11,7 @@ namespace Survival {
         private readonly IMoodService _mood;
         private readonly MoodConfig _moodConfig;
 
-        public SurvivalWarnings(IWarningsService warnings, INotificationsService notifications, IHealthService health, IMoodService mood, MoodConfig moodConfig, ICityDecayService decay, IGoalService goals) {
+        public SurvivalWarnings(IWarningsService warnings, INotificationsService notifications, IHealthService health, IMoodService mood, MoodConfig moodConfig, IGoalService goals) {
             _health = health;
             _mood = mood;
             _moodConfig = moodConfig;
@@ -28,7 +28,6 @@ namespace Survival {
                     notifications.Show(NotificationType.Info, Localization.Get("{0}: вдохновение", settler.Data.names.Name), place, Localization.Get("Работает заметно быстрее: дайте важное дело"));
                 }
             };
-            decay.Happened += step => notifications.Show(NotificationType.Alarm, DecayText.GetHappened(step), null, DecayText.GetAdviceKey(step.Kind));
             goals.Completed += goal => notifications.Show(NotificationType.Info, Localization.Get("Цель достигнута: {0}", goal.Title));
         }
 

@@ -163,7 +163,7 @@ namespace Survival {
             string key = race == Race.Plants ? "растениям {0}" : "роботам {0}";
             return new RoomFitData {
                 Icon = _config.GetRaceIcon(race),
-                Text = Localization.Get(key, ComfortText.GetKey(comfort, temperature, humidity)),
+                Text = Localization.Get(key, ComfortText.Get(comfort, temperature, humidity)),
                 Color = isGood ? _config.Good : ComfortText.IsBad(comfort, temperature, humidity) ? _config.Bad : _config.Text
             };
         }
