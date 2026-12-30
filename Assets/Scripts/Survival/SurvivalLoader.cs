@@ -29,6 +29,7 @@ namespace Survival {
             _services.RegisterSingle<ILootService>(new LootService(configs.Loot, Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), _district?.Plan));
             new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
                 Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()));
+            new SqueezeOut(Single<IUpdateService>(), Single<IGridService>(), Single<IPathfindService>(), Single<INetworkService>());
             _services.RegisterSingle<IPopulationService>(new PopulationService(configs.Population, Single<INetworkService>()));
             _services.RegisterSingle<ISleeperService>(new SleeperService(configs.Population, _district?.Plan, Single<IRoomService>(), Single<IGridService>()));
             ISleeperService sleepers = Single<ISleeperService>();

@@ -775,7 +775,7 @@ MonoBehaviour:
             currentCare: 70
             lowCareThreshold: 30
             highCareThreshold: 80
-            defaultCareChange: -0.04
+            defaultCareChange: -0.027
             onStationCareChange: 5
             careChange: 0
             isTakingCareOf: 0
