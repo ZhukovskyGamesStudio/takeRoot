@@ -13,6 +13,9 @@ namespace LevelGeneration {
         // На столько клеток от стены светит светильник на ней
         private const float WallLampReach = 8f;
 
+        // Дальше от своего места светильник не вешают: его угол остался бы тёмным, а рядом горели бы два
+        private const float LongestShift = 3f;
+
         // Лестница поднимается к самому светильнику, даже когда стоит чуть дальше от стены
         private const int StairsGap = 1;
 
@@ -52,7 +55,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                if (HangOnWall(room, lamp.Position.x, w => w.y == lamp.Position.y && !IsHidden(w)) == null) {
+                if (HangOnWall(room, lamp.Position.x, w => w.y == lamp.Position.y && Mathf.Abs(w.x - lamp.Position.x) <= LongestShift && !IsHidden(w)) == null) {
                     Hang(room, lamp.Position + Vector2.down * (WallLampReach / 2f));
                 }
             }
