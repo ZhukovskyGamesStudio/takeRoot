@@ -248,7 +248,7 @@ Shader "TakeRoot/SeasonSprite"
                 side = min(side, IsSolid(uv, texel, 0, 1, true) ? IsSolid(uv, texel, 0, 2, true) ? IsSolid(uv, texel, 0, 3, true) ? 9 : 3 : 2 : 1);
                 // Издали пиксель рисунка мельче экранного, и тонкий контур рвался бы в пунктир
                 float outline = 1.5 + floor(clamp(abs(ddx(uv.x)) / texel.x, 1, 3) - 0.5);
-                painted = side < outline ? half3(0.42, 0.47, 0.55) * lerp(0.6, 1, GetDay()) : side < 3.5 ? half3(1, 1, 1) : painted;
+                painted = side < outline ? half3(0.42, 0.47, 0.55) * lerp(0.6, 1 - 0.25 * _Storm, GetDay()) : side < 3.5 ? half3(1, 1, 1) : painted;
                 [loop]
                 for (int i = 1; i <= 6; i++)
                 {
@@ -303,6 +303,10 @@ Shader "TakeRoot/SeasonSprite"
                     float band = floor((p.y * PIXELS - floor(_WeatherTime * 14)) / 3);
                     float wave = Noise(float2(band * 0.37, floor(_WeatherTime * 5) * 0.21));
                     input.uv += toRight * (wave > 0.66 ? 2 : wave > 0.52 ? 1 : wave < 0.3 ? -1 : 0) * step(0.4, _Heat);
+                    // Кусок дороги в листе — 128 пикселей и по одному запасному с краёв: дальше уже чужой рисунок
+                    float2 sheet;
+                    _MainTex.GetDimensions(sheet.x, sheet.y);
+                    input.uv = sheet.x == 3900 && floor(input.uv.x * 30) == floor(still.x * 30) ? input.uv : still;
                     // Редкие длинные блики. Издали их не видно, иначе дорога рябит
                     float shine = Noise(float2(p.x * 0.35 + 3, (p.y * PIXELS - floor(_WeatherTime * 6)) * 0.31));
                     glint = _Heat * (shine > 0.86 ? 0.2 : shine > 0.79 ? 0.1 : 0) * saturate(2.5 - abs(ddx(input.world.x)) * PIXELS);

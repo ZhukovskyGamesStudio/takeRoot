@@ -71,6 +71,8 @@ Shader "TakeRoot/GroundWeather"
                 half3 snow = SnowTone(p);
                 // Укатано и утоптано: темнее и без намётов
                 snow = lerp(snow, half3(0.755, 0.785, 0.83) * (Noise(p * float2(2.1, 6.3)) > 0.68 ? 1.035 : 1), paved > 0.75 ? 1 : paved > 0.25 ? 0.55 : 0);
+                // Сквозь пелену метели крыша иначе сливалась бы с землёй
+                snow *= 1 - 0.09 * _Storm;
                 bool isEdge = depth < 0.02;
                 return half4(LightSnow(isEdge ? half3(0.74, 0.8, 0.88) : snow), 1);
             }

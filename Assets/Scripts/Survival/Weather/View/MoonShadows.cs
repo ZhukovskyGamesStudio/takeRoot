@@ -8,12 +8,14 @@ namespace Survival {
     public class MoonShadows {
         // На земле и снегу, но под всем, что стоит
         private const int Order = -94;
-        // Насколько тень выходит влево: крыша свисает со стены, поэтому у дома она длиннее
-        private const float HouseShadow = 2.2f, StoreyShadow = 0.5f, HedgeShadow = 0.9f, CarShadow = 0.9f;
+        // Насколько тень выходит влево
+        private const float HouseShadow = 2.2f, AnnexShadow = 1.2f, StoreyShadow = 0.5f, HedgeShadow = 0.9f, CarShadow = 0.9f;
+        // Наклон тот же, что у теней предметов в шейдере
+        private const float Slope = 0.34f / 0.62f;
 
         private static readonly int Strength = Shader.PropertyToID("_MoonShadow"), IsFlat = Shader.PropertyToID("_IsFlat");
 
-        private readonly Material _material, _flat;
+        private readonly Material _material, _flat, _houses;
         private readonly Transform _root;
         private readonly List<SpriteRenderer> _standing;
         private readonly DistrictPlan _plan;
@@ -23,6 +25,8 @@ namespace Survival {
             _material = material;
             _flat = new Material(material);
             _flat.SetFloat(IsFlat, 1f);
+            _houses = new Material(material);
+            _houses.SetFloat(IsFlat, 2f);
             _root = root;
             _standing = standing;
             _plan = plan;
@@ -67,13 +71,32 @@ namespace Survival {
                 AddFlat(square, new Rect(area.xMin - 0.5f - HedgeShadow, area.yMin - 0.3f, area.width, area.height));
             }
 
+            CreateHouses();
+        }
+
+        private void CreateHouses() {
+            List<Vector3> corners = new();
             foreach (PlacedHouse house in _plan.Houses) {
-                foreach (RectInt block in house.Plan.GetBlocks()) {
-                    Vector2 corner = block.position + house.Position - Vector2.one / 2f;
-                    float length = HouseShadow + StoreyShadow * (house.Plan.AllStoreys.Count() - 1);
-                    AddFlat(square, new Rect(corner.x - length, corner.y + 0.6f, length + 1f, block.height + house.Lift + WallsView.FULL_WALL_HEIGHT - 1f));
+                // Первой идёт основная часть дома, за ней низкие пристройки
+                List<RectInt> blocks = house.Plan.GetBlocks();
+                for (int i = 0; i < blocks.Count; i++) {
+                    Vector2 corner = blocks[i].position + house.Position - Vector2.one / 2f;
+                    float length = i > 0 ? AnnexShadow : HouseShadow + StoreyShadow * (house.Plan.AllStoreys.Count() - 1);
+                    Vector2 far = corner + new Vector2(-length, length * Slope), up = Vector2.up * blocks[i].height;
+                    corners.AddRange(new Vector3[] { corner, far, far + up, corner + up });
                 }
             }
+
+            Mesh mesh = new() { name = "HouseShadows", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(corners);
+            mesh.SetUVs(0, new Vector2[corners.Count]);
+            mesh.SetIndices(Enumerable.Range(0, corners.Count).ToArray(), MeshTopology.Quads, 0);
+            GameObject houses = new("Houses", typeof(MeshFilter), typeof(MeshRenderer));
+            houses.transform.SetParent(_view.transform, false);
+            houses.GetComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = houses.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = _houses;
+            renderer.sortingOrder = Order;
         }
 
         private void AddFlat(Sprite square, Rect area) {

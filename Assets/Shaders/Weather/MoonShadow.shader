@@ -14,6 +14,15 @@ Shader "TakeRoot/MoonShadow"
         Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
         Cull Off
         ZWrite Off
+        // Тени не темнеют там, где легли друг на друга
+        Stencil
+        {
+            Ref 128
+            ReadMask 128
+            WriteMask 128
+            Comp NotEqual
+            Pass Replace
+        }
 
         Pass
         {
@@ -54,7 +63,7 @@ Shader "TakeRoot/MoonShadow"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
                 SetUpSpriteInstanceProperties();
-                input.positionOS = UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
+                input.positionOS = _IsFlat > 1.5 ? input.positionOS : UnityFlipSprite(input.positionOS, unity_SpriteProps.xy);
                 // В масштабе по z записано, где у рисунка низ
                 float bottom = TransformObjectToWorld(float3(0, 0, 1)).z - TransformObjectToWorld(float3(0, 0, 0)).z;
                 float height = input.positionOS.y - bottom;

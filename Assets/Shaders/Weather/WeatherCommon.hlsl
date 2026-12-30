@@ -14,7 +14,7 @@ half4 _PuddleColor;
 half4 _PuddleLight;
 half4 _DaylightColor;
 // Доли жары, заморозка и второй луны
-float _Heat, _Frost, _MoonShadow;
+float _Heat, _Frost, _MoonShadow, _Storm;
 // Вчетверо мельче клетки: r — проезжая часть, g — дорожки и площадки
 TEXTURE2D(_PavedMask);
 SAMPLER(sampler_PavedMask);

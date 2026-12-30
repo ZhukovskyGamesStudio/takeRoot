@@ -17,7 +17,7 @@ namespace Survival {
             RainOnGround = Shader.PropertyToID("_RainOnGround"), AutumnLeaves = Shader.PropertyToID("_AutumnLeaves"), PuddleColor = Shader.PropertyToID("_PuddleColor"),
             RainColor = Shader.PropertyToID("_RainColor"), FlakeColor = Shader.PropertyToID("_FlakeColor"), MoteColor = Shader.PropertyToID("_MoteColor"), VeilColor = Shader.PropertyToID("_VeilColor"),
             Rain = Shader.PropertyToID("_Rain"), Snow = Shader.PropertyToID("_Snow"), Fog = Shader.PropertyToID("_Fog"), FallingLeaves = Shader.PropertyToID("_FallingLeaves"),
-            Still = Shader.PropertyToID("_Still"), Rising = Shader.PropertyToID("_Rising"), Grey = Shader.PropertyToID("_Grey"), PuddleLight = Shader.PropertyToID("_PuddleLight"), Heat = Shader.PropertyToID("_Heat"), Frost = Shader.PropertyToID("_Frost"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
+            Still = Shader.PropertyToID("_Still"), Rising = Shader.PropertyToID("_Rising"), Grey = Shader.PropertyToID("_Grey"), PuddleLight = Shader.PropertyToID("_PuddleLight"), Heat = Shader.PropertyToID("_Heat"), Frost = Shader.PropertyToID("_Frost"), Storm = Shader.PropertyToID("_Storm"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
 
         private static readonly Color Puddle = new(0.2f, 0.24f, 0.27f, 0.72f), CopperPuddle = new(0.31f, 0.17f, 0.1f, 0.92f);
 
@@ -78,6 +78,7 @@ namespace Survival {
             Shader.SetGlobalFloat(Grey, 0f);
             Shader.SetGlobalFloat(Heat, 0f);
             Shader.SetGlobalFloat(Frost, 0f);
+            Shader.SetGlobalFloat(Storm, 0f);
             _mask.Dispose();
             Object.Destroy(_sky);
             Object.Destroy(_root);
@@ -108,6 +109,7 @@ namespace Survival {
             Shader.SetGlobalFloat(Grey, Mathf.Max(_shares[WeatherType.QuietHour] * 0.85f, _shares[WeatherType.SecondMoon] * 0.5f));
             Shader.SetGlobalFloat(Heat, _shares[WeatherType.Heat]);
             Shader.SetGlobalFloat(Frost, _shares[WeatherType.Frost] * Mathf.Clamp01(1f - 2f * _weather.SnowCover));
+            Shader.SetGlobalFloat(Storm, blizzard);
             _shadows.Show(_shares[WeatherType.SecondMoon]);
 
             _sky.SetVector(Rain, new Vector4(rain * 0.45f + downpour + copper * 0.6f, rain * 9f + downpour * 15f + copper * 11f, 300f + rain * 320f + downpour * 560f + copper * 90f, rain * 0.12f + downpour * 0.3f));

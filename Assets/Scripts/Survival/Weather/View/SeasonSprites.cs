@@ -12,6 +12,10 @@ namespace Survival {
         // Трава у стены короткая и тонет в намёте на столько пикселей
         private const float TuftSink = 13f;
 
+        // Небо рисуется в очереди 3500
+        private const int UnderSky = 3400;
+        private const string Wire = "PowerLine", Laundry = "clothesline";
+
         // Ниже этого лежит то, что плашмя: снег на него ложится вместе с землёй
         private const int GroundOrders = -90;
 
@@ -22,7 +26,7 @@ namespace Survival {
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _ground, _tufts;
+        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
@@ -53,6 +57,9 @@ namespace Survival {
             _tufts.SetFloat(Mottled, 1f);
             _tufts.SetFloat(Base, 0f);
             _tufts.SetFloat(Sink, TuftSink);
+            // На висящей ткани снег держится только по верёвке
+            _laundry = new Material(_objects);
+            _laundry.SetFloat(Cap, 2f);
             _ground = new Material(material);
             _ground.SetFloat(Leaves, 0f);
             _ground.SetFloat(Cap, 0f);
@@ -95,7 +102,11 @@ namespace Survival {
                 }
 
                 Vector3 position = GetOwner(renderer.transform, district.Root).position;
-                if (Storeys.GetStorey(position.y) == 0 && !indoors.Contains(Vector2Int.RoundToInt(position))) {
+                if (Storeys.GetStorey(position.y) == 0 && indoors.Contains(Vector2Int.RoundToInt(position))) {
+                    // Крыльцо и дверь стоят в проёме стены. В комнатах погоды нет по маске
+                    renderer.sharedMaterial = SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _ground;
+                }
+                else if (Storeys.GetStorey(position.y) == 0) {
                     bool isLying = renderer.sortingOrder < GroundOrders;
                     renderer.sharedMaterial = isLying ? SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
                     if (!isLying && renderer.sprite != null && renderer.drawMode == SpriteDrawMode.Simple) {
@@ -111,14 +122,35 @@ namespace Survival {
                 }
             }
 
+            DressMeshes(district, usual);
             foreach (Renderer grass in district.Grass) {
                 grass.sharedMaterial = _grass;
             }
         }
 
+        // Газовые трубы и провода собраны в коде, у труб свой лист рисунков
+        private void DressMeshes(DistrictBuilder district, Material usual) {
+            Dictionary<Material, Material> dressed = new();
+            Material wires = new(_ground) { renderQueue = UnderSky };
+            foreach (MeshRenderer mesh in district.Root.GetComponentsInChildren<MeshRenderer>(true).Where(m => m.sharedMaterial != null && m.sharedMaterial.shader == usual.shader)) {
+                if (mesh.name.StartsWith(Wire)) {
+                    // Провод выше всех предметов, но ниже тумана и метели
+                    mesh.sharedMaterial = wires;
+                    mesh.sortingOrder = 0;
+                    continue;
+                }
+
+                if (!dressed.TryGetValue(mesh.sharedMaterial, out Material material)) {
+                    dressed[mesh.sharedMaterial] = material = new Material(_ground) { mainTexture = mesh.sharedMaterial.mainTexture };
+                }
+
+                mesh.sharedMaterial = material;
+            }
+        }
+
         private Material GetMaterial(Sprite sprite, Vector2Int cell, HashSet<Vector2Int> hedges) {
             string name = sprite == null ? string.Empty : sprite.name;
-            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : SnowyTops.Find(name, _objects, _tops) ?? _objects;
+            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Laundry) ? _laundry : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : SnowyTops.Find(name, _objects, _tops) ?? _objects;
 
             bool IsHedge(int up) => hedges.Contains(cell + Vector2Int.up * up);
         }
