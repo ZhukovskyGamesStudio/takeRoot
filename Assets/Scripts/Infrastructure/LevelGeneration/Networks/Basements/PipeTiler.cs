@@ -353,17 +353,21 @@ namespace LevelGeneration {
                 }
             }
 
-            // До магистрали ближе, чем до свободного места: стояк встаёт по другую её сторону
+            // До магистрали ближе, чем до свободного места: стояк встаёт по другую её сторону или за стеной
             foreach (Path path in _paths.Where(p => p.Start == PipeEnd.Ceiling && PipeSheet.HasSockets(p.Look))) {
                 List<Vector3Int> points = path.Points;
                 if (points.Count < 3 || GetAxis(points[0], points[1]) != PipeAxis.Up || GetAxis(points[1], points[2]) != PipeAxis.Across || !IsSideWall(points[0]) && !IsOverSideWall(points[0])) {
                     continue;
                 }
 
-                int side = System.Math.Sign(points[2].x - points[1].x), x = points[2].x + side * Mathf.Max(Size - 4, Mathf.Abs(points[2].x - points[1].x));
-                Vector3Int top = new(x, points[0].y, points[0].z), low = new(x, points[1].y, points[1].z);
-                if (IsRoom(low) && !IsOverSideWall(top) && !_paths.Any(p => p != path && IsAcross(p, low))) {
-                    (points[0], points[1]) = (top, low);
+                int side = System.Math.Sign(points[2].x - points[1].x);
+                foreach (int away in new[] { 28, 36, 44, 52, 60, 68, 76, -56, -64, -72 }) {
+                    int x = points[2].x + side * away;
+                    Vector3Int top = new(x, points[0].y, points[0].z), low = new(x, points[1].y, points[1].z);
+                    if (IsRoom(low) && !IsOverSideWall(top + Vector3Int.right * Clearance) && !IsOverSideWall(top + Vector3Int.left * Clearance) && !_paths.Any(p => p != path && IsAcross(p, low))) {
+                        (points[0], points[1]) = (top, low);
+                        break;
+                    }
                 }
             }
 
@@ -1539,6 +1543,7 @@ namespace LevelGeneration {
         private bool IsAtLowItem(Vector3Int place) => place.z < Size && FindWall(place) is { } wall && _lowItems.Contains(new Vector2Int(GetCell(place.x), wall));
 
         private void AddSupports() {
+            const int None = int.MaxValue;
             // На стене хомуты соседних труб сидят на общей стойке
             foreach (var column in _runs.Where(r => r.Axis == PipeAxis.Across && IsOnWall(r)).SelectMany(r => GetPlaces(r, SupportStep, SupportStep / 2).Where(p => FindWall(p) != null).Select(p => (Place: p, r.Path)))
                          .GroupBy(s => (s.Place.x, FindWall(s.Place)))) {
@@ -1551,6 +1556,11 @@ namespace LevelGeneration {
                     }
 
                     List<(Vector3Int Place, Path Path)> cluster = supports.GetRange(i, end - i);
+                    int shift = FindShift(cluster.Select(s => (s.Place, _runs.First(r => r.Path == s.Path && r.Axis == PipeAxis.Across && r.Low.y == s.Place.y && r.Low.z == s.Place.z && r.Low.x <= s.Place.x && r.High.x >= s.Place.x))).ToList(), true);
+                    if (shift != None) {
+                        cluster = cluster.Select(s => (s.Place + Vector3Int.right * shift, s.Path)).ToList();
+                    }
+
                     cluster.ForEach(s => AddPart(s.Path, s.Place, PipePart.Clamp, PipeRank.Clamp));
                     if (cluster.Count > 1) {
                         Vector3Int back = cluster.OrderByDescending(s => s.Place.y).First().Place;
@@ -1562,7 +1572,6 @@ namespace LevelGeneration {
                 }
             }
 
-            const int None = int.MaxValue;
             List<(Vector3Int Place, int Radius)> shelves = new(), hangers = new();
             List<(Vector3Int Place, Run Run)> hanging = new();
             foreach (Run run in _runs) {
@@ -1598,9 +1607,9 @@ namespace LevelGeneration {
                 }
             }
 
-            int FindShift(List<(Vector3Int Place, Run Run)> column) {
+            int FindShift(List<(Vector3Int Place, Run Run)> column, bool isOnWall = false) {
                 foreach (int shift in new[] { 0, 14, -14, 22, -22, 30, -30, 38, -38, 46, -46 }) {
-                    if (column.All(h => IsFree(h.Run, h.Place + Vector3Int.right * shift))) {
+                    if (column.All(h => IsFree(h.Run, h.Place + Vector3Int.right * shift, isOnWall))) {
                         return shift;
                     }
                 }
@@ -1608,10 +1617,10 @@ namespace LevelGeneration {
                 return None;
             }
 
-            bool IsFree(Run own, Vector3Int place) => place.x - own.Low.x >= Clearance && own.High.x - place.x >= Clearance && !IsWall(place) && _fittings[own.Path].All(f => (f - place).sqrMagnitude >= Clearance * Clearance)
-                                                      && !_runs.Any(r => r.Axis != PipeAxis.Across && r.Path.Look != PipeLook.Tray && IsAtRod(r, place));
+            bool IsFree(Run own, Vector3Int place, bool isOnWall) => place.x - own.Low.x >= Clearance && own.High.x - place.x >= Clearance && !IsWall(place) && _fittings[own.Path].All(f => (f - place).sqrMagnitude >= Clearance * Clearance)
+                                                      && !_runs.Any(r => r.Axis != PipeAxis.Across && r.Path.Look != PipeLook.Tray && IsAtRod(r, place, isOnWall ? Clearance : place.y + Ceiling - GetScreen(place)));
 
-            static bool IsAtRod(Run run, Vector3Int place) => Mathf.Abs(run.Low.x - place.x) < run.Path.Radius + 7 && GetScreen(run.Low) < place.y + Ceiling && GetScreen(run.High) > GetScreen(place) - Clearance;
+            static bool IsAtRod(Run run, Vector3Int place, int height) => Mathf.Abs(run.Low.x - place.x) < run.Path.Radius + 7 && GetScreen(run.Low) < GetScreen(place) + height && GetScreen(run.High) > GetScreen(place) - Clearance;
 
             AddShelves(shelves);
             // Соседние трубы поперёк комнаты висят на одной тяге
