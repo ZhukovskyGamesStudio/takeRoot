@@ -261,7 +261,7 @@ Shader "TakeRoot/Anomaly"
                     // Дуга живёт четверть секунды, потом тишина. Перед разрядом они чаще
                     float turn = time * (0.75 + _Charge * 0.5) + slot * 0.37;
                     float2 key = float2(slot + floor(turn) * 5, seed);
-                    if (!isDischarge && (frac(turn) > 0.28 || Hash(key + 1) > 0.3 + 0.6 * _Charge))
+                    if (!isDischarge && (frac(turn) > 0.34 || Hash(key + 1) > 0.42 + 0.5 * _Charge))
                     {
                         continue;
                     }
@@ -291,7 +291,7 @@ Shader "TakeRoot/Anomaly"
             }
 
             // ---------- Зыбь ----------
-            #define BLADES 16
+            #define BLADES 18
             float2 GetBlade(int i, float r, float seed, float time, out float height)
             {
                 float way = (i + 0.8 * Hash(float2(i, seed))) * 2.39996;
@@ -321,8 +321,8 @@ Shader "TakeRoot/Anomaly"
                     float2 at = GetBlade(i, r, seed, time, height);
                     float2 pixel = ToPixels(p - at - float2(0, height));
                     float kind = Hash(float2(i + 3, seed)), lean = (Hash(float2(seed, i + 21)) - 0.5) * 2.4;
-                    float reach = 5 + floor(3 * Hash(float2(i, seed + 2)));
-                    if (kind < 0.62)
+                    float reach = 6 + floor(3 * Hash(float2(i, seed + 2)));
+                    if (kind < 0.5)
                     {
                         // Травинка с изгибом, корешок светлее
                         float bent = floor(pixel.y * lean + pixel.y * pixel.y * 0.05 * sign(lean) + 0.5);
@@ -332,7 +332,7 @@ Shader "TakeRoot/Anomaly"
                             Put(paint, pixel.x - bent == width - 1 ? half3(0.2, 0.29, 0.13) : pixel.y < -reach + 3 ? half3(0.78, 0.78, 0.52) : half3(0.5, 0.63, 0.27), 1, 0.1);
                         }
                     }
-                    else if (kind < 0.86)
+                    else if (kind < 0.72)
                     {
                         // Сухой лист
                         float2 turned = float2(pixel.x + pixel.y * sign(lean), pixel.y - pixel.x * sign(lean)) * 0.7;
@@ -342,9 +342,14 @@ Shader "TakeRoot/Anomaly"
                             Put(paint, abs(turned.y) < 0.6 ? half3(0.42, 0.28, 0.13) : turned.y > 0 ? half3(0.8, 0.58, 0.26) : half3(0.62, 0.42, 0.18), 1, 0.1);
                         }
                     }
-                    else if (length((pixel + 0.5) * float2(1, 1.25)) < 3.1)
+                    else
                     {
-                        Put(paint, pixel.y > 0 ? half3(0.5, 0.42, 0.31) : half3(0.29, 0.23, 0.17), 1, 0.05);
+                        // Ком дёрна: сверху трава, снизу земля с корешками
+                        float side = abs(pixel.x + 0.5), top = 3 + floor(3 * Hash(float2(pixel.x, i))), bottom = -5 + floor(side * 0.7) - floor(3 * Hash(float2(i, pixel.x)) * step(side, 4));
+                        if (side < 7 && pixel.y < top && pixel.y >= bottom)
+                        {
+                            Put(paint, pixel.y > 1 ? half3(0.54, 0.66, 0.29) : pixel.y > -1 ? half3(0.35, 0.44, 0.2) : pixel.y > -3 ? half3(0.45, 0.32, 0.21) : half3(0.29, 0.2, 0.14), 1, 0.05);
+                        }
                     }
                 }
             }

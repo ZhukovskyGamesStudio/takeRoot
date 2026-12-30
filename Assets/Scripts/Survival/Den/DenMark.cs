@@ -23,6 +23,11 @@ namespace Survival {
             return mark;
         }
 
+        // Под открытой крышей видно самого хозяина
+        public void SetVisible(bool isVisible) {
+            gameObject.SetActive(isVisible);
+        }
+
         private void Update() {
             transform.localScale = Vector3.one * Mathf.Max(1, Mathf.RoundToInt(_camera.orthographicSize / HalfHeightPerScale));
             float swing = Mathf.Round(Mathf.Sin(Time.unscaledTime * 2f) * Swing / PixelSize) * PixelSize;

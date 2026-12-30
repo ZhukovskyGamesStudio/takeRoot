@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     // Где завелись аномалии. Жарка и студень чаще в домах: там их можно приспособить под тепло или холод
     public class AnomalyPlacer {
-        private const int Tries = 900, OpenTries = 700, OpenWidth = 3, CrownHeight = 8, RoomyCells = 20, MinPlaces = 4;
+        private const int Tries = 900, OpenTries = 700, OpenWidth = 3, CrownHeight = 8, WallCover = 3, RoomyCells = 20, MinPlaces = 4;
 
         private readonly AnomalyConfig _config;
         private readonly DistrictPlan _plan;
@@ -49,7 +49,7 @@ namespace Survival {
             for (int i = 0; i < Tries && rooms.Count > 0; i++) {
                 Room room = rooms[Random.Range(0, rooms.Count)];
                 Vector2Int cell = room.Cells.ElementAt(Random.Range(0, room.Cells.Count));
-                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsWhole(cell, room.Cells.Contains) && HasPlaceNear(cell, room) && IsApart(cell)) {
+                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsWhole(cell, room.Cells.Contains) && HasPlaceNear(cell, room) && IsApart(cell) && (i > OpenTries || IsClearFloor(cell, room))) {
                     return cell;
                 }
             }
@@ -67,6 +67,20 @@ namespace Survival {
             }
 
             return null;
+        }
+
+        // Не под столом и не за окном ближней стены: та рисуется поверх четырёх клеток
+        private bool IsClearFloor(Vector2Int center, Room room) {
+            for (int x = -2; x <= 2; x++) {
+                for (int y = -WallCover; y <= 1; y++) {
+                    Vector2Int cell = center + new Vector2Int(x, y);
+                    if (!room.Cells.Contains(cell) || y >= -1 && _grid.IsOccupiedPos(cell.x, cell.y)) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         // Крона дерева и стена дома, стоящие ближе к камере, закрыли бы её

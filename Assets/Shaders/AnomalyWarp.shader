@@ -56,7 +56,6 @@ Shader "TakeRoot/AnomalyWarp"
                 float2 p = SnapToPixel(input.offset);
                 float time = floor(_Time.y * FRAMES) / FRAMES, r = _Shape.x, seed = _Shape.y;
                 float2 shift = 0;
-                half light = 1;
                 if (_Kind < 0.5)
                 {
                     // Столб горячего воздуха: ходит вбок, кверху слабеет
@@ -68,15 +67,14 @@ Shader "TakeRoot/AnomalyWarp"
                     // Картинка колышется, как отражение в воде, волны идут к середине
                     float d = Flat(p - float2(0, 0.35));
                     float power = saturate((1 - d / (r * 1.12)) * 3);
-                    float wave = sin(d * 5.2 + time * 1.1 + Noise(p * 0.9 + seed) * 3.5);
-                    shift = floor(normalize(p + 0.001) * wave * 3.6 * power + 0.5);
-                    light = wave * power > 0.72 ? 1.1 : wave * power < -0.78 ? 0.9 : 1;
+                    float wave = sin(d * 4.2 + time * 1.1 + Noise(p * 0.9 + seed) * 4);
+                    shift = floor(normalize(p + 0.001) * wave * 3 * power + 0.5);
                 }
 
-                clip(any(shift != 0) || light != 1 ? 1 : -1);
+                clip(any(shift != 0) ? 1 : -1);
                 float2 uv = input.screen;
                 float2 perCell = float2(ddx(uv.x) / ddx(input.offset.x), ddy(uv.y) / ddy(input.offset.y));
-                return half4(SAMPLE_TEXTURE2D_LOD(_CameraSortingLayerTexture, sampler_CameraSortingLayerTexture, uv + shift / PIXELS * perCell, 0).rgb * light, 1);
+                return half4(SAMPLE_TEXTURE2D_LOD(_CameraSortingLayerTexture, sampler_CameraSortingLayerTexture, uv + shift / PIXELS * perCell, 0).rgb, 1);
             }
             ENDHLSL
         }

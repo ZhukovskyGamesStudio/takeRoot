@@ -35,7 +35,7 @@ namespace Survival {
             _services.RegisterSingle<IWoundService>(wounds);
             _services.RegisterSingle<IShelterService>(new ShelterService(rooms, threats, Single<IInputService>(), update, map, news));
 
-            DenService den = new(configs.Den, _plan, update, network, rooms, weather, Single<ILootService>(), noise, threats, wounds, grid, map, clock, news);
+            DenService den = new(configs.Den, _plan, update, network, rooms, weather, Single<ILootService>(), noise, threats, wounds, grid, map, clock, news, Single<IFogOfWarService>());
             _services.RegisterSingle<IDenService>(den);
 
             CrowdSenses senses = new(configs.Crowd, map, rooms, weather, wounds, mood, new DoorBreaker(grid), news);

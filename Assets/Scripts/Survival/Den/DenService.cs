@@ -29,6 +29,7 @@ namespace Survival {
         private readonly List<PointSource> _cold = new();
         private readonly Func<DenHeart, Vector2Int, Bear> _createBear;
 
+        private readonly IFogOfWarService _fog;
         private DenMark _mark;
         private float _startTime, _nextSlow;
         private bool _isWarned;
@@ -43,7 +44,8 @@ namespace Survival {
         public event Action Cleared;
 
         public DenService(DenConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, IRoomService rooms, IWeatherService weather, ILootService loot,
-            INoiseService noise, IThreatService threats, IWoundService wounds, IGridService grid, GiantMap map, DangerClock clock, DangerNews news) {
+            INoiseService noise, IThreatService threats, IWoundService wounds, IGridService grid, GiantMap map, DangerClock clock, DangerNews news, IFogOfWarService fog) {
+            _fog = fog;
             _config = config;
             _plan = plan;
             _update = update;
@@ -121,10 +123,11 @@ namespace Survival {
         }
 
         private int GetFreeSpace(Vector2Int cell) {
-            const int half = 2;
+            // Прилавок в трёх клетках ближе к камере ещё закрывал бы спящего
+            const int half = 3, below = 4, above = 1;
             int free = 0;
             for (int x = -half; x <= half; x++) {
-                for (int y = -1; y <= half; y++) {
+                for (int y = -below; y <= above; y++) {
                     free += _map.IsFree(cell + new Vector2Int(x, y)) ? 1 : 0;
                 }
             }
@@ -151,6 +154,7 @@ namespace Survival {
             }
 
             WarnNearby();
+            _mark.SetVisible(_fog.OpaqueRoofs.Any(r => r.Contains(Den.House.Area.center)));
         }
 
         // Зимой холод ему нипочём, а чужой свет мешает всегда
