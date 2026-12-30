@@ -117,7 +117,8 @@ namespace LevelGeneration {
             tiler.Merge();
             tiler._paths.ForEach(DropAtTurn);
             tiler._paths.ForEach(tiler.LevelRiser);
-            tiler.LeaveSideWalls();
+            // Стояк дальше ищут по началу трубы
+            tiler._paths.Where(p => p.Start != PipeEnd.Ceiling && p.End == PipeEnd.Ceiling).ToList().ForEach(Reverse);
             tiler.NudgeFromWalls();
             tiler.FindHosts();
             tiler.ArrangeRisers();
@@ -322,94 +323,6 @@ namespace LevelGeneration {
             if (GetAxis(points[turn - 2], points[turn - 1]) == GetAxis(points[turn - 1], points[turn])) {
                 points.RemoveAt(turn - 1);
             }
-        }
-
-        // Стояки приходят и внутрь боковых стен. Чашка и гильза на срезе стены непонятны, поэтому труба идёт рядом со стеной
-        private void LeaveSideWalls() {
-            const int aside = Half + 14;
-            List<Path> risers = new();
-            foreach (Path path in _paths) {
-                if (path.Start != PipeEnd.Ceiling && path.End == PipeEnd.Ceiling) {
-                    Reverse(path);
-                }
-
-                if (path.Start == PipeEnd.Ceiling && PipeSheet.HasSockets(path.Look) && GetColumnRows(path).Any(y => IsInSideWall(new Vector3Int(path.Points[0].x, y, 0)))) {
-                    risers.Add(path);
-                }
-            }
-
-            foreach (List<Path> column in risers.GroupBy(p => p.Points[0].x).Select(g => g.ToList())) {
-                int x = column[0].Points[0].x;
-                List<int> sides = new[] { aside, -aside }.Where(s => column.All(p => HasRoom(p, s) && GetColumnRows(p).All(y => !IsInSideWall(new Vector3Int(x + s, y, 0)) && _plan.IsInside(new Vector2Int(GetCell(x + s), GetCell(y)))))).OrderBy(s => column.Sum(p => GetColumnRows(p).Count(y => _paths.Any(o => !column.Contains(o) && IsAcross(o, new Vector3Int(x + s, y, 0)))))).ToList();
-                if (sides.Count == 0) {
-                    continue;
-                }
-
-                // Отводы, которые входят в этот стояк, идут за ним
-                int low = column.Min(p => GetColumnRows(p).Min()), high = column.Max(p => GetColumnRows(p).Max());
-                foreach (Path path in _paths) {
-                    if (IsOnColumn(path.Points[0])) {
-                        Shift(path.Points);
-                    }
-
-                    if (IsOnColumn(path.Points[^1])) {
-                        path.Points.Reverse();
-                        Shift(path.Points);
-                        path.Points.Reverse();
-                    }
-                }
-
-                bool IsOnColumn(Vector3Int point) => point.x == x && point.y >= low && point.y <= high;
-
-                void Shift(List<Vector3Int> points) {
-                    for (int i = 0; i < points.Count && points[i].x == x; i++) {
-                        points[i] += Vector3Int.right * sides[0];
-                    }
-                }
-            }
-
-            // Чашка перед боковой стеной на экране лежит на её срезе. Отвод вбок просто начинается ближе
-            foreach (List<Vector3Int> points in _paths.Where(p => p.Start == PipeEnd.Ceiling && PipeSheet.HasSockets(p.Look)).Select(p => p.Points)) {
-                if (points.Count > 2 && GetAxis(points[0], points[1]) == PipeAxis.Up && GetAxis(points[1], points[2]) == PipeAxis.Across && Mathf.Abs(points[2].x - points[1].x) > aside * 2 && IsOverSideWall(points[0])) {
-                    int x = GetCell(points[0].x) * Size + System.Math.Sign(points[2].x - points[1].x) * aside;
-                    points[0] = new Vector3Int(x, points[0].y, points[0].z);
-                    points[1] = new Vector3Int(x, points[1].y, points[1].z);
-                }
-            }
-
-            // До магистрали ближе, чем до свободного места: стояк встаёт по другую её сторону или за стеной
-            foreach (Path path in _paths.Where(p => p.Start == PipeEnd.Ceiling && PipeSheet.HasSockets(p.Look))) {
-                List<Vector3Int> points = path.Points;
-                if (points.Count < 3 || GetAxis(points[0], points[1]) != PipeAxis.Up || GetAxis(points[1], points[2]) != PipeAxis.Across || !IsSideWall(points[0]) && !IsOverSideWall(points[0])) {
-                    continue;
-                }
-
-                int side = System.Math.Sign(points[2].x - points[1].x);
-                foreach (int away in new[] { 28, 36, 44, 52, 60, 68, 76, -56, -64, -72 }) {
-                    int x = points[2].x + side * away;
-                    Vector3Int top = new(x, points[0].y, points[0].z), low = new(x, points[1].y, points[1].z);
-                    if (IsRoom(low) && !IsOverSideWall(top + Vector3Int.right * Clearance) && !IsOverSideWall(top + Vector3Int.left * Clearance) && !_paths.Any(p => p != path && IsAcross(p, low))) {
-                        (points[0], points[1]) = (top, low);
-                        break;
-                    }
-                }
-            }
-
-            // За поворотом вбок остаётся место на колено
-            static bool HasRoom(Path path, int side) {
-                int x = path.Points[0].x, turn = path.Points.FindIndex(p => p.x != x);
-                return turn < 0 || Mathf.Abs(path.Points[turn].x - x - side) >= Size && path.Points[turn].x > x + side == path.Points[turn].x > x;
-            }
-
-            // Ряды, через которые труба проходит на том же месте, где стоит стояк
-            static IEnumerable<int> GetColumnRows(Path path) {
-                List<Vector3Int> leg = path.Points.TakeWhile(p => p.x == path.Points[0].x).ToList();
-                int low = leg.Min(p => p.y), high = leg.Max(p => p.y);
-                return Enumerable.Range(0, (high - low) / Size + 1).Select(i => low + i * Size);
-            }
-
-            // Или на стыке боковой стены с поперечной
-            bool IsInSideWall(Vector3Int place) => IsWall(place) && (IsSideWall(place) || IsSideWall(place + Vector3Int.up * Size) || IsSideWall(place + Vector3Int.down * Size));
         }
 
         // Крайний стояк пучка вплотную к боковой стене: чашка и хомут легли бы на её срез, поэтому весь пучок чуть отходит
