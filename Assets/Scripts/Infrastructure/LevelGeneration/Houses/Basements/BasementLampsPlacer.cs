@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -40,12 +41,35 @@ namespace LevelGeneration {
             }
         }
 
+        // Трубы проложены: светильник, который загородили они или сдвинутый шкаф, переезжает по той же стене, а если некуда — под потолок.
+        // isBehindPipes — место на экране и где оно стоит вглубь
+        public void MoveHidden(Func<Rect, float, bool> isBehindPipes) {
+            foreach (WallItemPlan lamp in _plan.WallItems.Where(i => i.Type == WallItemType.BasementLamp).ToList()) {
+                _plan.WallItems.Remove(lamp);
+                RoomPlan room = _plan.Rooms.Find(r => r.Cells.Contains(lamp.Position + Vector2Int.down));
+                if (!IsHidden(lamp.Position) && _space.IsFree(room, WallItemType.BasementLamp, lamp.Position)) {
+                    _plan.WallItems.Add(lamp);
+                    continue;
+                }
+
+                if (HangOnWall(room, lamp.Position.x, w => w.y == lamp.Position.y && !IsHidden(w)) == null) {
+                    Hang(room, lamp.Position + Vector2.down * (WallLampReach / 2f));
+                }
+            }
+
+            bool IsHidden(Vector2Int wall) {
+                WallItemShape shape = WallItemShapes.Get(WallItemType.BasementLamp);
+                float face = wall.y - 0.5f;
+                return isBehindPipes(new Rect(wall.x - 0.5f, face + shape.Bottom, shape.Width, shape.Height), face);
+            }
+        }
+
         private void Hang(RoomPlan room, Vector2 position) {
             _plan.CeilingLamps.Add(room.Cells.OrderBy(c => (c - position).sqrMagnitude).ThenBy(c => c.x).ThenBy(c => c.y).First());
         }
 
-        private Vector2Int? HangOnWall(RoomPlan room, float x) {
-            List<Vector2Int> places = _space.GetVisibleWalls(room).Where(w => !IsForPipes(w) && !IsBehindStairs(w) && _space.IsFree(room, WallItemType.BasementLamp, w)).ToList();
+        private Vector2Int? HangOnWall(RoomPlan room, float x, Func<Vector2Int, bool> isGood = null) {
+            List<Vector2Int> places = _space.GetVisibleWalls(room).Where(w => !IsForPipes(w) && !IsBehindStairs(w) && isGood?.Invoke(w) != false && _space.IsFree(room, WallItemType.BasementLamp, w)).ToList();
             if (places.Count == 0) {
                 return null;
             }

@@ -9,9 +9,6 @@ namespace LevelGeneration {
         private const float FarAway = 13f;
         private const int MinInRow = 3;
 
-        // Больше стольких ступеней и дверей не загораживает: ряд рвётся
-        private const int MaxHidden = 4;
-
         // Труба вдоль ряда стояков: на столько точек от стены и на такой высоте, выше — над дверями. У дома торцом подача и обратка лежат рядом
         private const int ToWall = 22, ToWallAside = 40, FeedHeight = 156, ReturnHeight = 138, HighFeedHeight = 176, HighReturnHeight = 158;
 
@@ -42,29 +39,33 @@ namespace LevelGeneration {
             _mains = new[] { feed, back };
             _getShift = getShift;
             foreach (Vector2Int riser in risers) {
-                router.ReserveRiser(NetworkKind.Heat, PipeThickness.Thin, GetTop(riser, 0));
-                router.ReserveRiser(NetworkKind.Heat, PipeThickness.Thin, GetTop(riser, 1));
+                router.ReserveRiser(NetworkKind.Heat, false, PipeThickness.Thin, GetTop(riser, 0));
+                router.ReserveRiser(NetworkKind.Heat, true, PipeThickness.Thin, GetTop(riser, 1));
             }
 
+            router.MoveRisers();
             foreach (IGrouping<float, Vector2Int> line in risers.GroupBy(r => _axes.ToAxes(r, 0f).y)) {
                 if (Mathf.Abs(line.Key - feed.Across) < FarAway || line.Count() < MinInRow) {
                     _single.AddRange(line);
                 } else {
-                    Split(line.OrderBy(_axes.GetAlong).ToList(), substation);
+                    Split(line.OrderBy(GetDrop).ToList(), substation);
                 }
             }
         }
 
-        // Ряд ложится с той стороны от стены и на той высоте, где загородит меньше дверей и ламп.
-        // Перед лестничным маршем труба не идёт, разве что с краю: по сторонам от него свои ряды
+        // Где вдоль дома стояк выходит из потолка
+        private float GetDrop(Vector2Int riser) => _router.GetDrop(GetTop(riser, 0)).x;
+
+        // Ряд ложится с той стороны от стены и на той высоте, где реже рвётся.
+        // Перед маршем, шахтой и дверью труба не идёт: по сторонам от них свои ряды
         private void Split(List<Vector2Int> line, FurniturePlan substation) {
-            float across = _axes.ToAxes(line[0], 0f).y, start = _axes.GetAlong(line[0]), end = _axes.GetAlong(line[^1]);
-            Vector2[] place = GetPlaces(across, substation).OrderBy(p => CountHidden(p, start, end)).First();
+            float across = _axes.ToAxes(line[0], 0f).y;
+            Vector2[] place = GetPlaces(across, substation).OrderBy(p => Enumerable.Range(1, line.Count - 1).Count(i => IsForbidden(p, GetDrop(line[i - 1]), GetDrop(line[i])))).ThenBy(p => CountHidden(p, GetDrop(line[0]), GetDrop(line[^1]))).First();
             bool isBySource = false;
             List<Vector2Int> part = new();
             for (int i = 0; i < line.Count; i++) {
                 part.Add(line[i]);
-                if (i < line.Count - 1 && CountHidden(place, _axes.GetAlong(line[i]), _axes.GetAlong(line[i + 1])) <= MaxHidden) {
+                if (i < line.Count - 1 && !IsForbidden(place, GetDrop(line[i]), GetDrop(line[i + 1]))) {
                     continue;
                 }
 
@@ -72,13 +73,24 @@ namespace LevelGeneration {
                     AddRow(part, place, substation, ref isBySource);
                 } else {
                     _single.AddRange(part);
+                    _router.MoveRiser(GetTop(line[i], 0), true);
+                    _router.MoveRiser(GetTop(line[i], 1), true);
                 }
 
                 part = new List<Vector2Int>();
             }
         }
 
-        private int CountHidden(Vector2[] place, float start, float end) => place.Sum(p => _router.CountHidden(new Vector3(start, p.x, p.y), new Vector3(end, p.x, p.y)));
+        private bool IsForbidden(Vector2[] place, float start, float end) => place.Any(p => _router.IsForbidden(new Vector3(start, p.x, p.y), new Vector3(end, p.x, p.y)));
+
+        private bool IsForbidden(Vector2[] place, (float Start, float End) reach) => IsForbidden(place, reach.Start, reach.End);
+
+        // Ряд вместе с местом напротив узла
+        private (float Start, float End) GetReach(List<Vector2Int> risers, FurniturePlan substation) {
+            return (Mathf.Min(risers.Min(GetDrop), _axes.GetAlong(substation.Footprint.min)), Mathf.Max(risers.Max(GetDrop), _axes.GetAlong(substation.Footprint.max)));
+        }
+
+        private float CountHidden(Vector2[] place, float start, float end) => place.Sum(p => _router.CountHidden(new Vector3(start, p.x, p.y), new Vector3(end, p.x, p.y)));
 
         // Где поперёк дома и на какой высоте могут лежать подача и обратка ряда
         private IEnumerable<Vector2[]> GetPlaces(float across, FurniturePlan substation) {
@@ -100,17 +112,28 @@ namespace LevelGeneration {
         // Трубы от теплового узла подключатся к ряду напротив него. Дотянуться до узла может один ряд у стены, и не мимо марша
         private void AddRow(List<Vector2Int> risers, Vector2[] place, FurniturePlan substation, ref bool isBySource) {
             Row row = new() { Risers = risers, Mains = new BasementMain[2] };
-            List<Vector2Int> ends = risers;
-            if (substation != null && !isBySource) {
-                List<Vector2Int> longer = risers.Append(substation.Footprint.min).Append(substation.Footprint.max).ToList();
-                float start = longer.Min(_axes.GetAlong), end = longer.Max(_axes.GetAlong), first = risers.Min(_axes.GetAlong), last = risers.Max(_axes.GetAlong);
-                row.IsBySource = isBySource = CountHidden(place, start, first) <= MaxHidden && CountHidden(place, last, end) <= MaxHidden;
-                ends = isBySource ? longer : risers;
+            float first = risers.Min(GetDrop), last = risers.Max(GetDrop);
+            if (substation != null && !isBySource && !IsForbidden(place, GetReach(risers, substation))) {
+                row.IsBySource = isBySource = true;
+                (first, last) = GetReach(risers, substation);
+            }
+
+            // Крайняя ветка подключится чуть дальше стояка, если там свободно
+            // а трубы к узлу обойдут его сбоку
+            const float step = 0.25f;
+            float tail = row.IsBySource ? 4f : 1f;
+            float left = 0f, right = 0f;
+            while (left < tail && !IsForbidden(place, first - left - step, first)) {
+                left += step;
+            }
+
+            while (right < tail && !IsForbidden(place, last, last + right + step)) {
+                right += step;
             }
 
             for (int i = 0; i < 2; i++) {
                 row.Mains[i] = new BasementMain(NetworkKind.Heat, i == 1, PipeThickness.Middle, place[i].x, place[i].y);
-                _router.Reserve(row.Mains[i], ends.Min(_axes.GetAlong) - 1f, ends.Max(_axes.GetAlong) + 1f);
+                _router.Reserve(row.Mains[i], first - left, last + right);
             }
 
             _rows.Add(row);
@@ -141,7 +164,7 @@ namespace LevelGeneration {
                     } else if (isBySource) {
                         _router.AddBridge(row.Mains[i], _sources[i], PipeThickness.Middle);
                     } else {
-                        _router.AddBridge(row.Mains[i], _mains[i], (float)row.Risers.Average(_axes.GetAlong) + i, PipeThickness.Middle);
+                        _router.AddBridge(row.Mains[i], _mains[i], row.Risers.Average(GetDrop) + i, PipeThickness.Middle);
                     }
 
                     row.Risers.ForEach(r => AddRiser(row.Mains[i], r, i));

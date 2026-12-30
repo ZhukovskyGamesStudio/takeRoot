@@ -8,10 +8,10 @@ namespace LevelGeneration {
         private const float CellsPerMeter = 2f;
 
         // near — напротив чего, в клетках вдоль стены. max — дальше этого только если иначе некуда. getPenalty — чем внутри мешает это место, меньше — лучше
-        public static HouseInlet Add(HousePlan house, NetworkKind kind, Side side, int near, int max = int.MaxValue, System.Func<Vector2Int, int> getPenalty = null) {
+        public static HouseInlet Add(HousePlan house, NetworkKind kind, Side side, int near, int max = int.MaxValue, System.Func<Vector2Int, float> getPenalty = null) {
             List<Vector2Int> places = GetOuterWalls(house, side);
             List<Vector2Int> free = places.Where(p => house.Inlets.All(i => (i.Position - p).magnitude >= GetGap(kind, i.Kind))).ToList();
-            HouseInlet inlet = new() { Kind = kind, Side = side, Position = (free.Count > 0 ? free : places).OrderBy(p => getPenalty?.Invoke(p) ?? 0).ThenBy(p => GetAlong(p, side) > max).ThenBy(p => Mathf.Abs(GetAlong(p, side) - near)).ThenBy(p => GetAlong(p, side)).First() };
+            HouseInlet inlet = new() { Kind = kind, Side = side, Position = (free.Count > 0 ? free : places).OrderBy(p => getPenalty?.Invoke(p) ?? 0f).ThenBy(p => GetAlong(p, side) > max).ThenBy(p => Mathf.Abs(GetAlong(p, side) - near)).ThenBy(p => GetAlong(p, side)).First() };
             house.Inlets.Add(inlet);
             return inlet;
         }

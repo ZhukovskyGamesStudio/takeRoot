@@ -12,6 +12,9 @@ namespace LevelGeneration {
         private const float DoorHeight = 4f;
         private const float CornerCost = 1.5f;
 
+        // Столько стояка у потолка занято, пока его не подключили
+        private const float RiserLength = 0.75f;
+
         // Спуск перед трубами на стене прохода: половина самой толстой из них
         private const float ToWallPipes = 6f / 32f;
 
@@ -38,15 +41,27 @@ namespace LevelGeneration {
         private readonly BasementAxes _axes;
         private readonly List<BasementPipe> _pipes = new();
         private readonly List<Route> _routes = new();
+
+        // Места оборудования с патрубками, в клетках дома
+        private readonly List<Rect> _devices = new();
         private readonly Dictionary<Vector3, BasementPipe> _risers = new();
 
+        // Стояк этажа — место, где он выходит из потолка подвала
+        private readonly Dictionary<Vector3, Vector3> _drops = new();
+
+        // Отсюда уже пробовали, и дороги не нашлось
+        private readonly HashSet<Vector3> _tried = new();
+
         // Обходы ищем, только когда прямого пути нет
-        private bool _isDetouring;
+        private bool _isDetouring, _isNear;
 
         // Проложенная труба и все пути, которыми она могла бы пройти
         private class Route {
             public BasementPipe Pipe, Source, Joined;
             public System.Func<IEnumerable<(Vector3[] Way, BasementPipe Target)>> GetWays;
+
+            // Опустить стояк в другом месте, откуда дорога до магистралей прямая
+            public System.Action MoveStart;
         }
 
         public BasementRouter(HousePlan basement, BasementAxes axes) {
@@ -55,8 +70,15 @@ namespace LevelGeneration {
             _mains = basement.Mains;
             _size = axes.IsUpright ? new Vector2Int(basement.Size.y, basement.Size.x) : basement.Size;
             // Над лестницей проём в потолке, а в шахте лифта трубам делать нечего
-            foreach (RectInt area in basement.Stairs.Select(s => s.Area).Concat(basement.Rooms.Where(r => r.Type == RoomType.LiftShaft).Select(r => r.Bounds))) {
-                AddObstacle(area, WallsView.FULL_WALL_HEIGHT);
+            foreach (StairsPlan stairs in basement.Stairs) {
+                AddObstacle(stairs.Area, WallsView.FULL_WALL_HEIGHT);
+            }
+
+            // Шахта занята вместе со стенами. На экране её видно сверху, как пол
+            foreach (RectInt room in basement.Rooms.Where(r => r.Type == RoomType.LiftShaft).Select(r => r.Bounds)) {
+                RectInt shaft = new(room.position - Vector2Int.one, room.size + Vector2Int.one * 2);
+                AddObstacle(shaft, WallsView.FULL_WALL_HEIGHT);
+                _space.AddView(new Rect(shaft.xMin - 0.5f, shaft.yMin - 0.5f, shaft.width, shaft.height), shaft.yMax - 0.5f, false);
             }
 
             foreach (StairsPlan stairs in basement.Stairs) {
@@ -71,11 +93,6 @@ namespace LevelGeneration {
                 }
             }
 
-            foreach (WallItemPlan item in basement.WallItems) {
-                WallItemShape shape = WallItemShapes.Get(item.Type);
-                AddView(new RectInt(item.Position, new Vector2Int(shape.Width, 1)), shape.Bottom, shape.Bottom + shape.Height);
-            }
-
             foreach (Vector2Int cell in basement.Walls.Concat(basement.Passages.SelectMany(p => p.Area.GetCells()))) {
                 _space.AddWall(axes.IsUpright ? new Vector2Int(cell.y, cell.x) : cell);
             }
@@ -84,6 +101,7 @@ namespace LevelGeneration {
                 AddObstacle(item.Footprint, BasementDevice.GetTop(item));
                 if (BasementDevice.HasFlanges(item)) {
                     AddView(item.Footprint, 0f, BasementDevice.GetDrawnTop(item), true);
+                    _devices.Add(new Rect(item.Footprint.xMin - 0.5f, item.Footprint.yMin - 0.5f, item.Footprint.width, item.Footprint.height));
                 }
             }
         }
@@ -158,11 +176,22 @@ namespace LevelGeneration {
 
         // От стояка или патрубка до магистрали либо до её ветки по соседству
         public BasementPipe AddBranch(BasementMain main, PipeStart start, PipeThickness thickness) {
+            Vector3 top = start.Point;
+            bool isRiser = start.End == PipeEnd.Ceiling && _drops.ContainsKey(top);
+            start = isRiser ? new PipeStart(GetDrop(top), PipeEnd.Ceiling) : start;
             BasementPipe pipe = Create(main, thickness, start.End);
             main.Branches.Add(pipe);
             float radius = BasementSpace.GetRadius(pipe.Kind, thickness);
-            Lay(new Route { Pipe = pipe, GetWays = () => GetWaysToMain(main, start.Point, radius).Select(w => (start.Lead(w), main.Pipe)).Concat(main.Branches.Where(b => b != pipe && b.Way != null && b.Start != PipeEnd.Joint).SelectMany(b => GetWaysToBranch(b, start.Point).Select(w => (start.Lead(w), b)))) }, start.Point);
+            Lay(new Route { Pipe = pipe, GetWays = () => GetWaysToMain(main, start.Point, radius).Where(w => start.End != PipeEnd.Device || IsFromAbove(w[0], w[1])).Select(w => (start.Lead(w), main.Pipe)).Concat(main.Branches.Where(b => b != pipe && b.Way != null && b.Start != PipeEnd.Joint).SelectMany(b => GetWaysToBranch(b, start.Point).Select(w => (start.Lead(w), b)))), MoveStart = isRiser ? MoveStart : null }, start.Point);
             return pipe;
+
+            void MoveStart() {
+                PutRiser(new BasementPipe { Kind = pipe.Kind, IsReturn = pipe.IsReturn, Thickness = thickness }, top, start.Point);
+                _tried.Add(start.Point);
+                MoveRiser(top, true);
+                start = new PipeStart(GetDrop(top), PipeEnd.Ceiling);
+                TakeRiser(start.Point);
+            }
         }
 
         // Перемычка между двумя магистралями. near — где вдоль дома ей лучше встать
@@ -187,17 +216,67 @@ namespace LevelGeneration {
         // От ввода к патрубку или к щиту первого этажа
         public void Connect(NetworkKind kind, bool isReturn, PipeThickness thickness, PipeStart start, Vector3 to, PipeEnd end = PipeEnd.Device) {
             BasementPipe pipe = new() { Kind = kind, IsReturn = isReturn, Thickness = thickness, Start = start.End, End = end };
-            Lay(new Route { Pipe = pipe, GetWays = () => GetWays(start.Point, to, GetHeights()).Concat(_isDetouring ? GetWaysAround(start.Point, to) : Enumerable.Empty<Vector3[]>()).Select(w => (start.Lead(w), (BasementPipe)null)) }, start.Point);
+            TakeRiser(to);
+            Lay(new Route { Pipe = pipe, GetWays = () => GetWays(start.Point, to, GetHeights()).Concat(_isDetouring ? GetWaysAround(start.Point, to) : Enumerable.Empty<Vector3[]>()).Where(w => end != PipeEnd.Device || IsFromAbove(w[^1], w[^2])).Select(w => (start.Lead(w), (BasementPipe)null)) }, start.Point);
         }
 
+        // В шкаф под потолком кабель спускается сверху, а не заходит петлёй снизу
+        private static bool IsFromAbove(Vector3 flange, Vector3 turn) => flange.z < LowestAbove || turn.z >= flange.z;
+
         // Здесь будет стояк: у потолка мимо него обойдут и те, кто ляжет раньше
-        public void ReserveRiser(NetworkKind kind, PipeThickness thickness, Vector3 top) {
-            const float length = 0.75f;
-            if (!_risers.ContainsKey(top)) {
-                BasementPipe pipe = _risers[top] = new BasementPipe { Kind = kind, Thickness = thickness };
-                _space.Add(pipe, new[] { top, top + Vector3.back * length });
+        public void ReserveRiser(NetworkKind kind, bool isReturn, PipeThickness thickness, Vector3 top) {
+            if (!_drops.ContainsKey(top)) {
+                PutRiser(new BasementPipe { Kind = kind, IsReturn = isReturn, Thickness = thickness }, top, top);
             }
         }
+
+        // Известны все стояки: те, что над маршем и перед дверью, проходят в перекрытии до свободного места сбоку
+        public void MoveRisers() => _drops.Keys.ToList().ForEach(t => MoveRiser(t, false));
+
+        // isStraight — ему идти до магистралей одному: заодно обойдёт в перекрытии двери и приборы на этом пути
+        public void MoveRiser(Vector3 top, bool isStraight) {
+            const float step = 0.25f, inSlab = 0.25f;
+            const int steps = 40;
+            Vector3 old = _drops[top], down = Vector3.back * RiserLength;
+            BasementPipe pipe = _risers[old];
+            float radius = BasementSpace.GetRadius(pipe.Kind, pipe.Thickness), wall = _axes.GetAcross(0);
+            // Лучше там, откуда и до магистралей прямая дорога
+            float GetHidden(Vector3 place) => _space.CountHidden(place + down, new Vector3(place.x, wall, place.z - RiserLength), radius);
+            // И не прямо над прибором: там подводки к нему
+            bool IsBad(Vector3 place) => _space.IsForbidden(place, place + down, radius) || _devices.Any(d => d.Contains((Vector2)_axes.ToAxes(place)));
+            if (!_tried.Contains(old) && !IsBad(old) && (!isStraight || GetHidden(old) == 0f)) {
+                return;
+            }
+
+            _space.Remove(pipe);
+            _risers.Remove(old);
+            // Сбоку на экране
+            Vector3 aside = _axes.ToAxes(Vector3.right) * step;
+            Vector3 drop = Enumerable.Range(1, steps * 2).Select(i => top + aside * ((i + 1) / 2 * (i % 2 == 0 ? 1 : -1)))
+                .Where(p => IsInside(p) && !IsBad(p) && !_tried.Contains(p) && !_space.IsInSideWall(p, _axes.ToAxes(Vector3.up)) && _drops.Keys.All(t => t == top || (t - p).magnitude > step) && _space.GetHits(pipe, new[] { p, p + down }).Count == 0)
+                .OrderBy(GetHidden).ThenBy(p => _space.GetHits(pipe, new[] { p + down, new Vector3(p.x, wall, p.z - RiserLength) }).Count).DefaultIfEmpty(old).First();
+            PutRiser(pipe, top, drop);
+            _pipes.RemoveAll(p => p.IsBuried && p.Way[0] == top);
+            if (drop != top) {
+                Vector3 up = Vector3.forward * inSlab;
+                _pipes.Add(new BasementPipe { Kind = pipe.Kind, IsReturn = pipe.IsReturn, Thickness = pipe.Thickness, Way = new[] { top, top + up, drop + up, drop }, Start = PipeEnd.Ceiling, End = PipeEnd.Ceiling, IsBuried = true });
+            }
+        }
+
+        private void TakeRiser(Vector3 drop) {
+            if (_risers.Remove(drop, out BasementPipe riser)) {
+                _space.Remove(riser);
+            }
+        }
+
+        private void PutRiser(BasementPipe pipe, Vector3 top, Vector3 drop) {
+            _drops[top] = drop;
+            _risers[drop] = pipe;
+            _space.Add(pipe, new[] { drop, drop + Vector3.back * RiserLength });
+        }
+
+        // Где стояк на самом деле выходит из потолка
+        public Vector3 GetDrop(Vector3 top) => _drops.GetValueOrDefault(top, top);
 
         // Готовый путь
         public void Add(BasementPipe pipe) {
@@ -209,14 +288,38 @@ namespace LevelGeneration {
         public bool IsFree(Vector3 from, Vector3 to) => _space.GetHits(new BasementPipe { Kind = NetworkKind.Heat, Thickness = PipeThickness.Big }, new[] { from, to }).Count == 0;
 
         // Сколько ступеней марша, дверей и приборов загородит прямая труба
-        public int CountHidden(Vector3 from, Vector3 to) {
+        public float CountHidden(Vector3 from, Vector3 to) {
             const float radius = 0.2f;
             return _space.CountHidden(from, to, radius);
         }
 
+        public bool IsForbidden(Vector3 from, Vector3 to) => _space.IsForbidden(from, to, BasementSpace.GetRadius(NetworkKind.Heat, PipeThickness.Middle));
+
+        public bool IsBehindPipes(Rect area, float depth) => _space.IsBehindPipes(area, depth);
+
         // Ещё раз разводит те, что всё-таки столкнулись: теперь известны все
         public void Settle() {
             const int rounds = 3;
+            Untangle(rounds);
+            // Так и не обошёл дверь или соседа: пусть выйдет из потолка в другом месте, а не вышло там — в следующем
+            for (int i = 0; i < rounds; i++) {
+                List<Route> bad = _routes.Where(r => r.MoveStart != null && GetHits(r).Count > 0).ToList();
+                if (bad.Count == 0) {
+                    return;
+                }
+
+                foreach (Route route in bad) {
+                    List<Route> branches = _routes.Where(r => r.Joined == route.Pipe).ToList();
+                    branches.Prepend(route).ToList().ForEach(r => _space.Remove(r.Pipe));
+                    route.MoveStart();
+                    branches.Prepend(route).ToList().ForEach(r => Pick(r));
+                }
+
+                Untangle(1);
+            }
+        }
+
+        private void Untangle(int rounds) {
             for (int i = 0; i < rounds; i++) {
                 List<Route> bad = _routes.Where(r => GetHits(r).Count > 0).ToList();
                 if (bad.Count == 0) {
@@ -228,10 +331,7 @@ namespace LevelGeneration {
         }
 
         private void Lay(Route route, Vector3 start) {
-            if (_risers.Remove(start, out BasementPipe riser)) {
-                _space.Remove(riser);
-            }
-
+            TakeRiser(start);
             _routes.Add(route);
             _pipes.Add(route.Pipe);
             Pick(route);
@@ -299,8 +399,17 @@ namespace LevelGeneration {
 
         // Самый короткий путь, на котором никого не задеть
         private void Pick(Route route, bool isUntangling = false) {
+            // Почти всегда хватает и близкого места: дальние перебираем, только если там тесно
+            const float good = 7f;
             _isDetouring = isUntangling;
+            _isNear = !isUntangling;
             float cost = Find(route, float.MaxValue);
+            if (_isNear && cost - GetLength(route.Pipe.Way) > good) {
+                _isNear = false;
+                cost = Mathf.Min(cost, Find(route, cost));
+            }
+
+            _isNear = false;
             if (cost - GetLength(route.Pipe.Way) >= BasementSpace.BadCost && !isUntangling) {
                 _isDetouring = true;
                 Find(route, cost);
@@ -351,7 +460,7 @@ namespace LevelGeneration {
             // Далеко в сторону ещё и с обходом не пробуем: таких путей тысячи
             const float maxDetourShift = 1f;
             // Перемычке хватает того, что она может встать в другом месте
-            IEnumerable<float> shifts = isBridge ? Shifts.Take(_isDetouring ? 5 : 1) : Shifts;
+            IEnumerable<float> shifts = isBridge ? Shifts.Take(_isDetouring ? 5 : 1) : _isNear ? Shifts.Take(5) : Shifts;
             foreach (float shift in shifts.Where(s => start + s >= low - 0.25f && start + s <= high + 0.25f)) {
                 Vector3 joint = main.GetPoint(start + shift);
                 foreach (Vector3[] way in GetWays(from, new Vector3(joint.x, drop, joint.z), heights, isBridge || Mathf.Abs(shift) > maxDetourShift)) {
@@ -406,6 +515,11 @@ namespace LevelGeneration {
                 foreach (float shift in Around) {
                     yield return Clean(new[] { from, up, new Vector3(from.x, to.y + shift, height), new Vector3(to.x, to.y + shift, height), down, to });
                     yield return Clean(new[] { from, up, new Vector3(to.x + shift, from.y, height), new Vector3(to.x + shift, to.y, height), down, to });
+                    // Над рядом стояков и сразу вниз, под трубы у самого прибора
+                    if (height > LowestAbove) {
+                        Vector3 over = new(to.x, to.y + shift, height);
+                        yield return Clean(new[] { from, up, new Vector3(from.x, over.y, height), over, new Vector3(over.x, over.y, LowestAbove), new Vector3(to.x, to.y, LowestAbove), to });
+                    }
                 }
             }
         }
