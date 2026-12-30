@@ -46,6 +46,7 @@ Shader "TakeRoot/Anomaly"
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
             #include "AnomalyCommon.hlsl"
+            #include "AnomalyRipple.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float _Kind;
@@ -59,22 +60,6 @@ Shader "TakeRoot/Anomaly"
                 Varyings o = CommonLitVertex(input);
                 o.offset = input.positionOS.xy;
                 return o;
-            }
-
-            // glow — какая часть цвета светится сама, остальное освещают день и лампы
-            struct Paint
-            {
-                half3 color;
-                half alpha;
-                half glow;
-            };
-
-            void Put(inout Paint paint, half3 color, half alpha, half glow)
-            {
-                half sum = alpha + paint.alpha * (1 - alpha);
-                paint.color = sum > 0 ? (color * alpha + paint.color * paint.alpha * (1 - alpha)) / sum : 0;
-                paint.glow = lerp(paint.glow, glow, alpha);
-                paint.alpha = sum;
             }
 
             // ---------- Жарка ----------
@@ -144,7 +129,9 @@ Shader "TakeRoot/Anomaly"
                     // Иней кристалликами по краю, тень под валиком
                     float reach = 0.22 + 0.5 * Noise(p * 1.7 + seed);
                     float rime = -inside / reach;
-                    float grain = Hash(floor(p * PIXELS / 2) + 3.1) * 0.55 + Noise(p * 5 + seed) * 0.45;
+                    // Кристаллы вытянуты от лужи, дальше шести пикселей только они
+                    float needle = Noise(float2(atan2(p.y * FLATNESS, p.x) * r * 6, 3.1)), grain = Hash(floor(p * PIXELS / 2) + 3.1) * 0.35 + needle * 0.65;
+                    grain = -inside > 6 / PIXELS ? needle - 0.1 : grain;
                     if (rime < 1 && grain > 0.25 + rime * 0.55)
                     {
                         Put(paint, grain > 0.62 + rime * 0.2 ? half3(0.93, 0.98, 1) : half3(0.68, 0.82, 0.88), 0.88, 0.12);
@@ -177,8 +164,8 @@ Shader "TakeRoot/Anomaly"
                 Put(paint, color, depth > 0.24 ? 0.86 : 0.8, 0.6);
 
                 // Блики короткими мазками лежат там, где поверхность выгнута
-                float shine = Noise(float2(p.x * 1.25, p.y * 3.6) + seed * 2.3);
-                if (shine > 0.76 && p.y > -r * 0.15 && inside > 0.16)
+                float shine = Noise(float2(p.x * 2.6, p.y * 7.5) + seed * 2.3);
+                if (shine > 0.83 && p.y > -r * 0.15 && inside > 0.16)
                 {
                     Put(paint, half3(0.84, 1, 0.94), 0.95, 0.7);
                 }
@@ -210,18 +197,56 @@ Shader "TakeRoot/Anomaly"
 
             // ---------- Электра ----------
             #define ANCHORS 6
-            float2 GetAnchor(int i, float r, float seed)
+            #define ARCS 4
+            #define JOINTS 13
+
+            // Места опалин и живые дуги (откуда, куда, высота, горит ли) считает ElectraArcs
+            float4 _Anchors[ANCHORS];
+            float4 _Arcs[ARCS];
+
+            float ToSegment(float2 p, float2 a, float2 b)
             {
-                float way = (i + 0.7 * Hash(float2(i, seed))) * 6.283 / ANCHORS;
-                float far = r * (0.45 + 0.42 * Hash(float2(seed, i + 3)));
-                return float2(cos(way), sin(way) / FLATNESS) * far;
+                float2 along = b - a;
+                return length(p - a - along * saturate(dot(p - a, along) / max(dot(along, along), 0.0001)));
             }
 
-            void ElectraGround(inout Paint paint, float2 p, float r, float seed, float time)
+            // Высохшая трава и трещины вокруг опалины: место видно и без дуг
+            void Scorched(inout Paint paint, float2 pixel, float2 key)
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    float way = (i + 0.8 * Hash(key + i)) * 1.047;
+                    float2 side = float2(cos(way), sin(way) / FLATNESS);
+                    if (i % 2 == 0)
+                    {
+                        float2 from = side * 8, to = side * (14 + 4 * Hash(key + i + 7));
+                        float2 middle = (from + to) / 2 + float2(-side.y, side.x) * 2.5;
+                        if (min(ToSegment(pixel, from, middle), ToSegment(pixel, middle, to)) < 0.55)
+                        {
+                            Put(paint, half3(0.13, 0.1, 0.09), 0.8, 0);
+                        }
+                    }
+
+                    float2 blade = pixel - floor(side * (12 + 5 * Hash(key + i + 3)));
+                    float height = 4 + floor(3 * Hash(key + i + 5)), lean = Hash(key + i + 9) - 0.5;
+                    if (blade.y >= 0 && blade.y < height && floor(blade.x - blade.y * lean * 1.4 + 0.5) == 0)
+                    {
+                        Put(paint, blade.y < 1 ? half3(0.36, 0.31, 0.19) : half3(0.54, 0.48, 0.29), 1, 0);
+                    }
+                }
+            }
+
+            void ElectraGround(inout Paint paint, float2 p, float seed, float time)
             {
                 for (int i = 0; i < ANCHORS; i++)
                 {
-                    float2 away = p - GetAnchor(i, r, seed);
+                    float2 away = p - _Anchors[i].xy;
+                    float2 pixel = ToPixels(away);
+                    if (length(pixel) > 26)
+                    {
+                        continue;
+                    }
+
                     float burn = Flat(away) + (Noise(p * 5.3 + seed) - 0.5) * 0.4;
                     float size = 0.26 + 0.2 * Hash(float2(i, seed + 8));
                     if (burn < size)
@@ -229,127 +254,58 @@ Shader "TakeRoot/Anomaly"
                         Put(paint, burn < size * 0.55 ? half3(0.08, 0.075, 0.1) : half3(0.17, 0.15, 0.15), burn < size * 0.55 ? 0.92 : 0.55, 0);
                     }
 
+                    Scorched(paint, pixel, float2(i, seed));
+
                     // Опалина искрит, перед разрядом чаще
-                    float2 pixel = ToPixels(away);
                     if (burn < size * 0.7 && Hash(pixel + floor(time * 7) * 3.7) > 0.985 - 0.06 * _Charge)
                     {
                         Put(paint, half3(0.6, 0.88, 1), 1, 1);
                     }
                 }
-
-                // Вспышка освещает землю
-                float glow = 1 - Flat(p) / (r * 1.25) + (Noise(p * 2.4) - 0.5) * 0.2;
-                if (_Charge > 0.98 && glow > 0)
-                {
-                    Put(paint, half3(0.72, 0.88, 1), glow > 0.55 ? 0.5 : glow > 0.25 ? 0.32 : 0.16, 1);
-                }
             }
 
-            float ToSegment(float2 p, float2 a, float2 b)
+            void ElectraAir(inout Paint paint, float2 p, float time)
             {
-                float2 along = b - a;
-                return length(p - a - along * saturate(dot(p - a, along) / dot(along, along)));
-            }
-
-            void ElectraAir(inout Paint paint, float2 p, float r, float seed, float time)
-            {
-                bool isDischarge = _Charge > 0.98;
-                float frame = floor(time * 10);
-                float near = 9;
-                for (int slot = 0; slot < 4; slot++)
+                float frame = floor(time * FRAMES);
+                float near = 99, twig = 99;
+                for (int slot = 0; slot < ARCS; slot++)
                 {
-                    // Дуга живёт четверть секунды, потом тишина. Перед разрядом они чаще
-                    float turn = time * (0.75 + _Charge * 0.5) + slot * 0.37;
-                    float2 key = float2(slot + floor(turn) * 5, seed);
-                    if (!isDischarge && (frac(turn) > 0.34 || Hash(key + 1) > 0.42 + 0.5 * _Charge))
+                    float4 arc = _Arcs[slot];
+                    if (arc.w < 0.5)
                     {
                         continue;
                     }
 
-                    int first = floor(Hash(key + 2) * ANCHORS), step_ = 1 + floor(Hash(key + 6) * 3);
-                    float2 a = GetAnchor(isDischarge ? slot : first, r, seed), b = GetAnchor((uint)((isDischarge ? slot + 2 : first + step_)) % ANCHORS, r, seed);
-                    float height = 0.35 + 0.8 * Hash(key + 3);
+                    // Всё в пикселях рисунка: толщина и изломы не зависят от длины дуги
+                    float2 at = ToPixels(p), a = ToPixels(_Anchors[(int)arc.x].xy), b = ToPixels(_Anchors[(int)arc.y].xy);
+                    float2 along = normalize(b - a), side = float2(-along.y, along.x);
                     float2 previous = a;
-                    for (int i = 1; i <= 7; i++)
+                    int first = 3 + floor(3 * Hash(float2(slot, frame + 5))), second = 8 + floor(3 * Hash(float2(slot, frame + 6)));
+                    for (int i = 1; i <= JOINTS; i++)
                     {
-                        float part = i / 7.0;
-                        float2 shake = i == 7 ? 0 : float2(Hash(float2(i + slot * 9, frame)), Hash(float2(frame, i + slot * 9))) - 0.5;
-                        float2 next = lerp(a, b, part) + float2(0, height * 4 * part * (1 - part)) + shake * float2(0.34, 0.42);
-                        near = min(near, ToSegment(p, previous, next));
+                        float part = i / (float)JOINTS;
+                        float2 key = float2(i + slot * 17, frame);
+                        float turn = (i % 2 == 0 ? 1 : -1) * (2 + 3.5 * Hash(key));
+                        float2 next = lerp(a, b, part) + float2(0, arc.z * PIXELS * 4 * part * (1 - part));
+                        next = i == JOINTS ? b : floor(next + side * turn + along * 3 * (Hash(key + 40) - 0.5));
+                        near = min(near, ToSegment(at, previous, next) - (Hash(key + 80) > 0.75 ? 0.6 : 0));
+                        if (i == first || i == second)
+                        {
+                            float2 away = side * (i % 2 == 0 ? 1 : -1) + along * 0.8;
+                            float2 knee = next + away * (3 + 2 * Hash(key + 60));
+                            twig = min(twig, min(ToSegment(at, next, knee), ToSegment(at, knee, knee + (away + float2(0, -0.9)) * (2 + 3 * Hash(key + 70)))));
+                        }
+
                         previous = next;
                     }
-
-                    // Удар в землю
-                    near = min(near, max(0, min(length((p - a) * float2(1, 1.6)), length((p - b) * float2(1, 1.6))) - 0.07));
                 }
 
-                if (near < 4.2 / PIXELS)
+                if (min(near, twig) < 1.65)
                 {
-                    float pixels = near * PIXELS;
-                    Put(paint, pixels < 1 ? half3(0.97, 1, 1) : pixels < 2 ? half3(0.5, 0.82, 1) : half3(0.3, 0.5, 0.95), pixels < 2 ? 1 : 0.28, 1);
-                }
-            }
-
-            // ---------- Зыбь ----------
-            #define BLADES 18
-            float2 GetBlade(int i, float r, float seed, float time, out float height)
-            {
-                float way = (i + 0.8 * Hash(float2(i, seed))) * 2.39996;
-                float far = r * 0.86 * sqrt((i + 0.5) / BLADES);
-                height = 0.35 + 1.15 * Hash(float2(seed + 5, i)) + floor(1.6 * sin(time * 0.35 + i * 1.9) + 0.5) / PIXELS;
-                return float2(cos(way), sin(way) / FLATNESS) * far;
-            }
-
-            void RippleGround(inout Paint paint, float2 p, float r, float seed, float time)
-            {
-                for (int i = 0; i < BLADES; i++)
-                {
-                    float height;
-                    float2 pixel = ToPixels(p - GetBlade(i, r, seed, time, height));
-                    if (abs(pixel.x + 0.5) < (pixel.y == 0 || pixel.y == -1 ? 4 : 2) && pixel.y >= -2 && pixel.y <= 1)
+                    bool isCore = near < 0.6;
+                    if (isCore || near < 1.65 || twig < 0.55)
                     {
-                        Put(paint, half3(0.05, 0.07, 0.05), 0.34, 0);
-                    }
-                }
-            }
-
-            void RippleAir(inout Paint paint, float2 p, float r, float seed, float time)
-            {
-                for (int i = 0; i < BLADES; i++)
-                {
-                    float height;
-                    float2 at = GetBlade(i, r, seed, time, height);
-                    float2 pixel = ToPixels(p - at - float2(0, height));
-                    float kind = Hash(float2(i + 3, seed)), lean = (Hash(float2(seed, i + 21)) - 0.5) * 2.4;
-                    float reach = 6 + floor(3 * Hash(float2(i, seed + 2)));
-                    if (kind < 0.5)
-                    {
-                        // Травинка с изгибом, корешок светлее
-                        float bent = floor(pixel.y * lean + pixel.y * pixel.y * 0.05 * sign(lean) + 0.5);
-                        float width = abs(lean) > 0.7 ? 3 : 2;
-                        if (abs(pixel.y) <= reach && pixel.x - bent >= 0 && pixel.x - bent < width)
-                        {
-                            Put(paint, pixel.x - bent == width - 1 ? half3(0.2, 0.29, 0.13) : pixel.y < -reach + 3 ? half3(0.78, 0.78, 0.52) : half3(0.5, 0.63, 0.27), 1, 0.3);
-                        }
-                    }
-                    else if (kind < 0.72)
-                    {
-                        // Сухой лист
-                        float2 turned = float2(pixel.x + pixel.y * sign(lean), pixel.y - pixel.x * sign(lean)) * 0.7;
-                        float leaf = abs(turned.x) / 5 + abs(turned.y) / 2.6;
-                        if (leaf < 1)
-                        {
-                            Put(paint, abs(turned.y) < 0.6 ? half3(0.42, 0.28, 0.13) : turned.y > 0 ? half3(0.8, 0.58, 0.26) : half3(0.62, 0.42, 0.18), 1, 0.3);
-                        }
-                    }
-                    else
-                    {
-                        // Ком дёрна: сверху трава, снизу земля с корешками
-                        float side = abs(pixel.x + 0.5), top = 3 + floor(3 * Hash(float2(pixel.x, i))), bottom = -5 + floor(side * 0.7) - floor(3 * Hash(float2(i, pixel.x)) * step(side, 4));
-                        if (side < 7 && pixel.y < top && pixel.y >= bottom)
-                        {
-                            Put(paint, pixel.y > 1 ? half3(0.54, 0.66, 0.29) : pixel.y > -1 ? half3(0.35, 0.44, 0.2) : pixel.y > -3 ? half3(0.45, 0.32, 0.21) : half3(0.29, 0.2, 0.14), 1, 0.22);
-                        }
+                        Put(paint, isCore ? half3(0.97, 1, 1) : twig < 0.55 ? half3(0.72, 0.9, 1) : half3(0.34, 0.6, 1), isCore || twig < 0.55 ? 1 : 0.85, 1);
                     }
                 }
             }
@@ -362,13 +318,13 @@ Shader "TakeRoot/Anomaly"
                 if (_IsAir > 0.5)
                 {
                     if (_Kind < 0.5) ScorcherAir(paint, p, r, seed, time);
-                    else if (_Kind > 2.5) RippleAir(paint, p, r, seed, time);
-                    else if (_Kind > 1.5) ElectraAir(paint, p, r, seed, time);
+                    else if (_Kind > 2.5) RippleAir(paint, p, r, seed);
+                    else if (_Kind > 1.5) ElectraAir(paint, p, time);
                 }
                 else if (_Kind < 0.5) ScorcherGround(paint, p, r, seed, time);
                 else if (_Kind < 1.5) JellyGround(paint, p, r, seed, time);
-                else if (_Kind < 2.5) ElectraGround(paint, p, r, seed, time);
-                else RippleGround(paint, p, r, seed, time);
+                else if (_Kind < 2.5) ElectraGround(paint, p, seed, time);
+                else RippleGround(paint, p, r, seed);
 
                 clip(paint.alpha - 0.01);
                 SurfaceData2D surfaceData;

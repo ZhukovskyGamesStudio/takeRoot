@@ -402,20 +402,29 @@ def net(c, x0, x1, top, low):
             c.dot(round(x0 + (x1 - x0) * at), min(low, round(top + 1 + (low - top - 1) * u + sag)), "8f7950")
 
 
-def bear_track():
-    """Отпечаток передней лапы: широкая подушка, пять пальцев дугой, впереди точки когтей. Грязь полупрозрачная."""
+def bear_track(is_side=False):
+    """Отпечаток передней лапы: широкая подушка, пять пальцев дугой, впереди точки когтей. Грязь полупрозрачная.
+    Боковой след смотрит вправо: пальцы сбоку, а по высоте он сплюснут, потому что лежит на земле."""
     c = Sheet(32, 32)
     mud, deep = (0x35, 0x25, 0x1A, 150), (0x24, 0x18, 0x10, 190)
-    pad = any_of(oval(16, 20.5, 8.5, 4.2), oval(12.5, 22.5, 4.5, 3.6), oval(19.5, 22.5, 4.5, 3.6))
-    toes = [oval(6, 15.5, 2, 2.5), oval(10.5, 12, 2, 2.5), oval(16, 10.5, 2, 2.5), oval(21.5, 12, 2, 2.5), oval(26, 15.5, 2, 2.5)]
+    if is_side:
+        pad = any_of(oval(13, 16, 4, 5.5), oval(11.5, 13.5, 3.5, 3), oval(11.5, 18.5, 3.5, 3))
+        toes = [oval(16.5, 8.5, 2, 1.5), oval(20, 11.5, 2, 1.5), oval(21.5, 16, 2, 1.5), oval(20, 20.5, 2, 1.5), oval(16.5, 23.5, 2, 1.5)]
+        claws = ((20, 7), (23, 11), (25, 15), (23, 20), (20, 24))
+    else:
+        pad = any_of(oval(16, 19.5, 6.5, 3.5), oval(13.5, 21, 3.5, 3), oval(18.5, 21, 3.5, 3))
+        toes = [oval(7.5, 16, 1.5, 2), oval(11, 13, 1.5, 2), oval(16, 11.5, 1.5, 2), oval(21, 13, 1.5, 2), oval(24.5, 16, 1.5, 2)]
+        claws = ((6, 12), (10, 9), (15, 7), (21, 9), (25, 12))
     for shape in (pad, *toes):
         cells = c.fill(shape, mud)
         for x, y in cells:
             if (x, y - 1) not in cells:
                 c.dot(x, y, deep)
-    for x, y in ((3, 10), (9, 6), (15, 4), (21, 6), (27, 10)):
-        c.rect(x, y, x + 1, y + 1, mud)
-    pixels.save(c.image(), f"{OUT}/Danger/bear_track.png")
+    for i, (x, y) in enumerate(claws):
+        # Крайние когти короче
+        is_long = i in (1, 2, 3)
+        c.rect(x, y, x + int(is_side and is_long), y + int(not is_side and is_long), mud)
+    pixels.save(c.image(), f"{OUT}/Danger/bear_track{'_side' if is_side else ''}.png")
 
 
 def bear_mark():
@@ -444,7 +453,7 @@ def bear_mark():
 
 ITEMS = {"germinator": germinator, **{f"sprout_{i}": (lambda i=i: sprout(i)) for i in range(4)}, "sprout_withered": sprout_withered,
          "repair_stand": repair_stand, **{f"spark_{i}": (lambda i=i: spark(i)) for i in range(4)},
-         "bait": bait, "trap_set": lambda: trap(False), "trap_sprung": lambda: trap(True), "bear_track": bear_track, "bear_mark": bear_mark}
+         "bait": bait, "trap_set": lambda: trap(False), "trap_sprung": lambda: trap(True), "bear_track": bear_track, "bear_track_side": lambda: bear_track(True), "bear_mark": bear_mark}
 
 if __name__ == "__main__":
     for item in sys.argv[1:] or ITEMS:

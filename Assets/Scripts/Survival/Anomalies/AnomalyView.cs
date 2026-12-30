@@ -14,6 +14,7 @@ namespace Survival {
         private MaterialPropertyBlock _block;
         private MeshRenderer _ground, _air, _warp;
         private Mesh _mesh;
+        private ElectraArcs _arcs;
 
         public static AnomalyView Create(Anomaly anomaly, AnomalyConfig config) {
             GameObject body = new("Anomaly" + anomaly.Type);
@@ -40,6 +41,10 @@ namespace Survival {
                 _warp = AddLayer("Warp", config.WarpMaterial);
                 _warp.sortingLayerName = WarpLayer;
                 _warp.enabled = false;
+            }
+
+            if (anomaly.Type == AnomalyType.Electra) {
+                _arcs = new ElectraArcs(transform, anomaly.Radius);
             }
 
             AddLight(config.GetLight(anomaly.Type));
@@ -69,6 +74,7 @@ namespace Survival {
 
         // Электра перед разрядом разгорается: по этому и угадывают миг, когда проскочить
         public void SetCharge(float charge) {
+            _arcs?.Update(charge, _block);
             _block.SetFloat(Charge, charge);
             _block.SetFloat(IsAir, 0f);
             _ground.SetPropertyBlock(_block);

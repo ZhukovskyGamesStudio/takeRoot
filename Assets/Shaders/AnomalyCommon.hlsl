@@ -26,4 +26,20 @@ float2 SnapToPixel(float2 p) { return (floor(p * PIXELS) + 0.5) / PIXELS; }
 float2 ToPixels(float2 p) { return floor(p * PIXELS); }
 
 float Flat(float2 p) { return length(p * float2(1, FLATNESS)); }
+
+// glow — какая часть цвета светится сама, остальное освещают день и лампы
+struct Paint
+{
+    half3 color;
+    half alpha;
+    half glow;
+};
+
+void Put(inout Paint paint, half3 color, half alpha, half glow)
+{
+    half sum = alpha + paint.alpha * (1 - alpha);
+    paint.color = sum > 0 ? (color * alpha + paint.color * paint.alpha * (1 - alpha)) / sum : 0;
+    paint.glow = lerp(paint.glow, glow, alpha);
+    paint.alpha = sum;
+}
 #endif

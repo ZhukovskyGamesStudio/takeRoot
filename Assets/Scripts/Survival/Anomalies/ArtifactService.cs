@@ -90,11 +90,19 @@ namespace Survival {
                 Vector2Int cell = anomaly.Center + Vector2Int.RoundToInt(Random.insideUnitCircle * anomaly.Radius);
                 if (anomaly.Contains(cell) && !_grid.IsOccupiedPos(cell.x, cell.y)) {
                     _resources.SpawnResource(new Vector3(cell.x, cell.y), type, 1);
+                    HideAmount(cell, type);
                     return cell;
                 }
             }
 
             return null;
+        }
+
+        // Находка всегда одна, а цифру над ней рвал бы дрожащий воздух
+        private static void HideAmount(Vector2Int cell, ResourceType type) {
+            foreach (Resource artifact in ActiveObjects<Resource>.All.Where(r => r.Type == type && Vector2Int.RoundToInt(r.transform.position) == cell)) {
+                artifact.GetComponentInChildren<TMPro.TextMeshPro>().enabled = false;
+            }
         }
 
         private static bool IsArtifact(ResourceType type) => type is ResourceType.ArtifactEmber or ResourceType.ArtifactFrost or ResourceType.ArtifactGlow or ResourceType.ArtifactCalm;
