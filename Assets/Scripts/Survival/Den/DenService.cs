@@ -55,7 +55,7 @@ namespace Survival {
             _clock = clock;
             _news = news;
             _doors = new DoorBreaker(grid);
-            _heart = new DenHeart(config, news);
+            _heart = new DenHeart(config, news, () => MarkPosition);
             Den = plan == null ? null : new DenPicker(plan, rooms).Pick();
             if (Den == null || !network.IsHost) {
                 return;
@@ -173,7 +173,7 @@ namespace Survival {
         private void WarnNearby() {
             bool isNear = ActiveObjects<AI.Settler>.All.Any(s => s.Mover != null && Vector2.Distance(s.PosOnGrid, MarkPosition) < WarnDistance);
             if (isNear && !_isWarned) {
-                _news.TellAt(MarkPosition, null, NotificationType.Warning, Bear.IsAsleep ? "Берлога рядом. Медведь спит: не шумите" : "Берлога рядом. Хозяин где-то поблизости");
+                _news.TellAt(MarkPosition, "Обыскивайте берлогу, когда хозяина нет", NotificationType.Warning, Bear.IsAsleep ? "Берлога рядом. Медведь спит: не шумите" : "Берлога рядом. Хозяин где-то поблизости");
             }
 
             _isWarned = isNear;

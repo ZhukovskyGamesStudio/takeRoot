@@ -14,7 +14,7 @@ public class NotificationsService : INotificationsService, IDisposable {
     }
 
     private void ShowOccurenceNotification(OccurenceConfig occurenceConfig) {
-        Show(NotificationType.Alarm, "Кто-то приближается!");
+        Show(NotificationType.Alarm, "Кто-то приближается!", hint: "Уведите своих в дом");
     }
 
     public void Show(NotificationType type, string message, Vector2? position = null, string hint = null) {

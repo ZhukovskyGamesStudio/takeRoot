@@ -33,13 +33,13 @@ namespace Survival {
 
             MoodService mood = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config);
             _services.RegisterSingle<IMoodService>(mood);
-            mood.AddSpeedFactor(health.GetSpeed);
-            mood.AddSpeedFactor(new TraitSpeed(traits, clock, climate).Get);
+            mood.AddSpeedSource((settler, reasons) => reasons.Add(new SpeedReason("самочувствие", health.GetSpeed(settler))));
+            mood.AddSpeedSource(new TraitSpeed(traits, clock, climate).Collect);
 
             mood.AddSource(new ColonyThoughts(clock, config));
             mood.AddSource(new NeedThoughts());
             mood.AddSource(new HealthThoughts(health, config));
-            mood.AddSource(new ClimateThoughts(comfort, climate, traits));
+            mood.AddSource(new ClimateThoughts(comfort, climate, traits, new ClimateAdvice(rooms, climate)));
             mood.AddSource(new WeatherThoughts(weather, rooms, traits, mood, clock));
             mood.AddSource(new NatureThoughts(climate, soil, clock));
             mood.AddSource(new RoomThoughts(rooms, clutter, neighbourhood, traits));

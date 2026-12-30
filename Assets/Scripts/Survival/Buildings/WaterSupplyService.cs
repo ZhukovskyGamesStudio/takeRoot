@@ -26,10 +26,7 @@ namespace Survival {
                 bool hasWater = IsFree || FullTank != null;
                 if (!hasWater && Time.unscaledTime >= _nextNoticeTime) {
                     _nextNoticeTime = Time.unscaledTime + NoticeInterval;
-                    _notifications.NewNotification?.Invoke(new NotificationData {
-                        Type = NotificationType.Alarm, IsDeletable = true,
-                        Message = Localization.Get("Воды взять негде: ни кранов, ни дождя. Поставьте бак и ждите непогоды")
-                    });
+                    _notifications.Show(NotificationType.Alarm, "Воды взять негде: ни кранов, ни дождя", hint: "Поставьте на улице бак: дождь и снег его наполнят");
                 }
 
                 return hasWater;

@@ -58,7 +58,7 @@ namespace Survival {
             string message = ordered.Count == 1
                 ? Localization.Get("Не дойти: {0}", reason)
                 : Localization.Get("Не дойти до {0} из {1}: {2}", unreachable.Count, ordered.Count, reason);
-            _notifications.NewNotification?.Invoke(new NotificationData { Type = NotificationType.Warning, Message = message, IsDeletable = true });
+            _notifications.Show(NotificationType.Warning, message, unreachable[0].transform.position, "Приказ остаётся: как только путь откроется, его выполнят");
         }
 
         public void Dispose() {

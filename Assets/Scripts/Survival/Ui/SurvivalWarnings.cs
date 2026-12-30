@@ -11,7 +11,7 @@ namespace Survival {
         private readonly IMoodService _mood;
         private readonly MoodConfig _moodConfig;
 
-        public SurvivalWarnings(IWarningsService warnings, INotificationsService notifications, IHealthService health, IMoodService mood, MoodConfig moodConfig, IGoalService goals) {
+        public SurvivalWarnings(IWarningsService warnings, INotificationsService notifications, IHealthService health, IMoodService mood, MoodConfig moodConfig, IGoalService goals, IPopulationService population) {
             _health = health;
             _mood = mood;
             _moodConfig = moodConfig;
@@ -28,7 +28,9 @@ namespace Survival {
                     notifications.Show(NotificationType.Info, Localization.Get("{0}: вдохновение", settler.Data.names.Name), place, Localization.Get("Работает заметно быстрее: дайте важное дело"));
                 }
             };
-            goals.Completed += goal => notifications.Show(NotificationType.Info, Localization.Get("Цель достигнута: {0}", goal.Title));
+            goals.Completed += goal => notifications.Show(NotificationType.Info, Localization.Get("Цель достигнута: {0}", goal.Title), hint: "Следующая цель уже в списке справа");
+            population.Arrived += settler => notifications.Show(NotificationType.Info, Localization.Get("{0}: новый поселенец", settler.Data.names.Name), settler.transform.position, "Поставьте ему постель и проверьте таблицу приоритетов");
+            population.Died += settler => notifications.Show(NotificationType.Alarm, Localization.Get("{0} больше нет с нами", settler.Data.names.Name), settler.transform.position, "Друзья будут горевать: дайте им отдых");
         }
 
         private WarningData GetHarmed(Harm harm, List<AI.Settler> settlers) {

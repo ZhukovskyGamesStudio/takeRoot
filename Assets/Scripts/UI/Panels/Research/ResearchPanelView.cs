@@ -49,6 +49,13 @@ public class ResearchPanelView : MonoBehaviour {
         }
     }
 
+    // Сразу видно, что изучать: идущее исследование или первое доступное, лучше из своей ветки
+    private void OnEnable() {
+        if (_presenter != null && _presenter.GetSuggested() is { } research && research != Research.None) {
+            ShowResearch(research);
+        }
+    }
+
     private void FixedUpdate() {
         UpdateData();
     }

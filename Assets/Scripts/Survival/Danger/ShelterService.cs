@@ -42,7 +42,7 @@ namespace Survival {
             }
 
             _isAlarm.Value = isOn;
-            _news.Tell(NotificationType.Info, isOn ? "Все прячутся: ни света, ни шума. Отбой той же кнопкой" : "Отбой: можно выходить");
+            _news.Tell(isOn ? "Работа стоит, пока все сидят тихо" : null, NotificationType.Info, isOn ? "Все прячутся: ни света, ни шума. Отбой той же кнопкой" : "Отбой: можно выходить");
         }
 
         public void Update() {

@@ -4,6 +4,9 @@ using UnityEngine;
 namespace Survival {
     // Раскладывает воздух комнаты на причины: «печка +6», «сквозняк −4»
     public class ClimateReasons {
+        // По этим причинам ещё и советуют, что сделать
+        public const string Radiator = "батарея", Windows = "окна", Draught = "сквозняк через проём", StreetDraught = "сквозняк с улицы";
+
         // Слабее — шум, игроку он не поможет
         private const float LeastDegrees = 0.3f, LeastPercents = 1f;
 
@@ -32,7 +35,7 @@ namespace Survival {
 
             foreach (Radiator radiator in climate.Radiators) {
                 if (_climate.IsWorking(radiator)) {
-                    Add("батарея", _config.RadiatorPower * (_climate.GetRadiatorTemperature() - climate.Temperature) / conductance, radiator.Cell);
+                    Add(Radiator, _config.RadiatorPower * (_climate.GetRadiatorTemperature() - climate.Temperature) / conductance, radiator.Cell);
                 }
             }
 
@@ -62,7 +65,7 @@ namespace Survival {
             }
 
             foreach (Radiator radiator in climate.Radiators) {
-                Add("батарея", _climate.IsWorking(radiator) ? -_config.RadiatorDrying * 100f / conductance : 0f, radiator.Cell);
+                Add(Radiator, _climate.IsWorking(radiator) ? -_config.RadiatorDrying * 100f / conductance : 0f, radiator.Cell);
             }
 
             foreach (IClimateSource source in climate.Sources) {
@@ -94,10 +97,10 @@ namespace Survival {
         private static string GetKey(ClimateLink link) {
             bool isOutside = link.Other is { IsOutdoors: true };
             return link.Kind switch {
-                ClimateLinkKind.Window => link.Insulation > 0f ? "утеплённые окна" : "окна",
+                ClimateLinkKind.Window => link.Insulation > 0f ? "утеплённые окна" : Windows,
                 ClimateLinkKind.Passage when link.IsClosed => isOutside ? "входная дверь" : "соседние комнаты",
                 ClimateLinkKind.Passage when link.Insulation > 0f => "занавешенный проём",
-                ClimateLinkKind.Passage => isOutside ? "сквозняк с улицы" : "сквозняк через проём",
+                ClimateLinkKind.Passage => isOutside ? StreetDraught : Draught,
                 ClimateLinkKind.Stairs => "лестница",
                 ClimateLinkKind.Ground => "земля",
                 ClimateLinkKind.Roof => "крыша",

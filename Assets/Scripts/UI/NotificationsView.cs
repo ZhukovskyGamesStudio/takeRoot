@@ -6,6 +6,9 @@ using UnityEngine;
 public class NotificationsView : MonoBehaviour {
     // Событий на экране не больше стольких, старые уходят сами
     private const int MaxEvents = 5;
+
+    // Больше не помещается под целями, остальное сворачивается в «ещё N»
+    private const int MaxLines = 8;
     private const float EventSeconds = 45f, CheckInterval = 1f;
 
     [SerializeField]
@@ -20,10 +23,13 @@ public class NotificationsView : MonoBehaviour {
     private readonly List<(NotificationData Data, float Time)> _events = new();
     private Action<Vector2> _onFocus;
     private float _nextCheckTime;
+    private NotificationLine _moreLine;
 
     public void Init(Action<Vector2> onFocus) {
         _onFocus = onFocus;
         ClearLines();
+        _moreLine = Instantiate(_linePrefab, _linesContainer);
+        _moreLine.gameObject.SetActive(false);
     }
 
     public void AddLine(NotificationData data) {
@@ -40,13 +46,29 @@ public class NotificationsView : MonoBehaviour {
             line.transform.SetSiblingIndex(data.Type == NotificationType.Alarm ? 0 : _lines.Keys.Count(d => d.Type == NotificationType.Alarm));
         }
 
-        if (!data.IsDeletable) {
-            return;
+        if (data.IsDeletable) {
+            _events.Add((data, Time.unscaledTime));
+            if (_events.Count > MaxEvents) {
+                RemoveLine(_events[0].Data);
+            }
         }
 
-        _events.Add((data, Time.unscaledTime));
-        if (_events.Count > MaxEvents) {
-            RemoveLine(_events[0].Data);
+        FoldExtra();
+    }
+
+    // Важное уже сверху, поэтому прячем нижние постоянные предупреждения. Свежие события видны всегда
+    private void FoldExtra() {
+        int extra = _lines.Count - MaxLines;
+        List<NotificationData> hidden = extra <= 0 ? new List<NotificationData>() : _lines.OrderByDescending(l => l.Value.transform.GetSiblingIndex())
+            .Select(l => l.Key).Where(d => !d.IsDeletable && d.Type != NotificationType.Alarm).Take(extra).ToList();
+        foreach ((NotificationData data, NotificationLine line) in _lines) {
+            line.gameObject.SetActive(!hidden.Contains(data));
+        }
+
+        _moreLine.gameObject.SetActive(hidden.Count > 0);
+        if (hidden.Count > 0) {
+            _moreLine.SetData(new NotificationData { Type = NotificationType.Warning, Message = Localization.Get("И ещё {0}", hidden.Count), Hint = string.Join("\n", hidden.Select(d => Localization.Get(d.Message))) }, null, null);
+            _moreLine.transform.SetAsLastSibling();
         }
     }
 
@@ -60,6 +82,7 @@ public class NotificationsView : MonoBehaviour {
         _events.RemoveAll(e => e.Data == data);
         if (_lines.Remove(data, out var line)) {
             Destroy(line.gameObject);
+            FoldExtra();
         }
     }
 

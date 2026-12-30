@@ -54,6 +54,7 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void InitToggles() {
         foreach (KeyValuePair<BuildingCategory, Toggle> kvp in _categoryToggles) {
+            kvp.Value.gameObject.AddComponent<Survival.HintTarget>().Set(Localization.Get(_categoryNames[kvp.Key]));
             kvp.Value.onValueChanged.AddListener(isOn => {
                 if (isOn) {
                     _currentCategory = kvp.Key;

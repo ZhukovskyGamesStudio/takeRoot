@@ -113,7 +113,7 @@ namespace Survival {
 
             SetSupplied(kind, false);
             ForgetAlarm(kind);
-            _alarms[kind] = Notify(NotificationType.Alarm, GetHappenedText(step.Shown));
+            _alarms[kind] = Notify(NotificationType.Alarm, GetHappenedText(step.Shown), GetHint(kind, step.Shown.IsOutage));
             Happened?.Invoke(step.Shown);
         }
 
@@ -127,7 +127,7 @@ namespace Survival {
                     NetworkKind.ColdWater => "Вода снова течёт из кранов",
                     NetworkKind.Gas => "Газ снова идёт",
                     _ => "Батареи снова теплеют"
-                }));
+                }), "Это ненадолго: запаситесь, пока есть");
             }
         }
 
@@ -154,7 +154,7 @@ namespace Survival {
             step.WarnedHours = hours;
             string message = Localization.Get(text, hours);
             if (step.Warning == null) {
-                step.Warning = Notify(NotificationType.Warning, message);
+                step.Warning = Notify(NotificationType.Warning, message, GetHint(step.Shown.Kind, step.Shown.IsOutage));
                 return;
             }
 
@@ -185,8 +185,18 @@ namespace Survival {
             _ => "Газ кончился: котлы погасли"
         });
 
-        private NotificationData Notify(NotificationType type, string text) {
-            NotificationData notification = new() { Type = type, Message = text, IsDeletable = true };
+        // Беда на весь город, поэтому места у неё нет, но подготовиться можно
+        private static string GetHint(NetworkKind kind, bool isOutage) => (kind, isOutage) switch {
+            (NetworkKind.LowVoltage, true) => "Пока есть ток, зарядите роботов и батареи",
+            (NetworkKind.LowVoltage, false) => "Постройте генератор или зарядное место с батареями",
+            (NetworkKind.ColdWater, true) => "Держите кулеры полными",
+            (NetworkKind.ColdWater, false) => "Поставьте на улице бак: его наполнят дождь и снег",
+            (NetworkKind.Heat, _) => "Растениям нужна печка, занавески в проёмах и утеплённые окна",
+            _ => "Переселите растения в комнату со своей печкой"
+        };
+
+        private NotificationData Notify(NotificationType type, string text, string hint) {
+            NotificationData notification = new() { Type = type, Message = text, Hint = hint, IsDeletable = true };
             _notifications.NewNotification?.Invoke(notification);
             return notification;
         }

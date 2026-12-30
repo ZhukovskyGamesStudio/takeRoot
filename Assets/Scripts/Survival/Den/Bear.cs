@@ -292,7 +292,7 @@ namespace Survival {
 
         private void LosePrey() {
             GiveUp(_config.IgnoreSeconds);
-            _news.TellAt(Position, null, NotificationType.Info, "Медведь отстал");
+            _news.TellAt(Position, "Обходите его стороной", NotificationType.Info, "Медведь отстал");
         }
 
         private void GiveUp(float ignoreSeconds) {
@@ -359,7 +359,7 @@ namespace Survival {
                 bait.Eat();
             }
 
-            _news.TellAt(Position, null, NotificationType.Info, "Медведь попался в ловушку! Вырвется — уйдёт из этих мест");
+            _news.TellAt(Position, "Не подходите к нему. Пока он в ловушке, берлога пустая", NotificationType.Info, "Медведь попался в ловушку! Вырвется — уйдёт из этих мест");
         }
 
         private void BreakFree() {

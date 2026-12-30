@@ -7,7 +7,7 @@ namespace Survival {
     // Настроение выбранного поселенца, справа от его панели
     public class MoodView : MonoBehaviour {
         [SerializeField]
-        private TextMeshProUGUI _value, _state;
+        private TextMeshProUGUI _value, _state, _speed;
 
         [SerializeField]
         private Slider _bar;
@@ -52,6 +52,8 @@ namespace Survival {
             _fill.color = _gradient.Evaluate(mood / 100f);
             _state.SetText(state, stateColor);
         }
+
+        public void SetSpeed(string speed) => _speed.text = speed;
 
         // Чем место уже навредило
         public void SetHarms(IReadOnlyList<WarningLineData> harms) => _harms.Show(harms, (line, data) => line.SetData(data));

@@ -458,7 +458,6 @@
 грустит	sad
 в порядке	fine
 в восторге	inspired
-{0}, скорость работы {1} %	{0}, work speed {1}%
 Пройдёт через {0} ч	Fades in {0} h
 {0}: перебои через {1}	{0}: outage in {1}
 {0}: конец через {1}	{0}: gone in {1}
@@ -679,7 +678,6 @@
 Вода в кранах кончилась на несколько часов	The taps ran dry for a few hours
 Вода снова течёт из кранов	Water runs from the taps again
 Водопровод пересох навсегда. Остались дождь, снег и баки	The water mains ran dry for good. Only rain, snow and tanks remain
-Воды взять негде: ни кранов, ни дождя. Поставьте бак и ждите непогоды	No water anywhere: no taps, no rain. Build a tank and wait for bad weather
 Газ еле идёт: часов через {0} котлы в частных домах погаснут	Gas is barely flowing: house boilers die in about {0} h
 Газ кончился: котлы погасли	The gas is gone: the boilers went out
 Газ снова идёт	Gas is flowing again
@@ -782,14 +780,10 @@
 бодрящий мороз	bracing frost
 приятное тепло	pleasant warmth
 приятная прохлада	pleasant coolness
-Поставьте печку, утеплите окна или перенесите постель в тепло.	Place a stove, insulate the windows or move the bed somewhere warm.
-Роботу нужно место потеплее.	The robot needs a warmer place.
 замерзает	freezing
 коченеет	stiff with cold
 холодно	cold
 прохладно	chilly
-Нужно место попрохладнее: тень или подвал.	A cooler place is needed: shade or a basement.
-Уберите станки и печку подальше или переселите в подвал.	Move machines and stoves away or resettle to a basement.
 сохнет от жары	drying out in the heat
 перегревается	overheating
 жарко	hot
@@ -798,8 +792,6 @@
 сухой и чистый воздух	dry clean air
 пересохший воздух	parched air
 сырость	damp
-Поставьте увлажнитель или таз с водой на батарею.	Place a humidifier or a basin of water on a radiator.
-Осушите комнату или найдите другую: вода может идти из открытого проёма.	Dry the room or find another one: damp may come through an open doorway.
 вдоволь света	plenty of light
 не хватает света	not enough light
 Переселите к окну или на улицу, зимой поможет фитолампа.	Move them to a window or outdoors, a grow lamp helps in winter.
@@ -1091,3 +1083,68 @@
 Нужны 3 семени и 4 земли. Росток любит тепло, свет и воду, взрослеет три дня.	Needs 3 seeds and 4 dirt. The sprout likes warmth, light and water and grows up in three days.
 Починка: 4 металла, 3 провода, 1 микросхема. Новый тостер: 14, 8, 3. Рядом нужен ток.	Repair: 4 metal, 3 wires, 1 microchip. New toaster: 14, 8, 3. Power must be nearby.
 Толпа рядом, все прячутся	The crowd is here, everyone is hiding
+настроение	mood
+вдохновение	inspiration
+самочувствие	health
+жаворонок с утра	early bird in the morning
+жаворонок к ночи	early bird late in the day
+сова ночью	night owl at night
+сова утром	night owl in the morning
+светло и не страшно	bright and not scary
+бодрит мороз	invigorating frost
+любит обыскивать	loves searching
+Скорость работы {0} %	Work speed {0}%
+На улице холодно: отведите в тёплую комнату.	It is cold outside: take them to a warm room.
+Из проёма дует: занавесьте его.	There is a draught from the opening: curtain it.
+Холод идёт от окон: утеплите их.	Cold comes from the windows: insulate them.
+Поставьте и растопите печку или отведите в комнату потеплее.	Build and light a stove or take them to a warmer room.
+На улице жарко: отведите в тень или в подвал.	It is hot outside: take them to the shade or a basement.
+Жарко от батареи: перекройте её вентилем.	The radiator is too hot: close its valve.
+Комнату греет {0}: погасите или отведите в другую комнату.	The room is heated by {0}: put it out or move to another room.
+Отведите в комнату попрохладнее, лучше всего в подвал.	Take them to a cooler room, a basement is best.
+На улице сухо: отведите в комнату, где воздух влажнее.	It is dry outside: take them to a room with moister air.
+Поставьте в тёплом углу таз с водой.	Place a basin of water in a warm corner.
+На улице сыро: отведите в сухую комнату.	It is damp outside: take them to a dry room.
+Сырость идёт из проёма: занавесьте его.	Damp comes from the opening: curtain it.
+Найдите комнату посуше или поставьте осушитель.	Find a drier room or build a dehumidifier.
+Свободная постель есть, не занимайте делами.	There is a free bed, do not keep them busy.
+Сколько это продлится, видно справа вверху	See how long it lasts in the top right
+Дождь и холод близко. Выберите растениям тёплую комнату у окна и поставьте там кровати	Rain and cold are near. Pick a warm room by a window for the plants and put beds there
+Соберите дрова, утеплите окна и запасите воду и заряд	Gather wood, insulate windows, store water and charge
+Роботам нужна сухая комната, растения снова могут жить во дворе	Robots need a dry room, plants can live in the yard again
+Растопите рядом печку или занавесьте проёмы: в мороз трубы лопаются и дом остаётся без воды	Light a stove nearby or curtain the openings: pipes burst in frost and the house loses water
+Починка уже поручена. Освободите проход к трубе и проверьте приоритет «Вода и ток»	The repair is already ordered. Clear the way to the pipe and check the water and power priority
+Воды взять негде: ни кранов, ни дождя	No water anywhere: no taps, no rain
+Поставьте на улице бак: дождь и снег его наполнят	Build a tank outside: rain and snow will fill it
+Приказ остаётся: как только путь откроется, его выполнят	The order stays: it will be done once the way is open
+Это ненадолго: запаситесь, пока есть	Not for long: stock up while you can
+Пока есть ток, зарядите роботов и батареи	Charge robots and batteries while there is power
+Постройте генератор или зарядное место с батареями	Build a generator or a charging spot with batteries
+Держите кулеры полными	Keep the coolers full
+Поставьте на улице бак: его наполнят дождь и снег	Build a tank outside: rain and snow will fill it
+Растениям нужна печка, занавески в проёмах и утеплённые окна	Plants need a stove, curtains and insulated windows
+Переселите растения в комнату со своей печкой	Move the plants to a room with your own stove
+Заберите своих с улицы и занавесьте проёмы. Когда толпа подойдёт, нажмите «Затаиться»	Bring everyone inside and curtain the openings. Press Hide when the crowd comes
+Можно выходить: на дороге могли остаться вещи	You can go out: there may be things left on the road
+Раненых лечат на станции ухода	The wounded are treated at a care station
+Занавесьте проём или переселитесь глубже в дом	Curtain the opening or move deeper into the house
+Работа стоит, пока все сидят тихо	No work is done while everyone keeps quiet
+Поднимите приоритет ухода: лечат другие поселенцы	Raise the care priority: other settlers do the healing
+Обходите его стороной	Keep away from it
+Не подходите к нему. Пока он в ловушке, берлога пустая	Do not come near. While it is trapped the den is empty
+Обыскивайте берлогу, когда хозяина нет	Search the den while its owner is away
+Продолжайте: на нуле он уйдёт насовсем	Keep going: at zero it leaves for good
+Уведите своих в дом	Take your settlers inside
+Следующая цель уже в списке справа	The next goal is already in the list on the right
+{0}: новый поселенец	{0}: a new settler
+Поставьте ему постель и проверьте таблицу приоритетов	Build a bed and check the priority table
+{0} больше нет с нами	{0} is no longer with us
+Друзья будут горевать: дайте им отдых	Friends will grieve: let them rest
+И ещё {0}	And {0} more
+идёт {0}/{1}	going {0}/{1}
+начато {0}/{1}	started {0}/{1}
+изучить: {0}	study: {0}
+общее	general
+верстаки	benches
+быт	living
+станции	stations

@@ -21,14 +21,24 @@ namespace Survival {
             }
 
             if (needs.Energy.IsCriticalTired) {
-                thoughts.Add(new Thought("валится с ног", -12f, SleepHint));
+                thoughts.Add(new Thought("валится с ног", -12f, GetSleepHint(settler.Race)));
             } else if (needs.Energy.IsTired && !needs.Energy.isSleeping) {
-                thoughts.Add(new Thought("клонит в сон", -5f, SleepHint));
+                thoughts.Add(new Thought("клонит в сон", -5f, GetSleepHint(settler.Race)));
             }
         }
 
         private const string CareHint = "Постройте станцию ухода: за растениями ухаживают роботы, а за роботами растения.";
-        private const string SleepHint = "Поставьте ещё одну постель.";
+
+        private static string GetSleepHint(Race race) {
+            IReadOnlyList<Bed> beds = ActiveObjects<Bed>.All;
+            for (int i = 0; i < beds.Count; i++) {
+                if (beds[i].Race == race && beds[i].IsFree) {
+                    return "Свободная постель есть, не занимайте делами.";
+                }
+            }
+
+            return "Поставьте ещё одну постель.";
+        }
 
         private static string GetFoodHint(bool isPlant) => isPlant ? "Наполните кулер или поставьте ещё один." : "Нужна розетка с током или заряженная батарея.";
     }
