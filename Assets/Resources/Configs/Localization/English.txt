@@ -675,3 +675,81 @@
 {0}: вдохновение	{0}: inspired
 Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната	Ignores orders for now. Rest and a comfortable room will lift the mood
 Работает заметно быстрее: дайте важное дело	Works much faster: give them something important
+{0}: {1}. Раненый хромает, на станции ухода заживёт быстрее	{0}: {1}. Limping now, a care station heals faster
+Аномалия «{0}»	Anomaly: {0}
+Берлога рядом. Медведь спит: не шумите	The den is close. The bear is asleep: keep quiet
+Берлога рядом. Хозяин где-то поблизости	The den is close. Its owner is somewhere near
+Бродит	Roaming
+В ловушке	Trapped
+Великан выломал дверь. Проём теперь открыт для всех	A giant broke the door. Anyone can walk in now
+Время здесь тянется втрое медленнее: и шаги, и голод	Time runs three times slower here: both steps and hunger
+Все прячутся: ни света, ни шума. Отбой той же кнопкой	Everyone hides: no light, no noise. Press the same key to stop
+Гонится	Chasing
+Греет всю комнату, а в середине обжигает. Зимой рядом с ней тепло	Heats the whole room and burns in the middle. Warm to be near in winter
+Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью	Lure it away with bait, trap it, or chill and light up the den at night
+Ест	Eating
+Жарка	Scorcher
+Затаитесь: клавиша X	Hide: press X
+Злится	Angry
+Зыбь	Ripple
+Идёт на шум	Heading for a noise
+Идёт спать	Going to sleep
+Копит заряд и бьёт током. Роботы рядом быстро заряжаются	Builds up a charge and shocks. Robots nearby recharge fast
+Медведь вышел из берлоги	The bear has left its den
+Медведь отстал	The bear gave up the chase
+Медведь попался в ловушку! Вырвется — уйдёт из этих мест	The bear is trapped! Once free, it will leave for good
+Медведь проснулся голодным и ищет еду по всей округе	The bear woke up hungry and searches the whole area for food
+Медведь рычит: уходите, пока он только предупреждает	The bear growls: leave while it is only a warning
+Медведь учуял приманку	The bear smells the bait
+Медведь ушёл насовсем. Берлога ваша!	The bear is gone for good. The den is yours!
+Медведю всё меньше нравится берлога: {0}. Держится на {1}%	The bear likes its den less and less: {0}. Attachment {1}%
+Обыщите её: внутри запасы и холодная кладовая	Search it: there are supplies and a cold storeroom inside
+Оглушён	Stunned
+Отбой: можно выходить	All clear: you can come out
+Отложите дела на улице или приготовьте приманку	Put off outdoor work or prepare bait
+Отнесите находку в комнату, где она нужнее	Carry the find to the room that needs it most
+Отойдите за дверь или на другой этаж: туда он не полезет	Go behind a door or to another floor: it will not follow
+Пока он ест, берлога пустая	While it eats, the den is empty
+После странной погоды у аномалии что-то появилось	Something appeared by an anomaly after the strange weather
+Принюхивается	Sniffing
+Рядом берлога медведя. Там много добра, но пока туда лучше не ходить	There is a bear den nearby. It is full of goods, but better stay away for now
+Спит	Asleep
+Спячка	Hibernating
+Студень	Jelly
+Толпа идёт. Сидите тихо, она пройдёт мимо	The crowd is here. Stay quiet and it will pass
+Толпа прошла мимо и никого не заметила	The crowd passed by and noticed no one
+Толпа прошла. Осмотрите раненых	The crowd has passed. Check the wounded
+Тянет холодом и сыростью, ноги вязнут. Рядом прохладно и летом	Cold, damp and sticky underfoot. Cool to be near even in summer
+У одной из аномалий что-то блестит	Something glints by one of the anomalies
+Успокаивается	Calming down
+Уходит	Leaving
+Уходите тихо, он пойдёт проверить, кто шумел	Leave quietly, it will come to see who made the noise
+Учуял приманку	Smells bait
+Через {0} ч мимо пройдёт толпа великанов. Спрячьтесь, погасите свет и не шумите	A crowd of giants will pass by in {0} h. Hide, put out the lights and keep quiet
+Шум разбудил медведя	Noise woke the bear
+Электра	Electra
+болит рана	wound hurts
+бусина успокаивает	the bead is calming
+вляпался в студень	stepped into the jelly
+время здесь тянется	time drags here
+задел медведь	hit by the bear
+здесь ловушки	there are traps here
+искра мешает спать	the spark keeps me awake
+искра подмигивает	the spark winks
+испугался великана	scared by a giant
+капля приятно холодит	the drop is pleasantly cool
+кто-то стучал в дверь	someone was at the door
+обжёгся в жарке	burnt by the scorcher
+снится лёд	dreaming of ice
+снится пожар	dreaming of fire
+схватил великан	grabbed by a giant
+сытнее вдали от неё	food is better far from it
+там светло даже ночью	it is light there even at night
+там стало холодно	it got cold in there
+уголёк греет душу	the ember warms the soul
+ударило током	got an electric shock
+шумят и не дают спать	noise keeps it awake
+приманка	bait
+пахучая каша: медведь учует её издалека и уйдёт к ней от берлоги	smelly porridge: the bear scents it from afar and leaves its den for it
+большая ловушка	big trap
+яма под тряпьём: поселенцев держит, великан проваливается. На один раз	a pit under rags: holds settlers, but a giant falls in. Single use

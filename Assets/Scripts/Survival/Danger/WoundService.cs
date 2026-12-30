@@ -7,8 +7,8 @@ namespace Survival {
     public class WoundService : IWoundService, IUpdatable, IThoughtSource {
         private const float Interval = 1f, WoundedFrom = 0.08f;
 
-        // За игровой час
-        private const float HealAlone = 0.01f, HealAsleep = 0.025f, HealInCare = 0.12f;
+        // За игровой час, сверх того, что затягивается само в HealthService
+        private const float HealAsleep = 0.01f, HealInCare = 0.1f;
         private const float LimpAtWorst = 0.55f;
 
         private readonly IUpdateService _update;
@@ -93,7 +93,7 @@ namespace Survival {
                 return;
             }
 
-            float speed = needs.CareData.isTakingCareOf ? HealInCare : needs.Energy.isSleeping ? HealAsleep : HealAlone;
+            float speed = needs.CareData.isTakingCareOf ? HealInCare : needs.Energy.isSleeping ? HealAsleep : 0f;
             needs.Hp = Mathf.Min(needs.MaxHp, needs.Hp + speed * hours * needs.MaxHp);
         }
 
