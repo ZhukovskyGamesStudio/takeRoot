@@ -1230,8 +1230,7 @@ namespace LevelGeneration {
             const int farthest = 48, tee = 18, longest = 16;
             List<Vector3Int> points = path.Points;
             bool isBehind = path.Start == PipeEnd.Ceiling && !PipeSheet.IsCable(path.Look) && points.Count > 2 && path.EndHost is { Axis: PipeAxis.Across } && GetAxis(points[^2], points[^1]) == PipeAxis.Deep && points[^2].y > points[^1].y && GetLength(points[^2], points[^1]) < Size && points.Take(points.Count - 1).All(p => IsWall(p) && IsWall(p + Vector3Int.down));
-            // Подача в этом месте пока остаётся за магистралью: рисунок таких домов уже принят
-            if (!isBehind || !PipeSheet.IsReturn(path.Look) || !IsRoom(points[^1])) {
+            if (!isBehind || !IsRoom(points[^1])) {
                 return;
             }
 
