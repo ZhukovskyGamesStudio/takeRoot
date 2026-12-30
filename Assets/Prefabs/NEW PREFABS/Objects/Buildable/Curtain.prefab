@@ -178,5 +178,5 @@ MonoBehaviour:
   _insulation: 0.85
   _narrow: {fileID: 21300000, guid: 86a2b26344674ec7b820b8e87b548443, type: 3}
   _wide: {fileID: 21300000, guid: 4cd599ba9e594b2289748953a75afb28, type: 3}
-  _side: {fileID: 21300000, guid: 86a2b26344674ec7b820b8e87b548443, type: 3}
+  _side: {fileID: 21300000, guid: 6925fb58c9664224a87ed6037f50e12c, type: 3}
   _view: {fileID: 7016887509213591159}
