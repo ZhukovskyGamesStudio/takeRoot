@@ -329,7 +329,7 @@ Shader "TakeRoot/Anomaly"
                         float width = abs(lean) > 0.7 ? 3 : 2;
                         if (abs(pixel.y) <= reach && pixel.x - bent >= 0 && pixel.x - bent < width)
                         {
-                            Put(paint, pixel.x - bent == width - 1 ? half3(0.2, 0.29, 0.13) : pixel.y < -reach + 3 ? half3(0.78, 0.78, 0.52) : half3(0.5, 0.63, 0.27), 1, 0.1);
+                            Put(paint, pixel.x - bent == width - 1 ? half3(0.2, 0.29, 0.13) : pixel.y < -reach + 3 ? half3(0.78, 0.78, 0.52) : half3(0.5, 0.63, 0.27), 1, 0.3);
                         }
                     }
                     else if (kind < 0.72)
@@ -339,7 +339,7 @@ Shader "TakeRoot/Anomaly"
                         float leaf = abs(turned.x) / 5 + abs(turned.y) / 2.6;
                         if (leaf < 1)
                         {
-                            Put(paint, abs(turned.y) < 0.6 ? half3(0.42, 0.28, 0.13) : turned.y > 0 ? half3(0.8, 0.58, 0.26) : half3(0.62, 0.42, 0.18), 1, 0.1);
+                            Put(paint, abs(turned.y) < 0.6 ? half3(0.42, 0.28, 0.13) : turned.y > 0 ? half3(0.8, 0.58, 0.26) : half3(0.62, 0.42, 0.18), 1, 0.3);
                         }
                     }
                     else
@@ -348,7 +348,7 @@ Shader "TakeRoot/Anomaly"
                         float side = abs(pixel.x + 0.5), top = 3 + floor(3 * Hash(float2(pixel.x, i))), bottom = -5 + floor(side * 0.7) - floor(3 * Hash(float2(i, pixel.x)) * step(side, 4));
                         if (side < 7 && pixel.y < top && pixel.y >= bottom)
                         {
-                            Put(paint, pixel.y > 1 ? half3(0.54, 0.66, 0.29) : pixel.y > -1 ? half3(0.35, 0.44, 0.2) : pixel.y > -3 ? half3(0.45, 0.32, 0.21) : half3(0.29, 0.2, 0.14), 1, 0.05);
+                            Put(paint, pixel.y > 1 ? half3(0.54, 0.66, 0.29) : pixel.y > -1 ? half3(0.35, 0.44, 0.2) : pixel.y > -3 ? half3(0.45, 0.32, 0.21) : half3(0.29, 0.2, 0.14), 1, 0.22);
                         }
                     }
                 }

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     // Где завелись аномалии. Жарка и студень чаще в домах: там их можно приспособить под тепло или холод
     public class AnomalyPlacer {
-        private const int Tries = 900, OpenTries = 700, OpenWidth = 3, CrownHeight = 8, WallCover = 3, RoomyCells = 20, MinPlaces = 4;
+        private const int Tries = 900, OpenTries = 700, OpenWidth = 5, CrownHeight = 9, WallCover = 3, RoomyCells = 20, MinPlaces = 4;
 
         private readonly AnomalyConfig _config;
         private readonly DistrictPlan _plan;

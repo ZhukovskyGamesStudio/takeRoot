@@ -128,7 +128,8 @@ namespace Survival {
             int free = 0;
             for (int x = -half; x <= half; x++) {
                 for (int y = -below; y <= above; y++) {
-                    free += _map.IsFree(cell + new Vector2Int(x, y)) ? 1 : 0;
+                    Vector2Int near = cell + new Vector2Int(x, y);
+                    free += Den.Cells.Contains(near) && _map.IsFree(near) ? 1 : 0;
                 }
             }
 
