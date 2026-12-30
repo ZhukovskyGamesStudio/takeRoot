@@ -149,6 +149,7 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
             return;
         }
 
+        Survival.WorkHeat.Mark(this);
         if (_project != null) {
             _project.Work();
             return;

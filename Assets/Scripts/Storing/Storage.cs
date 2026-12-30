@@ -43,6 +43,9 @@ public class Storage : NetworkBehaviour {
         }
     }
 
+    // Склад нарочно для таких вещей: сначала несут в него
+    public bool IsMeantFor(ResourceType type) => TryGetComponent(out IStorageFilter filter) && filter.Accepts(type);
+
     public Vector3? GetInteractPos(IMovable mover) {
         return _gridObject.GetNeighborFreeTile(pos => mover.HasPath(pos));
     }
@@ -62,6 +65,10 @@ public class Storage : NetworkBehaviour {
 
     // Сколько ещё влезет с учётом того, что уже несут сюда
     public int GetFreeSpace(ResourceType type) {
+        if (TryGetComponent(out IStorageFilter filter) && !filter.Accepts(type)) {
+            return 0;
+        }
+
         int slotsForOthers = StorageData.Resources.Where(s => s.Amount > 0).Select(s => s.ResourceType)
             .Concat(_incoming.Where(kvp => kvp.Value > 0).Select(kvp => kvp.Key))
             .Distinct()

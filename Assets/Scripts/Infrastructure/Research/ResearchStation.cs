@@ -51,6 +51,7 @@ public class ResearchStation : NetworkBehaviour, IWorkplace {
     }
 
     public void AddResearchPoints(int amount) {
+        Survival.WorkHeat.Mark(this);
         _researches.AddResearchPoints(amount);
         _progressData.ProgressData.Progress.Value = _researches.GetResearchData().ResearchProgress[CurrentResearch];
     }

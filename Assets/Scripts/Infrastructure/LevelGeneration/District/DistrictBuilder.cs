@@ -68,6 +68,10 @@ namespace LevelGeneration {
 
         // Где стоят поселенцы в начале партии
         public Survival.StartPlaces Start { get; private set; }
+
+        // null, если проводки в доме нет
+        public HouseElectricity GetPower(PlacedHouse house) => _powers.GetValueOrDefault(house);
+
         private readonly DistrictPlan _plan;
         private readonly LootConfig _loot;
         private readonly DoorPlanner _doors;

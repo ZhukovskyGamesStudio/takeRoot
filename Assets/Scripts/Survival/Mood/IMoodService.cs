@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Survival {
@@ -13,5 +14,11 @@ namespace Survival {
 
         // Множитель скорости работы и ходьбы от настроения и самочувствия
         float GetWorkSpeed(AI.Settler settler);
+
+        // Ещё одна причина работать быстрее или медленнее: 1 — никак не влияет
+        void AddSpeedFactor(Func<AI.Settler, float> factor);
+
+        // Срыв, вдохновение или возврат в обычное состояние
+        event Action<AI.Settler, AI.SettlerCondition> ConditionChanged;
     }
 }

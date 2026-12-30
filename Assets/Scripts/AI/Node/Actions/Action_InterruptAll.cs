@@ -1,11 +1,16 @@
+using CodeBase.Services;
+using Survival;
+
 namespace AI.Node.Jobs {
 	// Бросает всё, чем занят поселенец, и освобождает занятые им станции, ресурсы и чертежи
 	public class Action_InterruptAll : BTNode {
 		private readonly Settler _settler;
 		private readonly BTNode[] _clears;
+		private readonly IWorkPriorityService _works;
 
 		public Action_InterruptAll(Settler settler, IResourceManager resources) {
 			_settler = settler;
+			_works = ServiceLocator.Container.Single<IWorkPriorityService>();
 			_clears = new BTNode[] {
 				new ResetJobOnSettler(settler),
 				new Action_ClearHaulBuilding(settler, resources),
@@ -24,6 +29,9 @@ namespace AI.Node.Jobs {
 
 			LeaveStations();
 			LeaveNeeds();
+			foreach (ExtraWork extra in _works.ExtraWorks) {
+				extra.Cancel?.Invoke(_settler);
+			}
 
 			_settler.Builder.Cancel();
 			_settler.Crafter.Cancel();

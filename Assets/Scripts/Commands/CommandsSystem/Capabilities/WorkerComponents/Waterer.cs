@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 public class Waterer : MonoBehaviour, IWaterer {
@@ -13,7 +14,11 @@ public class Waterer : MonoBehaviour, IWaterer {
 
     private WorkerAnimator _animator;
     private IAsyncRunner _asyncRunner;
+    private Survival.IWaterSupplyService _supply;
     private CancellationTokenSource _taskCts;
+
+    private Survival.IWaterSupplyService Supply => _supply ??= ServiceLocator.Container.Single<Survival.IWaterSupplyService>();
+    public bool HasWater => Supply.HasWater;
 
     public void Init(WorkerAnimator animator) {
         _animator = animator;
@@ -34,12 +39,14 @@ public class Waterer : MonoBehaviour, IWaterer {
         _animator.LeanTo(target);
         _animator.PlayWater();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(waterTime, token);
+            await _asyncRunner.Wait(this.GetWorkTime(waterTime), token);
             if (token.IsCancellationRequested) {
                 break;
             }
 
-            target.Water(waterAmount);
+            if (Supply.TryTake(waterAmount)) {
+                target.Water(waterAmount);
+            }
         }
     }
 

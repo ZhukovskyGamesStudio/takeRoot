@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33f0f4a494234057b1ad75e77419b510, type: 3}
+  m_Name: ArtifactShowcaseRecipeConfig
+  m_EditorClassIdentifier: 
+  mainInfo: {fileID: 11400000, guid: 90bb44c65d0b630687a4ef504b8d8108, type: 2}
+  BuildingPrefab: {fileID: 7110737873876841608, guid: 257566430e5ed73d1307279429c5d460, type: 3}
+  Footprint: {x: 2, y: 1}
+  Hp: 80
+  RequiredBuildPoints: 12
+  BuildingCategory: 4
+  Ingridients:
+    _serializedList:
+    - Key: 1
+      Value: 8
+    - Key: 10
+      Value: 4
+  RequiredResearch: 29
+  IsHumanBuilding: 0
