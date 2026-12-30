@@ -22,7 +22,7 @@ namespace AI.Node.Jobs {
                 return _state = BTNodeState.Failure;
             }
 
-            CommandTarget obj = _commands.GetNearestJob(_settler.transform.position, CanDo);
+            CommandTarget obj = _commands.GetNearestJob(_settler.transform.position, t => CanDo(_settler, t));
             if (obj == null) {
                 _nextTry = Time.time + RetryDelay * Random.Range(0.75f, 1.25f);
                 return _state = BTNodeState.Failure;
@@ -59,10 +59,10 @@ namespace AI.Node.Jobs {
         }
 
         // Чужой или недоступный приказ не должен блокировать остальные. Перенос предметов делает Job_HaulToStorage
-        private bool CanDo(CommandTarget target) {
+        public static bool CanDo(Settler settler, CommandTarget target) {
             return target.Data.CurrentJob != JobType.Transport &&
-                   target.Data.RacePlacedBy == _settler.Race &&
-                   target.InteractPositions.Any(pos => _settler.Mover.HasPath(pos));
+                   target.Data.RacePlacedBy == settler.Race &&
+                   target.InteractPositions.Any(pos => settler.Mover.HasPath(pos));
         }
     }
 }

@@ -20,7 +20,9 @@ MonoBehaviour:
   BuildingCategory: 2
   Ingridients:
     _serializedList:
-    - Key: 3
-      Value: 5
-  RequiredResearch: 11
+    - Key: 1
+      Value: 6
+    - Key: 2
+      Value: 3
+  RequiredResearch: 0
   IsHumanBuilding: 0

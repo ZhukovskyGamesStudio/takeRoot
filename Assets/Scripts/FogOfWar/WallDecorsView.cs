@@ -26,6 +26,11 @@ public class WallDecorsView {
 
     public void UpdateTransparency(IReadOnlyCollection<Vector2Int> settlers) {
         foreach ((WallDecor decor, FadingRenderers renderers) in _decors) {
+            // Занавес снесли, а стены ещё не пересчитаны
+            if (decor == null) {
+                continue;
+            }
+
             if (decor.CellsBehind is { } behind) {
                 renderers.IsTransparent = settlers.Any(behind.Contains);
                 continue;

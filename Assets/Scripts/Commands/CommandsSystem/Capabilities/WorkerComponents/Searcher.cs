@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -35,7 +36,7 @@ public class Searcher : NetworkBehaviour, ISearcher {
         _animator.LeanTo(target);
         _animator.PlaySearch();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(searchTime, token);
+            await _asyncRunner.Wait(this.GetWorkTime(searchTime), token);
             if (token.IsCancellationRequested) {
                 break;
             }

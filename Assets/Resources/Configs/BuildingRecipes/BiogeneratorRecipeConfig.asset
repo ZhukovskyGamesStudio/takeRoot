@@ -20,13 +20,13 @@ MonoBehaviour:
   BuildingCategory: 4
   Ingridients:
     _serializedList:
-    - Key: 1
+    - Key: 4
+      Value: 10
+    - Key: 20
+      Value: 4
+    - Key: 7
       Value: 10
     - Key: 13
       Value: 1
-    - Key: 7
-      Value: 20
-    - Key: 4
-      Value: 10
   RequiredResearch: 16
   IsHumanBuilding: 0

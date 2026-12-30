@@ -17,8 +17,6 @@ MonoBehaviour:
   <RequiredResources>k__BackingField:
   - ResourceType: 14
     Amount: 4
-  - ResourceType: 6
-    Amount: 1
   <ResultingResource>k__BackingField:
     ResourceType: 17
     Amount: 4

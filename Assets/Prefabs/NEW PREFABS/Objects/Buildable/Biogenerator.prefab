@@ -181,8 +181,78 @@ PrefabInstance:
       propertyPath: m_LocalPosition.y
       value: -1
       objectReference: {fileID: 0}
+    - target: {fileID: 3022492300764533728, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 978682357
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1939751201788196949, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 864045244445049765}
+    - targetCorrespondingSourceObject: {fileID: 1939751201788196949, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 157458368327121596}
   m_SourcePrefab: {fileID: 100100000, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
+--- !u!1 &7626318561151303953 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1939751201788196949, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
+  m_PrefabInstance: {fileID: 8303864909110491460}
+  m_PrefabAsset: {fileID: 0}
+--- !u!212 &7016887509213591159 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
+  m_PrefabInstance: {fileID: 8303864909110491460}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &864045244445049765
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7626318561151303953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9106c00d0ac4ae74ebc133238da08199, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  <ProgressData>k__BackingField:
+    Progress:
+      value: 0
+    Needed: 36
+    Title: "\u0442\u043e\u043f\u043b\u0438\u0432\u043e, \u0447\u0430\u0441\u043e\u0432"
+    InfoViewEnabled: 1
+  _linkedSlider: {fileID: 0}
+--- !u!114 &157458368327121596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7626318561151303953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc24be22a04041d383e8de8dbeaf0cb8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _heat: 5
+  _moisture: 0
+  _light: 0
+  _load: 0
+  _view: {fileID: 7016887509213591159}
+  _offSprite: {fileID: 21300000, guid: e1c94d53dc595744c911dedd2f849498, type: 3}
+  _onSprites: []
+  _frameTime: 0.12
+  _overlay: {fileID: 0}
+  _glowColor: {r: 0.7, g: 1, b: 0.6, a: 1}
+  _glowRadius: 3
+  _fuels:
+  - Type: 9
+    Hours: 6
+  - Type: 23
+    Hours: 8
+  _capacityHours: 36
+  _lowThreshold: 0.5
+  _enoughWarmth: 0

@@ -43,6 +43,7 @@ public class ResearchPanelView : MonoBehaviour {
         _saveData = saveData;
         _presenter = presenter;
         
+        _researches = new ResearchTreeBuilder(_treeScroll.content, _titleText.font).Build(_researches, researches.Values);
         foreach (ResearchView research in _researches) {
             research.InitData(researches[research.Id], this);
         }

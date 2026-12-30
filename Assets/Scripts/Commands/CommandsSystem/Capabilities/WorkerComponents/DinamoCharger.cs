@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 public class DinamoCharger : MonoBehaviour, IDinamoCharger {
@@ -32,7 +33,7 @@ public class DinamoCharger : MonoBehaviour, IDinamoCharger {
         _dinamoMachine = dinamoMachine;
         dinamoMachine.PlayWorkAnimation();
         while (!token.IsCancellationRequested) {
-            await _asyncRunner.Wait(chargeTime, token);
+            await _asyncRunner.Wait(this.GetWorkTime(chargeTime), token);
             if (token.IsCancellationRequested) {
                 break;
             }
