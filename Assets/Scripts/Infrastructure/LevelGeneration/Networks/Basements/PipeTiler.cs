@@ -127,6 +127,9 @@ namespace LevelGeneration {
         private readonly Dictionary<PipeGroup, (int Depth, List<RectInt> Rects)> _shadows = new();
         private readonly Dictionary<Vector2Int, PipeGroup> _groups = new();
 
+        // Отводы стояков под потолком: каждый гаснет целиком, даже если стоит перед двумя стенами сразу
+        private readonly List<(Vector3Int Low, Vector3Int High, PipeGroup Group)> _bends = new();
+
         private PipeTiler(HousePlan plan, bool isCutWithWall) {
             _plan = plan;
             _isCutWithWall = isCutWithWall;
@@ -138,6 +141,10 @@ namespace LevelGeneration {
         public static List<PipePiece> Lay(HousePlan plan, IEnumerable<(BasementPipe Pipe, PipeLook Look)> pipes, bool isCutWithWall = false) {
             PipeTiler tiler = new(plan, isCutWithWall);
             List<BasementPipe> hidden = tiler.Arrange(pipes);
+            if (!isCutWithWall) {
+                tiler.FindBends();
+            }
+
             foreach (Path path in tiler._paths) {
                 tiler.LayPath(path);
             }
@@ -2390,7 +2397,43 @@ namespace LevelGeneration {
         // Начало трубы бывает внутри боковой стены, поэтому смотрим на середину
         private bool IsOnWall(Run run) => FindWall((run.Low + run.High) / 2) != null;
 
+        // Стояк, перемычка и колено до длинной трубы или врезки
+        private void FindBends() {
+            const int longest = Size * 7 / 2, half = 12;
+            foreach (Path path in _paths.Where(p => p.Start == PipeEnd.Ceiling && !PipeSheet.IsCable(p.Look))) {
+                List<Vector3Int> points = path.Points.Take(1).ToList();
+                for (int i = 1; i < path.Points.Count && (GetAxis(points[^1], path.Points[i]) != PipeAxis.Deep || GetLength(points[^1], path.Points[i]) < Size); i++) {
+                    points.Add(path.Points[i]);
+                }
+
+                Vector3Int low = points.Aggregate(Vector3Int.Min), high = points.Aggregate(Vector3Int.Max);
+                if (low.x == high.x || high.x - low.x > longest || low.z <= CutHeight) {
+                    continue;
+                }
+
+                int left = GetCell(low.x), right = GetCell(high.x);
+                List<(int Wall, RoomPlan Behind)> walls = new();
+                for (int x = left; x <= right; x++) {
+                    Vector2Int cell = new(x, GetCell(low.y - 1));
+                    if (!IsWall(cell) && FindCovered(cell) is { Wall: { } wall, Behind: { } behind } && !IsPartition(x, wall)) {
+                        walls.Add((wall, behind));
+                    }
+                }
+
+                if (walls.Count > 0) {
+                    (int nearest, RoomPlan room) = walls.OrderBy(w => w.Wall).First();
+                    _bends.Add((low - Vector3Int.one * half, high + Vector3Int.one * half, new PipeGroup(Mathf.FloorToInt(left / (float)GroupLength), 0, nearest, room, false, (left, right - left + 1))));
+                }
+            }
+        }
+
         private PipeGroup GetGroup(Vector3Int place) {
+            foreach ((Vector3Int low, Vector3Int high, PipeGroup bend) in _bends) {
+                if (Vector3Int.Max(low, place) == place && Vector3Int.Min(high, place) == place) {
+                    return new PipeGroup(bend.From, GetDepth(place), bend.Wall, bend.Behind, false, bend.Span);
+                }
+            }
+
             // Труба на высоте закрывает комнату за ближайшей стеной и должна гаснуть вместе с этой стеной
             Vector2Int cell = new(GetCell(place.x), GetCell(place.y - 1));
             if (!_groups.TryGetValue(cell, out PipeGroup group)) {

@@ -76,8 +76,13 @@ namespace LevelGeneration {
 
             // Стену срезало: труба подвала просвечивает, как окно, а стояк в квартире срезан вместе со стеной
             int left = Mathf.FloorToInt(low.x * Pixel + HalfCell), right = Mathf.CeilToInt(high.x * Pixel - HalfCell);
+            int width = Mathf.Max(1, right - left + 1);
+            if (group.Span is { } span) {
+                (left, width) = span;
+            }
+
             Vector2Int wall = new Vector2Int(left, group.Wall ?? 0) + position;
-            view.AddComponent<FadingPipes>().Init(mesh, place + position, place.y + position.y, wall, group.Wall == null ? 0 : Mathf.Max(1, right - left + 1), isCutWithWall);
+            view.AddComponent<FadingPipes>().Init(mesh, place + position, place.y + position.y, wall, group.Wall == null ? 0 : width, isCutWithWall);
         }
 
         private static Mesh CreateMesh(List<PipePiece> pieces, Vector2 origin, Texture sheet) {

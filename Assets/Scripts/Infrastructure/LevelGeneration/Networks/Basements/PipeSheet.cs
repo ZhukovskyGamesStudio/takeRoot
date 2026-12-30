@@ -195,16 +195,20 @@ namespace LevelGeneration {
         public readonly int? Wall;
         public readonly RoomPlan Behind;
 
-        public PipeGroup(int from, int row, int? wall, RoomPlan behind, bool isOnFloor = false) {
+        // Клетки стены, вместе с которой гаснет вся сетка. Пусто — стена прямо над ней
+        public readonly (int Left, int Width)? Span;
+
+        public PipeGroup(int from, int row, int? wall, RoomPlan behind, bool isOnFloor = false, (int, int)? span = null) {
             From = from;
             Row = row;
             Wall = wall;
             Behind = behind;
             IsOnFloor = isOnFloor;
+            Span = span;
         }
 
-        public bool Equals(PipeGroup other) => From == other.From && Row == other.Row && Wall == other.Wall && Behind == other.Behind && IsOnFloor == other.IsOnFloor;
+        public bool Equals(PipeGroup other) => From == other.From && Row == other.Row && Wall == other.Wall && Behind == other.Behind && IsOnFloor == other.IsOnFloor && Span == other.Span;
         public override bool Equals(object other) => other is PipeGroup group && Equals(group);
-        public override int GetHashCode() => HashCode.Combine(From, Row, Wall, Behind, IsOnFloor);
+        public override int GetHashCode() => HashCode.Combine(From, Row, Wall, Behind, IsOnFloor, Span);
     }
 }
