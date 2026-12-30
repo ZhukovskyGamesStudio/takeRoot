@@ -1977,17 +1977,35 @@ namespace LevelGeneration {
             // Труба на высоте закрывает комнату за ближайшей стеной и должна гаснуть вместе с этой стеной
             Vector2Int cell = new(GetCell(place.x), GetCell(place.y - 1));
             if (!_groups.TryGetValue(cell, out PipeGroup group)) {
-                int? wall = null;
-                for (int y = cell.y + 1; y < cell.y + Storeys.Height && wall == null; y++) {
-                    wall = IsWall(new Vector2Int(cell.x, y)) ? y : null;
+                int? wall = FindWallBehind(cell);
+                int column = cell.x;
+                // Над торцом перегородки труба гаснет вместе с соседними кусками, а не сама по себе
+                if (wall is { } end && !IsWall(new Vector2Int(cell.x - 1, end)) && !IsWall(new Vector2Int(cell.x + 1, end))) {
+                    foreach (int side in new[] { cell.x - 1, cell.x + 1 }) {
+                        if (FindWallBehind(new Vector2Int(side, cell.y)) is { } near) {
+                            (wall, column) = (near, side);
+                            break;
+                        }
+                    }
                 }
 
-                RoomPlan behind = wall is { } row ? Enumerable.Range(1, Storeys.Height).Select(i => _plan.GetRoom(new Vector2Int(cell.x, row + i))).FirstOrDefault(r => r != null) : null;
+                RoomPlan behind = wall is { } row ? Enumerable.Range(1, Storeys.Height).Select(i => _plan.GetRoom(new Vector2Int(column, row + i))).FirstOrDefault(r => r != null) : null;
                 // Стояк в квартире срезан и там, где за стеной улица
                 _groups[cell] = group = new PipeGroup(Mathf.FloorToInt(cell.x / (float)GroupLength), 0, behind == null && !_isCutWithWall ? null : wall, behind);
             }
 
             return place.z <= CutHeight ? new PipeGroup(group.From, GetDepth(place), null, null) : new PipeGroup(group.From, GetDepth(place), group.Wall, group.Behind);
+        }
+
+        // Ближайшая стена за этой клеткой, которую закрывает висящая труба
+        private int? FindWallBehind(Vector2Int cell) {
+            for (int y = cell.y + 1; y < cell.y + Storeys.Height; y++) {
+                if (IsWall(new Vector2Int(cell.x, y))) {
+                    return y;
+                }
+            }
+
+            return null;
         }
 
         private bool IsWall(Vector3Int place) => IsWall(new Vector2Int(GetCell(place.x), GetCell(place.y)));
