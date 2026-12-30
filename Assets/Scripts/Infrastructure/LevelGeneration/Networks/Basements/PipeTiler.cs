@@ -2113,18 +2113,15 @@ namespace LevelGeneration {
             // Труба на высоте закрывает комнату за ближайшей стеной и должна гаснуть вместе с этой стеной
             Vector2Int cell = new(GetCell(place.x), GetCell(place.y - 1));
             if (!_groups.TryGetValue(cell, out PipeGroup group)) {
-                int? wall = FindWallBehind(cell);
-                int column = cell.x;
+                (int? wall, RoomPlan behind) = FindCovered(cell);
                 // У перегородки за стеной снова стена, комнаты там нет. Труба гаснет вместе с соседними кусками, а не сама по себе
-                if (wall is { } end && IsPartition(cell.x, end)) {
-                    List<(int Column, int? Wall)> sides = new[] { cell.x - 1, cell.x + 1 }.Where(x => !IsWall(new Vector2Int(x, cell.y))).Select(x => (x, FindWallBehind(new Vector2Int(x, cell.y))))
-                        .Where(s => s.Item2 is not { } near || !IsPartition(s.x, near)).ToList();
+                if (!_isCutWithWall && (IsWall(cell) || wall is { } end && IsPartition(cell.x, end))) {
+                    List<Vector2Int> sides = new[] { cell + Vector2Int.left, cell + Vector2Int.right }.Where(c => !IsWall(c)).ToList();
                     if (sides.Count > 0) {
-                        (column, wall) = sides.OrderBy(s => s.Wall == null).First();
+                        (wall, behind) = sides.Select(FindCovered).OrderBy(s => s.Behind == null).First();
                     }
                 }
 
-                RoomPlan behind = wall is { } row ? Enumerable.Range(1, Storeys.Height).Select(i => _plan.GetRoom(new Vector2Int(column, row + i))).FirstOrDefault(r => r != null) : null;
                 // Стояк в квартире срезан и там, где за стеной улица
                 _groups[cell] = group = new PipeGroup(Mathf.FloorToInt(cell.x / (float)GroupLength), 0, behind == null && !_isCutWithWall ? null : wall, behind);
             }
@@ -2135,15 +2132,15 @@ namespace LevelGeneration {
         // Стена здесь уходит вглубь или это её торец
         private bool IsPartition(int x, int y) => IsWall(new Vector2Int(x, y + 1)) || !IsWall(new Vector2Int(x - 1, y)) && !IsWall(new Vector2Int(x + 1, y));
 
-        // Ближайшая стена за этой клеткой, которую закрывает висящая труба
-        private int? FindWallBehind(Vector2Int cell) {
+        // Ближайшая стена за этой клеткой и комната за ней: их закрывает висящая труба
+        private (int? Wall, RoomPlan Behind) FindCovered(Vector2Int cell) {
             for (int y = cell.y + 1; y < cell.y + Storeys.Height; y++) {
                 if (IsWall(new Vector2Int(cell.x, y))) {
-                    return y;
+                    return (y, Enumerable.Range(1, Storeys.Height).Select(i => _plan.GetRoom(new Vector2Int(cell.x, y + i))).FirstOrDefault(r => r != null));
                 }
             }
 
-            return null;
+            return (null, null);
         }
 
         private bool IsWall(Vector3Int place) => IsWall(new Vector2Int(GetCell(place.x), GetCell(place.y)));
