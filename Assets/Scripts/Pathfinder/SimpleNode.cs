@@ -5,6 +5,9 @@ public class SimpleNode {
 
     public List<SimpleEdge> outgoingEdges;
 
+    // Номер области в MapRegions
+    public int Region = -1;
+
     public SimpleNode(int3 pos) {
         this.pos = pos;
         outgoingEdges = new List<SimpleEdge>();
