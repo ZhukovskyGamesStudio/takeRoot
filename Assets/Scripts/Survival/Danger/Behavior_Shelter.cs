@@ -55,7 +55,8 @@ namespace Survival {
         public override BTNodeState Evaluate() {
             if (Time.time >= _nextThink && !_settler.Mover.IsMoving) {
                 _nextThink = Time.time + RethinkInterval * Random.Range(0.8f, 1.2f);
-                _refuge = _shelter.IsSheltered(_settler) ? null : _shelter.FindRefuge(_settler);
+                // Дошедший до подвала идёт в свой угол, а не встаёт со всеми у лестницы
+                _refuge = _shelter.IsSheltered(_settler) ? _refuge : _shelter.FindRefuge(_settler);
             }
 
             if (_refuge is not { } refuge) {

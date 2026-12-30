@@ -5,7 +5,7 @@ namespace Survival {
     public class DenMark : MonoBehaviour {
         private const int OrderAboveAll = 30000;
         // С дальнего плана метка крупнее, но всегда в целое число раз
-        private const float HalfHeightPerScale = 14f;
+        private const float HalfHeightPerScale = 9f;
         private const float Height = 7f, Swing = 0.12f, PixelSize = 1f / 32f;
 
         private Vector2 _place;
