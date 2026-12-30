@@ -2,6 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survival {
+    [System.Serializable]
+    public struct AnomalyLight {
+        public Color Color;
+        public float Radius;
+    }
+
     [CreateAssetMenu(fileName = "AnomalyConfig", menuName = "Scriptable Objects/Survival/AnomalyConfig")]
     public class AnomalyConfig : ScriptableObject {
         [Header("Размещение, клетки")]
@@ -52,13 +58,16 @@ namespace Survival {
 
         [Header("Вид")]
         public Material Material;
-        public Color ScorcherColor = new(1f, 0.45f, 0.1f), JellyColor = new(0.2f, 0.85f, 0.6f), ElectraColor = new(0.55f, 0.8f, 1f), RippleColor = new(0.75f, 0.55f, 1f);
+        public Material WarpMaterial;
 
-        public Color GetColor(AnomalyType type) => type switch {
-            AnomalyType.Scorcher => ScorcherColor,
-            AnomalyType.Jelly => JellyColor,
-            AnomalyType.Electra => ElectraColor,
-            _ => RippleColor
+        // Зыбь не светится, а электра светит только вспышкой
+        public AnomalyLight ScorcherGlow = new() { Color = new Color(1f, 0.5f, 0.2f), Radius = 7f };
+        public AnomalyLight JellyGlow = new() { Color = new Color(0.16f, 0.42f, 0.36f), Radius = 5f };
+
+        public AnomalyLight GetLight(AnomalyType type) => type switch {
+            AnomalyType.Scorcher => ScorcherGlow,
+            AnomalyType.Jelly => JellyGlow,
+            _ => default
         };
 
         public static ResourceType GetArtifact(AnomalyType type) => type switch {

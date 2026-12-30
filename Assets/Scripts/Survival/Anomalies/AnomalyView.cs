@@ -1,48 +1,103 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Survival {
-    // Рисует шейдер: квадратные пиксели, у каждого вида своё движение
+    // Три слоя: лежит на земле под предметами, висит над ней и дрожащий воздух поверх всего
     public class AnomalyView : MonoBehaviour {
-        // Снизу круг на земле, сверху ещё место под искры и марево
-        private const float Margin = 1.6f, Tall = 2.2f;
+        // Выше полов и снега, ниже луж, следов и мебели
+        private const int GroundOrder = -92;
+        private const float Margin = 1f, AirHeight = 3f;
+        private const string WarpLayer = "WatchingSettler";
 
-        private static readonly int Kind = Shader.PropertyToID("_Kind"), Tint = Shader.PropertyToID("_Tint"), Shape = Shader.PropertyToID("_Shape"), Charge = Shader.PropertyToID("_Charge");
+        private static readonly int Kind = Shader.PropertyToID("_Kind"), IsAir = Shader.PropertyToID("_IsAir"), Shape = Shader.PropertyToID("_Shape"), Charge = Shader.PropertyToID("_Charge");
 
-        private MeshRenderer _renderer;
-        private MaterialPropertyBlock _block;
+        private readonly MaterialPropertyBlock _block = new();
+        private MeshRenderer _ground, _air, _warp;
+        private Mesh _mesh;
 
         public static AnomalyView Create(Anomaly anomaly, AnomalyConfig config) {
             GameObject body = new("Anomaly" + anomaly.Type);
-            Vector2 size = new((anomaly.Radius + Margin) * 2f, (anomaly.Radius + Margin) * Tall);
             body.transform.position = new Vector3(anomaly.Center.x, anomaly.Center.y);
-            body.AddComponent<MeshFilter>().sharedMesh = CreateQuad(size, anomaly.Radius + Margin);
             AnomalyView view = body.AddComponent<AnomalyView>();
-            view._renderer = body.AddComponent<MeshRenderer>();
-            view._renderer.sharedMaterial = config.Material;
-            // Порядок обычный: крыша закрывает аномалию, пока в дом не вошли
-            view._block = new MaterialPropertyBlock();
-            view._block.SetFloat(Kind, (int)anomaly.Type);
-            view._block.SetColor(Tint, config.GetColor(anomaly.Type));
-            view._block.SetVector(Shape, new Vector4(anomaly.Radius, anomaly.Center.x * 0.37f, 0f, 0f));
-            view.SetCharge(0f);
+            view.Init(anomaly, config);
             return view;
+        }
+
+        private void Init(Anomaly anomaly, AnomalyConfig config) {
+            _mesh = CreateQuad(anomaly.Radius + Margin);
+            _block.SetFloat(Kind, (int)anomaly.Type);
+            _block.SetVector(Shape, new Vector4(anomaly.Radius, Mathf.Repeat(anomaly.Center.x * 0.37f + anomaly.Center.y * 0.61f, 50f)));
+            _ground = AddLayer("Ground", config.Material);
+            _ground.sortingOrder = GroundOrder;
+            if (anomaly.Type != AnomalyType.Jelly) {
+                _air = AddLayer("Air", config.Material);
+                // Группа стоит на месте аномалии, поэтому крыша, стены и те, кто ближе, рисуются поверх
+                _air.gameObject.AddComponent<SortingGroup>();
+            }
+
+            if (anomaly.Type is AnomalyType.Scorcher or AnomalyType.Ripple) {
+                _warp = AddLayer("Warp", config.WarpMaterial);
+                _warp.sortingLayerName = WarpLayer;
+                _warp.enabled = false;
+            }
+
+            AddLight(config.GetLight(anomaly.Type));
+            SetCharge(0f);
+        }
+
+        private MeshRenderer AddLayer(string layerName, Material material) {
+            GameObject layer = new(layerName);
+            layer.transform.SetParent(transform, false);
+            layer.AddComponent<MeshFilter>().sharedMesh = _mesh;
+            MeshRenderer view = layer.AddComponent<MeshRenderer>();
+            view.sharedMaterial = material;
+            return view;
+        }
+
+        private void AddLight(AnomalyLight glow) {
+            if (glow.Radius < 1f) {
+                return;
+            }
+
+            GameObject lamp = new("Light");
+            lamp.SetActive(false);
+            lamp.transform.SetParent(transform, false);
+            lamp.AddComponent<LightSource>().Init(glow.Color, glow.Radius);
+            lamp.SetActive(true);
         }
 
         // Электра перед разрядом разгорается: по этому и угадывают миг, когда проскочить
         public void SetCharge(float charge) {
             _block.SetFloat(Charge, charge);
-            _renderer.SetPropertyBlock(_block);
+            _block.SetFloat(IsAir, 0f);
+            _ground.SetPropertyBlock(_block);
+            _block.SetFloat(IsAir, 1f);
+            if (_air != null) {
+                _air.SetPropertyBlock(_block);
+            }
+
+            if (_warp != null) {
+                _warp.SetPropertyBlock(_block);
+            }
         }
 
-        // uv — клетки от середины аномалии
-        private static Mesh CreateQuad(Vector2 size, float below) {
-            float left = -size.x / 2f, right = size.x / 2f, bottom = -below * 0.8f, top = bottom + size.y;
-            Vector3[] corners = { new(left, bottom), new(right, bottom), new(left, top), new(right, top) };
+        // Воздух дрожит поверх всей картинки, поэтому под закрытой крышей и в тумане его выключают
+        public void SetWarped(bool isWarped) {
+            if (_warp != null) {
+                _warp.enabled = isWarped;
+            }
+        }
+
+        private static Mesh CreateQuad(float reach) {
             return new Mesh {
-                vertices = corners,
-                uv = new Vector2[] { corners[0], corners[1], corners[2], corners[3] },
+                vertices = new Vector3[] { new(-reach, -reach), new(reach, -reach), new(-reach, reach + AirHeight), new(reach, reach + AirHeight) },
+                uv = new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one },
                 triangles = new[] { 0, 2, 1, 2, 3, 1 }
             };
+        }
+
+        private void OnDestroy() {
+            Destroy(_mesh);
         }
     }
 }

@@ -18,7 +18,9 @@ namespace Survival {
         private readonly DangerNews _news;
         private readonly AnomalyEffects _effects;
         private readonly DenService _den;
+        private readonly IFogOfWarService _fog;
         private readonly float _startTime;
+        private readonly List<Rect> _roofs = new();
 
         private readonly Dictionary<Anomaly, AnomalyView> _views = new();
         private readonly List<PointSource> _sources = new();
@@ -31,7 +33,7 @@ namespace Survival {
         public event Action<Anomaly> Discovered;
 
         public AnomalyService(AnomalyConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, IRoomService rooms, IGridService grid, GiantMap map,
-            DangerNews news, AnomalyEffects effects, DenService den) {
+            DangerNews news, AnomalyEffects effects, DenService den, IFogOfWarService fog) {
             _config = config;
             _plan = plan;
             _update = update;
@@ -41,6 +43,7 @@ namespace Survival {
             _news = news;
             _effects = effects;
             _den = den;
+            _fog = fog;
             _startTime = Time.time + StartDelay;
             if (network.IsHost) {
                 _update.Register(this);
@@ -81,6 +84,16 @@ namespace Survival {
             _nextTick = Time.time + Interval;
             _effects.Apply(_anomalies, Interval);
             Discover();
+            UpdateWarps();
+        }
+
+        // Дрожащий воздух рисуется поверх крыш, поэтому прячем его, пока под крышу не заглянули
+        private void UpdateWarps() {
+            _roofs.Clear();
+            _roofs.AddRange(_fog.OpaqueRoofs);
+            foreach ((Anomaly anomaly, AnomalyView view) in _views) {
+                view.SetWarped(anomaly.IsKnown && !_roofs.Any(r => r.Contains(anomaly.Center)));
+            }
         }
 
         private void Place() {

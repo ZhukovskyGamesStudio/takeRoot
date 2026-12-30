@@ -3,7 +3,7 @@ using System.Linq;
 using UnityEngine;
 
 namespace Survival {
-    // По сигналу «Затаиться» гаснут лампы в комнатах, где есть поселенцы
+    // По сигналу «Затаиться» гаснут лампы в комнатах, где есть поселенцы. Аномалию не погасить
     public class AlarmLights {
         private const float Interval = 1f;
 
@@ -22,7 +22,7 @@ namespace Survival {
 
             _next = Time.time + Interval;
             HashSet<Room> occupied = isAlarm ? ActiveObjects<AI.Settler>.All.Select(s => _rooms.Get(s.PosOnGrid)).Where(r => !r.IsOutdoors).ToHashSet() : new HashSet<Room>();
-            foreach (LightSource source in ActiveObjects<LightSource>.All.Where(s => occupied.Contains(GetRoom(s))).ToList()) {
+            foreach (LightSource source in ActiveObjects<LightSource>.All.Where(s => occupied.Contains(GetRoom(s)) && s.GetComponentInParent<AnomalyView>() == null).ToList()) {
                 source.gameObject.SetActive(false);
                 _dimmed.Add(source);
             }
