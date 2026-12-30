@@ -29,7 +29,7 @@ namespace AI.Node.Jobs {
                 return BTNodeState.Failure;
             }
             
-            IResourceSource resourceOnGround = _resources.FindReachableResource(type, _settler.Mover);
+            IResourceSource resourceOnGround = _resources.FindReachableResource(type, _settler.Mover, amount);
             if (resourceOnGround == null) {
                 _settler.Data.craftingTransport.craftingStation = null;
                 return BTNodeState.Failure;

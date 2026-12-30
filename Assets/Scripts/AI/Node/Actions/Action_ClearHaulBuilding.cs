@@ -11,6 +11,8 @@ namespace AI.Node.Jobs {
 			var transportData = _settler.Data.buildingTransport;
 			if (transportData.resourceToHaul != null && transportData.resourceInHands.ResourceType == ResourceType.None) {
 				transportData.resourceToHaul.Reserved -= transportData.amountToPick;
+			} else if (transportData.extraToPick > 0 && transportData.HasSource) {
+				transportData.resourceToHaul.Reserved -= transportData.extraToPick;
 			}
 
 			if (transportData.buildingBlueprint != null && transportData.amountToPick > 0) {
@@ -28,6 +30,7 @@ namespace AI.Node.Jobs {
 			transportData.resourceToHaul = null;
 			transportData.resourceInHands = ResourceData.Empty;
 			transportData.amountToPick = 0;
+			transportData.extraToPick = 0;
 			return BTNodeState.Failure;
 		}
 	}

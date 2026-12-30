@@ -25,6 +25,7 @@ namespace AI.Node.Jobs {
 				.AddChild(new Action_ReserveResourceForBuilding(settler, resourceManager))
 				.AddChild(move)
 				.AddChild(pickUp)
+				.AddChild(new Action_GatherForBuilding(settler, resourceManager))
 				.AddChild(moveToBlueprint)
 				.AddChild(storeInBuildingBlueprint)
 				.AddChild(clear);
