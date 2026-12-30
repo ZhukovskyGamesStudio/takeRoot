@@ -58,7 +58,7 @@ namespace LevelGeneration {
             HashSet<Rect> covered = BasementColumns.GetCovered(_basement, GetDrawn(drain, drain.Way), GetRadius(drain), false);
             for (float height = turn.z + shortest; height <= top.z - shortest; height += Step) {
                 Vector3[] way = { top, new(turn.x, turn.y, height), new(end.x, end.y, height), end }, drawn = GetDrawn(drain, way);
-                bool isFree = _basement.Pipes.Where(p => p != drain && !p.IsBuried).All(p => !IsClose(drain, drawn, p, GetDrawn(p, p.Way), gap) && (IsSame(p, drain) || !Hits(drain, way, p) || Hits(drain, drain.Way, p)));
+                bool isFree = _basement.Pipes.Where(p => p != drain && !p.IsBuried).All(p => !IsClose(drain, drawn, p, GetDrawn(p, p.Way), gap) && (IsSame(p, drain) || !Hits(drain, drawn, p) || Hits(drain, GetDrawn(drain, drain.Way), p)));
                 if (isFree && BasementColumns.GetCovered(_basement, drawn, GetRadius(drain), false).All(covered.Contains)) {
                     drain.Way = way;
                     _moved.Add(drain);
