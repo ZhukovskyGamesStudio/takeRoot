@@ -14,11 +14,11 @@ namespace AI.Behaviors {
 
         // Чтобы сменить место, новое должно быть заметно лучше
         private const float WorthMoving = 4f, StrollLoss = 2f;
-        private const float RelocatePause = 25f, ChatPause = 60f, LeisurePause = 90f;
+        private const float RelocatePause = 25f, ChatPause = 110f, LeisurePause = 90f;
         private const float LeisureDistance = 45f;
         private const int StrollRadius = 5, StrollTries = 6, NearTries = 8;
-        private const string ChatKey = "поболтал с соседом";
-        private const float ChatMood = 3f, ChatHours = 7f;
+        private const string ChatKey = "болтовня с соседом";
+        private const float ChatMood = 3f, ChatHours = 5f;
 
         private readonly Settler _settler;
         private readonly IComfortService _comfort;

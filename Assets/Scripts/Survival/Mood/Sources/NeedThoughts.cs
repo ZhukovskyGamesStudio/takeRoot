@@ -9,13 +9,13 @@ namespace Survival {
             Settler_Needs needs = settler.Data.needs.Value;
             bool isPlant = settler.Race == Race.Plants;
             if (needs.SatietyData.Percentage < Desperate) {
-                thoughts.Add(new Thought(isPlant ? "засыхает без воды" : "почти разряжен", -20f, GetFoodHint(isPlant)));
+                thoughts.Add(new Thought(isPlant ? "засыхает без воды" : "заряд почти на нуле", -20f, GetFoodHint(isPlant)));
             } else if (needs.SatietyData.LowSatiety) {
                 thoughts.Add(new Thought(isPlant ? "хочет пить" : "садится заряд", -8f, GetFoodHint(isPlant)));
             }
 
             if (needs.CareData.Percentage < Desperate) {
-                thoughts.Add(new Thought(isPlant ? "зарос и завял" : "разболтались гайки", -14f, CareHint));
+                thoughts.Add(new Thought(isPlant ? "завядшие листья" : "разболтались гайки", -14f, CareHint));
             } else if (needs.CareData.LowCare) {
                 thoughts.Add(new Thought("давно без ухода", -7f, CareHint));
             }
@@ -23,7 +23,7 @@ namespace Survival {
             if (needs.Energy.IsCriticalTired) {
                 thoughts.Add(new Thought("валится с ног", -12f, SleepHint));
             } else if (needs.Energy.IsTired && !needs.Energy.isSleeping) {
-                thoughts.Add(new Thought("не выспался", -5f, SleepHint));
+                thoughts.Add(new Thought("клонит в сон", -5f, SleepHint));
             }
         }
 

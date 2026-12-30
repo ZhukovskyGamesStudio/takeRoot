@@ -393,14 +393,14 @@
 хочет жить лучше	wants a better life
 Колония растёт, и запросы вместе с ней: нужны музыка, свет и простор.	The colony grows and so do its wishes: music, light and space.
 засыхает без воды	withering without water
-почти разряжен	almost out of charge
+заряд почти на нуле	almost out of charge
 хочет пить	thirsty
 садится заряд	running low on charge
-зарос и завял	overgrown and wilted
+завядшие листья	wilted leaves
 разболтались гайки	loose bolts
 давно без ухода	needs care
 валится с ног	exhausted
-не выспался	tired
+клонит в сон	sleepy
 Постройте станцию ухода: за растениями ухаживают роботы, а за роботами растения.	Build a care station: robots care for plants and plants care for robots.
 Поставьте ещё одну постель.	Place one more bed.
 Наполните кулер или поставьте ещё один.	Refill the cooler or place another one.
@@ -444,7 +444,7 @@
 Барахольщику нужны вещи на полу.	A hoarder needs things on the floor.
 идеальный порядок	perfect order
 порядок в комнате	tidy room
-наконец-то один	alone at last
+наконец-то тишина	peace at last
 слишком много соседей	too many neighbours
 Одиночке нужна своя комната или тихий угол двора.	A loner needs their own room or a quiet corner of the yard.
 в хорошей компании	in good company
@@ -461,13 +461,13 @@
 Скоро странная погода: чуткие чувствуют её заранее.	Strange weather is coming: the sensitive feel it in advance.
 греется на солнце	basking in the sun
 приятный дождик	pleasant rain
-промок под дождём	soaked in the rain
+вода под корпусом	water under the casing
 медный дождь жжёт листья	copper rain burns leaves
 Уведите растения под крышу.	Take the plants under a roof.
 купается в медном дожде	bathing in copper rain
 страшно в темноте	scared of the dark
 Поставьте лампу или поселите у окна.	Place a lamp or settle them by a window.
-продрог	chilled through
+холод до корней	cold to the roots
 застыла смазка	grease has set
 вянет от холода	wilting from cold
 батарея замерзает	battery is freezing
@@ -480,15 +480,15 @@
 скрипят суставы	creaky joints
 ржавчина разъедает	eaten by rust
 Держите в сухой комнате: ржавчина сойдёт сама, но нескоро.	Keep them in a dry room: rust goes away by itself, though slowly.
-спал на голой земле	slept on bare ground
-кто-то гудел всю ночь	someone hummed all night
-мёрз во сне	was cold while asleep
+сон на голой земле	slept on bare ground
+гул рядом всю ночь	humming nearby all night
+холодно было спать	slept cold
 душная ночь	stuffy night
 странные сны	strange dreams
-хорошо выспался	slept well
+крепкий сон	sound sleep
 своя зарядка	own charger
-поболтал с соседом	chatted with a neighbour
-отвёл душу	let off steam
+болтовня с соседом	a chat with a neighbour
+на душе полегчало	feels relieved
 погиб друг	a friend died
 любит сухость	loves dryness
 Пьёт вдвое меньше и хорошо чувствует себя в сухом воздухе, но сырость не выносит.	Drinks half as much and enjoys dry air, but cannot stand damp.
