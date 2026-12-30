@@ -11,13 +11,21 @@ namespace Survival {
         // Ниже этого лежит то, что плашмя: снег на него ложится вместе с землёй
         private const int GroundOrders = -90;
 
-        private readonly Material _objects, _roofs, _grass;
+        // Хвоя зеленеет круглый год
+        private const string Evergreen = "pine";
+
+        // Не ноль: снег на хвою ложится как на листву
+        private const float AlmostNone = 0.001f;
+
+        private readonly Material _objects, _roofs, _grass, _evergreens;
 
         public SeasonSprites(Material material) {
             _objects = material;
             _roofs = new Material(material);
             _roofs.SetFloat(Flat, 1f);
             _roofs.SetFloat(Leaves, 0f);
+            _evergreens = new Material(material);
+            _evergreens.SetFloat(Leaves, AlmostNone);
             _grass = new Material(material);
             _grass.SetFloat(Cap, 0f);
             _grass.SetFloat(Mottled, 1f);
@@ -40,7 +48,7 @@ namespace Survival {
 
                 Vector3 position = GetOwner(renderer.transform, district.Root).position;
                 if (Storeys.GetStorey(position.y) == 0 && !indoors.Contains(Vector2Int.RoundToInt(position))) {
-                    renderer.sharedMaterial = renderer.sortingOrder < GroundOrders ? _grass : _objects;
+                    renderer.sharedMaterial = renderer.sortingOrder < GroundOrders ? _grass : renderer.sprite != null && renderer.sprite.name.StartsWith(Evergreen) ? _evergreens : _objects;
                 }
             }
 

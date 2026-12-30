@@ -49,6 +49,8 @@ Shader "TakeRoot/GroundWeather"
                 return o;
             }
 
+            half4 _DaylightColor;
+
             half4 Light(half4 color, Varyings input)
             {
                 SurfaceData2D surfaceData;
@@ -68,9 +70,8 @@ Shader "TakeRoot/GroundWeather"
                     return 0;
                 }
 
-                // Свет слева сверху, как у всех рисунков
-                float slope = (relief - SnowRelief(p + float2(-0.16, 0.2))) * 3.2 + 0.52;
-                half3 snow = SnowTone(slope + (Hash(floor(p * PIXELS)) - 0.5) * 0.1);
+                // Ночью снег светлее травы, но не светится
+                half3 snow = SnowTone(p) * lerp(0.62, 1, saturate(dot(_DaylightColor.rgb, 0.5)));
                 snow = lerp(snow, snow * half3(0.86, 0.88, 0.92), paved);
                 bool isEdge = depth < 0.035;
                 return half4(isEdge ? half3(0.74, 0.8, 0.88) : snow, isEdge ? 0.8 : 1);
@@ -92,14 +93,14 @@ Shader "TakeRoot/GroundWeather"
                 water *= isEdge ? 0.62 : 1;
                 // Отражённое небо полосами
                 float sky = Noise(float2(p.x * 0.7 + _WeatherTime * 0.05, p.y * 3.4));
-                water *= sky > 0.66 && !isEdge ? 1.28 : 1;
+                water *= sky > 0.66 && !isEdge ? 1.18 : 1;
                 // Круги от капель
                 float2 cell = floor(pixel / 16);
                 float turn = _WeatherTime * 2.2 + Hash(cell) * 9;
                 float2 center = 4 + 8 * float2(Hash(cell + floor(turn) * 1.7), Hash(cell.yx + floor(turn) * 2.3));
                 float2 offset = (pixel - cell * 16 - center) * float2(1, 1.6);
                 float ring = abs(length(offset) - frac(turn) * 6);
-                water *= !isEdge && ring < 0.6 && Hash(cell + floor(turn)) < _RainOnGround ? 1.55 : 1;
+                water *= !isEdge && ring < 0.6 && Hash(cell + floor(turn)) < _RainOnGround ? 1.4 : 1;
                 return half4(water, _PuddleColor.a);
             }
 

@@ -74,15 +74,18 @@ Shader "TakeRoot/SeasonSprite"
                 return c.g > c.r * 1.04 && c.g > c.b * 1.12 && c.g > 0.08;
             }
 
-            half3 PaintAutumn(half3 c, float2 p)
+            half3 PaintAutumn(half3 c, float2 p, float2 tree)
             {
-                // Деревья желтеют вразнобой, а трава пятнами
-                float kind = lerp(Noise(p * 0.11 + 7.7), Noise(p * 0.5) * 0.6 + Noise(p * 1.9) * 0.4, _Mottled);
+                // Деревья желтеют вразнобой, каждое целиком, а трава пятнами
+                float kind = lerp(Hash(floor(tree) + 7.7), Noise(p * 0.5) * 0.6 + Noise(p * 1.9) * 0.4, _Mottled);
                 float light = dot(c, half3(0.35, 0.5, 0.15));
                 half3 yellow = half3(1.75, 1.3, 0.42), orange = half3(1.85, 0.98, 0.35), brown = half3(1.4, 1.05, 0.6);
-                half3 hue = _Mottled > 0.5 ? (kind > 0.55 ? half3(1.38, 1.12, 0.5) : half3(1.12, 1.1, 0.55)) : kind > 0.62 ? orange : kind > 0.4 ? yellow : brown;
-                float turned = saturate((_AutumnLeaves * 1.6 - Noise(p * 0.23 + 3.1) * 0.6) * _Leaves);
-                return lerp(c, saturate(light * hue), turned);
+                half3 hue = _Mottled > 0.5 ? (kind > 0.55 ? half3(1.22, 1.08, 0.55) : half3(1.1, 1.08, 0.57)) : kind > 0.62 ? orange : kind > 0.4 ? yellow : brown;
+                float turned = saturate((min(_AutumnLeaves, 1) * 1.6 - Noise(p * 0.23 + 3.1) * 0.6) * _Leaves);
+                half3 leaf = saturate(light * hue);
+                // Зимой висит то, что не облетело: бурое и сухое
+                leaf = lerp(leaf, light * half3(1.12, 0.92, 0.72), saturate(_AutumnLeaves - 1));
+                return lerp(c, leaf, turned);
             }
 
             // Лежит ли снег на этом пикселе: сверху над ним пусто
@@ -114,7 +117,7 @@ Shader "TakeRoot/SeasonSprite"
                 half4 main = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 float2 p = SnapToPixel(input.world);
                 bool isLeaf = _Leaves > 0 && IsLeaf(main.rgb);
-                half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p) : main.rgb;
+                half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p, TransformObjectToWorld(float3(0, 0, 0)).xy) : main.rgb;
                 if (_SnowCover > 0.001 && main.a > 0.35)
                 {
                     float light = dot(main.rgb, half3(0.3, 0.59, 0.11));
@@ -123,14 +126,13 @@ Shader "TakeRoot/SeasonSprite"
                         // Рельеф черепицы и швы остаются видны сквозь снег
                         float relief = SnowRelief(p);
                         float depth = _SnowCover * 1.45 - 0.3 - relief * 0.95;
-                        float slope = (relief - SnowRelief(p + float2(-0.16, 0.2))) * 3.2 + 0.55;
-                        painted = depth > 0 ? SnowTone(slope) * lerp(0.86, 1, saturate(light * 2.2)) : painted;
+                        painted = depth > 0 ? SnowTone(p) * lerp(0.86, 1, saturate(light * 2.2)) : painted;
                     }
                     else if (_Cap > 0)
                     {
                         float cap = GetCap(input.uv, p);
                         // В листве снег ложится на светлые, верхние листья
-                        float onLeaves = isLeaf && light > lerp(0.75, 0.3, _SnowCover) + Noise(p * 1.3) * 0.12 ? 0.9 : 0;
+                        float onLeaves = isLeaf && light > lerp(0.75, 0.3, _SnowCover) + Noise(p * 1.3) * 0.12 ? 0.55 : 0;
                         cap = max(cap, onLeaves);
                         painted = lerp(painted, cap > 0.6 ? half3(0.95, 0.97, 1) : half3(0.8, 0.86, 0.94), cap > 0 ? lerp(0.75, 1, cap) : 0);
                     }
