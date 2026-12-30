@@ -25,12 +25,27 @@ namespace Survival {
             _services.RegisterSingle<ICityDecayService>(new CityDecayService());
             _services.RegisterSingle<IAnomalyService>(new AnomalyService());
             _services.RegisterSingle<IDenService>(new DenService());
-            _services.RegisterSingle<IGoalService>(new GoalService());
+            RegisterGoals();
         }
 
         // Зовётся после презентеров основной игры
         public void InitPresenters(CoreCanvasUi canvas) {
+            new DialogPresenter(Single<IDialogService>(), Single<IConfigsProvider>().Survival.Goals.DialogPrefab, canvas.transform);
+            new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), CreateClock(), canvas.ExitCore);
         }
+
+        private void RegisterGoals() {
+            SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
+            GameHours time = CreateClock();
+            ColonyState colony = new(configs.Goals, Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse);
+            GoalBook book = _district == null ? null : new GoalBook(configs.Goals, colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), time);
+            _services.RegisterSingle<IDialogService>(new DialogService());
+            _services.RegisterSingle<IGoalService>(new GoalService(book, Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>()));
+            _services.RegisterSingle<IChronicleService>(new ChronicleService(time, Single<IPopulationService>(), Single<IGoalService>(), Single<IWeatherService>()));
+            _services.RegisterSingle<IGuestService>(new GuestService(configs.Population, Single<IPopulationService>(), Single<IDialogService>(), Single<INetworkService>(), Single<IUpdateService>(), _district?.Start, time));
+        }
+
+        private GameHours CreateClock() => new(Single<IIngameTimeService>(), Single<IConfigsProvider>());
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();
     }

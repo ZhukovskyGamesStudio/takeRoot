@@ -12,6 +12,9 @@ namespace Survival {
         // Не ближе друг к другу: два тостера в одной кухне — уже не находка
         private const int MinDistance = 8;
 
+        // Выше за ними никто не полезет
+        private const int MaxStorey = 2;
+
         private readonly PopulationConfig _config;
         private readonly DistrictPlan _plan;
         private readonly IRoomService _rooms;
@@ -37,7 +40,7 @@ namespace Survival {
 
             // Свой генератор: остальная карта от числа спящих не меняется
             System.Random random = new(_plan.StartHouse.Position.x * 73 + _plan.StartHouse.Position.y * 7919 + _plan.Houses.Count);
-            List<Room> rooms = _rooms.Rooms.Where(r => r.Storey >= 0).OrderBy(_ => random.Next()).ToList();
+            List<Room> rooms = _rooms.Rooms.Where(r => r.Storey is >= 0 and <= MaxStorey).OrderBy(_ => random.Next()).ToList();
 
             // Первые лежат в стартовом доме, внизу: ради них и затеяли бы стенд
             List<Room> home = rooms.Where(r => r.House == _plan.StartHouse && r.Storey == 0).ToList();
