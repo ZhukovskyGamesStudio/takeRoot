@@ -1610,7 +1610,17 @@ namespace LevelGeneration {
         }
 
         private void AddPiece(Path path, Vector3Int place, PipePart part, PipeRank rank) {
-            Add(PipeSheet.GetPart(path.Look, part), ToScreen(place) - Vector2Int.one * (PipeSheet.Cell / 2), place, rank);
+            RectInt source = PipeSheet.GetPart(path.Look, part);
+            Vector2Int target = ToScreen(place) - Vector2Int.one * (PipeSheet.Cell / 2);
+            if ((part is PipePart.FloorHole or PipePart.FloorHoleFar or PipePart.FrontHole)) {
+                // Фланец у боковой стены уходит под неё, а не торчит на её срезе
+                int cell = GetCell(place.x), row = GetCell(place.y) + (IsWall(place) ? 1 : 0);
+                int left = IsWall(new Vector2Int(cell - 1, row)) ? Mathf.Max(0, cell * Size - Half - target.x) : 0, right = IsWall(new Vector2Int(cell + 1, row)) ? Mathf.Max(0, target.x + source.width - cell * Size - Half) : 0;
+                source = new RectInt(source.x + left, source.y, source.width - left - right, source.height);
+                target.x += left;
+            }
+
+            Add(source, target, place, rank);
             _parts.Add((_pieces[^1], path, place));
         }
 
