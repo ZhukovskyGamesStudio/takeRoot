@@ -152,7 +152,9 @@ Shader "TakeRoot/GroundWeather"
             {
                 float2 p = SnapToPixel(input.world);
                 float paved = SamplePaved(p);
-                half4 snow = _SnowCover > 0.001 ? GetSnow(p, paved, SampleWeatherMask(p).a) : 0;
+                // Край тропинки под снегом неровный, а у проезжей части его держит бордюр
+                float trodden = paved > 0.75 ? paved : min(0.5, SamplePaved(p + (float2(Noise(p * 3.1), Noise(p * 3.1 + 17.3)) - 0.5) * 0.45));
+                half4 snow = _SnowCover > 0.001 ? GetSnow(p, trodden, SampleWeatherMask(p).a) : 0;
                 half4 color = snow;
                 if (color.a <= 0)
                 {

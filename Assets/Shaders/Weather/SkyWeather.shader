@@ -223,11 +223,11 @@ Shader "TakeRoot/SkyWeather"
                 if (_Fog > 0)
                 {
                     float2 drift = float2(_WeatherTime * 0.09, _WeatherTime * 0.03);
-                    float thick = Noise(p * 0.13 + drift) * 0.66 + Noise(p * 0.31 - drift * 1.7) * 0.34;
+                    float thick = Noise(p * float2(0.06, 0.15) + drift) * 0.66 + Noise(p * float2(0.15, 0.34) - drift * 1.7) * 0.34;
                     float2 grid = fmod(abs(pixel), 4);
                     float2 half_ = floor(grid / 2), rest = grid - half_ * 2;
                     float dither = (4 * fmod(rest.x * 2 + rest.y * 3, 4) + fmod(half_.x * 2 + half_.y * 3, 4) + 0.5) / 16;
-                    float level = 0.3 + 0.045 * floor(saturate((thick - 0.22) / 0.55) * 8 + dither);
+                    float level = 0.34 + 0.036 * floor(saturate((thick - 0.22) / 0.55) * 8 + dither);
                     Over(result, half3(0.84, 0.87, 0.89) * sky, level * _Fog);
                 }
 

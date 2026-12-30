@@ -246,7 +246,9 @@ Shader "TakeRoot/SeasonSprite"
                 float side = min(IsSolid(uv, texel, 1, 0, true) ? IsSolid(uv, texel, 2, 0, true) ? IsSolid(uv, texel, 3, 0, true) ? 9 : 3 : 2 : 1,
                     IsSolid(uv, texel, -1, 0, true) ? IsSolid(uv, texel, -2, 0, true) ? IsSolid(uv, texel, -3, 0, true) ? 9 : 3 : 2 : 1);
                 side = min(side, IsSolid(uv, texel, 0, 1, true) ? IsSolid(uv, texel, 0, 2, true) ? IsSolid(uv, texel, 0, 3, true) ? 9 : 3 : 2 : 1);
-                painted = side < 1.5 ? half3(0.42, 0.47, 0.55) : side < 3.5 ? half3(1, 1, 1) : painted;
+                // Издали пиксель рисунка мельче экранного, и тонкий контур рвался бы в пунктир
+                float outline = 1.5 + floor(clamp(fwidth(p.x) * PIXELS, 1, 3) - 0.5);
+                painted = side < outline ? half3(0.42, 0.47, 0.55) * lerp(0.6, 1, GetDay()) : side < 3.5 ? half3(1, 1, 1) : painted;
                 [loop]
                 for (int i = 1; i <= 6; i++)
                 {
@@ -281,7 +283,7 @@ Shader "TakeRoot/SeasonSprite"
                 {
                     float rime = Noise(p * 1.9 + 6.1);
                     bool isNear = !IsSolid(uv, texel, 0, 3, _Flat > 0.5 || _EdgeSolid > 0.5);
-                    float amount = isEdge ? 0.85 : isNear ? 0.4 : _Flat > 0.5 ? rime * 0.16 : isLeaf ? saturate(rime - 0.25) * 0.55 : GetTop(uv, size, p) > 0 ? 0.35 : 0;
+                    float amount = isEdge ? 0.85 : isNear ? 0.4 : _Flat > 0.5 ? step(0.55, rime) * 0.22 : isLeaf ? step(0.36, dot(c, half3(0.3, 0.59, 0.11))) * saturate(rime - 0.15) * 0.6 : GetTop(uv, size, p) > 0 ? 0.35 : 0;
                     c = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
                 }
 
@@ -290,8 +292,18 @@ Shader "TakeRoot/SeasonSprite"
 
             half4 SeasonFragment(Varyings input) : SV_Target
             {
-                half4 main = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 float2 p = SnapToPixel(input.world);
+                float2 toRight = ddx(input.uv) / max(ddx(input.world.x), 0.00001) / PIXELS;
+                [branch]
+                if (_Heat > 0.001 && _Cap <= 0 && _Flat < 0.5 && SamplePaved(p) > 0.25)
+                {
+                    // Марево: строки асфальта дрожат полосами
+                    float band = floor((p.y * PIXELS - floor(_WeatherTime * 14)) / 3);
+                    float wave = Noise(float2(band * 0.37, floor(_WeatherTime * 5) * 0.21));
+                    input.uv += toRight * (wave > 0.66 ? 2 : wave > 0.52 ? 1 : wave < 0.3 ? -1 : 0) * step(0.4, _Heat);
+                }
+
+                half4 main = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 bool isLeaf = _Leaves > 0 && IsLeaf(main.rgb);
                 half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p, TransformObjectToWorld(float3(0, 0, 0)).xy) : main.rgb;
                 bool isSnow = false;
@@ -329,7 +341,7 @@ Shader "TakeRoot/SeasonSprite"
                     }
 
                     isSnow = any(painted != before);
-                    painted = isSnow ? LightSnow(painted) : painted;
+                    painted = isSnow ? LightSnow(painted) * (_Flat > 0.5 ? lerp(1.2, 1, GetDay()) : 1) : painted;
                 }
 
                 if (main.a > 0.35)

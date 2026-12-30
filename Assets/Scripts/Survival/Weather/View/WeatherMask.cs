@@ -69,6 +69,11 @@ namespace Survival {
             }
 
             for (int x = roof.House.xMin; x < roof.House.xMax; x++) {
+                // Над срезанной задней стеной видна не она, а улица за домом
+                if (!_fog.IsWallFull(new Vector2Int(x, roof.House.yMax - 1))) {
+                    Fill(new RectInt(x, roof.House.yMax, 1, WallsView.FULL_WALL_HEIGHT), byte.MaxValue);
+                }
+
                 if (_fog.IsWallFull(new Vector2Int(x, roof.House.yMin))) {
                     Fill(new RectInt(x, roof.House.yMin, 1, WallsView.FULL_WALL_HEIGHT), byte.MaxValue);
                 }
@@ -105,6 +110,10 @@ namespace Survival {
                 for (int i = 1; i < road.Points.Count; i++) {
                     PaveRoad(road.Points[i - 1], road.Points[i], road.Width / 2f);
                 }
+
+                if (road.HasSidewalks) {
+                    PaveSidewalks(road);
+                }
             }
 
             Texture2D texture = new(_area.width * PavedDetail, _area.height * PavedDetail, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
@@ -133,6 +142,20 @@ namespace Survival {
                         // Плавно, чтобы половина приходилась ровно на край
                         float inside = Mathf.Clamp01(0.5f + half - Vector2.Distance(from + along * part, point));
                         Set(new Vector2Int(x, y), (byte)(inside * byte.MaxValue), 0);
+                    }
+                }
+            }
+
+            void PaveSidewalks(RoadLine road) {
+                Vector2 corner = _area.position - Vector2.one / 2f, from = road.Points.Aggregate(Vector2.Min), to = road.Points.Aggregate(Vector2.Max);
+                float reach = road.Reach + 1f, middle = road.Reach - road.Sidewalk / 2f, length = CityCurve.GetLength(road.Points);
+                Vector2Int min = Vector2Int.Max(Vector2Int.FloorToInt((from - Vector2.one * reach - corner) * PavedDetail), Vector2Int.zero);
+                Vector2Int max = Vector2Int.Min(Vector2Int.CeilToInt((to + Vector2.one * reach - corner) * PavedDetail), _area.size * PavedDetail);
+                foreach (Vector2Int point in new RectInt(min, Vector2Int.Max(max - min, Vector2Int.zero)).GetCells()) {
+                    (float distance, float along) = CityCurve.GetNearest(road.Points, corner + (point + Vector2.one / 2f) / PavedDetail);
+                    // За концом улицы тротуар не заворачивает
+                    if (along > 0.01f && along < length - 0.01f) {
+                        Set(point, 0, (byte)(Mathf.Clamp01(0.5f + road.Sidewalk / 2f - Mathf.Abs(distance - middle)) * byte.MaxValue));
                     }
                 }
             }
