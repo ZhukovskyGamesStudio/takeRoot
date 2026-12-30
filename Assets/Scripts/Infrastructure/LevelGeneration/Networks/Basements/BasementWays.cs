@@ -8,12 +8,13 @@ namespace LevelGeneration {
         // Во сколько клеток пути обходится лишний поворот
         private const float CornerCost = 1.5f;
 
-        private static readonly Comparison<Way> ByLength = Compare;
-
         private readonly List<Way> _all = new();
         private readonly Vector2Int _size;
         private Vector3[] _points = new Vector3[1024];
         private int _count;
+
+        // Длина и номер пути в одном числе: сортировать числа быстрее, а равные остаются по порядку
+        private ulong[] _order = new ulong[256];
 
         // Точка в стене, откуда труба выходит к началу пути
         private Vector3? _wall;
@@ -39,12 +40,14 @@ namespace LevelGeneration {
             _size = size;
         }
 
+        // Новая труба: пути внутри дома ещё не встречались
+        public void Start() => _hasInside = false;
+
         // Пути не короче limit уже не нужны
         public void Clear(float limit) {
             _all.Clear();
             _count = 0;
             _limit = limit;
-            _hasInside = false;
             SetEnds(null, false, false);
         }
 
@@ -89,14 +92,25 @@ namespace LevelGeneration {
         }
 
         // От коротких к длинным. Некуда деться — лучше труба за краем, чем дом без трубы
-        public List<Way> Sort() {
+        public int Sort() {
             if (_hasInside) {
                 _all.RemoveAll(w => !w.IsInside);
             }
 
-            _all.Sort(ByLength);
-            return _all;
+            if (_order.Length < _all.Count) {
+                _order = new ulong[_all.Count * 2];
+            }
+
+            for (int i = 0; i < _all.Count; i++) {
+                _order[i] = (ulong)(uint)BitConverter.SingleToInt32Bits(_all[i].Length) << 32 | (uint)i;
+            }
+
+            Array.Sort(_order, 0, _all.Count);
+            return _all.Count;
         }
+
+        // Который по длине
+        public Way Get(int place) => _all[(int)(uint)_order[place]];
 
         public ReadOnlySpan<Vector3> GetPoints(in Way way) => _points.AsSpan(way.From, way.Count);
 
@@ -154,9 +168,6 @@ namespace LevelGeneration {
 
             return true;
         }
-
-        // Из равных раньше тот, что добавлен раньше
-        private static int Compare(Way a, Way b) => a.Length != b.Length ? a.Length.CompareTo(b.Length) : a.From.CompareTo(b.From);
 
         // В шкаф под потолком кабель спускается сверху, а не заходит петлёй снизу
         private static bool IsFromAbove(Vector3 flange, Vector3 turn) => flange.z < BasementRouter.LowestAbove || turn.z >= flange.z;
