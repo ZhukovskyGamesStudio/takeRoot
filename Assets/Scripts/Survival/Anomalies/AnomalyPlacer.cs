@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     // Где завелись аномалии. Жарка и студень чаще в домах: там их можно приспособить под тепло или холод
     public class AnomalyPlacer {
-        private const int Tries = 200, RoomyCells = 20;
+        private const int Tries = 300, RoomyCells = 20;
 
         private readonly AnomalyConfig _config;
         private readonly DistrictPlan _plan;
@@ -40,16 +40,16 @@ namespace Survival {
         }
 
         private Vector2Int? FindInRoom(AnomalyType type) {
-            List<Room> rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey <= 0)
+            List<Room> rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey <= 0 && r.Type is not (RoomType.Stairwell or RoomType.Bathroom))
                 .Where(r => type != AnomalyType.Jelly || r.Storey < 0).ToList();
             if (rooms.Count == 0) {
-                rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey == 0).ToList();
+                rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey == 0 && r.Type != RoomType.Stairwell).ToList();
             }
 
             for (int i = 0; i < Tries && rooms.Count > 0; i++) {
                 Room room = rooms[Random.Range(0, rooms.Count)];
                 Vector2Int cell = room.Cells.ElementAt(Random.Range(0, room.Cells.Count));
-                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsApart(cell)) {
+                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsWhole(cell, room.Cells.Contains) && IsApart(cell)) {
                     return cell;
                 }
             }
@@ -61,12 +61,17 @@ namespace Survival {
             RectInt area = _plan.Area;
             for (int i = 0; i < Tries; i++) {
                 Vector2Int cell = new(Random.Range(area.xMin + 4, area.xMax - 4), Random.Range(area.yMin + 4, area.yMax - 4));
-                if (_map.IsOutdoors(cell) && !_map.IsTight(cell) && !_plan.RoadCells.Contains(cell) && IsApart(cell)) {
+                if (!_map.IsTight(cell) && IsWhole(cell, c => _rooms.Get(c).IsOutdoors) && !_plan.RoadCells.Contains(cell) && IsApart(cell)) {
                     return cell;
                 }
             }
 
             return null;
+        }
+
+        // Не лежит на стене и не вылезает из-под крыши
+        private static bool IsWhole(Vector2Int center, System.Func<Vector2Int, bool> isInside) {
+            return isInside(center + Vector2Int.left * 2) && isInside(center + Vector2Int.right * 2) && isInside(center + Vector2Int.up * 2) && isInside(center + Vector2Int.down * 2);
         }
 
         private bool IsApart(Vector2Int cell) {

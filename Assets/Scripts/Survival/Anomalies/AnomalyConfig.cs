@@ -12,13 +12,13 @@ namespace Survival {
         public float NoticeRadius = 9f;
 
         [Header("Жарка")]
-        public float ScorcherHeat = 32f;
+        public float ScorcherHeat = 14f;
         public float ScorcherLight = 0.5f;
         [Range(0f, 1f)]
         public float ScorcherWound = 0.06f;
 
         [Header("Студень")]
-        public float JellyHeat = -30f;
+        public float JellyHeat = -14f;
         public float JellyMoisture = 25f;
         public float JellySpeed = 0.4f;
         [Range(0f, 1f)]
@@ -46,8 +46,8 @@ namespace Survival {
         // На полу артефакт действует слабее, чем на витрине
         [Range(0f, 1f)]
         public float OnFloor = 0.5f;
-        public float EmberHeat = 14f, EmberMoisture = -10f;
-        public float FrostHeat = -14f, FrostMoisture = 10f;
+        public float EmberHeat = 7f, EmberMoisture = -8f;
+        public float FrostHeat = -7f, FrostMoisture = 8f;
         public float GlowLight = 0.6f;
 
         [Header("Вид")]
