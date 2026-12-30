@@ -168,7 +168,7 @@ public class BuildingsPanelView : NetworkBehaviour {
         if (IsLocked(config)) {
             _infoPage.SetLockedData(config, _researchService.GetInitResearchData()[config.RequiredResearch].DisplayName);
         } else {
-            _infoPage.SetData(config);
+            _infoPage.SetData(config, ServiceLocator.Container.Single<IResourceManager>().TotalResources());
         }
     }
 

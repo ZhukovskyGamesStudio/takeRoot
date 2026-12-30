@@ -21,6 +21,8 @@ public class ResearchViewPresenter {
         _service.SelectResearch(research);
     }
 
+    public bool HasStation => _service.HasStation;
+
     public Research GetSuggested() {
         Research current = _service.GetResearchData().CurrentResearch;
         if (current != Research.None) {

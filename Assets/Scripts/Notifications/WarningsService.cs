@@ -112,7 +112,14 @@ public class WarningsService : IWarningsService, IUpdatable {
 
     private WarningData GetNoFoodSource(List<AI.Settler> settlers) {
         if (IsPlants) {
-            return FindAll<Cooler>().Any(c => c.HasWater) ? null : new WarningData { Message = Localization.Get("Нет воды: нужен полный кулер"), Hint = "Кулер строится в разделе «Постройки» и наполняется водой" };
+            List<Cooler> coolers = FindAll<Cooler>().ToList();
+            if (coolers.Any(c => c.HasWater)) {
+                return null;
+            }
+
+            return coolers.Count == 0
+                ? new WarningData { Message = Localization.Get("Нет воды: постройте кулер"), Hint = "Кулер строится в разделе «Постройки», вкладка «быт». Растения сами его наполнят" }
+                : new WarningData { Message = Localization.Get("Нет воды: кулер пуст"), Hint = "Растения наполнят его сами, если им хватает времени: проверьте приоритеты", Position = coolers[0].transform.position };
         }
 
         List<IChargingPlace> places = ActiveObjects<IChargingPlace>.All.Where(p => p.IsKnownTo(Race.Robots)).ToList();
@@ -122,11 +129,11 @@ public class WarningsService : IWarningsService, IUpdatable {
 
         return places.Any(p => p is HouseSocket)
             ? new WarningData { Message = Localization.Get("Негде зарядиться роботам: в розетках нет тока"), Hint = "Проверьте автоматы в щите или подключите свой генератор" }
-            : new WarningData { Message = Localization.Get("Негде зарядиться роботам"), Hint = "Осмотрите дом: роботы заряжаются от розеток" };
+            : new WarningData { Message = Localization.Get("Негде зарядиться: найдите розетку"), Hint = "Отметьте тёмную комнату кнопкой «исследовать» (E): там могут быть розетки" };
     }
 
     private WarningData GetNoBeds(List<AI.Settler> settlers) {
-        return FindAll<Bed>().Any(b => b.Race == _network.MyRace.Value) ? null : new WarningData { Message = Localization.Get("Негде спать: нет места отдыха"), Hint = "Постройте место отдыха там, где удобно этой расе" };
+        return FindAll<Bed>().Any(b => b.Race == _network.MyRace.Value) ? null : new WarningData { Message = Localization.Get(IsPlants ? "Негде спать: постройте горшок для растений" : "Негде спать: постройте подставку для техники"), Hint = "Это их кровать, она во вкладке «быт»" };
     }
 
     private WarningData GetStorageProblem(List<AI.Settler> settlers) {

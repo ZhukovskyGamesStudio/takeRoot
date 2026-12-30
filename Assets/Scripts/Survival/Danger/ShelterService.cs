@@ -15,7 +15,7 @@ namespace Survival {
         private readonly IInputService _input;
         private readonly IUpdateService _update;
         private readonly GiantMap _map;
-        private readonly DangerNews _news;
+        private readonly StickyNotification _hiding;
         private readonly ReactiveProperty<bool> _isAlarm = new();
         private readonly AlarmLights _lights;
         private MapFromSceneObjects _scene;
@@ -31,7 +31,7 @@ namespace Survival {
             _input = input;
             _update = update;
             _map = map;
-            _news = news;
+            _hiding = news.CreateSticky(NotificationType.Info);
             _lights = new AlarmLights(rooms);
             _update.Register(this);
         }
@@ -42,7 +42,8 @@ namespace Survival {
             }
 
             _isAlarm.Value = isOn;
-            _news.Tell(isOn ? "Работа стоит, пока все сидят тихо" : null, NotificationType.Info, isOn ? "Все прячутся: ни света, ни шума. Отбой той же кнопкой" : "Отбой: можно выходить");
+            // Строка висит, пока все прячутся, и сама уходит с отбоем
+            _hiding.Show(isOn ? Localization.Get("Все прячутся: ни света, ни шума. Отбой той же кнопкой") : null, "Работа стоит, пока все сидят тихо");
         }
 
         public void Update() {

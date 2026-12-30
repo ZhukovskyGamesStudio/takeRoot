@@ -84,7 +84,7 @@
 Не выбрана	Not selected
 не выбрано	not selected
 Нет	None
-исследуйте "{0}", чтобы открыть	research "{0}" to unlock
+изучите технологию «{0}», чтобы открыть	study "{0}" to unlock
 {0} шт	{0} pcs
 Ухоженность	Care
 Бодрость	Energy
@@ -114,10 +114,10 @@
 Разряжаются	Running out of charge
 Валятся с ног	Exhausted
 Нужен уход	Need care
-Нет воды: нужен полный кулер	No water: a full cooler is needed
-Негде зарядиться роботам	Robots have nowhere to charge
+Нет воды: постройте кулер	No water: build a cooler
+Негде зарядиться: найдите розетку	Nowhere to charge: find a socket
 Негде зарядиться роботам: в розетках нет тока	Robots have nowhere to charge: the sockets have no power
-Негде спать: нет места отдыха	Nowhere to sleep: no resting place
+Негде спать: постройте горшок для растений	Nowhere to sleep: build a plant pot
 Нет склада: постройте ящик	No storage: build a box
 На складе нет места	Storage is full
 Не хватает материалов: {0}	Not enough materials: {0}
@@ -137,7 +137,7 @@
 Дима III	Dima III
 Кирилл	Kirill
 Самодельные инструменты	Handmade tools
-позволяет создавать верстаки, на которых можно собирать оружие и оборудование, а также перерабатывать ресурсы.	lets you build workbenches for assembling weapons and equipment and for processing resources.
+открывает верстак: на нём собирают рукояти, молотки и отвёртки	unlocks the workbench for making handles, hammers and screwdrivers
 Обработка материалов	Material processing
 обработка материалов превращает найденный хлам и ресурсы в полезные детали для выживания колонии.	material processing turns the junk and resources you find into useful parts for the colony's survival.
 Продвинутые исследования	Advanced research
@@ -211,7 +211,7 @@
 вешалка	coat rack
 для одежды и шляп	for clothes and hats
 кулер	water cooler
-сам по себе выдаёт стакан воды каждые 4 часа	gives a glass of water every 4 hours on its own
+растения сами наполняют его из крана, бака или под дождём и пьют из него	plants fill it from a tap, a tank or the rain and drink from it
 динамо-машина	dynamo
 превращает мотивацию в электричество	turns motivation into electricity
 дверь	door
@@ -239,7 +239,7 @@
 стол. стоит	a table. it stands
 стол. стоит. этот со скатертью	a table. it stands. this one has a tablecloth
 горшок для растений	plant pot
-корням нужен отдых	roots need rest
+кровать растения: в горшке оно высыпается	a plant's bed: it sleeps well in a pot
 комфортный горшок для растений	comfy plant pot
 любимым корням нужен отдых	beloved roots need rest
 опора ЛЭП	power pole
@@ -252,7 +252,7 @@
 знак. наверное, ему поклонялись, или вроде того	a sign. they probably worshipped it, or something
 знак. наверное, ему поклонялись, или вроде того. этот прилёг отдохнуть	a sign. they probably worshipped it, or something. this one lay down for a rest
 подставка для техники	device stand
-шестерёнкам нужен отдых	gears need rest
+кровать робота: на подставке он высыпается вдвое быстрее, чем на полу	a robot's bed: it rests twice as fast here as on the floor
 комфортная подставка для техники	comfy device stand
 любимым шестерёнкам нужен отдых	beloved gears need rest
 душ	shower
@@ -484,10 +484,10 @@
 Нужна розетка с током или зарядное место	They need a live socket or a charging spot
 Каждому нужно своё место отдыха	Everyone needs their own place to rest
 За ними ухаживают другие поселенцы: поднимите приоритет ухода	Other settlers look after them: raise the care priority
-Кулер строится в разделе «Постройки» и наполняется водой	Build a cooler from the Buildings panel and fill it with water
+Кулер строится в разделе «Постройки», вкладка «быт». Растения сами его наполнят	Build a cooler from the Buildings panel, the living tab. Plants fill it themselves
 Проверьте автоматы в щите или подключите свой генератор	Check the breakers or connect your own generator
-Осмотрите дом: роботы заряжаются от розеток	Explore the house: robots charge from sockets
-Постройте место отдыха там, где удобно этой расе	Build a rest spot where this race is comfortable
+Отметьте тёмную комнату кнопкой «исследовать» (E): там могут быть розетки	Mark a dark room with the explore button (E): there may be sockets
+Это их кровать, она во вкладке «быт»	It is their bed, find it in the living tab
 Без склада добытое лежит на полу	Without storage everything lies on the floor
 Постройте ещё один ящик	Build another crate
 Обыщите или разберите мебель, либо снесите чертёж	Search or dismantle furniture, or cancel the blueprint
@@ -571,8 +571,8 @@
 посадить семена	plant the seeds
 дождаться нового поселенца	wait for the new settler
 Найти ток	Find power
-Разряженный робот погибает. Пока в городе есть ток, роботы сами подключаются к розеткам в разведанных комнатах. Сеть скоро отключат, поэтому заранее постройте свою динамо-машину или батарею.	A drained robot dies. While the city still has power, robots plug into sockets in explored rooms on their own. The grid will go down soon, so build your own dynamo or battery early.
-найти живую розетку	find a working socket
+Разряженный робот погибает. Отметьте тёмную комнату кнопкой «исследовать» (E): там могут быть розетки. Пока в городе есть ток, роботы сами подключаются к розеткам в разведанных комнатах. Сеть скоро отключат, поэтому заранее постройте свою динамо-машину или батарею.	A drained robot dies. Mark a dark room with the explore button (E): there may be sockets. While the city still has power, robots plug into sockets in explored rooms on their own. The grid will go down soon, so build your own dynamo or battery early.
+разведать дом (E) и найти розетку с током	explore the house (E) and find a live socket
 запасти свой заряд	store your own charge
 Уложить роботов спать	Give the robots beds
 На полу робот отдыхает вдвое дольше. Поставьте кровати роботов в прохладной комнате: в жаре они перегреваются.	A robot rests twice as long on the floor. Put robot beds in a cool room: they overheat in the warmth.
@@ -582,8 +582,8 @@
 построить ремонтный стенд	build a repair stand
 починить робота	repair a robot
 Осмотреть свой дом	Look around your house
-Стены здесь не строят, поэтому сначала узнайте, какие комнаты есть: светлая у окна для растений, прохладная для роботов. Прикажите разведать комнаты и обыскать шкафы.	Walls are not built here, so first learn which rooms there are: a bright one by the window for plants, a cool one for robots. Order rooms explored and cabinets searched.
-заглянуть в комнаты дома	look into the rooms
+Стены здесь не строят, поэтому сначала узнайте, какие комнаты есть: светлая у окна для растений, прохладная для роботов. Нажмите «исследовать» (E) и укажите тёмное место, шкафы обыскивают кнопкой (S).	Walls are not built here, so first learn which rooms there are: a bright one by the window for plants, a cool one for robots. Press explore (E) and point at a dark place, search cupboards with (S).
+разведать комнаты кнопкой (E)	explore the rooms with the (E) button
 Подготовиться к зиме	Prepare for winter
 Зимой на улице до −15, а город останется без тока, воды и тепла. Растения выживут только в тёплой комнате с печкой, роботам нужен свой ток. Договоритесь, кому какая комната, и сделайте запасы до двенадцатого дня.	Winter gets down to −15 outside, and the city loses power, water and heating. Plants survive only in a warm room with a stove, robots need power of their own. Agree on who gets which room and stock up before day twelve.
 кровати растений в тёплой комнате	plant beds in a warm room
@@ -594,7 +594,7 @@
 Пережить зиму	Survive the winter
 Держите печку растопленной, а растения рядом с ней. Роботам холод нравится, но их комната не должна промёрзнуть совсем. С весной всё снова пойдёт в рост.	Keep the stove burning and the plants next to it. Robots like the cold, but their room must not freeze through. In spring everything will grow again.
 дожить до весны	make it to spring
-Освободить магазин	Take back the shop
+Позже: освободить магазин	Later: take back the shop
 В магазине устроил берлогу медведь. Внутри много добра и холодная кладовая. В драке он сильнее, поэтому сначала окрепните, а потом выживайте его ловушками, приманкой, шумом и светом.	A bear made its den in the shop. There are plenty of goods and a cold storeroom inside. It wins any fight, so grow stronger first, then drive it out with traps, bait, noise and light.
 прогнать медведя насовсем	drive the bear away for good
 в поселении новенький: {0}	a newcomer joined: {0}
@@ -1062,8 +1062,8 @@
 Температура комнат: где тепло растениям, где прохладно роботам	Room temperature: warm for plants, cool for robots
 Влажность комнат: где сыро растениям, где сухо роботам	Room humidity: moist for plants, dry for robots
 плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts
-исследовать проращивание	research sprouting
-исследовать починку роботов	research robot repair
+изучить проращивание	study sprouting
+изучить починку роботов	study robot repair
 отнести на стенд	carry to the stand
 уже идут	on the way
 нужен стенд	needs a stand
@@ -1149,3 +1149,8 @@
 быт	living
 станции	stations
 Постройте ящик: вещи с пола перенесут в него.	Build a crate: things from the floor will be carried into it.
+Нет воды: кулер пуст	No water: the cooler is empty
+Растения наполнят его сами, если им хватает времени: проверьте приоритеты	Plants fill it themselves when they have time: check the priorities
+Негде спать: постройте подставку для техники	Nowhere to sleep: build a device stand
+изучается	studying
+изучить	study

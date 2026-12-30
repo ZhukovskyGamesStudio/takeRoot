@@ -11,6 +11,7 @@ public class ResearchService : IResearchService {
     private Dictionary<Research, ResearchData> _researchData;
 
     public Action OnResearchFinished { get; set; }
+    public bool HasStation => _researchStations.Count > 0;
 
     public ResearchService(IConfigsProvider configsProvider) {
         _researchConfig = configsProvider.ResearchConfig;

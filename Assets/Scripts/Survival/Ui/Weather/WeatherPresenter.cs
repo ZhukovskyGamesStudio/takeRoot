@@ -60,7 +60,7 @@ namespace Survival {
         }
 
         private ForecastData GetCell(WeatherForecast forecast, Comfort comfort) {
-            int hours = Mathf.Max(1, Mathf.RoundToInt(forecast.HoursLeft));
+            int hours = forecast.Hours;
             return new ForecastData {
                 Icon = _config.GetIcon(forecast.Weather),
                 Temperature = forecast.Temperature.ToDegrees(),

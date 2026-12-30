@@ -39,7 +39,7 @@ namespace Survival {
             foreach (WeatherForecast forecast in _weather.Forecast) {
                 bool isStrange = forecast.Weather.IsStrange();
                 if (forecast.HoursLeft <= (isStrange ? StrangeHours : DangerHours) && (isStrange || IsDangerous(forecast.Weather))) {
-                    _coming.Show(Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", Mathf.CeilToInt(forecast.HoursLeft), Localization.Get(forecast.Weather.GetNameKey())), forecast.Weather.GetHintKey());
+                    _coming.Show(Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", forecast.Hours, Localization.Get(forecast.Weather.GetNameKey())), forecast.Weather.GetHintKey());
                     return;
                 }
             }

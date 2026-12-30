@@ -9,6 +9,9 @@ namespace Survival {
             _notifications = notifications;
         }
 
+        // Строка, которая висит, пока опасность не прошла
+        public StickyNotification CreateSticky(NotificationType type) => new(_notifications, type);
+
         // Клик по сообщению ведёт камеру к месту, если оно одно, совет говорит, что делать
         public void Tell(string hint, NotificationType type, string text, params object[] values) => TellAt(null, hint, type, text, values);
 
