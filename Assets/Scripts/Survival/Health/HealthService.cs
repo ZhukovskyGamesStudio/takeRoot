@@ -112,7 +112,7 @@ namespace Survival {
         // Пустой кулер и забытый уход убивают не мгновенно: сначала уходит здоровье
         private float GetNeedsLoss(AI.Settler settler, out AI.DeathCause cause) {
             Settler_Needs needs = settler.Data.needs.Value;
-            bool isStarving = needs.SatietyData.currentSatiety <= 0f, isNeglected = needs.CareData.currentCare <= 0f;
+            bool isStarving = needs.SatietyData.currentSatiety <= 0f, isNeglected = needs.CareData.currentCare <= 0f && needs.Hp > needs.MaxHp * _config.NeglectHpFloor;
             cause = isStarving || !isNeglected ? AI.DeathCause.Hunger : AI.DeathCause.Care;
             return (isStarving ? _config.ThirstHpLossPerHour : 0f) + (isNeglected ? _config.NeglectHpLossPerHour : 0f);
         }

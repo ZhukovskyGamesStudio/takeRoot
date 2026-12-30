@@ -114,6 +114,7 @@ namespace AI.Node.Jobs {
 
 			targets.ElectricitySource = null;
 			targets.Cooler = null;
+			targets.Tap = null;
 		}
 	}
 }

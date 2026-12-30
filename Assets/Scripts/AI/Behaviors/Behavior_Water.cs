@@ -22,7 +22,11 @@ namespace AI.Behaviors {
                 .AddChild(new Action_DrinkWater(settler));
 
             Selector drinkBehaviour = new Selector()
-                .AddChild(drinkWater);
+                .AddChild(drinkWater)
+                .AddChild(new Sequence()
+                    .AddChild(new Action_TryFindTap(settler))
+                    .AddChild(new ConditionalAction().Do(new Action_MoveToPos(settler)).While(() => settler.Data.targets.Tap != null))
+                    .AddChild(new Action_DrinkFromTap(settler)));
 
             AddChild(drinkBehaviour);
         }

@@ -1091,3 +1091,8 @@
 Нужны 3 семени и 4 земли. Росток любит тепло, свет и воду, взрослеет три дня.	Needs 3 seeds and 4 dirt. The sprout likes warmth, light and water and grows up in three days.
 Починка: 4 металла, 3 провода, 1 микросхема. Новый тостер: 14, 8, 3. Рядом нужен ток.	Repair: 4 metal, 3 wires, 1 microchip. New toaster: 14, 8, 3. Power must be nearby.
 Толпа рядом, все прячутся	The crowd is here, everyone is hiding
+пил из-под крана	drank from the tap
+Искать дальше	Search further
+Своих шкафов хватит на пару дней. Поднимитесь на другие этажи, выломайте двери квартир и загляните к соседям: доски, уголь и семена теперь там. Отправляйте двоих, а не всех, и следите за медведем.	Your own cupboards will last a couple of days. Climb to other floors, break into the flats and visit the neighbours: planks, coal and seeds are there now. Send two, not everyone, and keep an eye on the bear.
+заглянуть в другие комнаты дома	look into other rooms of the house
+зайти в чужие дома	visit other houses

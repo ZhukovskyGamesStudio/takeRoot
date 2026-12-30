@@ -16,6 +16,9 @@ namespace Survival {
         // По одной клетке из каждой комнаты дома
         private List<Vector2Int> _homeCells;
 
+        // То же самое по каждому чужому дому
+        private List<List<Vector2Int>> _houses;
+
         public ColonyState(GoalsConfig config, IRoomService rooms, IClimateService climate, IFogOfWarService fog, IResourceManager resources, PlacedHouse home) {
             _config = config;
             _rooms = rooms;
@@ -61,9 +64,16 @@ namespace Survival {
             return total.GetValueOrDefault(ResourceType.Coal) + total.GetValueOrDefault(ResourceType.Planks) + total.GetValueOrDefault(ResourceType.Biofuel);
         }
 
+        private List<Vector2Int> HomeCells => _homeCells ??= _rooms.Rooms.Where(r => r.House == _home && r.Storey >= 0).Select(GetMiddle).ToList();
+        public int RoomsAtHome => HomeCells.Count;
+
         public int CountExploredRooms() {
-            _homeCells ??= _rooms.Rooms.Where(r => r.House == _home && r.Storey >= 0).Select(GetMiddle).ToList();
-            return _homeCells.Count(c => _fog.IsExplored(Race.Plants, c) || _fog.IsExplored(Race.Robots, c));
+            return HomeCells.Count(c => _fog.IsExplored(Race.Plants, c) || _fog.IsExplored(Race.Robots, c));
+        }
+
+        public int CountExploredHouses() {
+            _houses ??= _rooms.Rooms.Where(r => r.House != _home && r.Storey >= 0).GroupBy(r => r.House).Select(g => g.Select(GetMiddle).ToList()).ToList();
+            return _houses.Count(h => h.Any(c => _fog.IsExplored(Race.Plants, c) || _fog.IsExplored(Race.Robots, c)));
         }
 
         private static Vector2Int GetMiddle(Room room) {

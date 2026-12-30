@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AI.Node.Jobs;
 using CodeBase.Services;
 using Survival;
 using UnityEngine;
@@ -52,7 +53,7 @@ namespace AI {
         }
 
         private bool IsGoingToEat() {
-            return Data.targets.Cooler || Data.targets.ElectricitySource.Exists();
+            return Data.targets.Cooler || Data.targets.Tap || Data.targets.ElectricitySource.Exists();
         }
 
         private bool CanEat() {
@@ -61,7 +62,7 @@ namespace AI {
             }
 
             return _settler.Race == Race.Plants
-                ? Action_TryFindCoolerWithWater.TryFind(_settler, out _, out _)
+                ? Action_TryFindCoolerWithWater.TryFind(_settler, out _, out _) || Action_TryFindTap.TryFind(_settler, out _, out _)
                 : Action_TryFindElectricitySource.TryFind(_settler, out _, out _);
         }
 

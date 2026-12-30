@@ -47,6 +47,10 @@ namespace Survival {
         public float WarningSpeed = 0.9f, SevereSpeed = 0.6f;
         public float ThirstHpLossPerHour = 8f, NeglectHpLossPerHour = 2f, HpRecoveryPerHour = 2f;
 
+        // Без ухода слабеют, но сам по себе он не убивает: добивают холод, жажда и раны
+        [Range(0f, 1f)]
+        public float NeglectHpFloor = 0.4f;
+
         // На жаре растение сохнет, на морозе у робота садится батарея
         public float ExtremeThirst = 1.6f;
 

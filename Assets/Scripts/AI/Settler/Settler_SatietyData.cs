@@ -5,6 +5,8 @@ using UnityEngine;
 namespace AI {
     [Serializable]
     public class Settler_SatietyData : INetworkSerializable{
+        private const float CriticalShare = 0.12f;
+
         public int maxSatiety;
         public float currentSatiety;
         [Space]
@@ -15,6 +17,9 @@ namespace AI {
 
         public bool isDrinking;
         
+        // Ещё немного, и начнёт уходить здоровье: тут уже не до удобств
+        public bool IsCritical => currentSatiety < maxSatiety * CriticalShare;
+
         public bool LowSatiety => currentSatiety < lowSatietyThreshold;
         public bool HighSatiety => currentSatiety >= highSatietyThreshold;
         public float Percentage => (float)currentSatiety / maxSatiety;

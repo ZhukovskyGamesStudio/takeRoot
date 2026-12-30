@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Survival {
     // Все цели первой партии: чему и в каком порядке учат, зачем и как
@@ -63,7 +64,10 @@ namespace Survival {
 
         private List<GoalPlan> CreateHome() => new() {
             new GoalPlan(Race.None, "Осмотреть свой дом", "Стены здесь не строят, поэтому сначала узнайте, какие комнаты есть: светлая у окна для растений, прохладная для роботов. Прикажите разведать комнаты и обыскать шкафы.")
-                .Step("заглянуть в комнаты дома", _colony.CountExploredRooms, () => _config.RoomsToExplore)
+                .Step("заглянуть в комнаты дома", _colony.CountExploredRooms, () => _config.RoomsToExplore),
+            new GoalPlan(Race.None, "Искать дальше", "Своих шкафов хватит на пару дней. Поднимитесь на другие этажи, выломайте двери квартир и загляните к соседям: доски, уголь и семена теперь там. Отправляйте двоих, а не всех, и следите за медведем.")
+                .Step("заглянуть в другие комнаты дома", _colony.CountExploredRooms, () => Mathf.Min(_config.FarRoomsToExplore, _colony.RoomsAtHome))
+                .Step("зайти в чужие дома", _colony.CountExploredHouses, () => _config.HousesToExplore)
         };
 
         private List<GoalPlan> CreateWinter() => new() {
