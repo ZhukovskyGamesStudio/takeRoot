@@ -116,7 +116,7 @@ public class ResearchPanelView : MonoBehaviour {
             newReq.Init(researchData.DisplayName, _saveData.ResearchProgress[requirement] == researchData.Price);
         }
         // Очки изучения дают только за столом, а он строится
-        Instantiate(_requirementPrefab, _requirementsContainer).Init("стол для исследований", _presenter.HasStation);
+        Instantiate(_requirementPrefab, _requirementsContainer).Init("стол (вкладка «станции»)", _presenter.HasStation);
         
         UpdateLayoutGroups();
     }

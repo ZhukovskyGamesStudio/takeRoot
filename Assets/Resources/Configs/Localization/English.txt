@@ -573,7 +573,7 @@
 Найти ток	Find power
 Разряженный робот погибает. Отметьте тёмную комнату кнопкой «исследовать» (E): там могут быть розетки. Пока в городе есть ток, роботы сами подключаются к розеткам в разведанных комнатах. Сеть скоро отключат, поэтому заранее постройте свою динамо-машину или батарею.	A drained robot dies. Mark a dark room with the explore button (E): there may be sockets. While the city still has power, robots plug into sockets in explored rooms on their own. The grid will go down soon, so build your own dynamo or battery early.
 разведать дом (E) и найти розетку с током	explore the house (E) and find a live socket
-запасти свой заряд	store your own charge
+накопить ток в динамо или батарее	store power in a dynamo or a battery
 Уложить роботов спать	Give the robots beds
 На полу робот отдыхает вдвое дольше. Поставьте кровати роботов в прохладной комнате: в жаре они перегреваются.	A robot rests twice as long on the floor. Put robot beds in a cool room: they overheat in the warmth.
 кровати для роботов	beds for robots
@@ -1154,3 +1154,4 @@
 Негде спать: постройте подставку для техники	Nowhere to sleep: build a device stand
 изучается	studying
 изучить	study
+стол (вкладка «станции»)	table (stations tab)
