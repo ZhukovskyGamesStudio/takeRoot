@@ -23,6 +23,9 @@ public class BasementPipeWays {
     // Короче этого кусок между двумя поворотами не видно
     private const int ShortestPiece = 4;
 
+    // Труба поднялась на столько и тут же пошла вниз: на рисунке это место занято коленом
+    private const int BendSize = 12;
+
     // Линия закрыла другую; легла вплотную или под стрелку; пересеклась; сдвиг на точку
     private const float HideCost = 30f, OverlapCost = 10f, CrossingCost = 1.5f, ShiftCost = 0.05f;
 
@@ -336,7 +339,10 @@ public class BasementPipeWays {
         _nodes.RemoveAll(n => n.Edges.Count == 0 && !n.IsEnd);
 
         // Нарисованный конец остаётся, даже если ни с чем не соединён
-        static bool IsTail(Node node) => node.Edges.Count == 1 && !node.IsEnd && (!node.IsDrawn || node.Edges[0].High - node.Edges[0].Low < ShortestPiece);
+        static bool IsTail(Node node) => node.Edges.Count == 1 && !node.IsEnd && (!node.IsDrawn || node.Edges[0].High - node.Edges[0].Low < (IsFold(node) ? BendSize : ShortestPiece));
+
+        // Здесь ни одна труба не кончается: она развернулась и идёт обратно по себе же
+        static bool IsFold(Node node) => node.Edges[0].Pieces.Select(p => p.Pipe).Distinct().Sum(p => (GetPixel(p.Way[0]) == node.Position ? 1 : 0) + (GetPixel(p.Way[^1]) == node.Position ? 1 : 0)) % 2 == 0;
     }
 
     // Подача и обратка одного стояка бывают в одном столбце экрана. Линия, легшая на чужую, отходит в сторону вместе со своей стрелкой
