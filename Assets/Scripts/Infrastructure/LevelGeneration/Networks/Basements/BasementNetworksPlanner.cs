@@ -117,7 +117,7 @@ namespace LevelGeneration {
 
             new BasementEarth(_basement, _axes).AddAll(_router.Pipes);
             // Раньше ламп: те отойдут от сдвинутых труб
-            BasementRows rows = BasementRows.Spread(_basement);
+            BasementRows rows = BasementRows.Spread(_basement, BasementColumns.LeaveWalls(_basement));
             new BasementLampsPlacer(_basement).MoveHidden((area, depth) => _router.IsBehindPipes(area, depth) || rows.IsBehindMoved(area, depth));
             BasementRisers.LeaveDoors(_basement);
             BasementColumns.Spread(_basement);

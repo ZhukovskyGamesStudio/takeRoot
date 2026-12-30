@@ -24,8 +24,9 @@ namespace LevelGeneration {
         private readonly List<BasementPipe> _pipes;
         private readonly HashSet<BasementPipe> _moved = new();
 
-        public static BasementRows Spread(HousePlan basement) {
+        public static BasementRows Spread(HousePlan basement, IEnumerable<BasementPipe> moved) {
             BasementRows rows = new(basement);
+            rows._moved.UnionWith(moved);
             rows._pipes.ForEach(rows.ShowDrain);
             for (int i = 0; i < rows._pipes.Count; i++) {
                 for (int j = i + 1; j < rows._pipes.Count; j++) {
