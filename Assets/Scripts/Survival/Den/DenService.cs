@@ -62,7 +62,7 @@ namespace Survival {
             }
 
             MarkPosition = GetEntrance();
-            _createBear = (heart, bed) => new Bear(config, clock, map, weather, wounds, news, heart, new BearRoute(config, map, plan, Den.House.Area.center), Den.House, bed);
+            _createBear = (heart, bed) => new Bear(config, clock, map, weather, wounds, news, heart, new BearRoute(config, map, plan, Den.House), Den.House, bed);
             _startTime = Time.time + StartDelay;
             _update.Register(this);
         }
@@ -82,6 +82,10 @@ namespace Survival {
             }
 
             Bear.Update();
+            if (_heart.Attachment <= 0f && !IsCleared) {
+                Clear();
+            }
+
             if (Bear.IsGone) {
                 Bear = null;
                 return;
@@ -137,13 +141,13 @@ namespace Survival {
         }
 
         private void UpdateSlow(float hours) {
+            if (IsCleared) {
+                return;
+            }
+
             _heart.Recover(hours);
             if (Bear.State == BearState.Sleeping && Bear.IsAsleep) {
                 DisturbSleep(hours);
-            }
-
-            if (_heart.Attachment <= 0f && !IsCleared) {
-                Clear();
             }
 
             WarnNearby();
