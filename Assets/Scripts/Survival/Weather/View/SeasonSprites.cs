@@ -6,21 +6,26 @@ using UnityEngine;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue");
 
         // Ниже этого лежит то, что плашмя: снег на него ложится вместе с землёй
         private const int GroundOrders = -90;
 
-        // Хвоя зеленеет круглый год
-        private const string Evergreen = "pine";
+        // Листва узнаётся по имени рисунка: зелёный забор и зелёная машина осенью не желтеют. Живая изгородь желтеет одинаково, кусок к куску
+        private const string Evergreen = "pine", Hedge = "bush";
+        private static readonly string[] Leafy = { "birch", "tree", "shrub", "tuft", "flower", "tyre_bed", "vegetable" };
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _evergreens;
+        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _hedges;
 
         public SeasonSprites(Material material) {
-            _objects = material;
+            _trees = material;
+            _objects = new Material(material);
+            _objects.SetFloat(Leaves, 0f);
+            _hedges = new Material(material);
+            _hedges.SetFloat(OneHue, 1f);
             _roofs = new Material(material);
             _roofs.SetFloat(Flat, 1f);
             _roofs.SetFloat(Leaves, 0f);
@@ -33,7 +38,7 @@ namespace Survival {
 
         public void Dress(DistrictBuilder district) {
             Material usual = district.TileMaterial;
-            HashSet<Vector2Int> indoors = new(district.Plan.Houses.SelectMany(h => h.Plan.Rooms.SelectMany(r => r.Cells).Concat(h.Plan.Walls).Select(c => c + h.Position)));
+            HashSet<Vector2Int> indoors = new(district.Plan.Houses.SelectMany(h => h.Plan.Rooms.SelectMany(r => r.Cells).Concat(h.Plan.Walls).Concat(h.Plan.Passages.SelectMany(p => p.Area.GetCells())).Select(c => c + h.Position)));
             foreach (Roof roof in district.Root.GetComponentsInChildren<Roof>(true)) {
                 roof.Tilemap.GetComponent<Renderer>().sharedMaterial = _roofs;
                 foreach (SpriteRenderer part in roof.GetComponentsInChildren<SpriteRenderer>(true).Where(p => p.sharedMaterial == usual && (p.sortingOrder >= 0 || p.sortingOrder == Roof.RailingOrder))) {
@@ -48,13 +53,18 @@ namespace Survival {
 
                 Vector3 position = GetOwner(renderer.transform, district.Root).position;
                 if (Storeys.GetStorey(position.y) == 0 && !indoors.Contains(Vector2Int.RoundToInt(position))) {
-                    renderer.sharedMaterial = renderer.sortingOrder < GroundOrders ? _grass : renderer.sprite != null && renderer.sprite.name.StartsWith(Evergreen) ? _evergreens : _objects;
+                    renderer.sharedMaterial = renderer.sortingOrder < GroundOrders ? _grass : GetMaterial(renderer.sprite);
                 }
             }
 
             foreach (Renderer grass in district.Grass) {
                 grass.sharedMaterial = _grass;
             }
+        }
+
+        private Material GetMaterial(Sprite sprite) {
+            string name = sprite == null ? string.Empty : sprite.name;
+            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Hedge) ? _hedges : Leafy.Any(name.StartsWith) ? _trees : _objects;
         }
 
         // Предмет целиком: его рисунок может быть сдвинут за стену, а стоит он на улице
