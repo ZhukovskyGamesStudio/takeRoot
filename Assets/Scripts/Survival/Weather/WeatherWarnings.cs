@@ -39,7 +39,7 @@ namespace Survival {
             foreach (WeatherForecast forecast in _weather.Forecast) {
                 bool isStrange = forecast.Weather.IsStrange();
                 if (forecast.HoursLeft <= (isStrange ? StrangeHours : DangerHours) && (isStrange || IsDangerous(forecast.Weather))) {
-                    return Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", Mathf.CeilToInt(forecast.HoursLeft), Localization.Get(forecast.Weather.GetNameKey())) + ". " + Localization.Get(forecast.Weather.GetHintKey());
+                    return Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", Mathf.CeilToInt(forecast.HoursLeft), Localization.Get(forecast.Weather.GetNameKey()));
                 }
             }
 
@@ -53,8 +53,8 @@ namespace Survival {
             }
 
             return _weather.Season.Value switch {
-                Season.Summer => Localization.Get("Завтра осень: ночами холодно и сыро. Растениям пора под крышу"),
-                Season.Autumn => Localization.Get("Завтра зима: растениям нужны печка и занавешенные проёмы"),
+                Season.Summer => Localization.Get("Завтра осень: растениям пора под крышу"),
+                Season.Autumn => Localization.Get("Завтра зима: нужны печка и занавески в проёмах"),
                 Season.Winter => Localization.Get("Завтра весна: снег растает, станет сыро"),
                 _ => null
             };
