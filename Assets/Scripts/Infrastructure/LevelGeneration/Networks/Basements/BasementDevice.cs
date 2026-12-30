@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -15,6 +16,9 @@ namespace LevelGeneration {
         public static Vector3 GetInput(FurniturePlan device, int index = 0) => GetPoint(device, Flanges[device.Type].Inputs[index]);
 
         public static Vector3 GetOutput(FurniturePlan device, int index = 0) => GetPoint(device, Flanges[device.Type].Outputs[index]);
+
+        // Все патрубки, на которые садятся трубы, а не кабели
+        public static IEnumerable<Vector3> GetPipeFlanges(FurniturePlan device) => device.Type == FurnitureType.TelecomRack ? Enumerable.Empty<Vector3>() : Flanges[device.Type].Inputs.Concat(Flanges[device.Type].Outputs).Select(p => GetPoint(device, p));
 
         // До какой высоты предмет мешает трубам. Рисунок выше предмета на его глубину
         public static float GetTop(FurniturePlan device) {

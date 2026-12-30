@@ -3,9 +3,10 @@ using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
-    // Кабель, который на экране идёт отвесно, не ложится на чужую отвесную трубу и её кран: он отходит вбок вместе со своей врезкой в лоток.
+    // Кабель, который на экране идёт отвесно, не ложится на чужую отвесную трубу и её кран, а чужая труба не встаёт в столбец над патрубком прибора:
+    // они отходят вбок вместе со своей врезкой в лоток или магистраль.
     // Стояки одного места расходятся только при рисовании, поэтому место ищется по уже нарисованным трубам
-    public class BasementCables {
+    public class BasementColumns {
         private const int Size = 32;
 
         // Просвет до трубы и крана и общий кусок столбца, который ещё не считается, в пикселях
@@ -27,22 +28,33 @@ namespace LevelGeneration {
 
         private readonly HousePlan _basement;
         private readonly HashSet<Vector2Int> _walls;
+        private readonly bool _isOld;
+
+        // Патрубки приборов и трубы над ними, в пикселях экрана
+        private readonly List<(RectInt Area, bool IsHeat)> _flanges = new();
         private List<PipeColumn> _columns;
 
-        public static void LeavePipes(HousePlan basement) {
-            BasementCables cables = new(basement);
-            for (int i = 0; i < Rounds && cables.LeaveAll(); i++) { }
+        public static void Spread(HousePlan basement) {
+            BasementColumns columns = new(basement);
+            for (int i = 0; i < Rounds && columns.LeaveAll(); i++) { }
         }
 
-        private BasementCables(HousePlan basement) {
+        private BasementColumns(HousePlan basement) {
             _basement = basement;
             _walls = basement.Walls.ToHashSet();
+            _isOld = basement.IsApartments && !basement.IsTall;
+            const int height = 3 * Size;
+            foreach (FurniturePlan device in basement.Furniture.Where(BasementDevice.HasFlanges)) {
+                bool isHeat = device.Type == FurnitureType.HeatSubstation;
+                int radius = PipeSheet.GetRadius(isHeat ? PipeLook.Supply : PipeLook.Cold);
+                _flanges.AddRange(BasementDevice.GetPipeFlanges(device).Select(p => (new RectInt(Mathf.RoundToInt(p.x * Size) - radius, Mathf.RoundToInt((p.y + p.z) * Size), radius * 2, height), isHeat)));
+            }
         }
 
         private bool LeaveAll() {
             _columns = PipeTiler.GetColumns(_basement, PipeSheet.GetLooks(_basement));
             bool isMoved = false;
-            foreach (PipeColumn column in _columns.Where(c => c.Look >= PipeLook.Cable && !c.IsTap && IsOnPipe(c.Look, c.Area)).ToList()) {
+            foreach (PipeColumn column in _columns.Where(c => !c.IsTap && (IsOnFlange(c.Look, c.Area) || c.Look >= PipeLook.Cable && IsOnPipe(c.Look, c.Area))).ToList()) {
                 isMoved |= Leave(column);
             }
 
@@ -51,6 +63,8 @@ namespace LevelGeneration {
 
         // own — свои же куски стоят на прежнем месте, остальные кабели того же вида чужие
         private bool IsOnPipe(PipeLook look, RectInt area, float? own = null) => _columns.Any(c => (c.Look != look || own is { } x && Mathf.Abs(c.Area.center.x - x) > 1f) && c.Look != PipeLook.Tray && (c.IsTap || c.Area.height >= Short) && Mathf.Min(c.Area.yMax, area.yMax) - Mathf.Max(c.Area.yMin, area.yMin) > Short && c.Area.xMin < area.xMax + Gap && c.Area.xMax > area.xMin - Gap);
+
+        private bool IsOnFlange(PipeLook look, RectInt area) => _flanges.Any(f => !(f.IsHeat ? look <= PipeLook.ReturnThin : look is PipeLook.Cold or PipeLook.ColdThin) && Mathf.Min(f.Area.yMax, area.yMax) - Mathf.Max(f.Area.yMin, area.yMin) > Short && f.Area.xMin < area.xMax + Gap && f.Area.xMax > area.xMin - Gap);
 
         private bool Leave(PipeColumn column) {
             if (FindRun(column) is not { } run) {
@@ -90,7 +104,7 @@ namespace LevelGeneration {
                         IEnumerable<float> rows = way.Where(p => p.x == x + shift).Select(p => (p.y + p.z) * Size);
                         int low = Mathf.Min(Mathf.RoundToInt(rows.Min()), column.Area.yMin), high = Mathf.Max(Mathf.RoundToInt(rows.Max()), column.Area.yMax);
                         RectInt area = new(column.Area.x + Mathf.RoundToInt((x + shift - drawn) * Size), low, column.Area.width, high - low);
-                        if (!IsOnPipe(column.Look, area, column.Area.center.x) && TryMove(cable, first, last, shift, way)) {
+                        if (!IsOnFlange(column.Look, area) && !IsOnPipe(column.Look, area, column.Area.center.x) && TryMove(cable, first, last, shift, way)) {
                             return true;
                         }
                     }
@@ -108,7 +122,7 @@ namespace LevelGeneration {
             const float moved = 0.6f;
             (BasementPipe, int, int)? found = null;
             float best = 0f;
-            foreach (BasementPipe cable in _basement.Pipes.Where(p => !p.IsBuried && PipeSheet.GetLook(p, false) == column.Look)) {
+            foreach (BasementPipe cable in _basement.Pipes.Where(p => !p.IsBuried && PipeSheet.GetLook(p, _isOld) == column.Look)) {
                 for (int first = 0; first < cable.Way.Length - 1; first++) {
                     int last = first;
                     while (last + 1 < cable.Way.Length && cable.Way[last + 1].x == cable.Way[first].x) {
@@ -171,7 +185,7 @@ namespace LevelGeneration {
         private bool TryMove(BasementPipe cable, int first, int last, float shift, Vector3[] way) {
             Vector3 aside = Vector3.right * shift;
             Dictionary<BasementPipe, Vector3[]> moved = new() { [cable] = way };
-            foreach (BasementPipe other in _basement.Pipes.Where(p => p != cable && !p.IsBuried && p.Kind == cable.Kind)) {
+            foreach (BasementPipe other in _basement.Pipes.Where(p => p != cable && !p.IsBuried && IsSame(p, cable))) {
                 // Сам врезан в этот кусок, а не встретился с ним на лотке
                 Vector3[] change = other.Way.ToArray();
                 foreach ((PipeEnd end, int i, int next) in new[] { (other.Start, 0, 1), (other.End, other.Way.Length - 1, other.Way.Length - 2) }) {
@@ -219,7 +233,7 @@ namespace LevelGeneration {
                     BasementRisers.Link(_basement, cable, from, to);
                 } else if (end == PipeEnd.Wall && from != to) {
                     // Дальше он идёт в земле или в толще стены: этот кусок тянется следом
-                    foreach (BasementPipe hidden in _basement.Pipes.Where(p => p.IsBuried && p.Kind == cable.Kind)) {
+                    foreach (BasementPipe hidden in _basement.Pipes.Where(p => p.IsBuried && IsSame(p, cable))) {
                         if ((hidden.Way[^1] - from).magnitude < Near) {
                             hidden.Way = BasementRouter.Clean(hidden.Way.Append(to));
                         } else if ((hidden.Way[0] - from).magnitude < Near) {
@@ -231,12 +245,12 @@ namespace LevelGeneration {
 
             return true;
 
-            bool IsLost(PipeEnd end, Vector3 point) => end == PipeEnd.Joint && Mathf.Abs(point.x - way[Mathf.Min(first + 1, way.Length - 1)].x) < Near && !Enumerable.Range(1, way.Length - 1).Any(i => IsOn(point, way[i - 1], way[i])) && !moved.Any(m => m.Key != cable && m.Key.Thickness != PipeThickness.Cable);
+            bool IsLost(PipeEnd end, Vector3 point) => end == PipeEnd.Joint && Mathf.Abs(point.x - way[Mathf.Min(first + 1, way.Length - 1)].x) < Near && !Enumerable.Range(1, way.Length - 1).Any(i => IsOn(point, way[i - 1], way[i])) && !moved.Any(m => m.Key != cable && m.Key.Thickness == PipeThickness.Big);
         }
 
         // Лоток, в который врезан кабель: врезка едет по нему, а его конец, если он был здесь, — следом
         private bool Reach(BasementPipe cable, Vector3 from, Vector3 to, Dictionary<BasementPipe, Vector3[]> moved) {
-            foreach (BasementPipe host in _basement.Pipes.Where(p => p != cable && !p.IsBuried && p.Kind == cable.Kind && !moved.ContainsKey(p))) {
+            foreach (BasementPipe host in _basement.Pipes.Where(p => p != cable && !p.IsBuried && IsSame(p, cable) && !moved.ContainsKey(p))) {
                 for (int i = 1; i < host.Way.Length; i++) {
                     if (host.Way[i - 1].x == host.Way[i].x || !IsOn(from, host.Way[i - 1], host.Way[i])) {
                         continue;
@@ -251,7 +265,7 @@ namespace LevelGeneration {
                         return false;
                     }
 
-                    List<float> taps = _basement.Pipes.Where(p => p != cable && p != host && !p.IsBuried && p.Kind == cable.Kind).SelectMany(p => new[] { p.Way[0], p.Way[^1] }).Where(p => IsOn(p, host.Way[0], host.Way[1])).Select(p => p.x).Append(to.x).ToList();
+                    List<float> taps = _basement.Pipes.Where(p => p != cable && p != host && !p.IsBuried && IsSame(p, cable)).SelectMany(p => new[] { p.Way[0], p.Way[^1] }).Where(p => IsOn(p, host.Way[0], host.Way[1])).Select(p => p.x).Append(to.x).ToList();
                     if (taps.Max() - taps.Min() < Near) {
                         return false;
                     }
@@ -264,6 +278,8 @@ namespace LevelGeneration {
 
             return false;
         }
+
+        private static bool IsSame(BasementPipe a, BasementPipe b) => a.Kind == b.Kind && a.IsReturn == b.IsReturn;
 
         private static bool IsJoint(BasementPipe pipe, Vector3 point) => pipe.Start == PipeEnd.Joint && (pipe.Way[0] - point).magnitude < Near || pipe.End == PipeEnd.Joint && (pipe.Way[^1] - point).magnitude < Near;
 
@@ -290,7 +306,7 @@ namespace LevelGeneration {
             }
 
             // Где лоток и раньше шёл впритык, там он и остаётся
-            return !_basement.Pipes.Any(p => p.Kind != cable.Kind && !p.IsBuried && new[] { 0f, InSpace }.Any(gap => Hits(way, p, gap) && !Hits(cable.Way, p, gap)));
+            return !_basement.Pipes.Any(p => !IsSame(p, cable) && !p.IsBuried && new[] { 0f, InSpace }.Any(gap => Hits(way, p, gap) && !Hits(cable.Way, p, gap)));
 
             bool Hits(Vector3[] own, BasementPipe pipe, float gap) => Enumerable.Range(1, own.Length - 1).Any(i => Enumerable.Range(1, pipe.Way.Length - 1).Any(j => BasementRisers.IsNear(own[i - 1], own[i], pipe.Way[j - 1], pipe.Way[j], radius + BasementSpace.GetRadius(pipe.Kind, pipe.Thickness) + gap)));
         }

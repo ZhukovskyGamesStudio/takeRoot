@@ -123,6 +123,10 @@ namespace LevelGeneration {
 
                 if (BasementDevice.HasFlanges(item)) {
                     AddView(item.Footprint, 0f, BasementDevice.GetDrawnTop(item), true);
+                    foreach (Vector3 flange in BasementDevice.GetPipeFlanges(item)) {
+                        _space.AddFlange(_axes.ToAxes(flange), item.Type == FurnitureType.HeatSubstation ? NetworkKind.Heat : NetworkKind.ColdWater);
+                    }
+
                     _devices.Add(new Rect(item.Footprint.xMin - 0.5f, item.Footprint.yMin - 0.5f, item.Footprint.width, item.Footprint.height));
                 }
             }

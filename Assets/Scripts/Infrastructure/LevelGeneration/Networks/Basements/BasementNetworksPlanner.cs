@@ -118,7 +118,7 @@ namespace LevelGeneration {
             new BasementEarth(_basement, _axes).AddAll(_router.Pipes);
             new BasementLampsPlacer(_basement).MoveHidden(_router.IsBehindPipes);
             BasementRisers.LeaveDoors(_basement);
-            BasementCables.LeavePipes(_basement);
+            BasementColumns.Spread(_basement);
             MoveNetworks();
         }
 
