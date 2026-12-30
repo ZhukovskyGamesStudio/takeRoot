@@ -21,6 +21,7 @@ namespace Survival {
         private readonly ITraitService _traits;
         private readonly INetworkService _network;
         private AI.Settler _settler;
+        private List<string> _harmAdvice = new();
 
         public MoodPresenter(MoodView view, SurvivalUiConfig config, MoodConfig moodConfig, IMoodService mood, IHealthService health, IWoundService wounds, ITraitService traits, ISelectionService selection, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
@@ -62,17 +63,16 @@ namespace Survival {
 
         private void ShowMood() {
             float mood = _mood.GetMood(_settler);
-            (string key, Color color) = mood < _moodConfig.Broken ? ("на грани срыва", _config.Bad)
-                : mood < _moodConfig.Sad ? ("грустит", _config.Bad)
-                : mood <= _moodConfig.Happy ? ("в порядке", _config.Text)
-                : ("в восторге", _config.Good);
-            _view.SetMood(mood, Localization.Get("{0}, скорость работы {1} %", key, Mathf.RoundToInt(_mood.GetWorkSpeed(_settler) * 100f)), color);
+            Color color = mood < _moodConfig.Sad ? _config.Bad : mood <= _moodConfig.Happy ? _config.Text : _config.Good;
+            _view.SetMood(mood, Localization.Get("{0}, скорость работы {1} %", MoodText.GetKey(_moodConfig, mood), Mathf.RoundToInt(_mood.GetWorkSpeed(_settler) * 100f)), color);
         }
 
         private void ShowHarms() {
             List<WarningLineData> harms = Harms.Select(h => GetHarm(HarmText.GetNameKey(h), _health.GetExposure(_settler, h), HarmText.GetAdviceKey(h))).ToList();
             harms.Insert(0, GetHarm("ранен", _wounds.GetSeverity(_settler), "Раны лечат другие поселенцы: поднимите приоритет ухода"));
-            _view.SetHarms(harms.Where(h => h.Text != null).ToList());
+            harms = harms.Where(h => h.Text != null).ToList();
+            _harmAdvice = harms.Select(h => h.Hint).ToList();
+            _view.SetHarms(harms);
         }
 
         private WarningLineData GetHarm(string nameKey, float value, string adviceKey) {
@@ -84,7 +84,8 @@ namespace Survival {
         // Сначала то, что портит настроение, и худшее выше всех: за этим панель и открывают
         private void ShowThoughts() {
             List<Thought> thoughts = _mood.GetThoughts(_settler).Where(t => Mathf.RoundToInt(t.Value) != 0).OrderBy(t => t.Value > 0f).ThenByDescending(t => Mathf.Abs(t.Value)).ToList();
-            _view.SetNeeds(thoughts.Where(t => t.Value < 0f && !string.IsNullOrEmpty(t.Hint)).Select(t => Localization.Get(t.Hint)).Distinct().Take(MaxNeeds).ToList());
+            // Рана и мороз убивают, поэтому совет о них первый
+            _view.SetNeeds(_harmAdvice.Concat(thoughts.Where(t => t.Value < 0f && !string.IsNullOrEmpty(t.Hint)).Select(t => Localization.Get(t.Hint))).Distinct().Take(MaxNeeds).ToList());
             _view.SetThoughts(thoughts.Select(t => new ThoughtLineData {
                 Value = t.Value.ToSigned(), Text = Localization.Get(t.Key), Color = t.Value < 0f ? _config.Bad : _config.Good, Hint = GetHint(t)
             }).ToList());

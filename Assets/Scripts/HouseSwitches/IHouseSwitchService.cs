@@ -8,6 +8,7 @@ public interface IHouseSwitchService : IService {
 
     // Приказ без игрока: авария, которую чинят сами. false, если дойти некому
     bool TryOrder(IHouseSwitch target, Race race);
+    bool CanReach(IHouseSwitch target, Race race);
 
     // Туда сейчас не дойти
     event Action<Vector2Int> OnOrderRefused;

@@ -41,7 +41,7 @@ namespace Survival {
 
         private Vector2Int? FindInRoom(AnomalyType type) {
             List<Room> rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey <= 0 && r.Type is not (RoomType.Stairwell or RoomType.Bathroom))
-                .Where(r => type != AnomalyType.Jelly || r.Storey < 0).ToList();
+                .Where(r => type == AnomalyType.Jelly == r.Storey < 0).ToList();
             if (rooms.Count == 0) {
                 rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey == 0 && r.Type != RoomType.Stairwell).ToList();
             }

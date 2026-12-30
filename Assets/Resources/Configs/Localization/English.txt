@@ -514,7 +514,7 @@
 рябь	ripple
 пусто	empty
 выломать\n(b)	break down\n(b)
-убрать хлам\n(g)	clear junk\n(g)
+убрать\n(g)	clean up\n(g)
 мешает закрытая дверь, её надо выломать	a closed door is in the way, break it down
 всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
 Не дойти: {0}	Can't get there: {0}
@@ -734,6 +734,10 @@
 Проращивание	Sprouting
 проращиватель: из семян и земли вырастает новое растение-поселенец. Семена ищите в домах	sprouter: a new plant settler grows from seeds and soil. Look for seeds in houses
 Починка роботов	Robot repair
+проращиватель	sprouter
+проращиватель: из семян и земли вырастает новое растение-поселенец. Семена ищите в домах	sprouter: a new plant settler grows from seeds and soil. Look for seeds in houses
+Починка роботов	Robot repair
+ремонтный стенд	repair stand
 ремонтный стенд: найденного сломанного робота можно оживить. Нужны провода и платы	repair stand: bring a broken robot you found back to life. Needs wire and microchips
 Свой запас тока	Stored power
 зарядная стойка и батарея копят ток из дома: перебой пройдёт незаметно	the charging dock and the battery store house power: an outage goes unnoticed
@@ -1013,23 +1017,23 @@
 Растениям хватает света.	Plenty of light for the plants.
 Света меньше, растения растут медленнее.	Less light, plants grow slower.
 Роботы под дождём ржавеют, растения не хотят пить.	Robots rust in the rain, plants are not thirsty.
-Роботам пора под крышу: ржавчина. Воздух сырой даже в домах с открытыми проёмами.	Robots should get under a roof before they rust. The air is damp even in houses with open doorways.
+Роботам пора под крышу: ржавчина.	Robots should get under a roof: rust.
 Сыро и темно: роботам лучше в сухую комнату.	Damp and dark: robots are better off in a dry room.
-Роботы перегреваются наверху и на солнце. В подвале прохладно.	Robots overheat upstairs and in the sun. The basement is cool.
-Растениям опасно на улице: нужна тёплая комната.	Dangerous for plants outdoors: they need a warm room.
+Роботы перегреваются, в подвале прохладно.	Robots overheat, the basement is cool.
+Растениям нужна тёплая комната.	Plants need a warm room.
 Растениям на улице не выжить. Роботам холод приятен.	Plants cannot survive outdoors. Robots enjoy the cold.
-Дома быстро остывают через открытые проёмы. Растениям нужна печка.	Houses cool down fast through open doorways. Plants need a stove.
-Пропали звуки и ветер. Поселенцы хуже спят.	Sounds and wind are gone. Settlers sleep worse.
-Ночью светло: растения не спят и быстро растут.	The night is bright: plants stay awake and grow fast.
-Роботам приятно, растения обжигает: их лучше увести под крышу.	Pleasant for robots, burns the plants: take them under a roof.
-Снег летит вверх, в домах теплее на пару градусов.	Snow flies upwards, houses are a couple of degrees warmer.
+Дома быстро остывают, нужна печка.	Houses cool down fast, a stove is needed.
+Ни звука, ни ветра. Спится плохо.	Not a sound, no wind. Sleep is poor.
+Ночью светло, растения не спят и растут.	The night is bright, plants stay awake and grow.
+Роботам приятно, растения обжигает.	Pleasant for robots, burns the plants.
+Снег летит вверх, в домах теплее.	Snow flies upwards, houses are warmer.
 Явление близко, через {0} ч: {1}	The phenomenon is near, in {0} h: {1}
 Через {0} ч: {1}	In {0} h: {1}
-Завтра осень: ночами холодно и сыро. Растениям пора под крышу	Autumn tomorrow: nights are cold and damp. Time for the plants to get under a roof
-Завтра зима: растениям нужны печка и занавешенные проёмы	Winter tomorrow: plants need a stove and curtained doorways
+Завтра осень: растениям пора под крышу	Autumn tomorrow: plants should get under a roof
+Завтра зима: нужны печка и занавески в проёмах	Winter tomorrow: a stove and door curtains are needed
 Завтра весна: снег растает, станет сыро	Spring tomorrow: the snow will melt and it will get damp
-Трубы замерзают: в доме {0} °C. Согрейте комнаты с водой, иначе прорвёт	Pipes are freezing: {0} °C in the house. Warm the rooms with water or they will burst
-Лопнула труба: в доме нет воды, комнату заливает. Течей: {0}	A pipe has burst: no water in the house, a room is flooding. Leaks: {0}
+Трубы замерзают: {0} гр. Согрейте комнаты с водой	Pipes are freezing: {0} degrees. Warm the rooms with water
+Лопнула труба: в доме нет воды. Течей: {0}	A pipe has burst: no water in the house. Leaks: {0}
 лопнувшая труба	burst pipe
 мороз порвал трубу: пока её не починят, в доме нет воды, а в комнате сыро. Держите комнаты с водой теплее нуля	the frost has burst a pipe: until it is repaired there is no water in the house and the room is damp. Keep rooms with water above zero
 течёт	leaking
@@ -1056,6 +1060,38 @@
 переждали толпу людей, все целы	waited out the crowd, everyone is safe
 толпа людей застала нас врасплох	the crowd caught us off guard
 медведь ушёл из магазина	the bear left the shop
+через {0} ч	in {0} h
+Приоритеты работ	Work priorities
+Что греет и что холодит	What warms and what cools
+Что увлажняет и что сушит	What moistens and what dries
+Показать провода	Show wires
+Показать водопровод	Show water pipes
+Показать отопление	Show heating
+Показать стоки	Show sewage
+Показать газ	Show gas
+Показать связь	Show telecom
+Температура комнат: где тепло растениям, где прохладно роботам	Room temperature: warm for plants, cool for robots
+Влажность комнат: где сыро растениям, где сухо роботам	Room humidity: moist for plants, dry for robots
+поленница	woodpile
+дрова на зиму, которую встретили без хозяев	firewood for a winter that came without its owners
+собирались чинить забор	somebody was going to fix the fence
+бочка	barrel
+в неё собирали дождь для огорода	it collected rain for the garden
+последний урожай так и не выкопали	nobody dug up the last harvest
+скамейка	bench
+здесь знали всё обо всех	they knew everything about everyone here
+будка	doghouse
+миска пустая, цепь отстёгнута	the bowl is empty, the chain is unclipped
+урна	litter bin
+мимо всё равно попадали чаще	most people still missed
+мусорная площадка	garbage site
+раздельный сбор, если приглядеться	sorted waste, if you look closely
+седан	sedan
+хэтчбек	hatchback
+кроссовер	crossover
+завести не выйдет, зато внутри полно железа	it won't start, but there is plenty of metal inside
+шторы	curtains
+ткани хватит на одеяло маленькому поселенцу	enough cloth for a small settler's blanket
 плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts
 исследовать проращивание	research sprouting
 исследовать починку роботов	research robot repair

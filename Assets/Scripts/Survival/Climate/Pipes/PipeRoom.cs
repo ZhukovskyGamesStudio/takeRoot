@@ -9,5 +9,9 @@ namespace Survival {
 
         // Столько часов подряд на морозе
         public float FrozenHours;
+
+        // Трубы за чужой запертой дверью целы: ни согреть их, ни починить поселенцы не могут
+        public bool IsReachable;
+        public float HoursToCheck;
     }
 }

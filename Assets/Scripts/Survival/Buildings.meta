@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Scripts/Survival/Crowd.meta
+guid: c08cdf58c7d142d98e91530f793f0e67
+========
 guid: d3c04cccc82a47c3b901311c5298d777
+>>>>>>>> 62317c7ba2f46b07482b716062b5cb03dd63e229:Assets/Scripts/Survival/Buildings.meta
 folderAsset: yes
 DefaultImporter:
   externalObjects: {}

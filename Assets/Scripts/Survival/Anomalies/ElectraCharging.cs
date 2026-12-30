@@ -26,9 +26,8 @@ namespace Survival {
 
         public bool TryGetReachablePlace(AI.Settler settler, out Vector3 position) {
             // Разряд бьёт до самого края круга, поэтому встают в клетке за ним
-            int distance = Mathf.CeilToInt(_anomaly.Radius) + 1;
             foreach (Vector2Int side in Sides) {
-                Vector2Int cell = _anomaly.Center + side * distance;
+                Vector2Int cell = _anomaly.Center + side * (Mathf.FloorToInt(_anomaly.Radius / (side.y == 0 ? 1f : Anomaly.Flatness)) + 1);
                 position = new Vector3(cell.x, cell.y);
                 if (_grid.OnMap(position) && !_grid.IsOccupiedPos(position) && settler.Mover.HasPath(position)) {
                     return true;

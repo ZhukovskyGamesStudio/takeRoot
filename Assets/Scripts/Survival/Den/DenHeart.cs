@@ -17,6 +17,11 @@ namespace Survival {
         }
 
         public void Recover(float hours) {
+            // Решил уйти — уже не передумает
+            if (Attachment <= 0f) {
+                return;
+            }
+
             Attachment = Mathf.Min(Full, Attachment + _config.RecoverPerDay * hours / 24f);
         }
 

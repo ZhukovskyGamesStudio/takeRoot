@@ -36,5 +36,12 @@ namespace Survival {
 
         // Поселенцы обходят только известные
         public bool IsKnown;
+
+        // Круг на земле под нашей камерой сплюснут, и действует он ровно там, где нарисован
+        public const float Flatness = 1.45f;
+
+        // Доля радиуса: 0 — середина, 1 — край
+        public float GetDepth(Vector2 point) => new Vector2(point.x - Center.x, (point.y - Center.y) * Flatness).magnitude / Radius;
+        public bool Contains(Vector2 point) => GetDepth(point) <= 1f;
     }
 }

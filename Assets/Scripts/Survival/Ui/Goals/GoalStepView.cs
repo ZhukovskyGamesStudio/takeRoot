@@ -8,7 +8,7 @@ namespace Survival {
     }
 
     public class GoalStepView : MonoBehaviour {
-        private const float DoneAlpha = 0.55f;
+        private const float DoneAlpha = 0.7f;
 
         [SerializeField]
         private GameObject _tick;

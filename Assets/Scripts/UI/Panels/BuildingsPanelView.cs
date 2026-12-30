@@ -65,6 +65,7 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void OnEnable() {
         _infoPage.SetEmptyData();
+        ScrollToTop();
     }
 
     protected override void OnNetworkPostSpawn() {
@@ -134,6 +135,8 @@ public class BuildingsPanelView : NetworkBehaviour {
             .Where(c => c.BuildingCategory == _currentCategory && IsAvailable(c))
             .Where(c => !IsLocked(c) || CanBeResearched(c.RequiredResearch))
             .OrderBy(IsLocked)
+            // Простое, без исследований, — первым: с него начинают
+            .ThenBy(c => c.RequiredResearch != Research.None)
             .ToList();
 
         AddGridItems(curShown.Count);
@@ -143,6 +146,15 @@ public class BuildingsPanelView : NetworkBehaviour {
         }
 
         _categoryHeader.SetLocalized(_categoryNames[_currentCategory]);
+        ScrollToTop();
+    }
+
+    private void ScrollToTop() {
+        ScrollRect scroll = _gridItemsContainer.GetComponentInParent<ScrollRect>(true);
+        if (scroll != null && isActiveAndEnabled) {
+            Canvas.ForceUpdateCanvases();
+            scroll.verticalNormalizedPosition = 1f;
+        }
     }
 
     private void OpenInfoPanel(BuildingRecipeConfig config) {

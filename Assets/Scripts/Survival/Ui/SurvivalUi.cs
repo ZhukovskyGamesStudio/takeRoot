@@ -15,8 +15,9 @@ namespace Survival {
 
         public void Init() {
             AddLenses();
+            NameLensButtons();
             MoodConfig mood = Single<IConfigsProvider>().Survival.Mood;
-            new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<ICityDecayService>(), Single<IGoalService>());
+            new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<IGoalService>());
 
             SurvivalUiView view = Object.Instantiate(_config.View, _canvas.transform, false);
             // Под панелями и всплывающими окнами игры, а подсказка над всеми
@@ -32,6 +33,22 @@ namespace Survival {
             new WorkTablePresenter(view.WorkTable, _config, mood, _canvas.PanelTogglesView.Toggles[PanelType.Priorities], Single<IWorkPriorityService>(), Single<IMoodService>(), Single<ISettlersService>(),
                 Single<ISelectionService>(), Single<INetworkService>(), Single<ICameraMovementService>(), update);
             new ClimateLegendPresenter(view.Legend, _config, Single<IOverlayService>(), Single<IWeatherService>(), update);
+        }
+
+        // Мелкие значки линз без слов не прочесть
+        private void NameLensButtons() {
+            foreach ((OverlayType type, UnityEngine.UI.Toggle toggle) in _canvas.OverlaysView.Toggles) {
+                toggle.gameObject.AddComponent<HintTarget>().Set(Localization.Get(type switch {
+                    OverlayType.Electricity => "Показать провода",
+                    OverlayType.Plumbing => "Показать водопровод",
+                    OverlayType.Heating => "Показать отопление",
+                    OverlayType.Sewer => "Показать стоки",
+                    OverlayType.Gas => "Показать газ",
+                    OverlayType.Telecom => "Показать связь",
+                    OverlayType.Temperature => "Температура комнат: где тепло растениям, где прохладно роботам",
+                    _ => "Влажность комнат: где сыро растениям, где сухо роботам"
+                }));
+            }
         }
 
         private void AddLenses() {
