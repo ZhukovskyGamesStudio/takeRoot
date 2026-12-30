@@ -19,7 +19,7 @@ public class StorageService : IStorageService {
         return _storages
             .Where(s => s.GetFreeSpace(type) > 0)
             .OrderByDescending(s => s.IsMeantFor(type))
-            .ThenBy(s => (s.transform.position - from).sqrMagnitude)
+            .ThenBy(s => Storeys.GetWalkDistance(from, s.transform.position))
             .FirstOrDefault(s => s.GetInteractPos(mover) != null);
     }
 

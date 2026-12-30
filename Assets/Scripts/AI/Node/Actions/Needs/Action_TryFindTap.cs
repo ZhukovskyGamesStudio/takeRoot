@@ -29,7 +29,7 @@ namespace AI.Node.Jobs {
             }
 
             Vector2 from = settler.transform.position;
-            foreach (HouseTap candidate in ActiveObjects<HouseTap>.All.Where(t => t.HasWater).OrderBy(t => (t.Valve.Place - from).sqrMagnitude)) {
+            foreach (HouseTap candidate in ActiveObjects<HouseTap>.All.Where(t => t.HasWater).OrderBy(t => Storeys.GetWalkDistance(from, t.Valve.Place))) {
                 foreach (Vector2Int cell in candidate.Valve.StandingCells) {
                     if (settler.Mover.HasPath(cell)) {
                         tap = candidate;

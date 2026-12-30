@@ -94,7 +94,7 @@ public class ResourcesManager : IResourceManager {
 
     private static float GetHaulCost(Vector3 from, Vector3 to, int available, int wanted) {
         int trips = Mathf.CeilToInt((float)Mathf.Max(1, wanted) / Mathf.Min(available, Mathf.Max(1, wanted)));
-        return (Vector3.Distance(from, to) + TRIP_LENGTH) * trips;
+        return (Storeys.GetWalkDistance(from, to) + TRIP_LENGTH) * trips;
     }
 
     //TODO optimize this

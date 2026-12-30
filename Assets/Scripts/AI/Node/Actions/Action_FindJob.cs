@@ -47,9 +47,9 @@ namespace AI.Node.Jobs {
             }
 
             Vector3 place = job.transform.position;
-            float distance = (_settler.transform.position - place).sqrMagnitude;
+            float distance = Storeys.GetWalkDistance(_settler.transform.position, place);
             bool isCloserFree = ActiveObjects<Settler>.All.Any(s => s != _settler && s.Race == _settler.Race && !s.Data.Dead && s.Data.currJob == JobType.None &&
-                (s.transform.position - place).sqrMagnitude < distance && job.InteractPositions.Any(pos => s.Mover.HasPath(pos)));
+                Storeys.GetWalkDistance(s.transform.position, place) < distance && job.InteractPositions.Any(pos => s.Mover.HasPath(pos)));
             if (isCloserFree && _yielded != job) {
                 _yielded = job;
                 _yieldEnd = Time.time + YieldTime;
