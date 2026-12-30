@@ -731,7 +731,6 @@
 занавес	curtain
 вешается в проём без двери и не выпускает тепло. Ходить не мешает	hangs in an opening without a door and keeps the heat in. Does not block the way
 утеплённое окно	insulated window
-доски и тряпки поверх окна: из щелей больше не дует	planks and rags over the window: no more drafts
 печка	stove
 греет комнату, пока есть доски или уголь. Поселенцы подбрасывают сами, а когда тепло, огонь прикрывают. Роботам рядом жарко	heats the room while there are planks or coal. Settlers stoke it themselves and bank the fire when it is warm. Too hot for robots
 таз с водой	water basin
@@ -1077,3 +1076,4 @@
 переждали толпу людей, все целы	waited out the crowd, everyone is safe
 толпа людей застала нас врасплох	the crowd caught us off guard
 медведь ушёл из магазина	the bear left the shop
+плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts

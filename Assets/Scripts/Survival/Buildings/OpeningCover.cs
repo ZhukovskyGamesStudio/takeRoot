@@ -7,6 +7,9 @@ namespace Survival {
     // Занавес в проёме и утепление окна: держат тепло в комнате. Проём остаётся проходимым
     [DefaultExecutionOrder(-10)]
     public class OpeningCover : MonoBehaviour, IPlacementRule {
+        // На волос ближе к камере, чем окно и наличник: рисунки тех же размеров закрывают их ровно
+        private const float OverWindow = -0.271f, OverDoorFrame = -0.26f;
+
         [SerializeField]
         private bool _isForWindow;
 
@@ -38,7 +41,7 @@ namespace Survival {
             Sprite sprite = area.width == 1 ? _side : area.width > 2 && !_isForWindow ? _wide : _narrow;
             // Рисунок шире проёма на косяки, его середина стоит на середине проёма
             float left = (area.width - sprite.rect.width / sprite.pixelsPerUnit) / 2f - 0.5f;
-            offset = new Vector3(Mathf.Round(left * 32f) / 32f, _isForWindow ? -0.27f : -0.5f);
+            offset = new Vector3(Mathf.Round(left * 32f) / 32f, area.width == 1 ? -0.5f : _isForWindow ? OverWindow : OverDoorFrame);
             return sprite;
         }
 

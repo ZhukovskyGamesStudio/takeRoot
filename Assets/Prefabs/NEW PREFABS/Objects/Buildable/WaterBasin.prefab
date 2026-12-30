@@ -35,7 +35,7 @@ PrefabInstance:
     - target: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: a08687d98adc5d84785500453ac718a0, type: 3}
+      objectReference: {fileID: 21300000, guid: 7bfda4519b5945eeb69c4a86492df6ce, type: 3}
     - target: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -122,11 +122,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6692009469353226330, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1.0
+      value: 0.0
       objectReference: {fileID: 0}
     - target: {fileID: 6692009469353226330, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.5
+      value: -0.34375
       objectReference: {fileID: 0}
     - target: {fileID: 7625625603824231622, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -171,7 +171,7 @@ MonoBehaviour:
   _light: 0
   _load: 0
   _view: {fileID: 7016887509213591159}
-  _offSprite: {fileID: 21300000, guid: a08687d98adc5d84785500453ac718a0, type: 3}
+  _offSprite: {fileID: 21300000, guid: 7bfda4519b5945eeb69c4a86492df6ce, type: 3}
   _onSprites: []
   _frameTime: 0.12
   _overlay: {fileID: 0}

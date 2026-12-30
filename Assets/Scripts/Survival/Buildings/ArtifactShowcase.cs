@@ -1,6 +1,7 @@
 using System.Linq;
 using CodeBase.Services;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Survival {
     // Витрина: склад только для артефактов, сами они видны на полке. Силу артефакта на витрине считает сервис аномалий
@@ -25,6 +26,8 @@ namespace Survival {
             _storage = GetComponent<Storage>();
             _table = ServiceLocator.Container.Single<IConfigsProvider>().ResourcesTable;
             _items = _places.Select(CreateItem).ToArray();
+            // Витрина и артефакты стоят в глубине как одна вещь: поселенец перед ней закрывает и то и другое
+            _view.gameObject.AddComponent<SortingGroup>().sortingOrder = _view.sortingOrder;
         }
 
         private void Update() {

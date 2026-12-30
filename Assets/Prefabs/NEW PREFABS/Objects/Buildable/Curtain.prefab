@@ -35,7 +35,7 @@ PrefabInstance:
     - target: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: e0c13fd8963e47f78d9b25be76011ce0, type: 3}
+      objectReference: {fileID: 21300000, guid: 86a2b26344674ec7b820b8e87b548443, type: 3}
     - target: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -130,11 +130,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6692009469353226330, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1.375
+      value: -0.65625
       objectReference: {fileID: 0}
     - target: {fileID: 6692009469353226330, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.65625
+      value: -0.25
       objectReference: {fileID: 0}
     - target: {fileID: 7625625603824231622, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -176,7 +176,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _isForWindow: 0
   _insulation: 0.85
-  _narrow: {fileID: 21300000, guid: e0c13fd8963e47f78d9b25be76011ce0, type: 3}
-  _wide: {fileID: 21300000, guid: e0c13fd8963e47f78d9b25be76011ce0, type: 3}
-  _side: {fileID: 21300000, guid: e0c13fd8963e47f78d9b25be76011ce0, type: 3}
+  _narrow: {fileID: 21300000, guid: 86a2b26344674ec7b820b8e87b548443, type: 3}
+  _wide: {fileID: 21300000, guid: 4cd599ba9e594b2289748953a75afb28, type: 3}
+  _side: {fileID: 21300000, guid: 86a2b26344674ec7b820b8e87b548443, type: 3}
   _view: {fileID: 7016887509213591159}
