@@ -1094,6 +1094,7 @@ namespace LevelGeneration {
             }
 
             doubled.ForEach(StepAside);
+            _paths.ForEach(LeaveForeign);
             foreach (List<Riser> bundle in Split(risers.Where(r => !IsWall(r.Top)), 24)) {
                 int top = bundle.Max(r => GetScreen(r.Top));
                 foreach (Riser riser in bundle) {
@@ -1142,6 +1143,10 @@ namespace LevelGeneration {
                 }
             }
 
+            if (DropToMain(path)) {
+                return;
+            }
+
             // Сбоку места нет, но над врезкой своих труб нет: стояк и на месте читается
             if (IsClear(path)) {
                 return;
@@ -1153,10 +1158,119 @@ namespace LevelGeneration {
             TrimEnds(main);
         }
 
+        // Стояк вошёл в угол отвода, который тут же опускается в лежак. Отвод прошёл бы поверх лежака без тройника,
+        // поэтому стояк сам доходит до лежака сверху, а отвод начинается под ним
+        private bool DropToMain(Path path) {
+            Path branch = path.EndHost.Path;
+            Host main = branch.EndHost;
+            if (main is not { Axis: PipeAxis.Across } || !PipeSheet.HasSockets(path.Look) || path.Points.Count != 2 || branch.Points[^1].x != path.Points[1].x || branch.Points[^1].y != path.Points[1].y || GetAxis(branch.Points[^1], branch.Points[^2]) != PipeAxis.Up) {
+                return false;
+            }
+
+            path.Points[1] = branch.Points[^1];
+            path.EndHost = new Host { Path = main.Path, Axis = main.Axis, Point = main.Point };
+            TrimEnds(branch);
+            return true;
+        }
+
+        // Чашка на чужой трубе, видной и выше и ниже неё, читается врезкой. Подъём отходит в просвет рядом, а если его нет,
+        // отвод уходит в боковую стену, в которой стоит его стояк
+        private void LeaveForeign(Path path) {
+            const int farthest = 32;
+            List<Vector3Int> points = path.Points;
+            int turn = points.FindIndex(p => p.x != points[0].x);
+            // Прямой стояк переезжает вместе с врезкой вдоль своей магистрали
+            bool isStraight = turn < 0 && points.Count == 2 && path.EndHost is { Axis: PipeAxis.Across };
+            if (path.Start != PipeEnd.Ceiling || PipeSheet.IsCable(path.Look) || turn < 2 && !isStraight || GetAxis(points[0], points[1]) != PipeAxis.Up || IsWall(points[0]) || !IsOverForeign(path, points[0].x)) {
+                return;
+            }
+
+            if (isStraight) {
+                Slide(path);
+                return;
+            }
+
+            int side = System.Math.Sign(points[0].x - points[turn].x), length = Mathf.Abs(points[0].x - points[turn].x), least = PipeSheet.GetBend(path.Look) * 2 + Size / 2;
+            foreach (int gap in new[] { 3, 1 }) {
+                for (int away = 1; away <= farthest; away++) {
+                    foreach (int shift in new[] { -away, away }) {
+                        Vector3Int step = Vector3Int.right * (side * shift);
+                        if (length + shift < Mathf.Min(least, length) || points.Take(turn).Any(p => !IsRoom(p + step)) || !IsFree(path, points[0].x + step.x, gap)) {
+                            continue;
+                        }
+
+                        for (int i = 0; i < turn; i++) {
+                            points[i] += step;
+                        }
+
+                        return;
+                    }
+                }
+            }
+
+            // Свободного места нет, а стояк в данных стоит в боковой стене
+            Vector3Int corner = points[turn - 1], inside = corner;
+            while (IsRoom(inside)) {
+                inside += Vector3Int.right * (side * Size);
+            }
+
+            Vector3 origin = (path.StartPipe.Start == PipeEnd.Ceiling ? path.StartPipe.Way[0] : path.StartPipe.Way[^1]) * Size;
+            if (GetCell(Mathf.RoundToInt(origin.x)) == GetCell(inside.x) && IsSideWall(inside) && turn == 2) {
+                points[1] = new Vector3Int(GetCell(inside.x) * Size - side * Half, corner.y, corner.z);
+                points.RemoveAt(0);
+                path.Start = PipeEnd.Wall;
+            }
+        }
+
+        private void Slide(Path path) {
+            const int farthest = 16;
+            for (int away = 1; away <= farthest; away++) {
+                foreach (int shift in new[] { away, -away }) {
+                    Vector3Int step = Vector3Int.right * shift;
+                    bool isOnMain = path.EndHost.Path.Points.Contains(path.Points[1]) || FindHost(path.Points[1] + step, path)?.Path == path.EndHost.Path;
+                    if (!isOnMain || path.Points.Any(p => !IsRoom(p + step)) || !IsFree(path, path.Points[0].x + shift, 1)) {
+                        continue;
+                    }
+
+                    StretchTo(path, path.Points[1], shift);
+                    path.Points[0] += step;
+                    path.Points[1] += step;
+                    path.EndHost.Point += step;
+                    return;
+                }
+            }
+        }
+
+        // Стояк целиком стоит на чужой трубе, которая видна по обе стороны от его чашки
+        private bool IsOverForeign(Path path, int x) {
+            const int seen = 20;
+            int top = GetScreen(path.Points[0]);
+            return _paths.Any(p => !IsSameNetwork(p, path) && GetUprights(p).Any(u => Mathf.Abs(u.X - x) < p.Radius + path.Radius && u.Low < top - seen && u.High > top + seen));
+        }
+
+        // Ни чашка, ни сам подъём не касаются других отвесных труб
+        private bool IsFree(Path path, int x, int gap) {
+            const int flange = 5, height = 8;
+            int top = GetScreen(path.Points[0]) + height, low = path.Points.TakeWhile(p => p.x == path.Points[0].x).Min(GetScreen) - path.Radius;
+            return _paths.All(p => p == path || !GetUprights(p).Any(u => Mathf.Abs(u.X - x) < p.Radius + path.Radius + flange + gap && u.Low < top && u.High > low));
+        }
+
+        private static bool IsSameNetwork(Path path, Path other) => path.Pipe.Kind == other.Pipe.Kind && path.Pipe.IsReturn == other.Pipe.IsReturn;
+
+        // Отвесные на экране куски трубы
+        private static IEnumerable<(int X, int Low, int High)> GetUprights(Path path) {
+            for (int i = 1; i < path.Points.Count; i++) {
+                int from = GetScreen(path.Points[i - 1]), to = GetScreen(path.Points[i]);
+                if (path.Points[i - 1].x == path.Points[i].x) {
+                    yield return (path.Points[i].x, Mathf.Min(from, to), Mathf.Max(from, to));
+                }
+            }
+        }
+
         // Видна ли труба, стоящая в одном столбце экрана со своей сетью
         private bool IsClear(Path path) {
             const int least = 8;
-            List<Path> own = _paths.Where(p => p != path && p.StartPipe?.Kind == path.StartPipe?.Kind && p.StartPipe?.IsReturn == path.StartPipe?.IsReturn).ToList();
+            List<Path> own = _paths.Where(p => p != path && IsSameNetwork(p, path)).ToList();
             int x = path.Points[0].x, low = path.Points.Min(GetScreen), high = path.Points.Max(GetScreen);
             return Enumerable.Range(low, high - low + 1).Count(row => own.All(p => GetPlace(p, x, row) == null)) > least;
         }
