@@ -33,7 +33,7 @@ namespace LevelGeneration {
         private const int MostCovered = 3;
 
         // Короткий подход стояка к своему месту остаётся в стене, а сдвинутый заходит в неё только углом
-        private const float ShortInWall = 3f, CornerInWall = 1.01f;
+        private const float ShortInWall = 3.6f, CornerInWall = 1.01f;
 
         private readonly HousePlan _basement;
         private readonly HashSet<Vector2Int> _walls;
