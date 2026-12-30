@@ -30,6 +30,9 @@ namespace LevelGeneration {
             return (Flanges[device.Type].Top - flange) / 32f;
         }
 
+        // Верх рисунка
+        public static float GetRoof(FurniturePlan device) => Flanges[device.Type].Top / 32f;
+
         private static Vector3 GetPoint(FurniturePlan device, int pixel) {
             RectInt place = device.Footprint;
             float x = place.xMin - 0.5f + (device.IsMirrored ? place.width * 32 - pixel : pixel) / 32f, y = place.center.y - 0.5f;

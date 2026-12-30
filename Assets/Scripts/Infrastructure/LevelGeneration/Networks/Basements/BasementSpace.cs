@@ -6,9 +6,12 @@ using UnityEngine;
 namespace LevelGeneration {
     // Что в подвале уже занято: трубы, проёмы, марш, оборудование. По нему трубы расходятся, не задевая друг друга
     public class BasementSpace {
+        // Просвет между чужими трубами, чтобы они не читались одной
+        private const float Gap = 3f / 32f;
+
         // Чего стоит столкнуться, лечь на экране поверх чужой трубы вдоль неё и пересечь её на экране
         public const float HitCost = 1000f;
-        private const float HideCost = 12f, DeviceCost = 200f, CrossCost = 0.5f;
+        private const float HideCost = 12f, DeviceCost = 200f, CrossCost = 0.5f, ColumnCost = 30f;
 
         // Тянуться рядом с чужой ближе Close и идти вдоль стены в самой её толще, за клетку
         private const float CloseCost = 4f, WallCost = 3f, Close = 5f / 32f;
@@ -32,6 +35,8 @@ namespace LevelGeneration {
 
         // Двери, марш, шахта и оборудование: их нельзя загораживать
         private readonly List<View> _views = new(), _nearViews = new();
+        // Крыша шкафа связи на экране: чужая труба, которая кончается над ней, читается воткнутой в шкаф
+        private readonly List<Rect> _roofs = new();
         private readonly HashSet<Vector2Int> _walls = new();
 
         // Те же стены сеткой: по ней искать быстрее
@@ -84,6 +89,9 @@ namespace LevelGeneration {
             public readonly Vector2 ScreenMin, ScreenMax;
             public readonly bool IsLying;
 
+            // Фланец у потолка, из которого выходит стояк: на экране это верхний конец куска
+            public readonly bool HasFlange;
+
             // null — не труба
             public readonly BasementPipe Pipe;
 
@@ -94,8 +102,12 @@ namespace LevelGeneration {
                 ScreenMin = Vector2.Min(start, end) - Vector2.one * radius;
                 ScreenMax = Vector2.Max(start, end) + Vector2.one * radius;
                 IsLying = start.y == end.y;
+                HasFlange = pipe != null && from.x == to.x && from.y == to.y && Mathf.Max(from.z, to.z) == BasementNetworksPlanner.Ceiling;
                 Pipe = pipe;
             }
+
+            // Лёг на чужой фланец
+            public bool HidesFlange(in Piece other) => other.HasFlange && Pipe.Kind != other.Pipe.Kind && ScreenMin.y < other.ScreenMax.y && ScreenMax.y > other.ScreenMax.y - (other.ScreenMax.x - other.ScreenMin.x);
 
             public bool Hits(in Piece other) => Min.x < other.Max.x && Max.x > other.Min.x && Min.y < other.Max.y && Max.y > other.Min.y && Min.z < other.Max.z && Max.z > other.Min.z;
 
@@ -141,6 +153,8 @@ namespace LevelGeneration {
         // isDevice — лицо прибора: перед ним труба идёт, только если больше никак
         public void AddView(Rect area, float depth, bool isDevice) => _views.Add(new View(area, depth, isDevice ? DeviceCost : HitCost));
 
+        public void AddRoof(Rect area) => _roofs.Add(area);
+
         // Насколько прямой кусок трубы загородит двери, марш и приборы
         public float CountHidden(Vector3 from, Vector3 to, float radius) {
             Piece piece = new(from, to, radius, _isUpright, null);
@@ -171,6 +185,38 @@ namespace LevelGeneration {
         private bool HitsObstacle(in Piece piece) {
             foreach (Piece other in _pieces) {
                 if (other.Pipe == null && piece.Hits(other)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Сядет ли стояк на экране на трубу другой сети: в одном с ней столбце или фланцем поверх. Читается врезкой
+        public bool IsOnPipes(BasementPipe pipe, Vector3 top, Vector3 bottom) {
+            float radius = GetRadius(pipe.Kind, pipe.Thickness);
+            const float lowest = BasementRouter.LowestAbove;
+            Piece piece = new(top, bottom, radius, _isUpright, pipe), flange = new(top, top, radius, _isUpright, pipe), full = new(top, new Vector3(top.x, top.y, lowest), radius, _isUpright, pipe);
+            if (IsOnRoof(full)) {
+                return true;
+            }
+
+            foreach (Piece other in _pieces) {
+                if (other.Pipe != null && other.Pipe.Kind != pipe.Kind && (other.IsLying ? flange.Hides(other) : piece.Hides(other, Gap))) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsOnRoof(in Piece piece) {
+            if (piece.IsLying || piece.Pipe.Kind == NetworkKind.Telecom) {
+                return false;
+            }
+
+            foreach (Rect roof in _roofs) {
+                if (piece.ScreenMin.x < roof.xMax && piece.ScreenMax.x > roof.xMin && piece.ScreenMin.y < roof.yMax && piece.ScreenMax.y > roof.yMin) {
                     return true;
                 }
             }
@@ -304,6 +350,7 @@ namespace LevelGeneration {
                 cost += piece.Hides(_nearViews[i], _isUpright) ? _nearViews[i].Cost : 0f;
             }
 
+            cost += IsOnRoof(piece) ? ColumnCost : 0f;
             (float from, float to) = GetSpan(piece);
             int first = GetStripe(from), last = GetStripe(to);
             for (int i = first; i <= last && cost < limit; i++) {
@@ -339,24 +386,25 @@ namespace LevelGeneration {
                     }
                 }
 
-                cost += isHit && !isSame ? HitCost : piece.IsLying != other.IsLying ? EndsOn(way, index, piece, other, isSame, ref isMeeting) ? HideCost : CrossCost : piece.Hides(other) ? HideCost : CloseCost;
+                cost += isHit && !isSame ? HitCost : piece.IsLying != other.IsLying ? EndsOn(way, index, piece, other, isSame, ref isMeeting) || piece.HidesFlange(other) ? HideCost : CrossCost : !piece.Hides(other) ? CloseCost : !piece.IsLying && other.Pipe != null && pipe.Kind != other.Pipe.Kind ? ColumnCost : HideCost;
             }
 
             return cost;
         }
 
-        // На экране поворачивает ровно на чужой лежащей трубе: читается как врезка. Зависит от соседних кусков
+        // На экране поворачивает ровно на чужой трубе, которая идёт поперёк: читается как врезка. Зависит от соседних кусков
         private bool EndsOn(ReadOnlySpan<Vector3> way, int index, in Piece piece, in Piece other, bool isSame, ref bool dependsOnWay) {
-            if (isSame || piece.IsLying) {
+            if (isSame) {
                 return false;
             }
 
-            float start = Piece.GetScreen(way[index - 1], _isUpright).y, end = Piece.GetScreen(way[index], _isUpright).y, direction = Mathf.Sign(end - start);
-            bool isStartOn = start > other.ScreenMin.y && start < other.ScreenMax.y, isEndOn = end > other.ScreenMin.y && end < other.ScreenMax.y;
+            int axis = piece.IsLying ? 0 : 1;
+            float start = Piece.GetScreen(way[index - 1], _isUpright)[axis], end = Piece.GetScreen(way[index], _isUpright)[axis], direction = Mathf.Sign(end - start), low = other.ScreenMin[axis], high = other.ScreenMax[axis];
+            bool isStartOn = start > low && start < high, isEndOn = end > low && end < high;
             dependsOnWay |= isStartOn || isEndOn;
             return isStartOn && index > 1 && !Continues(way[index - 2], way[index - 1]) || isEndOn && index < way.Length - 1 && !Continues(way[index], way[index + 1]);
 
-            bool Continues(Vector3 from, Vector3 to) => (Piece.GetScreen(to, _isUpright).y - Piece.GetScreen(from, _isUpright).y) * direction > 0f;
+            bool Continues(Vector3 from, Vector3 to) => (Piece.GetScreen(to, _isUpright)[axis] - Piece.GetScreen(from, _isUpright)[axis]) * direction > 0f;
         }
 
         // Сколько клеток подряд труба идёт в толще стены. Насквозь — одна, это не считается

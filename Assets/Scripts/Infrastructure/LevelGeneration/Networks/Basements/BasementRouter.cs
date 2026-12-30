@@ -114,6 +114,11 @@ namespace LevelGeneration {
 
             foreach (FurniturePlan item in basement.Furniture.Where(f => !FurnitureShapes.IsFlat(f.Type))) {
                 AddObstacle(item.Footprint, BasementDevice.GetTop(item));
+                if (item.Type == FurnitureType.TelecomRack) {
+                    const float above = 0.35f;
+                    _space.AddRoof(new Rect(item.Footprint.xMin - 0.5f, item.Footprint.yMin - 0.5f + BasementDevice.GetRoof(item), item.Footprint.width, above));
+                }
+
                 if (BasementDevice.HasFlanges(item)) {
                     AddView(item.Footprint, 0f, BasementDevice.GetDrawnTop(item), true);
                     _devices.Add(new Rect(item.Footprint.xMin - 0.5f, item.Footprint.yMin - 0.5f, item.Footprint.width, item.Footprint.height));
@@ -193,6 +198,10 @@ namespace LevelGeneration {
         public BasementPipe AddBranch(BasementMain main, PipeStart start, PipeThickness thickness) {
             Vector3 top = start.Point;
             bool isRiser = start.End == PipeEnd.Ceiling && _drops.ContainsKey(top);
+            if (isRiser) {
+                MoveRiser(top, false);
+            }
+
             start = isRiser ? new PipeStart(GetDrop(top), PipeEnd.Ceiling) : start;
             BasementPipe pipe = Create(main, thickness, start.End);
             main.Branches.Add(pipe);
@@ -283,7 +292,9 @@ namespace LevelGeneration {
             float GetHidden(Vector3 place) => _space.CountHidden(place + down, new Vector3(place.x, wall, place.z - RiserLength), radius);
             // И не прямо над прибором: там подводки к нему
             bool IsBad(Vector3 place) => _space.IsForbidden(place, place + down, radius) || _devices.Any(d => d.Contains((Vector2)_axes.ToAxes(place)));
-            if (!_tried.Contains(old) && !IsBad(old) && (!isStraight || GetHidden(old) == 0f)) {
+            // И не там, где на экране уже идёт чужая труба
+            bool IsOnPipes(Vector3 place) => _space.IsOnPipes(pipe, place, place + down);
+            if (!_tried.Contains(old) && !IsBad(old) && !IsOnPipes(old) && (!isStraight || GetHidden(old) == 0f)) {
                 return;
             }
 
@@ -292,8 +303,8 @@ namespace LevelGeneration {
             // Сбоку на экране
             Vector3 aside = _axes.ToAxes(Vector3.right) * step;
             Vector3 drop = Enumerable.Range(1, steps * 2).Select(i => top + aside * ((i + 1) / 2 * (i % 2 == 0 ? 1 : -1)))
-                .Where(p => IsInside(p) && !IsBad(p) && !_tried.Contains(p) && !_space.IsInSideWall(p, _axes.ToAxes(Vector3.up)) && _drops.Keys.All(t => t == top || (t - p).magnitude > step) && _space.GetHits(pipe, new[] { p, p + down }).Count == 0)
-                .OrderBy(GetHidden).ThenBy(p => _space.GetHits(pipe, new[] { p + down, new Vector3(p.x, wall, p.z - RiserLength) }).Count).DefaultIfEmpty(old).First();
+                .Where(p => IsInside(p) && !IsBad(p) && !_tried.Contains(p) && !_space.IsInSideWall(p, _axes.ToAxes(Vector3.up)) && _drops.All(d => d.Key == top || (d.Key - p).magnitude > step && (d.Value - p).magnitude > step) && _space.GetHits(pipe, new[] { p, p + down }).Count == 0)
+                .OrderBy(IsOnPipes).ThenBy(GetHidden).ThenBy(p => _space.GetHits(pipe, new[] { p + down, new Vector3(p.x, wall, p.z - RiserLength) }).Count).DefaultIfEmpty(old).First();
             PutRiser(pipe, top, drop);
             _pipes.RemoveAll(p => p.IsBuried && p.Way[0] == top);
             if (drop != top) {
