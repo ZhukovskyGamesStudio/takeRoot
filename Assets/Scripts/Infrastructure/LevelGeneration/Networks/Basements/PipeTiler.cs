@@ -37,6 +37,9 @@ namespace LevelGeneration {
 
             // Чей это конец в данных
             public BasementPipe StartPipe, EndPipe;
+
+            // Какая это труба: у куска между двумя стенами своих концов нет
+            public BasementPipe Pipe;
             public int Radius => PipeSheet.GetRadius(Look);
         }
 
@@ -100,6 +103,10 @@ namespace LevelGeneration {
         // Лежачая труба соединена с отвесной за ней перемычкой, которой на экране не видно
         private readonly List<(Host Level, Host Under)> _crossings = new();
 
+        // Только для линзы: убранные с рисунка трубы и части одной трубы по разные стороны стены
+        private readonly List<Path> _removed = new();
+        private readonly List<(Path Path, Path Other)> _splits = new();
+
         // Где уже стоит колено, тройник или кран: креплению и раструбу там не место
         private readonly Dictionary<Path, List<Vector3Int>> _fittings = new();
         private readonly Dictionary<PipeGroup, (int Depth, List<RectInt> Rects)> _shadows = new();
@@ -115,8 +122,13 @@ namespace LevelGeneration {
         // isCutWithWall — у срезанной стены стояк срезан вместе с ней, а не просвечивает
         public static List<PipePiece> Lay(HousePlan plan, IEnumerable<(BasementPipe Pipe, PipeLook Look)> pipes, bool isCutWithWall = false) {
             PipeTiler tiler = new(plan, isCutWithWall);
+            List<BasementPipe> hidden = new();
             foreach ((BasementPipe pipe, PipeLook look) in pipes) {
+                int count = tiler._paths.Count;
                 tiler.AddPath(pipe, look);
+                if (tiler._paths.Count == count) {
+                    hidden.Add(pipe);
+                }
             }
 
             tiler.CutShared();
@@ -128,10 +140,6 @@ namespace LevelGeneration {
             tiler.NudgeFromWalls();
             tiler.FindHosts();
             tiler.ArrangeRisers();
-            if (plan.IsBasement) {
-                // Линза ведёт сток туда, где он нарисован
-                DrawnDrains.Remember(plan, tiler._paths.Where(p => p.Start == PipeEnd.Ceiling && p.StartPipe?.Kind == NetworkKind.Sewer && p.Points.Count > 1).Select(p => new DrawnDrains.Top(p.StartPipe, p.Points)));
-            }
 
             foreach (Path path in tiler._paths) {
                 tiler._fittings[path] = new List<Vector3Int>();
@@ -142,6 +150,11 @@ namespace LevelGeneration {
             }
 
             tiler.AddCrossings();
+            if (plan.IsBasement && !isCutWithWall) {
+                // Линза ведёт трубы там, где они нарисованы
+                tiler.Remember(hidden);
+            }
+
             tiler.AddSupports();
             if (!isCutWithWall) {
                 tiler.RemoveCovered();
@@ -150,6 +163,14 @@ namespace LevelGeneration {
             tiler.AddPlates();
             tiler.AddShadows();
             return tiler._pieces.OrderByDescending(p => p.Depth).ThenBy(p => p.Rank).ToList();
+        }
+
+        private void Remember(List<BasementPipe> hidden) {
+            hidden.AddRange(_removed.Where(p => p.StartHost == null || p.EndHost == null).Select(p => p.Pipe));
+            var links = _crossings.Where(c => _paths.Contains(c.Level.Path) && _paths.Contains(c.Under.Path)).Select(c => (Path: c.Level.Path, From: c.Level.Point, To: c.Under.Point))
+                .Concat(_removed.Where(p => p.StartHost != null && p.EndHost != null).Select(p => (Path: p, From: p.StartHost.Point, To: p.EndHost.Point)))
+                .Concat(_splits.Select(s => (s.Path, From: s.Path.Points[s.Path.EndPipe == null ? ^1 : 0], To: s.Other.Points[s.Other.StartPipe == null ? 0 : ^1])));
+            DrawnPipes.Remember(_plan, _pieces, _paths.Select(p => new DrawnPipes.Line { Pipe = p.Pipe, Points = p.Points, Start = p.Start, End = p.End, StartPipe = p.StartPipe, EndPipe = p.EndPipe, StartHost = p.StartHost?.Path.Points, EndHost = p.EndHost?.Path.Points }), links.Select(l => (l.Path.Pipe, l.From, l.To)), hidden);
         }
 
         private void AddPath(BasementPipe pipe, PipeLook look) {
@@ -235,10 +256,15 @@ namespace LevelGeneration {
                 ReachNearWall(points, end);
                 points.Reverse();
 
-                Path path = new() { Look = look, Points = points, Start = start, End = end, StartPipe = pipe, EndPipe = pipe };
+                Path path = new() { Look = look, Points = points, Start = start, End = end, StartPipe = pipe, EndPipe = pipe, Pipe = pipe };
                 while (path != null) {
                     _paths.Add(path);
-                    path = SplitInWall(path);
+                    Path rest = SplitInWall(path);
+                    if (rest != null) {
+                        _splits.Add((path, rest));
+                    }
+
+                    path = rest;
                 }
             }
         }
@@ -261,7 +287,7 @@ namespace LevelGeneration {
                 enter.Reverse();
                 ReachNearWall(enter, PipeEnd.Wall);
                 enter.Reverse();
-                Path other = new() { Look = path.Look, Points = leave, Start = PipeEnd.Wall, End = path.End, IsEndHidden = path.IsEndHidden, EndPipe = path.EndPipe };
+                Path other = new() { Look = path.Look, Points = leave, Start = PipeEnd.Wall, End = path.End, IsEndHidden = path.IsEndHidden, EndPipe = path.EndPipe, Pipe = path.Pipe };
                 (path.Points, path.End, path.IsEndHidden, path.EndPipe) = (enter, PipeEnd.Wall, false, null);
                 return other;
             }
@@ -281,7 +307,7 @@ namespace LevelGeneration {
 
                     Vector3Int exit = inside + Vector3Int.up * Half;
                     List<Vector3Int> before = points.Take(i).ToList(), after = points.Skip(i).ToList();
-                    Path rest = new() { Look = path.Look, End = path.End, IsEndHidden = path.IsEndHidden, EndPipe = path.EndPipe };
+                    Path rest = new() { Look = path.Look, End = path.End, IsEndHidden = path.IsEndHidden, EndPipe = path.EndPipe, Pipe = path.Pipe };
                     if (isAway) {
                         before.Add(inside);
                         after.Insert(0, exit);
@@ -1061,6 +1087,7 @@ namespace LevelGeneration {
             if (path.EndHost == null) {
                 // Труба, в которую он врезан, сама убрана
                 _paths.Remove(path);
+                _removed.Add(path);
                 return;
             }
 
@@ -1091,6 +1118,7 @@ namespace LevelGeneration {
 
         private void Remove(Path path) {
             _paths.Remove(path);
+            _removed.Add(path);
             foreach (Path other in _paths) {
                 other.StartHost = other.StartHost?.Path == path ? null : other.StartHost;
                 other.EndHost = other.EndHost?.Path == path ? null : other.EndHost;

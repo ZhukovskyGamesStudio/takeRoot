@@ -60,6 +60,11 @@ public class BasementPipeWays {
         // Подключён к прибору или уходит в пол
         public bool IsFixed;
         public readonly List<Edge> Edges = new();
+        // На нарисованной трубе: линия не уходит с неё ни на точку
+        public bool IsDrawn => Edges.Any(e => e.Pieces.Any(p => !p.Pipe.IsBuried));
+
+        // Насколько стрелка выше конца линии
+        public int Lift;
         public bool IsEnd => Arrow != null || IsFixed;
     }
 
@@ -92,7 +97,7 @@ public class BasementPipeWays {
     public IEnumerable<Arrow> Arrows => _nodes.Where(n => n.Arrow != null).Select(n => n.Arrow);
 
     // Концы, у которых нет ни стрелки, ни прибора, стрелки без линии и сложенные вдвое линии. Такого быть не должно
-    public int LostEnds => _nodes.Count(n => n.Edges.Count == 1 && !n.IsEnd) + _nodes.Count(n => n.Edges.Count == 0 && n.IsEnd) + _nodes.Count(IsFolded);
+    public int LostEnds => _nodes.Count(n => n.Edges.Count == 1 && !n.IsEnd && !n.IsDrawn) + _nodes.Count(n => n.Edges.Count == 0 && n.IsEnd) + _nodes.Count(IsFolded);
 
     // Сколько линий всё ещё лежат на чужих и сколько стрелок
     public int OverLines => _edges.Sum(e => _edges.Count(o => o.Run > e.Run && IsOver(e, o)));
@@ -106,14 +111,16 @@ public class BasementPipeWays {
 
         CutTails();
         LiftArrows();
+        List<Edge> steps = AddSteps();
         const int rounds = 3;
         for (int i = 0; i < rounds; i++) {
             Spread(true);
             Spread(false);
         }
 
+        RemoveSteps(steps);
         foreach (Node node in _nodes.Where(n => n.Arrow != null)) {
-            node.Arrow.Position = node.Position;
+            node.Arrow.Position = node.Position + Vector2Int.up * node.Lift;
         }
 
         AddStrokes();
@@ -222,10 +229,8 @@ public class BasementPipeWays {
         }
 
         void AddEnd(BasementPipe pipe, PipeEnd end, Vector3 point, Vector3 next) {
-            List<BasementPipe> others = pipes.Where(p => p != pipe && (p.Way[0] == point || p.Way[^1] == point)).ToList();
-            // Там, где кончился подвал, труба идёт дальше в земле, а под потолком бывает, что в перекрытии
-            bool isGoingOn = end == PipeEnd.Ceiling ? others.Any(p => p.IsBuried != pipe.IsBuried) : others.Count > 0;
-            if (end == PipeEnd.Joint || isGoingOn) {
+            // Там, где кончился рисунок, труба идёт дальше в стене, в земле или в перекрытии
+            if (end == PipeEnd.Joint || pipes.Any(p => p != pipe && (p.Way[0] == point || p.Way[^1] == point))) {
                 return;
             }
 
@@ -235,8 +240,8 @@ public class BasementPipeWays {
                 return;
             }
 
-            Vector3 way = end == PipeEnd.Ceiling ? Vector3.up : pipe.Kind.IsDrain() ? point - next : next - point;
-            node.IsFixed |= end == PipeEnd.Wall;
+            Vector3 way = end == PipeEnd.Ceiling ? Vector3.up : pipe.Kind.IsDrain() || end == PipeEnd.Riser ? point - next : next - point;
+            node.IsFixed |= end is PipeEnd.Wall or PipeEnd.Riser;
             node.Arrow = new Arrow { Run = run, Way = new Vector2(way.x, way.y), Cell = new Vector2Int(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y)) };
         }
     }
@@ -259,7 +264,57 @@ public class BasementPipeWays {
                 continue;
             }
 
-            node.Position = turn.Position + Vector2Int.up * lift;
+            if (node.IsDrawn) {
+                node.Lift = height + lift;
+            } else {
+                node.Position = turn.Position + Vector2Int.up * lift;
+            }
+        }
+    }
+
+    // Бледная линия, подключённая к нарисованной трубе, сама отойти не может: конец трубы стоит на месте. Между ними ставится ступенька, пока нулевая
+    private List<Edge> AddSteps() {
+        List<Edge> steps = new();
+        int index = _nodes.Select(n => n.Index).DefaultIfEmpty(0).Max();
+        foreach (Node node in _nodes.Where(n => n.IsDrawn && !n.IsEnd).ToList()) {
+            foreach (Edge edge in node.Edges.Where(IsPale).ToList()) {
+                Node free = new() { Run = node.Run, Index = ++index, Position = node.Position };
+                Edge step = new() { From = node, To = free, IsUpright = !edge.IsUpright, Width = edge.Width };
+                step.Pieces.AddRange(edge.Pieces);
+                Reconnect(edge, node, free);
+                node.Edges.Add(step);
+                free.Edges.Add(step);
+                _nodes.Add(free);
+                _edges.Add(step);
+                steps.Add(step);
+            }
+        }
+
+        return steps;
+
+        static bool IsPale(Edge edge) => edge.Pieces.All(p => p.Pipe.IsBuried);
+    }
+
+    private void RemoveSteps(List<Edge> steps) {
+        foreach (Edge step in steps.Where(s => s.Low == s.High)) {
+            step.From.Edges.Remove(step);
+            step.To.Edges.Remove(step);
+            foreach (Edge edge in step.To.Edges.ToList()) {
+                Reconnect(edge, step.To, step.From);
+            }
+
+            _nodes.Remove(step.To);
+            _edges.Remove(step);
+        }
+    }
+
+    private static void Reconnect(Edge edge, Node from, Node to) {
+        from.Edges.Remove(edge);
+        to.Edges.Add(edge);
+        if (edge.From == from) {
+            edge.From = to;
+        } else {
+            edge.To = to;
         }
     }
 
@@ -280,7 +335,8 @@ public class BasementPipeWays {
 
         _nodes.RemoveAll(n => n.Edges.Count == 0 && !n.IsEnd);
 
-        static bool IsTail(Node node) => node.Edges.Count == 1 && !node.IsEnd;
+        // Нарисованный конец остаётся, даже если ни с чем не соединён
+        static bool IsTail(Node node) => node.Edges.Count == 1 && !node.IsEnd && (!node.IsDrawn || node.Edges[0].High - node.Edges[0].Low < ShortestPiece);
     }
 
     // Подача и обратка одного стояка бывают в одном столбце экрана. Линия, легшая на чужую, отходит в сторону вместе со своей стрелкой
@@ -297,8 +353,8 @@ public class BasementPipeWays {
             }
 
             List<Node> nodes = line.SelectMany(e => new[] { e.From, e.To }).Distinct().ToList();
-            // Магистраль с ветками и то, что подключено к прибору или уходит из дома, стоят на месте
-            if (nodes.Any(n => n.IsFixed) || line.Any(e => e.Pieces.Any(p => p.Pipe.Thickness == PipeThickness.Big)) && nodes.Any(n => n.Edges.Count > 2)) {
+            // Нарисованная труба, магистраль с ветками и то, что подключено к прибору или уходит из дома, стоят на месте
+            if (nodes.Any(n => n.IsDrawn) || nodes.Any(n => n.IsFixed) || line.Any(e => e.Pieces.Any(p => p.Pipe.Thickness == PipeThickness.Big)) && nodes.Any(n => n.Edges.Count > 2)) {
                 continue;
             }
 
@@ -355,7 +411,7 @@ public class BasementPipeWays {
     // Две линии уходят из узла в одну сторону: одна легла на другую
     private static bool IsFolded(Node node) {
         WireSides sides = WireSides.None;
-        foreach (Edge edge in node.Edges) {
+        foreach (Edge edge in node.Edges.Where(e => e.Low != e.High)) {
             Vector2Int way = (edge.From == node ? edge.To : edge.From).Position - node.Position;
             WireSides side = edge.IsUpright ? way.y > 0 ? WireSides.Up : WireSides.Down : way.x > 0 ? WireSides.Right : WireSides.Left;
             if ((sides & side) != 0) {
