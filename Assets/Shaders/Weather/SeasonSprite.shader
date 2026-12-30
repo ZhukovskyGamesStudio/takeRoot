@@ -121,8 +121,14 @@ Shader "TakeRoot/SeasonSprite"
             // Тянется ли рисунок хотя бы в одну сторону без просветов: столб и доска узкие, крыша будки широкая
             bool IsBroad(float2 uv, float2 texel)
             {
-                return IsSolid(uv, texel, 3, 0, false) && IsSolid(uv, texel, 6, 0, false) && IsSolid(uv, texel, 10, 0, false)
-                    || IsSolid(uv, texel, -3, 0, false) && IsSolid(uv, texel, -6, 0, false) && IsSolid(uv, texel, -10, 0, false);
+                bool isLeft = true, isRight = true;
+                for (int i = 2; i <= 10; i += 2)
+                {
+                    isLeft = isLeft && IsSolid(uv, texel, -i, 0, false);
+                    isRight = isRight && IsSolid(uv, texel, i, 0, false);
+                }
+
+                return isLeft || isRight;
             }
 
             // Шапка сверху, у каждой ступени своё число: 1 — обводка, 2 — снег, 3 — тень под ним
