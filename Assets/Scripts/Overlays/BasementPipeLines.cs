@@ -3,10 +3,10 @@ using System.Linq;
 using LevelGeneration;
 using UnityEngine;
 
-// Рисует открытые трубы подвала их настоящей толщиной, в тонах рисунка трубы. Что ближе к зрителю, то закрывает дальнее,
+// Рисует трубы подвала их настоящей толщиной, в тонах рисунка трубы. Что ближе к зрителю, то закрывает дальнее,
 // а трубы одной сети на стыке сливаются
 public class BasementPipeLines {
-    private const int Size = 32;
+    private const int Size = BasementPipeWays.Size;
 
     // Кусками такой длины труба появляется вместе с комнатами
     private const int Square = 8;
@@ -21,6 +21,9 @@ public class BasementPipeLines {
         public float Depth;
         public int Run, Tone;
         public Vector2Int Cell;
+
+        // У стыка: линии сливаются, на какой бы глубине ни шли сами трубы
+        public bool IsJoint;
     }
 
     // Точки одного цвета: из какой они сети, под землёй ли, какого тона и в какой клетке пола
@@ -34,20 +37,14 @@ public class BasementPipeLines {
 
     private readonly HousePlan _plan;
     private readonly Dictionary<Vector2Int, Pixel> _pixels = new(), _buried = new();
+    private readonly Dictionary<Vector2Int, Vector2Int> _inside = new();
 
     public BasementPipeLines(HousePlan plan) {
         _plan = plan;
     }
 
-    // run — номер сети, по нему потом выбирают цвет
-    public void Add(BasementPipe pipe, int run) {
-        int width = Mathf.RoundToInt(BasementSpace.GetRadius(pipe.Kind, pipe.Thickness) * 2f * Size);
-        for (int i = 1; i < pipe.Way.Length; i++) {
-            Fill(pipe, run, width, pipe.Way[i - 1], pipe.Way[i], i > 1 || pipe.Start == PipeEnd.Joint, i < pipe.Way.Length - 1 || pipe.End == PipeEnd.Joint);
-        }
-    }
-
     // offset — где на карте стоит этаж
+    // У куска в земле за стеной подвала клетка ближайшей комнаты: видно его вместе с ней
     public IEnumerable<Part> Create(Vector2Int offset) {
         Dictionary<Vector2Int, int> rooms = new();
         for (int i = 0; i < _plan.Rooms.Count; i++) {
@@ -65,33 +62,47 @@ public class BasementPipeLines {
         }
     }
 
-    private void Fill(BasementPipe pipe, int run, int width, Vector3 from, Vector3 to, bool isStartJoined, bool isEndJoined) {
-        bool isUpright = from.x == to.x;
-        Vector2Int start = GetPixel(from), end = GetPixel(to), along = isUpright ? Vector2Int.up : Vector2Int.right, across = Vector2Int.one - along;
-        bool isForward = isUpright ? start.y <= end.y : start.x <= end.x;
+    public void Add(BasementPipeWays.Stroke stroke) {
+        Vector3 from = stroke.From, to = stroke.To;
+        bool isUpright = stroke.IsUpright;
+        int width = BasementPipeWays.GetWidth(stroke.Pipe);
+        Vector2Int along = isUpright ? Vector2Int.up : Vector2Int.right, across = Vector2Int.one - along;
         int before = width / 2, after = width - before;
         // На повороте и стыке труба заходит на всю толщину
-        Vector2Int low = Vector2Int.Min(start, end) - across * before - along * ((isForward ? isStartJoined : isEndJoined) ? before : 0);
-        Vector2Int high = Vector2Int.Max(start, end) + across * after + along * ((isForward ? isEndJoined : isStartJoined) ? after : 0);
+        Vector2Int low = stroke.Start - across * before - along * (stroke.IsStartJoined ? before : 0), high = stroke.End + across * after + along * (stroke.IsEndJoined ? after : 0);
         // Горизонтальная труба, уходящая вглубь: чем выше точка на экране, тем она дальше
         bool isGoingDeep = from.y != to.y;
-        Dictionary<Vector2Int, Pixel> pixels = pipe.IsBuried ? _buried : _pixels;
+        Dictionary<Vector2Int, Pixel> pixels = stroke.Pipe.IsBuried ? _buried : _pixels;
         for (int y = low.y; y < high.y; y++) {
             float screen = (float)y / Size;
             float place = isGoingDeep ? Mathf.Clamp(screen - from.z, Mathf.Min(from.y, to.y), Mathf.Max(from.y, to.y)) : from.y;
             float height = isGoingDeep ? from.z : Mathf.Clamp(screen - from.y, Mathf.Min(from.z, to.z), Mathf.Max(from.z, to.z));
             for (int x = low.x; x < high.x; x++) {
-                int side = isUpright ? x - low.x : high.y - 1 - y;
-                Pixel pixel = new() { Depth = height - place, Run = run, Tone = side == 0 || side == width - 1 ? 0 : side == 1 ? 1 : side == width - 2 ? 3 : 2 };
-                pixel.Cell = new Vector2Int(Mathf.RoundToInt(Mathf.Clamp((float)x / Size, Mathf.Min(from.x, to.x), Mathf.Max(from.x, to.x))), Mathf.RoundToInt(place));
+                int side = isUpright ? x - low.x : high.y - 1 - y, passed = isUpright ? y : x;
+                Pixel pixel = new() { Depth = height - place, Run = stroke.Run, Tone = side == 0 || side == width - 1 ? 0 : side == 1 ? 1 : side == width - 2 ? 3 : 2 };
+                pixel.IsJoint = stroke.IsStartJoined && passed < (isUpright ? stroke.Start.y : stroke.Start.x) + after || stroke.IsEndJoined && passed >= (isUpright ? stroke.End.y : stroke.End.x) - before;
+                pixel.Cell = GetInside(new Vector2Int(Mathf.RoundToInt(Mathf.Clamp((float)x / Size, Mathf.Min(from.x, to.x), Mathf.Max(from.x, to.x))), Mathf.RoundToInt(place)));
                 Put(pixels, new Vector2Int(x, y), pixel);
             }
         }
     }
 
+    // Ближайшая клетка подвала
+    public Vector2Int GetInside(Vector2Int cell) {
+        if (_plan.IsInside(cell)) {
+            return cell;
+        }
+
+        if (!_inside.TryGetValue(cell, out Vector2Int near)) {
+            _inside[cell] = near = _plan.Walls.Where(_plan.IsInside).OrderBy(w => (w - cell).sqrMagnitude).DefaultIfEmpty(cell).First();
+        }
+
+        return near;
+    }
+
     private static void Put(Dictionary<Vector2Int, Pixel> pixels, Vector2Int position, Pixel pixel) {
         if (pixels.TryGetValue(position, out Pixel old)) {
-            bool isJoined = old.Run == pixel.Run && Mathf.Abs(old.Depth - pixel.Depth) < SameDepth && old.Tone == 0 != (pixel.Tone == 0);
+            bool isJoined = old.Run == pixel.Run && (old.IsJoint || pixel.IsJoint || Mathf.Abs(old.Depth - pixel.Depth) < SameDepth) && old.Tone == 0 != (pixel.Tone == 0);
             if (isJoined ? pixel.Tone == 0 : old.Depth > pixel.Depth) {
                 return;
             }
@@ -99,6 +110,4 @@ public class BasementPipeLines {
 
         pixels[position] = pixel;
     }
-
-    private static Vector2Int GetPixel(Vector3 point) => Vector2Int.RoundToInt(new Vector2(point.x, point.y + point.z) * Size);
 }
