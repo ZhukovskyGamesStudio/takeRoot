@@ -50,6 +50,10 @@ namespace Survival {
 
         private void OnHit(float health) {
             ServiceLocator.Container.Single<INoiseService>().Make(Cell, _config.DoorHitNoise, _target.Data.AssignedSettler);
+            if (TryGetComponent(out WallDecor decor)) {
+                decor.IsSolid = true;
+            }
+
             ShowCracks(1f - health / _table.Health);
             DoorChips.Play(Middle, _table.IsMetal, false);
             if (_shake != null) {

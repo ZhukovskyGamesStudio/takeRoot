@@ -39,7 +39,11 @@ public class WallDecorsView {
     }
 
     public void Animate() {
-        foreach (FadingRenderers renderers in _decors.Values) {
+        foreach ((WallDecor decor, FadingRenderers renderers) in _decors) {
+            if (decor.IsSolid) {
+                renderers.IsTransparent = false;
+            }
+
             renderers.Animate();
         }
     }
