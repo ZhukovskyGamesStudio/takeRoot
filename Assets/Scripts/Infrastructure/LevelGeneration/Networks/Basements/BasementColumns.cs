@@ -301,7 +301,7 @@ namespace LevelGeneration {
                 }
             }
 
-            if (Covers(way).Any(r => !Covers(cable.Way).Contains(r))) {
+            if (GetCovered(_basement, way).Any(r => !GetCovered(_basement, cable.Way).Contains(r))) {
                 return false;
             }
 
@@ -334,14 +334,14 @@ namespace LevelGeneration {
         }
 
         // Двери, лампы и прочее на стенах, которые путь закрывает на экране
-        private HashSet<Rect> Covers(Vector3[] way) {
-            const float side = 6f / 32f, doorHeight = 4f;
+        public static HashSet<Rect> GetCovered(HousePlan basement, Vector3[] way, float side = 6f / 32f) {
+            const float doorHeight = 4f;
             HashSet<Rect> covered = new();
             for (int i = 1; i < way.Length; i++) {
                 float depth = Mathf.Min(way[i - 1].y, way[i].y);
                 Rect piece = BasementRisers.GetScreen(way[i - 1], way[i], side);
-                IEnumerable<Rect> doors = _basement.Passages.Where(p => p.HasDoor && p.IsInHorizontalWall && p.Area.yMin > depth).Select(p => new Rect(p.Area.xMin - 0.5f, p.Area.yMin - 0.5f, p.Area.width, doorHeight));
-                IEnumerable<Rect> items = _basement.WallItems.Where(w => w.Position.y > depth).Select(w => (w.Position, Shape: WallItemShapes.Get(w.Type))).Select(w => new Rect(w.Position.x - 0.5f, w.Position.y - 0.5f + w.Shape.Bottom, w.Shape.Width, w.Shape.Height));
+                IEnumerable<Rect> doors = basement.Passages.Where(p => p.HasDoor && p.IsInHorizontalWall && p.Area.yMin > depth).Select(p => new Rect(p.Area.xMin - 0.5f, p.Area.yMin - 0.5f, p.Area.width, doorHeight));
+                IEnumerable<Rect> items = basement.WallItems.Where(w => w.Position.y > depth).Select(w => (w.Position, Shape: WallItemShapes.Get(w.Type))).Select(w => new Rect(w.Position.x - 0.5f, w.Position.y - 0.5f + w.Shape.Bottom, w.Shape.Width, w.Shape.Height));
                 covered.UnionWith(doors.Concat(items).Where(r => r.Overlaps(piece)));
             }
 
