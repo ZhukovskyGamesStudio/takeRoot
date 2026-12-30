@@ -83,7 +83,7 @@ Shader "TakeRoot/Anomaly"
             {
                 float2 cell = p + 0.5;
                 float around = max(max(GetFloorLight(cell, float2(2, 0)), GetFloorLight(cell, float2(-2, 0))), max(GetFloorLight(cell, float2(0, 2)), GetFloorLight(cell, float2(0, -2))));
-                return GetFloorLight(cell, 0) < around * 0.84;
+                return GetFloorLight(cell, 0) < around * 0.88;
             }
 
             void ScorcherGround(inout Paint paint, float2 p, float r, float seed, float time)
