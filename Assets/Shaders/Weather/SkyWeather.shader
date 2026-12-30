@@ -1,0 +1,207 @@
+// Всё, что летит в воздухе над улицей: дождь, снег, листья, туман и странности. Дома, куда заглянули, закрыты маской
+Shader "TakeRoot/SkyWeather"
+{
+    Properties
+    {
+        [HideInInspector] _MainTex("Diffuse", 2D) = "white" {}
+    }
+
+    SubShader
+    {
+        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
+
+        Blend One OneMinusSrcAlpha, One OneMinusSrcAlpha
+        Cull Off
+        ZWrite Off
+
+        Pass
+        {
+            Tags { "LightMode" = "Universal2D" }
+
+            HLSLPROGRAM
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+            #include "WeatherCommon.hlsl"
+
+            #pragma vertex SkyVertex
+            #pragma fragment SkyFragment
+
+            struct SkyAttributes
+            {
+                float3 positionOS : POSITION;
+            };
+
+            struct SkyVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 world : TEXCOORD0;
+            };
+
+            half4 _DaylightColor;
+            half4 _RainColor;
+            half4 _FlakeColor;
+            half4 _MoteColor;
+            half4 _VeilColor;
+            // x — капли, y — их длина в пикселях, z — скорость, w — наклон
+            float4 _Rain;
+            // x — хлопья, y — скорость вниз (меньше нуля — вверх), z — ветер, w — завеса метели
+            float4 _Snow;
+            float _Fog, _FallingLeaves, _Caustics, _Motes, _MotesRise, _Flash;
+
+            SkyVaryings SkyVertex(SkyAttributes input)
+            {
+                SkyVaryings o;
+                o.positionCS = TransformObjectToHClip(input.positionOS);
+                o.world = TransformObjectToWorld(input.positionOS).xy;
+                return o;
+            }
+
+            void Over(inout half4 result, half3 color, float alpha)
+            {
+                result.rgb = lerp(result.rgb, color, alpha);
+                result.a = lerp(result.a, 1, alpha);
+            }
+
+            float GetDrop(float2 pixel, float width, float speed, float drop, float amount, float seed)
+            {
+                pixel.x += floor(pixel.y * _Rain.w);
+                float column = floor(pixel.x / width);
+                float random = Hash(float2(column, seed));
+                float period = 96 + floor(64 * random);
+                float y = pixel.y + floor(_WeatherTime * speed * (0.85 + 0.3 * random)) + floor(random * 977);
+                float row = floor(y / period);
+                float2 key = float2(column, row + seed * 31);
+                float inColumn = pixel.x - column * width, inRow = y - row * period;
+                float start = floor(Hash(key + 3.3) * (period - drop));
+                return Hash(key) < amount && inColumn == floor(Hash(key + 7.1) * width) && inRow >= start && inRow < start + drop ? 1 : 0;
+            }
+
+            // Брызги там, куда капля упала
+            float GetSplash(float2 pixel, float amount)
+            {
+                const float size = 13;
+                float2 cell = floor(pixel / size);
+                float turn = _WeatherTime * 3.1 + Hash(cell) * 13;
+                float when = floor(turn), frame = floor(frac(turn) * 6);
+                if (Hash(cell + when * 0.37) > amount || frame > 2)
+                {
+                    return 0;
+                }
+
+                float2 at = pixel - cell * size - floor(2 + (size - 5) * float2(Hash(cell + when * 1.3), Hash(cell.yx + when * 2.1)));
+                return frame < 1 ? (at.x == 0 && at.y == 0) : frame < 2 ? (abs(at.x) == 1 && at.y == 1) || (at.x == 0 && at.y == 0) : abs(at.x) == 2 && at.y == 1;
+            }
+
+            // Хлопья в клетках size пикселей, shape — сторона квадратика
+            float GetFlake(float2 pixel, float size, float speed, float amount, float seed, float shape)
+            {
+                pixel.x += floor(_WeatherTime * _Snow.z * speed * 0.9 + sin(_WeatherTime * 0.9 + pixel.y * 0.012 + seed) * 5);
+                pixel.y += floor(_WeatherTime * _Snow.y * speed);
+                float2 cell = floor(pixel / size);
+                float2 key = cell + seed * 19.7;
+                float2 at = pixel - cell * size - floor(Hash(key + 1.7) * (size - shape)) * float2(1, 0) - floor(Hash(key + 4.9) * (size - shape)) * float2(0, 1);
+                return Hash(key) < amount && all(at >= 0) && all(at < shape) ? 1 : 0;
+            }
+
+            half4 GetLeaf(float2 pixel)
+            {
+                const float size = 74;
+                pixel.x += floor(_WeatherTime * 34 + sin(_WeatherTime * 1.7 + pixel.y * 0.03) * 9);
+                pixel.y += floor(_WeatherTime * 27);
+                float2 cell = floor(pixel / size);
+                float random = Hash(cell + 2.2);
+                if (random > _FallingLeaves)
+                {
+                    return 0;
+                }
+
+                float2 at = pixel - cell * size - floor(8 + (size - 20) * float2(Hash(cell + 5.5), Hash(cell.yx + 8.8)));
+                bool isTurned = frac(_WeatherTime * (0.9 + random) + random * 7) > 0.5;
+                bool isLeaf = isTurned ? at.x >= 0 && at.x < 3 && at.y >= 0 && at.y < 2 : at.x >= 0 && at.x < 2 && at.y >= 0 && at.y < 3 || at.x == 2 && at.y == 2;
+                float kind = Hash(cell + 9.9);
+                half3 color = kind > 0.66 ? half3(0.85, 0.36, 0.12) : kind > 0.3 ? half3(0.93, 0.68, 0.18) : half3(0.62, 0.36, 0.17);
+                return isLeaf ? half4(color * (at.y == 0 ? 0.78 : 1), 1) : 0;
+            }
+
+            half4 SkyFragment(SkyVaryings input) : SV_Target
+            {
+                // Издалека пиксель игры меньше экранного и мерцал бы: берём кратный покрупнее
+                float scale = max(1, ceil(fwidth(input.world.x) * PIXELS - 0.01));
+                float2 pixel = floor(input.world * PIXELS / scale);
+                float2 p = (pixel + 0.5) * scale / PIXELS;
+                float open = SampleWeatherMask(p).r;
+                clip(open - 0.02);
+                half4 result = 0;
+                half3 sky = max(_DaylightColor.rgb, 0.3);
+
+                if (_VeilColor.a > 0)
+                {
+                    Over(result, _VeilColor.rgb * sky, _VeilColor.a);
+                }
+
+                if (_Fog > 0)
+                {
+                    float2 drift = float2(_WeatherTime * 0.09, _WeatherTime * 0.03);
+                    float thick = Noise(p * 0.13 + drift) * 0.55 + Noise(p * 0.37 - drift * 1.7) * 0.3 + Noise(p * 1.1 + drift * 3) * 0.15;
+                    float level = thick > 0.62 ? 0.62 : thick > 0.52 ? 0.5 : thick > 0.42 ? 0.38 : thick > 0.32 ? 0.27 : 0.17;
+                    Over(result, half3(0.84, 0.87, 0.89) * sky, level * _Fog);
+                }
+
+                if (_Snow.w > 0)
+                {
+                    float2 q = float2(p.x * 0.16 + _WeatherTime * 1.5, p.y * 0.75 - p.x * 0.11 + _WeatherTime * 0.35);
+                    float gust = Noise(q) * 0.6 + Noise(q * 2.7 + 11) * 0.4;
+                    Over(result, half3(0.9, 0.94, 1) * sky, _Snow.w * (gust > 0.66 ? 0.5 : gust > 0.54 ? 0.34 : gust > 0.42 ? 0.2 : 0.1));
+                }
+
+                if (_Caustics > 0)
+                {
+                    // Свет второй луны колышется, как на дне пруда
+                    float2 q = p * 0.42;
+                    float t = _WeatherTime * 0.16;
+                    float net = abs(Noise(q + float2(t, -t * 0.6)) - Noise(q * 1.07 + float2(5.2 - t * 0.8, 1.3 + t)));
+                    float fine = abs(Noise(q * 2.1 - t) - Noise(q * 2.2 + float2(9.1, t)));
+                    Over(result, half3(0.62, 1, 0.94), _Caustics * (net < 0.022 ? 0.5 : net < 0.055 ? 0.24 : fine < 0.025 ? 0.13 : 0));
+                }
+
+                if (_Rain.x > 0)
+                {
+                    float2 far = pixel + 511;
+                    Over(result, _RainColor.rgb * sky * 0.85, 0.35 * GetDrop(far, 6, _Rain.z * 0.75, _Rain.y * 0.6, _Rain.x, 1));
+                    Over(result, _RainColor.rgb * sky, _RainColor.a * GetDrop(pixel, 9, _Rain.z, _Rain.y, _Rain.x, 2));
+                    Over(result, _RainColor.rgb * sky * 1.1, 0.8 * GetSplash(pixel, _Rain.x * 0.75));
+                }
+
+                if (_Snow.x > 0)
+                {
+                    half3 flake = _FlakeColor.rgb * lerp(sky, 1, _FlakeColor.a);
+                    Over(result, flake * 0.88, 0.7 * GetFlake(pixel, 15, 38, _Snow.x * 0.8, 1, 1));
+                    Over(result, flake * 0.95, 0.9 * GetFlake(pixel, 27, 57, _Snow.x, 2, 2));
+                    Over(result, flake, GetFlake(pixel, 58, 84, _Snow.x * 0.9, 3, 3));
+                }
+
+                if (_FallingLeaves > 0)
+                {
+                    half4 leaf = GetLeaf(pixel);
+                    Over(result, leaf.rgb * sky, leaf.a);
+                }
+
+                if (_Motes > 0)
+                {
+                    const float size = 38;
+                    float2 q = pixel + float2(0, -floor(_WeatherTime * _MotesRise));
+                    float2 cell = floor(q / size);
+                    float random = Hash(cell + 0.77);
+                    float2 at = q - cell * size - floor(2 + (size - 6) * float2(Hash(cell + 6.1), Hash(cell.yx + 2.9)));
+                    float blink = 0.5 + 0.5 * sin(_WeatherTime * (0.7 + random) + random * 40);
+                    bool isCore = at.x >= 0 && at.x < 2 && at.y >= 0 && at.y < 2;
+                    bool isGlow = at.x >= -1 && at.x < 3 && at.y >= -1 && at.y < 3;
+                    Over(result, _MoteColor.rgb, random < _Motes ? _MoteColor.a * (isCore ? blink : isGlow ? blink * 0.3 : 0) : 0);
+                }
+
+                Over(result, 1, _Flash);
+                return result * open;
+            }
+            ENDHLSL
+        }
+    }
+}

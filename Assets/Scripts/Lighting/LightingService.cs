@@ -30,6 +30,7 @@ public class LightingService : ILightingService, IUpdatable {
     private bool _areObstaclesOutdated = true, _areWallsOutdated = true, _isPictureOutdated = true;
     private readonly ReactiveProperty<float> _dayBrightness = new(1f);
     private float _shownDayBrightness;
+    private SkyLook _sky = SkyLook.Ordinary;
 
     public IReadOnlyReactiveProperty<float> SkyBrightness => _dayBrightness;
 
@@ -51,6 +52,14 @@ public class LightingService : ILightingService, IUpdatable {
             .CombineLatest(camera.Storey, (seconds, storey) => (seconds, isUnderground: storey < 0))
             .Subscribe(t => SetTimeOfDay(t.seconds, t.isUnderground));
         _updateService.Register(this);
+    }
+
+    public float GetDaylight(Vector2Int cell) => _map.GetDaylight(cell);
+
+    public float GetLampLight(Vector2Int cell) => _map.GetLampLight(cell);
+
+    public void SetSky(SkyLook look) {
+        _sky = look;
     }
 
     public void Update() {
@@ -97,7 +106,7 @@ public class LightingService : ILightingService, IUpdatable {
 
     // Пока смотрят в подвал, время суток ничего не меняет
     private void SetTimeOfDay(float seconds, bool isUnderground) {
-        Color sky = _timeConfig.DaynightLightColorGradient.Evaluate(seconds / (_timeConfig.IngameDayInMinutes * 60));
+        Color sky = _sky.Paint(_timeConfig.DaynightLightColorGradient.Evaluate(_sky.GetPartOfDay(seconds / (_timeConfig.IngameDayInMinutes * 60), _timeConfig)));
         Color darkest = _config.Darkest, indoor = sky * _config.IndoorShare;
         indoor = new Color(Mathf.Max(indoor.r, darkest.r), Mathf.Max(indoor.g, darkest.g), Mathf.Max(indoor.b, darkest.b));
         sky = new Color(Mathf.Max(sky.r, indoor.r), Mathf.Max(sky.g, indoor.g), Mathf.Max(sky.b, indoor.b));

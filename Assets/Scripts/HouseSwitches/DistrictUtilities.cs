@@ -9,12 +9,16 @@ public class DistrictUtilities {
     private readonly ILookup<(PlacedHouse, NetworkKind), NetworkNode> _houseInlets;
     private readonly ILookup<FurniturePlan, NetworkNode> _objects;
     private readonly Dictionary<object, WatchedNodes> _watched = new();
+    private readonly HashSet<(PlacedHouse, NetworkKind)> _broken = new();
 
     // Генераторы и баки поселенцев: питают свой дом, даже когда город остановился
     private readonly Dictionary<(PlacedHouse, NetworkKind), HashSet<object>> _ownSources = new();
 
     public DistrictNetworks Networks { get; }
     public NetworkFlow Flow { get; }
+
+    // Вентили батарей, которые видно на стене
+    public Dictionary<WallItemPlan, Survival.RadiatorValve> RadiatorValves { get; } = new();
 
     public DistrictUtilities(DistrictNetworks networks) {
         Networks = networks;
@@ -49,7 +53,14 @@ public class DistrictUtilities {
     public NetworkNode GetInlet(PlacedHouse house, NetworkKind kind) => _houseInlets[(house, kind)].FirstOrDefault();
 
     // Закрытая задвижка на самом вводе тоже отрезает дом
-    public bool IsPassing(NetworkNode node, NetworkKind kind) => Flow.IsLive(node, kind) && Flow.IsOpen(node, kind);
+    public bool IsPassing(NetworkNode node, NetworkKind kind) => Flow.IsLive(node, kind) && Flow.IsOpen(node, kind) && !_broken.Contains((node.House, kind));
+
+    // Внутри дома прорвало: сеть до него доходит, но дому её не достаётся, пока не починят
+    public void SetBroken(PlacedHouse house, NetworkKind kind, bool isBroken) {
+        if (isBroken ? _broken.Add((house, kind)) : _broken.Remove((house, kind))) {
+            Refresh();
+        }
+    }
 
     private IReadOnlyReactiveProperty<bool> Watch(object key, IEnumerable<NetworkNode> nodes, NetworkKind? kind, bool isSupply = false) {
         if (!_watched.TryGetValue(key, out WatchedNodes watched)) {

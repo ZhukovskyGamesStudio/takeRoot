@@ -19,8 +19,11 @@ namespace Survival {
             GameClock clock = new(Single<IIngameTimeService>(), Single<IConfigsProvider>().IngameTimeConfig);
             _services.RegisterSingle(clock);
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
-            _services.RegisterSingle<IWeatherService>(new WeatherService());
-            _services.RegisterSingle<IClimateService>(new ClimateService(Single<IWeatherService>()));
+            _services.RegisterSingle<IWeatherService>(new WeatherService(configs.Weather, Single<IIngameTimeService>(), Single<IConfigsProvider>(), Single<IUpdateService>()));
+            _services.RegisterSingle<IClimateService>(new ClimateService(configs.Climate, Single<IWeatherService>(), Single<IRoomService>(), Single<IGridService>(), Single<ISettlersService>(),
+                Single<ILightingService>(), Single<IUpdateService>(), _district?.Utilities));
+            _services.RegisterSingle<IPipeLeakService>(new PipeLeakService(configs.Climate, Single<IClimateService>(), Single<IRoomService>(), Single<IWeatherService>(), Single<INetworkService>(),
+                Single<ISettlersService>(), Single<IHouseSwitchService>(), Single<INotificationsService>(), Single<IUpdateService>(), _district?.Utilities));
             new MoodLoader(_services, _district?.Plan).RegisterServices();
             _services.RegisterSingle<ILootService>(new LootService());
             _services.RegisterSingle<IPopulationService>(new PopulationService());
@@ -38,6 +41,11 @@ namespace Survival {
 
         // Зовётся после презентеров основной игры
         public void InitPresenters(CoreCanvasUi canvas) {
+            new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
+            // На нарисованной карте города нет плана, по которому ложится снег
+            if (_district != null) {
+                new SkyWeatherView(Single<IWeatherService>(), Single<ILightingService>(), Single<IUpdateService>(), _district);
+            }
         }
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();

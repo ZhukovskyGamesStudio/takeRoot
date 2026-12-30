@@ -101,6 +101,12 @@ public class LightMap {
     // Грунт вокруг подвала
     public bool IsSoil(Vector2Int cell) => _cells.Contains(cell) && !_sky.Contains(cell) && !_isIndoor[GetIndex(cell)];
 
+    public float GetDaylight(Vector2Int cell) => _cells.Contains(cell) ? Daylight[GetPoint(cell)] : 0f;
+
+    public float GetLampLight(Vector2Int cell) => _cells.Contains(cell) ? Lamps[GetPoint(cell)].maxColorComponent : 0f;
+
+    private int GetPoint(Vector2Int cell) => (cell.y - _cells.y) * PointsPerCell * Width + (cell.x - _cells.x) * PointsPerCell;
+
     public bool IsWall(Vector2Int cell) => _cells.Contains(cell) && _isWall[GetIndex(cell)];
 
     private void SpreadDaylight(RectInt changed) {
