@@ -347,6 +347,8 @@ namespace LevelGeneration {
         // Где стояк на самом деле выходит из потолка
         public Vector3 GetDrop(Vector3 top) => _drops.GetValueOrDefault(top, top);
 
+        public void AddOutlet(Vector3 point) => _space.AddOutlet(point);
+
         // Готовый путь
         public void Add(BasementPipe pipe) {
             _pipes.Add(pipe);
