@@ -281,10 +281,23 @@ Shader "TakeRoot/SeasonSprite"
                 float random = Hash(floor(p * PIXELS) + 2.7);
                 if (_Frost > 0.001 && !isLying)
                 {
+                    float near = saturate(2.5 - abs(ddx(uv.x)) / texel.x);
+                    if (_Flat > 0.5)
+                    {
+                        // Крыша светлеет ровно, ярче верхний край, а вблизи ещё рёбра и швы
+                        float usual = dot(c, half3(0.3, 0.59, 0.11));
+                        float around = (GetLight(uv, texel, 2, 0, usual) + GetLight(uv, texel, -2, 0, usual) + GetLight(uv, texel, 0, 2, usual) + GetLight(uv, texel, 0, -2, usual)) / 4;
+                        float white = isEdge ? 0.6 : usual > around + 0.012 ? lerp(0.2, 0.36, near) : 0.2;
+                        return lerp(c, half3(0.8, 0.87, 0.95), white * _Frost);
+                    }
+
                     float rime = Noise(p * 1.9 + 6.1);
-                    bool isNear = !IsSolid(uv, texel, 0, 3, _Flat > 0.5 || _EdgeSolid > 0.5);
-                    float amount = isEdge ? 0.85 : isNear ? 0.4 : _Flat > 0.5 ? step(0.55, rime) * 0.22 : isLeaf ? step(0.36, dot(c, half3(0.3, 0.59, 0.11))) * saturate(rime - 0.15) * 0.6 : GetTop(uv, size, p) > 0 ? 0.35 : 0;
-                    c = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
+                    bool isNear = !IsSolid(uv, texel, 0, 3, _EdgeSolid > 0.5);
+                    bool isTop = !isEdge && !isNear && !isLeaf && GetTop(uv, size, p) > 0;
+                    float amount = isEdge ? 0.85 : isNear ? 0.4 : isLeaf ? step(0.36, dot(c, half3(0.3, 0.59, 0.11))) * saturate(rime - 0.15) * 0.6 : isTop ? 0.35 : 0;
+                    half3 frozen = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
+                    // Издали точки на капотах и крышках сливаются в ровный налёт
+                    c = isTop ? lerp(lerp(c, half3(0.85, 0.93, 1), 0.21 * _Frost), frozen, near) : frozen;
                 }
 
                 return isEdge && !isLeaf ? lerp(c, half3(0.72, 0.86, 1), 0.6 * _MoonShadow) : c;
