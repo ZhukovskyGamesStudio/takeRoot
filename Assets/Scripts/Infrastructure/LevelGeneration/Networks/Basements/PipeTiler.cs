@@ -23,6 +23,9 @@ namespace LevelGeneration {
         // На столько середина гильзы в ближней стене выше края пола
         private const int NearHole = 6;
 
+        // Насколько кольцо выше тройника на лице стены
+        private const int SleeveHeight = 13;
+
         private class Path {
             public PipeLook Look;
             public List<Vector3Int> Points;
@@ -31,6 +34,9 @@ namespace LevelGeneration {
 
             // Сток, который вынесли из стены на её лицо
             public bool IsOnFace;
+
+            // Кусок магистрали на лице стены: сверху он уходит в неё через кольцо, снизу продолжается сама магистраль
+            public bool IsAtSleeve;
 
             // Стояк вышел из дальней стены и встал перед ней
             public bool IsOutOfWall;
@@ -746,7 +752,35 @@ namespace LevelGeneration {
             }
 
             _paths.ForEach(TrimEnds);
+            foreach (Path path in _paths.Where(p => p.IsOnFace && p.EndHost is { Axis: PipeAxis.Deep })) {
+                RaiseSleeve(path);
+            }
+
             _paths.AddRange(_drops);
+        }
+
+        // Отвод подошёл к стене выше магистрали, и тройник повис бы над её кольцом на голой стене.
+        // Магистраль поднимается по стене до него. Под самым потолком кольцу над тройником места нет
+        private void AddSleeve(Path path, Path main, Vector3Int joint, Vector3Int inside) {
+            const int ring = 12;
+            bool isRaised = IsWall(inside) && !IsWall(joint) && FindWall(joint) != null && joint.z > inside.z && GetColumnAxis(main, inside) == PipeAxis.Deep;
+            if (!isRaised || PipeSheet.IsCable(path.Look) || joint.z + SleeveHeight + ring > Ceiling) {
+                return;
+            }
+
+            _drops.Add(new Path { Look = main.Look, Points = new List<Vector3Int> { joint + Vector3Int.forward * SleeveHeight, new(joint.x, joint.y, inside.z) }, Start = PipeEnd.Joint, End = PipeEnd.Joint, IsStartHidden = true, IsEndHidden = true, IsAtSleeve = true, Pipe = main.Pipe });
+        }
+
+        // Тройник на лице стены закрыл бы кольцо, в которое уходит магистраль, и сверху остался бы голый срез.
+        // Поэтому труба выходит из тройника вверх, и кольцо стоит над ним
+        private void RaiseSleeve(Path path) {
+            Vector3Int joint = path.Points[^1];
+            Path drop = _drops.FirstOrDefault(d => d.Points[0] == joint);
+            if (drop == null) {
+                _drops.Add(drop = new Path { Look = path.EndHost.Path.Look, Points = new List<Vector3Int> { joint, joint }, Start = PipeEnd.Joint, End = PipeEnd.Joint, IsStartHidden = true, IsEndHidden = true, IsAtSleeve = true, Pipe = path.Pipe });
+            }
+
+            drop.Points[0] += Vector3Int.forward * SleeveHeight;
         }
 
         // Магистраль выпрямила свой короткий шаг и ушла от отвода: он дотягивается до неё, иначе повис бы в воздухе
@@ -952,10 +986,14 @@ namespace LevelGeneration {
             int start = GetScreen(points[last]), end = GetScreen(points[0]);
             if (GetColumn(host, out int low, out int high)) {
                 if (last < points.Count - 1 && start >= low + Clearance && start <= high - Clearance && GetPlace(host.Path, points[0].x, start) is { } side && (!IsWall(side) || !IsWall(points[last])) && !IsUsed(last)) {
+                    if (!path.IsOnFace) {
+                        AddSleeve(path, host.Path, points[last], side);
+                    }
+
                     // Входит сбоку. Магистраль тут уже ушла в стену, а на экране место врезки перед ней
                     side = IsWall(side) ? new Vector3Int(side.x, points[last].y, start - points[last].y) : side;
                     if (path.IsOnFace && GetAxis(points[0], points[last]) == PipeAxis.Up) {
-                        _drops.Add(new Path { Look = path.Look, Points = new List<Vector3Int> { points[last], points[0] }, Start = PipeEnd.Joint, End = PipeEnd.Joint, IsStartHidden = true, IsEndHidden = true, Pipe = path.Pipe });
+                        _drops.Add(new Path { Look = path.Look, Points = new List<Vector3Int> { points[last], points[0] }, Start = PipeEnd.Joint, End = PipeEnd.Joint, IsStartHidden = true, IsEndHidden = true, IsAtSleeve = true, Pipe = path.Pipe });
                     }
 
                     points.RemoveRange(0, last);
@@ -1586,7 +1624,15 @@ namespace LevelGeneration {
                 Run run = new(path, axis, from, to);
                 _runs.Add(run);
                 AddRun(run);
-                AddShadow(new Run(path, axis, points[i], points[i + 1]));
+                // На кольцо над тройником тень его же трубы не ложится
+                Vector3Int shaded = path.IsAtSleeve ? points[i] + step * SleeveHeight : points[i];
+                if (shaded != points[i + 1]) {
+                    AddShadow(new Run(path, axis, shaded, points[i + 1]));
+                }
+            }
+
+            if (path.IsAtSleeve) {
+                AddPart(path, points[0] + Vector3Int.up + Vector3Int.back, PipePart.WallHole, PipeRank.Hole);
             }
 
             AddTaps(path);
@@ -2142,7 +2188,7 @@ namespace LevelGeneration {
             Mark(path, point);
             if (axis == PipeAxis.Across) {
                 AddPart(path, point, direction.x > 0 ? PipePart.SideHoleRight : PipePart.SideHoleLeft, PipeRank.Joint);
-            } else if (axis == PipeAxis.Deep && direction.y > 0 && !_paths.Any(p => p != path && CoversHole(p, point))) {
+            } else if (axis == PipeAxis.Deep && direction.y > 0 && !_paths.Any(p => p != path && (CoversHole(p, point) || HasSleeve(p, point)))) {
                 // С дальней стороны стены гильзы не видно
                 AddPart(path, point, PipePart.WallHole, PipeRank.Hole);
             }
@@ -2158,6 +2204,9 @@ namespace LevelGeneration {
                 AddHole(path, axis, point, GetStep(next, point));
             }
         }
+
+        // Кольцо этой трубы уже стоит выше, над тройником
+        private static bool HasSleeve(Path path, Vector3Int hole) => path.IsAtSleeve && path.Points[0].x == hole.x && hole.y - path.Points[0].y is >= 0 and <= Half && hole.z <= path.Points[0].z && hole.z >= path.Points[^1].z;
 
         // Магистраль на стене прямо перед гильзой
         private static bool CoversHole(Path path, Vector3Int hole) {
