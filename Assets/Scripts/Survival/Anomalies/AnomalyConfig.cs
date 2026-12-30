@@ -61,7 +61,7 @@ namespace Survival {
         public Material WarpMaterial;
 
         // Зыбь не светится, а электра светит только вспышкой
-        public AnomalyLight ScorcherGlow = new() { Color = new Color(1f, 0.5f, 0.2f), Radius = 7f };
+        public AnomalyLight ScorcherGlow = new() { Color = new Color(0.62f, 0.3f, 0.12f), Radius = 6f };
         public AnomalyLight JellyGlow = new() { Color = new Color(0.16f, 0.42f, 0.36f), Radius = 5f };
 
         public AnomalyLight GetLight(AnomalyType type) => type switch {

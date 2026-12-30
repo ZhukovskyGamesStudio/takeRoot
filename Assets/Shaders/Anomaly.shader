@@ -229,12 +229,11 @@ Shader "TakeRoot/Anomaly"
                         Put(paint, burn < size * 0.55 ? half3(0.08, 0.075, 0.1) : half3(0.17, 0.15, 0.15), burn < size * 0.55 ? 0.92 : 0.55, 0);
                     }
 
-                    // Опалина тлеет синим, перед разрядом ярче
+                    // Опалина искрит, перед разрядом чаще
                     float2 pixel = ToPixels(away);
-                    bool isLit = Hash(float2(i, floor(time * 5))) < 0.35 + 0.65 * _Charge;
-                    if (isLit && abs(pixel.x + 0.5) < 2 && abs(pixel.y + 0.5) < 1)
+                    if (burn < size * 0.7 && Hash(pixel + floor(time * 7) * 3.7) > 0.985 - 0.06 * _Charge)
                     {
-                        Put(paint, half3(0.55, 0.85, 1), 1, 1);
+                        Put(paint, half3(0.6, 0.88, 1), 1, 1);
                     }
                 }
 

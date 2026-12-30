@@ -38,6 +38,7 @@ Shader "TakeRoot/AnomalyWarp"
             {
                 float4 positionCS : SV_POSITION;
                 float2 offset : TEXCOORD0;
+                float2 screen : TEXCOORD1;
             };
 
             Varyings WarpVertex(float3 positionOS : POSITION)
@@ -45,6 +46,8 @@ Shader "TakeRoot/AnomalyWarp"
                 Varyings o;
                 o.positionCS = TransformObjectToHClip(positionOS);
                 o.offset = positionOS.xy;
+                // Камера без перспективы, поэтому место на экране можно считать по вершинам
+                o.screen = ComputeScreenPos(o.positionCS).xy;
                 return o;
             }
 
@@ -71,7 +74,7 @@ Shader "TakeRoot/AnomalyWarp"
                 }
 
                 clip(any(shift != 0) || light != 1 ? 1 : -1);
-                float2 uv = GetNormalizedScreenSpaceUV(input.positionCS);
+                float2 uv = input.screen;
                 float2 perCell = float2(ddx(uv.x) / ddx(input.offset.x), ddy(uv.y) / ddy(input.offset.y));
                 return half4(SAMPLE_TEXTURE2D_LOD(_CameraSortingLayerTexture, sampler_CameraSortingLayerTexture, uv + shift / PIXELS * perCell, 0).rgb * light, 1);
             }
