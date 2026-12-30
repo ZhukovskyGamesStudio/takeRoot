@@ -49,7 +49,6 @@ Shader "TakeRoot/GroundWeather"
                 return o;
             }
 
-            half4 _DaylightColor;
 
             half4 Light(half4 color, Varyings input)
             {
@@ -60,62 +59,118 @@ Shader "TakeRoot/GroundWeather"
                 return CombinedShapeLightShared(surfaceData, inputData);
             }
 
-            half4 GetSnow(float2 p, float paved)
+            half4 GetSnow(float2 p, float paved, float free)
             {
-                float relief = SnowRelief(p);
-                // Дороги укатаны: снег на них тоньше и сквозь него видно асфальт
-                float depth = _SnowCover * 1.45 - 0.25 - relief * 0.95 - paved * (0.3 + 0.25 * Noise(p * float2(0.7, 2.3) + 3.7));
+                float depth = GetSnowDepth(p, paved, free);
                 if (depth <= 0)
                 {
-                    return 0;
+                    // Крошка вокруг пятен
+                    return depth > -0.07 && Hash(floor(p * PIXELS) + 5.5) < 0.12 && _SnowCover < 0.7 ? half4(LightSnow(half3(0.8, 0.84, 0.9)), 1) : 0;
                 }
 
-                // Ночью снег светлее травы, но не светится
-                half3 snow = SnowTone(p) * lerp(0.62, 1, saturate(dot(_DaylightColor.rgb, 0.5)));
-                snow = lerp(snow, snow * half3(0.86, 0.88, 0.92), paved);
-                bool isEdge = depth < 0.035;
-                return half4(isEdge ? half3(0.74, 0.8, 0.88) : snow, isEdge ? 0.8 : 1);
+                half3 snow = SnowTone(p);
+                // Укатано и утоптано: темнее и без намётов
+                snow = lerp(snow, half3(0.755, 0.785, 0.83) * (Noise(p * float2(2.1, 6.3)) > 0.68 ? 1.035 : 1), paved > 0.75 ? 1 : paved > 0.25 ? 0.55 : 0);
+                // Сквозь пелену метели крыша иначе сливалась бы с землёй
+                snow *= 1 - 0.09 * _Storm;
+                bool isEdge = depth < 0.02;
+                return half4(LightSnow(isEdge ? half3(0.74, 0.8, 0.88) : snow), 1);
             }
 
             half4 GetWater(float2 p, float paved)
             {
-                float hollow = Noise(p * float2(0.45, 0.62) + 41.7) * 0.6 + Noise(p * 1.7 + 9.1) * 0.4;
-                float level = 1 - _Wetness * lerp(0.2, 0.42, paved);
-                if (hollow < level)
+                // Мокрая земля просто темнее
+                half4 water = half4(0, 0, 0, 0.17 * _Wetness);
+                const float2 size = float2(13, 9);
+                float2 cell = floor(p / size);
+                float random = Hash(cell + 3.3);
+                float2 center = (cell + 0.3 + 0.4 * float2(Hash(cell + 1.9), Hash(cell.yx + 6.4))) * size;
+                half4 around = SampleWeatherMask(center);
+                float ground = SamplePaved(center);
+                if (random > lerp(0.7, 0.9, ground) || around.a < 0.6)
                 {
-                    // Мокрая земля просто темнее
-                    return half4(0, 0, 0, 0.2 * _Wetness);
+                    return water;
                 }
 
+                // Лежит, а не стоит: в ширину втрое больше, чем в высоту
+                float grown = saturate(_Wetness * 1.5 - random * 0.6);
+                float2 radius = (1.3 + 1.5 * Hash(cell + 8.8)) * (1 + 0.4 * ground) * grown * float2(1, 0.34 + 0.12 * Hash(cell + 5.2)) + 0.001;
+                float2 at = (p - center) / radius;
+                float ripple = (Noise(p * float2(1.3, 3.1)) - 0.5) * 0.5;
+                float inside = length(at) + ripple;
+                if (inside > 1 || SampleWeatherMask(p).a < 0.6 || ground != paved)
+                {
+                    return water;
+                }
+
+                half3 color = _PuddleColor.rgb;
+                // Дальний берег отражает небо, ближний темнее всего
+                float2 above = (p + float2(0, 2 / PIXELS) - center) / radius;
+                float look = Hash(cell + 7.4);
+                bool isShine = look > 0.66 ? abs(at.y - 0.3 - at.x * 0.25) < 0.1 && abs(at.x) < 0.3 : look > 0.33 ? abs(at.y - 0.45) < 0.12 && abs(at.x - 0.15) < 0.36 || abs(at.y + 0.05) < 0.07 && abs(at.x + 0.3) < 0.18 : at.y > 0.28 && at.y < 0.52 && abs(at.x + 0.12) < 0.42 + ripple * 0.4 || at.y > 0.62 && at.y < 0.72 && abs(at.x - 0.2) < 0.2;
+                color = isShine ? _PuddleLight.rgb : length(above) + ripple > 1 ? color * 0.6 : color;
+                // Патина по краю медной лужи
+                color = _PuddleLight.a > 0.5 && inside > 0.84 && Noise(p * 6.1) > 0.4 ? half3(0.27, 0.47, 0.38) : color;
                 float2 pixel = floor(p * PIXELS);
-                half3 water = _PuddleColor.rgb;
-                bool isEdge = hollow < level + 0.018;
-                water *= isEdge ? 0.62 : 1;
-                // Отражённое небо полосами
-                float sky = Noise(float2(p.x * 0.7 + _WeatherTime * 0.05, p.y * 3.4));
-                water *= sky > 0.66 && !isEdge ? 1.18 : 1;
-                // Круги от капель
-                float2 cell = floor(pixel / 16);
-                float turn = _WeatherTime * 2.2 + Hash(cell) * 9;
-                float2 center = 4 + 8 * float2(Hash(cell + floor(turn) * 1.7), Hash(cell.yx + floor(turn) * 2.3));
-                float2 offset = (pixel - cell * 16 - center) * float2(1, 1.6);
-                float ring = abs(length(offset) - frac(turn) * 6);
-                water *= !isEdge && ring < 0.6 && Hash(cell + floor(turn)) < _RainOnGround ? 1.4 : 1;
-                return half4(water, _PuddleColor.a);
+                float2 drop = floor(pixel / 16);
+                float turn = _WeatherTime * 2.2 + Hash(drop) * 9;
+                float2 offset = (pixel - drop * 16 - 4 - 8 * float2(Hash(drop + floor(turn) * 1.7), Hash(drop.yx + floor(turn) * 2.3))) * float2(1, 2.2);
+                bool isRing = abs(length(offset) - frac(turn) * 6) < 0.6 && Hash(drop + floor(turn)) < _RainOnGround * 0.7;
+                return half4(isRing ? lerp(color, _PuddleLight.rgb, 0.6) : color, _PuddleColor.a);
+            }
+
+            // Опавшее лежит кучками под кронами, по лужайке только отдельные листья
+            half4 GetFallen(float2 p)
+            {
+                float2 pixel = floor(p * PIXELS / 2);
+                float pile = SAMPLE_TEXTURE2D_LOD(_LeafPiles, sampler_LeafPiles, (p - _WeatherRect.xy) / _WeatherRect.zw, 0).r;
+                float amount = saturate(pile * 1.5 - Noise(p * float2(1.1, 2.2)) * 0.75) * 0.85 + 0.004;
+                float random = Hash(pixel + 0.7);
+                if (random > amount * saturate(_AutumnLeaves * 1.5))
+                {
+                    return 0;
+                }
+
+                float kind = Hash(pixel.yx + 4.1);
+                half3 leaf = kind > 0.72 ? half3(0.72, 0.36, 0.15) : kind > 0.38 ? half3(0.74, 0.55, 0.2) : half3(0.5, 0.34, 0.18);
+                return half4(leaf * (_AutumnLeaves > 1 ? 0.75 : 1), 1);
+            }
+
+            // Иней: редкая сетка на траве, гуще в низинах и в тени домов
+            half4 GetFrost(float2 p, float paved, half4 usual)
+            {
+                float patch = Noise(p * float2(0.45, 0.8) + 3.9) * 0.65 + Noise(p * 2.3 + 1.2) * 0.35 + (1 - SampleWeatherMask(p).a) * 0.18;
+                float amount = saturate((patch - 0.34) * 1.9) * (paved > 0.75 ? 0.05 : paved > 0.25 ? 0.2 : 0.5) * _Frost;
+                // Травинками в два-три пикселя со светлым кончиком, а не россыпью точек
+                float2 pixel = floor(p * PIXELS);
+                pixel.y += floor(Hash(float2(pixel.x, 4.4)) * 5);
+                float2 blade = float2(pixel.x, floor(pixel.y / 5));
+                float up = pixel.y - blade.y * 5, height = 2 + floor(Hash(blade + 3.3) * 2);
+                bool isBlade = Hash(blade + 9.1) < amount && up < height;
+                return isBlade ? up > height - 1.5 ? half4(0.84, 0.92, 0.98, 0.9) : half4(0.62, 0.72, 0.8, 0.55) : usual;
             }
 
             half4 GroundFragment(Varyings input) : SV_Target
             {
                 float2 p = SnapToPixel(input.world);
-                half4 mask = SampleWeatherMask(p + (Noise(p * 2.7) - 0.5) * 0.8);
-                half4 color = _SnowCover > 0.001 ? GetSnow(p, mask.g) : 0;
-                if (color.a <= 0 && _Wetness > 0.001)
+                float paved = SamplePaved(p);
+                // Край тропинки под снегом неровный, а у проезжей части его держит бордюр
+                float trodden = paved > 0.75 ? paved : min(0.5, SamplePaved(p + (float2(Noise(p * 3.1), Noise(p * 3.1 + 17.3)) - 0.5) * 0.45));
+                half4 snow = _SnowCover > 0.001 ? GetSnow(p, trodden, SampleWeatherMask(p).a) : 0;
+                half4 color = snow;
+                if (color.a <= 0)
                 {
-                    color = GetWater(p, mask.g);
+                    color = _AutumnLeaves > 0.001 ? GetFallen(p) : 0;
+                    color = color.a <= 0 && _Wetness > 0.001 ? GetWater(p, paved) : color;
                 }
 
+                color = color.a <= 0.2 && _Frost > 0.001 ? GetFrost(p, paved, color) : color;
                 clip(color.a - 0.004);
-                return Light(color, input);
+                half4 lit = Light(color, input);
+                // Фонарь не выжигает снег добела
+                lit.rgb = snow.a > 0 ? min(lit.rgb, color.rgb * 1.02) : lit.rgb;
+                lit.rgb = TakeColor(lit.rgb, p);
+                return lit;
             }
             ENDHLSL
         }
