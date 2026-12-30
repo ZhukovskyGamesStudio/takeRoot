@@ -19,8 +19,8 @@ public class BasementPipeLines {
         public int Run, Tone;
         public Vector2Int Cell;
 
-        // Номер куска и узла, возле которого точка: линии сливаются только в общем узле, на какой бы глубине ни шли сами трубы
-        public int Stroke, Joint;
+        // Номер прямой и узла, возле которого точка: разные прямые сливаются только в общем узле, на какой бы глубине ни шли сами трубы
+        public int Line, Joint;
     }
 
     // Точки одного цвета: из какой они сети, под землёй ли, какого тона и в какой клетке пола
@@ -34,9 +34,8 @@ public class BasementPipeLines {
 
     private readonly HousePlan _plan;
 
-    // Какой из двух пересёкшихся кусков ближе к зрителю: решается один раз на всё пересечение
+    // Какая из двух пересёкшихся прямых ближе к зрителю: решается один раз на всё пересечение
     private readonly Dictionary<(int, int), bool> _isNearer = new();
-    private int _strokes;
     private readonly Dictionary<Vector2Int, Pixel> _pixels = new(), _buried = new();
     private readonly Dictionary<Vector2Int, Vector2Int> _inside = new();
 
@@ -64,14 +63,13 @@ public class BasementPipeLines {
     }
 
     public void Add(BasementPipeWays.Stroke stroke) {
-        _strokes++;
         Vector3 from = stroke.From, to = stroke.To;
         bool isUpright = stroke.IsUpright;
         int width = BasementPipeWays.GetWidth(stroke.Pipe);
         Vector2Int along = isUpright ? Vector2Int.up : Vector2Int.right, across = Vector2Int.one - along;
         int before = width / 2, after = width - before;
-        // На повороте и стыке труба заходит на всю толщину
-        Vector2Int low = stroke.Start - across * before - along * (stroke.StartJoint > 0 ? before : 0), high = stroke.End + across * after + along * (stroke.EndJoint > 0 ? after : 0);
+        // На повороте и стыке труба заходит в узел
+        Vector2Int low = stroke.Start - across * before - along * (stroke.StartJoint > 0 ? stroke.StartInset / 2 : 0), high = stroke.End + across * after + along * (stroke.EndJoint > 0 ? stroke.EndInset - stroke.EndInset / 2 : 0);
         // Горизонтальная труба, уходящая вглубь: чем выше точка на экране, тем она дальше
         bool isGoingDeep = from.y != to.y;
         Dictionary<Vector2Int, Pixel> pixels = stroke.Pipe.IsBuried ? _buried : _pixels;
@@ -81,7 +79,7 @@ public class BasementPipeLines {
             float height = isGoingDeep ? from.z : Mathf.Clamp(screen - from.y, Mathf.Min(from.z, to.z), Mathf.Max(from.z, to.z));
             for (int x = low.x; x < high.x; x++) {
                 int side = isUpright ? x - low.x : high.y - 1 - y, passed = isUpright ? y : x;
-                Pixel pixel = new() { Depth = height - place, Run = stroke.Run, Stroke = _strokes, Tone = side == 0 || side == width - 1 ? 0 : side == 1 ? 1 : side == width - 2 ? 3 : 2 };
+                Pixel pixel = new() { Depth = height - place, Run = stroke.Run, Line = stroke.Line, Tone = side == 0 || side == width - 1 ? 0 : side == 1 ? 1 : side == width - 2 ? 3 : 2 };
                 int toStart = passed - (isUpright ? stroke.Start.y : stroke.Start.x), toEnd = (isUpright ? stroke.End.y : stroke.End.x) - passed;
                 pixel.Joint = toStart < toEnd ? toStart <= stroke.StartReach ? stroke.StartJoint : 0 : toEnd <= stroke.EndReach ? stroke.EndJoint : 0;
                 pixel.Cell = GetInside(new Vector2Int(Mathf.RoundToInt(Mathf.Clamp((float)x / Size, Mathf.Min(from.x, to.x), Mathf.Max(from.x, to.x))), Mathf.RoundToInt(place)));
@@ -105,7 +103,7 @@ public class BasementPipeLines {
 
     private void Put(Dictionary<Vector2Int, Pixel> pixels, Vector2Int position, Pixel pixel) {
         if (pixels.TryGetValue(position, out Pixel old)) {
-            bool isJoined = old.Joint > 0 && old.Joint == pixel.Joint && old.Tone == 0 != (pixel.Tone == 0);
+            bool isJoined = (old.Line == pixel.Line || old.Joint > 0 && old.Joint == pixel.Joint) && old.Tone == 0 != (pixel.Tone == 0);
             if (isJoined ? pixel.Tone == 0 : IsNearer(old, pixel)) {
                 return;
             }
@@ -115,8 +113,14 @@ public class BasementPipeLines {
     }
 
     private bool IsNearer(Pixel old, Pixel pixel) {
-        if (!_isNearer.TryGetValue((old.Stroke, pixel.Stroke), out bool isNearer)) {
-            _isNearer[(old.Stroke, pixel.Stroke)] = isNearer = old.Depth > pixel.Depth;
+        if (old.Line == pixel.Line) {
+            return old.Depth > pixel.Depth;
+        }
+
+        if (!_isNearer.TryGetValue((old.Line, pixel.Line), out bool isNearer)) {
+            isNearer = old.Depth > pixel.Depth;
+            _isNearer[(old.Line, pixel.Line)] = isNearer;
+            _isNearer[(pixel.Line, old.Line)] = !isNearer;
         }
 
         return isNearer;
