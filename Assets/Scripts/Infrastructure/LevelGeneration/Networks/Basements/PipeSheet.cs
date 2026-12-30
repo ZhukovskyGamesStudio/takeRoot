@@ -168,6 +168,13 @@ namespace LevelGeneration {
         public PipeGroup Group;
     }
 
+    // Отвесный на экране кусок трубы или её кран, в пикселях
+    public class PipeColumn {
+        public PipeLook Look;
+        public RectInt Area;
+        public bool IsTap;
+    }
+
     // Что рисуется позже, то лежит выше
     public enum PipeRank {
         Shadow,

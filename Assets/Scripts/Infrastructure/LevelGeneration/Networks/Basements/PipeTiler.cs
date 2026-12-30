@@ -122,29 +122,7 @@ namespace LevelGeneration {
         // isCutWithWall — у срезанной стены стояк срезан вместе с ней, а не просвечивает
         public static List<PipePiece> Lay(HousePlan plan, IEnumerable<(BasementPipe Pipe, PipeLook Look)> pipes, bool isCutWithWall = false) {
             PipeTiler tiler = new(plan, isCutWithWall);
-            List<BasementPipe> hidden = new();
-            foreach ((BasementPipe pipe, PipeLook look) in pipes) {
-                int count = tiler._paths.Count;
-                tiler.AddPath(pipe, look);
-                if (tiler._paths.Count == count) {
-                    hidden.Add(pipe);
-                }
-            }
-
-            tiler.CutShared();
-            tiler.Merge();
-            tiler._paths.ForEach(DropAtTurn);
-            tiler._paths.ForEach(tiler.LevelRiser);
-            // Стояк дальше ищут по началу трубы
-            tiler._paths.Where(p => p.Start != PipeEnd.Ceiling && p.End == PipeEnd.Ceiling).ToList().ForEach(Reverse);
-            tiler.NudgeFromWalls();
-            tiler.FindHosts();
-            tiler.ArrangeRisers();
-
-            foreach (Path path in tiler._paths) {
-                tiler._fittings[path] = new List<Vector3Int>();
-            }
-
+            List<BasementPipe> hidden = tiler.Arrange(pipes);
             foreach (Path path in tiler._paths) {
                 tiler.LayPath(path);
             }
@@ -171,6 +149,58 @@ namespace LevelGeneration {
                 .Concat(_removed.Where(p => p.StartHost != null && p.EndHost != null).Select(p => (Path: p, From: p.StartHost.Point, To: p.EndHost.Point)))
                 .Concat(_splits.Select(s => (s.Path, From: s.Path.Points[s.Path.EndPipe == null ? ^1 : 0], To: s.Other.Points[s.Other.StartPipe == null ? 0 : ^1])));
             DrawnPipes.Remember(_plan, _pieces, _paths.Select(p => new DrawnPipes.Line { Pipe = p.Pipe, Points = p.Points, Start = p.Start, End = p.End, StartPipe = p.StartPipe, EndPipe = p.EndPipe, StartHost = p.StartHost?.Path.Points, EndHost = p.EndHost?.Path.Points }), links.Select(l => (l.Path.Pipe, l.From, l.To)), hidden);
+        }
+
+        // Отвесные на экране куски труб и краны там, где их нарисует Lay: стояки одного места он сам разводит в стороны
+        public static List<PipeColumn> GetColumns(HousePlan plan, IEnumerable<(BasementPipe Pipe, PipeLook Look)> pipes) {
+            // Корпус крана, рисунок вокруг него пустой
+            const int tapHalf = 5;
+            PipeTiler tiler = new(plan, false);
+            tiler.Arrange(pipes);
+            List<PipeColumn> columns = new();
+            foreach (Path path in tiler._paths) {
+                for (int i = 1; i < path.Points.Count; i++) {
+                    Vector2Int from = ToScreen(path.Points[i - 1]), to = ToScreen(path.Points[i]);
+                    if (from.x == to.x && from.y != to.y) {
+                        columns.Add(new PipeColumn { Look = path.Look, Area = Between(Vector2Int.Min(from, to) + Vector2Int.left * path.Radius, Vector2Int.Max(from, to) + Vector2Int.right * path.Radius) });
+                    }
+                }
+
+                tiler._pieces.Clear();
+                tiler.AddTaps(path);
+                foreach (PipePiece tap in tiler._pieces.Where(p => p.Source.position == PipeSheet.UprightTap.position)) {
+                    columns.Add(new PipeColumn { Look = path.Look, IsTap = true, Area = new RectInt(tap.Target.x + tap.Source.width / 2 - tapHalf, tap.Target.y, tapHalf * 2, tap.Source.height) });
+                }
+            }
+
+            return columns;
+        }
+
+        // Где пройдёт каждая труба, до самого рисования. Возвращает те, которые не рисуются вовсе
+        private List<BasementPipe> Arrange(IEnumerable<(BasementPipe Pipe, PipeLook Look)> pipes) {
+            List<BasementPipe> hidden = new();
+            foreach ((BasementPipe pipe, PipeLook look) in pipes) {
+                int count = _paths.Count;
+                AddPath(pipe, look);
+                if (_paths.Count == count) {
+                    hidden.Add(pipe);
+                }
+            }
+
+            CutShared();
+            Merge();
+            _paths.ForEach(DropAtTurn);
+            _paths.ForEach(LevelRiser);
+            // Стояк дальше ищут по началу трубы
+            _paths.Where(p => p.Start != PipeEnd.Ceiling && p.End == PipeEnd.Ceiling).ToList().ForEach(Reverse);
+            NudgeFromWalls();
+            FindHosts();
+            ArrangeRisers();
+            foreach (Path path in _paths) {
+                _fittings[path] = new List<Vector3Int>();
+            }
+
+            return hidden;
         }
 
         private void AddPath(BasementPipe pipe, PipeLook look) {

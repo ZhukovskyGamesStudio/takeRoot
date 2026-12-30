@@ -58,17 +58,17 @@ namespace LevelGeneration {
                 Vector3 place = turn + Vector3.right * shift, drop = new(place.x, place.y, top.z);
                 if (IsFree(pipe, drop, place, turn)) {
                     pipe.Way = BasementRouter.Clean(new[] { drop, place, turn }.Concat(pipe.Way.Skip(2)));
-                    Link(pipe, top, drop);
+                    Link(_basement, pipe, top, drop);
                     return;
                 }
             }
         }
 
         // Стояк уже мог сдвинуться при прокладке: тогда дальше тянется тот же кусок
-        private void Link(BasementPipe pipe, Vector3 top, Vector3 drop) {
-            BasementPipe hidden = _basement.Pipes.Find(p => p.IsBuried && p.Kind == pipe.Kind && p.End == PipeEnd.Ceiling && (p.Way[^1] - top).magnitude < Near);
+        public static void Link(HousePlan basement, BasementPipe pipe, Vector3 top, Vector3 drop) {
+            BasementPipe hidden = basement.Pipes.Find(p => p.IsBuried && p.Kind == pipe.Kind && p.End == PipeEnd.Ceiling && (p.Way[^1] - top).magnitude < Near);
             if (hidden == null) {
-                _basement.Pipes.Add(hidden = new BasementPipe { Kind = pipe.Kind, IsReturn = pipe.IsReturn, Thickness = pipe.Thickness, Start = PipeEnd.Ceiling, End = PipeEnd.Ceiling, IsBuried = true });
+                basement.Pipes.Add(hidden = new BasementPipe { Kind = pipe.Kind, IsReturn = pipe.IsReturn, Thickness = pipe.Thickness, Start = PipeEnd.Ceiling, End = PipeEnd.Ceiling, IsBuried = true });
             }
 
             Vector3 up = Vector3.forward * InSlab, from = hidden.Way?[0] ?? top;
@@ -108,12 +108,12 @@ namespace LevelGeneration {
             return true;
         }
 
-        private static Rect GetScreen(Vector3 from, Vector3 to, float radius) {
+        public static Rect GetScreen(Vector3 from, Vector3 to, float radius) {
             Vector2 a = new(from.x, from.y + from.z), b = new(to.x, to.y + to.z), low = Vector2.Min(a, b) - Vector2.one * radius, high = Vector2.Max(a, b) + Vector2.one * radius;
             return new Rect(low, high - low);
         }
 
-        private static bool IsNear(Vector3 from, Vector3 to, Vector3 otherFrom, Vector3 otherTo, float gap) {
+        public static bool IsNear(Vector3 from, Vector3 to, Vector3 otherFrom, Vector3 otherTo, float gap) {
             Vector3 low = Vector3.Min(from, to) - Vector3.one * gap, high = Vector3.Max(from, to) + Vector3.one * gap, otherLow = Vector3.Min(otherFrom, otherTo), otherHigh = Vector3.Max(otherFrom, otherTo);
             return low.x < otherHigh.x && high.x > otherLow.x && low.y < otherHigh.y && high.y > otherLow.y && low.z < otherHigh.z && high.z > otherLow.z;
         }

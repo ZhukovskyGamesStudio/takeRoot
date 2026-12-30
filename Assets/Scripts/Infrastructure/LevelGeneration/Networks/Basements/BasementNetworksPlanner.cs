@@ -16,6 +16,9 @@ namespace LevelGeneration {
         private const int Blocked = 1000, Around = 50, Detour = 5;
         private const float InletHeight = 3.25f, InletLead = 1.75f;
 
+        // Из боковой стены подача и обратка выходят друг над другом. Нижняя поднимается дальше от стены, иначе её подъём пересёк бы верхнюю
+        private const float UprightStep = 0.5f;
+
         public const float Ceiling = WallsView.FULL_WALL_HEIGHT;
 
         private readonly HousePlan _house, _basement;
@@ -115,6 +118,7 @@ namespace LevelGeneration {
             new BasementEarth(_basement, _axes).AddAll(_router.Pipes);
             new BasementLampsPlacer(_basement).MoveHidden(_router.IsBehindPipes);
             BasementRisers.LeaveDoors(_basement);
+            BasementCables.LeavePipes(_basement);
             MoveNetworks();
         }
 
@@ -209,7 +213,7 @@ namespace LevelGeneration {
             Vector2Int place = Vector2Int.FloorToInt(utility.center);
             if (GetRisers(NetworkKind.Heat).Count > 0) {
                 HouseInlet inlet = AddInlet(NetworkKind.Heat, substation?.Position + Vector2Int.one ?? place);
-                PipeStart feed = GetStart(inlet, -InletShift), back = GetStart(inlet, InletShift);
+                PipeStart feed = GetStart(inlet, -InletShift, _axes.IsUpright ? UprightStep : 0f), back = GetStart(inlet, InletShift);
                 if (substation != null) {
                     heat.Connect(substation, feed, back);
                 } else {
@@ -288,10 +292,10 @@ namespace LevelGeneration {
             return around + new[] { -InletShift, InletShift }.Select(s => Vector3.right * s).Sum(s => _router.CountHidden(from + s, to + s) + (kind != NetworkKind.Heat || _router.IsFree(from + s, to + s) ? 0 : Detour));
         }
 
-        // Труба выходит из наружной стены и поднимается под потолок, не задевая ту, что идёт вдоль этой стены
-        private PipeStart GetStart(HouseInlet inlet, float shift = 0f) {
+        // Труба выходит из наружной стены и поднимается под потолок, не задевая ту, что идёт вдоль этой стены. extra — на сколько дальше от неё
+        private PipeStart GetStart(HouseInlet inlet, float shift = 0f, float extra = 0f) {
             const float toWall = 0.5f;
-            return new PipeStart(GetWall(inlet.Position, InletLead) + Vector3.right * shift, PipeEnd.Wall, GetWall(inlet.Position, toWall) + Vector3.right * shift);
+            return new PipeStart(GetWall(inlet.Position, InletLead + extra) + Vector3.right * shift, PipeEnd.Wall, GetWall(inlet.Position, toWall) + Vector3.right * shift);
         }
 
         // Точка на высоте ввода, на столько клеток внутрь дома от середины его стены
