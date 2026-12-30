@@ -1155,14 +1155,28 @@ namespace LevelGeneration {
             doubled.ForEach(StepAside);
             _paths.ForEach(LeaveForeign);
             _paths.ForEach(LeaveFarRiser);
+            // Над срезом стены чашка или нет, видно только на её окончательной высоте
+            Dictionary<Path, int> heights = risers.ToDictionary(r => r.Path, r => r.Top.z);
             foreach (List<Riser> bundle in Split(risers.Where(r => !IsWall(r.Top)), 24)) {
+                Level(bundle);
+            }
+
+            _paths.ForEach(LeaveCutWall);
+            foreach (Riser riser in risers) {
+                riser.Path.Points[0] = new Vector3Int(riser.Top.x, riser.Top.y, heights[riser.Path]);
+            }
+
+            foreach (List<Riser> bundle in Split(risers.Where(r => !IsWall(r.Top)), 24)) {
+                Level(bundle);
+                if (bundle.Count > 1) {
+                    _plates.Add(bundle.Select(r => (r.Top, r.Path.Radius)).ToList());
+                }
+            }
+
+            static void Level(List<Riser> bundle) {
                 int top = bundle.Max(r => GetScreen(r.Top));
                 foreach (Riser riser in bundle) {
                     riser.Path.Points[0] += Vector3Int.forward * (top - GetScreen(riser.Top));
-                }
-
-                if (bundle.Count > 1) {
-                    _plates.Add(bundle.Select(r => (r.Top, r.Path.Radius)).ToList());
                 }
             }
 
@@ -1390,6 +1404,104 @@ namespace LevelGeneration {
                 }
             }
         }
+
+        // На экране чашка легла на срез боковой стены, хотя стояк висит в комнате перед ней, и выглядит приклеенной к торцу.
+        // Стояк отходит до края стены: его отвод укорачивается, вытягивается или заходит к магистрали с другой стороны
+        private void LeaveCutWall(Path path) {
+            const int farthest = 72, step = 8;
+            List<Vector3Int> points = path.Points;
+            if (path.Start != PipeEnd.Ceiling || PipeSheet.IsCable(path.Look) || points.Count < 2 || GetAxis(points[0], points[1]) != PipeAxis.Up || IsWall(points[0]) || !IsCupOnCut(path, points[0].x)) {
+                return;
+            }
+
+            int x = points[0].x, turn = points.FindIndex(p => p.x != x);
+            bool isStraight = turn < 0 && points.Count == 2 && path.EndHost is { Axis: PipeAxis.Across };
+            if (turn < 0 && !isStraight) {
+                return;
+            }
+
+            if (!isStraight && MoveWhole(path, turn)) {
+                return;
+            }
+
+            int count = isStraight ? 1 : turn, end = isStraight ? x : points[turn].x, least = Mathf.Min(PipeSheet.GetBend(path.Look) * 2, Mathf.Abs(end - x));
+            Vector3Int corner = points[isStraight ? 1 : turn - 1];
+            IEnumerable<int> shifts = Enumerable.Range(1, farthest).SelectMany(away => new[] { away, -away });
+            foreach (int shift in shifts.OrderBy(s => !isStraight && GetNewSteps(x + s).Any(IsOverSideWall)).ThenBy(s => IsOnLevel(path, points[0] + Vector3Int.right * s)).ThenBy(Mathf.Abs)) {
+                Vector3Int side = Vector3Int.right * shift;
+                bool isFar = isStraight ? FindHost(corner + side, path)?.Path != path.EndHost.Path : Mathf.Abs(x + shift - end) < least || GetNewSteps(x + shift).Any(p => !IsRoom(p));
+                if (isFar || points.Take(count).Any(p => !IsRoom(p + side)) || IsCupOnCut(path, x + shift) || IsStemOnCut(path, x + shift) || HasBranch(x + shift, end) || !IsFree(path, x + shift, 1)) {
+                    continue;
+                }
+
+                for (int i = 0; i < (isStraight ? 2 : count); i++) {
+                    points[i] += side;
+                }
+
+                if (isStraight) {
+                    path.EndHost.Point += side;
+                }
+
+                return;
+            }
+
+            // Где отвод пройдёт, если стояк встанет в place, а раньше не проходил
+            IEnumerable<Vector3Int> GetNewSteps(int place) {
+                int from = (place - end) * (x - end) < 0 ? end : x;
+                bool isShorter = from == x && Mathf.Abs(place - end) < Mathf.Abs(x - end);
+                return isShorter ? Enumerable.Empty<Vector3Int>() : Enumerable.Range(0, Mathf.Abs(place - from) / step + 1).Select(i => new Vector3Int(from + System.Math.Sign(place - from) * i * step, corner.y, corner.z));
+            }
+
+            // К сдвигаемой части врезан кто-то ещё
+            bool HasBranch(int from, int to) => _paths.Any(p => p != path && new[] { p.StartHost, p.EndHost }.Any(h => h?.Path == path && h.Point.y == corner.y && (h.Point.x == x || h.Point.x < Mathf.Max(x, to) && h.Point.x > Mathf.Min(x, to) && (h.Point.x - from) * (h.Point.x - to) >= 0)));
+        }
+
+        // Отвод слишком короткий, чтобы его сжать: вся труба переезжает вдоль лежака, в который она врезана
+        private bool MoveWhole(Path path, int turn) {
+            const int farthest = 24, shortest = 32, tee = 18, gap = 2;
+            List<Vector3Int> points = path.Points;
+            int main = points[turn].x;
+            if (Mathf.Abs(points[0].x - main) > shortest || points.Skip(turn).Any(p => p.x != main) || path.EndHost is not { Axis: PipeAxis.Across } host || _paths.Any(p => p.StartHost?.Path == path || p.EndHost?.Path == path)) {
+                return false;
+            }
+
+            for (int away = 1; away <= farthest; away++) {
+                foreach (int shift in new[] { away, -away }) {
+                    Vector3Int side = Vector3Int.right * shift;
+                    bool isTaken = _paths.Any(p => p != path && new[] { p.StartHost, p.EndHost }.Any(h => h?.Path == host.Path && Mathf.Abs(h.Point.x - host.Point.x - shift) < tee));
+                    if (isTaken || points.Any(p => IsRoom(p) && !IsRoom(p + side)) || IsCupOnCut(path, points[0].x + shift) || IsStemOnCut(path, points[0].x + shift) || FindHost(host.Point + side, path)?.Path != host.Path || !IsFree(path, points[0].x + shift, 1) || !IsMainFree(shift)) {
+                        continue;
+                    }
+
+                    for (int i = 0; i < points.Count; i++) {
+                        points[i] += side;
+                    }
+
+                    host.Point += side;
+                    return true;
+                }
+            }
+
+            return false;
+
+            // К соседям труба не подходит ближе, чем стояла, если просвета между ними нет
+            bool IsMainFree(int shift) {
+                int low = points.Skip(turn).Min(GetScreen), high = points.Skip(turn).Max(GetScreen);
+                return _paths.All(p => p == path || !GetUprights(p).Any(u => u.Low < high && u.High > low && Mathf.Abs(u.X - main - shift) < Mathf.Min(p.Radius + path.Radius + gap, Mathf.Abs(u.X - main))));
+            }
+        }
+
+        private bool IsCupOnCut(Path path, int x) {
+            const int flange = 5;
+            return IsOnCut(x, path.Radius + flange, GetScreen(path.Points[0]));
+        }
+
+        private bool IsStemOnCut(Path path, int x) {
+            int top = GetScreen(path.Points[0]), low = path.Points.TakeWhile(p => p.x == path.Points[0].x).Min(GetScreen);
+            return Enumerable.Range(0, (top - low) / Half + 1).Any(i => IsOnCut(x, path.Radius + 1, top - i * Half));
+        }
+
+        private bool IsOnCut(int x, int half, int row) => IsSideWall(new Vector3Int(x - half, row, 0)) || IsSideWall(new Vector3Int(x + half - 1, row, 0));
 
         // Стояк целиком стоит на чужой трубе, которая видна по обе стороны от его чашки
         private bool IsOverForeign(Path path, int x) {
