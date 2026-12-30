@@ -18,6 +18,10 @@ public class ResearchData {
     public List<Research> Requirements;
 
     public bool IsDisabled;
+
+    // Чьё это направление и место в дереве: столбец и строка сверху
+    public ResearchBranch Branch;
+    public Vector2Int Cell;
     
     [HideInInspector]
     public bool Researchable;
@@ -27,6 +31,12 @@ public class ResearchData {
 public class SpriteAndName {
     public string Name;
     public Sprite Sprite;
+}
+
+public enum ResearchBranch {
+    Common,
+    Plants,
+    Robots
 }
 
 public enum Research {
@@ -51,5 +61,13 @@ public enum Research {
     Fertilizers,
     RestPlace2Flowers,
     RestPlace2Robots,
-    SettlersCare2
+    SettlersCare2,
+    Sprouting = 22,
+    PhytoLamp = 23,
+    RobotRepair = 25,
+    ChargingDock = 26,
+    Ventilation = 27,
+    ArtifactShowcase = 29,
+    Traps = 30,
+    OwnWater = 32
 }

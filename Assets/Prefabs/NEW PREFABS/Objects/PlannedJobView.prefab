@@ -72,6 +72,8 @@ MonoBehaviour:
       Value: {fileID: 0}
     - Key: 64
       Value: {fileID: 21300000, guid: ac37b134bb518b946a332f974ccb7405, type: 3}
+    - Key: 256
+      Value: {fileID: 21300000, guid: 61ce13a5a78d33e44b88c62bc97c4ee0, type: 3}
   _view: {fileID: 0}
 --- !u!210 &6069951586794995288
 SortingGroup:

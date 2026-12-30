@@ -18,7 +18,8 @@ public class StorageService : IStorageService {
     public Storage FindStorageFor(ResourceType type, IMovable mover, Vector3 from) {
         return _storages
             .Where(s => s.GetFreeSpace(type) > 0)
-            .OrderBy(s => (s.transform.position - from).sqrMagnitude)
+            .OrderByDescending(s => s.IsMeantFor(type))
+            .ThenBy(s => (s.transform.position - from).sqrMagnitude)
             .FirstOrDefault(s => s.GetInteractPos(mover) != null);
     }
 

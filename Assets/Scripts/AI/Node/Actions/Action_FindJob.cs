@@ -1,9 +1,14 @@
 using System.Linq;
+using UnityEngine;
 
 namespace AI.Node.Jobs {
     public class Action_FindJob : BTNode {
+        // Полсотни свободных поселенцев не должны каждый кадр перебирать сотни приказов
+        private const float RetryDelay = 0.5f;
+
         private Settler _settler;
         private readonly ICommandService _commands;
+        private float _nextTry;
 
         public Action_FindJob(Settler settler, ICommandService commands) {
             _settler = settler;
@@ -11,8 +16,13 @@ namespace AI.Node.Jobs {
         }
 
         public override BTNodeState Evaluate() {
-            CommandTarget obj = _commands.GetJob(t => CanDo(_settler, t));
+            if (Time.time < _nextTry) {
+                return _state = BTNodeState.Failure;
+            }
+
+            CommandTarget obj = _commands.GetNearestJob(_settler.transform.position, t => CanDo(_settler, t));
             if (obj == null) {
+                _nextTry = Time.time + RetryDelay * Random.Range(0.75f, 1.25f);
                 return _state = BTNodeState.Failure;
             }
 

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33f0f4a494234057b1ad75e77419b510, type: 3}
+  m_Name: WindowInsulationRecipeConfig
+  m_EditorClassIdentifier: 
+  mainInfo: {fileID: 11400000, guid: c6f62a6b1fa9028107171e7d672cb718, type: 2}
+  BuildingPrefab: {fileID: 7110737873876841608, guid: 3af371344aaf912444a748ec8b856036, type: 3}
+  Footprint: {x: 3, y: 1}
+  Hp: 30
+  RequiredBuildPoints: 6
+  BuildingCategory: 2
+  Ingridients:
+    _serializedList:
+    - Key: 19
+      Value: 2
+    - Key: 1
+      Value: 2
+  RequiredResearch: 0
+  IsHumanBuilding: 0

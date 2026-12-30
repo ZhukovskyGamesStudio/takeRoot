@@ -46,6 +46,26 @@ public class HouseSwitchService : IHouseSwitchService {
         order.Switches.Add(target);
     }
 
+    public bool TryOrder(IHouseSwitch target, Race race) {
+        SwitchOrder order = Find(target);
+        if (order == null) {
+            order = CreateOrder(target, race);
+            if (order == null) {
+                return false;
+            }
+
+            _orders.Add(order);
+        }
+
+        if (!order.Switches.Contains(target)) {
+            order.Switches.Add(target);
+        }
+
+        return true;
+    }
+
+    public bool CanReach(IHouseSwitch target, Race race) => CreateOrder(target, race) != null;
+
     public SwitchOrder TakeOrder(AI.Settler settler) {
         SwitchOrder current = GetOrderOf(settler);
         if (current != null) {

@@ -36,6 +36,12 @@ public class ResearchView : MonoBehaviour {
     private ResearchData _data;
     private Sprite _defaultBg;
 
+    // Узлы, которых нет в префабе панели, копируются с готового
+    public void SetId(Research id) {
+        Id = id;
+        name = id.ToString();
+    }
+
     public void InitData(ResearchData data, ResearchPanelView panelView) {
         _data = data;
         _defaultBg = _bg.sprite;

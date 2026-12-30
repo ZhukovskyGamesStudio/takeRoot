@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 public class CommandService : ICommandService {
     public Dictionary<int, CommandTarget> JobTargets { get; } = new();
@@ -25,6 +26,20 @@ public class CommandService : ICommandService {
         }
 
         return null;
+    }
+
+    public CommandTarget GetNearestJob(Vector2 from, Func<CommandTarget, bool> isSuitable) {
+        CommandTarget nearest = null;
+        float best = float.MaxValue;
+        foreach (CommandTarget target in JobTargets.Values) {
+            float distance = ((Vector2)target.transform.position - from).sqrMagnitude;
+            if (distance < best && !target.Data.Reserved && isSuitable(target)) {
+                nearest = target;
+                best = distance;
+            }
+        }
+
+        return nearest;
     }
 
     public void RegisterJob(int id, CommandTarget target) {

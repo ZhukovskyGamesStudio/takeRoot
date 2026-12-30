@@ -36,6 +36,12 @@ namespace GameResources {
             UpdateCountClientRpc(Amount);
         }
 
+        public void Add(int amount) {
+            Amount += amount;
+            _amountText.text = Amount.ToString();
+            UpdateCountClientRpc(Amount);
+        }
+
         [ClientRpc]
         private void UpdateCountClientRpc(int amount) {
             Amount = amount;

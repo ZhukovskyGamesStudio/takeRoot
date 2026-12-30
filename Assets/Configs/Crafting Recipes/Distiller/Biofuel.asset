@@ -19,5 +19,5 @@ MonoBehaviour:
     Amount: 5
   <ResultingResource>k__BackingField:
     ResourceType: 9
-    Amount: 1
+    Amount: 2
   RequiredResearch: 15

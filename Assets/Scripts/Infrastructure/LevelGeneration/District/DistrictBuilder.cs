@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Survival;
 using UniRx;
 using Unity.Netcode;
 using UnityEngine;
@@ -54,8 +55,18 @@ namespace LevelGeneration {
         // Сети улицы и всё, что от них зависит
         public DistrictUtilities Utilities { get; }
 
+        // Всё построенное и материал, которым оно нарисовано: погода одевает уличное в снег
+        public Transform Root => _root;
+        public Material TileMaterial => _config.TileMaterial;
+        public List<Renderer> Grass { get; } = new();
+
         public DistrictPlan Plan => _plan;
+
+        // null, если проводки в доме нет
+        public HouseElectricity GetPower(PlacedHouse house) => _powers.GetValueOrDefault(house);
         private readonly DistrictPlan _plan;
+        private readonly LootConfig _loot;
+        private readonly DoorPlanner _doors;
         private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();
         private readonly Dictionary<PlacedHouse, HouseTelecom> _telecoms = new();
@@ -74,9 +85,11 @@ namespace LevelGeneration {
         private readonly YardBuilder _yards;
         private readonly UtilityNodesBuilder _nodes;
 
-        public DistrictBuilder(LevelGenerationConfig config, PreparedDistrict district) {
+        public DistrictBuilder(LevelGenerationConfig config, LootConfig loot, PreparedDistrict district) {
             _config = config;
+            _loot = loot;
             _plan = district.Plan;
+            _doors = new DoorPlanner(loot, _plan);
             _roadPainter = district.Roads;
             _grassPainter = district.Grass;
             _tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -215,6 +228,8 @@ namespace LevelGeneration {
             Tilemap tufts = CreateTilemap("GrassTufts", TilemapType.Grass);
             tufts.GetComponent<TilemapRenderer>().sortingOrder = TuftsOrder;
             tiler.ScatterTufts(tufts, _grassPainter.Tufts);
+            Grass.Add(grass);
+            Grass.Add(tufts.GetComponent<TilemapRenderer>());
             _grassPainter.Clear();
             AddWalkable("Ground", _plan.Area);
             Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
@@ -520,7 +535,12 @@ namespace LevelGeneration {
             HangWallpapers(plan, position, house, storey > 0);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
-                Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
+                GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
+                if (_doors.IsOpen(house, plan, door, position)) {
+                    Doorway.Create(_loot.Doors.Find(d => d.Door == door.Door), spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root);
+                    Object.DestroyImmediate(spawned.gameObject);
+                }
+
                 if (door.Door == FurnitureType.Door) {
                     SpawnDecor(_config.DoorFrame, door.Area.position + position);
                 }
@@ -531,7 +551,12 @@ namespace LevelGeneration {
             }
 
             foreach (WindowPlan window in plan.Windows) {
-                decors.AddRange(SpawnWindow(window, window.Position + position, StyleAt(window.Position)));
+                List<WallDecor> parts = SpawnWindow(window, window.Position + position, StyleAt(window.Position)).ToList();
+                decors.AddRange(parts);
+                // Сквозь ближнюю стену на окно смотрят с улицы: шторы там перехватывали бы клики по мебели за ними
+                if (window.Curtains != CurtainsType.None && !window.IsSeenFromOutside) {
+                    HangCurtains(window, position, parts[^1]);
+                }
             }
 
             foreach (RectInt window in plan.SideWindows) {
@@ -724,6 +749,9 @@ namespace LevelGeneration {
                 case WallItemType.Boiler:
                     panel.Init(cell, _waters[house].Get(plan.Plumbing.Points.Find(p => p.Type == PipePointType.Boiler).Flat).Common);
                     break;
+                case WallItemType.Radiator:
+                    panel.Init(cell, new[] { Survival.RadiatorsFinder.GetValve(item, house, plan, position, Utilities) });
+                    break;
                 default:
                     panel.Init(cell, _powers[house].GetSwitches(cell));
                     break;
@@ -874,6 +902,8 @@ namespace LevelGeneration {
             GridObject prefab = _config.Prefabs[item.Type];
             Vector2Int position = item.Position + offset;
             GridObject spawned = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            LootContainer.TryAttach(spawned, item.Type, _loot);
+            BreakableDoor.TryAttach(spawned, item.Type, _loot);
             FurnitureShape shape = FurnitureShapes.Get(item.Type);
             if (!spawned.BlocksView) {
                 spawned.SetFootprint(new RectInt(0, shape.FootprintOffset, shape.Width, shape.Depth));
@@ -968,6 +998,16 @@ namespace LevelGeneration {
             if (window.Curtains == CurtainsType.Open) {
                 yield return SpawnDecor(_config.OpenCurtains, position, style.OpenCurtains);
             }
+        }
+
+        private void HangCurtains(WindowPlan window, Vector2Int position, WallDecor curtains) {
+            GridObject spawned = Spawn(new FurniturePlan { Type = FurnitureType.Curtains, Position = window.Position }, position);
+            spawned.gameObject.AddComponent<CurtainRod>().Init(() => {
+                Object.DestroyImmediate(curtains.gameObject);
+                if (window.Curtains == CurtainsType.Closed) {
+                    SpawnDecor(_config.InnerWindow, window.Position + position);
+                }
+            });
         }
 
         private WallDecor SpawnDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {

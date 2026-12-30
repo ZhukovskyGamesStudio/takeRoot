@@ -26,7 +26,7 @@ namespace Settlers.Test {
         private CommandTarget _target;
 
         private JobType _job, _hint;
-        private bool _isRefusal;
+        private bool _isRefusal, _isBlocked;
         private SpriteRenderer[] _renderers;
 
         private void Awake() {
@@ -66,6 +66,14 @@ namespace Settlers.Test {
             Refresh();
         }
 
+        // Приказ отдан, но до предмета пока не дойти
+        public void SetBlocked(bool isBlocked) {
+            if (_isBlocked != isBlocked) {
+                _isBlocked = isBlocked;
+                Refresh();
+            }
+        }
+
         // Полупрозрачная рамка под курсором: выбранный инструмент сюда применим
         public void SetHint(JobType jobType, bool isRefusal = false) {
             _hint = jobType;
@@ -84,7 +92,7 @@ namespace Settlers.Test {
             _jobIcon.sprite = _jobTypeToSprite.TryGetValue(shown, out Sprite icon) ? icon : null;
             _renderers ??= GetComponentsInChildren<SpriteRenderer>(true);
             foreach (SpriteRenderer part in _renderers) {
-                Color color = _isRefusal && part != _jobIcon ? RefusalColor : Color.white;
+                Color color = (_isRefusal || _isBlocked && _hint == JobType.None) && part != _jobIcon ? RefusalColor : Color.white;
                 color.a = _hint != JobType.None && !_isRefusal ? HintAlpha : 1f;
                 part.color = color;
             }

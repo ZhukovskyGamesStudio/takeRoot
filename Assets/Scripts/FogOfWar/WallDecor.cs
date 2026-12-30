@@ -22,6 +22,9 @@ public class WallDecor : MonoBehaviour {
     [field: Tooltip("Светящиеся стёкла окна, если их видно с улицы")]
     public SpriteRenderer Glow { get; private set; }
 
+    // Меняется, когда окно появилось или пропало: по нему свет узнаёт, что пора пересчитать окна
+    public static int WindowsVersion { get; private set; }
+
     // Провод, который приходит к предмету с улицы: над срезанным домом он просвечивает вместе с ним
     public Mesh Line { get; set; }
 
@@ -33,6 +36,12 @@ public class WallDecor : MonoBehaviour {
         _width = width;
         IsHiddenWithWall = isHiddenWithWall;
         Line = line;
+    }
+
+    private void OnEnable() {
+        if (IsWindow) {
+            WindowsVersion++;
+        }
     }
 
     public IEnumerable<Vector2Int> GetWallCells() {

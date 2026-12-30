@@ -14,7 +14,11 @@ public class Waterer : MonoBehaviour, IWaterer {
 
     private WorkerAnimator _animator;
     private IAsyncRunner _asyncRunner;
+    private Survival.IWaterSupplyService _supply;
     private CancellationTokenSource _taskCts;
+
+    private Survival.IWaterSupplyService Supply => _supply ??= ServiceLocator.Container.Single<Survival.IWaterSupplyService>();
+    public bool HasWater => Supply.HasWater;
 
     public void Init(WorkerAnimator animator) {
         _animator = animator;
@@ -40,7 +44,9 @@ public class Waterer : MonoBehaviour, IWaterer {
                 break;
             }
 
-            target.Water(waterAmount);
+            if (Supply.TryTake(waterAmount)) {
+                target.Water(waterAmount);
+            }
         }
     }
 

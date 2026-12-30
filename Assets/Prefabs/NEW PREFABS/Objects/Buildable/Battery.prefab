@@ -833,6 +833,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1939751201788196949, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7042911103670071435}
+    - targetCorrespondingSourceObject: {fileID: 1939751201788196949, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 951142266910373315}
   m_SourcePrefab: {fileID: 100100000, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
 --- !u!4 &2752764459411284777 stripped
 Transform:
@@ -891,3 +894,17 @@ MonoBehaviour:
   _linkedProgress: {fileID: 5309487169212610771}
   CurrentElectricity:
     value: 0
+--- !u!114 &951142266910373315
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7626318561151303953}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c4b206b2b5e4b7fb5c1c5a710de4ee8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _perHour: 30
+  _load: 2

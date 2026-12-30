@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UniRx;
 
@@ -30,6 +31,16 @@ namespace Survival {
 
         // Насколько земля укрыта снегом, 0…1
         float SnowCover { get; }
+
+        // Час суток
+        float Hour { get; }
+
+        // Игровых часов с прошлого кадра. При переводе часов ноль, вместо него приходит Jumped
+        float HoursPassed { get; }
+        event Action Jumped;
+
+        // Цвет неба и длина дня для картинки
+        SkyLook Sky { get; }
 
         // Для отладки и съёмки
         void Force(WeatherType weather, float hours);
