@@ -15,8 +15,8 @@ namespace Survival {
 
         public bool IsSet { get; private set; } = true;
 
-        // Великан стоит на нижнем ряду, чтобы ловушка была видна за ним
-        public Vector2 Middle => (Vector2)transform.position + new Vector2((_grid.SizeX - 1) / 2f, 1f);
+        // Лапы проваливаются в нижнюю половину ямы, рама остаётся видна
+        public Vector2 Middle => (Vector2)transform.position + new Vector2((_grid.SizeX - 1) / 2f, 0.3f);
 
         private void Awake() {
             _grid = GetComponent<GridObject>();

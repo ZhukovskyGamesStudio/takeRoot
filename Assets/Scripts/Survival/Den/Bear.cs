@@ -89,6 +89,10 @@ namespace Survival {
             }
 
             Act();
+            if (IsGone) {
+                return;
+            }
+
             _tracks.Follow(Position);
             _body.Show(State, _walker.IsMoving, _walker.IsLookingRight);
         }
@@ -351,6 +355,10 @@ namespace Survival {
             _trap = trap;
             trap.Spring();
             _walker.Step(trap.Middle, float.MaxValue);
+            foreach (Bait bait in ActiveObjects<Bait>.All.Where(b => trap.Contains(b.Cell)).ToList()) {
+                bait.Eat();
+            }
+
             _news.TellAt(Position, null, NotificationType.Info, "Медведь попался в ловушку! Вырвется — уйдёт из этих мест");
         }
 

@@ -69,6 +69,9 @@ namespace Survival {
 
         [Header("Рисунки")]
         public Material Material;
+
+        // Метка светится и ночью
+        public Material MarkMaterial;
         public Sprite[] Walk, Idle, Sniff, Roar, Sit, Sleep, Snore;
         public Sprite Track, Mark;
     }

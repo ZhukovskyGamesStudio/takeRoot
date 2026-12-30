@@ -106,7 +106,7 @@ namespace Survival {
             ChillStoreroom();
             PathHazards.Set(this, new RectInt(Den.House.Area.position + Vector2Int.down * Porch, Den.House.Area.size + Vector2Int.up * Porch).GetCells());
             Sprite mark = _config.Mark != null ? _config.Mark : _config.Track;
-            _mark = DenMark.Create(mark, _config.Material, MarkPosition);
+            _mark = DenMark.Create(mark, _config.MarkMaterial, MarkPosition);
             _news.TellAt(MarkPosition, "Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью", NotificationType.Warning, "Рядом берлога медведя. Там много добра, но пока туда лучше не ходить");
         }
 

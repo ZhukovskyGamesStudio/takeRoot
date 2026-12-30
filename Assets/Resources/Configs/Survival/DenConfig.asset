@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: DenConfig
   m_EditorClassIdentifier: 
   Material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  MarkMaterial: {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   Walk:
   - {fileID: 21300000, guid: a1c8d47cd8b54514a69ba5a83ce3cf82, type: 3}
   - {fileID: 21300000, guid: 48b6d36e848040a8814ebfad98508e56, type: 3}
