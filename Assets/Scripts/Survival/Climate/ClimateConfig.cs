@@ -8,7 +8,7 @@ namespace Survival {
         public float OuterWall { get; private set; } = 0.5f;
 
         [field: SerializeField]
-        public float InnerWall { get; private set; } = 0.2f;
+        public float InnerWall { get; private set; } = 0.3f;
 
         [field: SerializeField]
         public float Window { get; private set; } = 2.2f;
@@ -66,7 +66,7 @@ namespace Survival {
 
         [field: Header("Прочее тепло"), SerializeField]
         [field: Tooltip("Солнце в клетке окна")]
-        public float SunInWindow { get; private set; } = 16f;
+        public float SunInWindow { get; private set; } = 9f;
 
         [field: SerializeField]
         public float RobotHeat { get; private set; } = 0.25f;
@@ -91,7 +91,7 @@ namespace Survival {
 
         [field: Header("Влажность"), SerializeField]
         [field: Tooltip("Влага в стенах и вещах тянет воздух к своей влажности")]
-        public float MoistureInWalls { get; private set; } = 0.2f;
+        public float MoistureInWalls { get; private set; } = 0.35f;
 
         [field: SerializeField]
         public float RoomHumidity { get; private set; } = 45f;

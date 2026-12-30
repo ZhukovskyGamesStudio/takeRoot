@@ -16,7 +16,7 @@ namespace Survival {
                 Weathers = new List<WeatherChance> { new(WeatherType.Clear, 18), new(WeatherType.Cloudy, 25), new(WeatherType.Rain, 28), new(WeatherType.Downpour, 12), new(WeatherType.Fog, 10), new(WeatherType.Frost, 22) }
             },
             new SeasonSettings {
-                Season = Season.Winter, Days = 6, StartTemperature = -3f, EndTemperature = -8f, DailySwing = 3.5f, Humidity = 78f, Sun = 0.6f, Sunrise = 8.2f, Sunset = 16.5f, Tint = new Color(0.94f, 0.97f, 1.03f), Opening = WeatherType.Snow,
+                Season = Season.Winter, Days = 6, StartTemperature = -3f, EndTemperature = -8f, DailySwing = 3.5f, Humidity = 78f, Sun = 0.6f, Sunrise = 8.2f, Sunset = 16.5f, Tint = new Color(0.97f, 0.98f, 1f), Opening = WeatherType.Snow,
                 Weathers = new List<WeatherChance> { new(WeatherType.Clear, 22), new(WeatherType.Cloudy, 20), new(WeatherType.Snow, 34), new(WeatherType.Blizzard, 12), new(WeatherType.Fog, 4), new(WeatherType.Frost, 20) }
             },
             new SeasonSettings {
@@ -34,12 +34,12 @@ namespace Survival {
             new WeatherSettings { Weather = WeatherType.Fog, MinHours = 3f, MaxHours = 6f, FromHour = 1f, ToHour = 8f, Temperature = -1f, FixedHumidity = 97f, Sun = 0.4f, Tint = new Color(0.85f, 0.88f, 0.9f) },
             new WeatherSettings { Weather = WeatherType.Heat, MinHours = 6f, MaxHours = 9f, FromHour = 9f, ToHour = 13f, Temperature = 8f, Humidity = -18f, Sun = 1f, Tint = new Color(1f, 0.95f, 0.8f) },
             new WeatherSettings { Weather = WeatherType.Frost, MinHours = 8f, MaxHours = 11f, FromHour = 19f, ToHour = 24f, Temperature = -5f, Humidity = -5f, Sun = 0.9f, Tint = new Color(0.86f, 0.95f, 1.05f) },
-            new WeatherSettings { Weather = WeatherType.Snow, MinHours = 4f, MaxHours = 9f, Temperature = 0f, Humidity = 8f, Sun = 0.5f, Wind = 0.25f, Tint = new Color(0.86f, 0.9f, 0.96f) },
-            new WeatherSettings { Weather = WeatherType.Blizzard, MinHours = 3f, MaxHours = 6f, Temperature = -3f, Humidity = 10f, Sun = 0.25f, Wind = 1f, Tint = new Color(0.72f, 0.78f, 0.88f) },
+            new WeatherSettings { Weather = WeatherType.Snow, MinHours = 4f, MaxHours = 9f, Temperature = 0f, Humidity = 8f, Sun = 0.5f, Wind = 0.25f, Tint = new Color(0.8f, 0.83f, 0.87f) },
+            new WeatherSettings { Weather = WeatherType.Blizzard, MinHours = 3f, MaxHours = 6f, Temperature = -3f, Humidity = 10f, Sun = 0.25f, Wind = 1f, Tint = new Color(0.7f, 0.74f, 0.8f) },
             new WeatherSettings { Weather = WeatherType.QuietHour, MinHours = 3f, MaxHours = 4f, Sun = 0.6f, Tint = new Color(0.8f, 0.82f, 0.85f) },
             new WeatherSettings { Weather = WeatherType.SecondMoon, MinHours = 7f, MaxHours = 8f, FromHour = 20f, ToHour = 23f, Sun = 0.9f, NightSun = 0.55f, Tint = new Color(0.8f, 1f, 1f), Glow = new Color(0.42f, 0.72f, 0.75f) },
             new WeatherSettings { Weather = WeatherType.CopperRain, MinHours = 3f, MaxHours = 5f, Temperature = 1f, FixedHumidity = 80f, Sun = 0.5f, Wind = 0.2f, Tint = new Color(1f, 0.74f, 0.5f) },
-            new WeatherSettings { Weather = WeatherType.ReversedSnow, MinHours = 4f, MaxHours = 6f, Temperature = -1f, Sun = 0.6f, Tint = new Color(0.86f, 0.82f, 1.02f) }
+            new WeatherSettings { Weather = WeatherType.ReversedSnow, MinHours = 4f, MaxHours = 6f, Temperature = -1f, Sun = 0.6f, Tint = new Color(0.87f, 0.84f, 0.97f) }
         };
 
         // «Явление» просыпается не сразу и не каждый день

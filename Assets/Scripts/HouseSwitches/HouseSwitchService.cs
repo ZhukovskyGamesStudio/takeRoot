@@ -64,6 +64,8 @@ public class HouseSwitchService : IHouseSwitchService {
         return true;
     }
 
+    public bool CanReach(IHouseSwitch target, Race race) => CreateOrder(target, race) != null;
+
     public SwitchOrder TakeOrder(AI.Settler settler) {
         SwitchOrder current = GetOrderOf(settler);
         if (current != null) {
