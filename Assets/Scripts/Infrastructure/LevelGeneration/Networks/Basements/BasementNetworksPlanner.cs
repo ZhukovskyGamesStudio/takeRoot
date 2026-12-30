@@ -148,6 +148,12 @@ namespace LevelGeneration {
         }
 
         private void ReserveRisers() {
+            // Кабель из шкафа связи может пойти прямо в потолок
+            if (Find(FurnitureType.TelecomRack) is { } rack) {
+                Vector3 output = _axes.ToAxes(BasementDevice.GetOutput(rack));
+                _router.Block(new BasementPipe { Kind = NetworkKind.Telecom, Thickness = PipeThickness.Cable, Way = new[] { output, new Vector3(output.x, output.y, Ceiling) } });
+            }
+
             foreach ((Vector2Int position, bool hasHot) in _house.Plumbing.Feeds) {
                 _router.ReserveRiser(NetworkKind.ColdWater, false, PipeThickness.Thin, GetWaterTop(position, false));
                 if (hasHot) {

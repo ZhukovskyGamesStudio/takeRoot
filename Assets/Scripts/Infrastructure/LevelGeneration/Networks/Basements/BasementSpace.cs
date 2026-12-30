@@ -37,6 +37,9 @@ namespace LevelGeneration {
         private readonly List<View> _views = new(), _nearViews = new();
         // Крыша шкафа связи на экране: чужая труба, которая кончается над ней, читается воткнутой в шкаф
         private readonly List<Rect> _roofs = new();
+
+        // Выпуски канализации на экране: чужая труба перед ними закрыла бы и тройник, и спуск под пол
+        private readonly List<Vector2> _outlets = new();
         private readonly HashSet<Vector2Int> _walls = new();
 
         // Те же стены сеткой: по ней искать быстрее
@@ -155,6 +158,12 @@ namespace LevelGeneration {
 
         public void AddRoof(Rect area) => _roofs.Add(area);
 
+        // point — где на лежаке начинается спуск
+        public void AddOutlet(Vector3 point) {
+            _isChanged = true;
+            _outlets.Add(Piece.GetScreen(point, _isUpright));
+        }
+
         // Насколько прямой кусок трубы загородит двери, марш и приборы
         public float CountHidden(Vector3 from, Vector3 to, float radius) {
             Piece piece = new(from, to, radius, _isUpright, null);
@@ -208,6 +217,19 @@ namespace LevelGeneration {
             }
 
             return false;
+        }
+
+        // Лучше обойти его за клетку
+        private float GetOutletCost(in Piece piece) {
+            const float height = 0.5f, near = 0.35f, far = 0.9f, farCost = 6f;
+            float cost = 0f;
+            foreach (Vector2 outlet in _outlets) {
+                if (!piece.IsLying && piece.Pipe.Kind != NetworkKind.Sewer && piece.ScreenMin.y < outlet.y && piece.ScreenMax.y > outlet.y - height && piece.ScreenMin.x < outlet.x + far && piece.ScreenMax.x > outlet.x - far) {
+                    cost += piece.ScreenMin.x < outlet.x + near && piece.ScreenMax.x > outlet.x - near ? ColumnCost : farCost;
+                }
+            }
+
+            return cost;
         }
 
         private bool IsOnRoof(in Piece piece) {
@@ -350,7 +372,7 @@ namespace LevelGeneration {
                 cost += piece.Hides(_nearViews[i], _isUpright) ? _nearViews[i].Cost : 0f;
             }
 
-            cost += IsOnRoof(piece) ? ColumnCost : 0f;
+            cost += (IsOnRoof(piece) ? ColumnCost : 0f) + GetOutletCost(piece);
             (float from, float to) = GetSpan(piece);
             int first = GetStripe(from), last = GetStripe(to);
             for (int i = first; i <= last && cost < limit; i++) {

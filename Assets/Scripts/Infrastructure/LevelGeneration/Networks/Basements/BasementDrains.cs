@@ -48,6 +48,7 @@ namespace LevelGeneration {
                 _router.AddBranch(main, new PipeStart(_axes.ToAxes(riser, BasementNetworksPlanner.Ceiling), PipeEnd.Ceiling), PipeThickness.Middle);
             }
 
+            _router.AddOutlet(main.GetPoint(GetOutlet(main, along)));
             _lines.Add((main, along, wall));
         }
 
@@ -56,10 +57,12 @@ namespace LevelGeneration {
             _lines.ForEach(l => Finish(l.Main, l.Outlet, l.Wall));
         }
 
+        // Стояк спускается почти над выпуском: пусть встанет ровно над ним
+        private static float GetOutlet(BasementMain main, float along) => main.Branches.Select(b => b.Way[^1].x).Where(x => Mathf.Abs(x - along) < SameTap).DefaultIfEmpty(along).OrderBy(x => Mathf.Abs(x - along)).First();
+
         // Прочистка, спуск под пол и выпуск сквозь наружную стену
         private void Finish(BasementMain main, float along, Vector3 wall) {
-            // Стояк спускается почти над выпуском: пусть встанет ровно над ним
-            along = main.Branches.Select(b => b.Way[^1].x).Where(x => Mathf.Abs(x - along) < SameTap).DefaultIfEmpty(along).OrderBy(x => Mathf.Abs(x - along)).First();
+            along = GetOutlet(main, along);
             Vector3 bottom = main.GetPoint(along), floor = new(bottom.x, bottom.y, 0f), under = new(bottom.x, bottom.y, -Depth);
             main.AddTap(along);
             // За последней веткой с длинной стороны
