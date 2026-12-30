@@ -40,11 +40,16 @@ namespace AI {
                 return !Needs.Energy.isSleeping && !IsGoingToEat() && CanEat();
             }
 
-            if (HasDirectOrder()) {
+            if (HasDirectOrder() || IsCarrying() && !Needs.SatietyData.IsCritical && !Needs.Energy.IsCriticalTired) {
                 return false;
             }
 
             return CanEat() || Needs.Energy.IsCriticalTired || CanGoToBed() || CanGetCare() || IsAwaitedForCare();
+        }
+
+        // Брошенную на полпути ношу подбирают заново, и одна батарея строилась трое суток. Сначала донесёт
+        private bool IsCarrying() {
+            return Data.buildingTransport.HasResourceInHands || Data.storageTransport.isInHands;
         }
 
         // Короткий приказ игрока поселенец доводит до конца. Стройка и исследования могут длиться сколько угодно
