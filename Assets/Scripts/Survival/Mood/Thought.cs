@@ -7,7 +7,15 @@ namespace Survival {
         // Сколько игровых часов ещё помнится. null — пока причина на месте
         public float? HoursLeft;
 
-        // Что игроку сделать. null — ничего
+        // Что сделать игроку, чтобы стало лучше. null — ничего особенного
         public string Hint;
+
+        public Thought() { }
+
+        public Thought(string key, float value, string hint = null) {
+            Key = key;
+            Value = value;
+            Hint = hint;
+        }
     }
 }

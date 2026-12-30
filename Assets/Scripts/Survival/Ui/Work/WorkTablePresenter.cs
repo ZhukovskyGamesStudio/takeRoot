@@ -8,10 +8,11 @@ using UnityEngine.UI;
 namespace Survival {
     public class WorkTablePresenter : TimedPresenter {
         private const int MaxPriority = 4;
-        private const float Interval = 0.5f, Sad = 35f, Inspired = 75f;
+        private const float Interval = 0.5f;
 
         private readonly WorkTableView _view;
         private readonly SurvivalUiConfig _config;
+        private readonly MoodConfig _moodConfig;
         private readonly Toggle _toggle;
         private readonly IWorkPriorityService _priorities;
         private readonly IMoodService _mood;
@@ -22,10 +23,11 @@ namespace Survival {
         private readonly WorkType[] _works = (WorkType[])Enum.GetValues(typeof(WorkType));
         private List<AI.Settler> _shown = new();
 
-        public WorkTablePresenter(WorkTableView view, SurvivalUiConfig config, Toggle toggle, IWorkPriorityService priorities, IMoodService mood, ISettlersService settlers, ISelectionService selection,
+        public WorkTablePresenter(WorkTableView view, SurvivalUiConfig config, MoodConfig moodConfig, Toggle toggle, IWorkPriorityService priorities, IMoodService mood, ISettlersService settlers, ISelectionService selection,
             INetworkService network, ICameraMovementService camera, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
             _config = config;
+            _moodConfig = moodConfig;
             _toggle = toggle;
             _priorities = priorities;
             _mood = mood;
@@ -81,7 +83,7 @@ namespace Survival {
             return new WorkRowData {
                 Name = Localization.Get(settler.Data.names.Name),
                 Mood = Mathf.RoundToInt(mood).ToString(),
-                MoodColor = mood < Sad ? _config.Bad : mood > Inspired ? _config.Good : _config.Text,
+                MoodColor = mood < _moodConfig.Sad ? _config.Bad : mood > _moodConfig.Happy ? _config.Good : _config.Text,
                 Priorities = _works.Select(w => Mathf.Clamp(_priorities.Get(settler, w), 0, MaxPriority)).ToArray()
             };
         }

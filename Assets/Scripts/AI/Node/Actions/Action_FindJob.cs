@@ -11,7 +11,7 @@ namespace AI.Node.Jobs {
         }
 
         public override BTNodeState Evaluate() {
-            CommandTarget obj = _commands.GetJob(CanDo);
+            CommandTarget obj = _commands.GetJob(t => CanDo(_settler, t));
             if (obj == null) {
                 return _state = BTNodeState.Failure;
             }
@@ -23,10 +23,10 @@ namespace AI.Node.Jobs {
         }
 
         // Чужой или недоступный приказ не должен блокировать остальные. Перенос предметов делает Job_HaulToStorage
-        private bool CanDo(CommandTarget target) {
+        public static bool CanDo(Settler settler, CommandTarget target) {
             return target.Data.CurrentJob != JobType.Transport &&
-                   target.Data.RacePlacedBy == _settler.Race &&
-                   target.InteractPositions.Any(pos => _settler.Mover.HasPath(pos));
+                   target.Data.RacePlacedBy == settler.Race &&
+                   target.InteractPositions.Any(pos => settler.Mover.HasPath(pos));
         }
     }
 }

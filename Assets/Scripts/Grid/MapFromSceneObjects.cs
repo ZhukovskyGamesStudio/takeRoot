@@ -6,6 +6,7 @@ public class MapFromSceneObjects : MonoBehaviour {
     public Dictionary<int3, bool> Map = new(); // false - free, true - obstacle
 
     public SimpleGraph Graph;
+    public MapRegions Regions { get; private set; }
 
     // Меняется вместе с картой: по нему сбрасываются сохранённые пути
     public int Version { get; private set; }
@@ -134,6 +135,7 @@ public class MapFromSceneObjects : MonoBehaviour {
         }
 
         if (isObstacle) {
+            Regions.BeforeRemove(pos);
             Graph.RemoveNode(pos);
             return;
         }
@@ -152,6 +154,8 @@ public class MapFromSceneObjects : MonoBehaviour {
         foreach ((int3 foot, int3 top) stairs in _stairs.Where(s => s.foot.Equals(pos) || s.top.Equals(pos))) {
             ConnectStorey(Graph, stairs);
         }
+
+        Regions.Add(pos);
     }
 
     public SimpleGraph CreateSimpleGraph() {
@@ -180,6 +184,7 @@ public class MapFromSceneObjects : MonoBehaviour {
         }
 
         Graph = graph;
+        Regions = new MapRegions(graph);
         Version++;
         return graph;
     }

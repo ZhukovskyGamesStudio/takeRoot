@@ -6,9 +6,9 @@ using UnityEngine;
 
 public class AStar : IPathfindService {
     private readonly MapFromSceneObjects _graph;
-    private Dictionary<IPathfinderUser, Dictionary<Vector2, int>> _pathfinderChecks = new Dictionary<IPathfinderUser, Dictionary<Vector2, int>>();
-    private List<PathData> _savedPaths = new(); //TODO: cleanup old paths;
-    private int _skipChecks = 50;
+
+    // Поселенец спрашивает один и тот же путь на каждом шаге
+    private readonly Dictionary<IPathfinderUser, List<Vector2>> _lastPaths = new();
 
     // Дороже любого обхода: сквозь чертёж идут, только если другого пути нет
     private const float PlannedObstacleCost = 10000f;
@@ -22,40 +22,36 @@ public class AStar : IPathfindService {
         ForgetPathsOfChangedMap();
         start = ToCell(start);
         end = ToCell(end);
-
-        if (_pathfinderChecks.TryGetValue(user, out var checks)) {
-            if (checks.TryGetValue(end, out var result)) {
-                if (result >= _skipChecks) {
-                    _pathfinderChecks[user].Remove(end);
-                }else {
-                    checks[end]++;
-                    return null;
-                }
-            }
-        } else {
-            _pathfinderChecks[user] = new Dictionary<Vector2, int>();
-        }
-
-        int3 startPos = new((int)start.x, (int)start.y, 0);
-        int3 endPos = new((int)end.x, (int)end.y, 0);
-        var savedPath = _savedPaths.FirstOrDefault(s => (s.Start.Equals(startPos) || s.Path.Contains(start)) && s.End.Equals(endPos));
-        if (savedPath != null) {
-            return savedPath.Path;
-        }
-        List<int3> path = FindPathInternal(_graph.Graph, startPos, endPos);
-
-        if (path == null) {
-            _pathfinderChecks[user].Add(end, 0);
+        if (!IsReachable(start, end)) {
             return null;
         }
 
-        var pathList = path.Select(p => new Vector2(p.x, p.y)).ToList();
-        if (_savedPaths.Count > 200) {
-            _savedPaths.RemoveRange(0, 50);
+        if (_lastPaths.TryGetValue(user, out List<Vector2> last) && last[^1] == end && last.Contains(start)) {
+            return last;
         }
-        _savedPaths.Add(new PathData(startPos, endPos, pathList));
-        return pathList;
+
+        List<int3> path = FindPathInternal(_graph.Graph, ToCell3(start), ToCell3(end));
+        if (path == null) {
+            return null;
+        }
+
+        return _lastPaths[user] = path.Select(p => new Vector2(p.x, p.y)).ToList();
     }
+
+    public bool IsReachable(Vector2 start, Vector2 end) {
+        int3 from = ToCell3(start), to = ToCell3(end);
+        if (_graph.Graph.NodesMap.ContainsKey(from)) {
+            return _graph.Regions.AreConnected(from, to);
+        }
+
+        // Постройку поставили на самого поселенца: он выйдет на соседнюю клетку
+        return _graph.Regions.AreConnected(new int3(from.x - 1, from.y, 0), to) || _graph.Regions.AreConnected(new int3(from.x + 1, from.y, 0), to) ||
+               _graph.Regions.AreConnected(new int3(from.x, from.y - 1, 0), to) || _graph.Regions.AreConnected(new int3(from.x, from.y + 1, 0), to);
+    }
+
+    public int GetRegion(Vector2 cell) => _graph.Regions.GetRegion(ToCell3(cell));
+
+    private static int3 ToCell3(Vector2 pos) => new(Mathf.RoundToInt(pos.x), Mathf.RoundToInt(pos.y), 0);
 
     // Построили или снесли препятствие: старые пути могут вести сквозь него
     private void ForgetPathsOfChangedMap() {
@@ -64,8 +60,7 @@ public class AStar : IPathfindService {
         }
 
         _cachedVersion = _graph.Version;
-        _savedPaths.Clear();
-        _pathfinderChecks.Clear();
+        _lastPaths.Clear();
     }
 
     private static Vector2 ToCell(Vector2 pos) {
@@ -166,18 +161,6 @@ public class AStar : IPathfindService {
             }
 
             return x.node.GetHashCode().CompareTo(y.node.GetHashCode()); // или ReferenceEquals
-        }
-    }
-
-    private class PathData {
-        public int3 Start;
-        public int3 End;
-        public List<Vector2> Path;
-
-        public PathData(int3 start, int3 end, List<Vector2> path) {
-            Start = start;
-            End = end;
-            Path = path;
         }
     }
 }

@@ -8,20 +8,25 @@ namespace Survival {
         private const float Interval = 0.5f;
         private const int MaxNeeds = 3;
 
-        // Те же ступени, что в документе: срыв, печаль, вдохновение
-        private const float Breakdown = 15f, Sad = 35f, Inspired = 75f;
+        // Меньший вред сам пройдёт, писать о нём рано
+        private const float VisibleHarm = 0.1f, SevereHarm = 0.6f;
+        private static readonly Harm[] Harms = { Harm.Cold, Harm.Heat, Harm.Rust };
 
         private readonly MoodView _view;
         private readonly SurvivalUiConfig _config;
+        private readonly MoodConfig _moodConfig;
         private readonly IMoodService _mood;
+        private readonly IHealthService _health;
         private readonly ITraitService _traits;
         private readonly INetworkService _network;
         private AI.Settler _settler;
 
-        public MoodPresenter(MoodView view, SurvivalUiConfig config, IMoodService mood, ITraitService traits, ISelectionService selection, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
+        public MoodPresenter(MoodView view, SurvivalUiConfig config, MoodConfig moodConfig, IMoodService mood, IHealthService health, ITraitService traits, ISelectionService selection, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
             _config = config;
+            _moodConfig = moodConfig;
             _mood = mood;
+            _health = health;
             _traits = traits;
             _network = network;
             _view.Init();
@@ -46,6 +51,7 @@ namespace Survival {
             }
 
             ShowMood();
+            ShowHarms();
             ShowThoughts();
             _view.SetTraits(_traits.Get(_settler).Select(t => new TraitLineData {
                 Icon = _config.GetIcon(t), Name = Localization.Get(_traits.GetName(t)), Description = Localization.Get(_traits.GetDescription(t))
@@ -54,13 +60,19 @@ namespace Survival {
 
         private void ShowMood() {
             float mood = _mood.GetMood(_settler);
-            (string key, Color color) = mood switch {
-                < Breakdown => ("на грани срыва", _config.Bad),
-                < Sad => ("грустит", _config.Bad),
-                <= Inspired => ("в порядке", _config.Text),
-                _ => ("в восторге", _config.Good)
-            };
+            (string key, Color color) = mood < _moodConfig.Broken ? ("на грани срыва", _config.Bad)
+                : mood < _moodConfig.Sad ? ("грустит", _config.Bad)
+                : mood <= _moodConfig.Happy ? ("в порядке", _config.Text)
+                : ("в восторге", _config.Good);
             _view.SetMood(mood, Localization.Get("{0}, скорость работы {1} %", key, Mathf.RoundToInt(_mood.GetWorkSpeed(_settler) * 100f)), color);
+        }
+
+        private void ShowHarms() {
+            _view.SetHarms(Harms.Select(h => (Harm: h, Value: _health.GetExposure(_settler, h))).Where(h => h.Value >= VisibleHarm).Select(h => new WarningLineData {
+                Text = Localization.Get(HarmText.GetNameKey(h.Harm)) + $" {Mathf.RoundToInt(h.Value * 100f)} %",
+                Color = h.Value >= SevereHarm ? _config.Bad : _config.Text,
+                Hint = Localization.Get(HarmText.GetAdviceKey(h.Harm))
+            }).ToList());
         }
 
         // Сначала то, что портит настроение, и худшее выше всех: за этим панель и открывают

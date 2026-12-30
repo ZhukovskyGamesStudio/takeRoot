@@ -19,6 +19,9 @@ namespace Survival {
         private Gradient _gradient;
 
         [SerializeField]
+        private WarningLineView _harmSample;
+
+        [SerializeField]
         private GameObject _needsTitle, _traitsTitle;
 
         [SerializeField]
@@ -30,11 +33,13 @@ namespace Survival {
         [SerializeField]
         private TraitLineView _traitSample;
 
+        private LineList<WarningLineView> _harms;
         private LineList<TextLineView> _needs;
         private LineList<ThoughtLineView> _thoughts;
         private LineList<TraitLineView> _traits;
 
         public void Init() {
+            _harms = new LineList<WarningLineView>(_harmSample);
             _needs = new LineList<TextLineView>(_needSample);
             _thoughts = new LineList<ThoughtLineView>(_thoughtSample);
             _traits = new LineList<TraitLineView>(_traitSample);
@@ -47,6 +52,9 @@ namespace Survival {
             _fill.color = _gradient.Evaluate(mood / 100f);
             _state.SetText(state, stateColor);
         }
+
+        // Чем место уже навредило
+        public void SetHarms(IReadOnlyList<WarningLineData> harms) => _harms.Show(harms, (line, data) => line.SetData(data));
 
         public void SetNeeds(IReadOnlyList<string> needs) {
             _needsTitle.SetActive(needs.Count > 0);
