@@ -46,11 +46,19 @@ namespace Survival {
             }
 
             // Стоящий в проёме или у самой стены греется там же, где соседняя комната
+            List<(Vector2Int cell, Room room)> edges = new();
             foreach (Vector2Int cell in plan.Passages.SelectMany(p => p.Area.GetCells()).Concat(plan.Walls)) {
-                Room near = Sides.Select(s => plan.GetRoom(cell + s)).Where(r => r != null).Select(r => _cells[r.Cells.First() + shift]).FirstOrDefault();
-                if (near != null) {
-                    _cells.TryAdd(cell + shift, near);
+                foreach (Vector2Int side in Sides) {
+                    if (_cells.TryGetValue(cell + side + shift, out Room near)) {
+                        edges.Add((cell + shift, near));
+                        break;
+                    }
                 }
+            }
+
+            // После всех, чтобы стены не принимали друг друга за комнаты
+            foreach ((Vector2Int cell, Room room) in edges) {
+                _cells.TryAdd(cell, room);
             }
         }
     }
