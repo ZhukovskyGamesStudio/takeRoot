@@ -1,0 +1,122 @@
+// Колеи на снегу, бортики и намёты у стен
+Shader "TakeRoot/SnowStrips"
+{
+    Properties
+    {
+        [HideInInspector] _MainTex("Diffuse", 2D) = "white" {}
+        [HideInInspector] _MaskTex("Mask", 2D) = "white" {}
+        [HideInInspector] _NormalMap("Normal Map", 2D) = "bump" {}
+    }
+
+    SubShader
+    {
+        Tags { "Queue" = "Transparent" "RenderType" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
+
+        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
+        Cull Off
+        ZWrite Off
+
+        Pass
+        {
+            Tags { "LightMode" = "Universal2D" }
+
+            HLSLPROGRAM
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+
+            #pragma vertex GroundVertex
+            #pragma fragment GroundFragment
+
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/ShapeLightShared.hlsl"
+
+            struct Attributes
+            {
+                COMMON_2D_INPUTS
+                // Вдоль, поперёк, половина ширины и вид ленты
+                float4 strip : TEXCOORD1;
+                float2 outward : TEXCOORD2;
+            };
+
+            struct Varyings
+            {
+                COMMON_2D_LIT_OUTPUTS
+                float2 world : TEXCOORD4;
+                float4 strip : TEXCOORD5;
+                float2 outward : TEXCOORD6;
+            };
+
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Lit2DCommon.hlsl"
+            #include "WeatherCommon.hlsl"
+
+            Varyings GroundVertex(Attributes input)
+            {
+                Varyings o = CommonLitVertex(input);
+                o.world = TransformObjectToWorld(input.positionOS).xy;
+                o.strip = input.strip;
+                o.outward = input.outward;
+                return o;
+            }
+
+            half4 _DaylightColor;
+
+            half4 Light(half4 color, Varyings input)
+            {
+                SurfaceData2D surfaceData;
+                InputData2D inputData;
+                InitializeSurfaceData(color.rgb, color.a, half4(1, 1, 1, 1), half3(0, 0, 1), surfaceData);
+                InitializeInputData(input.uv, input.lightingUV, inputData);
+                return CombinedShapeLightShared(surfaceData, inputData);
+            }
+
+            // Колеи, бортики и намёты: лента вдоль дороги или стены
+            half4 GetStrip(float along, float aside, float half_, float kind, float2 outward, float2 p)
+            {
+                float pixels = 1 / PIXELS;
+                if (kind < 0.5)
+                {
+                    float edge = half_ - abs(aside);
+                    // Бортик тротуара: снег чуть выше, под ним тень. На перекрёстке его нет
+                    if (edge < 6 * pixels)
+                    {
+                        bool isCrossing = SampleWeatherMask(p + outward * sign(aside) * 1.6).g > 0.75;
+                        return isCrossing ? 0 : edge < 3 * pixels ? half4(0.95, 0.96, 0.97, 1) : edge < 5 * pixels ? half4(0.69, 0.725, 0.78, 1) : 0;
+                    }
+
+                    float side = sign(aside);
+                    float wobble = (Noise(float2(along * 0.4, side * 7)) - 0.5) * 0.35;
+                    float rut = abs(abs(aside) - 1.55 - wobble);
+                    float rough = (Noise(float2(along * 1.7, aside * 6 + side * 13)) - 0.5) * 0.22;
+                    float covered = Noise(float2(along * 0.23, side * 21 + 4));
+                    float width = 0.33 * saturate((covered - 0.16) * 6) + rough;
+                    return rut < width - 0.12 ? half4(0.4, 0.42, 0.45, 1) : rut < width ? half4(0.62, 0.65, 0.695, 1) : 0;
+                }
+
+                if (kind < 1.5)
+                {
+                    // Край площадки под снегом
+                    return abs(aside) < 2 * pixels ? (aside > 0 ? half4(0.97, 0.975, 0.98, 1) : half4(0.68, 0.72, 0.78, 1)) : 0;
+                }
+
+                // Намёт у стены, aside — высота над землёй
+                float height = floor((4.5 + 4 * Noise(float2(along * 0.7, 3)) + 1.5 * Noise(float2(along * 3.1, 9))) * saturate(_SnowCover * 1.3)) * pixels;
+                return aside < height - 1.5 * pixels ? half4(0.925, 0.94, 0.955, 1) : aside < height ? half4(0.98, 0.985, 0.99, 1) : 0;
+            }
+
+            half4 GroundFragment(Varyings input) : SV_Target
+            {
+                clip(_SnowCover - 0.45);
+                float2 p = SnapToPixel(input.world);
+                // Лента тоже по сетке пикселей
+                float2 shift = p - input.world;
+                input.strip.xy += float2(dot(shift, float2(input.outward.y, -input.outward.x)), dot(shift, input.outward));
+                half4 color = GetStrip(input.strip.x, input.strip.y, input.strip.z, input.strip.w, input.outward, p);
+                clip(color.a - 0.5);
+                color.rgb *= lerp(0.8, 1, saturate(dot(_DaylightColor.rgb, 0.5)));
+                half4 lit = Light(color, input);
+                lit.rgb = min(lit.rgb, color.rgb * 1.02);
+                lit.rgb = TakeColor(lit.rgb, p);
+                return lit;
+            }
+            ENDHLSL
+        }
+    }
+}

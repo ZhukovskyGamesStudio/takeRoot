@@ -17,9 +17,12 @@ namespace Survival {
             RainOnGround = Shader.PropertyToID("_RainOnGround"), AutumnLeaves = Shader.PropertyToID("_AutumnLeaves"), PuddleColor = Shader.PropertyToID("_PuddleColor"),
             RainColor = Shader.PropertyToID("_RainColor"), FlakeColor = Shader.PropertyToID("_FlakeColor"), MoteColor = Shader.PropertyToID("_MoteColor"), VeilColor = Shader.PropertyToID("_VeilColor"),
             Rain = Shader.PropertyToID("_Rain"), Snow = Shader.PropertyToID("_Snow"), Fog = Shader.PropertyToID("_Fog"), FallingLeaves = Shader.PropertyToID("_FallingLeaves"),
-            Caustics = Shader.PropertyToID("_Caustics"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
+            Still = Shader.PropertyToID("_Still"), Rising = Shader.PropertyToID("_Rising"), Grey = Shader.PropertyToID("_Grey"), PuddleLight = Shader.PropertyToID("_PuddleLight"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
 
-        private static readonly Color Puddle = new(0.4f, 0.45f, 0.5f, 0.72f), CopperPuddle = new(0.66f, 0.36f, 0.17f, 0.85f);
+        private static readonly Color Puddle = new(0.2f, 0.24f, 0.27f, 0.72f), CopperPuddle = new(0.31f, 0.17f, 0.1f, 0.92f);
+
+        // Блик на луже. Непрозрачность — есть ли по краю патина
+        private static readonly Color PuddleShine = new(0.56f, 0.64f, 0.71f, 0f), CopperShine = new(0.8f, 0.47f, 0.24f, 1f);
 
         private readonly IWeatherService _weather;
         private readonly ILightingService _lighting;
@@ -29,6 +32,7 @@ namespace Survival {
         private readonly GameObject _root;
         private readonly Dictionary<WeatherType, float> _shares = new();
         private readonly List<WeatherType> _types = new((WeatherType[])Enum.GetValues(typeof(WeatherType)));
+        private readonly MoonShadows _shadows;
         private Color _puddle = Puddle;
         private float _time, _flash, _nextFlash;
 
@@ -41,7 +45,10 @@ namespace Survival {
             _sky = Object.Instantiate(Resources.Load<Material>(Materials + "SkyWeather"));
             CreateLayer("Ground", district.Plan.Area, Resources.Load<Material>(Materials + "GroundWeather"), GroundOrder);
             CreateLayer("Sky", district.Plan.Area, _sky, FindFogOrder() - 1);
-            new SeasonSprites(Resources.Load<Material>(Materials + "SeasonSprite")).Dress(district);
+            SeasonSprites sprites = new(Resources.Load<Material>(Materials + "SeasonSprite"));
+            sprites.Dress(district);
+            new SnowStrips(Resources.Load<Material>(Materials + "SnowStrips"), _root.transform, GroundOrder).Create(district.Plan);
+            _shadows = new MoonShadows(Resources.Load<Material>(Materials + "MoonShadow"), _root.transform, sprites.Standing, district.Plan);
             foreach (WeatherType type in _types) {
                 _shares[type] = 0f;
             }
@@ -68,6 +75,7 @@ namespace Survival {
             _updateService.Unregister(this);
             Shader.SetGlobalFloat(SnowCover, 0f);
             Shader.SetGlobalFloat(AutumnLeaves, 0f);
+            Shader.SetGlobalFloat(Grey, 0f);
             _mask.Dispose();
             Object.Destroy(_sky);
             Object.Destroy(_root);
@@ -94,14 +102,18 @@ namespace Survival {
             Shader.SetGlobalFloat(AutumnLeaves, GetAutumn());
             _puddle = copper > 0.5f ? Color.Lerp(_puddle, CopperPuddle, 0.02f) : _weather.Wetness < 0.05f || downpour > 0.5f ? Puddle : _puddle;
             Shader.SetGlobalColor(PuddleColor, _puddle);
+            Shader.SetGlobalColor(PuddleLight, Color.Lerp(PuddleShine, CopperShine, Mathf.InverseLerp(Puddle.b, CopperPuddle.b, _puddle.b)));
+            Shader.SetGlobalFloat(Grey, _shares[WeatherType.QuietHour] * 0.85f);
+            _shadows.Show(_shares[WeatherType.SecondMoon]);
 
             _sky.SetVector(Rain, new Vector4(rain * 0.45f + downpour + copper * 0.6f, rain * 9f + downpour * 15f + copper * 11f, 300f + rain * 320f + downpour * 560f + copper * 90f, rain * 0.12f + downpour * 0.3f));
-            _sky.SetColor(RainColor, Color.Lerp(new Color(0.74f, 0.83f, 0.93f, 0.6f), new Color(1f, 0.6f, 0.26f, 0.9f), copper));
+            _sky.SetColor(RainColor, Color.Lerp(new Color(0.74f, 0.83f, 0.93f, 0.55f), new Color(1f, 0.6f, 0.26f, 0.9f), copper));
             _sky.SetVector(Snow, new Vector4(snow * 0.5f + blizzard * 0.95f + reversed * 0.55f, snow + blizzard * 1.7f - reversed, snow * 0.25f + blizzard * 3.4f, blizzard));
             _sky.SetColor(FlakeColor, Color.Lerp(new Color(1f, 1f, 1f, 0.6f), new Color(0.88f, 0.82f, 1f, 0.85f), reversed));
-            _sky.SetFloat(Fog, _shares[WeatherType.Fog] + downpour * 0.25f + blizzard * 0.35f);
+            _sky.SetFloat(Fog, _shares[WeatherType.Fog] + downpour * 0.16f + blizzard * 0.2f);
             _sky.SetFloat(FallingLeaves, GetFallingLeaves());
-            _sky.SetFloat(Caustics, _shares[WeatherType.SecondMoon]);
+            _sky.SetFloat(Still, _shares[WeatherType.QuietHour]);
+            _sky.SetFloat(Rising, reversed);
             DrawAir();
             DrawLightning(downpour);
         }
@@ -126,10 +138,10 @@ namespace Survival {
 
         // Пылинки в воздухе и дымка: по ним погоду узнают, даже если с неба ничего не падает
         private static (float amount, float rise, Color mote, Color veil) GetAir(WeatherType type) => type switch {
-            WeatherType.QuietHour => (0.55f, 0f, new Color(0.95f, 0.96f, 0.98f, 0.95f), new Color(0.56f, 0.57f, 0.6f, 0.46f)),
-            WeatherType.SecondMoon => (0.4f, 9f, new Color(0.7f, 1f, 0.93f, 1f), new Color(0.15f, 0.75f, 0.72f, 0.1f)),
-            WeatherType.CopperRain => (0f, 0f, Color.clear, new Color(0.9f, 0.42f, 0.12f, 0.14f)),
-            WeatherType.ReversedSnow => (0.3f, 26f, new Color(0.8f, 0.68f, 1f, 1f), new Color(0.52f, 0.4f, 0.95f, 0.16f)),
+            WeatherType.QuietHour => (0f, 0f, Color.clear, new Color(0.56f, 0.57f, 0.6f, 0.14f)),
+            WeatherType.SecondMoon => (0.14f, 6f, new Color(0.8f, 0.9f, 0.92f, 0.8f), new Color(0.42f, 0.56f, 0.6f, 0.07f)),
+            WeatherType.CopperRain => (0f, 0f, Color.clear, new Color(0.75f, 0.45f, 0.2f, 0.06f)),
+            WeatherType.ReversedSnow => (0f, 0f, Color.clear, new Color(0.16f, 0.13f, 0.3f, 0.12f)),
             WeatherType.Heat => (0.16f, 5f, new Color(1f, 0.93f, 0.65f, 0.8f), new Color(1f, 0.72f, 0.3f, 0.09f)),
             WeatherType.Frost => (0.3f, 0f, new Color(0.88f, 0.97f, 1f, 0.95f), new Color(0.55f, 0.75f, 1f, 0.08f)),
             _ => default

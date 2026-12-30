@@ -7,10 +7,13 @@ Shader "TakeRoot/SeasonSprite"
         _MaskTex("Mask", 2D) = "white" {}
         _NormalMap("Normal Map", 2D) = "bump" {}
         [HideInInspector] _Color("Tint", Color) = (1,1,1,1)
-        _Cap("Snow cap in pixels", Float) = 5
+        _Cap("Snow cap in pixels", Float) = 11
         _Flat("Snow all over", Range(0, 1)) = 0
         _Leaves("Leaves change colour", Range(0, 1)) = 1
         _Mottled("Colour changes in patches", Range(0, 1)) = 0
+        _EdgeSolid("The sprite is a piece of a longer one", Range(0, 1)) = 0
+        _SnowTone("Leaves lighter than this hold snow", Range(0, 1)) = 0.41
+        _Base("Snow drift near the ground, in pixels from the bottom", Float) = 16
         _OneHue("The same yellow for everyone", Range(0, 1)) = 0
     }
 
@@ -59,6 +62,9 @@ Shader "TakeRoot/SeasonSprite"
                 float _Leaves;
                 float _Mottled;
                 float _OneHue;
+                float _EdgeSolid;
+                float _SnowTone;
+                float _Base;
             CBUFFER_END
 
             Varyings SeasonVertex(Attributes input)
@@ -80,10 +86,18 @@ Shader "TakeRoot/SeasonSprite"
             {
                 // Деревья желтеют вразнобой, каждое целиком, а трава пятнами
                 float kind = lerp(Hash(floor(tree) + 7.7), Noise(p * 0.5) * 0.6 + Noise(p * 1.9) * 0.4, _Mottled);
-                kind = _OneHue > 0.5 ? 0.5 : kind;
                 float light = dot(c, half3(0.35, 0.5, 0.15));
                 half3 yellow = half3(1.75, 1.3, 0.42), orange = half3(1.85, 0.98, 0.35), brown = half3(1.4, 1.05, 0.6);
                 half3 hue = _Mottled > 0.5 ? (kind > 0.55 ? half3(1.22, 1.08, 0.55) : half3(1.1, 1.08, 0.57)) : kind > 0.62 ? orange : kind > 0.4 ? yellow : brown;
+                // Внутри кроны свой второй тон, темнее и краснее
+                hue *= _Mottled < 0.5 && light + (Noise(p * 1.7) - 0.5) * 0.12 < 0.37 ? half3(0.98, 0.8, 0.85) : 1;
+                if (_OneHue > 0.5)
+                {
+                    // Изгородь желтеет слабо, местами уже видны прутья
+                    float bald = Noise(p * 1.3) * 0.6 + Noise(p * 4.7) * 0.4;
+                    hue = bald > 0.63 ? half3(0.86, 0.72, 0.55) : bald > 0.42 ? half3(1.38, 1.14, 0.6) : half3(1.12, 1.12, 0.58);
+                }
+
                 float turned = saturate((min(_AutumnLeaves, 1) * 1.6 - Noise(p * 0.23 + 3.1) * 0.6) * _Leaves);
                 half3 leaf = saturate(light * hue);
                 // Зимой висит то, что не облетело: бурое и сухое
@@ -91,28 +105,85 @@ Shader "TakeRoot/SeasonSprite"
                 return lerp(c, leaf, turned);
             }
 
-            // Лежит ли снег на этом пикселе: сверху над ним пусто
-            float GetCap(float2 uv, float2 p)
+            // Есть ли рисунок в dx, dy пикселях отсюда. За краем файла соседний кусок, если вещь составная
+            bool IsSolid(float2 uv, float2 texel, float dx, float dy, bool isEdgeSolid)
             {
-                float width, height;
-                _MainTex.GetDimensions(width, height);
-                float thick = _SnowCover * _Cap * (0.55 + 0.75 * Noise(float2(p.x * 2.3, floor(p.y * 0.5) * 7.1)));
-                float step = 1 / height;
-                for (int i = 1; i <= 8; i++)
+                uv += float2(dx, dy) * texel;
+                return any(uv < 0) || any(uv >= 1) ? isEdgeSolid : SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).a > 0.35;
+            }
+
+            float GetLight(float2 uv, float2 texel, float dx, float dy, float usual)
+            {
+                half4 c = SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv + float2(dx, dy) * texel, 0);
+                return c.a > 0.35 ? dot(c.rgb, half3(0.3, 0.59, 0.11)) : usual;
+            }
+
+            // Шапка сверху: на широком толстая, на досках и столбах тонкая. Меньше нуля — тень под ней
+            float GetCap(float2 uv, float2 texel, float2 p, float limit)
+            {
+                bool isBroad = IsSolid(uv, texel, 7, 0, false) && IsSolid(uv, texel, -7, 0, false);
+                float thick = _SnowCover * (isBroad ? limit : min(limit, 3.6)) + (Noise(float2(p.x * 2.7, 1.5)) - 0.5) * (isBroad ? 4 : 1);
+                [loop]
+                for (int i = 1; i <= 15; i++)
                 {
                     if (i > thick)
                     {
                         return 0;
                     }
 
-                    float above = uv.y + i * step;
-                    if (above >= 1 || SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, float2(uv.x, above), 0).a < 0.35)
+                    if (!IsSolid(uv, texel, 0, i, _EdgeSolid > 0.5))
                     {
-                        return i > thick - 1.4 ? 0.45 : 1;
+                        return i > thick - 1 ? -1 : 1;
                     }
                 }
 
                 return 0;
+            }
+
+            // Намёт у самой земли: снизу под этим пикселем уже пусто
+            bool IsBuried(float2 uv, float2 texel, float2 p)
+            {
+                if (uv.y > _Base * texel.y)
+                {
+                    return false;
+                }
+
+                float height = _SnowCover * (3.2 + 3.4 * Noise(float2(p.x * 2.1, 6.6)));
+                [loop]
+                for (int i = 1; i <= height; i++)
+                {
+                    if (!IsSolid(uv, texel, 0, -i, false))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            half3 PaintRoof(half3 c, float2 uv, float2 texel, float2 p)
+            {
+                // Своя насыпь: ровные ряды вдоль ската, сквозь них видно цвет крыши. Местами снег уже сполз
+                float rows = Noise(float2(p.x * 0.45, p.y * 2.6) + 51.3);
+                half3 snow = rows > 0.66 ? half3(0.955, 0.965, 0.975) : rows > 0.3 ? half3(0.905, 0.92, 0.94) : half3(0.855, 0.875, 0.905);
+                float bare = Noise(p * float2(0.42, 0.75) + 13.7) * 0.72 + Noise(p * float2(2.1, 3.4) + 2.9) * 0.28;
+                float lying = lerp(0.12, 0.79, saturate(_SnowCover * 1.25));
+                half3 painted = bare > lying + 0.02 ? c : bare > lying ? half3(0.68, 0.73, 0.8) : lerp(c, snow, 0.86);
+                // Кромка сверху и по бокам, по карнизу валик и тёмная черта под ним
+                float side = min(IsSolid(uv, texel, 1, 0, true) ? IsSolid(uv, texel, 2, 0, true) ? IsSolid(uv, texel, 3, 0, true) ? 9 : 3 : 2 : 1,
+                    IsSolid(uv, texel, -1, 0, true) ? IsSolid(uv, texel, -2, 0, true) ? IsSolid(uv, texel, -3, 0, true) ? 9 : 3 : 2 : 1);
+                side = min(side, IsSolid(uv, texel, 0, 1, true) ? IsSolid(uv, texel, 0, 2, true) ? IsSolid(uv, texel, 0, 3, true) ? 9 : 3 : 2 : 1);
+                painted = side < 1.5 ? half3(0.42, 0.47, 0.55) : side < 3.5 ? half3(1, 1, 1) : painted;
+                [loop]
+                for (int i = 1; i <= 6; i++)
+                {
+                    if (!IsSolid(uv, texel, 0, -i, true))
+                    {
+                        return i < 2 ? half3(0.27, 0.3, 0.37) : i < 3 ? half3(0.74, 0.79, 0.86) : half3(0.985, 0.99, 0.995);
+                    }
+                }
+
+                return painted;
             }
 
             half4 SeasonFragment(Varyings input) : SV_Target
@@ -121,24 +192,36 @@ Shader "TakeRoot/SeasonSprite"
                 float2 p = SnapToPixel(input.world);
                 bool isLeaf = _Leaves > 0 && IsLeaf(main.rgb);
                 half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p, TransformObjectToWorld(float3(0, 0, 0)).xy) : main.rgb;
-                if (_SnowCover > 0.001 && main.a > 0.35)
+                bool isSnow = false;
+                if (_SnowCover > 0.001 && main.a > 0.35 && (_Flat > 0.5 || _Cap > 0))
                 {
-                    float light = dot(main.rgb, half3(0.3, 0.59, 0.11));
+                    float2 size;
+                    _MainTex.GetDimensions(size.x, size.y);
+                    float2 texel = 1 / size;
+                    half3 before = painted;
                     if (_Flat > 0.5)
                     {
-                        // Рельеф черепицы и швы остаются видны сквозь снег
-                        float relief = SnowRelief(p);
-                        float depth = _SnowCover * 1.45 - 0.3 - relief * 0.95;
-                        painted = depth > 0 ? SnowTone(p) * lerp(0.86, 1, saturate(light * 2.2)) : painted;
+                        painted = PaintRoof(painted, input.uv, texel, p);
                     }
-                    else if (_Cap > 0)
+                    else
                     {
-                        float cap = GetCap(input.uv, p);
-                        // В листве снег ложится на светлые, верхние листья
-                        float onLeaves = isLeaf && light > lerp(0.75, 0.3, _SnowCover) + Noise(p * 1.3) * 0.12 ? 0.55 : 0;
-                        cap = max(cap, onLeaves);
-                        painted = lerp(painted, cap > 0.6 ? half3(0.95, 0.97, 1) : half3(0.85, 0.885, 0.93), cap > 0 ? lerp(0.75, 1, cap) : 0);
+                        float cap = GetCap(input.uv, texel, p, isLeaf ? 4 : _Cap);
+                        bool isGrass = main.g > main.r * 1.08 && main.g > main.b * 1.45 && input.uv.y < _Base * texel.y;
+                        painted = cap > 0 ? half3(0.965, 0.975, 0.985) : cap < 0 ? half3(0.74, 0.79, 0.86) : painted;
+                        if (isLeaf && cap == 0)
+                        {
+                            // Снег держится на освещённых верхах веток, между ними просветы
+                            float usual = dot(main.rgb, half3(0.3, 0.59, 0.11));
+                            float light = (usual + GetLight(input.uv, texel, 5, 0, usual) + GetLight(input.uv, texel, -5, 0, usual) + GetLight(input.uv, texel, 2, 3, usual) + GetLight(input.uv, texel, -3, -3, usual)) / 5;
+                            light += (Noise(p * 3.3) - 0.5) * 0.07 * (1 - _EdgeSolid * 0.6) - (1 - _SnowCover) * 0.22;
+                            bool isHole = Noise(p * 9.7) > lerp(0.74, 0.9, _EdgeSolid);
+                            painted = isHole || light < _SnowTone ? painted : light < _SnowTone + 0.012 ? half3(0.76, 0.805, 0.87) : light > _SnowTone + 0.06 ? half3(0.95, 0.96, 0.975) : half3(0.885, 0.905, 0.935);
+                        }
+
+                        painted = isGrass || IsBuried(input.uv, texel, p) ? half3(0.935, 0.948, 0.962) : painted;
                     }
+
+                    isSnow = any(painted != before);
                 }
 
                 half4 color = half4(painted, main.a) * input.color;
@@ -146,7 +229,10 @@ Shader "TakeRoot/SeasonSprite"
                 InputData2D inputData;
                 InitializeSurfaceData(color.rgb, color.a, SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, input.uv), half3(0, 0, 1), surfaceData);
                 InitializeInputData(input.uv, input.lightingUV, inputData);
-                return CombinedShapeLightShared(surfaceData, inputData);
+                half4 lit = CombinedShapeLightShared(surfaceData, inputData);
+                lit.rgb = isSnow ? min(lit.rgb, color.rgb * 1.02) : lit.rgb;
+                lit.rgb = TakeColor(lit.rgb, p);
+                return lit;
             }
             ENDHLSL
         }

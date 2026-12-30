@@ -2,11 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using LevelGeneration;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base");
 
         // Ниже этого лежит то, что плашмя: снег на него ложится вместе с землёй
         private const int GroundOrders = -90;
@@ -18,14 +19,34 @@ namespace Survival {
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _hedges;
+        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _ground;
+
+        // Продолжается ли изгородь за этим куском вверх и вниз: на стыке нет ни шапки, ни намёта
+        private readonly Dictionary<(bool isUp, bool isDown), Material> _hedges = new();
+
+        // Всё, что стоит на земле и отбрасывает тень
+        public List<SpriteRenderer> Standing { get; } = new();
 
         public SeasonSprites(Material material) {
             _trees = material;
             _objects = new Material(material);
             _objects.SetFloat(Leaves, 0f);
-            _hedges = new Material(material);
-            _hedges.SetFloat(OneHue, 1f);
+            foreach (bool isUp in new[] { false, true }) {
+                foreach (bool isDown in new[] { false, true }) {
+                    Material hedge = new(material);
+                    hedge.SetFloat(OneHue, 1f);
+                    hedge.SetFloat(EdgeSolid, isUp ? 1f : 0f);
+                    if (isDown) {
+                        hedge.SetFloat(Base, 0f);
+                    }
+
+                    _hedges[(isUp, isDown)] = hedge;
+                }
+            }
+
+            _ground = new Material(material);
+            _ground.SetFloat(Leaves, 0f);
+            _ground.SetFloat(Cap, 0f);
             _roofs = new Material(material);
             _roofs.SetFloat(Flat, 1f);
             _roofs.SetFloat(Leaves, 0f);
@@ -46,6 +67,7 @@ namespace Survival {
                 }
             }
 
+            HashSet<Vector2Int> hedges = new(district.Plan.Objects.Where(o => o.Type == FurnitureType.Bush).Select(o => o.Position));
             foreach (SpriteRenderer renderer in district.Root.GetComponentsInChildren<SpriteRenderer>(true)) {
                 if (renderer.sharedMaterial != usual || renderer.GetComponentInParent<Roof>(true) != null || renderer.GetComponentInParent<WallDecor>(true) != null) {
                     continue;
@@ -53,8 +75,17 @@ namespace Survival {
 
                 Vector3 position = GetOwner(renderer.transform, district.Root).position;
                 if (Storeys.GetStorey(position.y) == 0 && !indoors.Contains(Vector2Int.RoundToInt(position))) {
-                    renderer.sharedMaterial = renderer.sortingOrder < GroundOrders ? _grass : GetMaterial(renderer.sprite);
+                    bool isLying = renderer.sortingOrder < GroundOrders;
+                    renderer.sharedMaterial = isLying ? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
+                    if (!isLying && renderer.sprite != null && renderer.drawMode == SpriteDrawMode.Simple) {
+                        Standing.Add(renderer);
+                    }
                 }
+            }
+
+            // Дороги под снегом не меняются, но в тихий час сереют вместе со всеми
+            foreach (TilemapRenderer tilemap in district.Root.GetComponentsInChildren<TilemapRenderer>(true).Where(t => t.sharedMaterial == usual)) {
+                tilemap.sharedMaterial = _ground;
             }
 
             foreach (Renderer grass in district.Grass) {
@@ -62,9 +93,11 @@ namespace Survival {
             }
         }
 
-        private Material GetMaterial(Sprite sprite) {
+        private Material GetMaterial(Sprite sprite, Vector2Int cell, HashSet<Vector2Int> hedges) {
             string name = sprite == null ? string.Empty : sprite.name;
-            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Hedge) ? _hedges : Leafy.Any(name.StartsWith) ? _trees : _objects;
+            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : _objects;
+
+            bool IsHedge(int up) => hedges.Contains(cell + Vector2Int.up * up);
         }
 
         // Предмет целиком: его рисунок может быть сдвинут за стену, а стоит он на улице

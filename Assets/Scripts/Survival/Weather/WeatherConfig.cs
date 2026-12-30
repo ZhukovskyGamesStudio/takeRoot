@@ -37,9 +37,9 @@ namespace Survival {
             new WeatherSettings { Weather = WeatherType.Snow, MinHours = 4f, MaxHours = 9f, Temperature = 0f, Humidity = 8f, Sun = 0.5f, Wind = 0.25f, Tint = new Color(0.8f, 0.83f, 0.87f) },
             new WeatherSettings { Weather = WeatherType.Blizzard, MinHours = 3f, MaxHours = 6f, Temperature = -3f, Humidity = 10f, Sun = 0.25f, Wind = 1f, Tint = new Color(0.7f, 0.74f, 0.8f) },
             new WeatherSettings { Weather = WeatherType.QuietHour, MinHours = 3f, MaxHours = 4f, Sun = 0.6f, Tint = new Color(0.8f, 0.82f, 0.85f) },
-            new WeatherSettings { Weather = WeatherType.SecondMoon, MinHours = 7f, MaxHours = 8f, FromHour = 20f, ToHour = 23f, Sun = 0.9f, NightSun = 0.55f, Tint = new Color(0.8f, 1f, 1f), Glow = new Color(0.42f, 0.72f, 0.75f) },
-            new WeatherSettings { Weather = WeatherType.CopperRain, MinHours = 3f, MaxHours = 5f, Temperature = 1f, FixedHumidity = 80f, Sun = 0.5f, Wind = 0.2f, Tint = new Color(1f, 0.74f, 0.5f) },
-            new WeatherSettings { Weather = WeatherType.ReversedSnow, MinHours = 4f, MaxHours = 6f, Temperature = -1f, Sun = 0.6f, Tint = new Color(0.87f, 0.84f, 0.97f) }
+            new WeatherSettings { Weather = WeatherType.SecondMoon, MinHours = 7f, MaxHours = 8f, FromHour = 20f, ToHour = 23f, Sun = 0.9f, NightSun = 0.55f, Tint = new Color(0.86f, 0.96f, 1f), Glow = new Color(0.47f, 0.6f, 0.64f) },
+            new WeatherSettings { Weather = WeatherType.CopperRain, MinHours = 3f, MaxHours = 5f, Temperature = 1f, FixedHumidity = 80f, Sun = 0.5f, Wind = 0.2f, Tint = new Color(0.98f, 0.84f, 0.68f) },
+            new WeatherSettings { Weather = WeatherType.ReversedSnow, MinHours = 4f, MaxHours = 6f, Temperature = -1f, Sun = 0.6f, Tint = new Color(0.74f, 0.72f, 0.84f) }
         };
 
         // «Явление» просыпается не сразу и не каждый день

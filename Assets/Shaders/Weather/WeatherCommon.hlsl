@@ -9,7 +9,12 @@ float _SnowCover;
 float _Wetness;
 float _RainOnGround;
 float _AutumnLeaves;
+float _Grey;
 half4 _PuddleColor;
+half4 _PuddleLight;
+// Кучки листьев под кронами
+TEXTURE2D(_LeafPiles);
+SAMPLER(sampler_LeafPiles);
 float4 _WeatherRect;
 
 TEXTURE2D(_WeatherMask);
@@ -36,10 +41,18 @@ float2 SnapToPixel(float2 world)
     return (floor(world * PIXELS) + 0.5) / PIXELS;
 }
 
-// r — видно ли здесь небо, g — асфальт и тротуары
+// r — видно ли небо, g — асфальт и тротуары, b — отвесные доски и стены, a — может ли тут быть лужа
 half4 SampleWeatherMask(float2 world)
 {
     return SAMPLE_TEXTURE2D_LOD(_WeatherMask, sampler_WeatherMask, (world - _WeatherRect.xy) / _WeatherRect.zw, 0);
+}
+
+// Тихий час забирает цвет у всего под открытым небом, но не у комнат, куда заглянули
+half3 TakeColor(half3 color, float2 world)
+{
+    // Подвалы и верхние этажи лежат за краем карты
+    float2 uv = (world - _WeatherRect.xy) / _WeatherRect.zw;
+    return _Grey > 0.001 && all(uv > 0) && all(uv < 1) ? lerp(color, dot(color, half3(0.3, 0.59, 0.11)), _Grey * SampleWeatherMask(world).r) : color;
 }
 
 // Высота снега: пятнами сначала, сплошь потом
@@ -50,19 +63,13 @@ float SnowRelief(float2 p)
 
 float Drifts(float2 p)
 {
-    return Noise(p * float2(0.17, 0.26) + 31.7) * 0.7 + Noise(p * float2(0.45, 0.8) + 8.3) * 0.3;
+    return Noise(p * float2(0.5, 1.9) + 31.7) * 0.62 + Noise(p * float2(1.2, 4.3) + 8.3) * 0.38;
 }
 
-// Свет слева сверху, как у всех рисунков. Три ступени тона и ни одной больше: пологие сугробы, а не рябь
+// Свет слева сверху, как у всех рисунков. Наметённые ветром полосы, три близкие ступени
 half3 SnowTone(float2 p)
 {
-    float shade = (Drifts(p) - Drifts(p + float2(-0.45, 0.6))) * 2.4;
-    half3 snow = shade > 0.2 ? half3(0.97, 0.98, 0.985) : shade > -0.2 ? half3(0.925, 0.94, 0.955) : half3(0.86, 0.885, 0.92);
-    // Редкие комки, как пучки на траве
-    float2 pixel = floor(p * PIXELS);
-    float2 cell = floor(pixel / 41);
-    float2 at = pixel - cell * 41 - floor(3 + 32 * float2(Hash(cell + 1.1), Hash(cell.yx + 5.2)));
-    bool isLump = Hash(cell + 7.7) < 0.35 && at.x >= 0 && at.x < 4 && at.y >= 0 && at.y < 2;
-    return isLump ? (at.y > 0 ? half3(1, 1, 1) : half3(0.8, 0.835, 0.88)) : snow;
+    float shade = Drifts(p) - Drifts(p + float2(-0.22, 0.2));
+    return shade > 0.2 ? half3(0.955, 0.965, 0.975) : shade > -0.21 ? half3(0.915, 0.93, 0.945) : half3(0.868, 0.89, 0.92);
 }
 #endif
