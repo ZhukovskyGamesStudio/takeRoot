@@ -1,0 +1,189 @@
+using System;
+using System.Collections.Generic;
+using LevelGeneration;
+using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
+
+namespace Survival {
+    // Как погода выглядит: небо, осадки, лужи, снег на земле и на всём, что стоит на улице. На игру не влияет, у каждого игрока своя
+    public class WeatherView : IUpdatable {
+        // Выше дорог и люков, ниже пола домов
+        private const int GroundOrder = -96;
+        private const float ChangeHours = 0.12f, FastestTime = 1.5f, TimeLoop = 3000f;
+        private const string Materials = "Survival/";
+
+        private static readonly int WeatherTime = Shader.PropertyToID("_WeatherTime"), SnowCover = Shader.PropertyToID("_SnowCover"), Wetness = Shader.PropertyToID("_Wetness"),
+            RainOnGround = Shader.PropertyToID("_RainOnGround"), AutumnLeaves = Shader.PropertyToID("_AutumnLeaves"), PuddleColor = Shader.PropertyToID("_PuddleColor"),
+            RainColor = Shader.PropertyToID("_RainColor"), FlakeColor = Shader.PropertyToID("_FlakeColor"), MoteColor = Shader.PropertyToID("_MoteColor"), VeilColor = Shader.PropertyToID("_VeilColor"),
+            Rain = Shader.PropertyToID("_Rain"), Snow = Shader.PropertyToID("_Snow"), Fog = Shader.PropertyToID("_Fog"), FallingLeaves = Shader.PropertyToID("_FallingLeaves"),
+            Caustics = Shader.PropertyToID("_Caustics"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
+
+        private static readonly Color Puddle = new(0.36f, 0.44f, 0.53f, 0.72f), CopperPuddle = new(0.78f, 0.4f, 0.15f, 0.88f);
+
+        private readonly IWeatherService _weather;
+        private readonly ILightingService _lighting;
+        private readonly IUpdateService _updateService;
+        private readonly WeatherMask _mask;
+        private readonly Material _sky;
+        private readonly GameObject _root;
+        private readonly Dictionary<WeatherType, float> _shares = new();
+        private readonly List<WeatherType> _types = new((WeatherType[])Enum.GetValues(typeof(WeatherType)));
+        private Color _puddle = Puddle;
+        private float _time, _flash, _nextFlash;
+
+        public WeatherView(IWeatherService weather, ILightingService lighting, IUpdateService updateService, DistrictBuilder district) {
+            _weather = weather;
+            _lighting = lighting;
+            _updateService = updateService;
+            _root = new GameObject("Weather");
+            _mask = new WeatherMask(district.Plan, district.Root);
+            _sky = Object.Instantiate(Resources.Load<Material>(Materials + "SkyWeather"));
+            CreateLayer("Ground", district.Plan.Area, Resources.Load<Material>(Materials + "GroundWeather"), GroundOrder);
+            CreateLayer("Sky", district.Plan.Area, _sky, FindFogOrder() - 1);
+            new SeasonSprites(Resources.Load<Material>(Materials + "SeasonSprite")).Dress(district);
+            foreach (WeatherType type in _types) {
+                _shares[type] = 0f;
+            }
+
+            _weather.Jumped += SetAtOnce;
+            SetAtOnce();
+            _updateService.Register(this);
+        }
+
+        public void Update() {
+            float step = Time.timeScale > 0f ? Mathf.Max(_weather.HoursPassed, Time.unscaledDeltaTime / 90f) / ChangeHours : 0f;
+            foreach (WeatherType type in _types) {
+                _shares[type] = Mathf.MoveTowards(_shares[type], type == _weather.Weather.Value ? 1f : 0f, step);
+            }
+
+            // На ускорении дождь не превращается в мельтешение
+            _time = Mathf.Repeat(_time + Time.unscaledDeltaTime * Mathf.Min(Time.timeScale, FastestTime), TimeLoop);
+            _mask.Update();
+            Draw();
+        }
+
+        public void Dispose() {
+            _weather.Jumped -= SetAtOnce;
+            _updateService.Unregister(this);
+            Shader.SetGlobalFloat(SnowCover, 0f);
+            Shader.SetGlobalFloat(AutumnLeaves, 0f);
+            _mask.Dispose();
+            Object.Destroy(_sky);
+            Object.Destroy(_root);
+        }
+
+        private void SetAtOnce() {
+            foreach (WeatherType type in _types) {
+                _shares[type] = type == _weather.Weather.Value ? 1f : 0f;
+            }
+
+            Draw();
+        }
+
+        private void Draw() {
+            _lighting.SetSky(_weather.Sky);
+            float rain = _shares[WeatherType.Rain], downpour = _shares[WeatherType.Downpour], copper = _shares[WeatherType.CopperRain];
+            float snow = _shares[WeatherType.Snow], blizzard = _shares[WeatherType.Blizzard], reversed = _shares[WeatherType.ReversedSnow];
+            float falling = Mathf.Max(rain, downpour, copper);
+
+            Shader.SetGlobalFloat(WeatherTime, _time);
+            Shader.SetGlobalFloat(SnowCover, _weather.SnowCover);
+            Shader.SetGlobalFloat(Wetness, _weather.Wetness);
+            Shader.SetGlobalFloat(RainOnGround, falling);
+            Shader.SetGlobalFloat(AutumnLeaves, GetAutumn());
+            _puddle = copper > 0.5f ? Color.Lerp(_puddle, CopperPuddle, 0.02f) : _weather.Wetness < 0.05f || downpour > 0.5f ? Puddle : _puddle;
+            Shader.SetGlobalColor(PuddleColor, _puddle);
+
+            _sky.SetVector(Rain, new Vector4(rain * 0.45f + downpour + copper * 0.6f, rain * 9f + downpour * 15f + copper * 11f, 300f + rain * 320f + downpour * 560f + copper * 90f, rain * 0.12f + downpour * 0.3f));
+            _sky.SetColor(RainColor, Color.Lerp(new Color(0.74f, 0.83f, 0.93f, 0.6f), new Color(1f, 0.6f, 0.26f, 0.9f), copper));
+            _sky.SetVector(Snow, new Vector4(snow * 0.5f + blizzard * 0.95f + reversed * 0.55f, snow + blizzard * 1.7f - reversed, snow * 0.25f + blizzard * 3.4f, blizzard));
+            _sky.SetColor(FlakeColor, Color.Lerp(new Color(1f, 1f, 1f, 0f), new Color(0.88f, 0.82f, 1f, 0.85f), reversed));
+            _sky.SetFloat(Fog, _shares[WeatherType.Fog] + downpour * 0.25f + blizzard * 0.35f);
+            _sky.SetFloat(FallingLeaves, GetFallingLeaves());
+            _sky.SetFloat(Caustics, _shares[WeatherType.SecondMoon]);
+            DrawAir();
+            DrawLightning(downpour);
+        }
+
+        private void DrawAir() {
+            (float share, float amount, float rise, Color color) motes = default;
+            (float share, Color color) veil = default;
+            foreach (WeatherType type in _types) {
+                (float amount, float rise, Color mote, Color cover) = GetAir(type);
+                if (_shares[type] > motes.share) {
+                    motes = (_shares[type], amount, rise, mote);
+                    veil = (_shares[type], cover);
+                }
+            }
+
+            _sky.SetFloat(Motes, motes.amount * motes.share);
+            _sky.SetFloat(MotesRise, motes.rise);
+            _sky.SetColor(MoteColor, motes.color);
+            veil.color.a *= veil.share;
+            _sky.SetColor(VeilColor, veil.color);
+        }
+
+        // Пылинки в воздухе и дымка: по ним погоду узнают, даже если с неба ничего не падает
+        private static (float amount, float rise, Color mote, Color veil) GetAir(WeatherType type) => type switch {
+            WeatherType.QuietHour => (0.55f, 0f, new Color(0.95f, 0.96f, 0.98f, 0.95f), new Color(0.56f, 0.57f, 0.6f, 0.46f)),
+            WeatherType.SecondMoon => (0.4f, 9f, new Color(0.7f, 1f, 0.93f, 1f), new Color(0.15f, 0.75f, 0.72f, 0.1f)),
+            WeatherType.CopperRain => (0f, 0f, Color.clear, new Color(0.9f, 0.42f, 0.12f, 0.14f)),
+            WeatherType.ReversedSnow => (0.3f, 26f, new Color(0.8f, 0.68f, 1f, 1f), new Color(0.52f, 0.4f, 0.95f, 0.16f)),
+            WeatherType.Heat => (0.16f, 5f, new Color(1f, 0.93f, 0.65f, 0.8f), new Color(1f, 0.72f, 0.3f, 0.09f)),
+            WeatherType.Frost => (0.3f, 0f, new Color(0.88f, 0.97f, 1f, 0.95f), new Color(0.55f, 0.75f, 1f, 0.08f)),
+            _ => default
+        };
+
+        private void DrawLightning(float downpour) {
+            const float strength = 0.4f, fading = 1.6f;
+            _flash = Mathf.Max(0f, _flash - Time.deltaTime * fading);
+            if (downpour > 0.9f && _time > _nextFlash) {
+                _flash = strength;
+                _nextFlash = _time + Random.Range(6f, 18f);
+            } else if (_nextFlash - _time > TimeLoop / 2f) {
+                _nextFlash = _time;
+            }
+
+            _sky.SetFloat(Flash, _flash);
+        }
+
+        private float GetAutumn() {
+            const float turningDays = 2.5f, start = 0.35f;
+            float days = _weather.DayOfSeason - 1 + _weather.Hour / GameCalendar.HoursInDay;
+            return _weather.Season.Value switch {
+                Season.Autumn => Mathf.Clamp01(start + days / turningDays),
+                Season.Winter => 1f,
+                Season.Spring => Mathf.Clamp01(1f - days),
+                _ => 0f
+            };
+        }
+
+        private float GetFallingLeaves() => _weather.Season.Value == Season.Autumn && _weather.Weather.Value != WeatherType.QuietHour ? 0.12f + 0.4f * _weather.Wind : 0f;
+
+        // Туман войны закрывает и погоду
+        private static int FindFogOrder() {
+            int order = short.MaxValue;
+            foreach (TilemapTypeData data in Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                if (data.Type is TilemapType.FogOfWarBlack or TilemapType.FogOfWarGrey) {
+                    order = Mathf.Min(order, data.GetComponentInChildren<Renderer>(true).sortingOrder);
+                }
+            }
+
+            return order;
+        }
+
+        private void CreateLayer(string name, RectInt area, Material material, int order) {
+            Vector2 min = area.min - Vector2.one / 2f, max = min + area.size;
+            Mesh mesh = new() {
+                name = name, vertices = new Vector3[] { min, new(min.x, max.y), max, new(max.x, min.y) }, uv = new[] { Vector2.zero, Vector2.up, Vector2.one, Vector2.right }, triangles = new[] { 0, 1, 2, 0, 2, 3 }
+            };
+            GameObject layer = new(name);
+            layer.transform.SetParent(_root.transform, false);
+            layer.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = layer.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.sortingOrder = order;
+        }
+    }
+}
