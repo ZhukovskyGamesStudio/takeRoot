@@ -2,6 +2,7 @@ using System.Linq;
 using AI.Node;
 using AI.Node.Jobs;
 using CodeBase.Services;
+using Survival;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Profiling;
@@ -40,9 +41,12 @@ namespace AI {
         // Как быстро для него идёт время: в зыби медленнее, и нужды растут не так быстро
         public float TimeRate { get; set; } = 1f;
 
-        private const float AngryStress = 0.6f;
-        private const float SadStress = 0.25f;
-        private const float HappyLevel = 0.7f;
+        // Лицо меняется по тем же ступеням, что и настроение
+        private const float AngryMood = 15f, SadMood = 35f, HappyMood = 70f;
+        private IMoodService _mood;
+
+        // Все части на месте, поселенец живёт
+        public bool IsReady => _isInited;
 
         protected override void OnNetworkPostSpawn() {
             base.OnNetworkPostSpawn();
@@ -94,7 +98,7 @@ namespace AI {
                 return;
             }
 
-            SetMood(GetMood());
+            SetMood(GetFace());
 
             if (!IsOwner && !AdminManager.IsFakeOnline) {
                 return;
@@ -108,18 +112,14 @@ namespace AI {
             Profiler.EndSample();
         }
 
-        private Mood GetMood() {
-            Settler_Needs needs = Data.needs.Value;
-            if (Data.Condition == SettlerCondition.Breakdown || needs.StressData.Percentage >= AngryStress) {
+        private Mood GetFace() {
+            _mood ??= ServiceLocator.Container.Single<IMoodService>();
+            float mood = _mood.GetMood(this);
+            if (Data.Condition == SettlerCondition.Breakdown || mood < AngryMood) {
                 return Mood.Angry;
             }
 
-            if (needs.StressData.Percentage >= SadStress || needs.SatietyData.LowSatiety || needs.CareData.LowCare || needs.Energy.IsTired) {
-                return Mood.Sad;
-            }
-
-            bool isAllGood = needs.SatietyData.Percentage >= HappyLevel && needs.CareData.Percentage >= HappyLevel && needs.Energy.Percentage >= HappyLevel;
-            return isAllGood ? Mood.Happy : Mood.Neutral;
+            return mood < SadMood ? Mood.Sad : mood > HappyMood ? Mood.Happy : Mood.Neutral;
         }
 
         // Рабочее место, а если его загородили — любая свободная клетка рядом с постройкой
@@ -253,16 +253,6 @@ namespace AI {
             }
         }
 
-        public void StartBreakdown() {
-            Data.needs.Value.StressData.breakdownTimer = 0;
-            Data.Condition = SettlerCondition.Breakdown;
-        }
-
-        public void EndBreakdown() {
-            Data.Condition = SettlerCondition.Neutral;
-            Data.needs.Value.StressData.currentStress = Data.needs.Value.StressData.stressAfterBreakdown;
-        }
-
         public void Die(DeathCause cause) {
             if (GlobalGodmode) {
                 return;
@@ -380,6 +370,9 @@ namespace AI {
         Unknown,
         Hunger,
         Care,
-        Hp
+        Hp,
+        Cold,
+        Overheat,
+        Rust
     }
 }

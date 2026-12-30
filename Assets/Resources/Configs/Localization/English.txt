@@ -405,3 +405,141 @@
 всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
 Не дойти: {0}	Can't get there: {0}
 Не дойти до {0} из {1}: {2}	Can't reach {0} of {1}: {2}
+радость пробуждения	joy of awakening
+хочет жить лучше	wants a better life
+Колония растёт, и запросы вместе с ней: нужны музыка, свет и простор.	The colony grows and so do its wishes: music, light and space.
+засыхает без воды	withering without water
+почти разряжен	almost out of charge
+хочет пить	thirsty
+садится заряд	running low on charge
+зарос и завял	overgrown and wilted
+разболтались гайки	loose bolts
+давно без ухода	needs care
+валится с ног	exhausted
+не выспался	tired
+Постройте станцию ухода: за растениями ухаживают роботы, а за роботами растения.	Build a care station: robots care for plants and plants care for robots.
+Поставьте ещё одну постель.	Place one more bed.
+Наполните кулер или поставьте ещё один.	Refill the cooler or place another one.
+Нужна розетка с током или заряженная батарея.	A live socket or a charged battery is needed.
+бодрящий мороз	bracing frost
+приятное тепло	pleasant warmth
+приятная прохлада	pleasant coolness
+Поставьте печку, утеплите окна или перенесите постель в тепло.	Place a stove, insulate the windows or move the bed somewhere warm.
+Роботу нужно место потеплее.	The robot needs a warmer place.
+замерзает	freezing
+коченеет	stiff with cold
+холодно	cold
+прохладно	chilly
+Нужно место попрохладнее: тень или подвал.	A cooler place is needed: shade or a basement.
+Уберите станки и печку подальше или переселите в подвал.	Move machines and stoves away or resettle to a basement.
+сохнет от жары	drying out in the heat
+перегревается	overheating
+жарко	hot
+тепловато	a bit warm
+влажный воздух	humid air
+сухой и чистый воздух	dry clean air
+пересохший воздух	parched air
+сырость	damp
+Поставьте увлажнитель или таз с водой на батарею.	Place a humidifier or a basin of water on a radiator.
+Осушите комнату или найдите другую: вода может идти из открытого проёма.	Dry the room or find another one: damp may come through an open doorway.
+вдоволь света	plenty of light
+не хватает света	not enough light
+Переселите к окну или на улицу, зимой поможет фитолампа.	Move them to a window or outdoors, a grow lamp helps in winter.
+под ногами земля	soil underfoot
+скучает по земле	misses the soil
+Поставьте в доме грядку или клумбу.	Place a garden bed or a flower bed indoors.
+нет крыши над головой	no roof overhead
+Роботам нужна сухая комната или подвал.	Robots need a dry room or a basement.
+тесно	cramped
+Расселите поселенцев по разным комнатам.	Spread the settlers over more rooms.
+просторно	spacious
+хлам под ногами	junk underfoot
+Унесите вещи на склад.	Haul the things to a storage.
+вокруг полно добра	treasures all around
+пусто, ни одной вещи	empty, not a single thing
+Барахольщику нужны вещи на полу.	A hoarder needs things on the floor.
+идеальный порядок	perfect order
+порядок в комнате	tidy room
+наконец-то один	alone at last
+слишком много соседей	too many neighbours
+Одиночке нужна своя комната или тихий угол двора.	A loner needs their own room or a quiet corner of the yard.
+в хорошей компании	in good company
+не с кем поболтать	no one to talk to
+Поселите рядом с другими.	Settle them next to others.
+рядом свои	own kind nearby
+весёлый сосед	cheerful neighbour
+слишком тихо	too quiet
+светит вторая луна	the second moon shines
+не по себе от второй луны	uneasy under the second moon
+снег летит вверх	snow falls upwards
+явление давит	the phenomenon weighs down
+что-то надвигается	something is coming
+Скоро странная погода: чуткие чувствуют её заранее.	Strange weather is coming: the sensitive feel it in advance.
+греется на солнце	basking in the sun
+приятный дождик	pleasant rain
+промок под дождём	soaked in the rain
+медный дождь жжёт листья	copper rain burns leaves
+Уведите растения под крышу.	Take the plants under a roof.
+купается в медном дожде	bathing in copper rain
+страшно в темноте	scared of the dark
+Поставьте лампу или поселите у окна.	Place a lamp or settle them by a window.
+продрог	chilled through
+застыла смазка	grease has set
+вянет от холода	wilting from cold
+батарея замерзает	battery is freezing
+Срочно в тепло: печка, батарея, тёплая комната.	To warmth at once: a stove, a radiator, a warm room.
+листья повисли от жары	leaves droop from heat
+горячий корпус	hot casing
+засыхает	drying up
+плавится изоляция	insulation is melting
+Срочно в прохладу: подвал или улица ночью.	To a cool place at once: a basement or the street at night.
+скрипят суставы	creaky joints
+ржавчина разъедает	eaten by rust
+Держите в сухой комнате: ржавчина сойдёт сама, но нескоро.	Keep them in a dry room: rust goes away by itself, though slowly.
+спал на голой земле	slept on bare ground
+кто-то гудел всю ночь	someone hummed all night
+мёрз во сне	was cold while asleep
+душная ночь	stuffy night
+странные сны	strange dreams
+хорошо выспался	slept well
+своя зарядка	own charger
+поболтал с соседом	chatted with a neighbour
+отвёл душу	let off steam
+погиб друг	a friend died
+любит сухость	loves dryness
+Пьёт вдвое меньше и хорошо чувствует себя в сухом воздухе, но сырость не выносит.	Drinks half as much and enjoys dry air, but cannot stand damp.
+боится темноты	afraid of the dark
+На свету работает быстрее, а в тёмном месте ему страшно.	Works faster in the light, but gets scared in dark places.
+одиночка	loner
+Радуется, когда рядом никого, и устаёт от тесной компании.	Happy when nobody is around, tired by crowds.
+душа компании	life of the party
+Поднимает настроение всем вокруг, но сам тоскует без соседей.	Cheers up everyone around, but pines without neighbours.
+мерзляк	feels the cold
+Ему нужно заметно теплее остальных, зато жара нипочём.	Needs it noticeably warmer than others, but does not mind heat.
+моржовый мотор	walrus motor
+На морозе счастлив и работает быстрее, но перегревается раньше других.	Happy and faster in frost, but overheats sooner than others.
+гудит	hums
+Греет комнату не хуже батареи, но мешает спать всем рядом.	Heats the room like a radiator, but keeps everyone nearby awake.
+гудящий робот	humming robot
+барахольщик	hoarder
+Счастлив среди хлама и обыскивает быстрее, но в чистой комнате грустит.	Happy among junk and searches faster, but sad in a clean room.
+жаворонок	early bird
+До обеда работает быстрее всех, а к вечеру еле шевелится.	The fastest before noon, barely moves by evening.
+сова	night owl
+Ночью бодр и быстр, а утром раскачивается.	Brisk at night, slow in the morning.
+аккуратист	neat freak
+Первым берётся за уборку и радуется порядку, но хлам выводит его из себя.	First to tidy up and enjoys order, but junk drives them mad.
+чуткий к явлению	sensitive to the phenomenon
+Заранее чувствует странную погоду и любит аномалии, но сама она его пугает.	Feels strange weather in advance and likes anomalies, but the weather itself frightens them.
+приказы	orders
+починка	repair
+вода и ток	water and power
+исследования	research
+станки	workbenches
+грядки	garden beds
+стройка	building
+переноска	hauling
+уход	care
+холод	cold
+перегрев	overheating
+ржавчина	rust

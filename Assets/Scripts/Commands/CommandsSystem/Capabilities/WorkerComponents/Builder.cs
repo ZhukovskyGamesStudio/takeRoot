@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 namespace AI {
@@ -31,7 +32,7 @@ namespace AI {
 			_animator.LeanTo(buildingBlueprint);
 			_animator.PlayBuild();
 			while (!token.IsCancellationRequested) {
-				await _asyncRunner.Wait(buildTime, token);
+				await _asyncRunner.Wait(this.GetWorkTime(buildTime), token);
 				if (token.IsCancellationRequested) {
 					break;
 				}

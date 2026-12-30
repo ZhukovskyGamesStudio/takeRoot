@@ -1,6 +1,7 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 
 public class Destroyer : MonoBehaviour, IDestroyer {
@@ -44,7 +45,7 @@ public class Destroyer : MonoBehaviour, IDestroyer {
         _isDestroying = true;
         _animator.LeanTo(target);
         _animator.PlayHit();
-        await _asyncRunner.Wait(hitSpeedMultiplier, token);
+        await _asyncRunner.Wait(this.GetWorkTime(hitSpeedMultiplier), token);
         if (!token.IsCancellationRequested) {
             target.TakeDamage(damage);
             _animator.ResetToIdle();
