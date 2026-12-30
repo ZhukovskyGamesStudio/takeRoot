@@ -1,7 +1,8 @@
 namespace AI.Node.Jobs {
+	// Исследуют только вдвоём, растение и робот. onlyJoin — не начинать самому, а прийти к тому, кто уже ждёт у стола
 	public class Job_Research : Sequence{
-		public Job_Research(Settler settler, IResearchService researches) {
-			AddChild(new Action_FindResearchStationWithResearch(settler, researches));
+		public Job_Research(Settler settler, IResearchService researches, bool onlyJoin = false) {
+			AddChild(new Action_FindResearchStationWithResearch(settler, researches, onlyJoin));
 			var data = settler.Data;
 			
 			var move = new Selector()

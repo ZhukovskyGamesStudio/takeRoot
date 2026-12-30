@@ -67,10 +67,19 @@ public class ResourcesManager : IResourceManager {
     }
 
     public IResourceSource FindReachableResource(ResourceType type, IMovable mover) {
+        Resource nearest = null;
+        float best = float.MaxValue;
+        Vector3 from = mover is Component component ? component.transform.position : Vector3.zero;
         foreach (Resource resource in ExistingResourcesOnGround.Values) {
-            if (resource.Type == type && resource.Amount - resource.Reserved > 0 && mover.HasPath(resource.transform.position)) {
-                return resource;
+            float distance = (resource.transform.position - from).sqrMagnitude;
+            if (distance < best && resource.Type == type && resource.Unreserved > 0 && mover.HasPath(resource.transform.position)) {
+                nearest = resource;
+                best = distance;
             }
+        }
+
+        if (nearest != null) {
+            return nearest;
         }
 
         return _storages.FindReachableResource(type, mover);

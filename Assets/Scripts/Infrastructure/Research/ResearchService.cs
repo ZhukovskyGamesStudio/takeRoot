@@ -98,7 +98,9 @@ public class ResearchService : IResearchService {
     }
 
     public ResearchStation GetResearchStationWithResearch(Race race) {
-        return _researchStations.FirstOrDefault(r => r.HasResearch && (race == Race.Plants ? !r.plantResearcher : !r.robotResearcher));
+        Race other = race == Race.Plants ? Race.Robots : Race.Plants;
+        // Сначала к тому столу, где уже ждут
+        return _researchStations.Where(r => r.HasResearch && r.GetResearcher(race) == null).OrderByDescending(r => r.GetResearcher(other) != null).FirstOrDefault();
     }
 
     private void UpdateStationsData() {
