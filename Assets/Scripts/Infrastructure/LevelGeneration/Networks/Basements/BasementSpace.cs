@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -17,18 +18,51 @@ namespace LevelGeneration {
 
         private readonly List<Piece> _pieces = new();
 
-        // Массив, а не список: его проходят десятки тысяч раз на дом, и копировать куски дорого
+        // Куски рядом и их номера по полосам поперёк экрана: перебирать все дорого, это десятки тысяч раз на дом
+        private const float StripeSize = 1f;
+        private readonly List<List<int>> _stripes = new();
         private Piece[] _near = new Piece[0];
+        private int[] _nearStart = new int[0];
+        private float _stripesFrom;
 
-        // Цена уже посчитанных кусков: у соседних путей много общих
-        private readonly Dictionary<(Vector3, Vector3, BasementPipe), float> _known = new();
+        // Цена уже посчитанных кусков: у соседних путей много общих. Недосчитанная — та, что и так вышла за предел
+        private readonly Dictionary<Key, (float Cost, bool IsFull)> _known = new();
+        private BasementPipe _knownPipe;
+        private bool _isChanged = true;
 
         // Двери, марш, шахта и оборудование: их нельзя загораживать
         private readonly List<View> _views = new(), _nearViews = new();
         private readonly HashSet<Vector2Int> _walls = new();
 
+        // Те же стены сеткой: по ней искать быстрее
+        private bool[,] _wallMap;
+
         // У дома торцом «вдоль» на экране — вверх
         private readonly bool _isUpright;
+
+        private readonly struct Key : IEquatable<Key> {
+            private readonly Vector3 _from, _to;
+            private readonly BasementPipe _target;
+
+            public Key(Vector3 from, Vector3 to, BasementPipe target) {
+                _from = from;
+                _to = to;
+                _target = target;
+            }
+
+            public bool Equals(Key other) => _from.x == other._from.x && _from.y == other._from.y && _from.z == other._from.z && _to.x == other._to.x && _to.y == other._to.y && _to.z == other._to.z && ReferenceEquals(_target, other._target);
+
+            public override bool Equals(object other) => other is Key key && Equals(key);
+
+            public override int GetHashCode() {
+                const float step = 32f * 32f;
+                int hash = (int)(_from.x * step) * 397 ^ (int)(_from.y * step);
+                hash = hash * 397 ^ (int)(_from.z * step);
+                hash = hash * 397 ^ (int)(_to.x * step);
+                hash = hash * 397 ^ (int)(_to.y * step);
+                return hash * 397 ^ (int)(_to.z * step);
+            }
+        }
 
         // Прямоугольник на экране. Depth — где он стоит вглубь: загораживает только то, что ближе к нам
         private readonly struct View {
@@ -69,7 +103,7 @@ namespace LevelGeneration {
             public static bool IsSame(BasementPipe a, BasementPipe b) => b != null && a.Kind == b.Kind && a.IsReturn == b.IsReturn;
 
             // Две ветки подошли к одной точке с разных сторон: это крестовина
-            public static bool Meet(BasementPipe a, IReadOnlyList<Vector3> way, BasementPipe b) {
+            public static bool Meet(BasementPipe a, ReadOnlySpan<Vector3> way, BasementPipe b) {
                 const float near = 0.01f;
                 return IsSame(a, b) && b.Way != null && b.End == PipeEnd.Joint && a.End == PipeEnd.Joint && (way[^1] - b.Way[^1]).sqrMagnitude < near * near;
             }
@@ -99,7 +133,10 @@ namespace LevelGeneration {
             } / 32f;
         }
 
-        public void AddObstacle(Vector3 min, Vector3 max) => _pieces.Add(new Piece(min, max, 0f, _isUpright, null));
+        public void AddObstacle(Vector3 min, Vector3 max) {
+            _isChanged = true;
+            _pieces.Add(new Piece(min, max, 0f, _isUpright, null));
+        }
 
         // isDevice — лицо прибора: перед ним труба идёт, только если больше никак
         public void AddView(Rect area, float depth, bool isDevice) => _views.Add(new View(area, depth, isDevice ? DeviceCost : HitCost));
@@ -107,20 +144,48 @@ namespace LevelGeneration {
         // Насколько прямой кусок трубы загородит двери, марш и приборы
         public float CountHidden(Vector3 from, Vector3 to, float radius) {
             Piece piece = new(from, to, radius, _isUpright, null);
-            return _views.Where(v => piece.Hides(v, _isUpright)).Sum(v => v.Cost) / HideCost;
+            float cost = 0f;
+            foreach (View view in _views) {
+                cost += piece.Hides(view, _isUpright) ? view.Cost : 0f;
+            }
+
+            return cost / HideCost;
         }
 
         // Заденет ли кусок марш, шахту или проём и ляжет ли на экране поверх них
         public bool IsForbidden(Vector3 from, Vector3 to, float radius) {
             Piece piece = new(from, to, radius, _isUpright, null);
-            return _views.Any(v => v.IsForbidden && piece.Hides(v, _isUpright)) || _pieces.Any(p => p.Pipe == null && piece.Hits(p));
+            return IsForbidden(piece) || HitsObstacle(piece);
+        }
+
+        private bool IsForbidden(in Piece piece) {
+            foreach (View view in _views) {
+                if (view.IsForbidden && piece.Hides(view, _isUpright)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool HitsObstacle(in Piece piece) {
+            foreach (Piece other in _pieces) {
+                if (other.Pipe == null && piece.Hits(other)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Лежит ли на экране хоть одна труба поверх предмета на стене
         public bool IsBehindPipes(Rect area, float depth) => _pieces.Any(p => p.Pipe != null && p.Hides(new View(area, depth, 0f), _isUpright));
 
         // Клетка стены, уже вдоль и поперёк дома
-        public void AddWall(Vector2Int cell) => _walls.Add(cell);
+        public void AddWall(Vector2Int cell) {
+            _walls.Add(cell);
+            _wallMap = null;
+        }
 
         // Попадёт ли место в стену, которая уходит от него в direction или обратно
         public bool IsInSideWall(Vector3 place, Vector3 direction) {
@@ -130,68 +195,134 @@ namespace LevelGeneration {
             return IsWall(1) || IsWall(-1);
         }
 
-        public void Add(BasementPipe pipe, IReadOnlyList<Vector3> way) {
-            for (int i = 1; i < way.Count; i++) {
+        public void Add(BasementPipe pipe, ReadOnlySpan<Vector3> way) {
+            _isChanged = true;
+            for (int i = 1; i < way.Length; i++) {
                 _pieces.Add(new Piece(way[i - 1], way[i], GetRadius(pipe.Kind, pipe.Thickness), _isUpright, pipe));
             }
         }
 
-        public void Remove(BasementPipe pipe) => _pieces.RemoveAll(p => p.Pipe == pipe);
+        public void Remove(BasementPipe pipe) {
+            _isChanged = true;
+            _pieces.RemoveAll(p => p.Pipe == pipe);
+        }
 
         // Какие трубы он задевает. Проём, марш или оборудование — null
-        public List<BasementPipe> GetHits(BasementPipe pipe, IReadOnlyList<Vector3> way) {
+        public List<BasementPipe> GetHits(BasementPipe pipe, ReadOnlySpan<Vector3> way) {
             List<BasementPipe> hits = new();
-            for (int i = 1; i < way.Count; i++) {
+            for (int i = 1; i < way.Length; i++) {
                 Piece piece = new(way[i - 1], way[i], GetRadius(pipe.Kind, pipe.Thickness), _isUpright, pipe);
-                hits.AddRange(_pieces.Where(p => p.Pipe != pipe && piece.Hits(p) && !Piece.IsSame(pipe, p.Pipe)).Select(p => p.Pipe));
-                if (_views.Any(v => v.IsForbidden && piece.Hides(v, _isUpright))) {
+                foreach (Piece other in _pieces) {
+                    if (other.Pipe != pipe && piece.Hits(other) && !Piece.IsSame(pipe, other.Pipe) && !hits.Contains(other.Pipe)) {
+                        hits.Add(other.Pipe);
+                    }
+                }
+
+                if (IsForbidden(piece) && !hits.Contains(null)) {
                     hits.Add(null);
                 }
             }
 
-            return hits.Distinct().ToList();
+            return hits;
         }
 
         // Дальше будут считать пути только между этими местами вдоль дома: остальное им не помешает
-        public void Focus(float from, float to) {
+        public void Focus(BasementPipe pipe, float from, float to) {
             // На экране высота сдвигает трубу дома торцом вдоль него же
             float margin = _isUpright ? 7f : 1f;
-            _known.Clear();
+            // Ту же трубу ищут второй раз, уже дальше: посчитанное годится
+            if (_isChanged || _knownPipe != pipe) {
+                _known.Clear();
+            }
+
+            _isChanged = false;
+            _knownPipe = pipe;
             _near = _pieces.Where(p => p.Max.x > from - margin && p.Min.x < to + margin).ToArray();
+            FillStripes();
             _nearViews.Clear();
             _nearViews.AddRange(_views.Where(v => (_isUpright ? v.Area.yMax : v.Area.xMax) > from - margin && (_isUpright ? v.Area.yMin : v.Area.xMin) < to + margin));
         }
 
+        // Где кусок лежит вдоль дома на экране, с запасом на толщину соседа
+        private (float From, float To) GetSpan(in Piece piece) {
+            const float gap = 0.5f;
+            return _isUpright ? (piece.ScreenMin.y - gap, piece.ScreenMax.y + gap) : (piece.ScreenMin.x - gap, piece.ScreenMax.x + gap);
+        }
+
+        private int GetStripe(float place) => Mathf.Clamp(Mathf.FloorToInt((place - _stripesFrom) / StripeSize), 0, _stripes.Count - 1);
+
+        private void FillStripes() {
+            _stripes.ForEach(s => s.Clear());
+            float low = float.MaxValue, high = float.MinValue;
+            foreach (Piece piece in _near) {
+                (float from, float to) = GetSpan(piece);
+                (low, high) = (Mathf.Min(low, from), Mathf.Max(high, to));
+            }
+
+            _stripesFrom = _near.Length > 0 ? low : 0f;
+            int count = _near.Length > 0 ? Mathf.FloorToInt((high - low) / StripeSize) + 1 : 1;
+            while (_stripes.Count < count) {
+                _stripes.Add(new List<int>());
+            }
+
+            _nearStart = _nearStart.Length < _near.Length ? new int[_near.Length * 2] : _nearStart;
+            for (int i = 0; i < _near.Length; i++) {
+                (float from, float to) = GetSpan(_near[i]);
+                int last = GetStripe(to);
+                _nearStart[i] = GetStripe(from);
+                for (int j = _nearStart[i]; j <= last; j++) {
+                    _stripes[j].Add(i);
+                }
+            }
+        }
+
         // Чем путь плох, кроме длины. target и source — трубы, к которым он подключается. Дороже limit не считает
-        public float GetCost(BasementPipe pipe, IReadOnlyList<Vector3> way, BasementPipe target, BasementPipe source, float limit) {
+        public float GetCost(BasementPipe pipe, ReadOnlySpan<Vector3> way, BasementPipe target, BasementPipe source, float limit) {
             float cost = 0f;
-            for (int i = 1; i < way.Count && cost < limit; i++) {
-                (Vector3, Vector3, BasementPipe) key = (way[i - 1], way[i], target);
-                if (!_known.TryGetValue(key, out float known)) {
-                    known = GetPieceCost(pipe, way, i, target, source, limit, out bool isMeeting);
+            for (int i = 1; i < way.Length && cost < limit; i++) {
+                Key key = new(way[i - 1], way[i], target);
+                if (!_known.TryGetValue(key, out (float Cost, bool IsFull) known) || !known.IsFull && cost + known.Cost < limit) {
+                    known.Cost = GetPieceCost(pipe, way, i, target, source, limit - cost, out bool isMeeting);
+                    known.IsFull = known.Cost < limit - cost;
                     // Встреча веток зависит от того, где кончается весь путь
                     if (!isMeeting) {
                         _known[key] = known;
                     }
                 }
 
-                cost += known;
+                cost += known.Cost;
             }
 
             return cost;
         }
 
-        private float GetPieceCost(BasementPipe pipe, IReadOnlyList<Vector3> way, int index, BasementPipe target, BasementPipe source, float limit, out bool isMeeting) {
+        private float GetPieceCost(BasementPipe pipe, ReadOnlySpan<Vector3> way, int index, BasementPipe target, BasementPipe source, float limit, out bool isMeeting) {
             float radius = GetRadius(pipe.Kind, pipe.Thickness), cost = GetWallCells(way[index - 1], way[index], radius) * WallCost;
             Piece piece = new(way[index - 1], way[index], radius, _isUpright, pipe);
             isMeeting = false;
-            foreach (View view in _nearViews) {
-                cost += piece.Hides(view, _isUpright) ? view.Cost : 0f;
+            for (int i = 0; i < _nearViews.Count; i++) {
+                cost += piece.Hides(_nearViews[i], _isUpright) ? _nearViews[i].Cost : 0f;
             }
 
-            for (int i = 0; i < _near.Length; i++) {
+            (float from, float to) = GetSpan(piece);
+            int first = GetStripe(from), last = GetStripe(to);
+            for (int i = first; i <= last && cost < limit; i++) {
+                cost += GetStripeCost(pipe, way, index, piece, target, source, i, first, limit - cost, ref isMeeting);
+            }
+
+            return cost;
+        }
+
+        private float GetStripeCost(BasementPipe pipe, ReadOnlySpan<Vector3> way, int index, in Piece piece, BasementPipe target, BasementPipe source, int stripe, int first, float limit, ref bool isMeeting) {
+            float cost = 0f;
+            foreach (int i in _stripes[stripe]) {
                 if (cost >= limit) {
                     return cost;
+                }
+
+                // Длинный кусок лежит в нескольких полосах, а считается один раз
+                if (_nearStart[i] < stripe && stripe != first) {
+                    continue;
                 }
 
                 ref readonly Piece other = ref _near[i];
@@ -215,7 +346,7 @@ namespace LevelGeneration {
         }
 
         // На экране поворачивает ровно на чужой лежащей трубе: читается как врезка. Зависит от соседних кусков
-        private bool EndsOn(IReadOnlyList<Vector3> way, int index, in Piece piece, in Piece other, bool isSame, ref bool dependsOnWay) {
+        private bool EndsOn(ReadOnlySpan<Vector3> way, int index, in Piece piece, in Piece other, bool isSame, ref bool dependsOnWay) {
             if (isSame || piece.IsLying) {
                 return false;
             }
@@ -223,7 +354,7 @@ namespace LevelGeneration {
             float start = Piece.GetScreen(way[index - 1], _isUpright).y, end = Piece.GetScreen(way[index], _isUpright).y, direction = Mathf.Sign(end - start);
             bool isStartOn = start > other.ScreenMin.y && start < other.ScreenMax.y, isEndOn = end > other.ScreenMin.y && end < other.ScreenMax.y;
             dependsOnWay |= isStartOn || isEndOn;
-            return isStartOn && index > 1 && !Continues(way[index - 2], way[index - 1]) || isEndOn && index < way.Count - 1 && !Continues(way[index], way[index + 1]);
+            return isStartOn && index > 1 && !Continues(way[index - 2], way[index - 1]) || isEndOn && index < way.Length - 1 && !Continues(way[index], way[index + 1]);
 
             bool Continues(Vector3 from, Vector3 to) => (Piece.GetScreen(to, _isUpright).y - Piece.GetScreen(from, _isUpright).y) * direction > 0f;
         }
@@ -244,7 +375,18 @@ namespace LevelGeneration {
 
             return count;
 
-            bool IsWall(int along, int across) => _walls.Contains(isAlong ? new Vector2Int(along, across) : new Vector2Int(across, along));
+            bool IsWall(int along, int across) => isAlong ? IsWallAt(along, across) : IsWallAt(across, along);
+        }
+
+        private bool IsWallAt(int x, int y) {
+            if (_wallMap == null) {
+                _wallMap = new bool[_walls.Select(w => w.x).DefaultIfEmpty(0).Max() + 1, _walls.Select(w => w.y).DefaultIfEmpty(0).Max() + 1];
+                foreach (Vector2Int wall in _walls) {
+                    _wallMap[wall.x, wall.y] = true;
+                }
+            }
+
+            return x >= 0 && y >= 0 && x < _wallMap.GetLength(0) && y < _wallMap.GetLength(1) && _wallMap[x, y];
         }
     }
 }
