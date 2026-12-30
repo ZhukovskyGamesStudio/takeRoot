@@ -12,6 +12,10 @@ public class WarningsService : IWarningsService, IUpdatable {
     private const float START_DELAY = 3f;
     private const float ZOMBIE_ALERT_DISTANCE = 10f;
 
+    // С мелкой нуждой поселенец обычно справляется сам: строка появляется, если за это время не справился.
+    // И держится чуть дольше самой беды, чтобы не мигать
+    private const float PATIENCE = 20f, LINGER = 10f;
+
     private readonly IUpdateService _updateService;
     private readonly INotificationsService _notifications;
     private readonly INetworkService _network;
@@ -38,17 +42,17 @@ public class WarningsService : IWarningsService, IUpdatable {
 
         _warnings = new List<Warning> {
             new(NotificationType.Alarm, GetZombies),
-            new(NotificationType.Alarm, GetHungry),
-            new(NotificationType.Alarm, GetTired),
-            new(NotificationType.Alarm, GetUncared),
-            new(NotificationType.Warning, GetNoFoodSource),
-            new(NotificationType.Warning, GetNoBeds),
-            new(NotificationType.Warning, GetStorageProblem),
-            new(NotificationType.Warning, GetMissingMaterials),
-            new(NotificationType.Warning, GetNoResearch)
+            new(NotificationType.Alarm, GetHungry, PATIENCE),
+            new(NotificationType.Alarm, GetTired, PATIENCE),
+            new(NotificationType.Alarm, GetUncared, PATIENCE),
+            new(NotificationType.Warning, GetNoFoodSource, PATIENCE),
+            new(NotificationType.Warning, GetNoBeds, PATIENCE),
+            new(NotificationType.Warning, GetStorageProblem, PATIENCE),
+            new(NotificationType.Warning, GetMissingMaterials, PATIENCE),
+            new(NotificationType.Warning, GetNoResearch, PATIENCE)
         };
         _nextCheckTime = Time.unscaledTime + START_DELAY;
-        _raceSubscription = _network.MyRace.Skip(1).Subscribe(_ => _nextCheckTime = 0);
+        _raceSubscription = _network.MyRace.Skip(1).Subscribe(_ => SwitchRace());
         _updateService.Register(this);
     }
 
@@ -65,11 +69,26 @@ public class WarningsService : IWarningsService, IUpdatable {
     }
 
     public void Add(NotificationType type, Func<List<AI.Settler>, WarningData> get) {
-        _warnings.Add(new Warning(type, get));
+        _warnings.Add(new Warning(type, get, type == NotificationType.Alarm ? 0f : PATIENCE));
+    }
+
+    // Чужие строки убираем сразу, свои показываем без ожидания
+    private void SwitchRace() {
+        _nextCheckTime = 0;
+        foreach (Warning warning in _warnings) {
+            warning.ChangeTime = float.NegativeInfinity;
+        }
     }
 
     private void Refresh(Warning warning, List<AI.Settler> mySettlers) {
         WarningData data = warning.Get(mySettlers);
+        bool isShown = warning.Shown != null;
+        if (data != null == isShown) {
+            warning.ChangeTime = Time.time;
+        } else if (Time.time - warning.ChangeTime < (isShown ? Mathf.Min(LINGER, warning.Patience) : warning.Patience)) {
+            return;
+        }
+
         if (data == null) {
             if (warning.Shown != null) {
                 _notifications.NotificationRemoved?.Invoke(warning.Shown);
@@ -185,11 +204,16 @@ public class WarningsService : IWarningsService, IUpdatable {
     private class Warning {
         public readonly NotificationType Type;
         public readonly Func<List<AI.Settler>, WarningData> Get;
+        public readonly float Patience;
         public NotificationData Shown;
 
-        public Warning(NotificationType type, Func<List<AI.Settler>, WarningData> get) {
+        // Когда показанное в последний раз совпадало с делом
+        public float ChangeTime;
+
+        public Warning(NotificationType type, Func<List<AI.Settler>, WarningData> get, float patience = 0f) {
             Type = type;
             Get = get;
+            Patience = patience;
         }
     }
 }
