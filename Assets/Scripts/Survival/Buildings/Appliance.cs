@@ -152,7 +152,8 @@ namespace Survival {
                 overlay.sprite = _overlay;
                 overlay.sharedMaterial = _view.sharedMaterial;
                 overlay.sortingLayerID = _view.sortingLayerID;
-                overlay.sortingOrder = _view.sortingOrder + 1;
+                // Поверх прибора, но не поверх того, что стоит перед ним: опорная точка таких рисунков чуть ниже
+                overlay.sortingOrder = _view.sortingOrder;
                 overlay.spriteSortPoint = _view.spriteSortPoint;
             }
 

@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace Survival {
     // Занавес в проёме и утепление окна: держат тепло в комнате. Проём остаётся проходимым
+    [DefaultExecutionOrder(-10)]
     public class OpeningCover : MonoBehaviour, IPlacementRule {
         [SerializeField]
         private bool _isForWindow;
@@ -41,7 +42,8 @@ namespace Survival {
             return sprite;
         }
 
-        private void Awake() {
+        // Раньше CommandTarget: тот подгоняет зону клика под рисунок. В Awake места ещё нет, сеть ставит объект позже
+        private void Start() {
             Vector2Int cell = Vector2Int.RoundToInt(transform.position);
             if (!Openings.TryFind(cell, _isForWindow, out _area)) {
                 return;
