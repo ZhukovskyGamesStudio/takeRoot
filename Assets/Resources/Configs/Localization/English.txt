@@ -661,8 +661,8 @@
 Отведите их под крышу, в сухую комнату	Take them under a roof, to a dry room
 Затаиться	Lie low
 Отбой	All clear
-Отбой тревоги [X]	All clear [X]
-Затаиться [X]	Lie low [X]
+Отбой тревоги (X)	All clear (X)
+Затаиться (X)	Lie low (X)
 Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя	Everyone hides indoors, keeps quiet and turns off the lights. Helps against the crowd and the bear
 Толпа рядом, прячьтесь	The crowd is here, hide
 Толпа людей через {0}	Crowd of people in {0}

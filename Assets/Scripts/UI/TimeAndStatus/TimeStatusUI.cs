@@ -34,7 +34,7 @@ public class TimeStatusUI : NetworkBehaviour {
         _onChangeSpeed = onChangeSpeed;
         _gameSpeedView.Init(ChangeSpeed,isReadyToPause);
 
-        _dayStatusView.SetData(data);
+        _dayStatusView.SetData(data, ServiceLocator.Container.Single<Survival.IWeatherService>());
 
         _playerSwitch = ServiceLocator.Container.Single<IPlayerSwitchService>();
         _friendButton.onClick.AddListener(JumpToFriend);

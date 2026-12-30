@@ -71,7 +71,7 @@ namespace Survival {
         }
 
         private void ShowHiding(bool isAlarm) {
-            _view.SetHiding(Localization.Get(isAlarm ? "Отбой тревоги [X]" : "Затаиться [X]"), isAlarm ? _config.Bad : _config.Text,
+            _view.SetHiding(Localization.Get(isAlarm ? "Отбой тревоги (X)" : "Затаиться (X)"), isAlarm ? _config.Bad : _config.Text,
                 Localization.Get("Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя"));
         }
 

@@ -8,7 +8,7 @@ namespace Survival {
     public class ClimateLens : ILens {
         // Туман рисуется на тысячном слое
         private const int DimmingOrder = 1010, RoomOrder = 1011, LabelOrder = 1013;
-        private const float RoomAlpha = 0.55f, OutdoorTint = 0.3f;
+        private const float RoomAlpha = 0.42f, OutdoorTint = 0.3f;
         private static readonly Color Dimming = new(0.04f, 0.07f, 0.13f, 0.55f);
 
         private class RoomView {
