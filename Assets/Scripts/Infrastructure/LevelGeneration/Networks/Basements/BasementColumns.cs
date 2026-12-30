@@ -10,7 +10,7 @@ namespace LevelGeneration {
         private const int Size = 32;
 
         // Просвет до трубы и крана и общий кусок столбца, который ещё не считается, в пикселях
-        private const int Gap = 2, Short = 6;
+        private const int Gap = 2, WideGap = 6, Short = 6;
 
         private const float Near = 0.02f, InSpace = 2f / 32f;
 
@@ -46,7 +46,7 @@ namespace LevelGeneration {
         private readonly List<(RectInt Area, bool IsHeat)> _flanges = new();
         private List<PipeColumn> _columns;
         private bool _hasLamps = true, _isLeavingWall;
-        private int _newCovered, _leastCovered;
+        private int _newCovered, _leastCovered, _gap = Gap;
 
         // Где труба не встанет, сколько бы вещей она ни закрывала
         private readonly HashSet<(float Shift, float Lift)> _taken = new();
@@ -82,8 +82,15 @@ namespace LevelGeneration {
         // Вдоль внутри стены труба на рисунке обрывается и выныривает из торца: она отходит к грани
         private bool LeaveWalls(ref List<PipeColumn> all) {
             bool isAnyMoved = false;
+            foreach ((BasementPipe pipe, int index) in _basement.Pipes.Where(p => !p.IsBuried).Select(p => (p, GetIndexInWall(p))).Where(p => p.Item2 > 0).ToList()) {
+                // Сначала те, кому в стену незачем: место рядом с ней понадобится остальным
+                if (TurnBeforeWall(pipe, index, ref all)) {
+                    isAnyMoved = true;
+                }
+            }
+
             foreach (BasementPipe pipe in _basement.Pipes.Where(p => !p.IsBuried).ToList()) {
-                int index = Enumerable.Range(1, pipe.Way.Length - 1).FirstOrDefault(i => GetLengthInWall(pipe, pipe.Way[i - 1], pipe.Way[i]) > ShortInWall);
+                int index = GetIndexInWall(pipe);
                 if (index == 0) {
                     continue;
                 }
@@ -101,13 +108,79 @@ namespace LevelGeneration {
                 PipeColumn old = GetColumn(pipe, first, last);
                 if (LeaveWall(pipe, first, last, all) || LeaveWallPartly(pipe, index, first, last, all)) {
                     isAnyMoved = true;
-                    // Считать все столбцы заново долго
-                    all.RemoveAll(c => c.Look == old.Look && Mathf.Abs(c.Area.center.x - old.Area.center.x) <= 1f && c.Area.yMin < old.Area.yMax && c.Area.yMax > old.Area.yMin);
-                    all.AddRange(Enumerable.Range(1, pipe.Way.Length - 1).Where(i => pipe.Way[i - 1].x == pipe.Way[i].x).Select(i => GetColumn(pipe, i - 1, i)));
+                    Renew(pipe, old, all);
                 }
             }
 
             return isAnyMoved;
+        }
+
+        // Считать все столбцы заново долго
+        private void Renew(BasementPipe pipe, PipeColumn old, List<PipeColumn> all) {
+            all.RemoveAll(c => c.Look == old.Look && Mathf.Abs(c.Area.center.x - old.Area.center.x) <= 1f && c.Area.yMin < old.Area.yMax && c.Area.yMax > old.Area.yMin);
+            all.AddRange(Enumerable.Range(1, pipe.Way.Length - 1).Where(i => pipe.Way[i - 1].x == pipe.Way[i].x).Select(i => GetColumn(pipe, i - 1, i)));
+        }
+
+        private int GetIndexInWall(BasementPipe pipe) => Enumerable.Range(1, pipe.Way.Length - 1).FirstOrDefault(i => GetLengthInWall(pipe, pipe.Way[i - 1], pipe.Way[i]) is var length && (length > ShortInWall || length > CornerInWall && IsTurnInWall(pipe, i)));
+
+        // Поворот в толще стены: на рисунке колено сидит на её торце. Стояку деться некуда, он из этой стены и выходит, а кабель там незаметен
+        private bool IsTurnInWall(BasementPipe pipe, int index) {
+            if (IsCable(pipe) || pipe.Start == PipeEnd.Ceiling || pipe.End == PipeEnd.Ceiling) {
+                return false;
+            }
+
+            return IsTurn(index - 1, index - 2) || IsTurn(index, index + 1);
+
+            bool IsTurn(int at, int next) => next >= 0 && next < pipe.Way.Length && pipe.Way[next].x != pipe.Way[at].x && IsLongWall(Mathf.RoundToInt(pipe.Way[at].x), Mathf.RoundToInt(pipe.Way[at].y));
+        }
+
+        // Ветка, которая за поперечной стеной сворачивает к своей трубе, сворачивает ещё перед стеной: врезка едет по этой трубе следом
+        private bool TurnBeforeWall(BasementPipe pipe, int index, ref List<PipeColumn> all) {
+            Vector3[] before = pipe.Way;
+            Vector3 from = before[index - 1], corner = before[index];
+            if (IsCable(pipe) || pipe.End != PipeEnd.Joint || before.Length != index + 3 || before[index + 1].y != corner.y || before[index + 2].y != corner.y || before[index + 2].x != before[index + 1].x) {
+                return false;
+            }
+
+            int column = Mathf.RoundToInt(corner.x), wall = Mathf.RoundToInt(corner.y), sign = corner.y > from.y ? 1 : -1;
+            while (IsLongWall(column, wall)) {
+                wall -= sign;
+            }
+
+            Vector3 aside = Vector3.up * (wall - corner.y), joint = before[^1] + aside;
+            if (wall == Mathf.RoundToInt(corner.y) || (wall - from.y) * sign < 1f || !_basement.Pipes.Any(p => p != pipe && !p.IsBuried && IsSame(p, pipe) && IsOnRun(joint, p.Way, 0, p.Way.Length - 1))) {
+                return false;
+            }
+
+            Vector3[] way = before.Select((p, i) => i < index ? p : p + aside).ToArray();
+            // На нём самом никто не держится
+            if (_basement.Pipes.Any(p => p != pipe && !p.IsBuried && IsSame(p, pipe) && (IsHeld(p, p.Start, p.Way[0]) || IsHeld(p, p.End, p.Way[^1]))) || !IsFree(pipe, way)) {
+                return false;
+            }
+
+            int first = index - 1;
+            while (first > 0 && way[first - 1].x == corner.x) {
+                first--;
+            }
+
+            all ??= PipeTiler.GetColumns(_basement, PipeSheet.GetLooks(_basement));
+            PipeColumn old = GetColumn(pipe, first, index);
+            pipe.Way = way;
+
+            // Освободившееся место делит с соседями поровну
+            _columns = all;
+            _gap = WideGap;
+            _taken.Clear();
+            PipeColumn moved = GetColumn(pipe, first, index);
+            if (IsOnPipe(moved.Look, moved.Area, moved.Area.center.x)) {
+                Leave(pipe, first, index, moved, false);
+            }
+
+            _gap = Gap;
+            Renew(pipe, old, all);
+            return true;
+
+            bool IsHeld(BasementPipe other, PipeEnd end, Vector3 point) => end == PipeEnd.Joint && IsOnRun(point, before, 0, before.Length - 1) && !IsOnRun(point, way, 0, way.Length - 1) && !_basement.Pipes.Any(p => p != other && p != pipe && !p.IsBuried && IsSame(p, pipe) && IsOnRun(point, p.Way, 0, p.Way.Length - 1));
         }
 
         private PipeColumn GetColumn(BasementPipe pipe, int first, int last) {
@@ -122,8 +195,13 @@ namespace LevelGeneration {
             PipeLook look = column.Look;
             _taken.Clear();
             _columns = all;
+            // Сначала место с просветом пошире. Кабель тонкий, ему хватит и узкого
+            _gap = WideGap;
+            bool isMoved = !IsCable(pipe) && Leave(pipe, first, last, column, false);
+            _gap = Gap;
+            _taken.Clear();
+            bool isTight = IsOnPipe(look, column.Area, column.Area.center.x);
             // Закрыть щиток или вывеску лучше, чем идти в стене, а дверь и прибор нельзя
-            bool isMoved = false, isTight = IsOnPipe(look, column.Area, column.Area.center.x);
             for (_newCovered = 0; _newCovered <= MostCovered && !isMoved; _newCovered = _leastCovered) {
                 _leastCovered = int.MaxValue;
                 isMoved = Leave(pipe, first, last, column, false) || isTight && Leave(pipe, first, last, column, true);
@@ -195,7 +273,7 @@ namespace LevelGeneration {
         // own — свои же куски стоят на прежнем месте, остальные кабели того же вида чужие
         private bool IsOnPipe(PipeLook look, RectInt area, float? own = null) => GetNear(look, area, own).Any();
 
-        private IEnumerable<PipeColumn> GetNear(PipeLook look, RectInt area, float? own) => _columns.Where(c => (c.Look != look || own is { } x && Mathf.Abs(c.Area.center.x - x) > 1f) && c.Look != PipeLook.Tray && (c.IsTap || c.Area.height >= Short) && Mathf.Min(c.Area.yMax, area.yMax) - Mathf.Max(c.Area.yMin, area.yMin) > Short && c.Area.xMin < area.xMax + Gap && c.Area.xMax > area.xMin - Gap);
+        private IEnumerable<PipeColumn> GetNear(PipeLook look, RectInt area, float? own) => _columns.Where(c => (c.Look != look || own is { } x && Mathf.Abs(c.Area.center.x - x) > 1f) && c.Look != PipeLook.Tray && (c.IsTap || c.Area.height >= Short) && Mathf.Min(c.Area.yMax, area.yMax) - Mathf.Max(c.Area.yMin, area.yMin) > (_gap == Gap ? Short : Short * 2) && c.Area.xMin < area.xMax + _gap && c.Area.xMax > area.xMin - _gap);
 
         private bool IsOnFlange(PipeLook look, RectInt area) => _flanges.Any(f => !(f.IsHeat ? look <= PipeLook.ReturnThin : look is PipeLook.Cold or PipeLook.ColdThin) && Mathf.Min(f.Area.yMax, area.yMax) - Mathf.Max(f.Area.yMin, area.yMin) > Short && f.Area.xMin < area.xMax + Gap && f.Area.xMax > area.xMin - Gap);
 
@@ -230,7 +308,7 @@ namespace LevelGeneration {
                 sides = sides.Select(s => (s.Place, EntryStep)).ToList();
             }
 
-            float farthest = isInWall == null ? isEntry ? FarthestEntry : Farthest : isEntry ? EntryInWall : FarthestInWall;
+            float farthest = isEntry ? isInWall == null ? FarthestEntry : EntryInWall : isInWall == null || _gap == WideGap ? Farthest : FarthestInWall;
             for (float step = Step; step <= farthest; step += isInWall != null && step >= 1f ? Step * 2f : Step) {
                 foreach (float shift in new[] { step, -step }) {
                     // Дверь закроет и под самым потолком
@@ -252,7 +330,12 @@ namespace LevelGeneration {
                         }
 
                         bool isOnPipe = IsOnPipe(column.Look, area, column.Area.center.x) && !(isInWall == true && GetNear(column.Look, area, column.Area.center.x).All(GetNear(column.Look, column.Area, column.Area.center.x).Contains));
-                        if (IsOnFlange(column.Look, area) || isOnPipe) {
+                        if (IsOnFlange(column.Look, area) || isOnPipe || isInWall != null && (isStart && IsOnTee(cable, way[0], cable.Start) || isEnd && IsOnTee(cable, way[^1], cable.End))) {
+                            continue;
+                        }
+
+                        // Над дверью шаг вбок не ложится на самую коробку
+                        if (_gap == WideGap && Enumerable.Range(1, way.Length - 1).Any(i => way[i - 1].x != way[i].x && GetCovered(_basement, new[] { way[i - 1], way[i] }, WideGap * 2f / Size, false).Any(IsDoor))) {
                             continue;
                         }
 
@@ -272,6 +355,14 @@ namespace LevelGeneration {
             }
 
             return false;
+        }
+
+        // Врезка на новом месте не слипается с соседней
+        private bool IsOnTee(BasementPipe pipe, Vector3 point, PipeEnd end) {
+            const float apart = 0.5f;
+            return end == PipeEnd.Joint && _basement.Pipes.Any(p => p != pipe && !p.IsBuried && IsSame(p, pipe) && (p.Start == PipeEnd.Joint && IsClose(p.Way[0]) || p.End == PipeEnd.Joint && IsClose(p.Way[^1])));
+
+            bool IsClose(Vector3 other) => other.y == point.y && Mathf.Abs(other.z - point.z) < Near && Mathf.Abs(other.x - point.x) < apart;
         }
 
         // Стояк с коротким шагом при рисовании сразу встаёт на новое место
@@ -326,8 +417,26 @@ namespace LevelGeneration {
                 return null;
             }
 
+            // Поднятый хвост и опускается раньше: на экране он кончается там же, где кончался
+            int fall = last;
+            while (isAfter && lift > 0f && fall > first && way[fall].z != height) {
+                fall--;
+            }
+
+            if (isAfter && lift > 0f && fall < last && way[fall].y > way[first].y && way[fall + 1].y == way[fall].y && way[fall + 1].z < height) {
+                way[fall] += Vector3.down * lift;
+                way[fall + 1] += Vector3.down * lift;
+            }
+
             List<Vector3> lifted = new();
             for (int i = 0; i < way.Length; i++) {
+                // Сначала поднимается, потом шагает вбок
+                if (isAfter && i == first) {
+                    lifted.Add(way[first - 1] + Vector3.forward * lift);
+                } else if (isBefore && i == last + 1) {
+                    lifted.Add(way[i] + Vector3.forward * lift);
+                }
+
                 bool isEnd = i == 0 || i == way.Length - 1;
                 if (way[i].z != height || isAfter && i < first || isBefore && i > last || isEnd && (i == 0 ? cable.Start : cable.End) == PipeEnd.Device) {
                     lifted.Add(way[i]);
@@ -418,7 +527,7 @@ namespace LevelGeneration {
             // Держался только на нём, а теперь висит
             bool IsLeft(BasementPipe pipe, PipeEnd end, Vector3 point) => end == PipeEnd.Joint && IsOnRun(point, cable.Way, 0, cable.Way.Length - 1) && !IsOnRun(point, way, 0, way.Length - 1) && !_basement.Pipes.Any(p => p != pipe && p != cable && !p.IsBuried && IsSame(p, cable) && IsOnRun(point, p.Way, 0, p.Way.Length - 1));
 
-            bool IsLost(PipeEnd end, Vector3 point) => end == PipeEnd.Joint && Mathf.Abs(point.x - way[Mathf.Min(first + 1, way.Length - 1)].x) < Near && !Enumerable.Range(1, way.Length - 1).Any(i => IsOn(point, way[i - 1], way[i])) && !moved.Any(m => m.Key != cable && m.Key.Thickness == PipeThickness.Big);
+            bool IsLost(PipeEnd end, Vector3 point) => end == PipeEnd.Joint && Mathf.Abs(point.x - cable.Way[first].x - shift) < Near && !Enumerable.Range(1, way.Length - 1).Any(i => IsOn(point, way[i - 1], way[i])) && !moved.Any(m => m.Key != cable && m.Key.Thickness == PipeThickness.Big && IsOnRun(point, m.Value, 0, m.Value.Length - 1));
         }
 
         // Лоток, в который врезан кабель: врезка едет по нему, а его конец, если он был здесь, — следом
