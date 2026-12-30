@@ -131,8 +131,9 @@ namespace Survival {
             if (Vector2.Distance(Prey.transform.position, Position) < _config.HitRadius) {
                 _animator.PlayAttack();
                 _isAnimatedWalk = false;
-                _senses.Hurt(Prey, _config.HitWound);
+                AI.Settler victim = Prey;
                 LoseInterest();
+                _senses.Hurt(victim, _config.HitWound);
             }
         }
 

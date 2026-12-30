@@ -268,8 +268,9 @@ namespace Survival {
             }
 
             if (Vector2.Distance(Prey.transform.position, Position) < _config.HitRadius) {
-                _wounds.Wound(Prey, _config.HitWound, "задел медведь");
+                AI.Settler victim = Prey;
                 GiveUp(_config.IgnoreSeconds);
+                _wounds.Wound(victim, _config.HitWound, "задел медведь");
                 return;
             }
 
