@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Survival {
     // Беды выживания в общем списке предупреждений: кому плохо от места, где он стоит, и кто грустит
@@ -19,6 +20,14 @@ namespace Survival {
             }
 
             warnings.Add(NotificationType.Warning, GetSad);
+            mood.ConditionChanged += (settler, condition) => {
+                Vector2 place = settler.transform.position;
+                if (condition == AI.SettlerCondition.Breakdown) {
+                    notifications.Show(NotificationType.Alarm, Localization.Get("{0}: срыв", settler.Data.names.Name), place, Localization.Get("Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната"));
+                } else if (condition == AI.SettlerCondition.Inspiration) {
+                    notifications.Show(NotificationType.Info, Localization.Get("{0}: вдохновение", settler.Data.names.Name), place, Localization.Get("Работает заметно быстрее: дайте важное дело"));
+                }
+            };
             decay.Happened += step => notifications.Show(NotificationType.Alarm, DecayText.GetHappened(step), null, DecayText.GetAdviceKey(step.Kind));
             goals.Completed += goal => notifications.Show(NotificationType.Info, Localization.Get("Цель достигнута: {0}", goal.Title));
         }

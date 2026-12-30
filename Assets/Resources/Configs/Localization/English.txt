@@ -671,3 +671,7 @@
 Привязан к берлоге на {0} %. На нуле уйдёт насовсем	Attached to the den by {0}%. At zero it leaves for good
 ранен	wounded
 Раны лечат другие поселенцы: поднимите приоритет ухода	Other settlers treat wounds: raise the care priority
+{0}: срыв	{0}: breakdown
+{0}: вдохновение	{0}: inspired
+Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната	Ignores orders for now. Rest and a comfortable room will lift the mood
+Работает заметно быстрее: дайте важное дело	Works much faster: give them something important
