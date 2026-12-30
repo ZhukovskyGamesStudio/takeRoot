@@ -19,7 +19,7 @@ namespace Survival {
         public int LonersFromDay = 2;
 
         [Header("Повадки, клетки и секунды")]
-        public float WalkSpeed = 1.6f;
+        public float WalkSpeed = 2.1f;
         public float ChaseSpeed = 2.6f;
         public float SightInDark = 3.5f;
         public float SightInLight = 11f;
