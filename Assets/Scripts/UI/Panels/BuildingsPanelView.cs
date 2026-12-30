@@ -65,7 +65,7 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void OnEnable() {
         _infoPage.SetEmptyData();
-        ScrollToTop();
+        ScrollToFirst();
     }
 
     protected override void OnNetworkPostSpawn() {
@@ -146,14 +146,15 @@ public class BuildingsPanelView : NetworkBehaviour {
         }
 
         _categoryHeader.SetLocalized(_categoryNames[_currentCategory]);
-        ScrollToTop();
+        ScrollToFirst();
     }
 
-    private void ScrollToTop() {
+    // Сетка растёт снизу вверх: первые постройки лежат внизу
+    private void ScrollToFirst() {
         ScrollRect scroll = _gridItemsContainer.GetComponentInParent<ScrollRect>(true);
         if (scroll != null && isActiveAndEnabled) {
             Canvas.ForceUpdateCanvases();
-            scroll.verticalNormalizedPosition = 1f;
+            scroll.verticalNormalizedPosition = 0f;
         }
     }
 
