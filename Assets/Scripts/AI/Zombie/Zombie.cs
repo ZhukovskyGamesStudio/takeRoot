@@ -88,6 +88,7 @@ namespace AI {
 
         private void OnDisable() {
             ActiveObjects<Zombie>.Remove(this);
+            _update?.Unregister(this);
         }
     }
 }

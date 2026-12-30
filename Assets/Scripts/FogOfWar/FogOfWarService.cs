@@ -62,7 +62,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private readonly HashSet<Vector2Int> _blockingViews = new();
 
-    private bool _areBlockingViewsOutdated = true;
+    private bool _areObstaclesOutdated = true, _areDecorsOutdated = true;
 
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
 
@@ -100,16 +100,15 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     public bool IsExplored(Race race, Vector2Int cell) => _openedCellsD[race].Contains(cell);
 
     public void RefreshDecors() {
-        _areBlockingViewsOutdated = true;
+        _areDecorsOutdated = true;
     }
 
     private void OnObstaclesChanged() {
-        _areBlockingViewsOutdated = true;
+        _areObstaclesOutdated = true;
     }
 
     // Возвращает, поменялось ли то, что закрывает обзор. Мебель его не закрывает
     private bool FindAllBlockingViews() {
-        _areBlockingViewsOutdated = false;
         HashSet<Vector2Int> old = new(_blockingViews);
         _blockingViews.Clear();
         _blockingViews.UnionWith(_grid.Walls);
@@ -134,12 +133,14 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             return;
         }
 
-        bool isMapChanged = _areBlockingViewsOutdated;
-        if (isMapChanged) {
-            if (FindAllBlockingViews()) {
-                _walls.FindWalls();
-            }
+        // Мебель разбирают и ставят постоянно, а она обзор не закрывает: искать по всей сцене стены и крыши ради неё незачем
+        bool areViewsChanged = _areObstaclesOutdated && FindAllBlockingViews(), isMapChanged = areViewsChanged || _areDecorsOutdated;
+        _areObstaclesOutdated = _areDecorsOutdated = false;
+        if (areViewsChanged) {
+            _walls.FindWalls();
+        }
 
+        if (isMapChanged) {
             _wallDecors.FindDecors();
             _pipes.FindPipes();
             _roofs.FindRoofs();

@@ -28,7 +28,7 @@ namespace Survival {
         private readonly float _startTime;
         private List<Vector2Int> _habitPlaces;
         private float _arrival, _nextDrop;
-        private bool _isWarned;
+        private bool _isWarned, _isSceneCleared;
         private int _passes, _hurtsBefore;
 
         public bool IsPassing => _crowd.Count > 0;
@@ -65,6 +65,13 @@ namespace Survival {
             _update.Register(this);
         }
 
+        // Человек, поставленный в сцену ещё для нарисованной карты: в городе они ходят по своим привычкам
+        private static void RemoveDrawnGiants() {
+            foreach (AI.Zombie giant in ActiveObjects<AI.Zombie>.All.Where(z => z.Brain == null).ToList()) {
+                giant.gameObject.SetActive(false);
+            }
+        }
+
         private float PickHour() => Random.Range(_config.ArrivalHours.x, _config.ArrivalHours.y);
 
         public void Summon() {
@@ -75,6 +82,11 @@ namespace Survival {
         public void Update() {
             if (Time.time < _startTime) {
                 return;
+            }
+
+            if (!_isSceneCleared) {
+                _isSceneCleared = true;
+                RemoveDrawnGiants();
             }
 
             if (_loners.Count == 0 && _clock.Day >= _config.LonersFromDay) {
