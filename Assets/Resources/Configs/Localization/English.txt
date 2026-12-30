@@ -400,7 +400,7 @@
 рябь	ripple
 пусто	empty
 выломать\n(b)	break down\n(b)
-убрать хлам\n(g)	clear junk\n(g)
+убрать\n(g)	clean up\n(g)
 мешает закрытая дверь, её надо выломать	a closed door is in the way, break it down
 всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
 Не дойти: {0}	Can't get there: {0}

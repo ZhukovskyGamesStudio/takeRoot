@@ -10,7 +10,7 @@ namespace Survival {
         public static void AddToggles(CommandView view) {
             LootConfig config = ServiceLocator.Container.Single<IConfigsProvider>().Survival.Loot;
             Toggle like = view.Toggles[JobType.Destroy];
-            view.Toggles[JobType.Clean] = Copy(like, "Clean Toggle", "убрать хлам\n(g)", config.CleanIcon);
+            view.Toggles[JobType.Clean] = Copy(like, "Clean Toggle", "убрать\n(g)", config.CleanIcon);
             view.Toggles[JobType.BreakDoor] = Copy(like, "Break Door Toggle", "выломать\n(b)", config.BreakIcon);
         }
 
