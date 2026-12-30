@@ -63,7 +63,7 @@ namespace Survival {
             new WorkDefault(WorkType.Research, 2, 2),
             new WorkDefault(WorkType.Craft, 2, 2),
             new WorkDefault(WorkType.Farm, 3, 1),
-            new WorkDefault(WorkType.Build, 2, 2),
+            new WorkDefault(WorkType.Build, 3, 3),
             new WorkDefault(WorkType.Haul, 2, 2),
             new WorkDefault(WorkType.Care, 3, 3)
         };

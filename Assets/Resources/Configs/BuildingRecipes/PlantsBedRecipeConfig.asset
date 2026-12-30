@@ -21,7 +21,7 @@ MonoBehaviour:
   Ingridients:
     _serializedList:
     - Key: 16
-      Value: 10
+      Value: 6
     - Key: 1
       Value: 8
   RequiredResearch: 0

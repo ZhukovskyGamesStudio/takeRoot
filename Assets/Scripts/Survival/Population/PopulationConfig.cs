@@ -15,17 +15,17 @@ namespace Survival {
 
         [field: SerializeField]
         public List<ResourceData> PlantsKit { get; private set; } = new() {
-            new ResourceData { ResourceType = ResourceType.Planks, Amount = 25 },
+            new ResourceData { ResourceType = ResourceType.Planks, Amount = 12 },
             new ResourceData { ResourceType = ResourceType.Dirt, Amount = 20 },
-            new ResourceData { ResourceType = ResourceType.Cloth, Amount = 6 },
-            new ResourceData { ResourceType = ResourceType.Seeds, Amount = 3 }
+            new ResourceData { ResourceType = ResourceType.Cloth, Amount = 2 },
+            new ResourceData { ResourceType = ResourceType.Seeds, Amount = 1 }
         };
 
         [field: SerializeField]
         public List<ResourceData> RobotsKit { get; private set; } = new() {
-            new ResourceData { ResourceType = ResourceType.MetalScraps, Amount = 25 },
-            new ResourceData { ResourceType = ResourceType.Planks, Amount = 10 },
-            new ResourceData { ResourceType = ResourceType.Wire, Amount = 4 }
+            new ResourceData { ResourceType = ResourceType.MetalScraps, Amount = 16 },
+            new ResourceData { ResourceType = ResourceType.Planks, Amount = 4 },
+            new ResourceData { ResourceType = ResourceType.Wire, Amount = 2 }
         };
 
         // Спящие на клетке. Первый всегда в стартовом доме
