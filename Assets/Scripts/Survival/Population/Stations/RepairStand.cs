@@ -2,15 +2,16 @@ using System.Collections.Generic;
 using System.Linq;
 using CodeBase.Services;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Survival {
     // Чинит найденных роботов и собирает простейшего с нуля. Сначала детали, потом работа, потом заряд от ближайшего источника тока.
     // Считает только хост, клиенту ход починки не передаётся: город открыт лишь в соло
     [RequireComponent(typeof(CraftingStation), typeof(GridObject), typeof(Progress))]
     public class RepairStand : MonoBehaviour, IStationProject {
-        // Лежит на столешнице, а не перед ней
+        // Ступни на середине плиты, считая от опоры рисунка
         [SerializeField]
-        private Vector3 _lyingOffset = new(0.5f, 0.55f);
+        private Vector3 _lyingOffset = new(0f, 0.9f);
 
         private CraftingStation _station;
         private GridObject _grid;
@@ -19,6 +20,7 @@ namespace Survival {
         private IPopulationService _population;
         private ISleeperService _sleepers;
         private OrderSwitch[] _switches;
+        private Transform _view;
         private Sleeper _sleeper;
         private Stage _stage;
         private bool _isAssembling;
@@ -44,7 +46,7 @@ namespace Survival {
         }
 
         public void Put(Sleeper sleeper) {
-            sleeper.LieOn(transform.position + _lyingOffset);
+            sleeper.LieOn(_view, _lyingOffset);
             Begin(_config.RepairCost);
         }
 
@@ -63,6 +65,9 @@ namespace Survival {
         }
 
         private void Awake() {
+            _view = transform.Find("View");
+            // Стенд и робот на нём стоят в глубине как одна вещь: поселенец перед стендом закрывает обоих
+            _view.gameObject.AddComponent<SortingGroup>().sortingOrder = _view.GetComponent<SpriteRenderer>().sortingOrder;
             _station = GetComponent<CraftingStation>();
             _grid = GetComponent<GridObject>();
             _progress = GetComponent<Progress>().ProgressData;

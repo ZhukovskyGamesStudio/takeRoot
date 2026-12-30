@@ -48,7 +48,7 @@ namespace Survival {
             _info = info;
             _view = view;
             _icon = icon;
-            _iconFrames = config.SleepIcons;
+            _iconFrames = species.Race == Race.Robots ? config.SparkIcons : config.SleepIcons;
             _view.sprite = species.SleepingSprite;
             _icon.transform.localPosition = IconOffset;
             _collider = GetComponent<Collider2D>();
@@ -84,12 +84,13 @@ namespace Survival {
             _icon.enabled = true;
         }
 
-        // Рисуется поверх стенда, хотя и дальше его передней стенки: порядок остаётся поднятым
-        public void LieOn(Vector3 position) {
+        // Порядок остаётся поднятым: внутри рисунка стенда он выше столешницы
+        public void LieOn(Transform stand, Vector3 place) {
             _carrier = null;
             CarryBy = null;
             IsOnStand = true;
-            transform.position = position;
+            transform.SetParent(stand, false);
+            transform.localPosition = place;
             _icon.enabled = false;
         }
 

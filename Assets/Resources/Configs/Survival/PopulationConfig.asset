@@ -34,5 +34,10 @@ MonoBehaviour:
   - {fileID: -3647207761130881806, guid: c5559100ad8b93648b945b47d6ac0dca, type: 3}
   - {fileID: -6599591984423182765, guid: 83d81d5944ff8fb4a814b0e8dcaec5dd, type: 3}
   - {fileID: 6136847864602184992, guid: 4b57f6a928fd38d459626bd4ba8048dd, type: 3}
+  <SparkIcons>k__BackingField:
+  - {fileID: 21300000, guid: 46d359fce042410c8aba27b508f58dfa, type: 3}
+  - {fileID: 21300000, guid: b334a85a674c4f459981899f832160b9, type: 3}
+  - {fileID: 21300000, guid: dfefb1687601432e9f6b4a7db95381b9, type: 3}
+  - {fileID: 21300000, guid: 9759eb2f1f5b490db057e74d70e9952d, type: 3}
   <SleepingRobotInfo>k__BackingField: {fileID: 11400000, guid: 32ef870470454921b73f508f926e3ddf, type: 2}
   <SleepingPlantInfo>k__BackingField: {fileID: 11400000, guid: d32fa263025d42678d0d5f261ed2a554, type: 2}

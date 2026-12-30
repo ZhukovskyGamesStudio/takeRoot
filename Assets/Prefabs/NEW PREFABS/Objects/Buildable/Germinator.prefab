@@ -45,7 +45,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 933429075467480961, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: MultiplyGridOffset.y
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1266403541157989836, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: Data.MainInfoData
@@ -58,7 +58,7 @@ PrefabInstance:
     - target: {fileID: 1266403541157989836, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: Data.MainInfoData.Icon
       value: 
-      objectReference: {fileID: 21300000, guid: aa38da12154bf034bb29eb576b85fe19, type: 3}
+      objectReference: {fileID: 21300000, guid: 77d9f113046c4af3bd63edc0e6149888, type: 3}
     - target: {fileID: 1266403541157989836, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: Data.MainInfoData.Name
       value: "\u0432\u0435\u0440\u0441\u0442\u0430\u043A"
@@ -82,7 +82,7 @@ PrefabInstance:
     - target: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: aa38da12154bf034bb29eb576b85fe19, type: 3}
+      objectReference: {fileID: 21300000, guid: 06547c82ea33475ba87126da901d69d4, type: 3}
     - target: {fileID: 1323424012592844595, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -125,19 +125,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3575029597453831756, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Size.x
-      value: 2.0132027
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 3575029597453831756, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Size.y
-      value: 1.6220436
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3575029597453831756, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Offset.x
-      value: 0.50660133
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 3575029597453831756, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_Offset.y
-      value: 0.3110218
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3575029597453831756, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_SpriteTilingProperty.newSize.x
@@ -205,11 +205,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6692009469353226330, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.5
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 6692009469353226330, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -0.5
+      value: -0.3125
       objectReference: {fileID: 0}
     - target: {fileID: 7625625603824231622, guid: ebfc2a121b21be24dbef2d90b06d443e, type: 3}
       propertyPath: m_LocalPosition.x
@@ -337,5 +337,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _stages:
-  - {fileID: 21300000, guid: 9607953f64c714743b0ac5113a1963e5, type: 3}
-  _withered: {fileID: 0}
+  - {fileID: 21300000, guid: 20e840873c2445c2932b9330e979280c, type: 3}
+  - {fileID: 21300000, guid: 4e643acb195b4e3bb4fe121f8b031308, type: 3}
+  - {fileID: 21300000, guid: 16887c7f65ab4dc88578bc7b1fc82f64, type: 3}
+  - {fileID: 21300000, guid: 3471f2584de840a992b21d14423e034f, type: 3}
+  _withered: {fileID: 21300000, guid: 8d92b6c82e1f4e8d9b38203ac0504022, type: 3}
+  _front: {fileID: 21300000, guid: ceb7e598e1614754b3e3183b61a0832f, type: 3}

@@ -597,7 +597,7 @@
 На полу робот отдыхает вдвое дольше. Поставьте кровати роботов в прохладной комнате: в жаре они перегреваются.	A robot rests twice as long on the floor. Put robot beds in a cool room: they overheat in the warmth.
 кровати для роботов	beds for robots
 Починить новенького	Repair a newcomer
-В домах спят сломанные тостеры и лампы, над ними видно «Z». Постройте ремонтный стенд у розетки или батареи, прикажите отнести на него находку и принесите детали.	Broken toasters and lamps sleep in the houses with a “Z” above them. Build a repair stand next to a socket or a battery, order the find carried there and bring parts.
+В домах спят сломанные тостеры и лампы, над ними мерцает искра. Постройте ремонтный стенд у розетки или батареи, прикажите отнести на него находку и принесите детали.	Broken toasters and lamps sleep in the houses, a spark flickers above them. Build a repair stand next to a socket or a battery, order the find carried there and bring parts.
 построить ремонтный стенд	build a repair stand
 починить робота	repair a robot
 Осмотреть свой дом	Look around your house

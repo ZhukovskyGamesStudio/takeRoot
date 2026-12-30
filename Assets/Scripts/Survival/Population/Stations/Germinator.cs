@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CodeBase.Services;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Survival {
     // Растит нового поселенца из семян. Быстро растёт в тепле, на свету и политый, на холоде и сухим чахнет.
@@ -17,9 +18,13 @@ namespace Survival {
         [SerializeField]
         private Sprite _withered;
 
-        // Земля в ящике выше его передней стенки
+        // Передняя стенка и плёнка поверх ростка
         [SerializeField]
-        private Vector3 _sproutOffset = new(0.5f, 0.2f);
+        private Sprite _front;
+
+        // Земля в ящике, считая от опоры рисунка
+        [SerializeField]
+        private Vector3 _sproutOffset = new(0f, 0.25f);
 
         private SpriteRenderer _sprout;
         private CraftingStation _station;
@@ -72,18 +77,26 @@ namespace Survival {
                 new OrderSwitch("прорастить ромашку", () => new RectInt(Cell, new Vector2Int(_grid.SizeX, _grid.SizeY)), GetState, () => !IsGrowing && (_isOrdered || _population.HasRoomFor(Race.Plants)), ToggleOrder, () => _isOrdered || IsGrowing, () => IsGrowing ? GetSpeed() > 0f : !_isOrdered || _station.HasRequired)
             };
             _hour = _time.Hours;
-            _sprout = CreateSprout(transform.Find("View").GetComponent<SpriteRenderer>());
+            _sprout = CreateLayers(transform.Find("View").GetComponent<SpriteRenderer>());
             Show();
         }
 
-        private SpriteRenderer CreateSprout(SpriteRenderer box) {
-            SpriteRenderer sprout = new GameObject("Sprout").AddComponent<SpriteRenderer>();
-            sprout.transform.SetParent(transform, false);
+        // Росток стоит внутри ящика, а в глубине сцены ящик и росток — одна вещь
+        private SpriteRenderer CreateLayers(SpriteRenderer back) {
+            SpriteRenderer sprout = CreateLayer(back, "Sprout", 1);
             sprout.transform.localPosition = _sproutOffset;
-            sprout.sharedMaterial = box.sharedMaterial;
-            sprout.sortingLayerID = box.sortingLayerID;
-            sprout.sortingOrder = box.sortingOrder + 1;
+            CreateLayer(back, "Front", 2).sprite = _front;
+            back.gameObject.AddComponent<SortingGroup>().sortingOrder = back.sortingOrder;
             return sprout;
+        }
+
+        private static SpriteRenderer CreateLayer(SpriteRenderer back, string title, int order) {
+            SpriteRenderer layer = new GameObject(title).AddComponent<SpriteRenderer>();
+            layer.transform.SetParent(back.transform, false);
+            layer.sharedMaterial = back.sharedMaterial;
+            layer.sortingLayerID = back.sortingLayerID;
+            layer.sortingOrder = back.sortingOrder + order;
+            return layer;
         }
 
         private void OnEnable() {

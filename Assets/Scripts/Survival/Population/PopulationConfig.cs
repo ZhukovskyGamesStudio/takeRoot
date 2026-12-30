@@ -40,6 +40,10 @@ namespace Survival {
         public List<Sprite> SleepIcons { get; private set; } = new();
 
         [field: SerializeField]
+        [field: Tooltip("Мерцает над роботами, которых можно починить")]
+        public List<Sprite> SparkIcons { get; private set; } = new();
+
+        [field: SerializeField]
         public MainInfoData SleepingRobotInfo { get; private set; }
 
         [field: SerializeField]
