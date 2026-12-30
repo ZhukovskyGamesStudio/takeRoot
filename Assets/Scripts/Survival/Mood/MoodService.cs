@@ -9,7 +9,8 @@ namespace Survival {
     public class MoodService : IMoodService, IUpdatable {
         private const float UpdateInterval = 1f;
         private const float MaxStep = 5f;
-        private const float DeadCheckInterval = 10f;
+        private const string GriefKey = "погиб друг";
+        private const float DeadCheckInterval = 2f;
 
         private readonly IUpdateService _updateService;
         private readonly INetworkService _network;
@@ -84,7 +85,10 @@ namespace Survival {
                 }
             }
 
-            ForgetDead();
+            if (Time.time >= _nextDeadCheck) {
+                _nextDeadCheck = Time.time + DeadCheckInterval;
+                MournDead();
+            }
         }
 
         private void UpdateMind(SettlerMind mind) {
@@ -163,14 +167,16 @@ namespace Survival {
             return mind;
         }
 
-        private void ForgetDead() {
-            if (Time.time < _nextDeadCheck) {
-                return;
-            }
-
-            _nextDeadCheck = Time.time + DeadCheckInterval;
-            foreach (AI.Settler dead in _minds.Keys.Where(s => s == null).ToList()) {
+        private void MournDead() {
+            foreach (AI.Settler dead in _minds.Keys.Where(s => s == null || s.Data.Dead).ToList()) {
                 _minds.Remove(dead);
+                if (dead == null) {
+                    continue;
+                }
+
+                foreach (AI.Settler friend in ActiveObjects<AI.Settler>.All) {
+                    Remember(friend, GriefKey, friend.Race == dead.Race ? -_config.Grief : -_config.Grief / 2f, _config.GriefHours);
+                }
             }
         }
 
