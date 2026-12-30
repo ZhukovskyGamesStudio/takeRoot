@@ -1193,7 +1193,7 @@ namespace LevelGeneration {
                         foreach (int shift in new[] { side, -side }) {
                             Vector3Int place = joint + Vector3Int.right * shift;
                             List<Vector3Int> points = new() { new Vector3Int(place.x, y, top.z), place, joint };
-                            if (!IsRoom(place) || !IsFree(path, points, place.x, 1) || isStrict && (IsOnLevel(path, points[0]) || IsAtSide(points[0]))) {
+                            if (!IsRoom(place) || !IsFree(path, points, place.x, 1) || isStrict && (IsOnLevel(path, points[0]) || IsAtSide(points[0]) || IsUnderCup(path, place, joint))) {
                                 continue;
                             }
 
@@ -1211,6 +1211,12 @@ namespace LevelGeneration {
         private bool IsAtSide(Vector3Int top) {
             const int half = 9;
             return new[] { half, -half }.Any(s => !IsRoom(top + Vector3Int.right * s) || IsOverSideWall(top + Vector3Int.right * s));
+        }
+
+        // Отвод прошёл бы под чужой чашкой, и стояк упёрся бы в её плиту
+        private bool IsUnderCup(Path path, Vector3Int from, Vector3Int to) {
+            const int half = 9, height = 14;
+            return _paths.Any(p => p != path && p.Start == PipeEnd.Ceiling && Mathf.Abs(GetScreen(p.Points[0]) - GetScreen(from)) < height && p.Points[0].x > Mathf.Min(from.x, to.x) - half && p.Points[0].x < Mathf.Max(from.x, to.x) + half);
         }
 
         private bool IsOnLevel(Path path, Vector3Int top) {
