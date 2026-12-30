@@ -25,7 +25,9 @@ namespace Survival {
         private readonly int _groundOrder;
         private readonly List<Vector3> _vertices = new();
         private readonly List<Vector4> _strips = new();
-        private readonly List<Vector2> _outwards = new();
+        private readonly List<Vector4> _outwards = new();
+        private readonly List<Vector2> _uvs = new();
+        private float _start, _end;
         private readonly List<int> _triangles = new();
 
         public SnowStrips(Material material, Transform root, int groundOrder) {
@@ -37,6 +39,8 @@ namespace Survival {
         public void Create(DistrictPlan plan) {
             foreach (RoadLine road in plan.Roads.Where(r => !r.IsTrack && !r.IsPocket)) {
                 float along = 0f, half = road.Width / 2f;
+                _start = 0f;
+                _end = Enumerable.Range(1, road.Points.Count - 1).Sum(i => Vector2.Distance(road.Points[i - 1], road.Points[i]));
                 for (int i = 1; i < road.Points.Count; i++) {
                     AddLine(road.Points[i - 1], road.Points[i], along, half, half + (road.HasSidewalks ? 0f : NoKerb), Road);
                     along += Vector2.Distance(road.Points[i - 1], road.Points[i]);
@@ -98,7 +102,8 @@ namespace Survival {
             Vector2 outward = across.normalized;
             _vertices.AddRange(new Vector3[] { from, from + across, to + across, to });
             _strips.AddRange(new[] { stripFrom, new Vector4(stripFrom.x, stripTo.y, stripFrom.z, stripFrom.w), stripTo, new Vector4(stripTo.x, stripFrom.y, stripFrom.z, stripFrom.w) });
-            _outwards.AddRange(Enumerable.Repeat(outward, 4));
+            _outwards.AddRange(Enumerable.Repeat(new Vector4(outward.x, outward.y, _start, _end), 4));
+            _uvs.AddRange(new Vector2[4]);
             _triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
         }
 
@@ -109,7 +114,7 @@ namespace Survival {
 
             Mesh mesh = new() { name = name, indexFormat = IndexFormat.UInt32 };
             mesh.SetVertices(_vertices);
-            mesh.SetUVs(0, _outwards);
+            mesh.SetUVs(0, _uvs);
             mesh.SetUVs(1, _strips);
             mesh.SetUVs(2, _outwards);
             mesh.SetTriangles(_triangles, 0);
@@ -123,6 +128,7 @@ namespace Survival {
             _vertices.Clear();
             _strips.Clear();
             _outwards.Clear();
+            _uvs.Clear();
             _triangles.Clear();
         }
     }

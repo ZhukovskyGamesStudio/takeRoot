@@ -47,7 +47,7 @@ namespace Survival {
             new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
             // На нарисованной карте города нет плана, по которому ложится снег
             if (_district != null) {
-                new SkyWeatherView(Single<IWeatherService>(), Single<ILightingService>(), Single<IUpdateService>(), _district);
+                new SkyWeatherView(Single<IWeatherService>(), Single<ILightingService>(), Single<IUpdateService>(), _district, Single<IFogOfWarService>());
             }
         }
 

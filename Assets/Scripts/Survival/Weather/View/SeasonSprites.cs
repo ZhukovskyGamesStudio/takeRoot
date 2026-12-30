@@ -7,7 +7,10 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink");
+
+        // Трава у стены короткая и тонет в намёте на столько пикселей
+        private const float TuftSink = 13f;
 
         // Ниже этого лежит то, что плашмя: снег на него ложится вместе с землёй
         private const int GroundOrders = -90;
@@ -20,6 +23,8 @@ namespace Survival {
         private const float AlmostNone = 0.001f;
 
         private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _ground, _tufts;
+
+        private readonly Dictionary<string, Material> _tops = new();
 
         // Продолжается ли изгородь за этим куском вверх и вниз: на стыке нет ни шапки, ни намёта
         private readonly Dictionary<(bool isUp, bool isDown), Material> _hedges = new();
@@ -46,6 +51,8 @@ namespace Survival {
 
             _tufts = new Material(material);
             _tufts.SetFloat(Mottled, 1f);
+            _tufts.SetFloat(Base, 0f);
+            _tufts.SetFloat(Sink, TuftSink);
             _ground = new Material(material);
             _ground.SetFloat(Leaves, 0f);
             _ground.SetFloat(Cap, 0f);
@@ -71,7 +78,13 @@ namespace Survival {
 
             HashSet<Vector2Int> hedges = new(district.Plan.Objects.Where(o => o.Type == FurnitureType.Bush).Select(o => o.Position));
             foreach (SpriteRenderer renderer in district.Root.GetComponentsInChildren<SpriteRenderer>(true)) {
-                if (renderer.sharedMaterial != usual || renderer.GetComponentInParent<Roof>(true) != null || renderer.GetComponentInParent<WallDecor>(true) != null) {
+                if (renderer.sharedMaterial != usual || renderer.GetComponentInParent<Roof>(true) != null) {
+                    continue;
+                }
+
+                if (renderer.GetComponentInParent<WallDecor>(true) != null) {
+                    // Козырёк под снегом, остальное на стене в тихий час сереет вместе с ней
+                    renderer.sharedMaterial = SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _ground;
                     continue;
                 }
 
@@ -97,7 +110,7 @@ namespace Survival {
 
         private Material GetMaterial(Sprite sprite, Vector2Int cell, HashSet<Vector2Int> hedges) {
             string name = sprite == null ? string.Empty : sprite.name;
-            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : _objects;
+            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : SnowyTops.Find(name, _objects, _tops) ?? _objects;
 
             bool IsHedge(int up) => hedges.Contains(cell + Vector2Int.up * up);
         }

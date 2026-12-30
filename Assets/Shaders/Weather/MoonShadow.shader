@@ -4,6 +4,7 @@ Shader "TakeRoot/MoonShadow"
     Properties
     {
         [HideInInspector] _MainTex("Diffuse", 2D) = "white" {}
+        _IsFlat("Rectangle on the ground", Float) = 0
     }
 
     SubShader
@@ -41,7 +42,10 @@ Shader "TakeRoot/MoonShadow"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
-            float _MoonShadow;
+
+            CBUFFER_START(UnityPerMaterial)
+                float _IsFlat;
+            CBUFFER_END
 
             // Куда уходит верхушка на клетку высоты
             static const float2 Lean = float2(-0.62, 0.34);
@@ -55,6 +59,7 @@ Shader "TakeRoot/MoonShadow"
                 float bottom = TransformObjectToWorld(float3(0, 0, 1)).z - TransformObjectToWorld(float3(0, 0, 0)).z;
                 float height = input.positionOS.y - bottom;
                 float3 world = TransformObjectToWorld(float3(input.positionOS.x + Lean.x * height, bottom + Lean.y * height, 0));
+                world = _IsFlat > 0.5 ? TransformObjectToWorld(input.positionOS) : world;
                 ShadowVaryings o;
                 o.positionCS = TransformWorldToHClip(world);
                 o.uv = input.uv;
@@ -69,7 +74,7 @@ Shader "TakeRoot/MoonShadow"
                 float2 shift = SnapToPixel(input.world) - input.world;
                 float up = shift.y / Lean.y, aside = shift.x - Lean.x * up;
                 float2 uv = input.uv + float2(aside * (ddx(input.uv.x) < 0 ? -1 : 1), up) * PIXELS / size;
-                clip(SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).a - 0.5);
+                clip(_IsFlat > 0.5 ? 1 : SAMPLE_TEXTURE2D_LOD(_MainTex, sampler_MainTex, uv, 0).a - 0.5);
                 return half4(0.03, 0.09, 0.13, 0.3 * _MoonShadow * SampleWeatherMask(input.world).r);
             }
             ENDHLSL

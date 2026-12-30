@@ -36,7 +36,6 @@ Shader "TakeRoot/SkyWeather"
                 float2 world : TEXCOORD0;
             };
 
-            half4 _DaylightColor;
             half4 _RainColor;
             half4 _FlakeColor;
             half4 _MoteColor;
@@ -118,32 +117,51 @@ Shader "TakeRoot/SkyWeather"
                 return Hash(key) < amount && at.x >= 0 && at.x < dash && at.y == (at.x < dash * 0.5 ? 0 : 1) ? 1 : 0;
             }
 
-            // Тихий час: лист и капля висят там, где их застало
-            half4 GetStill(float2 pixel)
+            // Строки рисунков листа, по биту на пиксель
+            bool IsLeafPixel(float2 at, float kind)
             {
-                const float size = 46;
-                float2 cell = floor(pixel / size);
-                float random = Hash(cell + 12.2);
-                float2 at = pixel - cell * size - floor(8 + (size - 18) * float2(Hash(cell + 5.5), Hash(cell.yx + 8.8)));
-                if (random < 0.2)
+                if (any(at < 0) || at.x >= 8 || at.y >= 6)
                 {
-                    // Лист 7×4 с прожилкой и черенком
-                    at.x = Hash(cell + 3.1) > 0.5 ? 6 - at.x : at.x;
-                    bool isRow = at.y == 0 ? at.x >= 1 && at.x < 4 : at.y == 1 ? at.x >= 0 && at.x < 6 : at.y == 2 ? at.x >= 1 && at.x < 7 : at.y == 3 && at.x >= 3 && at.x < 6;
-                    if (!isRow)
-                    {
-                        return at.y == 0 && at.x == 0 ? half4(0.3, 0.27, 0.22, 1) : 0;
-                    }
-
-                    bool isVein = at.x == floor(at.y * 1.6) + 1;
-                    return half4((isVein ? 0.62 : at.y == 0 ? 0.72 : at.y == 3 ? 1.12 : 1) * half3(0.68, 0.56, 0.33), 1);
+                    return false;
                 }
 
-                if (random < 0.52)
+                int x = (int)at.x, y = (int)at.y;
+                int rows[6];
+                if (kind < 1) { rows[0] = 0x01; rows[1] = 0x1E; rows[2] = 0x3F; rows[3] = 0x7E; rows[4] = 0x38; rows[5] = 0; }
+                else if (kind < 2) { rows[0] = 0x08; rows[1] = 0x1C; rows[2] = 0x3E; rows[3] = 0x3E; rows[4] = 0x1C; rows[5] = 0x08; }
+                else if (kind < 3) { rows[0] = 0x03; rows[1] = 0x07; rows[2] = 0x1E; rows[3] = 0x3C; rows[4] = 0x38; rows[5] = 0x40; }
+                else { rows[0] = 0; rows[1] = 0; rows[2] = 0xFF; rows[3] = 0x7E; rows[4] = 0; rows[5] = 0; }
+                return (rows[y] >> x & 1) == 1;
+            }
+
+            // Тихий час: листья и капли висят там, где их застало, под каждым листом тень
+            half4 GetStill(float2 pixel)
+            {
+                const float size = 40;
+                float2 cell = floor(pixel / size);
+                float random = Hash(cell + 12.2), crowd = Noise(cell * 0.37 + 4.4);
+                float2 at = pixel - cell * size - floor(4 + (size - 18) * float2(Hash(cell + 5.5), Hash(cell.yx + 8.8))) - float2(0, 6);
+                float share = saturate(crowd * 2.4 - 0.75);
+                if (random < share * 0.5)
                 {
-                    // Капля 3×5 с бликом
-                    bool isDrop = at.y == 4 || at.y == 3 ? at.x == 1 : at.y == 0 ? at.x == 1 : at.y > 0 && at.y < 3 && at.x >= 0 && at.x < 3;
-                    return isDrop ? half4(at.x == 0 && at.y == 2 || at.y == 4 ? half3(0.95, 0.97, 1) : at.y == 0 ? half3(0.35, 0.4, 0.47) : half3(0.58, 0.65, 0.73), 1) : 0;
+                    float kind = floor(Hash(cell + 3.1) * 4);
+                    float2 leaf = Hash(cell + 7.7) > 0.5 ? float2(7 - at.x, at.y) : at;
+                    if (IsLeafPixel(leaf, kind))
+                    {
+                        bool isTop = !IsLeafPixel(leaf + float2(0, 1), kind), isVein = leaf.x == leaf.y + 1;
+                        half3 color = Hash(cell + 1.9) > 0.5 ? half3(0.7, 0.55, 0.3) : half3(0.62, 0.42, 0.27);
+                        return half4(color * (isVein ? 0.68 : isTop ? 1.18 : 0.95), 1);
+                    }
+
+                    return IsLeafPixel(leaf + float2(0, 5), kind) ? half4(0, 0, 0, 0.28) : 0;
+                }
+
+                if (random > 1 - share * 0.55)
+                {
+                    bool isLarge = Hash(cell + 2.9) > 0.5;
+                    bool isDrop = isLarge ? at.y >= 3 && at.y < 6 && at.x == 1 || at.y > 0 && at.y < 3 && at.x >= 0 && at.x < 3 || at.y == 0 && at.x == 1 : at.x == 1 && at.y >= 0 && at.y < 3;
+                    bool isShine = isLarge ? at.x == 0 && at.y == 2 || at.y == 5 : at.y == 2;
+                    return isDrop ? half4(isShine ? half3(0.95, 0.97, 1) : at.y == 0 ? half3(0.35, 0.4, 0.47) : half3(0.58, 0.65, 0.73), 1) : 0;
                 }
 
                 return 0;
@@ -155,7 +173,8 @@ Shader "TakeRoot/SkyWeather"
                 float2 size = 1 / _WeatherRect.zw;
                 float2 uv = (p - _WeatherRect.xy) * size;
                 float crown = max(SAMPLE_TEXTURE2D_LOD(_LeafPiles, sampler_LeafPiles, uv - float2(0, 7) * size, 0).r, SAMPLE_TEXTURE2D_LOD(_LeafPiles, sampler_LeafPiles, uv - float2(0, 12) * size, 0).r);
-                float fence = max(SampleWeatherMask(p - float2(0, 1.5)).b, SampleWeatherMask(p - float2(0, 3)).b);
+                // Каждая струйка поднимается на свою высоту, иначе над забором встаёт ровная полоса
+                float fence = SampleWeatherMask(p - float2(0, 0.5 + 11 * Hash(float2(floor(p.x * 2.7), 4.2)))).b * 0.6;
                 return max(crown, fence);
             }
 
@@ -185,7 +204,7 @@ Shader "TakeRoot/SkyWeather"
                 float scale = max(1, ceil(fwidth(input.world.x) * PIXELS - 0.01));
                 float2 pixel = floor(input.world * PIXELS / scale);
                 float2 p = (pixel + 0.5) * scale / PIXELS;
-                float open = SampleWeatherMask(p).r;
+                float open = smoothstep(0.3, 0.7, SampleWeatherMask(p).r);
                 clip(open - 0.02);
                 half4 result = 0;
                 half3 sky = max(_DaylightColor.rgb, 0.3);
@@ -229,13 +248,15 @@ Shader "TakeRoot/SkyWeather"
 
                 if (_Snow.x > 0)
                 {
-                    half3 flake = _FlakeColor.rgb * lerp(sky, 1, _FlakeColor.a);
+                    // Ночью хлопья серые: белые крестики были бы звёздами
+                    float day = GetDay();
+                    half3 flake = _FlakeColor.rgb * lerp(sky, 1, _FlakeColor.a) * lerp(half3(0.74, 0.74, 0.86), 1, day);
                     // В метель хлопья сливаются в штрихи
                     float calm = _Snow.x * (1 - _Snow.w);
                     Over(result, flake * 0.8, 0.75 * GetFlake(pixel, 15, 38, calm * 0.8, 1, 1));
                     Over(result, flake * 0.95, 0.95 * GetFlake(pixel, 24, 50, calm, 2, 1));
                     Over(result, flake, GetFlake(pixel, 41, 62, calm * 0.8, 3, 2));
-                    Over(result, flake, GetFlake(pixel, 83, 74, calm * 0.6, 4, 3));
+                    Over(result, flake, GetFlake(pixel, 83, 74, calm * 0.6, 4, day > 0.6 ? 3 : 2));
                     if (_Snow.w > 0)
                     {
                         Over(result, flake * 0.85, 0.6 * GetDash(pixel, float2(26, 9), 190, 6, _Snow.w * 0.6, 5));
@@ -246,15 +267,23 @@ Shader "TakeRoot/SkyWeather"
                     if (_Rising > 0.01)
                     {
                         float source = GetSource(p);
-                        Over(result, flake * 0.92, _Rising * 0.9 * GetFlake(pixel, 9, 46, saturate(source * 0.75), 8, 1));
-                        Over(result, flake, _Rising * GetFlake(pixel, 19, 60, saturate(source * 0.7), 9, 2));
+                        Over(result, flake * 0.92, _Rising * 0.9 * GetFlake(pixel, 9, 46, saturate(source * 0.4), 8, 1));
+                        Over(result, flake, _Rising * GetFlake(pixel, 19, 60, saturate(source * 0.35), 9, 2));
                     }
                 }
 
                 if (_Still > 0)
                 {
                     half4 still = GetStill(pixel);
-                    Over(result, still.rgb * sky, still.a * step(Hash(floor(pixel / 46) + 31), _Still));
+                    Over(result, still.rgb * sky, still.a * step(Hash(floor(pixel / 40) + 31), _Still));
+                }
+
+                if (_Heat > 0.001 && SamplePaved(p) > 0.75)
+                {
+                    // Марево над асфальтом: дрожащие светлые строчки ползут вверх
+                    float row = pixel.y - floor(_WeatherTime * 9);
+                    float wave = Noise(float2(p.x * 0.9 + sin(row * 0.7 + _WeatherTime * 2) * 0.4, row * 0.23));
+                    Over(result, half3(1, 0.95, 0.82) * sky, _Heat * (wave > 0.68 ? 0.26 : wave > 0.58 ? 0.13 : 0));
                 }
 
                 if (_Motes > 0)
@@ -265,9 +294,8 @@ Shader "TakeRoot/SkyWeather"
                     float random = Hash(cell + 0.77);
                     float2 at = q - cell * size - floor(2 + (size - 6) * float2(Hash(cell + 6.1), Hash(cell.yx + 2.9)));
                     float blink = 0.5 + 0.5 * sin(_WeatherTime * (0.7 + random) + random * 40);
-                    bool isCore = at.x >= 0 && at.x < 2 && at.y >= 0 && at.y < 2;
-                    bool isGlow = at.x >= -1 && at.x < 3 && at.y >= -1 && at.y < 3;
-                    Over(result, _MoteColor.rgb, random < _Motes ? _MoteColor.a * (isCore ? blink : isGlow ? blink * 0.3 : 0) : 0);
+                    bool isCore = at.y == 0 && (at.x == 0 || at.x == 1 && random * 7 % 1 > 0.7);
+                    Over(result, _MoteColor.rgb, random < _Motes ? _MoteColor.a * (isCore ? blink : 0) : 0);
                 }
 
                 Over(result, 1, _Flash);
