@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UniRx;
 
 public class AvatarsViewPresenter : IUpdatable, IDisposable {
@@ -9,6 +10,7 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     private ISelectionService _selectionService;
     private ICameraMovementService _cameraService;
     private readonly IDisposable _raceSubscription;
+    private int _shownCount;
 
     public AvatarsViewPresenter(AvatarsView view, ISettlersService settlersService, IRaceService raceService, IUpdateService updateService,
         ISelectionService selectionService, ICameraMovementService cameraService) {
@@ -24,7 +26,9 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     }
 
     private void InitSettlers(Race race) {
-        _avatarsView.InitSettlers(_service.MySettlers(race), _selectionService.SelectSettler, FocusSettler);
+        List<AI.Settler> settlers = _service.MySettlers(race);
+        _shownCount = settlers.Count;
+        _avatarsView.InitSettlers(settlers, _selectionService.SelectSettler, FocusSettler);
     }
 
     private void FocusSettler(AI.Settler settler) {
@@ -32,6 +36,11 @@ public class AvatarsViewPresenter : IUpdatable, IDisposable {
     }
 
     public void Update() {
+        // Поселенцы появляются позже интерфейса, приходят и гибнут
+        if (_service.MySettlers(_raceService.RaceReactive.Value).Count != _shownCount) {
+            InitSettlers(_raceService.RaceReactive.Value);
+        }
+
         _avatarsView.UpdateSettlers();
     }
 

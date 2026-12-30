@@ -9,7 +9,7 @@ using LensTile = UnityEngine.Tilemaps.Tile;
 
 // Линза того, что спрятано в стенах и под землёй: всё вокруг темнеет, от срезанных стен остаются силуэты, а провода или трубы
 // видно поверх. Только там, где свои уже побывали. Этаж строится, когда в него впервые заглянули
-public abstract class HouseLens {
+public abstract class HouseLens : ILens {
     // Туман рисуется на тысячном слое, линза над ним
     protected const int DimmingOrder = 1010, WallOrder = 1011, StreetOrder = 1012, LineOrder = 1013, CordOrder = 1014, BoxOrder = 1015, PointOrder = 1016;
 
@@ -657,7 +657,7 @@ public abstract class HouseLens {
 
     private bool IsCovered(RectInt area) {
         if (!_covered.TryGetValue(area, out bool isCovered)) {
-            _covered[area] = isCovered = _fog.OpaqueRoofs.Any(r => r.xMin <= area.center.x && r.xMax >= area.center.x && r.yMin <= area.yMax && r.yMax >= area.yMax);
+            _covered[area] = isCovered = _fog.IsCovered(area);
         }
 
         return isCovered;

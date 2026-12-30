@@ -31,3 +31,5 @@ MonoBehaviour:
   <DropOnHarvest>k__BackingField:
   - type: 11
     amount: 2
+  - type: 22
+    amount: 1
