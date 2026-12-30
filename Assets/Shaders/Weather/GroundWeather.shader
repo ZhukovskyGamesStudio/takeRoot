@@ -140,7 +140,8 @@ Shader "TakeRoot/GroundWeather"
             half4 GetFrost(float2 p, float paved, half4 usual, float across)
             {
                 float depth = 0.52 - SnowRelief(p + 41.7) - (Noise(p * 9) - 0.5) * 0.12 + (1 - SampleWeatherMask(p).a) * 0.12;
-                if (depth <= 0 || paved > 0.25)
+                float toZebra = SAMPLE_TEXTURE2D_LOD(_PavedMask, sampler_PavedMask, (p - _WeatherRect.xy) / _WeatherRect.zw, 0).b;
+                if (depth <= 0 || paved > 0.25 || toZebra > 0.5)
                 {
                     return usual;
                 }
