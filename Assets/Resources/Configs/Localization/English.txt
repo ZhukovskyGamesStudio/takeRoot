@@ -389,3 +389,19 @@
 Водозабор	Water intake
 Очистные	Sewage works
 ГРС	Gas distribution station
+ткань	cloth
+провода	wires
+микросхема	microchip
+семена	seeds
+уголь	coal
+уголёк	ember
+студень	frost jelly
+искра	spark
+рябь	ripple
+пусто	empty
+выломать\n(b)	break down\n(b)
+убрать хлам\n(g)	clear junk\n(g)
+мешает закрытая дверь, её надо выломать	a closed door is in the way, break it down
+всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
+Не дойти: {0}	Can't get there: {0}
+Не дойти до {0} из {1}: {2}	Can't reach {0} of {1}: {2}

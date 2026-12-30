@@ -9,8 +9,9 @@ namespace AI.Node.Jobs {
                 .AddChild(new ResetJobOnSettler(settler));
             AddChild(findJob);
             Selector jobsBehavior = new Selector() //TODO: add priority selector
-                .AddChild(new Job_Search(settler, resources))
+                .AddChild(new Job_Search(settler))
                 .AddChild(new Job_Destroy(settler))
+                .AddChild(new Job_Destroy(settler, JobType.BreakDoor))
                 .AddChild(new Job_Water(settler))
                 .AddChild(new ResetJobOnSettler(settler));
             AddChild(jobsBehavior);
@@ -35,4 +36,8 @@ public enum JobType {
     Cancel = 1 << 5,
     Plant = 1 << 6,
     Explore = 1 << 7,
+    BreakDoor = 1 << 8,
+
+    // Только инструмент игрока: сам предмет получает «перенести» или «разобрать»
+    Clean = 1 << 9,
 }

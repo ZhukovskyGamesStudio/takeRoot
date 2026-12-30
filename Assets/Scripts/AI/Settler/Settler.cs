@@ -189,7 +189,8 @@ namespace AI {
             if (job != JobType.None) {
                 CommandTarget commandTarget = target.GetComponent<CommandTarget>();
                 if (commandTarget.TryAssign(job, this)) {
-                    Data.currJob = job;
+                    // Необысканное сначала обыщет, даже если велели разобрать
+                    Data.currJob = commandTarget.Data.CurrentJob;
                     Data.currTarget = commandTarget;
                 }
             } else if (target.TryGetComponent(out BuildingBlueprint blueprint)) {

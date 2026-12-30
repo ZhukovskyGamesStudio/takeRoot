@@ -405,6 +405,9 @@ namespace LevelGeneration {
         // Козырёк на столбах есть не у всех
         public bool HasCanopy;
 
+        // Комната, в которой начинают поселенцы
+        public RoomPlan GetStartRoom() => Plan.Rooms.Find(r => r.Type == RoomType.LivingRoom) ?? Plan.Rooms[0];
+
         // Дверь смотрит на нас, если улица не позади дома
         public bool IsStreetOnNorth => Street == Side.North;
 

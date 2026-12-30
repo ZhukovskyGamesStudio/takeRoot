@@ -8,6 +8,8 @@ public interface IJobCommandsInputHandlerService : IService {
     public bool IsEnabled { get; set; }
 
     // Возвращает true, если приказ забрал себе поселенец под прямым управлением
+    // Приказы отданы: рамкой сразу многим или кликом одному
+    public Action<System.Collections.Generic.IReadOnlyList<CommandTarget>> OnOrdered { get; set; }
     public Func<CommandTarget, JobType, bool> DirectOrder { get; set; }
 
     // То же для приказа «исследовать»: он указывает на клетку, а не на предмет
