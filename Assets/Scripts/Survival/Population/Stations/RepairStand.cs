@@ -194,7 +194,7 @@ namespace Survival {
         }
 
         private string GetStageState() => _stage switch {
-            Stage.Wait => "несут на стенд",
+            Stage.Wait => "несут",
             Stage.Parts => _station.HasRequired ? "ждёт мастера" : "нужны детали",
             Stage.Work => "чинится",
             _ => FindSource() == null ? "нет тока рядом" : "заряжается"

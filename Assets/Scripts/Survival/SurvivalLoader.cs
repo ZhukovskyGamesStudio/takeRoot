@@ -32,7 +32,7 @@ namespace Survival {
             _services.RegisterSingle<IPopulationService>(new PopulationService(configs.Population, Single<INetworkService>()));
             _services.RegisterSingle<ISleeperService>(new SleeperService(configs.Population, _district?.Plan, Single<IRoomService>(), Single<IGridService>()));
             ISleeperService sleepers = Single<ISleeperService>();
-            Single<IWorkPriorityService>().AddWork(WorkType.Haul, s => new Job_CarrySleeper(s, sleepers), _ => { });
+            Single<IWorkPriorityService>().AddWork(WorkType.Orders, s => new Job_CarrySleeper(s, sleepers), _ => { });
             _services.RegisterSingle<ICityDecayService>(new CityDecayService(configs.CityDecay, Single<IUpdateService>(), Single<INotificationsService>(), clock,
                 _district?.Utilities, Random.Range(0, int.MaxValue)));
             _services.RegisterSingle<IHomeGridService>(new HomeGridService(_district, Single<IRoomService>()));

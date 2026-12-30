@@ -543,7 +543,7 @@
 стенд занят	the stand is busy
 починить найденного	repair a found robot
 собрать тостер с нуля	assemble a toaster from scratch
-несут на стенд	being carried to the stand
+несут	being carried
 ждёт мастера	waiting for a mechanic
 нужны детали	needs parts
 чинится	being repaired
