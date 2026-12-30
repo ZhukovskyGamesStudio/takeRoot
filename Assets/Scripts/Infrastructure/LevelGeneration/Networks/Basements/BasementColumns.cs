@@ -333,7 +333,7 @@ namespace LevelGeneration {
             return true;
         }
 
-        // Двери, лампы и прочее на стенах, которые путь закрывает на экране
+        // Двери, приборы, лампы и прочее на стенах, которые путь закрывает на экране
         public static HashSet<Rect> GetCovered(HousePlan basement, Vector3[] way, float side = 6f / 32f, bool hasLamps = true) {
             const float doorHeight = 4f;
             HashSet<Rect> covered = new();
@@ -342,7 +342,8 @@ namespace LevelGeneration {
                 Rect piece = BasementRisers.GetScreen(way[i - 1], way[i], side);
                 IEnumerable<Rect> doors = basement.Passages.Where(p => p.HasDoor && p.IsInHorizontalWall && p.Area.yMin > depth).Select(p => new Rect(p.Area.xMin - 0.5f, p.Area.yMin - 0.5f, p.Area.width, doorHeight));
                 IEnumerable<Rect> items = basement.WallItems.Where(w => w.Position.y > depth && (hasLamps || w.Type != WallItemType.BasementLamp)).Select(w => (w.Position, Shape: WallItemShapes.Get(w.Type))).Select(w => new Rect(w.Position.x - 0.5f, w.Position.y - 0.5f + w.Shape.Bottom, w.Shape.Width, w.Shape.Height));
-                covered.UnionWith(doors.Concat(items).Where(r => r.Overlaps(piece)));
+                IEnumerable<Rect> devices = basement.Furniture.Where(f => BasementDevice.HasFlanges(f) && f.Footprint.yMin > depth).Select(f => new Rect(f.Footprint.xMin - 0.5f, f.Footprint.yMin - 0.5f, f.Footprint.width, BasementDevice.GetDrawnTop(f)));
+                covered.UnionWith(doors.Concat(items).Concat(devices).Where(r => r.Overlaps(piece)));
             }
 
             return covered;
