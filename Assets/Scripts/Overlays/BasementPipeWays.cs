@@ -14,11 +14,17 @@ public class BasementPipeWays {
     // Насколько можно отвести линию от её места, чтобы она не слилась с чужой, и с каким шагом искать
     private const int MaxShift = 28, ShiftStep = 2;
 
+    // Просвет, меньше которого две параллельные линии сливаются
+    private const int Gap = 4;
+
+    // Точка лежит на трубе, если она не дальше этого от её середины
+    private const float SamePlace = 0.02f;
+
     // Короче этого кусок между двумя поворотами не видно
     private const int ShortestPiece = 4;
 
-    // Линия легла на чужую, стрелка на линию; линии пересеклись; каждая точка сдвига
-    private const float OverlapCost = 10f, CrossingCost = 1.5f, ShiftCost = 0.05f;
+    // Линия закрыла другую; легла вплотную или под стрелку; пересеклась; сдвиг на точку
+    private const float HideCost = 30f, OverlapCost = 10f, CrossingCost = 1.5f, ShiftCost = 0.05f;
 
     // Прямой кусок трубы и то, что от него видно
     public class Stroke {
@@ -28,7 +34,9 @@ public class BasementPipeWays {
 
         // Концы на экране, в точках: первый левее или ниже
         public Vector2Int Start, End;
-        public bool IsStartJoined, IsEndJoined;
+
+        // Номера узлов на концах, 0 — конец свободен. Сливаются только линии с общим узлом, и только возле него
+        public int StartJoint, EndJoint, StartReach, EndReach;
         public bool IsUpright => Start.x == End.x;
     }
 
@@ -39,7 +47,7 @@ public class BasementPipeWays {
     }
 
     private class Node {
-        public int Run;
+        public int Run, Index;
         public Vector2Int Position;
         public Arrow Arrow;
 
@@ -47,6 +55,16 @@ public class BasementPipeWays {
         public bool IsFixed;
         public readonly List<Edge> Edges = new();
         public bool IsEnd => Arrow != null || IsFixed;
+    }
+
+    // Прямой кусок одной трубы. Stops — точки трубы на нём: концы и то, что к нему подключено
+    private class Piece {
+        public BasementPipe Pipe;
+        public Vector3 From, To;
+        public readonly List<int> Stops = new();
+        public (bool IsUpright, int Across) Line => From.x == To.x ? (true, GetPixel(From).x) : (false, GetPixel(From).y);
+        public int Low => Line.IsUpright ? Mathf.Min(GetPixel(From).y, GetPixel(To).y) : Mathf.Min(GetPixel(From).x, GetPixel(To).x);
+        public int High => Line.IsUpright ? Mathf.Max(GetPixel(From).y, GetPixel(To).y) : Mathf.Max(GetPixel(From).x, GetPixel(To).x);
     }
 
     private class Edge {
@@ -70,8 +88,9 @@ public class BasementPipeWays {
     // Концы, у которых нет ни стрелки, ни прибора, стрелки без линии и сложенные вдвое линии. Такого быть не должно
     public int LostEnds => _nodes.Count(n => n.Edges.Count == 1 && !n.IsEnd) + _nodes.Count(n => n.Edges.Count == 0 && n.IsEnd) + _nodes.Count(IsFolded);
 
-    // Сколько линий и стрелок всё ещё лежат на чужих
-    public int Overlaps => _edges.Sum(e => _edges.Count(o => o.Run > e.Run && IsOver(e, o))) + _nodes.Where(n => n.Arrow != null).Sum(n => _edges.Count(e => e.Run != n.Run && IsOver(n, e)));
+    // Сколько линий всё ещё лежат на чужих и сколько стрелок
+    public int OverLines => _edges.Sum(e => _edges.Count(o => o.Run > e.Run && IsOver(e, o)));
+    public int OverArrows => _nodes.Where(n => n.Arrow != null).Sum(n => _edges.Count(e => e.Run != n.Run && IsOver(n, e)));
 
     // runs — трубы каждой сети
     public BasementPipeWays(IReadOnlyList<List<BasementPipe>> runs) {
@@ -80,6 +99,7 @@ public class BasementPipeWays {
         }
 
         CutTails();
+        LiftArrows();
         const int rounds = 3;
         for (int i = 0; i < rounds; i++) {
             Spread(true);
@@ -97,31 +117,66 @@ public class BasementPipeWays {
 
     public static int GetWidth(BasementPipe pipe) => Mathf.RoundToInt(BasementSpace.GetRadius(pipe.Kind, pipe.Thickness) * 2f * Size);
 
+    // Узлы — настоящие стыки и повороты. То, что на экране лишь совпало, не соединяется
     private void AddRun(List<BasementPipe> pipes, int run) {
-        Dictionary<Vector2Int, Node> nodes = new();
-        List<(BasementPipe Pipe, Vector3 From, Vector3 To)> pieces = new();
+        List<Vector3> points = new();
+        List<Piece> pieces = new();
         foreach (BasementPipe pipe in pipes) {
             for (int i = 0; i < pipe.Way.Length; i++) {
-                Get(pipe.Way[i]);
-                if (i > 0 && GetPixel(pipe.Way[i - 1]) != GetPixel(pipe.Way[i])) {
-                    pieces.Add((pipe, pipe.Way[i - 1], pipe.Way[i]));
+                int point = GetPoint(pipe.Way[i]);
+                if (i > 0 && GetPoint(pipe.Way[i - 1]) is var last && last != point) {
+                    pieces.Add(new Piece { Pipe = pipe, From = pipe.Way[i - 1], To = pipe.Way[i], Stops = { last, point } });
+                }
+            }
+        }
+
+        foreach (Piece piece in pieces) {
+            piece.Stops.AddRange(Enumerable.Range(0, points.Count).Where(i => !piece.Stops.Contains(i) && IsOn(points[i], piece)));
+        }
+
+        int[] places = Enumerable.Range(0, points.Count).ToArray();
+        List<List<Piece>> lines = pieces.Select(p => new List<Piece> { p }).ToList();
+        // Сложенная вдвое труба — одна линия, и всё, что подключено к ней в одной точке экрана, подключено к одному узлу
+        for (bool isChanged = true; isChanged;) {
+            isChanged = false;
+            foreach (List<Piece> line in lines) {
+                foreach (var same in line.SelectMany(p => p.Stops).Select(i => places[i]).Distinct().GroupBy(i => GetPixel(points[i])).Where(g => g.Count() > 1).ToList()) {
+                    HashSet<int> joined = same.ToHashSet();
+                    int first = joined.Min();
+                    for (int i = 0; i < places.Length; i++) {
+                        places[i] = joined.Contains(places[i]) ? first : places[i];
+                    }
+
+                    isChanged = true;
                 }
             }
 
-            AddEnd(pipe, pipe.Start, pipe.Way[0], pipe.Way[1]);
-            AddEnd(pipe, pipe.End, pipe.Way[^1], pipe.Way[^2]);
+            List<List<Piece>> merged = new();
+            foreach (List<Piece> line in lines) {
+                HashSet<int> own = line.SelectMany(p => p.Stops).Select(i => places[i]).ToHashSet();
+                List<List<Piece>> next = merged.Where(m => m[0].Line == line[0].Line && m.Any(p => p.Stops.Any(i => own.Contains(places[i])))).ToList();
+                next.ForEach(m => line.AddRange(m));
+                merged.RemoveAll(next.Contains);
+                merged.Add(line);
+                isChanged |= next.Count > 0;
+            }
+
+            lines = merged;
         }
 
-        _nodes.AddRange(nodes.Values);
-        // Всё, что лежит на одной прямой, режется по всем узлам на ней: сложенная вдвое труба становится одной линией
-        foreach (var line in pieces.GroupBy(p => GetPixel(p.From).x == GetPixel(p.To).x ? (IsUpright: true, Across: GetPixel(p.From).x) : (IsUpright: false, Across: GetPixel(p.From).y))) {
-            bool isUpright = line.Key.IsUpright;
-            int GetAlong(Vector2Int point) => isUpright ? point.y : point.x;
-            List<Node> stops = nodes.Values.Where(n => (isUpright ? n.Position.x : n.Position.y) == line.Key.Across).OrderBy(n => GetAlong(n.Position)).ToList();
+        Dictionary<int, Node> nodes = new();
+        foreach (int place in places.Distinct()) {
+            nodes[place] = new Node { Run = run, Index = _nodes.Count + 1, Position = GetPixel(points[place]) };
+            _nodes.Add(nodes[place]);
+        }
+
+        foreach (List<Piece> line in lines.Where(l => l.Any(p => p.High > p.Low))) {
+            bool isUpright = line[0].Line.IsUpright;
+            int GetAlong(Node node) => isUpright ? node.Position.y : node.Position.x;
+            List<Node> stops = line.SelectMany(p => p.Stops).Select(i => nodes[places[i]]).Distinct().OrderBy(GetAlong).ToList();
             for (int i = 1; i < stops.Count; i++) {
-                int low = GetAlong(stops[i - 1].Position), high = GetAlong(stops[i].Position);
                 Edge edge = new() { From = stops[i - 1], To = stops[i], IsUpright = isUpright };
-                edge.Pieces.AddRange(line.Where(p => Mathf.Min(GetAlong(GetPixel(p.From)), GetAlong(GetPixel(p.To))) <= low && Mathf.Max(GetAlong(GetPixel(p.From)), GetAlong(GetPixel(p.To))) >= high));
+                edge.Pieces.AddRange(line.Where(p => p.Low <= GetAlong(edge.From) && p.High >= GetAlong(edge.To)).Select(p => (p.Pipe, p.From, p.To)));
                 if (edge.Pieces.Count == 0) {
                     continue;
                 }
@@ -133,13 +188,19 @@ public class BasementPipeWays {
             }
         }
 
-        Node Get(Vector3 point) {
-            Vector2Int position = GetPixel(point);
-            if (!nodes.TryGetValue(position, out Node node)) {
-                nodes[position] = node = new Node { Run = run, Position = position };
+        foreach (BasementPipe pipe in pipes) {
+            AddEnd(pipe, pipe.Start, pipe.Way[0], pipe.Way[1]);
+            AddEnd(pipe, pipe.End, pipe.Way[^1], pipe.Way[^2]);
+        }
+
+        int GetPoint(Vector3 point) {
+            int index = points.FindIndex(p => (p - point).sqrMagnitude < SamePlace * SamePlace);
+            if (index < 0) {
+                index = points.Count;
+                points.Add(point);
             }
 
-            return node;
+            return index;
         }
 
         void AddEnd(BasementPipe pipe, PipeEnd end, Vector3 point, Vector3 next) {
@@ -150,7 +211,7 @@ public class BasementPipeWays {
                 return;
             }
 
-            Node node = Get(point);
+            Node node = nodes[places[GetPoint(point)]];
             if (end is PipeEnd.Device or PipeEnd.Floor) {
                 node.IsFixed = true;
                 return;
@@ -159,6 +220,26 @@ public class BasementPipeWays {
             Vector3 way = end == PipeEnd.Ceiling ? Vector3.up : pipe.Kind.IsDrain() ? point - next : next - point;
             node.IsFixed |= end == PipeEnd.Wall;
             node.Arrow = new Arrow { Run = run, Way = new Vector2(way.x, way.y), Cell = new Vector2Int(Mathf.RoundToInt(point.x), Mathf.RoundToInt(point.y)) };
+        }
+    }
+
+    private static bool IsOn(Vector3 point, Piece piece) {
+        Vector3 low = Vector3.Min(piece.From, piece.To) - Vector3.one * SamePlace, high = Vector3.Max(piece.From, piece.To) + Vector3.one * SamePlace;
+        return point.x > low.x && point.x < high.x && point.y > low.y && point.y < high.y && point.z > low.z && point.z < high.z;
+    }
+
+    // Стрелка под концом линии упирается в неё остриём. Если линия поворачивает сразу над ней, стрелка встаёт сверху
+    private void LiftArrows() {
+        foreach (Node node in _nodes.Where(n => n.Arrow is { Way: { y: > 0f } } && !n.IsFixed && n.Edges.Count == 1 && n.Edges[0].IsUpright)) {
+            Edge edge = node.Edges[0];
+            Node turn = edge.From == node ? edge.To : edge.From;
+            int height = turn.Position.y - node.Position.y;
+            int lift = turn.Edges.Max(e => e.Width) / 2 + ArrowAlong;
+            if (height <= -lift || height > ArrowAlong * 2 || turn.Edges.Any(e => e != edge && e.IsUpright && Mathf.Max(e.From.Position.y, e.To.Position.y) > turn.Position.y)) {
+                continue;
+            }
+
+            node.Position = turn.Position + Vector2Int.up * lift;
         }
     }
 
@@ -196,11 +277,13 @@ public class BasementPipeWays {
             }
 
             List<Node> nodes = line.SelectMany(e => new[] { e.From, e.To }).Distinct().ToList();
-            // Магистраль и то, что подключено к прибору или уходит из дома, стоят на месте
-            if (nodes.Any(n => n.IsFixed) || line.Any(e => e.Pieces.Any(p => p.Pipe.Thickness == PipeThickness.Big))) {
+            // Магистраль с ветками и то, что подключено к прибору или уходит из дома, стоят на месте
+            if (nodes.Any(n => n.IsFixed) || line.Any(e => e.Pieces.Any(p => p.Pipe.Thickness == PipeThickness.Big)) && nodes.Any(n => n.Edges.Count > 2)) {
                 continue;
             }
 
+            // Стрелка, стоящая прямо на линии, едет вместе с ней
+            nodes.AddRange(nodes.SelectMany(n => n.Edges.Where(e => e.IsUpright != isUpright && e.High - e.Low <= ArrowAlong * 2).Select(e => e.From == n ? e.To : e.From)).Where(n => n.Arrow != null && n.Edges.Count == 1).Distinct().Except(nodes).ToList());
             // Дальше самого большого сдвига никто не помешает
             HashSet<Edge> own = nodes.SelectMany(n => n.Edges).ToHashSet();
             HashSet<Node> ownNodes = nodes.ToHashSet();
@@ -209,6 +292,7 @@ public class BasementPipeWays {
             List<Node> ownArrows = nodes.Where(n => n.Arrow != null).ToList(), arrows = _nodes.Where(n => n.Arrow != null && !ownNodes.Contains(n) && area.Contains(n.Position)).ToList();
             Vector2Int step = isUpright ? Vector2Int.right : Vector2Int.up;
             float cost = GetCost();
+            List<(Node Arrow, Node Turn, int Side)> ends = own.Where(e => e.IsUpright != isUpright).SelectMany(e => new[] { (e.From, e.To), (e.To, e.From) }).Where(e => e.Item1.Arrow != null).Select(e => (e.Item1, e.Item2, GetSide(e.Item1, e.Item2))).ToList();
             if (cost < OverlapCost) {
                 continue;
             }
@@ -217,7 +301,7 @@ public class BasementPipeWays {
             for (int shift = -MaxShift; shift <= MaxShift; shift += ShiftStep) {
                 Move(shift);
                 // Кусок между двумя линиями не должен пропасть или лечь на соседний
-                float shifted = shift == 0 || own.Any(e => e.IsUpright != isUpright && (e.High - e.Low < ShortestPiece || IsFolded(e.From) || IsFolded(e.To))) ? float.MaxValue : GetCost() + Mathf.Abs(shift) * ShiftCost;
+                float shifted = shift == 0 || own.Any(e => e.IsUpright != isUpright && (e.High - e.Low < ShortestPiece || IsFolded(e.From) || IsFolded(e.To))) || ends.Any(e => GetSide(e.Arrow, e.Turn) != e.Side) ? float.MaxValue : GetCost() + Mathf.Abs(shift) * ShiftCost;
                 Move(-shift);
                 if (shifted < cost - ShiftStep) {
                     (best, cost) = (shift, shifted);
@@ -226,12 +310,15 @@ public class BasementPipeWays {
 
             Move(best);
 
+            // Линия не должна перескочить через свою стрелку
+            int GetSide(Node arrow, Node turn) => System.Math.Sign(isUpright ? arrow.Position.x - turn.Position.x : arrow.Position.y - turn.Position.y);
+
             void Move(int shift) => nodes.ForEach(n => n.Position += step * shift);
 
             float GetCost() {
                 float sum = 0f;
                 foreach (Edge edge in own) {
-                    sum += others.Count(o => (o.Run != edge.Run || edge.IsUpright == isUpright) && IsOver(edge, o)) * OverlapCost + others.Count(o => o.Run != edge.Run && IsCrossing(edge, o)) * CrossingCost;
+                    sum += others.Where(o => (o.Run != edge.Run || edge.IsUpright == isUpright) && IsOver(edge, o)).Sum(o => IsOver(edge, o, 0) ? HideCost : OverlapCost) + others.Count(o => o.Run != edge.Run && IsCrossing(edge, o)) * CrossingCost;
                 }
 
                 sum += arrows.Sum(n => own.Count(e => e.Run != n.Run && IsOver(n, e))) * OverlapCost;
@@ -272,7 +359,7 @@ public class BasementPipeWays {
     private static bool IsNear(Edge edge, RectInt area) => edge.IsUpright ? edge.Across >= area.xMin && edge.Across < area.xMax && edge.High >= area.yMin && edge.Low < area.yMax : edge.Across >= area.yMin && edge.Across < area.yMax && edge.High >= area.xMin && edge.Low < area.xMax;
 
     // Лежат друг на друге, а не пересекаются
-    private static bool IsOver(Edge edge, Edge other) => edge.IsUpright == other.IsUpright && Mathf.Abs(edge.Across - other.Across) <= (edge.Width + other.Width) / 2 && edge.Low < other.High && edge.High > other.Low;
+    private static bool IsOver(Edge edge, Edge other, int gap = Gap) => edge.IsUpright == other.IsUpright && Mathf.Abs(edge.Across - other.Across) <= (edge.Width + other.Width) / 2 + gap && edge.Low < other.High && edge.High > other.Low;
 
     private static bool IsOver(Node arrow, Edge edge) {
         Vector2Int far = edge.IsUpright ? new Vector2Int(edge.Width / 2, 0) : new Vector2Int(0, edge.Width / 2);
@@ -287,8 +374,11 @@ public class BasementPipeWays {
             bool isForward = edge.IsUpright ? edge.From.Position.y <= edge.To.Position.y : edge.From.Position.x <= edge.To.Position.x;
             (Node start, Node end) = isForward ? (edge.From, edge.To) : (edge.To, edge.From);
             foreach ((BasementPipe pipe, Vector3 from, Vector3 to) in edge.Pieces) {
-                Strokes.Add(new Stroke { Pipe = pipe, Run = edge.Run, From = from, To = to, Start = start.Position, End = end.Position, IsStartJoined = start.Edges.Count > 1, IsEndJoined = end.Edges.Count > 1 });
+                Strokes.Add(new Stroke { Pipe = pipe, Run = edge.Run, From = from, To = to, Start = start.Position, End = end.Position, StartJoint = GetJoint(start), EndJoint = GetJoint(end), StartReach = GetReach(start), EndReach = GetReach(end) });
             }
         }
+
+        static int GetJoint(Node node) => node.Edges.Count > 1 ? node.Index : 0;
+        static int GetReach(Node node) => node.Edges.Max(e => e.Width) / 2 + 1;
     }
 }
