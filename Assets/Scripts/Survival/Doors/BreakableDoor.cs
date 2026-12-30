@@ -17,7 +17,8 @@ namespace Survival {
         private DoorTable _table;
         private CommandTarget _target;
         private GridObject _grid;
-        private SpriteRenderer _door, _crack;
+        private SpriteRenderer _door;
+        private DoorCrack _crack;
         private Vector3 _origin;
         private Coroutine _shake;
 
@@ -64,16 +65,8 @@ namespace Survival {
                 return;
             }
 
-            if (_crack == null) {
-                _crack = new GameObject("Crack").AddComponent<SpriteRenderer>();
-                _crack.transform.SetParent(_door.transform, false);
-                _crack.sharedMaterial = _door.sharedMaterial;
-                _crack.sortingLayerID = _door.sortingLayerID;
-                _crack.sortingOrder = _door.sortingOrder + 1;
-            }
-
-            _crack.sprite = _config.Cracks[stage];
-            _crack.transform.localPosition = _door.sprite.bounds.center - _crack.sprite.bounds.center;
+            _crack = _crack != null ? _crack : DoorCrack.Create(_door);
+            _crack.Show(_config.Cracks[stage]);
         }
 
         private IEnumerator Shake() {
