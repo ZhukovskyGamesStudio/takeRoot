@@ -32,6 +32,9 @@ namespace LevelGeneration {
             // Сток, который вынесли из стены на её лицо
             public bool IsOnFace;
 
+            // Стояк вышел из дальней стены и встал перед ней
+            public bool IsOutOfWall;
+
             // Конец спрятан в стене: там труба не кончается, а выходит из неё в другом месте
             public bool IsStartHidden, IsEndHidden;
 
@@ -1229,7 +1232,7 @@ namespace LevelGeneration {
         private void LeaveFarRiser(Path path) {
             const int farthest = 48, tee = 18, longest = 16;
             List<Vector3Int> points = path.Points;
-            bool isBehind = path.Start == PipeEnd.Ceiling && !PipeSheet.IsCable(path.Look) && points.Count > 2 && path.EndHost is { Axis: PipeAxis.Across } && GetAxis(points[^2], points[^1]) == PipeAxis.Deep && points[^2].y > points[^1].y && GetLength(points[^2], points[^1]) < Size && points.Take(points.Count - 1).All(p => IsWall(p) && IsWall(p + Vector3Int.down));
+            bool isBehind = path.Start == PipeEnd.Ceiling && !PipeSheet.IsCable(path.Look) && points.Count > 2 && path.EndHost is { Axis: PipeAxis.Across } && GetAxis(points[^2], points[^1]) == PipeAxis.Deep && points[^2].y > points[^1].y && GetLength(points[^2], points[^1]) < Size && points.Take(points.Count - 1).All(IsWall);
             if (!isBehind || !IsRoom(points[^1])) {
                 return;
             }
@@ -1253,6 +1256,7 @@ namespace LevelGeneration {
                     }
 
                     path.Points = moved;
+                    path.IsOutOfWall = true;
                     main.Point = joint;
                     return;
                 }
@@ -1450,6 +1454,12 @@ namespace LevelGeneration {
             }
 
             return false;
+        }
+
+        // Поперёк этого места ближе к зрителю лежит другая труба
+        private bool IsCovered(Path path, Vector3Int place) {
+            const int half = 9;
+            return _paths.Any(p => p != path && !PipeSheet.IsCable(p.Look) && Enumerable.Range(1, p.Points.Count - 1).Any(i => GetAxis(p.Points[i - 1], p.Points[i]) == PipeAxis.Across && p.Points[i].y < place.y && Mathf.Abs(GetScreen(p.Points[i]) - GetScreen(place)) < half + p.Radius && Mathf.Min(p.Points[i - 1].x, p.Points[i].x) < place.x + half && Mathf.Max(p.Points[i - 1].x, p.Points[i].x) > place.x - half));
         }
 
         // Рядом с этим местом под потолком висит другая труба
@@ -1773,7 +1783,7 @@ namespace LevelGeneration {
 
         // Кран на отводе, пока он не ушёл в потолок, и задвижка у оборудования
         private void AddTaps(Path path) {
-            const int fromJoint = 24, fromPair = 37, fromMain = 34, tapLength = 48, fromDevice = 26, gateLength = 52;
+            const int fromJoint = 24, fromPair = 37, fromMain = 34, tapLength = 48, fromDevice = 26, gateLength = 52, underPipe = 18;
             bool isWater = path.Look is >= PipeLook.SupplyThin and <= PipeLook.HotThin or PipeLook.SupplyMiddle or PipeLook.ReturnMiddle;
             if (isWater && (path.StartHost ?? path.EndHost) != null && path.Look is not (PipeLook.Cold or PipeLook.Hot)) {
                 List<Vector3Int> points = path.StartHost != null ? path.Points : Enumerable.Reverse(path.Points).ToList();
@@ -1790,7 +1800,12 @@ namespace LevelGeneration {
                     }
 
                     int shift = axis == PipeAxis.Deep ? fromMain : axis == PipeAxis.Up ? fromPair : fromJoint;
-                    Vector3Int place = points[i - 1] + GetStep(points[i - 1], points[i]) * shift;
+                    Vector3Int place = points[i - 1] + GetStep(points[i - 1], points[i]) * shift, lower = points[i - 1] + GetStep(points[i - 1], points[i]) * underPipe;
+                    // Стояк вышел за чужую трубу, и она закрыла бы вентиль: он встаёт под ней, у самой магистрали
+                    if (path.IsOutOfWall && axis == PipeAxis.Up && IsCovered(path, place) && !IsCovered(path, lower)) {
+                        place = lower;
+                    }
+
                     if ((axis != PipeAxis.Deep || i == 1 && points[1].y < points[0].y) && GetLength(points[i - 1], points[i]) >= tapLength && !IsWall(place)) {
                         AddTap(axis, place);
                         break;
