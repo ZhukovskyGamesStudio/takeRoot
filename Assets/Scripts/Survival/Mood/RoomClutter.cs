@@ -23,13 +23,24 @@ namespace Survival {
                 _counts.Clear();
                 foreach (Resource resource in _resources.ResourcesOnGround) {
                     if (resource != null) {
-                        Room place = _rooms.Get(Vector2Int.RoundToInt(resource.transform.position));
-                        _counts[place] = _counts.GetValueOrDefault(place) + 1;
+                        Add(Vector2Int.RoundToInt(resource.transform.position));
+                    }
+                }
+
+                IReadOnlyList<LootContainer> containers = ActiveObjects<LootContainer>.All;
+                for (int i = 0; i < containers.Count; i++) {
+                    if (containers[i].IsJunk) {
+                        Add(containers[i].Cell);
                     }
                 }
             }
 
             return _counts.GetValueOrDefault(room);
+        }
+
+        private void Add(Vector2Int cell) {
+            Room room = _rooms.Get(cell);
+            _counts[room] = _counts.GetValueOrDefault(room) + 1;
         }
     }
 }
