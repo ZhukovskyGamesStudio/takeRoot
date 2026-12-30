@@ -58,7 +58,7 @@ namespace AI.Behaviors {
             IEnumerable<CommandTarget> near = _grid.Obstacles.Where(o => o != null && !o.IsWall && !o.BlocksView && ((Vector2)o.transform.position - position).sqrMagnitude < SmashRadius * SmashRadius)
                 .OrderBy(o => ((Vector2)o.transform.position - position).sqrMagnitude).Select(o => o.GetComponent<CommandTarget>());
             return near.FirstOrDefault(t => t != null && !t.TryGetComponent(out IWorkplace _) && !t.TryGetComponent(out IChargingPlace _) && !t.TryGetComponent(out Storage _) &&
-                                            t.CanOrder(JobType.Destroy) && t.InteractPositions.Any(p => _settler.Mover.HasPath(p)));
+                                            !t.Data.HasJob && t.CanPerform(JobType.Destroy) && !t.NeedsSearchBefore(JobType.Destroy) && t.InteractPositions.Any(p => _settler.Mover.HasPath(p)));
         }
 
         private bool TrySmash() {
