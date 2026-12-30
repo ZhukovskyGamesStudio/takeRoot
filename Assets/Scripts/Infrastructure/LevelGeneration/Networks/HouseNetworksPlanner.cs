@@ -24,6 +24,10 @@ namespace LevelGeneration {
             if (house.Basement != null) {
                 BasementNetworksPlanner.Plan(house);
             }
+
+            foreach (HousePlan plan in house.AllStoreys) {
+                BathMatShifter.Shift(plan);
+            }
         }
 
         // Временный ввод посередине передней стены, пока у сети нет своего планировщика

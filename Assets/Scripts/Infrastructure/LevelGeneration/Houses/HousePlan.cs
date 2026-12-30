@@ -239,6 +239,9 @@ namespace LevelGeneration {
         // Какой по счёту рисунок, если их несколько
         public int View;
 
+        // На сколько клеток вправо сдвинут рисунок. Само место прежнее
+        public float Shift;
+
         public RectInt Footprint => FurnitureShapes.Get(Type).GetFootprint(Position);
 
         // Вместе с тем, что рисунок закрывает позади

@@ -24,6 +24,13 @@ namespace LevelGeneration {
             }
         }
 
+        public static void Shift(GridObject gridObject, float shift) {
+            Transform view = gridObject.transform.Find(ViewName);
+            if (shift != 0f && view != null) {
+                view.position += new Vector3(shift, 0f);
+            }
+        }
+
         public static void Align(GridObject gridObject, FurniturePlan item, int width) {
             Transform view = gridObject.transform.Find(ViewName);
             if (view == null || !item.IsMirrored && item.Wall != Side.East && item.Wall != Side.West) {
