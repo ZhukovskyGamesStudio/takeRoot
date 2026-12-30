@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -59,6 +61,9 @@ namespace LevelGeneration {
                 _ => isBig || isMiddle ? PipeLook.Tray : pipe.Kind == NetworkKind.Telecom ? PipeLook.CableGrey : PipeLook.Cable
             };
         }
+
+        // В девятиэтажках канализация пластиковая, в домах постарше чугунная
+        public static List<(BasementPipe Pipe, PipeLook Look)> GetOpen(HousePlan basement) => basement.Pipes.Where(p => !p.IsBuried).Select(p => (p, GetLook(p, basement.IsApartments && !basement.IsTall))).ToList();
 
         private static Vector2Int GetBlock(PipeLook look) => new((int)look % Columns * BlockWidth, (int)look / Columns * BlockHeight);
     }
@@ -150,6 +155,13 @@ namespace LevelGeneration {
         public int Depth;
         public PipeRank Rank;
         public PipeGroup Group;
+    }
+
+    // Отвесный на экране кусок трубы или её кран, в пикселях
+    public class PipeColumn {
+        public PipeLook Look;
+        public RectInt Area;
+        public bool IsTap;
     }
 
     // Что рисуется позже, то лежит выше

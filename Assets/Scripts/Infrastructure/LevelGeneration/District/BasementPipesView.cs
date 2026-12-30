@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 
 namespace LevelGeneration {
@@ -11,9 +10,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            // В девятиэтажках канализация пластиковая, в домах постарше чугунная
-            bool isOld = basement.IsApartments && !basement.IsTall;
-            PipesView.Create("BasementPipes", basement, basement.Pipes.Where(p => !p.IsBuried).Select(p => (p, PipeSheet.GetLook(p, isOld))), position, root, config);
+            PipesView.Create("BasementPipes", basement, PipeSheet.GetOpen(basement), position, root, config);
         }
     }
 }
