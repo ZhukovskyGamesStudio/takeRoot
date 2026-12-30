@@ -72,6 +72,10 @@ namespace Survival {
             new WorkDefault(WorkType.Care, 3, 3)
         };
 
+        [Tooltip("Один строитель на столько поселенцев каждой расы: стройка у него важнее приказов")]
+        [Min(1)]
+        public int SettlersPerBuilder = 3;
+
         public int GetPriority(Race race, WorkType work) {
             WorkDefault found = Works.Find(w => w.Work == work);
             return found == null ? 2 : race == Race.Plants ? found.Plants : found.Robots;
