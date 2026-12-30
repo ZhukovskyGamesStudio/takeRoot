@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AI.Node.Jobs {
 	// Обыск оставляет россыпь кучек по одной штуке. Раз уж пришёл, строитель добирает соседние, а не ходит с одной доской через весь дом
 	public class Action_GatherForBuilding : BTNode {
-		private const float Radius = 9f;
+		private const float Radius = 14f;
 
 		private readonly Settler _settler;
 		private readonly IResourceManager _resources;

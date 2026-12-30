@@ -6,7 +6,7 @@ using UnityEngine;
 namespace AI.Node.Jobs {
     // Из разобранного шкафа высыпается несколько кучек. Поселенец с такой же вещью в руках подбирает соседние, а не ходит за каждой со склада
     public class Action_GatherToStore : BTNode {
-        private const float Radius = 9f;
+        private const float Radius = 14f;
 
         private readonly Settler _settler;
         private readonly IResourceManager _resources;
