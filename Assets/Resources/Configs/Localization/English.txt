@@ -1090,3 +1090,4 @@
 медленно	slowly
 Нужны 3 семени и 4 земли. Росток любит тепло, свет и воду, взрослеет три дня.	Needs 3 seeds and 4 dirt. The sprout likes warmth, light and water and grows up in three days.
 Починка: 4 металла, 3 провода, 1 микросхема. Новый тостер: 14, 8, 3. Рядом нужен ток.	Repair: 4 metal, 3 wires, 1 microchip. New toaster: 14, 8, 3. Power must be nearby.
+Толпа рядом, все прячутся	The crowd is here, everyone is hiding

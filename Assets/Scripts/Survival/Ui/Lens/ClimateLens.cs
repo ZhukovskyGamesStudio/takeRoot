@@ -95,7 +95,7 @@ namespace Survival {
             }
 
             SetShown(view, true);
-            float value = _getValue(room);
+            float value = Mathf.Round(_getValue(room));
             Color color = _scale.GetColor(value);
             color.a = RoomAlpha;
             view.Mesh.Paint(color);

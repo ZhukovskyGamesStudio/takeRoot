@@ -45,7 +45,8 @@ namespace Survival {
         private void ShowNow(Comfort comfort) {
             WeatherType weather = _weather.Weather.Value;
             Season season = _weather.Season.Value;
-            float temperature = _weather.OutdoorTemperature, humidity = _weather.OutdoorHumidity;
+            // Цвет и слова — по тому же целому числу, что на экране
+            float temperature = Mathf.Round(_weather.OutdoorTemperature), humidity = _weather.OutdoorHumidity;
             string forUs = _network.MyRace.Value == Race.Plants ? "Растениям на улице {0}" : "Роботам на улице {0}";
             string hint = Localization.Get(weather.GetHintKey()) + "\n" + Localization.Get(forUs, ComfortText.Get(comfort, temperature, humidity)) + "\n" +
                 Localization.Get("Влажность {0} %", Mathf.RoundToInt(humidity));
@@ -63,7 +64,7 @@ namespace Survival {
             return new ForecastData {
                 Icon = _config.GetIcon(forecast.Weather),
                 Temperature = forecast.Temperature.ToDegrees(),
-                Color = _config.GetComfortColor(comfort.GetTemperature(forecast.Temperature)),
+                Color = _config.GetComfortColor(comfort.GetTemperature(Mathf.Round(forecast.Temperature))),
                 Hours = Localization.Get("через {0} ч", hours),
                 IsStrange = forecast.Weather.IsStrange(),
                 Hint = Localization.Get("Через {0} ч: {1}, {2}", hours, forecast.Weather.GetNameKey(), forecast.Temperature.ToDegrees()) + "\n" + Localization.Get(forecast.Weather.GetHintKey())
@@ -82,7 +83,7 @@ namespace Survival {
 
             float hours = _crowd.HoursToCrowd ?? 0f;
             _warnings.Add(new WarningLineData {
-                Text = _crowd.IsPassing ? Localization.Get("Толпа рядом, прячьтесь") : Localization.Get("Толпа людей через {0}", DecayText.GetTime(hours)),
+                Text = _crowd.IsPassing ? Localization.Get(_shelter.IsAlarm.Value ? "Толпа рядом, все прячутся" : "Толпа рядом, прячьтесь") : Localization.Get("Толпа людей через {0}", DecayText.GetTime(hours)),
                 Color = _crowd.IsPassing || hours < UrgentHours ? _config.Bad : _config.Text,
                 Hint = Localization.Get("Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь")
             });
