@@ -135,8 +135,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public bool HasPath(Vector2 target) {
-        List<Vector2> path = _pathfindService.FindPath(position, target, this);
-        return path != null;
+        return _pathfindService.IsReachable(position, target);
     }
 
     public void SetMoveTime(float time) {
