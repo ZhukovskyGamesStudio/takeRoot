@@ -30,6 +30,10 @@ namespace Survival {
         public float HoursBeforeInspiration = 3f;
         public float InspirationChance = 0.08f, InspirationHours = 5f, InspirationPause = 24f;
 
+        [Header("Горе по погибшему, чужой расе вполовину")]
+        public float Grief = 10f;
+        public float GriefHours = 48f;
+
         [Header("Вред: доля шкалы в игровой час на градус или процент за пределом")]
         public float ColdPerDegree = 0.006f;
         public float ColdBase = 0.03f;

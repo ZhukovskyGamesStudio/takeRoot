@@ -58,7 +58,7 @@ namespace Survival {
                     thoughts.Add(new Thought("приятный дождик", 4f));
                     break;
                 case WeatherType.Rain or WeatherType.Downpour:
-                    _mood.Remember(settler, "промок под дождём", -8f, WetHours);
+                    _mood.Remember(settler, "вода под корпусом", -8f, WetHours);
                     break;
                 case WeatherType.CopperRain:
                     thoughts.Add(isPlant ? new Thought("медный дождь жжёт листья", -12f, "Уведите растения под крышу.") : new Thought("купается в медном дожде", 9f));

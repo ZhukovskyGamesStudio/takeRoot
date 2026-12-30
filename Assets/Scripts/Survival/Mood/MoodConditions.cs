@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Survival {
     // Срывы и вдохновение. Оба не сразу, а когда настроение продержалось несколько часов: игрок успевает заметить и помочь
     public class MoodConditions {
-        private const string CalmKey = "отвёл душу";
+        private const string CalmKey = "на душе полегчало";
 
         private readonly MoodConfig _config;
         private readonly MoodService _mood;
