@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 // На улице светло, в дом свет попадает через окна и открытые проёмы, приборы светят сами.
 // Только картинка: каждый игрок считает свет у себя, на игру он не влияет
 public class LightingService : ILightingService, IUpdatable {
-    private const float DayBrightnessStep = 0.05f;
+    private const float DayBrightnessStep = 0.05f, HiddenBandInterval = 0.1f;
 
     private static readonly int DaylightColor = Shader.PropertyToID("_DaylightColor");
 
@@ -35,6 +35,7 @@ public class LightingService : ILightingService, IUpdatable {
     // Этажи перерисовываются по одному за кадр, первым тот, на который смотрят
     private readonly StoreyBands _bands;
     private readonly bool[] _areWallsOutdated, _isPictureOutdated;
+    private float _nextHiddenBand;
     private readonly IReadOnlyReactiveProperty<int> _shownStorey;
     private readonly ReactiveProperty<float> _dayBrightness = new(1f);
     private float _shownDayBrightness;
@@ -81,10 +82,14 @@ public class LightingService : ILightingService, IUpdatable {
         }
 
         if (AreSourcesChanged()) {
+            List<(LightSource source, Vector2 origin)> sources = ActiveObjects<LightSource>.All.Select(s => (s, s.Origin)).ToList();
+            foreach ((LightSource _, Vector2 origin) in sources.Except(_shownSources).Concat(_shownSources.Except(sources))) {
+                _isPictureOutdated[_bands.GetBand(origin.y)] = true;
+            }
+
             _shownSources.Clear();
-            _shownSources.AddRange(ActiveObjects<LightSource>.All.Select(s => (s, s.Origin)));
+            _shownSources.AddRange(sources);
             _map.SpreadLamps(ActiveObjects<LightSource>.All);
-            Array.Fill(_isPictureOutdated, true);
         }
 
         if (Mathf.Abs(_dayBrightness.Value - _shownDayBrightness) > DayBrightnessStep) {
@@ -94,7 +99,13 @@ public class LightingService : ILightingService, IUpdatable {
 
         if (_isStarted) {
             int shown = _bands.GetBand(_shownStorey.Value);
-            DrawBand(IsOutdated(shown) ? shown : Array.FindIndex(_isPictureOutdated, o => o));
+            if (IsOutdated(shown)) {
+                DrawBand(shown);
+            } else if (Time.unscaledTime >= _nextHiddenBand) {
+                _nextHiddenBand = Time.unscaledTime + HiddenBandInterval;
+                DrawBand(Array.FindIndex(_isPictureOutdated, o => o));
+            }
+
             return;
         }
 

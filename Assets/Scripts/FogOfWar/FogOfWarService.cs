@@ -62,6 +62,9 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
     private readonly HashSet<Vector2Int> _blockingViews = new();
 
+    // Что видно с клетки, не меняется, пока стоят те же стены и двери, а ходят поселенцы по одним и тем же местам
+    private readonly Dictionary<Vector2Int, HashSet<Vector2Int>> _viewsFrom = new();
+
     private bool _areObstaclesOutdated = true, _areDecorsOutdated = true;
 
     private readonly Dictionary<Race, HashSet<Vector2Int>> _openedCellsD = new();
@@ -141,6 +144,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         bool areViewsChanged = _areObstaclesOutdated && FindAllBlockingViews(), isMapChanged = areViewsChanged || _areDecorsOutdated;
         _areObstaclesOutdated = _areDecorsOutdated = false;
         if (areViewsChanged) {
+            _viewsFrom.Clear();
             _walls.FindWalls();
         }
 
@@ -176,10 +180,19 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private HashSet<Vector2Int> GetCellsVisibleTo(Race race) {
         HashSet<Vector2Int> visible = new();
         foreach (AI.Settler settler in _settlersService.MySettlers(race)) {
-            AddCellsVisibleFrom(settler.PosOnGrid, _config.ViewRadius, visible);
+            visible.UnionWith(GetCellsVisibleFrom(settler.PosOnGrid));
         }
 
-        AddWallsNearSeenFloor(visible);
+        return visible;
+    }
+
+    private HashSet<Vector2Int> GetCellsVisibleFrom(Vector2Int cell) {
+        if (!_viewsFrom.TryGetValue(cell, out HashSet<Vector2Int> visible)) {
+            visible = _viewsFrom[cell] = new HashSet<Vector2Int>();
+            AddCellsVisibleFrom(cell, _config.ViewRadius, visible);
+            AddWallsNearSeenFloor(visible);
+        }
+
         return visible;
     }
 
