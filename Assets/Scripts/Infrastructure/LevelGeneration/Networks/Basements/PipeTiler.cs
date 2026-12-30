@@ -159,13 +159,17 @@ namespace LevelGeneration {
             }
 
             // Вся внутри стен. Квартирные стояки в стене остаются: к ним подходят отводы
+            float? face = null;
             if (!_isCutWithWall && pipe.Way.All(p => IsWall(Vector3Int.RoundToInt(new Vector3(p.x, p.y) * Size)))) {
-                return;
+                face = GetDrainFace(pipe);
+                if (face == null) {
+                    return;
+                }
             }
 
             List<Vector3Int> points = new();
             foreach (Vector3 point in pipe.Way) {
-                Vector3Int next = Vector3Int.RoundToInt(new Vector3(point.x, point.y, Mathf.Clamp(point.z, 0f, Storeys.Height)) * Size);
+                Vector3Int next = Vector3Int.RoundToInt(new Vector3(point.x, face ?? point.y, Mathf.Clamp(point.z, 0f, Storeys.Height)) * Size);
                 if (points.Count > 0 && points[^1] == next) {
                     continue;
                 }
@@ -241,6 +245,14 @@ namespace LevelGeneration {
                     path = SplitInWall(path);
                 }
             }
+        }
+
+        // Толстый сток в стену не прячут: отвод, который весь прошёл бы вдоль неё, идёт по её лицу. Возвращает глубину лица в клетках
+        private float? GetDrainFace(BasementPipe pipe) {
+            Vector3 first = pipe.Way[0];
+            bool isAlong = pipe is { Kind: NetworkKind.Sewer, Start: PipeEnd.Ceiling, End: PipeEnd.Joint } && pipe.Way.All(p => p.y == first.y) && pipe.Way.Any(p => p.x != first.x);
+            int row = Mathf.RoundToInt(first.y);
+            return isAlong && pipe.Way.All(p => _plan.GetRoom(new Vector2Int(Mathf.RoundToInt(p.x), row - 1)) != null) ? row - (Half + 1f) / Size : null;
         }
 
         // Труба прошла вдоль внутри боковой стены и вышла из неё от зрителя. На экране это два разных места,
@@ -1073,10 +1085,23 @@ namespace LevelGeneration {
                 }
             }
 
-            // Места нет: чашка поверх чужой трубы ничего не объясняет. Без стояка магистраль кончается у своей врезки
+            // Сбоку места нет, но над врезкой своих труб нет: стояк и на месте читается
+            if (IsClear(path)) {
+                return;
+            }
+
+            // Стояк целиком на своей же трубе: чашка поверх неё ничего не объясняет. Без стояка магистраль кончается у своей врезки
             Path main = path.EndHost.Path;
             Remove(path);
             TrimEnds(main);
+        }
+
+        // Видна ли труба, стоящая в одном столбце экрана со своей сетью
+        private bool IsClear(Path path) {
+            const int least = 8;
+            List<Path> own = _paths.Where(p => p != path && p.StartPipe?.Kind == path.StartPipe?.Kind && p.StartPipe?.IsReturn == path.StartPipe?.IsReturn).ToList();
+            int x = path.Points[0].x, low = path.Points.Min(GetScreen), high = path.Points.Max(GetScreen);
+            return Enumerable.Range(low, high - low + 1).Count(row => own.All(p => GetPlace(p, x, row) == null)) > least;
         }
 
         // Без тройника на пересечении трубы выглядели бы чужими
