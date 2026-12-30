@@ -164,29 +164,29 @@ namespace Survival {
         private string GetState() {
             if (!IsGrowing) {
                 if (_isOrdered) {
-                    return _station.HasRequired ? "сажают" : "нужны 3 семени и 4 земли";
+                    return _station.HasRequired ? "сажают" : "нужны семена";
                 }
 
-                return _witheredLeft > 0f ? "прошлый росток завял" : _population.HasRoomFor(Race.Plants) ? "можно посадить" : "нет места в поселении";
+                return _witheredLeft > 0f ? "завял" : _population.HasRoomFor(Race.Plants) ? "можно посадить" : "нет места";
             }
 
             if (_water <= 0f) {
-                return "сохнет, полейте";
+                return "сохнет";
             }
 
             if (Temperature < _config.GrowTemperatures.x) {
-                return "мёрзнет, нужно тепло";
+                return "мёрзнет";
             }
 
             if (Temperature > _config.GrowTemperatures.w) {
-                return "вянет от жары";
+                return "слишком жарко";
             }
 
             if (_climate.GetLight(Cell) < _config.FullLight * 0.3f) {
-                return "темно, ждёт света";
+                return "темно";
             }
 
-            return Growth >= 1f ? "ждёт места в поселении" : GetSpeed() < 0.5f ? "растёт медленно" : "растёт";
+            return Growth >= 1f ? "ждёт места" : GetSpeed() < 0.5f ? "медленно" : "растёт";
         }
 
         private void Show() {

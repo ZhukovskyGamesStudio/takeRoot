@@ -34,7 +34,7 @@ public class SelectionServicePresenter : IDisposable, IUpdatable {
                 _infoPanelView.SetData((InfoDataCombined)data);
             }
           
-        } else if (selectable is CommandTargetSelectable or SwitchPanel) {
+        } else if (selectable is CommandTargetSelectable or SwitchPanel or Survival.Sleeper) {
             _settlerPanel.gameObject.SetActive(false);
             _infoPanelView.gameObject.SetActive(selectable != null);
             _infoPanelView.SetData((InfoDataCombined)selectable.GetData(_networkService.MyRace.Value));

@@ -182,7 +182,7 @@ namespace Survival {
                 return _isAssembling ? "стенд занят" : GetStageState();
             }
 
-            return !_population.HasRoomFor(Race.Robots) ? "нет места в поселении" : FindKnown() == null ? "спящих роботов ищите в домах" : "4 металлолома, 3 провода, микросхема";
+            return !_population.HasRoomFor(Race.Robots) ? "нет места" : FindKnown() == null ? "никого не нашли" : "можно чинить";
         }
 
         private string GetAssembleState() {
@@ -190,7 +190,7 @@ namespace Survival {
                 return _isAssembling ? GetStageState() : "стенд занят";
             }
 
-            return _population.HasRoomFor(Race.Robots) ? "14 металлолома, 8 проводов, 3 микросхемы" : "нет места в поселении";
+            return _population.HasRoomFor(Race.Robots) ? "можно собрать" : "нет места";
         }
 
         private string GetStageState() => _stage switch {

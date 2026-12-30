@@ -539,20 +539,10 @@
 завести не выйдет, зато внутри полно железа	it won't start, but there is plenty of metal inside
 шторы	curtains
 ткани хватит на одеяло маленькому поселенцу	enough cloth for a small settler's blanket
-отнести на ремонтный стенд	carry to the repair stand
 полить и разбудить	water and wake up
-за ним уже идут	someone is on the way
-сначала постройте ремонтный стенд	build a repair stand first
 стенд занят	the stand is busy
-не хватает деталей и заряда	needs parts and charge
-нет места в поселении	the settlement is full
-засохло, но живое	dried out but alive
-слишком холодно, не проснётся	too cold to wake up
 починить найденного	repair a found robot
 собрать тостер с нуля	assemble a toaster from scratch
-спящих роботов ищите в домах	look for sleeping robots in houses
-4 металлолома, 3 провода, микросхема	4 scrap metal, 3 wires, a microchip
-14 металлолома, 8 проводов, 3 микросхемы	14 scrap metal, 8 wires, 3 microchips
 несут на стенд	being carried to the stand
 ждёт мастера	waiting for a mechanic
 нужны детали	needs parts
@@ -562,15 +552,7 @@
 починка	repair
 прорастить ромашку	grow a chamomile
 сажают	being planted
-нужны 3 семени и 4 земли	needs 3 seeds and 4 dirt
-прошлый росток завял	the last sprout withered
 можно посадить	ready to plant
-сохнет, полейте	drying out, water it
-мёрзнет, нужно тепло	freezing, needs warmth
-вянет от жары	wilting from heat
-темно, ждёт света	dark, waiting for light
-ждёт места в поселении	waiting for room in the settlement
-растёт медленно	growing slowly
 росток	sprout
 Гость	Guest
 Принять	Accept
@@ -636,9 +618,7 @@
 Погибло: {0}	Lost: {0}
 день {0}: {1}	day {0}: {1}
 Проращиватель	Germinator
-Растит нового поселенца из семян за три дня. Поставьте в тепле и на свету, поливайте. На морозе и в темноте росток не растёт.	Grows a new settler from seeds in three days. Put it in a warm and bright place and water it. The sprout does not grow in frost or darkness.
 Ремонтный стенд	Repair stand
-Чинит спящую технику из домов. Нужны детали, мастер и источник тока не дальше восьми клеток.	Repairs sleeping appliances from the houses. Needs parts, a mechanic and a power source within eight cells.
 Спящий робот	Sleeping robot
 Живой, но разряжен и сломан. Отнесите на ремонтный стенд, и в поселении станет на одного робота больше.	Alive, but drained and broken. Carry it to a repair stand and the settlement gains a robot.
 Засохший суккулент	Dried succulent
@@ -1079,3 +1059,21 @@
 плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts
 исследовать проращивание	research sprouting
 исследовать починку роботов	research robot repair
+отнести на стенд	carry to the stand
+уже идут	on the way
+нужен стенд	needs a stand
+сломан	broken
+нет места	no room
+засохло	dried out
+никого не нашли	none found yet
+можно чинить	can be repaired
+можно собрать	can be built
+нужны семена	needs seeds
+завял	withered
+сохнет	drying out
+мёрзнет	freezing
+темно	too dark
+ждёт места	waiting for room
+медленно	slowly
+Нужны 3 семени и 4 земли. Росток любит тепло, свет и воду, взрослеет три дня.	Needs 3 seeds and 4 dirt. The sprout likes warmth, light and water and grows up in three days.
+Починка: 4 металла, 3 провода, 1 микросхема. Новый тостер: 14, 8, 3. Рядом нужен ток.	Repair: 4 metal, 3 wires, 1 microchip. New toaster: 14, 8, 3. Power must be nearby.

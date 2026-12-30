@@ -55,7 +55,7 @@ namespace Survival {
             _population = ServiceLocator.Container.Single<IPopulationService>();
             _fog = ServiceLocator.Container.Single<IFogOfWarService>();
             _order = Race == Race.Robots
-                ? new OrderSwitch("отнести на ремонтный стенд", GetArea, GetRobotState, () => Target == null && RepairStand.FindFree(transform.position) != null, () => RepairStand.FindFree(transform.position).Take(this))
+                ? new OrderSwitch("отнести на стенд", GetArea, GetRobotState, () => Target == null && RepairStand.FindFree(transform.position) != null, () => RepairStand.FindFree(transform.position).Take(this))
                 : new OrderSwitch("полить и разбудить", GetArea, GetPlantState, () => IsWarm && _population.HasRoomFor(Race), Wake);
         }
 
@@ -114,13 +114,13 @@ namespace Survival {
 
         private string GetRobotState() {
             if (Target != null) {
-                return "за ним уже идут";
+                return "уже идут";
             }
 
-            return ActiveObjects<RepairStand>.All.Count == 0 ? "сначала постройте ремонтный стенд" : RepairStand.FindFree(transform.position) == null ? "стенд занят" : "не хватает деталей и заряда";
+            return ActiveObjects<RepairStand>.All.Count == 0 ? "нужен стенд" : RepairStand.FindFree(transform.position) == null ? "стенд занят" : "сломан";
         }
 
-        private string GetPlantState() => !_population.HasRoomFor(Race) ? "нет места в поселении" : IsWarm ? "засохло, но живое" : "слишком холодно, не проснётся";
+        private string GetPlantState() => !_population.HasRoomFor(Race) ? "нет места" : IsWarm ? "засохло" : "холодно";
 
         private void LateUpdate() {
             if (IsCarried) {

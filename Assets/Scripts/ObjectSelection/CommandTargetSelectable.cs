@@ -46,6 +46,9 @@ public class CommandTargetSelectable : Selectable {
 
         if (TryGetComponent(out Survival.IStationProject project)) {
             res.Switches = project.Switches;
+            // Приказы стоят на месте хранилища и рецептов
+            res.StorageData = null;
+            res.CraftingStation = null;
         }
 
         res.IsResearchStation = TryGetComponent(out ResearchStation _);
