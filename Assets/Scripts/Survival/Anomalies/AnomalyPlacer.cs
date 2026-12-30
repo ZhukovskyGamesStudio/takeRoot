@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     // Где завелись аномалии. Жарка и студень чаще в домах: там их можно приспособить под тепло или холод
     public class AnomalyPlacer {
-        private const int Tries = 900, OpenTries = 700, YardTries = 5000, StrictYardTries = 3500, OpenWidth = 7, CrownHeight = 9, ClearWidth = 3, WallCover = 3, RoomyCells = 20, MinPlaces = 4;
+        private const int Tries = 3000, OpenTries = 2500, RugMargin = 2, YardTries = 5000, StrictYardTries = 3500, OpenWidth = 7, CrownHeight = 9, ClearWidth = 3, WallCover = 3, RoomyCells = 20, MinPlaces = 4;
 
         private readonly AnomalyConfig _config;
         private readonly DistrictPlan _plan;
@@ -49,7 +49,7 @@ namespace Survival {
             for (int i = 0; i < Tries && rooms.Count > 0; i++) {
                 Room room = rooms[Random.Range(0, rooms.Count)];
                 Vector2Int cell = room.Cells.ElementAt(Random.Range(0, room.Cells.Count));
-                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsWhole(cell, room.Cells.Contains) && HasPlaceNear(cell, room) && IsApart(cell) && (i > OpenTries || IsClearFloor(cell, room))) {
+                if (!_grid.IsOccupiedPos(cell.x, cell.y) && IsWhole(cell, room.Cells.Contains) && HasPlaceNear(cell, room) && IsApart(cell) && (i > OpenTries || IsClearFloor(cell, room) && !IsUnderRug(cell, room))) {
                     return cell;
                 }
             }
@@ -81,6 +81,15 @@ namespace Survival {
             }
 
             return true;
+        }
+
+        // Ковёр рисуется поверх пола и спрятал бы её почти целиком
+        private static bool IsUnderRug(Vector2Int center, Room room) {
+            return room.Storey == 0 && room.House != null && room.House.Plan.Furniture.Where(f => FurnitureShapes.IsFlat(f.Type)).Any(f => {
+                RectInt rug = f.Footprint;
+                Vector2Int margin = Vector2Int.one * RugMargin;
+                return new RectInt(rug.position + room.House.Position - margin, rug.size + margin * 2).Contains(center);
+            });
         }
 
         // Крона дерева и стена дома, стоящие ближе к камере, закрыли бы её, а забор разрезал бы пополам
