@@ -89,7 +89,7 @@ namespace Survival {
 
             if (Time.time >= _nextSlow) {
                 _nextSlow = Time.time + SlowInterval;
-                UpdateSlow(_clock.ToHours(SlowInterval * Time.timeScale));
+                UpdateSlow(_clock.ToHours(SlowInterval));
             }
         }
 
