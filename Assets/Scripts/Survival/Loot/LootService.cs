@@ -53,9 +53,15 @@ namespace Survival {
 
             Dictionary<ResourceType, int> found = container.TakeHidden();
             Add(found, RollDismantle(container));
-            // Шторы висят на стене, по другую сторону которой может быть чужая комната
-            Spill(container.Type == FurnitureType.Curtains && settler != null ? Vector2Int.RoundToInt(settler.transform.position) : container.Cell, found);
+            Spill(container.Type == FurnitureType.Curtains ? GetPlaceUnderCurtains(target, container.Cell) : container.Cell, found);
             _noise.Make(container.Cell, _config.DismantleNoise, settler);
+        }
+
+        // Под окном может стоять диван, и ближайшая к шторам свободная клетка оказалась бы по другую сторону стены
+        private Vector2Int GetPlaceUnderCurtains(GridObject curtains, Vector2Int cell) {
+            Room room = _rooms.Get(cell);
+            List<Vector2Int> places = curtains.GetFreeNeighbors().Select(p => Vector2Int.RoundToInt(p)).Where(p => _rooms.Get(p) == room).ToList();
+            return places.Count > 0 ? places[0] : cell;
         }
 
         public void Enrich(Room room, ResourceType type, int amount) {
