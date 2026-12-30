@@ -6,7 +6,7 @@ namespace Survival {
     public class ShelterService : IShelterService, IUpdatable {
         // За поиск осматриваем столько клеток: дальше бежать всё равно не успеть
         private const int MaxCells = 2600;
-        private const float OtherStoreyBonus = 40f, ClosedRoomBonus = 32f, RoomBonus = 18f, StepCost = 0.9f, DistanceBonus = 1.4f, FarEnough = 22f;
+        private const float OtherStoreyBonus = 40f, ClosedRoomBonus = 32f, RoomBonus = 18f, StepCost = 0.9f, CalmStepCost = 0.35f, DistanceBonus = 1.4f, FarEnough = 22f;
         private const int TooCloseToThreat = 4, CrowdedPenalty = 6;
         private const KeyCode AlarmKey = KeyCode.X;
 
@@ -101,7 +101,8 @@ namespace Survival {
         }
 
         private float GetScore(Vector2Int cell, int steps, IThreat threat) {
-            float score = -steps * StepCost;
+            // Без погони есть время дойти до места получше
+            float score = -steps * (threat == null ? CalmStepCost : StepCost);
             if (Storeys.GetStorey(cell.y) != 0) {
                 score += OtherStoreyBonus;
             } else if (!_rooms.Get(cell).IsOutdoors) {

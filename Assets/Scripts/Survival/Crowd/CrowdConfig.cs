@@ -19,8 +19,8 @@ namespace Survival {
         public int LonersFromDay = 2;
 
         [Header("Повадки, клетки и секунды")]
-        public float WalkSpeed = 1.1f;
-        public float ChaseSpeed = 1.9f;
+        public float WalkSpeed = 1.6f;
+        public float ChaseSpeed = 2f;
         public float SightInDark = 3.5f;
         public float SightInLight = 11f;
         public float LampRadius = 18f;
@@ -38,8 +38,8 @@ namespace Survival {
 
         // Что роняют по дороге
         [Range(0f, 1f)]
-        public float DropChance = 0.35f;
+        public float DropChance = 0.15f;
         public List<ResourceType> Drops = new() { ResourceType.MetalScraps, ResourceType.EmptyBottle, ResourceType.Cloth };
-        public Vector2Int DropAmount = new(1, 3);
+        public Vector2Int DropAmount = new(1, 2);
     }
 }
