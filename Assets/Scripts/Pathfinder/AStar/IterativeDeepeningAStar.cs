@@ -108,6 +108,9 @@ public class IterativeDeepeningAStar : IPathfindService {
         //return math.sqrt(math.pow(a.x - b.x, 2) + math.pow(a.y - b.y, 2));
     }
 
+    public bool IsReachable(Vector2 start, Vector2 end) => throw new System.NotImplementedException();
+    public int GetRegion(Vector2 cell) => throw new System.NotImplementedException();
+
     public List<Vector2> FindPath(Vector2 start, Vector2 end, IPathfinderUser user) {
         throw new System.NotImplementedException();
     }
