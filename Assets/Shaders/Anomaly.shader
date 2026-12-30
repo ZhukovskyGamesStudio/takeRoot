@@ -114,7 +114,7 @@ Shader "TakeRoot/Anomaly"
                     return;
                 }
 
-                float tone = hot + breath * step(0.56, hot) - (isSeam ? 0.2 : 0);
+                float tone = hot + breath * step(0.56, hot) - (isSeam ? 0.26 : 0);
                 half3 color = tone > 0.96 ? half3(1, 0.85, 0.48) : tone > 0.76 ? half3(0.98, 0.55, 0.16) : tone > 0.58 ? half3(0.8, 0.25, 0.08) : half3(0.42, 0.1, 0.06);
                 Put(paint, color, 0.95, tone > 0.58 ? 1 : 0.75);
             }

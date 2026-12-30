@@ -153,9 +153,12 @@ namespace Survival {
             }
         }
 
-        // Пол дома, а на улице — ничего: у травы и асфальта нет стыков
+        // У части домов пол свой, у остальных общий на всю клетку города. У травы и асфальта стыков нет
         private static Sprite FindFloor(Vector2Int cell) {
-            return UnityEngine.Object.FindObjectsByType<Tilemap>(FindObjectsSortMode.None).Where(t => t.name.StartsWith("HouseFloors")).Select(t => t.GetSprite((Vector3Int)cell)).FirstOrDefault(s => s != null);
+            List<Sprite> floors = UnityEngine.Object.FindObjectsByType<TilemapRenderer>(FindObjectsSortMode.None).Where(r => r.name.Contains("Floor"))
+                .OrderByDescending(r => SortingLayer.GetLayerValueFromID(r.sortingLayerID)).ThenByDescending(r => r.sortingOrder)
+                .Select(r => r.GetComponent<Tilemap>().GetSprite((Vector3Int)cell)).ToList();
+            return floors.FirstOrDefault(s => s != null);
         }
 
         private void Discover() {
