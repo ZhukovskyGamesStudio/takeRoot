@@ -40,7 +40,7 @@ namespace Survival {
         public Sprite GetView(RectInt area, out Vector3 offset) {
             Sprite sprite = area.width == 1 ? _side : area.width > 2 && !_isForWindow ? _wide : _narrow;
             // Рисунок шире проёма на косяки, его середина стоит на середине проёма
-            float left = (area.width - sprite.rect.width / sprite.pixelsPerUnit) / 2f - 0.5f;
+            float left = (area.width - sprite.rect.width / sprite.pixelsPerUnit) / 2f - 0.5f + sprite.pivot.x / sprite.pixelsPerUnit;
             offset = new Vector3(Mathf.Round(left * 32f) / 32f, area.width == 1 ? -0.5f : _isForWindow ? OverWindow : OverDoorFrame);
             return sprite;
         }

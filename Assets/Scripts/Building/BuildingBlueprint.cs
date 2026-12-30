@@ -73,7 +73,6 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private readonly List<WorkplaceCellView> _workplaceCells = new();
     private IUpdateService _update;
-    private Camera _camera;
     private IGridService _grid;
     private GridObject _gridObject;
     private IBuildingService _buildingService;
@@ -91,7 +90,6 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _buildingService = ServiceLocator.Container.Single<IBuildingService>();
         _input = ServiceLocator.Container.Single<IInputService>();
         _gridObject = GetComponent<GridObject>();
-        _camera = Camera.main;
         _createdFrame = Time.frameCount;
     }
 
@@ -250,7 +248,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void BuildingShadowMouseFollow() {
-        Vector3 mousePosition = _camera.ScreenToWorldPoint(Input.mousePosition);
+        Vector3 mousePosition = _input.GetWorldMousePosition();
         Vector3 newPosition = AdjustPositionToGrid(mousePosition);
         newPosition.z = transform.position.z;
         if (_placement != null && _placement.TryFit(Vector2Int.RoundToInt(newPosition), out RectInt area)) {
