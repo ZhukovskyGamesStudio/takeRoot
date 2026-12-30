@@ -75,7 +75,7 @@ namespace Survival {
             while (_queue.Count > 0 && _seen.Count < MaxCells) {
                 (SimpleNode node, int steps) = _queue.Dequeue();
                 Vector2Int cell = new(node.pos.x, node.pos.y);
-                float score = GetScore(cell, steps, threat);
+                float score = PathHazards.IsHazard(cell) ? float.MinValue : GetScore(cell, steps, threat);
                 if (score > bestScore) {
                     bestScore = score;
                     best = cell;

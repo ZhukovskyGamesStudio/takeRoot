@@ -7,6 +7,8 @@ using Object = UnityEngine.Object;
 
 namespace Survival {
     public class DenService : IDenService, IUpdatable {
+        // Перед самым входом тоже не прячутся
+        private const int Porch = 2;
         private const float WarnDistance = 14f, SlowInterval = 1f;
 
         // Сцена и сеть поднимаются не сразу
@@ -102,9 +104,9 @@ namespace Survival {
             }
 
             ChillStoreroom();
-            PathHazards.Set(this, _rooms.Rooms.Where(r => r.House == Den.House).SelectMany(r => r.Cells));
+            PathHazards.Set(this, new RectInt(Den.House.Area.position + Vector2Int.down * Porch, Den.House.Area.size + Vector2Int.up * Porch).GetCells());
             Sprite mark = _config.Mark != null ? _config.Mark : _config.Track;
-            _mark = DenMark.Create(mark, _config.Material, MarkPosition);
+            _mark = DenMark.Create(mark, _config.MarkMaterial, MarkPosition);
             _news.TellAt(MarkPosition, "Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью", NotificationType.Warning, "Рядом берлога медведя. Там много добра, но пока туда лучше не ходить");
         }
 
