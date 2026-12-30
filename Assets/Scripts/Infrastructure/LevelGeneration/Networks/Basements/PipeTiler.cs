@@ -2152,6 +2152,12 @@ namespace LevelGeneration {
 
         private bool IsAtLowItem(Vector3Int place) => place.z < Size && FindWall(place) is { } wall && _lowItems.Contains(new Vector2Int(GetCell(place.x), wall));
 
+        // Хомут, который выглядывает из-за лежачей трубы впереди, читается фланцем на ней
+        private bool IsHalfCovered(Vector3Int place, Path path) {
+            const int clear = 8;
+            return _runs.Any(r => r.Path != path && r.Axis == PipeAxis.Across && r.Low.y <= place.y && r.Low.x < place.x && r.High.x > place.x && Mathf.Abs(r.Low.y + r.Low.z - place.y - place.z) < r.Path.Radius + clear);
+        }
+
         private void AddSupports() {
             const int None = int.MaxValue;
             // На стене хомуты соседних труб сидят на общей стойке
@@ -2187,7 +2193,7 @@ namespace LevelGeneration {
             foreach (Run run in _runs) {
                 bool isHanging = run.Low.z > LowHeight;
                 if (run.Axis == PipeAxis.Up && (IsOnWall(run) || IsWall(run.Low + Vector3Int.right * Size) || IsWall(run.Low + Vector3Int.left * Size))) {
-                    foreach (Vector3Int place in GetPlaces(run, UprightStep, 0)) {
+                    foreach (Vector3Int place in GetPlaces(run, UprightStep, 0).Where(p => !IsHalfCovered(p, run.Path))) {
                         AddPart(run.Path, place, PipeSheet.GetPart(PipePart.Clamp, run.Axis), PipeRank.Clamp);
                     }
                 } else if (run.Axis == PipeAxis.Across && !IsOnWall(run) && isHanging) {
