@@ -20,6 +20,7 @@ namespace Survival {
         private readonly GiantMap _map;
         private readonly DangerClock _clock;
         private readonly DangerNews _news;
+        private readonly StickyNotification _passing;
         private readonly CrowdSenses _senses;
         private readonly CrowdRoads _roads;
         private readonly AI.Zombie _prefab;
@@ -51,6 +52,7 @@ namespace Survival {
             _map = map;
             _clock = clock;
             _news = news;
+            _passing = news.CreateSticky(NotificationType.Alarm);
             _senses = senses;
             _prefab = configs.OccurenceConfigs.Where(o => o.Type == OccurenceType.ZombieAttack).SelectMany(o => o.RandomPrefabToSpawn).Select(p => p.GetComponent<AI.Zombie>())
                 .FirstOrDefault(z => z != null);
@@ -152,7 +154,7 @@ namespace Survival {
                 Add(_crowd, road[0], new CrowdHabit(_map, road, side, i * DelayBetween * Random.Range(0.8f, 1.2f)));
             }
 
-            _news.TellAt(road[0], "Затаитесь: клавиша X", NotificationType.Alarm, "Толпа идёт. Сидите тихо, она пройдёт мимо");
+            _passing.Show(Localization.Get("Толпа идёт. Сидите тихо, она пройдёт мимо"), "Затаитесь: клавиша X", road[0]);
             return true;
         }
 
@@ -197,6 +199,7 @@ namespace Survival {
 
         private void Finish() {
             _passes++;
+            _passing.Show(null);
             bool isUnharmed = _senses.Hurts == _hurtsBefore;
             _news.Tell(isUnharmed ? "Можно выходить: на дороге могли остаться вещи" : "Раненых лечат на станции ухода", NotificationType.Info, isUnharmed ? "Толпа прошла мимо и никого не заметила" : "Толпа прошла. Осмотрите раненых");
             Plan();
