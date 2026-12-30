@@ -141,16 +141,16 @@ Shader "TakeRoot/SkyWeather"
                 if (_Fog > 0)
                 {
                     float2 drift = float2(_WeatherTime * 0.09, _WeatherTime * 0.03);
-                    float thick = Noise(p * 0.13 + drift) * 0.55 + Noise(p * 0.37 - drift * 1.7) * 0.3 + Noise(p * 1.1 + drift * 3) * 0.15;
-                    float level = thick > 0.62 ? 0.62 : thick > 0.52 ? 0.5 : thick > 0.42 ? 0.38 : thick > 0.32 ? 0.27 : 0.17;
+                    float thick = Noise(p * 0.13 + drift) * 0.66 + Noise(p * 0.31 - drift * 1.7) * 0.34;
+                    float level = 0.3 + 0.045 * floor(saturate((thick - 0.22) / 0.55) * 8);
                     Over(result, half3(0.84, 0.87, 0.89) * sky, level * _Fog);
                 }
 
                 if (_Snow.w > 0)
                 {
-                    float2 q = float2(p.x * 0.16 + _WeatherTime * 1.5, p.y * 0.75 - p.x * 0.11 + _WeatherTime * 0.35);
+                    float2 q = float2(p.x * 0.16 + _WeatherTime * 1.5, p.y * 1.5 - p.x * 0.22 + _WeatherTime * 0.35);
                     float gust = Noise(q) * 0.6 + Noise(q * 2.7 + 11) * 0.4;
-                    Over(result, half3(0.9, 0.94, 1) * sky, _Snow.w * (gust > 0.66 ? 0.5 : gust > 0.54 ? 0.34 : gust > 0.42 ? 0.2 : 0.1));
+                    Over(result, lerp(sky, 1, 0.45) * half3(0.95, 0.97, 1), _Snow.w * (gust > 0.66 ? 0.72 : gust > 0.55 ? 0.52 : gust > 0.43 ? 0.33 : 0.18));
                 }
 
                 if (_Caustics > 0)
@@ -160,7 +160,7 @@ Shader "TakeRoot/SkyWeather"
                     float t = _WeatherTime * 0.16;
                     float net = abs(Noise(q + float2(t, -t * 0.6)) - Noise(q * 1.07 + float2(5.2 - t * 0.8, 1.3 + t)));
                     float fine = abs(Noise(q * 2.1 - t) - Noise(q * 2.2 + float2(9.1, t)));
-                    Over(result, half3(0.62, 1, 0.94), _Caustics * (net < 0.022 ? 0.5 : net < 0.055 ? 0.24 : fine < 0.025 ? 0.13 : 0));
+                    Over(result, half3(0.62, 1, 0.94), _Caustics * (net < 0.02 ? 0.38 : net < 0.05 ? 0.18 : fine < 0.02 ? 0.1 : 0));
                 }
 
                 if (_Rain.x > 0)
@@ -174,8 +174,9 @@ Shader "TakeRoot/SkyWeather"
                 if (_Snow.x > 0)
                 {
                     half3 flake = _FlakeColor.rgb * lerp(sky, 1, _FlakeColor.a);
-                    Over(result, flake * 0.88, 0.7 * GetFlake(pixel, 15, 38, _Snow.x * 0.8, 1, 1));
+                    Over(result, flake * 0.7, 0.7 * GetFlake(pixel, 15, 38, _Snow.x * 0.8, 1, 1));
                     Over(result, flake * 0.95, 0.9 * GetFlake(pixel, 27, 57, _Snow.x, 2, 2));
+                    Over(result, flake * 0.62, 0.8 * GetFlake(pixel + float2(-1, 1), 58, 84, _Snow.x * 0.9, 3, 3));
                     Over(result, flake, GetFlake(pixel, 58, 84, _Snow.x * 0.9, 3, 3));
                 }
 

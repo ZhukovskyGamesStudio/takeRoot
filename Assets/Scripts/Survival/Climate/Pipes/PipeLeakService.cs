@@ -9,7 +9,10 @@ namespace Survival {
     // Мороз рвёт трубы только в обжитых домах: про чужие игрок не узнает, а чинить их некому.
     // Всё решает хост, клиенту район не передаётся
     public class PipeLeakService : IPipeLeakService, IUpdatable {
-        private const float CheckHours = 0.25f, HoursToSettleIn = 1f, RetryHours = 0.5f, FarthestStanding = 2.5f;
+        private const float CheckHours = 0.25f, HoursToSettleIn = 1f, RetryHours = 0.5f, FarthestStanding = 2.5f, ReachCheckHours = 2f;
+
+        // Путь ищется долго, поэтому за раз проверяется несколько комнат
+        private const int ReachChecks = 3;
 
         private readonly ClimateConfig _config;
         private readonly IClimateService _climate;
@@ -65,17 +68,15 @@ namespace Survival {
                 }
             }
 
-            _warning.Show(coldest == null ? null : Localization.Get("Трубы замерзают: в доме {0} °C. Согрейте комнаты с водой, иначе прорвёт", Mathf.RoundToInt(_climate.GetTemperature(coldest))));
-            _alarm.Show(_leaks.Count == 0 ? null : Localization.Get("Лопнула труба: в доме нет воды, комнату заливает. Течей: {0}", _leaks.Count));
+            _warning.Show(coldest == null ? null : Localization.Get("Трубы замерзают: {0} гр. Согрейте комнаты с водой", Mathf.RoundToInt(_climate.GetTemperature(coldest))));
+            _alarm.Show(_leaks.Count == 0 ? null : Localization.Get("Лопнула труба: в доме нет воды. Течей: {0}", _leaks.Count));
             OrderRepairs(_left);
             _left = 0f;
         }
 
         public void Burst(Room room) {
             PipeRoom pipes = GetPipes(room.House).Find(p => p.Room == room);
-            Vector2Int place = pipes != null ? pipes.Pipes[Random.Range(0, pipes.Pipes.Count)] : room.Cells.First();
-            List<Vector2Int> standing = room.Cells.Where(c => (c - place).magnitude <= FarthestStanding).OrderBy(c => (c - place).sqrMagnitude).ToList();
-            PipeLeak leak = new(room, place, standing, _config.LeakMoisture, _config.RepairSteps, OnRepairStep);
+            PipeLeak leak = CreateLeak(room, pipes != null ? pipes.Pipes[Random.Range(0, pipes.Pipes.Count)] : room.Cells.First());
             _leaks.Add(leak);
             ActiveObjects<IClimateSource>.Add(leak);
             _utilities.SetBroken(room.House, NetworkKind.ColdWater, true);
@@ -90,6 +91,16 @@ namespace Survival {
             }
         }
 
+        private PipeLeak CreateLeak(Room room, Vector2Int place) {
+            List<Vector2Int> standing = room.Cells.Where(c => (c - place).magnitude <= FarthestStanding).OrderBy(c => (c - place).sqrMagnitude).ToList();
+            return new PipeLeak(room, place, standing, _config.LeakMoisture, _config.RepairSteps, OnRepairStep);
+        }
+
+        private bool IsReachable(PipeRoom pipes) {
+            PipeLeak leak = CreateLeak(pipes.Room, pipes.Pipes[0]);
+            return _switches.CanReach(leak, Race.Robots) || _switches.CanReach(leak, Race.Plants);
+        }
+
         private void FindLivedIn(float hours) {
             foreach (PlacedHouse house in _settlers.AllSettlers().Where(s => s != null && !s.Data.Dead).Select(s => _rooms.Get(s.PosOnGrid).House).Where(h => h != null).Distinct()) {
                 _livedIn[house] = _livedIn.GetValueOrDefault(house) + hours;
@@ -97,8 +108,19 @@ namespace Survival {
         }
 
         private void Freeze(PlacedHouse house, float hours, ref Room coldest) {
+            int checks = ReachChecks;
             foreach (PipeRoom pipes in GetPipes(house)) {
                 float temperature = _climate.GetTemperature(pipes.Room);
+                pipes.HoursToCheck -= hours;
+                if (temperature < _config.PipeWarningTemperature && pipes.HoursToCheck <= 0f && checks-- > 0) {
+                    pipes.HoursToCheck = ReachCheckHours;
+                    pipes.IsReachable = IsReachable(pipes);
+                }
+
+                if (!pipes.IsReachable) {
+                    continue;
+                }
+
                 if (temperature < _config.PipeWarningTemperature && (coldest == null || temperature < _climate.GetTemperature(coldest))) {
                     coldest = pipes.Room;
                 }
