@@ -16,8 +16,11 @@ public class WarningsService : IWarningsService, IUpdatable {
     // И держится чуть дольше самой беды, чтобы не мигать
     private const float PATIENCE = 20f, NEEDS_PATIENCE = 30f, LINGER = 20f, NEEDS_LINGER = 45f;
 
+    // Зомби бродит у дома туда-сюда, а грусть приходит и уходит вместе с погодой
+    private const float RESTLESS_LINGER = 90f, MOOD_PATIENCE = 60f;
+
     // Беда, которая только что прошла, возвращается в список не сразу: иначе одна и та же строка приходит по пять раз на дню
-    private const float REPEAT_TIME = 360f, REPEAT_PATIENCE = 90f;
+    private const float REPEAT_TIME = 360f, REPEAT_PATIENCE = 120f;
 
     private readonly IUpdateService _updateService;
     private readonly INotificationsService _notifications;
@@ -46,7 +49,7 @@ public class WarningsService : IWarningsService, IUpdatable {
 
         _needs = new List<Func<List<AI.Settler>, WarningData>> { GetHungry, GetTired, GetUncared };
         _warnings = new List<Warning> {
-            new(NotificationType.Alarm, GetZombies) { Linger = NEEDS_LINGER },
+            new(NotificationType.Alarm, GetZombies) { Linger = RESTLESS_LINGER },
             new(NotificationType.Alarm, GetNeeds, NEEDS_PATIENCE) { Linger = NEEDS_LINGER },
             new(NotificationType.Warning, GetNoFoodSource, PATIENCE),
             new(NotificationType.Warning, GetNoBeds, PATIENCE),
@@ -72,7 +75,7 @@ public class WarningsService : IWarningsService, IUpdatable {
     }
 
     public void Add(NotificationType type, Func<List<AI.Settler>, WarningData> get) {
-        _warnings.Add(new Warning(type, get, type == NotificationType.Alarm ? 0f : PATIENCE));
+        _warnings.Add(new Warning(type, get, type == NotificationType.Alarm ? 0f : MOOD_PATIENCE) { Linger = RESTLESS_LINGER });
     }
 
     public void AddNeed(Func<List<AI.Settler>, WarningData> get) {
