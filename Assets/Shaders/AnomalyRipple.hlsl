@@ -8,13 +8,22 @@
 
 half4 _DaylightColor;
 
-bool IsClod(int i) { return i % 3 == 1; }
+int GetClods(float r) { return r < 2.4 ? 3 : 4; }
 
 float2 GetBlade(int i, float r, float seed, out float height)
 {
+    height = 0.55 + 0.4 * Hash(float2(seed + 5, i));
+    int clods = GetClods(r);
+    if (i < clods)
+    {
+        // Каждый ком в своём столбце: над чужой лункой он казался бы лежащим рядом с ямой
+        float across = i / (clods - 1.0) * 1.5 - 0.75;
+        float depth = (i % 2 == 0 ? 1 : -1) * (Hash(float2(seed, 3)) > 0.5 ? 1 : -1) * (0.25 + 0.5 * Hash(float2(i, seed + 1)));
+        return float2(across * r + 0.25 * (Hash(float2(i, seed)) - 0.5), depth * sqrt(1 - across * across) * r / FLATNESS);
+    }
+
     float way = (i + 0.35 * Hash(float2(i, seed))) * 2.39996;
     float far = r * 0.88 * sqrt((i + 0.6) / BLADES(r));
-    height = 0.55 + 0.4 * Hash(float2(seed + 5, i));
     return float2(cos(way), sin(way) / FLATNESS) * far;
 }
 
@@ -24,7 +33,7 @@ void RippleGround(inout Paint paint, float2 p, float r, float seed)
     {
         float height;
         float2 pixel = ToPixels(p - GetBlade(i, r, seed, height)) + 0.5;
-        if (!IsClod(i))
+        if (i >= GetClods(r))
         {
             if (abs(pixel.x) < (abs(pixel.y) < 1 ? 4 : 2) && abs(pixel.y) < 2)
             {
@@ -59,7 +68,7 @@ void RippleGround(inout Paint paint, float2 p, float r, float seed)
 // Половина ширины, глубина земли, перекос низа
 float3 GetClod(int i)
 {
-    int kind = i / 3 % 3;
+    int kind = i % 3;
     return kind == 0 ? float3(10, 8, 2.5) : kind == 1 ? float3(7.5, 11, -1.5) : float3(9, 7, -3);
 }
 
@@ -109,11 +118,13 @@ void PutClod(inout Paint paint, float2 q, int i, float key, half night)
         return;
     }
 
-    // Отдельные стебли над дерниной
+    // Отдельные стебли над дерниной, все разной высоты. Ночью холодный свет ловят только кончики
     float stem = Hash(float2(q.x, key + 2));
-    if (stem > 0.72 && q.y > 0 && IsTurf(q - float2(0, 1 + floor(stem * 3)), clod, key))
+    float2 root = q - float2(0, 2 + floor(4 * Hash(float2(q.x, key + 8))));
+    if (stem > 0.68 && q.y > 0 && IsTurf(root, clod, key))
     {
-        Put(paint, lerp(half3(0.55, 0.67, 0.3), half3(0.56, 0.65, 0.72), night), 1, 0.12 + 0.5 * night);
+        bool isTip = !IsTurf(root + float2(0, 1), clod, key);
+        Put(paint, isTip ? lerp(half3(0.62, 0.74, 0.36), half3(0.56, 0.68, 0.74), night) : half3(0.55, 0.67, 0.3), 1, 0.12 + (isTip ? 0.5 : 0.22) * night);
         return;
     }
 
@@ -148,17 +159,17 @@ void RippleAir(inout Paint paint, float2 p, float r, float seed)
             continue;
         }
 
-        if (IsClod(i))
+        if (i < GetClods(r))
         {
             PutClod(paint, pixel, i, i + seed, night);
             continue;
         }
 
         float lean = (Hash(float2(seed, i + 21)) - 0.5) * 2.4;
-        if (i % 3 == 0)
+        if (i % 2 == 0)
         {
             // Травинка с изгибом, корешок светлее
-            float reach = 6 + floor(3 * Hash(float2(i, seed + 2)));
+            float reach = 4 + floor(5 * Hash(float2(i, seed + 2)));
             float bent = floor(pixel.y * lean + pixel.y * pixel.y * 0.05 * sign(lean) + 0.5);
             float width = abs(lean) > 0.7 ? 3 : 2;
             if (abs(pixel.y) <= reach && pixel.x - bent >= 0 && pixel.x - bent < width)

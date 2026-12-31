@@ -107,7 +107,7 @@ Shader "TakeRoot/Anomaly"
                 float breath = 0.1 * sin(time * 1.4 + floor(Noise(p * 0.5 + seed) * 4) * 1.7);
                 bool isSeam = IsSeam(p);
                 // Жар уходит по стыкам дальше самого пятна
-                if (heat < 0.24 || hot < (isSeam ? 0.36 : 0.48))
+                if (heat < 0.24 || hot < (isSeam ? 0.41 : 0.48))
                 {
                     return;
                 }

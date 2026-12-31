@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
@@ -7,7 +8,7 @@ namespace Survival {
         // Как ANCHORS и ARCS в Anomaly.shader
         private const int Anchors = 6, Arcs = 4;
         private const float FrameTime = 0.1f, FullCharge = 0.98f;
-        private const int LifeInFrames = 3;
+        private const int LifeInFrames = 3, MaxDarkFrames = 5;
 
         private static readonly int AnchorsId = Shader.PropertyToID("_Anchors"), ArcsId = Shader.PropertyToID("_Arcs"), DaylightId = Shader.PropertyToID("_DaylightColor");
         private static readonly Color Glow = new(0.45f, 0.68f, 1f);
@@ -16,6 +17,7 @@ namespace Survival {
         private readonly int[] _framesLeft = new int[Arcs];
         private readonly Light2D[] _lights = new Light2D[Arcs];
         private float _nextFrame;
+        private int _darkFrames;
 
         public ElectraArcs(Transform parent, float radius) {
             float turn = Random.value;
@@ -46,6 +48,8 @@ namespace Survival {
                 for (int i = 0; i < Arcs; i++) {
                     Step(i, charge);
                 }
+
+                _darkFrames = _framesLeft.Any(f => f > 0) ? 0 : _darkFrames + 1;
             }
 
             block.SetVectorArray(AnchorsId, _anchors);
@@ -56,14 +60,15 @@ namespace Survival {
             bool isDischarge = charge > FullCharge;
             if (_framesLeft[i] > 0) {
                 _framesLeft[i]--;
-            } else if (isDischarge || Random.value < 0.03f + 0.05f * charge) {
+            } else if (isDischarge || Random.value < 0.03f + 0.05f * charge || i == 0 && _darkFrames >= MaxDarkFrames) {
+                // Без дуг опалины похожи на старые кострища, поэтому долгих пауз нет
                 Strike(i, isDischarge);
             }
 
             _arcs[i].w = _framesLeft[i] > 0 ? 1f : 0f;
             _lights[i].enabled = _framesLeft[i] > 0;
             // Днём вспышка едва заметна, а в полную силу выбелила бы траву
-            float brightness = Mathf.Lerp(0.6f, 0.25f, Shader.GetGlobalColor(DaylightId).maxColorComponent);
+            float brightness = Mathf.Lerp(0.6f, 0.18f, Shader.GetGlobalColor(DaylightId).maxColorComponent);
             _lights[i].intensity = brightness * _framesLeft[i] / LifeInFrames;
         }
 
