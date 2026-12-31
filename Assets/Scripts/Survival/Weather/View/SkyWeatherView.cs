@@ -18,7 +18,7 @@ namespace Survival {
             RainOnGround = Shader.PropertyToID("_RainOnGround"), AutumnLeaves = Shader.PropertyToID("_AutumnLeaves"), PuddleColor = Shader.PropertyToID("_PuddleColor"),
             RainColor = Shader.PropertyToID("_RainColor"), FlakeColor = Shader.PropertyToID("_FlakeColor"), MoteColor = Shader.PropertyToID("_MoteColor"), VeilColor = Shader.PropertyToID("_VeilColor"),
             Rain = Shader.PropertyToID("_Rain"), Snow = Shader.PropertyToID("_Snow"), Fog = Shader.PropertyToID("_Fog"), FallingLeaves = Shader.PropertyToID("_FallingLeaves"),
-            Still = Shader.PropertyToID("_Still"), Rising = Shader.PropertyToID("_Rising"), Grey = Shader.PropertyToID("_Grey"), PuddleLight = Shader.PropertyToID("_PuddleLight"), Heat = Shader.PropertyToID("_Heat"), Frost = Shader.PropertyToID("_Frost"), Storm = Shader.PropertyToID("_Storm"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
+            Still = Shader.PropertyToID("_Still"), Rising = Shader.PropertyToID("_Rising"), Grey = Shader.PropertyToID("_Grey"), PuddleLight = Shader.PropertyToID("_PuddleLight"), Heat = Shader.PropertyToID("_Heat"), Frost = Shader.PropertyToID("_Frost"), Storm = Shader.PropertyToID("_Storm"), Dusk = Shader.PropertyToID("_Dusk"), Motes = Shader.PropertyToID("_Motes"), MotesRise = Shader.PropertyToID("_MotesRise"), Flash = Shader.PropertyToID("_Flash");
 
         private static readonly Color Puddle = new(0.2f, 0.24f, 0.27f, 0.72f), CopperPuddle = new(0.31f, 0.17f, 0.1f, 0.92f);
 
@@ -80,6 +80,7 @@ namespace Survival {
             Shader.SetGlobalFloat(Heat, 0f);
             Shader.SetGlobalFloat(Frost, 0f);
             Shader.SetGlobalFloat(Storm, 0f);
+            Shader.SetGlobalVector(Dusk, Vector4.zero);
             _mask.Dispose();
             Object.Destroy(_sky);
             Object.Destroy(_root);
@@ -111,6 +112,7 @@ namespace Survival {
             Shader.SetGlobalFloat(Heat, _shares[WeatherType.Heat]);
             Shader.SetGlobalFloat(Frost, _shares[WeatherType.Frost] * Mathf.Clamp01(1f - 2f * _weather.SnowCover));
             Shader.SetGlobalFloat(Storm, blizzard);
+            Shader.SetGlobalVector(Dusk, GetDusk() * (1f - _shares[WeatherType.SecondMoon]));
             _shadows.Show(_shares[WeatherType.SecondMoon]);
 
             _sky.SetVector(Rain, new Vector4(rain * 0.45f + downpour + copper * 0.6f, rain * 9f + downpour * 15f + copper * 11f, 300f + rain * 320f + downpour * 560f + copper * 90f, rain * 0.12f + downpour * 0.3f));
@@ -123,6 +125,14 @@ namespace Survival {
             _sky.SetFloat(Rising, reversed);
             DrawAir();
             DrawLightning(downpour);
+        }
+
+        // Закат и рассвет для снега: сколько и насколько поздний. Небо в это время рыжее, а снег должен быть розовым и сиреневым
+        private Vector4 GetDusk() {
+            const float dawnShare = 0.7f;
+            float evening = _weather.Hour - _weather.Sky.Sunset, morning = _weather.Sky.Sunrise - _weather.Hour;
+            float dusk = Mathf.InverseLerp(-0.9f, 0.3f, evening) * Mathf.InverseLerp(3.6f, 2.6f, evening), dawn = Mathf.InverseLerp(-0.4f, 0.3f, morning) * Mathf.InverseLerp(2.8f, 1.8f, morning) * dawnShare;
+            return dusk > dawn ? new Vector4(dusk, Mathf.InverseLerp(0.9f, 2.1f, evening)) : new Vector4(dawn, Mathf.InverseLerp(0.6f, 1.8f, morning));
         }
 
         private void DrawAir() {

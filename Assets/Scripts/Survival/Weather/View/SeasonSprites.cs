@@ -7,7 +7,7 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper"), Joined = Shader.PropertyToID("_Joined");
 
         // Трава у стены короткая и тонет в намёте на столько пикселей
         private const float TuftSink = 13f;
@@ -30,8 +30,8 @@ namespace Survival {
 
         private readonly Dictionary<string, Material> _tops = new();
 
-        // Продолжается ли изгородь за этим куском вверх и вниз: на стыке нет ни шапки, ни намёта
-        private readonly Dictionary<(bool isUp, bool isDown), Material> _hedges = new();
+        // Продолжается ли изгородь за этим куском: на стыке нет ни шапки, ни намёта, ни края
+        private readonly Dictionary<(bool isUp, bool isDown, bool isLeft, bool isRight), Material> _hedges = new();
 
         // Всё, что стоит на земле и отбрасывает тень
         public List<SpriteRenderer> Standing { get; } = new();
@@ -40,17 +40,17 @@ namespace Survival {
             _trees = material;
             _objects = new Material(material);
             _objects.SetFloat(Leaves, 0f);
-            foreach (bool isUp in new[] { false, true }) {
-                foreach (bool isDown in new[] { false, true }) {
-                    Material hedge = new(material);
-                    hedge.SetFloat(OneHue, 1f);
-                    hedge.SetFloat(EdgeSolid, isUp ? 1f : 0f);
-                    if (isDown) {
-                        hedge.SetFloat(Base, 0f);
-                    }
-
-                    _hedges[(isUp, isDown)] = hedge;
+            bool[] both = { false, true };
+            foreach ((bool isUp, bool isDown, bool isLeft, bool isRight) in both.SelectMany(u => both.SelectMany(d => both.SelectMany(l => both.Select(r => (u, d, l, r)))))) {
+                Material hedge = new(material);
+                hedge.SetFloat(OneHue, 1f);
+                hedge.SetFloat(EdgeSolid, isUp ? 1f : 0f);
+                hedge.SetVector(Joined, new Vector4(isLeft ? 1f : 0f, isRight ? 1f : 0f));
+                if (isDown) {
+                    hedge.SetFloat(Base, 0f);
                 }
+
+                _hedges[(isUp, isDown, isLeft, isRight)] = hedge;
             }
 
             _tufts = new Material(material);
@@ -71,7 +71,7 @@ namespace Survival {
             _grass = new Material(material);
             _grass.SetFloat(Cap, 0f);
             _grass.SetFloat(Mottled, 1f);
-            _frontShadow = new Material(_grass);
+            _frontShadow = new Material(_ground);
             _frontShadow.SetFloat(Taper, 1f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
@@ -99,6 +99,11 @@ namespace Survival {
                     continue;
                 }
 
+                if (renderer.sprite != null && renderer.sprite.name.StartsWith(FrontShadow)) {
+                    renderer.sharedMaterial = _frontShadow;
+                    continue;
+                }
+
                 if (renderer.GetComponentInParent<WallDecor>(true) != null) {
                     // Козырёк под снегом, остальное на стене в тихий час сереет вместе с ней
                     renderer.sharedMaterial = SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _ground;
@@ -112,7 +117,7 @@ namespace Survival {
                 }
                 else if (Storeys.GetStorey(position.y) == 0) {
                     bool isLying = renderer.sortingOrder < GroundOrders;
-                    renderer.sharedMaterial = isLying && renderer.sprite != null && renderer.sprite.name.StartsWith(FrontShadow) ? _frontShadow : isLying ? SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
+                    renderer.sharedMaterial = isLying ? SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
                     if (!isLying && renderer.sprite != null && renderer.drawMode == SpriteDrawMode.Simple) {
                         Standing.Add(renderer);
                     }
@@ -143,9 +148,9 @@ namespace Survival {
 
         private Material GetMaterial(Sprite sprite, Vector2Int cell, HashSet<Vector2Int> hedges) {
             string name = sprite == null ? string.Empty : sprite.name;
-            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Laundry) ? _laundry : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : SnowyTops.Find(name, _objects, _tops) ?? _objects;
+            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Laundry) ? _laundry : name.StartsWith(Hedge) ? _hedges[(IsHedge(Vector2Int.up, 2), IsHedge(Vector2Int.down, 2), IsHedge(Vector2Int.left, 3), IsHedge(Vector2Int.right, 3))] : Leafy.Any(name.StartsWith) ? _trees : SnowyTops.Find(name, _objects, _tops) ?? _objects;
 
-            bool IsHedge(int up) => hedges.Contains(cell + Vector2Int.up * up);
+            bool IsHedge(Vector2Int side, int reach) => Enumerable.Range(1, reach).Any(i => hedges.Contains(cell + side * i));
         }
 
         // Предмет целиком: его рисунок может быть сдвинут за стену, а стоит он на улице

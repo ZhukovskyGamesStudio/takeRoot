@@ -101,6 +101,7 @@ Shader "TakeRoot/SnowStrips"
                 {
                     // Боковая стена: снег то заходит на её срез, то чуть не доходит. Вплотную к стене узкая тень
                     float climb = floor((Noise(float2(p.y * 1.1, half_ * 5 + 2)) * 0.65 + Noise(float2(p.y * 3.7, half_ * 3 + 9)) * 0.35 - 0.42) * 16) * pixels;
+                    climb = max(climb, -2 * pixels);
                     if (aside < 0)
                     {
                         bool isCut = SampleWeatherMask(p - outward.xy * 0.45).r < 0.5;
@@ -109,7 +110,7 @@ Shader "TakeRoot/SnowStrips"
 
                     // Там, где снег поднялся на стену, тени под ним нет
                     float gap = max(0, -climb) + (climb > 0 ? 0 : 2 * pixels);
-                    return aside < max(0, -climb) ? half4(0.5, 0.545, 0.63, 1) : aside < gap ? half4(0.7, 0.745, 0.82, 1) : 0;
+                    return aside < max(0, -climb) ? half4(0.6, 0.645, 0.73, 1) : aside < gap ? half4(0.7, 0.745, 0.82, 1) : 0;
                 }
 
                 // Намёт у стены, aside — высота над землёй
