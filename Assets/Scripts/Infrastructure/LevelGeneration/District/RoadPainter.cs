@@ -102,42 +102,43 @@ namespace LevelGeneration {
             public float StartTurn, EndTurn, RightStart, LeftStart;
         }
 
-        // Дороги рядом с точкой, по одной записи на дорогу. Записи переиспользуются: на каждый пиксель новые стоили бы дороже самого рисунка
+        // Дороги рядом с точкой, по одной записи на дорогу. Записи переиспользуются и меняются местами только номерами:
+        // каждую запись ссылки в объект отмечает сборщик мусора, и на миллионах пикселей это дороже самого рисунка
         private class NearRoads {
-            private readonly List<Nearest> _roads = new();
-            private Nearest _measured = new();
+            private readonly List<Nearest> _records = new();
+            private readonly List<int> _order = new();
             public readonly Nearest Spare = new();
             public int Count { get; private set; }
-            public Nearest this[int index] => _roads[index];
+            public Nearest this[int index] => _records[_order[index]];
 
             public void Find(Vector2 point, Segment[] near) {
                 Count = 0;
                 foreach (Segment segment in near) {
-                    Measure(segment, point, _measured);
+                    if (_records.Count == Count) {
+                        _order.Add(Count);
+                        _records.Add(new Nearest());
+                    }
+
+                    Nearest found = this[Count];
+                    Measure(segment, point, found);
                     int index = Count - 1;
-                    while (index >= 0 && _roads[index].Road != segment.Road) {
+                    while (index >= 0 && this[index].Road != segment.Road) {
                         index--;
                     }
 
                     if (index < 0) {
-                        if (_roads.Count == Count) {
-                            _roads.Add(new Nearest());
-                        }
-
-                        index = Count++;
-                    } else if (!IsCloser(_measured.Edge, _measured.Over, _roads[index].Edge, _roads[index].Over)) {
-                        continue;
+                        Count++;
+                    } else if (IsCloser(found.Edge, found.Over, this[index].Edge, this[index].Over)) {
+                        (_order[index], _order[Count]) = (_order[Count], _order[index]);
                     }
-
-                    (_roads[index], _measured) = (_measured, _roads[index]);
                 }
             }
 
             public Nearest FindClosest(bool isPaved) {
                 Nearest best = null;
                 for (int i = 0; i < Count; i++) {
-                    if (_roads[i].Line.IsPaved == isPaved && (best == null || _roads[i].Edge < best.Edge)) {
-                        best = _roads[i];
+                    if (this[i].Line.IsPaved == isPaved && (best == null || this[i].Edge < best.Edge)) {
+                        best = this[i];
                     }
                 }
 
@@ -758,7 +759,11 @@ namespace LevelGeneration {
             Vector2 aside = offset - segment.Along * part;
             float distance = aside.magnitude;
             found.Road = segment.Road;
-            found.Line = segment.Line;
+            // Та же дорога почти всегда: лишняя запись ссылки не бесплатна
+            if (found.Line != segment.Line) {
+                found.Line = segment.Line;
+            }
+
             found.Edge = distance - half;
             found.Along = segment.Start + part;
             found.Aside = distance;

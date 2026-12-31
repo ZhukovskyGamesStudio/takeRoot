@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using Random = System.Random;
 
@@ -157,6 +158,8 @@ namespace LevelGeneration {
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);
+            // Самая долгая часть дома. Ни случайности, ни соседей ей не нужно, поэтому дома считаются сразу все
+            Parallel.ForEach(_plan.Houses.Where(h => !h.Plan.IsUtility), h => HouseNetworksPlanner.PlanAll(h.Plan));
             PowerLinePlanner wires = new(_plan);
             wires.ConnectAll(PoleDistance);
             new NetworkPlanner(_plan, _city, _cell, networkBuildings, _streets, wires).PlanAll();
