@@ -204,7 +204,8 @@ Shader "TakeRoot/SkyWeather"
                 float scale = max(1, ceil(fwidth(input.world.x) * PIXELS - 0.01));
                 float2 pixel = floor(input.world * PIXELS / scale);
                 float2 p = (pixel + 0.5) * scale / PIXELS;
-                float open = smoothstep(0.3, 0.7, SampleWeatherMask(p).r);
+                half4 mask = SampleWeatherMask(p);
+                float open = smoothstep(0.3, 0.7, mask.r);
                 clip(open - 0.02);
                 half4 result = 0;
                 half3 sky = max(_DaylightColor.rgb, 0.3);
@@ -231,11 +232,13 @@ Shader "TakeRoot/SkyWeather"
                     Over(result, half3(0.84, 0.87, 0.89) * sky, level * _Fog);
                 }
 
-                if (_Snow.w > 0)
+                // Рядом с открытой комнатой снега в воздухе нет, дальше пелена набирает силу постепенно
+                float veil = 1 - saturate(mask.g * 2.5);
+                if (_Snow.w > 0 && veil > 0)
                 {
                     float2 q = float2(p.x * 0.16 + _WeatherTime * 1.5, p.y * 1.5 - p.x * 0.22 + _WeatherTime * 0.35);
                     float gust = Noise(q) * 0.6 + Noise(q * 2.7 + 11) * 0.4;
-                    Over(result, lerp(sky, 1, 0.3) * half3(0.93, 0.95, 0.98), _Snow.w * (gust > 0.64 ? 0.34 : gust > 0.52 ? 0.26 : gust > 0.4 ? 0.19 : 0.13));
+                    Over(result, lerp(sky, 1, 0.3) * half3(0.93, 0.95, 0.98), veil * _Snow.w * (gust > 0.64 ? 0.34 : gust > 0.52 ? 0.26 : gust > 0.4 ? 0.19 : 0.13));
                 }
 
                 if (_Rain.x > 0)
@@ -246,22 +249,22 @@ Shader "TakeRoot/SkyWeather"
                     Over(result, _RainColor.rgb * sky * 1.1, 0.8 * step(SampleWeatherMask(p).b, 0.35) * GetSplash(pixel, _Rain.x * 0.75));
                 }
 
-                if (_Snow.x > 0)
+                if (_Snow.x > 0 && veil > 0)
                 {
                     // Ночью хлопья серые: белые крестики были бы звёздами
                     float day = GetDay();
                     half3 flake = _FlakeColor.rgb * lerp(sky, 1, _FlakeColor.a) * lerp(half3(0.74, 0.74, 0.86), 1, day);
                     // В метель хлопья сливаются в штрихи
-                    float calm = _Snow.x * (1 - _Snow.w);
+                    float calm = _Snow.x * (1 - _Snow.w) * veil, gale = _Snow.w * veil;
                     Over(result, flake * 0.8, 0.75 * GetFlake(pixel, 15, 38, calm * 0.8, 1, 1));
                     Over(result, flake * 0.95, 0.95 * GetFlake(pixel, 24, 50, calm, 2, 1));
                     Over(result, flake, GetFlake(pixel, 41, 62, calm * 0.8, 3, 2));
                     Over(result, flake, GetFlake(pixel, 83, 74, calm * 0.6, 4, day > 0.6 ? 3 : 2));
                     if (_Snow.w > 0)
                     {
-                        Over(result, flake * 0.85, 0.6 * GetDash(pixel, float2(26, 9), 190, 6, _Snow.w * 0.6, 5));
-                        Over(result, flake, 0.85 * GetDash(pixel, float2(47, 17), 300, 8, _Snow.w * 0.75, 6));
-                        Over(result, flake, GetDash(pixel, float2(83, 34), 390, 10, _Snow.w * 0.7, 7));
+                        Over(result, flake * 0.85, 0.6 * GetDash(pixel, float2(26, 9), 190, 6, gale * 0.6, 5));
+                        Over(result, flake, 0.85 * GetDash(pixel, float2(47, 17), 300, 8, gale * 0.75, 6));
+                        Over(result, flake, GetDash(pixel, float2(83, 34), 390, 10, gale * 0.7, 7));
                     }
 
                     if (_Rising > 0.01)

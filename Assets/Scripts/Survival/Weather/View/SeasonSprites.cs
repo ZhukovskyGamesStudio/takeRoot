@@ -7,7 +7,7 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper"), Joined = Shader.PropertyToID("_Joined"), OnWall = Shader.PropertyToID("_OnWall");
 
         // Трава у стены короткая и тонет в намёте на столько пикселей
         private const float TuftSink = 13f;
@@ -20,37 +20,38 @@ namespace Survival {
         private const int GroundOrders = -90;
 
         // Листва узнаётся по имени рисунка: зелёный забор и зелёная машина осенью не желтеют. Живая изгородь желтеет одинаково, кусок к куску
-        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft";
+        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front", SideShadow = "house_shadow_side";
         private static readonly string[] Leafy = { "birch", "tree", "shrub", "flower", "tyre_bed", "vegetable" };
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _lawn, _trees, _evergreens, _ground, _tufts, _laundry;
+        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _shadow, _roofParts, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
-        // Продолжается ли изгородь за этим куском вверх и вниз: на стыке нет ни шапки, ни намёта
-        private readonly Dictionary<(bool isUp, bool isDown), Material> _hedges = new();
+        // Продолжается ли изгородь за этим куском: на стыке нет ни шапки, ни намёта, ни края
+        private readonly Dictionary<(bool isUp, bool isDown, bool isLeft, bool isRight), Material> _hedges = new();
 
         // Всё, что стоит на земле и отбрасывает тень
         public List<SpriteRenderer> Standing { get; } = new();
 
-        public SeasonSprites(Material material) {
+        public SeasonSprites(Material material, Material wire) {
+            _wire = wire;
             _trees = material;
             _objects = new Material(material);
             _objects.SetFloat(Leaves, 0f);
-            foreach (bool isUp in new[] { false, true }) {
-                foreach (bool isDown in new[] { false, true }) {
-                    Material hedge = new(material);
-                    hedge.SetFloat(OneHue, 1f);
-                    hedge.SetFloat(EdgeSolid, isUp ? 1f : 0f);
-                    if (isDown) {
-                        hedge.SetFloat(Base, 0f);
-                    }
-
-                    _hedges[(isUp, isDown)] = hedge;
+            bool[] both = { false, true };
+            foreach ((bool isUp, bool isDown, bool isLeft, bool isRight) in both.SelectMany(u => both.SelectMany(d => both.SelectMany(l => both.Select(r => (u, d, l, r)))))) {
+                Material hedge = new(material);
+                hedge.SetFloat(OneHue, 1f);
+                hedge.SetFloat(EdgeSolid, isUp ? 1f : 0f);
+                hedge.SetVector(Joined, new Vector4(isLeft ? 1f : 0f, isRight ? 1f : 0f));
+                if (isDown) {
+                    hedge.SetFloat(Base, 0f);
                 }
+
+                _hedges[(isUp, isDown, isLeft, isRight)] = hedge;
             }
 
             _tufts = new Material(material);
@@ -71,6 +72,15 @@ namespace Survival {
             _grass = new Material(material);
             _grass.SetFloat(Cap, 0f);
             _grass.SetFloat(Mottled, 1f);
+            _frontShadow = new Material(_ground);
+            _frontShadow.SetFloat(Taper, 1f);
+            _cornerShadow = new Material(_ground);
+            _cornerShadow.SetFloat(Taper, 2f);
+            _shadow = new Material(_ground);
+            _ground.SetFloat(OnWall, 1f);
+            // Тени навеса и карниза лежат на стене, а не на снегу
+            _roofParts = new Material(_objects);
+            _roofParts.SetFloat(OnWall, 1f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
         }
@@ -87,13 +97,28 @@ namespace Survival {
                         continue;
                     }
 
-                    part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _objects;
+                    part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _roofParts;
                 }
             }
 
             HashSet<Vector2Int> hedges = new(district.Plan.Objects.Where(o => o.Type == FurnitureType.Bush).Select(o => o.Position));
-            foreach (SpriteRenderer renderer in district.Root.GetComponentsInChildren<SpriteRenderer>(true)) {
+            SpriteRenderer[] sprites = district.Root.GetComponentsInChildren<SpriteRenderer>(true);
+            Dictionary<Vector2, float> sideShadows = sprites.Where(s => s.sprite != null && s.sprite.name.StartsWith(SideShadow)).GroupBy(s => (Vector2)s.transform.position).ToDictionary(g => g.Key, g => g.First().size.x);
+            foreach (SpriteRenderer renderer in sprites) {
                 if (renderer.sharedMaterial != usual || renderer.GetComponentInParent<Roof>(true) != null) {
+                    continue;
+                }
+
+                if (renderer.sprite != null && renderer.sprite.name.StartsWith(FrontShadow)) {
+                    // Угол тени скошен, только если слева не стоит другая часть дома
+                    bool isJoined = indoors.Contains(Vector2Int.RoundToInt(renderer.transform.position + new Vector3(-0.5f, 0.5f)));
+                    renderer.sharedMaterial = isJoined ? _shadow : _frontShadow;
+                    AddCornerShadow(renderer, sideShadows);
+                    continue;
+                }
+
+                if (renderer.sprite != null && renderer.sprite.name.StartsWith(SideShadow)) {
+                    renderer.sharedMaterial = _shadow;
                     continue;
                 }
 
@@ -124,15 +149,28 @@ namespace Survival {
                 }
             }
 
-            LowerWires(district, usual);
+            LowerWires(district);
             foreach (Renderer grass in district.Grass) {
                 grass.sharedMaterial = _lawn;
             }
         }
 
-        // Провод выше всех предметов, но ниже тумана и метели
-        private static void LowerWires(DistrictBuilder district, Material usual) {
-            Material material = new(usual) { renderQueue = UnderSky };
+        // Тень перед домом и тень сбоку встречались ступенькой: на снегу это видно, поэтому угол между ними закрыт
+        private void AddCornerShadow(SpriteRenderer front, Dictionary<Vector2, float> sideShadows) {
+            Vector2 corner = (Vector2)front.transform.position + Vector2.right * front.size.x;
+            if (!sideShadows.TryGetValue(corner, out float width)) {
+                return;
+            }
+
+            SpriteRenderer shadow = Object.Instantiate(front, corner, Quaternion.identity, front.transform.parent);
+            shadow.name = "CornerShadow";
+            shadow.size = new Vector2(width, front.size.y);
+            shadow.sharedMaterial = _cornerShadow;
+        }
+
+        // Провод выше всех предметов, но ниже тумана и метели. Над открытыми комнатами его нет
+        private void LowerWires(DistrictBuilder district) {
+            Material material = new(_wire) { renderQueue = UnderSky };
             foreach (MeshRenderer wire in district.Root.GetComponentsInChildren<MeshRenderer>(true).Where(m => m.name.StartsWith(Wire))) {
                 wire.sharedMaterial = material;
                 wire.sortingOrder = 0;
@@ -141,9 +179,9 @@ namespace Survival {
 
         private Material GetMaterial(Sprite sprite, Vector2Int cell, HashSet<Vector2Int> hedges) {
             string name = sprite == null ? string.Empty : sprite.name;
-            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Laundry) ? _laundry : name.StartsWith(Hedge) ? _hedges[(IsHedge(1) || IsHedge(2), IsHedge(-1) || IsHedge(-2))] : Leafy.Any(name.StartsWith) ? _trees : SnowyTops.Find(name, _objects, _tops) ?? _objects;
+            return name.StartsWith(Evergreen) ? _evergreens : name.StartsWith(Tuft) || name.StartsWith("grass") ? _tufts : name.StartsWith(Laundry) ? _laundry : name.StartsWith(Hedge) ? _hedges[(IsHedge(Vector2Int.up, 2), IsHedge(Vector2Int.down, 2), IsHedge(Vector2Int.left, 3), IsHedge(Vector2Int.right, 3))] : Leafy.Any(name.StartsWith) ? _trees : SnowyTops.Find(name, _objects, _tops) ?? _objects;
 
-            bool IsHedge(int up) => hedges.Contains(cell + Vector2Int.up * up);
+            bool IsHedge(Vector2Int side, int reach) => Enumerable.Range(1, reach).Any(i => hedges.Contains(cell + side * i));
         }
 
         // Предмет целиком: его рисунок может быть сдвинут за стену, а стоит он на улице

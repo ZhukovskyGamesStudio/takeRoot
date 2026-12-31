@@ -97,9 +97,17 @@ Shader "TakeRoot/SnowStrips"
                     return abs(aside) < 3 * pixels ? (aside > 0 ? half4(0.98, 0.985, 0.99, 1) : aside > -2 * pixels ? half4(0.6, 0.65, 0.73, 1) : half4(0.74, 0.78, 0.84, 1)) : 0;
                 }
 
+                if (kind < 3.5 && kind > 2.5)
+                {
+                    // У освещённой боковой стены край снега неровный и чуть темнее
+                    float reach = floor(1.5 + 3 * Noise(float2(p.y * 1.3, half_ * 5 + 2)) + 1.5 * Noise(float2(p.y * 4.3, 9))) * pixels;
+                    return aside < reach ? half4(0.81, 0.84, 0.885, 1) : 0;
+                }
+
                 // Намёт у стены, aside — высота над землёй
-                float height = floor((4.5 + 4 * Noise(float2(along * 0.7, 3)) + 1.5 * Noise(float2(along * 3.1, 9))) * saturate(_SnowCover * 1.3)) * pixels;
-                return aside < height - 1.5 * pixels ? half4(0.925, 0.94, 0.955, 1) : aside < height ? half4(0.98, 0.985, 0.99, 1) : 0;
+                float height = floor((4.5 + 4 * Noise(float2(along * 0.7, 3)) + 1.5 * Noise(float2(along * 3.1, 9))) * saturate(_SnowCover * 1.3) * saturate(min(along - outward.z, outward.w - along) * PIXELS / 9)) * pixels;
+// Он в тени стены, как и земля перед ней, и переходит в эту тень без края
+                return aside < height - 1.5 * pixels ? half4(0.66, 0.685, 0.725, 1) : aside < height ? half4(0.79, 0.815, 0.85, 1) : 0;
             }
 
             half4 GroundFragment(Varyings input) : SV_Target

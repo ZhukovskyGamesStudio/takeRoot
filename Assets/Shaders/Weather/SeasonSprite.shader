@@ -15,6 +15,9 @@ Shader "TakeRoot/SeasonSprite"
         _SnowTone("Leaves lighter than this hold snow", Range(0, 1)) = 0.41
         _Base("Snow drift near the ground, in pixels from the bottom", Float) = 16
         _Sink("Pixels at the bottom that sink into deep snow", Float) = 0
+        _Joined("Hedge goes on to the left and to the right", Vector) = (0, 0, 0, 0)
+        _Taper("House shadow with a sharp corner", Float) = 0
+        _OnWall("Shadows fall on a wall, not on snow", Float) = 0
         _Rime("Rime lies in patches, for the lawn", Float) = 0
         // Верхние плоскости в пикселях от левого верхнего угла: лево, верх, право, низ
         _TopA("Top", Vector) = (0, 0, 0, 0)
@@ -74,11 +77,17 @@ Shader "TakeRoot/SeasonSprite"
                 float _Base;
                 float _Sink;
                 float _Rime;
+                float _Taper;
+                float _OnWall;
+                float4 _Joined;
                 float4 _TopA;
                 float4 _TopB;
                 float4 _TopC;
                 float4 _TopD;
             CBUFFER_END
+
+            // Ширина тени сбоку от дома в пикселях
+            #define CORNER_SHADOW 39
 
             Varyings SeasonVertex(Attributes input)
             {
@@ -147,6 +156,12 @@ Shader "TakeRoot/SeasonSprite"
             // Шапка сверху, у каждой ступени своё число: 1 — обводка, 2 — снег, 3 — тень под ним
             int GetCap(float2 uv, float2 texel, float2 p, float limit)
             {
+                // Снег только на верхней плоскости
+                if (limit < 1)
+                {
+                    return 0;
+                }
+
                 bool isBroad = IsBroad(uv, texel);
                 float thick = _SnowCover * (isBroad ? limit : min(limit, 5)) + (Noise(float2(p.x * 2.7, 1.5)) - 0.5) * (isBroad ? 4 : 1);
                 [loop]
@@ -173,6 +188,13 @@ Shader "TakeRoot/SeasonSprite"
                 return top.z > 0 && all(at >= top.xy) && all(at < top.zw);
             }
 
+            // Плоскость с ровным дальним краем: неровно снег только свисает спереди, с узкой доски меньше
+            int GetFixedTop(float2 at, float4 top, float2 p)
+            {
+                float bottom = top.w + floor((Noise(float2(p.x * 4.1 + 2.2, top.y)) - 0.5) * (top.w - top.y > 8 ? 7 : 4));
+                return top.z <= 0 || any(at < top.xy) || at.x >= top.z || at.y >= bottom ? 0 : at.y >= bottom - 1 ? 3 : 4;
+            }
+
             // Верхние плоскости посреди рисунка: крыша и капот машины, козырёк, песок. Края неровные
             int GetTop(float2 uv, float2 size, float2 p)
             {
@@ -182,10 +204,17 @@ Shader "TakeRoot/SeasonSprite"
                 }
 
                 float2 at = floor(float2(uv.x, 1 - uv.y) * size);
+                int edge = _Cap < 1 ? max(max(GetFixedTop(at, _TopA, p), GetFixedTop(at, _TopB, p)), max(GetFixedTop(at, _TopC, p), GetFixedTop(at, _TopD, p))) : 0;
                 float covered = Noise(p * float2(1.3, 2.1) + 5.9) * 0.7 + Noise(p * 5.3) * 0.3;
                 if (covered > max(_SnowCover, _Frost) * 1.7 - 0.12)
                 {
                     return 0;
+                }
+
+                if (_Cap < 1)
+                {
+                    // Край одной плоскости посреди соседней не виден
+                    return edge > 3 ? 2 : edge;
                 }
 
                 float ragged = floor((Noise(p * 4.1 + 2.2) - 0.5) * 7);
@@ -201,9 +230,11 @@ Shader "TakeRoot/SeasonSprite"
             int GetHedgeCap(float2 uv, float2 texel, float2 p)
             {
                 float ragged = floor((Noise(p * 5.3) - 0.5) * 7) + floor((Noise(p * 1.1) - 0.5) * 6);
-                float right = 11 + ragged, down = 25 + ragged, left = 4 + floor(ragged * 0.4);
+                float down = 25 + ragged;
                 bool isEnd = _Base > 0.5;
-                bool isTop = IsSolid(uv, texel, -left, 0, true) && IsSolid(uv, texel, right, 0, true) && (!isEnd || IsSolid(uv, texel, 0, -down, false));
+                // Шапка доходит до самых краёв: оставшаяся там листва была бы рваным пунктиром
+                bool isRim = _Joined.x < 0.5 && !IsSolid(uv, texel, -1, 0, false) || _Joined.y < 0.5 && !IsSolid(uv, texel, 1, 0, false) || !IsSolid(uv, texel, 0, 1, _EdgeSolid > 0.5);
+                bool isTop = !isEnd || IsSolid(uv, texel, 0, -down, false);
                 // Сначала островками, сплошь только к середине зимы
                 float covered = Noise(p * float2(1.1, 2.3) + 3.7) * 0.7 + Noise(p * 4.9) * 0.3;
                 if (!isTop || covered > _SnowCover * 1.7 - 0.15)
@@ -211,7 +242,7 @@ Shader "TakeRoot/SeasonSprite"
                     return 0;
                 }
 
-                return !IsSolid(uv, texel, right + 2, 0, true) || isEnd && !IsSolid(uv, texel, 0, -down - 2, false) ? 3 : 2;
+                return isRim ? 1 : isEnd && !IsSolid(uv, texel, 0, -down - 2, false) ? 3 : 2;
             }
 
             // Намёт у самой земли: снизу под этим пикселем уже пусто
@@ -321,7 +352,7 @@ Shader "TakeRoot/SeasonSprite"
                     bool isNear = !IsSolid(uv, texel, 0, 3, _EdgeSolid > 0.5);
                     // Площадка внутри рисунка — та же плитка, белеет только её передняя кромка
                     float fromTop = floor((1 - uv.y) * size.y);
-                    if (_TopD.z > 0 && fromTop > _TopD.y - 6)
+                    if (_Cap >= 1 && _TopD.z > 0 && fromTop > _TopD.y - 6)
                     {
                         return fromTop == _TopD.w && random < 0.7 * _Frost ? lerp(c, half3(0.85, 0.93, 1), 0.6) : c;
                     }
@@ -330,7 +361,7 @@ Shader "TakeRoot/SeasonSprite"
                     // Капоты и крышки светлеют ровно, как крыши. Рваный край только внутрь: за контуром крышки уже стена
                     float2 at = floor(float2(uv.x, 1 - uv.y) * size);
                     bool isTop = IsInside(at, _TopA) || IsInside(at, _TopB) || IsInside(at, _TopC) || IsInside(at, _TopD);
-                    c = isTop && !isEdge && !isLeaf && GetTop(uv, size, p) > 0 ? lerp(c, half3(0.8, 0.87, 0.95), 0.2 * _Frost) : c;
+                    c = isTop && _Cap >= 1 && !isEdge && !isLeaf && GetTop(uv, size, p) > 0 ? lerp(c, half3(0.8, 0.87, 0.95), 0.2 * _Frost) : c;
                     c = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
                 }
 
@@ -370,8 +401,22 @@ Shader "TakeRoot/SeasonSprite"
                 float2 size;
                 _MainTex.GetDimensions(size.x, size.y);
                 float2 texel = 1 / size;
+                // Угол, где тени двух стен смыкаются. Он нужен только на снегу
+                clip(_Taper > 1.5 ? _SnowCover - 0.001 : 1);
+                clip(_Taper > 1.5 ? CORNER_SHADOW - Noise(float2(p.y * 4.1, 8.3)) * 4 - (p.x - TransformObjectToWorld(float3(0, 0, 0)).x) * PIXELS : 1);
+                if (_Taper > 0.5 && _Taper < 1.5 && _SnowCover > 0.001)
+                {
+                    // Тень на снегу сходит на нет у угла дома, а не обрублена квадратом
+                    float2 fromCorner = floor((p - TransformObjectToWorld(float3(0, 0, 0)).xy) * PIXELS);
+                    clip(fromCorner.x * 0.8 + 1 + fromCorner.y + Noise(float2(p.x * 5.3, 2.4)) * 3);
+                }
+
+                bool isTuft = _Sink > 0.5 && _SnowCover > 0.5;
+                float plant = Hash(floor(TransformObjectToWorld(float3(0, 0, 0)).xy * 7) + 4.4);
+                // Часть травы у стены занесло целиком, остальная торчит на разную высоту
+                clip(isTuft && plant < 0.4 ? -1 : 1);
                 // Низ травы утонул в сугробе
-                clip(input.uv.y * size.y - _Sink * saturate(_SnowCover * 2 - 0.9));
+                clip(input.uv.y * size.y - _Sink * saturate(_SnowCover * 2 - 0.9) * (isTuft ? 0.7 + 0.8 * frac(plant * 7) : 1));
                 if (_SnowCover > 0.001 && main.a > 0.35 && (_Flat > 0.5 || _Cap > 0))
                 {
                     half3 before = painted;
@@ -386,7 +431,7 @@ Shader "TakeRoot/SeasonSprite"
                         bool isGrass = main.g > main.r * 1.08 && main.g > main.b * 1.45 && input.uv.y < _Base * texel.y && _SnowCover > 0.6;
                         // Снег на предмете белее, чем на земле, и обведён: иначе верх будки выглядит откушенным
                         half3 lying = Drifts(p * 1.7) < 0.4 ? half3(0.93, 0.945, 0.965) : half3(1, 1, 1);
-                        painted = cap == 1 ? isLeaf ? half3(0.8, 0.84, 0.9) : half3(0.45, 0.51, 0.6) : cap == 2 ? lying : cap == 3 ? half3(0.68, 0.74, 0.83) : painted;
+                        painted = cap == 1 ? _OneHue > 0.5 ? half3(0.7, 0.745, 0.82) : isLeaf ? half3(0.8, 0.84, 0.9) : half3(0.45, 0.51, 0.6) : cap == 2 ? lying : cap == 3 ? half3(0.68, 0.74, 0.83) : painted;
                         if (isLeaf && cap == 0 && _OneHue < 0.5)
                         {
                             // Снег держится на освещённых верхах веток, между ними просветы
@@ -397,7 +442,14 @@ Shader "TakeRoot/SeasonSprite"
                             painted = isHole || light < _SnowTone ? painted : light < _SnowTone + 0.012 ? half3(0.76, 0.805, 0.87) : light > _SnowTone + 0.06 ? half3(0.95, 0.96, 0.975) : half3(0.885, 0.905, 0.935);
                         }
 
-                        painted = isGrass || IsBuried(input.uv, texel, p) ? half3(0.935, 0.948, 0.962) : painted;
+                        // Изгородь стоит в своей тени, со снежной полосой под ней она висела бы
+                        painted = _OneHue < 0.5 && (isGrass || IsBuried(input.uv, texel, p)) ? half3(0.935, 0.948, 0.962) : painted;
+                        if (isTuft)
+                        {
+                            // Сухая трава, снег только местами на верхушках
+                            bool isTip = cap == 1 && Hash(floor(p * PIXELS / 2) + 1.3) < 0.45;
+                            painted = isTip ? half3(0.8, 0.83, 0.88) : before;
+                        }
                     }
 
                     isSnow = any(painted != before);
@@ -407,6 +459,14 @@ Shader "TakeRoot/SeasonSprite"
                 if (main.a > 0.35)
                 {
                     painted = isSnow ? painted : PaintAir(painted, input.uv, size, texel, p, isLeaf);
+                }
+
+                if (_Dusk.x > 0.001 && _SnowCover > 0.45 && _OnWall < 0.5 && main.a > 0.02 && main.a <= 0.35 && all(main.rgb < 0.03))
+                {
+                    // Просто тёмная тень на розовом снегу выходит бурой, а солнечные пятна просвечивают сквозь неё
+                    half light = dot(_DaylightColor.rgb, 1.0 / 3);
+                    painted = half3(0.44, 0.5, 0.7) * light / max(_DaylightColor.rgb, 0.05) * _Dusk.x;
+                    main.a = lerp(main.a, 0.75, _Dusk.x);
                 }
 
                 half4 color = half4(painted, main.a) * input.color;

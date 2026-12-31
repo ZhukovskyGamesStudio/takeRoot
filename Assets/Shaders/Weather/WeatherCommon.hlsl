@@ -15,6 +15,8 @@ half4 _PuddleLight;
 half4 _DaylightColor;
 // Доли жары, заморозка и второй луны
 float _Heat, _Frost, _MoonShadow, _Storm;
+// x — насколько сейчас закат или рассвет, y — насколько он поздний
+float4 _Dusk;
 // Вчетверо мельче клетки: r — проезжая часть, g — дорожки и площадки
 TEXTURE2D(_PavedMask);
 SAMPLER(sampler_PavedMask);
@@ -47,7 +49,7 @@ float2 SnapToPixel(float2 world)
     return (floor(world * PIXELS) + 0.5) / PIXELS;
 }
 
-// r — видно ли небо, g — асфальт и тротуары, b — отвесные доски и стены, a — может ли тут быть лужа
+// r — видно ли небо, g — кусок целой стены рядом со срезанной, b — отвесные доски и стены, a — может ли тут быть лужа
 half4 SampleWeatherMask(float2 world)
 {
     return SAMPLE_TEXTURE2D_LOD(_WeatherMask, sampler_WeatherMask, (world - _WeatherRect.xy) / _WeatherRect.zw, 0);
@@ -66,9 +68,20 @@ float GetDay()
 }
 
 // Ночью снег серо-синий, а не ярко-синий
+half3 GetSnowLight(half brightness)
+{
+    half3 usual = lerp(half3(1.17, 1.03, 0.8), 1, GetDay());
+    // Рыжее небо красило бы снег в бурый: свет на закате персиковый, тени сиреневые
+    half light = dot(_DaylightColor.rgb, 1.0 / 3);
+    half lit = saturate((brightness - 0.8) / 0.13);
+    half3 shade = lerp(half3(0.84, 0.86, 1.02), half3(0.82, 0.84, 1.06), _Dusk.y), peach = lerp(half3(1.03, 0.9, 0.87), half3(1.03, 0.9, 0.97), _Dusk.y);
+    half3 sunset = lerp(shade, peach, lit) * light * lerp(1, 1.15, _Dusk.y) / max(_DaylightColor.rgb, 0.05);
+    return lerp(usual, sunset, _Dusk.x);
+}
+
 half3 LightSnow(half3 snow)
 {
-    return snow * lerp(half3(1.17, 1.03, 0.8), 1, GetDay());
+    return snow * GetSnowLight(dot(snow, 1.0 / 3));
 }
 
 // Тихий час забирает цвет у всего под открытым небом, но не у комнат, куда заглянули
