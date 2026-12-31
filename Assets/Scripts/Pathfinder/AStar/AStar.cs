@@ -97,8 +97,15 @@ public class AStar : IPathfindService {
 
             foreach (SimpleEdge edge in current.outgoingEdges) {
                 SimpleNode neighbor = edge.destinationNode;
-                float cost = current.Cost + edge.weight + (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f) + Survival.PathHazards.GetCost(neighbor.pos.x, neighbor.pos.y);
-                if (neighbor.Search != _search || cost < neighbor.Cost) {
+                float cost = current.Cost + edge.weight;
+                bool isSeen = neighbor.Search == _search;
+                if (isSeen && cost >= neighbor.Cost) {
+                    continue;
+                }
+
+                // Чертежи и опасные места только дороже: у обойдённых клеток о них и не спрашиваем
+                cost += (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f) + Survival.PathHazards.GetCost(neighbor.pos.x, neighbor.pos.y);
+                if (!isSeen || cost < neighbor.Cost) {
                     Visit(neighbor, current, cost, Heuristic(neighbor.pos, endPos));
                 }
             }
