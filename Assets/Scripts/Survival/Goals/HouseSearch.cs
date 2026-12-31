@@ -4,7 +4,8 @@ using LevelGeneration;
 using UnityEngine;
 
 namespace Survival {
-    // Какой дом обыскать следующим: ближние раньше, сначала низ, потом подвал. Верхние этажи не требуем
+    // Какой дом обыскать следующим: ближние раньше, сначала низ, потом подвал. Верхние этажи не требуем,
+    // а по своему дому водит обучающая цель
     public class HouseSearch {
         // Чужую ванную искать необязательно
         private const float Enough = 0.7f;
@@ -33,7 +34,7 @@ namespace Survival {
 
         // null, если всё обыскано
         public Target FindNext(PlacedHouse forbidden) {
-            _parts ??= _rooms.Rooms.Where(r => r.Storey is 0 or Storeys.Basement).GroupBy(r => (r.House, r.Storey)).OrderBy(g => GetDistance(g.Key.House)).ThenByDescending(g => g.Key.Storey)
+            _parts ??= _rooms.Rooms.Where(r => r.Storey == Storeys.Basement || r.Storey == 0 && r.House != HomeHouse).GroupBy(r => (r.House, r.Storey)).OrderBy(g => GetDistance(g.Key.House)).ThenByDescending(g => g.Key.Storey)
                 .Select(g => new Part { House = g.Key.House, IsBasement = g.Key.Storey == Storeys.Basement, Cells = g.Select(_colony.GetMiddle).ToList() }).ToList();
             foreach (Part part in _parts) {
                 if (part.IsDone || part.House == forbidden) {
