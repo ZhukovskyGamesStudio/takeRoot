@@ -3,9 +3,9 @@ using CodeBase.Services;
 using UnityEngine;
 
 namespace Survival {
-    // Поселенца отшвырнуло ударом: отлетает, вспыхивает и ещё миг приходит в себя
+    // Поселенца отшвырнуло ударом: замирает под лапой, отлетает, вспыхивает и ещё миг приходит в себя
     public class KnockBack : MonoBehaviour {
-        private const float FlyTime = 0.3f, DazedTime = 0.6f, Height = 0.6f, FlashTime = 0.08f, Pixel = 1f / 32f;
+        private const float HoldTime = 0.14f, FlyTime = 0.3f, DazedTime = 0.6f, Height = 0.6f, FlashTime = 0.08f, Pixel = 1f / 32f;
         private const int Flashes = 3;
         private static readonly Color Pain = new(1f, 0.4f, 0.32f);
 
@@ -50,10 +50,10 @@ namespace Survival {
         private void LateUpdate() {
             _time += Time.deltaTime;
             _settler.Mover.Stop();
-            float part = Mathf.Clamp01(_time / FlyTime);
+            float part = Mathf.Clamp01((_time - HoldTime) / FlyTime);
             Vector3 place = Vector3.Lerp(_from, _to, 1f - (1f - part) * (1f - part)) + Vector3.up * (Height * 4f * part * (1f - part));
             transform.position = part < 1f ? new Vector3(Snap(place.x), Snap(place.y), place.z) : _to;
-            if (_time > FlyTime + DazedTime) {
+            if (_time > HoldTime + FlyTime + DazedTime) {
                 Destroy(this);
             }
         }
