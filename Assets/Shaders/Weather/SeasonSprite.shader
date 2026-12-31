@@ -327,8 +327,10 @@ Shader "TakeRoot/SeasonSprite"
                     }
 
                     float amount = isEdge ? 0.85 : isNear ? 0.4 : isLeaf ? step(0.36, dot(c, half3(0.3, 0.59, 0.11))) * saturate(rime - 0.15) * 0.6 : 0;
-                    // Капоты и крышки светлеют ровно, как крыши
-                    c = !isEdge && !isLeaf && GetTop(uv, size, p) > 0 ? lerp(c, half3(0.8, 0.87, 0.95), 0.2 * _Frost) : c;
+                    // Капоты и крышки светлеют ровно, как крыши. Рваный край только внутрь: за контуром крышки уже стена
+                    float2 at = floor(float2(uv.x, 1 - uv.y) * size);
+                    bool isTop = IsInside(at, _TopA) || IsInside(at, _TopB) || IsInside(at, _TopC) || IsInside(at, _TopD);
+                    c = isTop && !isEdge && !isLeaf && GetTop(uv, size, p) > 0 ? lerp(c, half3(0.8, 0.87, 0.95), 0.2 * _Frost) : c;
                     c = random < amount * _Frost ? lerp(c, half3(0.85, 0.93, 1), isEdge ? 0.85 : 0.6) : c;
                 }
 
