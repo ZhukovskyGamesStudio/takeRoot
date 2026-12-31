@@ -98,13 +98,14 @@ def jamb(c, name, down=0):
     c.rect(2 * CELL, RAILS[0] - 2 + down, 2 * CELL, RAILS[1] + 7 + down, FENCES[name].line)
 
 
-def wicket(name, is_open):
-    """Калитка на две клетки: проход 90 см."""
-    if is_open:
+def wicket(name, state):
+    """Калитка на две клетки: проход 90 см. open — створка вглубь, open_down — к нам, во двор под забором."""
+    if state != "closed":
+        is_near = state == "open_down"
         c = Canvas(2 * CELL + 1, 104)
-        jamb(c, name, 49)
-        swing(c, 1, 58, 62, 4, name, "wicket")
-        return save(c, f"wicket_{name}_open")
+        jamb(c, name, 0 if is_near else 49)
+        swing(c, 1, 58, 62, 4, name, "wicket", is_near)
+        return save(c, f"wicket_{name}_{state}")
     c = Canvas(2 * CELL + 1, 55)
     c.rect(0, FOOT - 1, 2 * CELL, FOOT + 2, SHADOW)
     jamb(c, name)
@@ -116,10 +117,10 @@ def wicket(name, is_open):
     save(c, f"wicket_{name}_closed")
 
 
-def car_gate(name, is_open):
+def car_gate(name, state):
     """Ворота на семь клеток: две створки по 1,7 м. Левая с замком, правую держит засов."""
     span = 7 * CELL
-    if is_open:
+    if state == "open":
         c = Canvas(span + 1, 148)
         for side in (1, -1):
             swing(c, side, 107, 66, 8, name, f"gate{side}")
@@ -145,13 +146,14 @@ def car_gate(name, is_open):
     save(c, f"car_gate_{name}_closed")
 
 
-def swing(c, side, length, angle, count, name, seed):
-    """Створка, повёрнутая вокруг петли вглубь: лицо сжато по ширине, каждый столбик поднят на свою глубину."""
+def swing(c, side, length, angle, count, name, seed, is_near=False):
+    """Створка, повёрнутая вокруг петли вглубь: лицо сжато по ширине, каждый столбик поднят на свою глубину.
+    is_near — повёрнута к нам: столбики опущены, ближе всех свободный край."""
     rnd, paint = random.Random(f"{name}{seed}"), FENCES[name]
     across, rise = math.cos(math.radians(angle)), math.sin(math.radians(angle)) * 0.87
-    size, down = c.im.width - 1, c.im.height - 55
+    size, down, sign = c.im.width - 1, 0 if is_near else c.im.height - 55, -1 if is_near else 1
     at = lambda x: x if side == 1 else size - 1 - x
-    up = lambda x: round((x - 3) / across * rise)
+    up = lambda x: sign * round((x - 3) / across * rise)
     far = 3 + round(length * across)
 
     def column(x, y0, y1, k):
@@ -161,55 +163,63 @@ def swing(c, side, length, angle, count, name, seed):
     # Та же полоска тени, что под забором, идёт вслед за створкой
     for x in range(3 if side == 1 else 0, far + 1):
         column(x, FOOT - 1 - up(max(x, 3)), FOOT + 2 - up(max(x, 3)), SHADOW)
-    # Дальняя стойка: четыре столбика, за последней доской
-    top, bottom = HEAD - up(far - 1), END - 1 - up(far - 1)
-    for x, k in ((far - 3, LINE), (far - 2, TOP), (far - 1, BODY), (far, LINE)):
-        column(x, top, bottom, k)
-    c.rect(min(at(far - 2), at(far - 1)), top + down, max(at(far - 2), at(far - 1)), top + down, LINE)
-    c.rect(min(at(far - 2), at(far - 1)), top + 1 + down, max(at(far - 2), at(far - 1)), top + 1 + down, STEEL_LOW)
-    c.rect(min(at(far - 2), at(far - 1)), bottom + down, max(at(far - 2), at(far - 1)), bottom + down, LINE)
-    # Доски от дальней к ближней: ближняя перекрывает соседку своим контуром
-    first, last = 7, far - 4
-    edges = [first + round((last - first + 1) * i / count) for i in range(count + 1)]
-    # Лицо левой створки смотрит вправо, от света, правой — на свет
-    dim = 0.88 if side == 1 else 1.0
-    for i in reversed(range(count)):
-        a, b = edges[i], edges[i + 1]
-        tone = rnd.choice((1, 0.95, 1.04)) * dim
-        light, base, grain, line, damp = (shade(k, tone) for k in (paint.light, paint.base, paint.grain, paint.line, shade(paint.base, 0.74)))
-        middle = up((a + b) / 2)
-        head = 1 + rnd.randint(0, 1) - middle
-        for x in range(a, b + 1):
-            # Скруглённый или острый край доски шириной в пиксель, у косой доски выше сторона с её длинным краем
-            left = x - a if side == 1 else b - x
-            drop = {"round": max(0, 2 - min(left, b - a - left)), "point": max(0, 3 - 2 * min(left, b - a - left)), "slant": left > (b - a) // 2}[CUTS[name]]
-            y0, y1 = head + int(drop), END - 1 - up(x)
-            is_edge = x in (a, b)
-            column(x, y0, y1, line if is_edge else light if left == 1 else grain if left == b - a - 1 else base)
-            column(x, y0, y0, line)
-            if not is_edge:
-                column(x, y0 + 1, y0 + 2, light)
-                column(x, y1 - rnd.randint(4, 5), y1 - 1, damp)
-            column(x, y1, y1, line)
-        # Крепёж на оси поперечин
+    def free_post():
+        """Стойка свободного края: четыре столбика."""
+        top, bottom = HEAD - up(far - 1), END - 1 - up(far - 1)
+        for x, k in ((far - 3, LINE), (far - 2, TOP), (far - 1, BODY), (far, LINE)):
+            column(x, top, bottom, k)
+        c.rect(min(at(far - 2), at(far - 1)), top + down, max(at(far - 2), at(far - 1)), top + down, LINE)
+        c.rect(min(at(far - 2), at(far - 1)), top + 1 + down, max(at(far - 2), at(far - 1)), top + 1 + down, STEEL_LOW)
+        c.rect(min(at(far - 2), at(far - 1)), bottom + down, max(at(far - 2), at(far - 1)), bottom + down, LINE)
+
+    def planks():
+        """От дальней к ближней: ближняя перекрывает соседку своим контуром."""
+        first, last = 7, far - 4
+        edges = [first + round((last - first + 1) * i / count) for i in range(count + 1)]
+        # Свет слева. Лицо левой створки смотрит вправо, правой — на свет. У повёрнутой к нам наоборот
+        dim = 0.88 if (side == 1) != is_near else 1.0
+        for i in range(count) if is_near else reversed(range(count)):
+            a, b = edges[i], edges[i + 1]
+            tone = rnd.choice((1, 0.95, 1.04)) * dim
+            light, base, grain, line, damp = (shade(k, tone) for k in (paint.light, paint.base, paint.grain, paint.line, shade(paint.base, 0.74)))
+            middle = up((a + b) / 2)
+            head = 1 + rnd.randint(0, 1) - middle
+            for x in range(a, b + 1):
+                # Скруглённый или острый край доски шириной в пиксель, у косой доски выше сторона с её длинным краем
+                left = x - a if side == 1 else b - x
+                drop = {"round": max(0, 2 - min(left, b - a - left)), "point": max(0, 3 - 2 * min(left, b - a - left)), "slant": left > (b - a) // 2}[CUTS[name]]
+                y0, y1 = head + int(drop), END - 1 - up(x)
+                is_edge = x in (a, b)
+                column(x, y0, y1, line if is_edge else light if left == 1 else grain if left == b - a - 1 else base)
+                column(x, y0, y0, line)
+                if not is_edge:
+                    column(x, y0 + 1, y0 + 2, light)
+                    column(x, y1 - rnd.randint(4, 5), y1 - 1, damp)
+                column(x, y1, y1, line)
+            # Крепёж на оси поперечин
+            for y in RAILS:
+                c.dot(at((a + b) // 2), y + 2 - middle + down, STEEL_LINE)
+                c.dot(at((a + b) // 2), y + 3 - middle + down, line)
+
+    def hung_post():
+        """Стойка у столба и петли на ней."""
+        for x, k in ((3, LINE), (4, TOP), (5, BODY), (6, BODY), (7, LINE)):
+            column(x, HEAD, END - 1, k)
+        x0, x1 = sorted((at(4), at(6)))
+        c.rect(x0, HEAD + down, x1, HEAD + down, LINE)
+        c.rect(x0, HEAD + 1 + down, x1, HEAD + 1 + down, STEEL_LOW)
+        c.rect(x0, END - 1 + down, x1, END - 1 + down, LINE)
         for y in RAILS:
-            c.dot(at((a + b) // 2), y + 2 - middle + down, STEEL_LINE)
-            c.dot(at((a + b) // 2), y + 3 - middle + down, line)
-    # Ближняя стойка и петли на ней
-    for x, k in ((3, LINE), (4, TOP), (5, BODY), (6, BODY), (7, LINE)):
-        column(x, HEAD, END - 1, k)
-    x0, x1 = sorted((at(4), at(6)))
-    c.rect(x0, HEAD + down, x1, HEAD + down, LINE)
-    c.rect(x0, HEAD + 1 + down, x1, HEAD + 1 + down, STEEL_LOW)
-    c.rect(x0, END - 1 + down, x1, END - 1 + down, LINE)
-    for y in RAILS:
-        for x, k in ((-1, STEEL_LOW), (0, STEEL_LOW), (1, STEEL_LOW), (2, STEEL_LOW), (3, LINE)):
-            column(x, y, y + 5, k)
-            column(x, y - 1, y - 1, LINE)
-            column(x, y + 6, y + 6, LINE)
-        column(0 if side == 1 else 2, y, y + 5, "8c939a")
-        for x in (-1, 0, 1, 2):
-            column(x, y + 2, y + 2, STEEL_LINE)
+            for x, k in ((-1, STEEL_LOW), (0, STEEL_LOW), (1, STEEL_LOW), (2, STEEL_LOW), (3, LINE)):
+                column(x, y, y + 5, k)
+                column(x, y - 1, y - 1, LINE)
+                column(x, y + 6, y + 6, LINE)
+            column(0 if side == 1 else 2, y, y + 5, "8c939a")
+            for x in (-1, 0, 1, 2):
+                column(x, y + 2, y + 2, STEEL_LINE)
+
+    for part in (hung_post, planks, free_post) if is_near else (free_post, planks, hung_post):
+        part()
 
     level = -up(far - 1)
     if side == 1:
@@ -218,7 +228,7 @@ def swing(c, side, length, angle, count, name, seed):
             column(x, 23 + level, 33 + level, LOW)
             column(x, 22 + level, 22 + level, LINE)
             column(x, 34 + level, 34 + level, LINE)
-        lever(column, far - 1, 25 + level)
+        lever(column, far - 1, 25 + level, sign)
     else:
         # Засов поднят: штырь по стойке, две скобы, ручка сверху
         column(far - 2, 20 + level, 43 + level, STEEL_LOW)
@@ -230,9 +240,9 @@ def swing(c, side, length, angle, count, name, seed):
         lever(column, far - 1, 18 + level)
 
 
-def lever(column, x, y):
+def lever(column, x, y, sign=1):
     """Ручка от стойки к петле, наклонена вместе со створкой."""
-    drop = lambda i: y + max(0, i - 1)
+    drop = lambda i: y + sign * max(0, i - 1)
     for i in range(6):
         column(x - i, drop(i) - 1, drop(i) + 3, LINE)
     for i in range(5):
@@ -249,7 +259,8 @@ def save(c, name):
     c.save(name)
 
 
-THINGS = {f"{kind.__name__}_{name}_{state}": partial(kind, name, state == "open") for kind in (wicket, car_gate) for name in FENCES for state in ("closed", "open")}
+STATES = {wicket: ("closed", "open", "open_down"), car_gate: ("closed", "open")}
+THINGS = {f"{kind.__name__}_{name}_{state}": partial(kind, name, state) for kind, states in STATES.items() for name in FENCES for state in states}
 
 if __name__ == "__main__":
     args = sys.argv[1:]

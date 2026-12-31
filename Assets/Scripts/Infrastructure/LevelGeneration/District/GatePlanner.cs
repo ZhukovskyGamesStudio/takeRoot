@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LevelGeneration {
     // К каждой двери можно дойти от улицы. Где участок заперт со всех сторон, в ближайшем заборе открывается проход
     public class GatePlanner {
-        private const int GateWidth = 4, WicketWidth = 2;
+        private const int GateWidth = 4, WicketWidth = 2, ShortestPart = DistrictPlan.ShortestFence;
 
         // Обойти забор дольше этого — открывается проход. Однажды сплошной ряд участков в полтораста клеток
         // заставлял поселенцев зимой идти домой семнадцать часов, и они замерзали и разряжались в виду своего дома
@@ -30,10 +30,15 @@ namespace LevelGeneration {
 
                     HashSet<Vector2Int> inside = new();
                     Spread(inside, new[] { outside });
-                    if (FindGate(outside, inside, reached) is { } gate) {
-                        _plan.OpenGate(gate);
-                    } else if (FindFence(outside, inside, reached) is { } cell) {
-                        OpenFence(cell, inside);
+                    // Голый проём — последнее средство: только когда створке нигде нет места
+                    if (FindGate(outside, inside, reached, true) is { } gate) {
+                        OpenGate(gate);
+                    } else if (FindFence(outside, inside, reached, true) is { } cell) {
+                        OpenFence(cell);
+                    } else if (FindGate(outside, inside, reached, false) is { } tight) {
+                        OpenGate(tight);
+                    } else if (FindFence(outside, inside, reached, false) is { } hole) {
+                        OpenFence(hole);
                     }
 
                     Spread(reached, new[] { outside });
@@ -45,17 +50,17 @@ namespace LevelGeneration {
             Queue<FencePlan> left = new(_plan.Fences);
             while (left.Count > 0) {
                 FencePlan fence = left.Dequeue();
-                if (fence.Area.width < ShortestCut || FindCut(fence.Area) is not { } cell) {
+                if (fence.Area.width < ShortestCut || FindCut(fence) is not { } cell) {
                     continue;
                 }
 
-                if (_plan.Gates.Find(g => !g.IsOpen && g.CanOpen && g.Area.y == fence.Area.y && (g.Area.xMax == fence.Area.xMin || g.Area.xMin == fence.Area.xMax)) is { } gate) {
-                    _plan.OpenGate(gate);
+                if (_plan.Gates.Find(g => !g.IsOpen && HasRoom(g) && g.Area.y == fence.Area.y && (g.Area.xMax == fence.Area.xMin || g.Area.xMin == fence.Area.xMax)) is { } gate) {
+                    OpenGate(gate);
                     left.Enqueue(fence);
                     continue;
                 }
 
-                OpenFence(cell, new HashSet<Vector2Int>(new RectInt(cell.x - WicketWidth, cell.y + 1, 2 * WicketWidth, 1).GetCells().Where(_plan.IsWalkable)));
+                OpenFence(cell);
                 foreach (FencePlan part in _plan.Fences.Where(f => f.Area.y == fence.Area.y && f.Area.xMin >= fence.Area.xMin && f.Area.xMax <= fence.Area.xMax)) {
                     left.Enqueue(part);
                 }
@@ -63,10 +68,12 @@ namespace LevelGeneration {
         }
 
         // Ближайшее к середине место, где свободно по обе стороны, а обойти далеко. Живые изгороди делят дворы, поэтому одной середины мало
-        private Vector2Int? FindCut(RectInt fence) {
-            return fence.GetCells().Where(c => new RectInt(c.x - WicketWidth, c.y - 2, 2 * WicketWidth, 5).GetCells().All(p => p.y == c.y || _plan.IsWalkable(p)))
-                .GroupBy(c => (c.x - fence.xMin) / CutStep).Select(g => g.ElementAt(g.Count() / 2)).OrderBy(c => Mathf.Abs(c.x - fence.center.x))
-                .Where(c => !IsNear(c + Vector2Int.up, c + Vector2Int.down)).Select(c => (Vector2Int?)c).FirstOrDefault();
+        private Vector2Int? FindCut(FencePlan fence) {
+            RectInt area = fence.Area;
+            return area.GetCells().Where(c => new RectInt(c.x - WicketWidth, c.y - 2, 2 * WicketWidth, 5).GetCells().All(p => p.y == c.y || _plan.IsWalkable(p)) && CanCut(fence, c))
+                .GroupBy(c => (c.x - area.xMin) / CutStep).Select(g => g.GroupBy(c => IsHidden(CreateGate(fence, c))).OrderBy(h => h.Key).First()).Select(g => (cell: g.ElementAt(g.Count() / 2), isHidden: g.Key))
+                .OrderBy(p => p.isHidden).ThenBy(p => Mathf.Abs(p.cell.x - area.center.x))
+                .Select(p => p.cell).Where(c => !IsNear(c + Vector2Int.up, c + Vector2Int.down)).Select(c => (Vector2Int?)c).FirstOrDefault();
         }
 
         private bool IsNear(Vector2Int from, Vector2Int to) {
@@ -105,35 +112,69 @@ namespace LevelGeneration {
         }
 
         // Запертая калитка, а если её нет, ворота: за ними уже улица
-        private GatePlan FindGate(Vector2Int door, HashSet<Vector2Int> inside, HashSet<Vector2Int> reached) {
-            return _plan.Gates.Where(g => !g.IsOpen && (g.CanOpen || !g.IsCar))
-                .Where(g => IsBeside(g, inside) && IsBeside(g, reached)).OrderBy(g => g.IsCar).ThenBy(g => (g.Area.min - door).sqrMagnitude).FirstOrDefault();
+        private GatePlan FindGate(Vector2Int door, HashSet<Vector2Int> inside, HashSet<Vector2Int> reached, bool isRoomy) {
+            return _plan.Gates.Where(g => !g.IsOpen && (isRoomy ? HasRoom(g) : g.CanOpen || !g.IsCar))
+                .Where(g => IsBeside(g, inside) && IsBeside(g, reached)).OrderBy(g => g.IsCar).ThenBy(IsHidden).ThenBy(g => (g.Area.min - door).sqrMagnitude).FirstOrDefault();
 
             // У открытой свободны все клетки, кроме первой
             bool IsBeside(GatePlan gate, HashSet<Vector2Int> cells) => Enumerable.Range(gate.Area.xMin + 1, gate.Area.width - 1).Any(x => cells.Contains(new Vector2Int(x, gate.Area.y - 1)) || cells.Contains(new Vector2Int(x, gate.Area.y + 1)));
         }
 
-        // В заборе частного дома проход закрывает калитка, если створке есть куда открыться
-        private void OpenFence(Vector2Int cell, HashSet<Vector2Int> inside) {
+        // У открытой свободна вторая клетка, она и есть cell
+        private static GatePlan CreateGate(FencePlan fence, Vector2Int cell) => new() { Area = new RectInt(cell.x - 1, cell.y, WicketWidth, 1), Owner = fence.Owner, IsOpen = true };
+
+        // В заборе частного дома проход закрывает калитка между двумя столбами. В ограде школы это просто разрыв
+        private bool CanCut(FencePlan fence, Vector2Int cell) {
+            GatePlan gate = CreateGate(fence, cell);
+            return !fence.Owner.Plan.IsPrivate || gate.Area.xMin - fence.Area.xMin >= ShortestPart && fence.Area.xMax - gate.Area.xMax >= ShortestPart && HasRoom(gate);
+        }
+
+        // Створке есть куда открыться, и ни крыша, ни вещь ниже по экрану её не закрывают. Растения не в счёт: их уберут
+        private bool HasRoom(GatePlan gate) {
+            return gate.CanOpen && gate.Swing.GetCells().All(_plan.IsWalkable) && !_plan.Houses.Any(h => h.Position.y < gate.Area.y && h.Drawn.Overlaps(gate.View)) && !GetCovers(gate).Any(o => !IsPlant(o));
+        }
+
+        private bool IsHidden(GatePlan gate) => GetCovers(gate).Any();
+
+        private IEnumerable<FurniturePlan> GetCovers(GatePlan gate) => _plan.Objects.Where(o => o.Position.y < gate.Area.y && GetView(o).Overlaps(gate.View));
+
+        private static bool IsPlant(FurniturePlan item) => IsTree(item) || item.Type is FurnitureType.Bush;
+
+        private static bool IsTree(FurniturePlan item) => item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree;
+
+        private static RectInt GetView(FurniturePlan item) => IsTree(item) ? TreePlanner.GetCrown(item.Type, item.View, item.Position) : item.Drawn;
+
+        private void OpenGate(GatePlan gate) {
+            _plan.OpenGate(gate);
+            Clear(gate);
+        }
+
+        private void OpenFence(Vector2Int cell) {
             FencePlan fence = _plan.Fences.Find(f => f.Area.Contains(cell));
-            if (!fence.Owner.Plan.IsPrivate) {
-                _plan.OpenFence(cell, GateWidth);
-                return;
+            GatePlan gate = CreateGate(fence, cell);
+            bool isGate = fence.Owner.Plan.IsPrivate && CanCut(fence, cell);
+            RectInt opening = _plan.OpenFence(cell, fence.Owner.Plan.IsPrivate ? WicketWidth : GateWidth);
+            if (isGate) {
+                _plan.AddGate(gate);
+                Clear(gate);
+            } else {
+                _plan.Gaps.Add(opening);
             }
 
-            RectInt opening = _plan.OpenFence(cell, WicketWidth);
-            GatePlan gate = new() { Area = opening, Owner = fence.Owner, IsOpen = true };
-            bool isFenced = new[] { opening.xMin - 1, opening.xMax }.All(x => _plan.Fences.Any(f => f.Area.Contains(new Vector2Int(x, opening.y))));
-            if (gate.CanOpen && isFenced && opening.width == WicketWidth && inside.Contains(new Vector2Int(opening.xMin + 1, opening.y + 1))) {
-                _plan.AddGate(gate);
-            }
+            // Перед проходом ничего не поставят, и высокая трава в нём не растёт
+            _plan.Paths.UnionWith(new RectInt(opening.xMin - 1, opening.y - 2, opening.width + 2, 5).GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
+        }
+
+        private void Clear(GatePlan gate) {
+            HashSet<FurniturePlan> covers = GetCovers(gate).Where(IsPlant).ToHashSet();
+            _plan.RemoveObjects(covers.Contains);
         }
 
         // Клетка забора, сразу за которой уже можно дойти до улицы
-        private Vector2Int? FindFence(Vector2Int door, HashSet<Vector2Int> inside, HashSet<Vector2Int> reached) {
-            return _plan.Fences.SelectMany(f => f.Area.GetCells())
-                .Where(c => IsBetween(c + Vector2Int.up, c + Vector2Int.down) || IsBetween(c + Vector2Int.down, c + Vector2Int.up))
-                .OrderBy(c => (c - door).sqrMagnitude).Select(c => (Vector2Int?)c).FirstOrDefault();
+        private Vector2Int? FindFence(Vector2Int door, HashSet<Vector2Int> inside, HashSet<Vector2Int> reached, bool isRoomy) {
+            return _plan.Fences.SelectMany(f => f.Area.GetCells().Where(c => IsBetween(c + Vector2Int.up, c + Vector2Int.down) || IsBetween(c + Vector2Int.down, c + Vector2Int.up))
+                    .Where(c => !isRoomy || CanCut(f, c)).Select(c => (cell: c, isHidden: isRoomy && IsHidden(CreateGate(f, c)))))
+                .OrderBy(p => p.isHidden).ThenBy(p => (p.cell - door).sqrMagnitude).Select(p => (Vector2Int?)p.cell).FirstOrDefault();
 
             bool IsBetween(Vector2Int near, Vector2Int far) => inside.Contains(near) && reached.Contains(far);
         }

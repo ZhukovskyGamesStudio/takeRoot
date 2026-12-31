@@ -324,6 +324,8 @@ MonoBehaviour:
       Value: {fileID: 4328722215501271583, guid: 5f563df76c5a4e69856e895887d1d167, type: 3}
     - Key: 633
       Value: {fileID: 4328722215501271583, guid: 64d14fd4be0b447c84e763d7383224eb, type: 3}
+    - Key: 634
+      Value: {fileID: 4328722215501271583, guid: 4afe5416b3ba475ab6ce0f2dcd805ab9, type: 3}
     - Key: 700
       Value: {fileID: 4328722215501271583, guid: fb6e87fc1f2620544b16480b88fff0a9, type: 3}
     - Key: 701
@@ -557,6 +559,12 @@ MonoBehaviour:
         - {fileID: 21300000, guid: 9eb1dd25411c4058bf3c82b6a252c307, type: 3}
         - {fileID: 21300000, guid: 92c2b64da1dc48d099b37f7b9e98105f, type: 3}
         - {fileID: 21300000, guid: 0331c31944ca4e188eacdfd1f1417cbc, type: 3}
+    - Key: 634
+      Value:
+        Sprites:
+        - {fileID: 21300000, guid: 5e5851074c034f25b8d83bfeb8d91521, type: 3}
+        - {fileID: 21300000, guid: e63c85c2d53c4d3dbed6d9fec74581ec, type: 3}
+        - {fileID: 21300000, guid: 8cc8be2050e44a6bbed4cdab1312d38e, type: 3}
     - Key: 64
       Value:
         Sprites:

@@ -8,6 +8,9 @@ namespace LevelGeneration {
         // Клеток газона вокруг любой площадки: два метра
         private const int PlaygroundLawn = 4;
 
+        // Обрубок забора короче этого не ставится
+        public const int ShortestFence = 3;
+
         public RectInt Area;
         public readonly List<RoadLine> Roads = new();
 
@@ -24,6 +27,9 @@ namespace LevelGeneration {
 
         // Калитки и ворота в заборах частных домов
         public readonly List<GatePlan> Gates = new();
+
+        // Проёмы без створок
+        public readonly List<RectInt> Gaps = new();
         public readonly List<PlacedHouse> Houses = new();
         public readonly List<FurniturePlan> Objects = new();
 
@@ -92,13 +98,12 @@ namespace LevelGeneration {
 
         // Проход в готовом заборе. Обрубки короче пары клеток не остаются
         public RectInt OpenFence(Vector2Int cell, int width) {
-            const int shortest = 3;
             FencePlan fence = Fences.Find(f => f.Area.Contains(cell));
             RectInt area = fence.Area;
             int left = Mathf.Clamp(cell.x - width / 2, area.xMin, Mathf.Max(area.xMin, area.xMax - width)), right = Mathf.Min(left + width, area.xMax);
             Fences.Remove(fence);
             _built.ExceptWith(area.GetCells());
-            foreach (RectInt part in new[] { new RectInt(area.xMin, area.y, left - area.xMin, 1), new RectInt(right, area.y, area.xMax - right, 1) }.Where(p => p.width >= shortest)) {
+            foreach (RectInt part in new[] { new RectInt(area.xMin, area.y, left - area.xMin, 1), new RectInt(right, area.y, area.xMax - right, 1) }.Where(p => p.width >= ShortestFence)) {
                 AddFence(new FencePlan { Area = part, Owner = fence.Owner });
             }
 
@@ -111,8 +116,7 @@ namespace LevelGeneration {
         }
 
         public void AddGate(GatePlan gate) {
-            FurnitureType type = gate.IsCar ? gate.IsOpen ? FurnitureType.CarGateOpen : FurnitureType.CarGateClosed : gate.IsOpen ? FurnitureType.WicketOpen : FurnitureType.WicketClosed;
-            gate.Item = new FurniturePlan { Type = type, Position = gate.Area.min, View = gate.Owner.FenceNumber % GatePlan.Kinds };
+            gate.Item = new FurniturePlan { Type = gate.Type, Position = gate.Area.min, View = gate.Owner.FenceNumber % GatePlan.Kinds };
             AddObject(gate.Item);
             if (!Gates.Contains(gate)) {
                 Gates.Add(gate);
@@ -125,6 +129,9 @@ namespace LevelGeneration {
             gate.IsOpen = true;
             if (gate.CanOpen) {
                 AddGate(gate);
+            } else {
+                Gates.Remove(gate);
+                Gaps.Add(gate.Area);
             }
         }
 
@@ -345,18 +352,35 @@ namespace LevelGeneration {
     public class GatePlan {
         // Дерево, зелёный и белый: в том же порядке заборы в конфиге
         public const int Kinds = 3;
-        private const int Leaf = 4, Steps = 4;
+        private const int Leaf = 4, Steps = 4, LeafDepth = 2;
 
         public RectInt Area;
         public bool IsCar, IsOpen;
         public PlacedHouse Owner;
         public FurniturePlan Item;
 
-        // Створки открываются вверх по экрану: где улица сверху, они висели бы над обочиной, а у самого дома легли бы на ступени
-        public bool CanOpen => !Owner.IsStreetOnNorth && (IsCar || ToHouse is < 0 or >= Leaf + Steps);
+        // Створка открывается во двор: где улица сверху, вниз по экрану. Ворота такими не нарисованы. У самого дома створка легла бы на ступени
+        public bool CanOpen => IsDown ? !IsCar : IsCar || ToHouse is < 0 or >= Leaf + Steps || !IsAtDoor;
+
+        public FurnitureType Type => (IsCar, IsOpen) switch {
+            (true, true) => FurnitureType.CarGateOpen,
+            (true, false) => FurnitureType.CarGateClosed,
+            (false, true) => IsDown ? FurnitureType.WicketOpenDown : FurnitureType.WicketOpen,
+            _ => FurnitureType.WicketClosed
+        };
+
+        // Над чем висит створка
+        public RectInt Swing => new(Area.xMin, IsDown ? Area.y - LeafDepth : Area.yMax, Area.width, LeafDepth);
+
+        // Проём со столбами и створкой: это игрок должен видеть
+        public RectInt View => new(Area.xMin - 1, IsDown ? Swing.yMin : Area.y, Area.width + 2, IsDown ? LeafDepth + 3 : Leaf);
 
         // У самых ступеней не встанет и закрытая
         public bool IsAtSteps => !Owner.IsStreetOnNorth && ToHouse is >= 0 and <= Steps;
+
+        private bool IsDown => Owner.IsStreetOnNorth;
+
+        private bool IsAtDoor => Owner.Plan.Passages.Any(p => p.IsEntrance && Owner.Position.x + p.Area.xMin - 1 < Area.xMax && Owner.Position.x + p.Area.xMax + 1 > Area.xMin);
 
         // Клеток от забора до фасада. Меньше нуля, если забор за домом
         private int ToHouse => Owner.Area.yMin - Area.y;

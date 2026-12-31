@@ -112,6 +112,13 @@ namespace LevelGeneration {
                 _rooted.Add(new RectInt(item.Footprint.xMin - 2, item.Footprint.yMin - 2, item.Footprint.width + 4, item.Footprint.height + 4));
             }
 
+            // Калитку должно быть видно: ни кроны, ни голого ствола перед ней
+            const int bare = 11;
+            foreach (RectInt view in _plan.Gates.Select(g => g.View).Concat(_plan.Gaps.Select(g => new RectInt(g.xMin - 1, g.y, g.width + 2, 3)))) {
+                _open.Add(view);
+                _rooted.Add(new RectInt(view.xMin - 1, view.yMin - bare, view.width + 1, bare));
+            }
+
             foreach (FencePlan fence in _plan.Fences) {
                 _rooted.Add(new RectInt(fence.Area.xMin - 1, fence.Area.yMin - toFence, fence.Area.width + 2, fence.Area.height + 2 * toFence));
             }
@@ -172,7 +179,7 @@ namespace LevelGeneration {
             RectInt crown = GetCrown(FurnitureType.Birch, view, cell), area = _plan.Area;
             bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
             if (road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, cell).distance < r.Reach + toCrossing) ||
-                _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 2f) || _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Type != FurnitureType.Bush && o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown))) {
+                _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 2f) || _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Type != FurnitureType.Bush && o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown)) || _plan.Gates.Any(g => g.View.Overlaps(crown))) {
                 return false;
             }
 

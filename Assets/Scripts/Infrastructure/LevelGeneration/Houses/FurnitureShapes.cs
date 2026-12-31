@@ -177,6 +177,7 @@ namespace LevelGeneration {
             { FurnitureType.BarrierOpen, new FurnitureShape(1, 1, 10.69f) },
             { FurnitureType.WicketClosed, new FurnitureShape(2, 1, 1.88f) },
             { FurnitureType.WicketOpen, new FurnitureShape(1, 1, 3.41f) },
+            { FurnitureType.WicketOpenDown, new FurnitureShape(1, 1, 1.88f) },
             { FurnitureType.CarGateClosed, new FurnitureShape(7, 1, 1.88f) },
             { FurnitureType.CarGateOpen, new FurnitureShape(1, 1, 4.78f) },
             { FurnitureType.TransformerKiosk, new FurnitureShape(5, 3, 9.2f) },
@@ -383,6 +384,7 @@ namespace LevelGeneration {
         WicketOpen,
         CarGateClosed,
         CarGateOpen,
+        WicketOpenDown,
 
         // Коммуникации города: номера заданы явно
         TransformerKiosk = 700,

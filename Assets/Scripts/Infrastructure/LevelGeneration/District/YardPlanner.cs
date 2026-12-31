@@ -341,7 +341,8 @@ namespace LevelGeneration {
                 return;
             }
 
-            gate.IsOpen = gate.CanOpen && _random.Chance(isCar ? openCar : openWicket);
+            // У домов под улицей калитка заперта, пока через неё не понадобится ходить
+            gate.IsOpen = !house.IsStreetOnNorth && gate.CanOpen && _random.Chance(isCar ? openCar : openWicket);
             _plan.AddGate(gate);
         }
 
@@ -703,8 +704,10 @@ namespace LevelGeneration {
                 return;
             }
 
-            // Ящик у калитки, с той стороны, что ближе к руке
-            int[] besideGate = _random.Chance(0.5f) ? new[] { gateStart - 1, gateEnd } : new[] { gateEnd, gateStart - 1 };
+            // Ящик у калитки, с той стороны, что ближе к руке. Кто-то поставил его вплотную, кто-то в шаге
+            const int places = 4;
+            int aside = (int)((uint)(house.Position.x * 7919 ^ house.Position.y * 104729) % places);
+            int[] besideGate = _random.Chance(0.5f) ? new[] { gateStart - 1 - aside, gateEnd + aside } : new[] { gateEnd + aside, gateStart - 1 - aside };
             if (!TryAdd(FurnitureType.Mailbox, besideGate[0], nearFence)) {
                 TryAdd(FurnitureType.Mailbox, besideGate[1], nearFence);
             }
