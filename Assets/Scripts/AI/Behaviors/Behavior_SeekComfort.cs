@@ -1,3 +1,4 @@
+using System;
 using AI.Node;
 using Survival;
 using UnityEngine;
@@ -13,6 +14,9 @@ namespace AI.Behaviors {
         private readonly IComfortService _comfort;
         private readonly IHealthService _health;
         private readonly MoodConfig _config;
+
+        // Кто сутками грелся в чужом доме вдали от кулера, умирал от жажды: на пороге смерти холод терпят
+        private readonly Func<bool> _isParched;
         private float _nextCheckTime;
         private Vector2Int _place;
 
@@ -20,11 +24,12 @@ namespace AI.Behaviors {
 
         private Settler_Needs Needs => _settler.Data.needs.Value;
 
-        public Behavior_SeekComfort(Settler settler, IComfortService comfort, IHealthService health, MoodConfig config) {
+        public Behavior_SeekComfort(Settler settler, IComfortService comfort, IHealthService health, MoodConfig config, Func<bool> isParched) {
             _settler = settler;
             _comfort = comfort;
             _health = health;
             _config = config;
+            _isParched = isParched;
         }
 
         // Зовётся до нужд: спящего на морозе надо разбудить, а пьющего лучше не трогать
@@ -35,7 +40,7 @@ namespace AI.Behaviors {
 
             _nextCheckTime = Time.time + CheckInterval;
             float harm = GetHarm();
-            if (harm < _config.Warning || harm < _config.Severe && (Needs.SatietyData.isDrinking || Needs.SatietyData.LowSatiety) || !_comfort.IsHarmful(_settler, _settler.PosOnGrid)) {
+            if (harm < _config.Warning || harm < _config.Severe && (Needs.SatietyData.isDrinking || Needs.SatietyData.LowSatiety) || !_comfort.IsHarmful(_settler, _settler.PosOnGrid) || _isParched()) {
                 return false;
             }
 
@@ -73,8 +78,9 @@ namespace AI.Behaviors {
                 return Finish(BTNodeState.Failure);
             }
 
-            bool isThirsty = Needs.SatietyData.LowSatiety && GetHarm() < _config.Severe;
-            return isThirsty || IsRecovered() ? Finish(BTNodeState.Success) : _state = BTNodeState.Running;
+            // Недогретый не дошёл бы до воды и снова прятался бы на полпути
+            bool isThirsty = Needs.SatietyData.LowSatiety && GetHarm() < _config.Warning;
+            return isThirsty || _isParched() || IsRecovered() ? Finish(BTNodeState.Success) : _state = BTNodeState.Running;
         }
 
         // Ржавчина сходит сутками, поэтому пережидают только сам дождь

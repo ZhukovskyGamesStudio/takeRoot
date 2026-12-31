@@ -61,6 +61,9 @@ namespace AI {
             return Data.targets.Cooler || Data.targets.Tap || Data.targets.ElectricitySource.Exists();
         }
 
+        // Умирает от жажды или без заряда, а до воды или розетки дойти можно
+        public bool IsParched() => Needs.SatietyData.IsCritical && CanEat();
+
         private bool CanEat() {
             if (!Needs.SatietyData.LowSatiety) {
                 return false;

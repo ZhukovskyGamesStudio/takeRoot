@@ -27,7 +27,7 @@ namespace AI {
             _works = CreateWorks(settler, commands, crafting, resources, building, farming, timeScale, researches, storages, exploration, switches);
             _leisure = new Behavior_Leisure(settler, _comfort);
             _breakdown = new Behavior_Breakdown(settler);
-            _seekComfort = new Behavior_SeekComfort(settler, _comfort, ServiceLocator.Container.Single<IHealthService>(), ServiceLocator.Container.Single<IConfigsProvider>().Survival.Mood);
+            _seekComfort = new Behavior_SeekComfort(settler, _comfort, ServiceLocator.Container.Single<IHealthService>(), ServiceLocator.Container.Single<IConfigsProvider>().Survival.Mood, () => _watcher.IsParched());
 
             //находится в тактическом режиме
             _tactical = new Behavior_Tactical(settler, resources, storages, building, crafting, researches);
