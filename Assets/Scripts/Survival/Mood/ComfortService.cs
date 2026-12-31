@@ -24,6 +24,7 @@ namespace Survival {
         private readonly SoilMap _soil;
         private readonly SurvivalClock _clock;
         private readonly MoodConfig _config;
+        private readonly RescueSearch _rescue;
         private readonly Dictionary<Room, List<Vector2Int>> _cells = new();
         private readonly Dictionary<Bed, AI.Settler> _bedOwners = new();
 
@@ -41,6 +42,7 @@ namespace Survival {
             _soil = soil;
             _clock = clock;
             _config = config;
+            _rescue = new RescueSearch(this, comfort, rooms, climate, weather, paths);
         }
 
         public float GetScore(AI.Settler settler, Vector2Int cell) {
@@ -85,6 +87,19 @@ namespace Survival {
         public bool TryFindPlace(AI.Settler settler, out Vector2Int cell, out float score, Func<Vector2Int, bool> isSuitable = null) {
             cell = default;
             score = float.NegativeInfinity;
+            foreach ((Vector2Int place, float distance) in GetPlaces(settler, MaxDistance)) {
+                if (isSuitable == null || isSuitable(place)) {
+                    Compare(settler, place, distance, ref cell, ref score);
+                }
+            }
+
+            return !float.IsNegativeInfinity(score);
+        }
+
+        // Домой идут и через полгорода: ближе тёплого места может не быть
+        public bool TryFindRescue(AI.Settler settler, out Vector2Int cell) => _rescue.TryFind(settler, GetPlaces(settler, float.MaxValue), out cell);
+
+        private IEnumerable<(Vector2Int cell, float distance)> GetPlaces(AI.Settler settler, float maxDistance) {
             Vector2Int from = settler.PosOnGrid;
             int region = _paths.GetRegion(from), storey = Storeys.GetStorey(from.y);
             Vector2Int ground = new(from.x, Storeys.GetGroundY(from.y));
@@ -97,22 +112,18 @@ namespace Survival {
 
                 List<Vector2Int> cells = GetCells(room);
                 float distance = GetDistance(ground, storey, cells[0], room.Storey);
-                if (distance > MaxDistance || !TryPickCell(settler, cells, region, fog, out Vector2Int place) || isSuitable != null && !isSuitable(place)) {
-                    continue;
+                if (distance <= maxDistance && TryPickCell(settler, cells, region, fog, out Vector2Int place)) {
+                    yield return (place, distance);
                 }
-
-                Compare(settler, place, distance, ref cell, ref score);
             }
 
             for (int i = 0; i < OutdoorTries; i++) {
                 Vector2 way = Random.insideUnitCircle.normalized * Random.Range(MinOutdoorDistance, MaxOutdoorDistance);
                 Vector2Int place = ground + Vector2Int.RoundToInt(way);
-                if (_rooms.Get(place).IsOutdoors && _paths.GetRegion(place) == region && IsFree(place, settler) && fog.IsExplored(settler.Race, place) && (isSuitable == null || isSuitable(place))) {
-                    Compare(settler, place, GetDistance(ground, storey, place, 0), ref cell, ref score);
+                if (_rooms.Get(place).IsOutdoors && _paths.GetRegion(place) == region && IsFree(place, settler) && fog.IsExplored(settler.Race, place)) {
+                    yield return (place, GetDistance(ground, storey, place, 0));
                 }
             }
-
-            return !float.IsNegativeInfinity(score);
         }
 
         private void Compare(AI.Settler settler, Vector2Int place, float distance, ref Vector2Int best, ref float bestScore) {

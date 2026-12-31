@@ -94,7 +94,7 @@ namespace AI.Behaviors {
             return Mathf.Max(rust, _health.GetExposure(_settler, Harm.Cold), _health.GetExposure(_settler, Harm.Heat));
         }
 
-        private bool TryPickPlace() => _comfort.TryFindPlace(_settler, out _place, out _, cell => !_comfort.IsHarmful(_settler, cell));
+        private bool TryPickPlace() => _comfort.TryFindRescue(_settler, out _place);
 
         private BTNodeState Finish(BTNodeState state) {
             IsActive = false;

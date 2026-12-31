@@ -13,6 +13,8 @@ namespace Survival {
         private readonly IThreatService _threats;
         private readonly IShelterService _shelter;
         private readonly IMoodService _mood;
+        private readonly IHealthService _health;
+        private readonly MoodConfig _config;
         private float _nextCheck, _calmTime, _nextThink;
         private Vector2Int? _refuge;
 
@@ -23,6 +25,8 @@ namespace Survival {
             _threats = ServiceLocator.Container.Single<IThreatService>();
             _shelter = ServiceLocator.Container.Single<IShelterService>();
             _mood = ServiceLocator.Container.Single<IMoodService>();
+            _health = ServiceLocator.Container.Single<IHealthService>();
+            _config = ServiceLocator.Container.Single<IConfigsProvider>().Survival.Mood;
             // Не все считают дорогу в одном кадре
             _nextCheck = Time.time + Random.value * CheckInterval;
         }
@@ -46,7 +50,9 @@ namespace Survival {
                 }
             }
 
-            bool isAlarm = _shelter.IsAlarm.Value && !_settler.Data.needs.Value.SatietyData.LowSatiety;
+            // Однажды в ледяной мастерской просидели тревогу до смертельного холода: кого не видят, тот идёт греться
+            bool isFreezing = _health.GetExposure(_settler, Harm.Cold) >= _config.Severe;
+            bool isAlarm = _shelter.IsAlarm.Value && !_settler.Data.needs.Value.SatietyData.LowSatiety && !isFreezing;
             return IsHiding = isAlarm || Time.time < _calmTime;
         }
 

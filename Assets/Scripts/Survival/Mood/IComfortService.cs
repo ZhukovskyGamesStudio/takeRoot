@@ -10,6 +10,9 @@ namespace Survival {
         // Лучшее место, куда можно дойти. isSuitable отсекает негодные клетки
         bool TryFindPlace(AI.Settler settler, out Vector2Int cell, out float score, Func<Vector2Int, bool> isSuitable = null);
 
+        // Куда уйти от холода, жары или дождя, если дорога того стоит
+        bool TryFindRescue(AI.Settler settler, out Vector2Int cell);
+
         // Вредит ли место здоровью
         bool IsHarmful(AI.Settler settler, Vector2Int cell);
 
