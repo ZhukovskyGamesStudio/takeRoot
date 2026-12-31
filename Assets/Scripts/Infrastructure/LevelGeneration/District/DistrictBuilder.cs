@@ -216,6 +216,11 @@ namespace LevelGeneration {
             }
 
             foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                // Клетки сцены держат по объекту, и тайлмап удаляет их с начала списка, каждый раз сдвигая десятки тысяч остальных
+                for (int i = tilemap.transform.childCount - 1; i >= 0; i--) {
+                    Object.DestroyImmediate(tilemap.transform.GetChild(i).gameObject);
+                }
+
                 tilemap.ClearAllTiles();
             }
 

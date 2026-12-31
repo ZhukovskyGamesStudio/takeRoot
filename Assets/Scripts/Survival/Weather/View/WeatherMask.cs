@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using LevelGeneration;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -178,18 +179,20 @@ namespace Survival {
                 Vector2Int max = Vector2Int.Min(Vector2Int.CeilToInt((to + Vector2.one * reach - corner) * PavedDetail), _area.size * PavedDetail);
                 RectInt area = new(min, Vector2Int.Max(max - min, Vector2Int.zero));
                 bool[] isNear = FindNear(road, area, reach);
-                for (int i = 0; i < isNear.Length; i++) {
-                    if (!isNear[i]) {
-                        continue;
-                    }
+                Parallel.For(0, area.height, row => {
+                    for (int column = 0; column < area.width; column++) {
+                        if (!isNear[row * area.width + column]) {
+                            continue;
+                        }
 
-                    Vector2Int point = area.position + new Vector2Int(i % area.width, i / area.width);
-                    (float distance, float along) = CityCurve.GetNearest(road.Points, corner + (point + Vector2.one / 2f) / PavedDetail);
-                    // За концом улицы тротуар не заворачивает
-                    if (along > 0.01f && along < length - 0.01f) {
-                        Set(point, 0, (byte)(Mathf.Clamp01(0.5f + road.Sidewalk / 2f - Mathf.Abs(distance - middle)) * byte.MaxValue));
+                        Vector2Int point = area.position + new Vector2Int(column, row);
+                        (float distance, float along) = CityCurve.GetNearest(road.Points, corner + (point + Vector2.one / 2f) / PavedDetail);
+                        // За концом улицы тротуар не заворачивает
+                        if (along > 0.01f && along < length - 0.01f) {
+                            Set(point, 0, (byte)(Mathf.Clamp01(0.5f + road.Sidewalk / 2f - Mathf.Abs(distance - middle)) * byte.MaxValue));
+                        }
                     }
-                }
+                });
             }
 
             // Косая улица занимает малую часть своего прямоугольника: считать остальное было бы половиной загрузки сцены
@@ -197,11 +200,19 @@ namespace Survival {
                 bool[] isNear = new bool[area.width * area.height];
                 Vector2 corner = _area.position - Vector2.one / 2f;
                 for (int i = 1; i < road.Points.Count; i++) {
-                    Vector2 from = road.Points[i - 1], to = road.Points[i];
-                    Vector2Int min = Vector2Int.Max(Vector2Int.FloorToInt((Vector2.Min(from, to) - Vector2.one * reach - corner) * PavedDetail), area.min);
-                    Vector2Int max = Vector2Int.Min(Vector2Int.CeilToInt((Vector2.Max(from, to) + Vector2.one * reach - corner) * PavedDetail), area.max);
-                    for (int y = min.y; y < max.y && min.x < max.x; y++) {
-                        System.Array.Fill(isNear, true, (y - area.yMin) * area.width + min.x - area.xMin, max.x - min.x);
+                    Vector2 from = road.Points[i - 1], along = road.Points[i] - from;
+                    int bottom = Mathf.Max(Mathf.FloorToInt((Mathf.Min(from.y, from.y + along.y) - reach - corner.y) * PavedDetail), area.yMin);
+                    int top = Mathf.Min(Mathf.CeilToInt((Mathf.Max(from.y, from.y + along.y) + reach - corner.y) * PavedDetail), area.yMax);
+                    for (int y = bottom; y < top; y++) {
+                        // Кусок улицы, который не дальше reach от этого ряда
+                        float up = corner.y + (y + 0.5f) / PavedDetail - from.y;
+                        bool isLevel = Mathf.Abs(along.y) < 0.01f;
+                        float first = isLevel ? 0f : Mathf.Clamp01((up - reach) / along.y), last = isLevel ? 1f : Mathf.Clamp01((up + reach) / along.y);
+                        float left = from.x + Mathf.Min(along.x * first, along.x * last), right = from.x + Mathf.Max(along.x * first, along.x * last);
+                        int start = Mathf.Max(Mathf.FloorToInt((left - reach - corner.x) * PavedDetail), area.xMin), end = Mathf.Min(Mathf.CeilToInt((right + reach - corner.x) * PavedDetail), area.xMax);
+                        if (start < end) {
+                            System.Array.Fill(isNear, true, (y - area.yMin) * area.width + start - area.xMin, end - start);
+                        }
                     }
                 }
 
