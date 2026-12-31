@@ -77,6 +77,9 @@ namespace LevelGeneration {
                 AddShop(building);
             }
 
+            // Самая долгая часть дома. Ни случайности, ни соседей ей не нужно, поэтому дома считаются сразу все.
+            // Дворы планируются позже: кусты не должны закрывать щиты на фасадах
+            Parallel.ForEach(_plan.Houses.Where(h => !h.Plan.IsUtility), h => HouseNetworksPlanner.PlanAll(h.Plan));
             NumberHouses();
             ChooseStyles();
             ChooseApartmentStyles();
@@ -158,8 +161,6 @@ namespace LevelGeneration {
             new TreePlanner(_random, _plan).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);
-            // Самая долгая часть дома. Ни случайности, ни соседей ей не нужно, поэтому дома считаются сразу все
-            Parallel.ForEach(_plan.Houses.Where(h => !h.Plan.IsUtility), h => HouseNetworksPlanner.PlanAll(h.Plan));
             PowerLinePlanner wires = new(_plan);
             wires.ConnectAll(PoleDistance);
             new NetworkPlanner(_plan, _city, _cell, networkBuildings, _streets, wires).PlanAll();
