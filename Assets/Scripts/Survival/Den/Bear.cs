@@ -12,6 +12,9 @@ namespace Survival {
         // Конец лапы от середины медведя и половина поселенца
         private const float PawReach = 2.45f, HalfSettler = 0.45f, MaxLunge = 1.4f;
 
+        // Пока замахивается, подаётся вперёд только наполовину: морда ещё опущена и задела бы поселенца
+        private const float SwingLunge = 0.5f;
+
         // Откуда удобно ударить: сбоку, на длине морды и лапы
         private static readonly Vector2Int[] StrikePlaces = { new(4, 0), new(4, -1), new(5, 0), new(4, 1) };
 
@@ -352,6 +355,8 @@ namespace Survival {
             if (!_hasHit && _stateTime >= _config.SwingSeconds) {
                 _hasHit = true;
                 Hit();
+            } else if (!_hasHit && _victim != null) {
+                _body.Lunge(GetLunge() * SwingLunge * _stateTime / _config.SwingSeconds);
             }
 
             if (_stateTime > _config.StrikeSeconds) {
@@ -366,9 +371,15 @@ namespace Survival {
 
             Vector2 place = _victim.transform.position;
             int side = _walker.IsLookingRight ? 1 : -1;
-            _body.Lunge(Mathf.Clamp((place.x - Position.x) * side - HalfSettler - PawReach, -MaxLunge / 2f, MaxLunge) * side, place);
+            _body.Lunge(GetLunge());
+            _body.Hit(place);
             KnockBack.Play(_victim, new Vector2Int(side, 0), KnockDistance);
             _wounds.Wound(_victim, _config.HitWound, "задел медведь");
+        }
+
+        private float GetLunge() {
+            int side = _walker.IsLookingRight ? 1 : -1;
+            return Mathf.Clamp((_victim.transform.position.x - Position.x) * side - HalfSettler - PawReach, -MaxLunge / 2f, MaxLunge) * side;
         }
 
         private void LosePrey() {

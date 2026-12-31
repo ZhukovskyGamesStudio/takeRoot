@@ -547,7 +547,8 @@ namespace LevelGeneration {
                 if (_doors.IsOpen(house, plan, door, position)) {
                     // Внутри дома у пустых проёмов остаётся один наличник
                     Sprite frame = door.Door == FurnitureType.Door && !door.IsEntrance ? null : _loot.GetFrame(door.Door);
-                    Doorway.Create(frame, spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root, _loot.GetShade(door.Door));
+                    Doorway.Create(frame, spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root, _loot.GetShade(door.Door),
+                        door.IsInHorizontalWall && IsOnStreet(door.Area.position));
                     Object.DestroyImmediate(spawned.gameObject);
                 }
 

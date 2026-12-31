@@ -19,6 +19,8 @@ namespace Survival {
         private float _time, _frameTime = 0.35f, _lunge;
         private SpriteRenderer _claw;
         private Vector3 _last;
+        private Vector2 _victim;
+        private float _hitTime = float.MaxValue;
 
         public static BearBody Create(DenConfig config, Vector2 position) {
             GameObject body = new("Bear");
@@ -57,6 +59,8 @@ namespace Survival {
             if (frames != _frames) {
                 _frames = frames;
                 _time = 0f;
+                _lunge = 0f;
+                _hitTime = float.MaxValue;
             }
 
             _view.flipX = !isLookingRight;
@@ -64,11 +68,15 @@ namespace Survival {
             _snore.transform.localPosition = new Vector3((isLookingRight ? EarX : -EarX) - LetterX, SnoreY);
         }
 
-        // Бросок вперёд, чтобы лапа дошла до поселенца, и след когтей на нём
-        public void Lunge(float distance, Vector2 victim) {
+        // Подаётся вперёд, чтобы лапа дошла до поселенца
+        public void Lunge(float distance) {
             _lunge = distance;
-            _claw.flipX = _view.flipX;
-            _claw.transform.position = new Vector3(Snap(victim.x), Snap(victim.y + ClawHeight));
+        }
+
+        // Лапа дошла: взмах и след когтей на поселенце
+        public void Hit(Vector2 victim) {
+            _victim = victim;
+            _hitTime = _time;
         }
 
         private void LateUpdate() {
@@ -78,11 +86,13 @@ namespace Survival {
             _time += _frames == _config.Walk || _frames == _config.Run ? Vector2.Distance(position, _last) : Time.deltaTime;
             _last = position;
             if (isStriking) {
-                _view.sprite = _frames[_time < _config.SwingSeconds ? 0 : _time < _config.SwingSeconds + ClawTime * 1.5f ? 1 : 2];
-                _claw.enabled = _time >= _config.SwingSeconds && _time < _config.SwingSeconds + ClawTime;
-                // Бросок короткий: дотянулся и отступил назад
-                float back = Mathf.InverseLerp(_config.StrikeSeconds, _config.SwingSeconds + ClawTime * 1.5f, _time);
-                lunge = _time < _config.SwingSeconds ? 0f : _lunge * back;
+                float sinceHit = _time - _hitTime;
+                _view.sprite = _frames[sinceHit < 0f ? 0 : sinceHit < ClawTime * 1.5f ? 1 : 2];
+                _claw.enabled = sinceHit >= 0f && sinceHit < ClawTime;
+                _claw.flipX = _view.flipX;
+                _claw.transform.position = new Vector3(Snap(_victim.x), Snap(_victim.y + ClawHeight));
+                // Дотянулся и отступил назад
+                lunge = _lunge * (sinceHit < 0f ? 1f : Mathf.InverseLerp(_config.StrikeSeconds - _config.SwingSeconds, ClawTime * 1.5f, sinceHit));
             } else {
                 Play(_view, _frames, _frameTime);
                 _claw.enabled = false;
