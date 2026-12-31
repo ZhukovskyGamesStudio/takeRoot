@@ -307,36 +307,41 @@ Shader "TakeRoot/Anomaly"
                     // Звено не короче семи пикселей, а почти отвесная дуга не выгибается: иначе ломаная ложится сама на себя
                     // На наклонной дуге равные изломы ложились бы по горизонтали и вертикали, как ступени: там длинные косые звенья чередуются с короткими обратными, а их число нечётное
                     bool isSlanted = min(abs(along.x), abs(along.y)) > 0.34, isFlat = abs(along.x) >= abs(along.y);
-                    int joints = clamp((int)(length(b - a) / 7), 4, JOINTS);
+                    float reach = isSlanted ? max(abs(b.x - a.x), abs(b.y - a.y)) : length(b - a), link = isSlanted ? 6.5 : 7;
+                    int joints = clamp((int)(reach / link), isSlanted ? 5 : 4, JOINTS);
                     if (isSlanted)
                     {
-                        joints = clamp((int)(max(abs(b.x - a.x), abs(b.y - a.y)) / 6.5), 3, JOINTS);
                         joints -= 1 - joints % 2;
                     }
 
+                    // На короткой дуге изломы мельче, а не реже: из трёх звеньев выходила буква
+                    float scale = min(1, reach / joints / link);
                     float bow = arc.z * PIXELS * 4 * abs(along.x);
-                    int first = 2 + floor(2 * Hash(float2(slot, frame + 5))), second = joints - 3;
+                    // Отростки растут из середины: у самой опалины казалось, что дуга её пробила
+                    int nearest = ceil(joints * 0.25), second = floor(joints * 0.72), first = min(second, nearest + floor(2 * Hash(float2(slot, frame + 5))));
                     for (int i = 1; i <= joints; i++)
                     {
                         float part = i / (float)joints;
                         float2 key = float2(i + slot * 17, frame);
                         bool isTip = i == 1 || i == joints;
-                        float turn = (i % 2 == 0 ? 1 : -1) * (isTip ? 1 : 1.5 + 3 * Hash(key));
+                        float turn = (i % 2 == 0 ? 1 : -1) * (isTip ? 1 : 1.5 + 3 * Hash(key)) * scale;
                         float2 bend = side * turn;
                         if (isSlanted && i < joints)
                         {
-                            part = (i + (i % 2 == 0 ? 0 : 0.3 + 0.2 * (Hash(key + 40) - 0.5))) / joints;
-                            float rise = b.y - a.y + bow * (1 - 2 * part), reach = (i % 2 == 0 ? -1 : 1) * (2.4 + 1.8 * Hash(key));
-                            bend = isFlat ? float2(0, rise > 0 ? reach : -reach) : float2(along.x > 0 ? reach : -reach, 0);
+                            part = (i + (i % 2 == 0 ? 0.3 * (Hash(key + 40) - 0.5) : 0.3 + 0.2 * (Hash(key + 40) - 0.5))) / joints;
+                            float rise = b.y - a.y + bow * (1 - 2 * part), aside = (i % 2 == 0 ? -1 : 1) * (2.4 + 1.8 * Hash(key)) * scale;
+                            bend = isFlat ? float2(0, rise > 0 ? aside : -aside) : float2(along.x > 0 ? aside : -aside, 0);
                         }
 
                         float2 next = i == joints ? b : floor(lerp(a, b, part) + float2(0, bow * part * (1 - part)) + bend);
                         near = min(near, ToSegment(at, previous, next) + (isTip ? 0.25 : Hash(key + 80) > 0.75 ? -0.6 : 0));
                         if (i == first || i == second)
                         {
-                            float2 away = (isSlanted ? normalize(bend) : side * (i % 2 == 0 ? 1 : -1)) + along * 0.8;
+                            // Клонится вниз, только если не ляжет при этом вдоль своей же дуги
+                            float2 outward = isSlanted ? normalize(bend) : side * (i % 2 == 0 ? 1 : -1), away = outward + along * 0.5;
+                            float2 droop = float2(0, isFlat && outward.y <= 0 ? -0.9 : 0);
                             float2 knee = next + away * (3 + 2 * Hash(key + 60));
-                            twig = min(twig, min(ToSegment(at, next, knee), ToSegment(at, knee, knee + (away + float2(0, -0.9)) * (2 + 3 * Hash(key + 70)))));
+                            twig = min(twig, min(ToSegment(at, next, knee), ToSegment(at, knee, knee + (away + droop) * (2 + 3 * Hash(key + 70)))));
                         }
 
                         previous = next;

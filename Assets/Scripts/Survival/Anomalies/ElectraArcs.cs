@@ -11,7 +11,7 @@ namespace Survival {
         private const int LifeInFrames = 3, MaxDarkFrames = 5;
 
         // Живые дуги держатся поодаль: ближе их изломы и отростки сходятся в лесенку
-        private const float Clearance = 0.75f, BowHeight = 4f;
+        private const float Clearance = 0.75f, BowHeight = 4f, ShortArc = 1.5f, AnchorSize = 0.3f;
         private const int Samples = 12, Tries = 6;
 
         private static readonly int AnchorsId = Shader.PropertyToID("_Anchors"), ArcsId = Shader.PropertyToID("_Arcs"), DaylightId = Shader.PropertyToID("_DaylightColor");
@@ -78,8 +78,8 @@ namespace Survival {
 
         private void Strike(int i, bool isDischarge) {
             int from = isDischarge ? i * 2 % Anchors : Random.Range(0, Anchors), to = (from + (isDischarge ? 1 : Random.Range(1, 4))) % Anchors;
-            float bow = Random.Range(0.2f, 0.8f);
-            for (int attempt = 0; !IsApart(from, to, bow); attempt++) {
+            float bow = GetBow(from, to);
+            for (int attempt = 0; !IsApart(from, to, bow) || IsOverAnchor(from, to, bow); attempt++) {
                 if (attempt >= Tries) {
                     return;
                 }
@@ -89,6 +89,7 @@ namespace Survival {
                 if (bow > 0f) {
                     from = Random.Range(0, Anchors);
                     to = (from + Random.Range(1, 4)) % Anchors;
+                    bow = GetBow(from, to);
                 }
             }
 
@@ -96,6 +97,26 @@ namespace Survival {
             _arcs[i] = new Vector4(from, to, bow, 1f);
             _lights[i].transform.localPosition = (_anchors[from] + _anchors[to]) / 2f;
             _lights[i].pointLightOuterRadius = Vector2.Distance(_anchors[from], _anchors[to]) / 2f + (isDischarge ? 3.5f : 2f);
+        }
+
+        // Короткая дуга почти прямая, иначе она складывается в букву, а крутая от сильного изгиба завязалась бы узлом
+        private float GetBow(int from, int to) {
+            Vector2 way = _anchors[to] - _anchors[from];
+            float length = way.magnitude, share = Mathf.Abs(way.y) > Mathf.Abs(way.x) ? 0.1f : length < ShortArc ? 0.14f : 0.22f;
+            return Mathf.Min(Random.Range(0.2f, 0.8f), share * length);
+        }
+
+        // Над чужой опалиной дуга прошла бы, не ударив в неё
+        private bool IsOverAnchor(int from, int to, float bow) {
+            for (int i = 0; i < Anchors; i++) {
+                for (int k = 0; i != from && i != to && k <= Samples; k++) {
+                    if (Vector2.Distance(GetPoint(from, to, bow, k), _anchors[i]) < AnchorSize) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         // Из одной опалины бьёт одна дуга, а друг к другу дуги не подходят
