@@ -31,11 +31,11 @@ namespace Survival {
         };
 
         private static readonly int[] Areas = { Shader.PropertyToID("_TopA"), Shader.PropertyToID("_TopB"), Shader.PropertyToID("_TopC"), Shader.PropertyToID("_TopD") };
-        private static readonly int Cap = Shader.PropertyToID("_Cap");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), OnWall = Shader.PropertyToID("_OnWall");
         private static readonly string[] NotTops = { "bus_stop_back", "bus_stop_side", "porch_back", "porch_lamp", "porch_shadow", "porch_supermarket" };
 
         // Снег только на крышке: по бокам выпуклого силуэта он стекал бы полосками
-        private const string OnlyTop = "barrel";
+        private const string OnlyTop = "barrel", Canopy = "canopy";
         private const float NoCap = 0.5f;
 
         // null, если всё, на что ложится снег, видно по силуэту
@@ -49,6 +49,11 @@ namespace Survival {
                 found[name] = material = new Material(usual);
                 if (name == OnlyTop) {
                     material.SetFloat(Cap, NoCap);
+                }
+
+                // Тень козырька нарисована вместе с ним и лежит на стене, а не на снегу
+                if (name.Contains(Canopy)) {
+                    material.SetFloat(OnWall, 1f);
                 }
 
                 for (int i = 0; i < areas.Length; i++) {
