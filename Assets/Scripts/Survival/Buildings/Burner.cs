@@ -73,6 +73,9 @@ namespace Survival {
             return hours <= 0f ? 0 : Mathf.Max(1, Mathf.FloorToInt((_capacityHours - HoursLeft) / hours));
         }
 
+        // На сколько часов хватит всех этих запасов
+        public float CountHours(IReadOnlyDictionary<ResourceType, int> stock) => _fuels.Sum(f => stock.TryGetValue(f.Type, out int amount) ? amount * f.Hours : 0f);
+
         public void AddFuel(ResourceType type, int amount) {
             HoursLeft = Mathf.Min(_capacityHours, HoursLeft + GetHours(type) * amount);
             ShowFuel();

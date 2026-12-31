@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survival {
@@ -39,22 +37,8 @@ namespace Survival {
         [field: Header("Цели от положения дел"), SerializeField]
         public int StateGoalsDay { get; private set; } = 8;
 
-        // Сколько часов горит печка от одной штуки. Те же числа, что в префабе печки
-        [field: SerializeField]
-        public List<FuelTime> FuelHours { get; private set; } = new() {
-            new FuelTime { Type = ResourceType.Coal, Hours = 5f },
-            new FuelTime { Type = ResourceType.Biofuel, Hours = 5f },
-            new FuelTime { Type = ResourceType.Planks, Hours = 1.5f }
-        };
-
         // Ниже этой привязанности медведя пора дожимать
         [field: SerializeField]
         public float WeakAttachment { get; private set; } = 50f;
-    }
-
-    [Serializable]
-    public class FuelTime {
-        public ResourceType Type;
-        public float Hours;
     }
 }

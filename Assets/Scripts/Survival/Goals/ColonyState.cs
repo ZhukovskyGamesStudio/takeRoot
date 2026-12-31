@@ -68,8 +68,8 @@ namespace Survival {
 
         // На сколько часов хватит всего топлива одной печке
         public float CountFuelHours() {
-            Dictionary<ResourceType, int> total = _resources.TotalResources();
-            return _config.FuelHours.Sum(f => total.GetValueOrDefault(f.Type) * f.Hours);
+            Burner stove = ActiveObjects<Burner>.All.FirstOrDefault(b => b is not Generator);
+            return stove == null ? 0f : stove.CountHours(_resources.TotalResources());
         }
 
         public bool HasSeedsForSprout() {
