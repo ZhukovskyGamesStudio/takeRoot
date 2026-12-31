@@ -15,6 +15,7 @@ namespace Survival {
             ("car_crossover_front", new Vector4[] { new(22, 22, 106, 128), new(18, 201, 110, 260) }),
             ("car_hatch", new Vector4[] { new(52, 20, 160, 89), new(213, 46, 264, 124) }),
             ("car_sedan", new Vector4[] { new(93, 19, 176, 86), new(14, 44, 64, 124), new(215, 44, 272, 124) }),
+            ("barrel", new Vector4[] { new(24, 7, 39, 21), new(19, 9, 44, 19), new(16, 11, 47, 17) }),
             ("sandbox", new Vector4[] { new(20, 92, 74, 150), new(86, 92, 145, 176) }),
             ("canopy_concrete", new Vector4[] { new(8, 49, 152, 106) }),
             ("canopy", new Vector4[] { new(14, 2, 146, 48) }),
@@ -30,7 +31,12 @@ namespace Survival {
         };
 
         private static readonly int[] Areas = { Shader.PropertyToID("_TopA"), Shader.PropertyToID("_TopB"), Shader.PropertyToID("_TopC"), Shader.PropertyToID("_TopD") };
+        private static readonly int Cap = Shader.PropertyToID("_Cap");
         private static readonly string[] NotTops = { "bus_stop_back", "bus_stop_side", "porch_back", "porch_lamp", "porch_shadow", "porch_supermarket" };
+
+        // Снег только на крышке: по бокам выпуклого силуэта он стекал бы полосками
+        private const string OnlyTop = "barrel";
+        private const float NoCap = 0.5f;
 
         // null, если всё, на что ложится снег, видно по силуэту
         public static Material Find(string sprite, Material usual, Dictionary<string, Material> found) {
@@ -41,6 +47,10 @@ namespace Survival {
 
             if (!found.TryGetValue(name, out Material material)) {
                 found[name] = material = new Material(usual);
+                if (name == OnlyTop) {
+                    material.SetFloat(Cap, NoCap);
+                }
+
                 for (int i = 0; i < areas.Length; i++) {
                     material.SetVector(Areas[i], areas[i]);
                 }

@@ -54,8 +54,7 @@ Shader "TakeRoot/StreetWire"
 
             half4 WireFragment(Varyings input) : SV_Target
             {
-                input.color.a *= smoothstep(0.3, 0.7, SampleWeatherMask(SnapToPixel(input.world)).r);
-                clip(input.color.a - 0.01);
+                clip(SampleWeatherMask(SnapToPixel(input.world)).r - 0.5);
                 return CommonLitFragment(input, input.color);
             }
             ENDHLSL

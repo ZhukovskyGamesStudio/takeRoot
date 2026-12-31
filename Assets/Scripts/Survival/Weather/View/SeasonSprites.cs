@@ -7,7 +7,7 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper"), Joined = Shader.PropertyToID("_Joined");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper"), Joined = Shader.PropertyToID("_Joined"), Lip = Shader.PropertyToID("_Lip"), OnWall = Shader.PropertyToID("_OnWall");
 
         // Трава у стены короткая и тонет в намёте на столько пикселей
         private const float TuftSink = 13f;
@@ -20,13 +20,13 @@ namespace Survival {
         private const int GroundOrders = -90;
 
         // Листва узнаётся по имени рисунка: зелёный забор и зелёная машина осенью не желтеют. Живая изгородь желтеет одинаково, кусок к куску
-        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front", SideShadow = "house_shadow_side";
+        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front", SideShadow = "house_shadow_side", EavesShadow = "eaves_shadow";
         private static readonly string[] Leafy = { "birch", "tree", "shrub", "flower", "tyre_bed", "vegetable" };
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _trees, _evergreens, _ground, _tufts, _laundry;
+        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _walls, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
@@ -76,6 +76,9 @@ namespace Survival {
             _frontShadow.SetFloat(Taper, 1f);
             _cornerShadow = new Material(_ground);
             _cornerShadow.SetFloat(Taper, 2f);
+            _ground.SetFloat(OnWall, 1f);
+            _walls = new Material(_ground);
+            _walls.SetFloat(Lip, 1f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
         }
@@ -87,7 +90,7 @@ namespace Survival {
                 roof.Tilemap.GetComponent<Renderer>().sharedMaterial = _roofs;
                 foreach (SpriteRenderer part in roof.GetComponentsInChildren<SpriteRenderer>(true).Where(p => p.sharedMaterial == usual)) {
                     // Стены верхних этажей нарисованы вместе с крышей, снег на них не лежит
-                    if (part.sortingOrder < 0 && part.sortingOrder != Roof.RailingOrder) {
+                    if (part.sortingOrder < 0 && part.sortingOrder != Roof.RailingOrder || part.sprite != null && part.sprite.name.StartsWith(EavesShadow)) {
                         part.sharedMaterial = _ground;
                         continue;
                     }
@@ -133,7 +136,7 @@ namespace Survival {
             // Дороги и стены под снегом не меняются, но в тихий час сереют вместе со всеми. Висят они не на районе, а на сетке сцены
             foreach (TilemapRenderer tilemap in Object.FindObjectsByType<TilemapRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                 if (tilemap.sharedMaterial != null && tilemap.sharedMaterial.shader == usual.shader) {
-                    tilemap.sharedMaterial = _ground;
+                    tilemap.sharedMaterial = _walls;
                 }
             }
 

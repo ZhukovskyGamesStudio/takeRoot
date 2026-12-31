@@ -86,11 +86,11 @@ namespace Survival {
         // Узкий кусок фасада рядом с открытой комнатой выглядит её частью, и хлопья на нём казались бы снегом в доме.
         // Дальше пелена метели густеет постепенно, иначе на стене был бы виден её прямой край
         private byte GetNearCut(Roof roof, int x) {
-            const int reach = 3, fading = 5;
+            const int reach = 2, fading = 6;
             const byte brightest = 100;
-            for (int distance = 1; distance < reach + fading; distance++) {
+            for (int distance = 1; distance <= reach + fading; distance++) {
                 if (IsCutFront(roof, x - distance) || IsCutFront(roof, x + distance)) {
-                    return distance <= reach ? byte.MaxValue : (byte)(brightest * (reach + fading - distance) / fading);
+                    return distance <= reach ? byte.MaxValue : (byte)(brightest * (reach + fading + 1 - distance) / fading);
                 }
             }
 

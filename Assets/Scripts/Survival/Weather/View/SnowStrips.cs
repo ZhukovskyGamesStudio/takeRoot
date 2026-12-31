@@ -13,7 +13,7 @@ namespace Survival {
         // Ниже этого стена дома, выше неё намёт не поднимается
         private const float DriftHeight = 10f / 32f;
 
-        // Сколько снега у боковой стены видно снаружи и на её срезе
+        // Сколько места у боковой стены занимает край снега
         private const float SideWidth = 10f / 32f;
 
         // Половина ширины полосы, на которой виден край площадки
@@ -23,10 +23,7 @@ namespace Survival {
         private const float NoKerb = 1f;
         private const int AboveSnow = 3100;
 
-        // Поверх среза стен, а они в нулевом слое вместе с мебелью
-        private const int OnWalls = 1;
-
-        private readonly Material _material;
+        private readonly Material _material, _drifts;
         private readonly Transform _root;
         private readonly int _groundOrder;
         private readonly List<Vector3> _vertices = new();
@@ -38,6 +35,8 @@ namespace Survival {
 
         public SnowStrips(Material material, Transform root, int groundOrder) {
             _material = new Material(material) { renderQueue = AboveSnow };
+            // Намёт стоит у стены вместе с предметами двора: тот, кто ближе к камере, его закрывает
+            _drifts = new Material(material);
             _root = root;
             _groundOrder = groundOrder;
         }
@@ -62,44 +61,33 @@ namespace Survival {
             }
 
             foreach (PlacedHouse house in plan.Houses) {
-                AddSides(house, 1f);
+                AddSides(house);
             }
 
-            Flush("SnowTracks", Vector3.zero, _groundOrder);
+            Flush("SnowTracks", Vector3.zero, _groundOrder, _material);
             foreach (PlacedHouse house in plan.Houses) {
                 AddDrifts(house);
-                AddSides(house, -1f);
-                Flush("SnowSides", Vector3.zero, OnWalls);
             }
         }
 
-        // Вдоль боковых стен край снега неровный. way — снаружи стены или на ней
-        private void AddSides(PlacedHouse house, float way) {
+        // Слева от дома, на свету, край снега неровный. Справа он в тени дома
+        private void AddSides(PlacedHouse house) {
             List<RectInt> blocks = house.Plan.GetBlocks().Select(b => new RectInt(b.position + house.Position, b.size)).ToList();
             foreach (RectInt block in blocks) {
-                foreach (int side in new[] { -1, 1 }) {
-                    int beside = side < 0 ? block.xMin - 1 : block.xMax;
-                    float x = side < 0 ? block.xMin - 0.5f : block.xMax - 0.5f;
-                    int from = block.yMin;
-                    for (int y = block.yMin; y <= block.yMax; y++) {
-                        if (y < block.yMax && !blocks.Any(b => b.Contains(new Vector2Int(beside, y)))) {
-                            continue;
-                        }
-
-                        if (y > from) {
-                            AddSide(new Vector2(x, from - 0.5f), y - from, side, way);
-                        }
-
-                        from = y + 1;
+                int from = block.yMin;
+                for (int y = block.yMin; y <= block.yMax; y++) {
+                    if (y < block.yMax && !blocks.Any(b => b.Contains(new Vector2Int(block.xMin - 1, y)))) {
+                        continue;
                     }
+
+                    if (y > from) {
+                        Vector2 start = new(block.xMin - 0.5f, from - 0.5f), end = new(start.x, y - 0.5f);
+                        AddQuad(start, end, Vector2.left * SideWidth, new Vector4(start.y, 0f, 0f, Side), new Vector4(end.y, SideWidth, 0f, Side));
+                    }
+
+                    from = y + 1;
                 }
             }
-        }
-
-        private void AddSide(Vector2 start, float length, int side, float way) {
-            Vector2 outward = Vector2.right * side, end = start + Vector2.up * length;
-            float near = way > 0f ? 0f : -SideWidth, far = way > 0f ? SideWidth : 0f;
-            AddQuad(start + outward * near, end + outward * near, outward * SideWidth, new Vector4(start.y, near, side, Side), new Vector4(end.y, far, side, Side));
         }
 
         // У входа расчищено
@@ -120,7 +108,7 @@ namespace Survival {
                     from = x + 1;
                 }
 
-                Flush("SnowDrift", origin, 0);
+                Flush("SnowDrift", origin, 0, _drifts);
             }
         }
 
@@ -148,7 +136,7 @@ namespace Survival {
             _triangles.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
         }
 
-        private void Flush(string name, Vector3 position, int order) {
+        private void Flush(string name, Vector3 position, int order, Material material) {
             if (_vertices.Count == 0) {
                 return;
             }
@@ -164,7 +152,7 @@ namespace Survival {
             view.transform.position = position;
             view.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = view.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _material;
+            renderer.sharedMaterial = material;
             renderer.sortingOrder = order;
             _vertices.Clear();
             _strips.Clear();

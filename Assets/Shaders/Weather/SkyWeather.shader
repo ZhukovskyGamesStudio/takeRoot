@@ -233,7 +233,6 @@ Shader "TakeRoot/SkyWeather"
                 }
 
                 // Рядом с открытой комнатой снега в воздухе нет, дальше пелена набирает силу постепенно
-                bool isSnowing = mask.g < 0.42;
                 float veil = 1 - saturate(mask.g * 2.5);
                 if (_Snow.w > 0 && veil > 0)
                 {
@@ -250,22 +249,22 @@ Shader "TakeRoot/SkyWeather"
                     Over(result, _RainColor.rgb * sky * 1.1, 0.8 * step(SampleWeatherMask(p).b, 0.35) * GetSplash(pixel, _Rain.x * 0.75));
                 }
 
-                if (_Snow.x > 0 && isSnowing)
+                if (_Snow.x > 0 && veil > 0)
                 {
                     // Ночью хлопья серые: белые крестики были бы звёздами
                     float day = GetDay();
                     half3 flake = _FlakeColor.rgb * lerp(sky, 1, _FlakeColor.a) * lerp(half3(0.74, 0.74, 0.86), 1, day);
                     // В метель хлопья сливаются в штрихи
-                    float calm = _Snow.x * (1 - _Snow.w);
+                    float calm = _Snow.x * (1 - _Snow.w) * veil, gale = _Snow.w * veil;
                     Over(result, flake * 0.8, 0.75 * GetFlake(pixel, 15, 38, calm * 0.8, 1, 1));
                     Over(result, flake * 0.95, 0.95 * GetFlake(pixel, 24, 50, calm, 2, 1));
                     Over(result, flake, GetFlake(pixel, 41, 62, calm * 0.8, 3, 2));
                     Over(result, flake, GetFlake(pixel, 83, 74, calm * 0.6, 4, day > 0.6 ? 3 : 2));
                     if (_Snow.w > 0)
                     {
-                        Over(result, flake * 0.85, 0.6 * GetDash(pixel, float2(26, 9), 190, 6, _Snow.w * 0.6, 5));
-                        Over(result, flake, 0.85 * GetDash(pixel, float2(47, 17), 300, 8, _Snow.w * 0.75, 6));
-                        Over(result, flake, GetDash(pixel, float2(83, 34), 390, 10, _Snow.w * 0.7, 7));
+                        Over(result, flake * 0.85, 0.6 * GetDash(pixel, float2(26, 9), 190, 6, gale * 0.6, 5));
+                        Over(result, flake, 0.85 * GetDash(pixel, float2(47, 17), 300, 8, gale * 0.75, 6));
+                        Over(result, flake, GetDash(pixel, float2(83, 34), 390, 10, gale * 0.7, 7));
                     }
 
                     if (_Rising > 0.01)
