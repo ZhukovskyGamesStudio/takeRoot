@@ -248,6 +248,12 @@ namespace LevelGeneration {
                 BlockHatch(item.Area, Hatch);
             }
 
+            // Люк в калитке выглядит так, будто створка в него упёрлась
+            const int aside = 1, before = 3;
+            foreach (RectInt area in _plan.Gates.Select(g => g.Area).Concat(_plan.Gaps)) {
+                BlockHatch(new RectInt(area.xMin - aside, area.yMin - before, area.width + 2 * aside, area.height + 2 * before), Hatch);
+            }
+
             foreach (FurniturePlan item in _plan.Objects) {
                 RectInt area = item.Footprint;
                 bool isTree = item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree;
