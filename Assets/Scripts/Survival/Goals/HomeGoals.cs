@@ -7,7 +7,7 @@ namespace Survival {
     // Что не так дома: топливо, вода, комнаты обеих рас, пустой проращиватель
     public class HomeGoals {
         // Запас у порогов, чтобы цель не мигала
-        private const float SpareDays = 0.5f, SpareDegrees = 1.5f, SpareHumidity = 5f;
+        private const float SpareDays = 0.5f, SpareDegrees = 1.5f, SpareHumidity = 5f, FullShare = 0.95f;
 
         private readonly GoalsConfig _config;
         private readonly ColonyState _colony;
@@ -54,11 +54,20 @@ namespace Survival {
                 return false;
             }
 
-            WaterTank outdoors = ActiveObjects<WaterTank>.All.FirstOrDefault(t => _rooms.Get(Vector2Int.RoundToInt(t.transform.position)).IsOutdoors);
-            string step = !_research.IsResearched(Research.OwnWater) ? "изучить «Свою воду»: она открывает бак" : outdoors == null ? "поставить бак под открытым небом" : "поставить на улице ещё один бак";
-            return goal.Show(Localization.Get(isRunning ? "Воды на {0} дн., а водопровод скоро пересохнет" : "Воды на {0} дн., а водопровода нет", Format(days)), Localization.Get(step),
-                Localization.Get("Под открытым небом бак сам собирает дождь и снег, а кулеры наполняются из него. В мороз вода в нём замерзает, но не пропадает: весной оттает. В доме бак не замёрзнет, зато и дождя не поймает. Пока лежит снег, растения топят его сами, но к весне он сойдёт."),
-                outdoors != null ? outdoors.transform.position : HouseSearch.GetEntrance(_houses.HomeHouse));
+            string title = Localization.Get(isRunning ? "Воды на {0} дн., а водопровод скоро пересохнет" : "Воды на {0} дн., а водопровода нет", Format(days));
+            string hint = Localization.Get("Под открытым небом бак сам собирает дождь и снег, а кулеры наполняются из него. В мороз вода в нём замерзает, но не пропадает: весной оттает. В доме бак не замёрзнет, зато и дождя не поймает. Пока лежит снег, растения топят его сами, но к весне он сойдёт.");
+            List<WaterTank> outdoors = ActiveObjects<WaterTank>.All.Where(t => _rooms.Get(Vector2Int.RoundToInt(t.transform.position)).IsOutdoors).ToList();
+            if (outdoors.Count == 0) {
+                string step = _research.IsResearched(Research.OwnWater) ? "поставить бак под открытым небом" : "изучить «Свою воду»: она открывает бак";
+                return goal.Show(title, Localization.Get(step), hint, HouseSearch.GetEntrance(_houses.HomeHouse));
+            }
+
+            // Второй бак нужен, только когда первый уже не вмещает
+            float stored = outdoors.Sum(t => t.Stored), capacity = outdoors.Sum(t => t.Capacity);
+            Vector2 place = outdoors[0].transform.position;
+            return stored < capacity * FullShare
+                ? goal.Show(title, Localization.Get("набрать в баки дождя или снега"), hint, place, Mathf.FloorToInt(stored), Mathf.RoundToInt(capacity))
+                : goal.Show(title, Localization.Get("поставить на улице ещё один бак"), hint, place);
         }
 
         private bool LookAtFuel(StateGoal goal) {
