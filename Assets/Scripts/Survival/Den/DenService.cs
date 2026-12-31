@@ -64,7 +64,8 @@ namespace Survival {
             }
 
             MarkPosition = GetEntrance();
-            _createBear = (heart, bed) => new Bear(config, clock, map, weather, wounds, news, heart, new BearRoute(config, map, plan, Den.House), Den.House, bed);
+            BearGround ground = new(plan, map, Den.House);
+            _createBear = (heart, bed) => new Bear(config, clock, map, weather, wounds, news, heart, new BearRoute(config, map, ground, plan, Den.House), ground, Den.House, bed);
             _startTime = Time.time + StartDelay;
             _update.Register(this);
         }

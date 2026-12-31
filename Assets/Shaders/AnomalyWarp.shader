@@ -74,7 +74,7 @@ Shader "TakeRoot/AnomalyWarp"
 
                 clip(any(shift != 0) ? 1 : -1);
                 // Что застыло в воздухе, не колышется и за соседними пикселями не тянется
-                clip(_Kind > 0.5 && (IsStill(p, r, seed) || IsStill(p + shift / PIXELS, r, seed)) ? -1 : 1);
+                clip(_Kind > 0.5 && (IsStill(p) || IsStill(p + shift / PIXELS)) ? -1 : 1);
                 float2 perCell = float2(ddx(input.screen.x) / ddx(input.offset.x), ddy(input.screen.y) / ddy(input.offset.y));
                 // Из середины пикселя рисунка, иначе по краям лезут полутона
                 float2 uv = input.screen + (p + shift / PIXELS - input.offset) * perCell;

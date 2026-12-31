@@ -1,5 +1,8 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Tilemaps;
 
 namespace Survival {
     // Три слоя: лежит на земле под предметами, висит над ней и дрожащий воздух поверх всего
@@ -7,7 +10,7 @@ namespace Survival {
         // Выше полов и снега, ниже луж, следов и мебели
         private const int GroundOrder = -92;
         private const float Margin = 1f, AirHeight = 3f;
-        private const string WarpLayer = "WatchingSettler";
+        private const string WarpLayer = "WatchingSettler", GrassTufts = "GrassTufts";
 
         private static readonly int Kind = Shader.PropertyToID("_Kind"), IsAir = Shader.PropertyToID("_IsAir"), Shape = Shader.PropertyToID("_Shape"), Charge = Shader.PropertyToID("_Charge"),
             FloorTex = Shader.PropertyToID("_FloorTex"), FloorPlace = Shader.PropertyToID("_FloorPlace");
@@ -48,8 +51,26 @@ namespace Survival {
                 _arcs = new ElectraArcs(transform, anomaly.Radius);
             }
 
+            if (anomaly.Type == AnomalyType.Ripple) {
+                RippleThings things = new(anomaly.Radius);
+                things.Show(_block);
+                ClearGrass(things.GetBareCells(anomaly.Center));
+            }
+
             AddLight(config.GetLight(anomaly.Type));
             SetCharge(0f);
+        }
+
+        // Высокая трава прошла бы сквозь ком и закрыла лунку
+        private static void ClearGrass(IEnumerable<Vector2Int> cells) {
+            Tilemap grass = FindObjectsByType<Tilemap>(FindObjectsSortMode.None).FirstOrDefault(t => t.name == GrassTufts);
+            if (grass == null) {
+                return;
+            }
+
+            foreach (Vector2Int cell in cells) {
+                grass.SetTile((Vector3Int)cell, null);
+            }
         }
 
         private MeshRenderer AddLayer(string layerName, Material material) {

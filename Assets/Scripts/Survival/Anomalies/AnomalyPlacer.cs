@@ -61,7 +61,7 @@ namespace Survival {
             RectInt area = _plan.Area;
             for (int i = 0; i < YardTries; i++) {
                 Vector2Int cell = new(Random.Range(area.xMin + 4, area.xMax - 4), Random.Range(area.yMin + 4, area.yMax - 4));
-                if (!_map.IsTight(cell) && IsWhole(cell, c => _rooms.Get(c).IsOutdoors) && !_plan.RoadCells.Contains(cell) && IsApart(cell) && (i > StrictYardTries ? IsInTheOpen(cell, ClearWidth, ClearWidth) : IsInTheOpen(cell, OpenWidth, CrownHeight))) {
+                if (!_map.IsTight(cell) && IsWhole(cell, c => _rooms.Get(c).IsOutdoors) && !_plan.RoadCells.Contains(cell) && !IsBehindHouse(cell) && !IsUnderTree(cell) && IsApart(cell) && (i > StrictYardTries ? IsInTheOpen(cell, ClearWidth, ClearWidth) : IsOnLawn(cell) && IsInTheOpen(cell, OpenWidth, CrownHeight))) {
                     return cell;
                 }
             }
@@ -105,6 +105,26 @@ namespace Survival {
 
             return true;
         }
+
+        // За многоэтажкой двор закрыт её стеной и крышей: там аномалию не увидеть
+        private bool IsBehindHouse(Vector2Int center) {
+            Vector2Int margin = Vector2Int.one * ClearWidth;
+            return _plan.Houses.Any(h => new RectInt(h.Drawn.position - margin, h.Drawn.size + margin * 2).Contains(center));
+        }
+
+        // Крона шире ствола и выше его: занятых клеток под ней нет, а землю она закрывает
+        private bool IsUnderTree(Vector2Int center) {
+            RectInt place = GetPlace(center);
+            return _plan.Objects.Any(o => o.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree && TreePlanner.GetCrown(o.Type, o.View, o.Position).Overlaps(place));
+        }
+
+        // Комья и опалины читаются на траве, а не на плитке
+        private bool IsOnLawn(Vector2Int center) {
+            RectInt place = GetPlace(center);
+            return !_plan.Surfaces.Concat(_plan.Lots).Any(s => s.Overlaps(place)) && !place.GetCells().Any(c => _plan.Paths.Contains(c) || _plan.RoadCells.Contains(c));
+        }
+
+        private static RectInt GetPlace(Vector2Int center) => new(center - Vector2Int.one * ClearWidth, Vector2Int.one * (ClearWidth * 2 + 1));
 
         // Не лежит на стене и не вылезает из-под крыши
         private static bool IsWhole(Vector2Int center, System.Func<Vector2Int, bool> isInside) {

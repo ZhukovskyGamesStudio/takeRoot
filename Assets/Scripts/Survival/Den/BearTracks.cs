@@ -4,19 +4,19 @@ using UnityEngine;
 namespace Survival {
     // Следы: по ним видно, где ходит медведь, ещё до встречи с ним
     public class BearTracks {
-        private const int MaxTracks = 160, OrderOnGround = -40;
-        private const float StepLength = 1.6f, HalfWidth = 0.25f;
+        private const int MaxTracks = 240, OrderOnGround = -40;
+        private const float StepLength = 1.6f, HalfWidth = 0.25f, PairGap = 0.55f;
 
         private readonly DenConfig _config;
-        private readonly GiantMap _map;
+        private readonly BearGround _ground;
         private readonly Transform _root;
         private readonly Queue<SpriteRenderer> _tracks = new();
         private Vector2 _last;
         private bool _isLeftPaw;
 
-        public BearTracks(DenConfig config, GiantMap map) {
+        public BearTracks(DenConfig config, BearGround ground) {
             _config = config;
-            _map = map;
+            _ground = ground;
             _root = new GameObject("BearTracks").transform;
         }
 
@@ -27,13 +27,20 @@ namespace Survival {
 
             Vector2 direction = (position - _last).normalized;
             _last = position;
-            if (!_map.IsOutdoors(Vector2Int.RoundToInt(position))) {
+            _isLeftPaw = !_isLeftPaw;
+            // Задняя лапа ступает сразу за передней: следы идут парами
+            Vector2 aside = new Vector2(-direction.y, direction.x) * (_isLeftPaw ? HalfWidth : -HalfWidth);
+            Put(position + aside, direction);
+            Put(position + aside - direction * PairGap, direction);
+        }
+
+        private void Put(Vector2 place, Vector2 direction) {
+            if (!_ground.CanLeaveTrack(place)) {
                 return;
             }
 
-            _isLeftPaw = !_isLeftPaw;
             SpriteRenderer track = GetFree();
-            track.transform.position = position + new Vector2(-direction.y, direction.x) * (_isLeftPaw ? HalfWidth : -HalfWidth);
+            track.transform.position = place;
             // Пиксели не поворачиваем: след либо вдоль экрана, либо поперёк, отдельным рисунком
             bool isSideways = Mathf.Abs(direction.x) > Mathf.Abs(direction.y);
             track.sprite = isSideways ? _config.SideTrack : _config.Track;

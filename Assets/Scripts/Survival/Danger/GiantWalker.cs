@@ -16,6 +16,9 @@ namespace Survival {
 
         // Куда заходить можно всегда: берлога
         public PlacedHouse Home { get; set; }
+
+        // Куда не ступает, даже если пролез бы
+        public HashSet<Vector2Int> Avoided { get; set; }
         public bool IsMoving => _path != null;
         public bool IsLookingRight { get; private set; } = true;
         public Vector2 Position => _transform.position;
@@ -35,10 +38,12 @@ namespace Survival {
             _target = target;
             _isAnyHouse = isAnyHouse;
             _version = _map.Version;
-            _path = _map.FindPath(FindFreeCell(), target, Home, isAnyHouse, limit);
+            _path = _map.FindPath(FindFreeCell(), target, Home, isAnyHouse, limit, Avoided);
             _next = _path is { Count: > 1 } ? 1 : 0;
             return _path != null;
         }
+
+        public bool CanStand(Vector2Int cell) => _map.IsFree(cell) && Avoided?.Contains(cell) != true;
 
         public void Stop() {
             _path = null;
