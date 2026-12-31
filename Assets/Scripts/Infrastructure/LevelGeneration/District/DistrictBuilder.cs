@@ -779,8 +779,9 @@ namespace LevelGeneration {
             foreach (Vector2Int cell in cells) {
                 RoomPlan room = plan.GetRoom(cell);
                 TileBase floor = room == null ? GetStyle(house, plan, FindRoomNear(plan, cell)).DefaultFloor : GetStyle(house, plan, room).GetFloor(room.Type);
-                // Базовый пол лежит на одном слое со снегом, и снег ложился в комнаты
-                _houseFloors.SetTile((Vector3Int)(cell + position), floor != null ? floor : _config.Floor);
+                if (floor != null) {
+                    _houseFloors.SetTile((Vector3Int)(cell + position), floor);
+                }
             }
         }
 

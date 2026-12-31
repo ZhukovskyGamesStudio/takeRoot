@@ -9,7 +9,8 @@ namespace Survival {
     // Как погода выглядит: небо, осадки, лужи, снег на земле и на всём, что стоит на улице. На игру не влияет, у каждого игрока своя
     public class SkyWeatherView : IUpdatable {
         // Выше дорог и люков, ниже пола домов
-        private const int GroundOrder = -96;
+        // Ниже пола домов (Floors в сцене, -96), иначе снег и лужи видны в комнатах
+        private const int GroundOrder = -97;
         private const float ChangeHours = 0.12f, FastestTime = 1.5f, TimeLoop = 3000f;
         private const string Materials = "Survival/";
 
