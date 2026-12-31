@@ -19,7 +19,7 @@
 
 ## Стек
 
-- **Unity 6** (`6000.6.0f1`), **URP 17** (2D). Сборка — `Assembly-CSharp` целиком (нет `.asmdef` в `Assets/Scripts`).
+- **Unity 6** (`6000.6.0f1`), **URP 17** (2D). Код собирается пятью частями, см. «Части кода».
 - **Сеть:** Netcode for GameObjects (NGO) поверх `UnityTransport` (прямой IP). Модель строго **host-authoritative**.
 - **Async:** Cysharp **UniTask** (через `IAsyncRunner`). **Реактивность:** **UniRx** `ReactiveProperty` (вендорится в `Assets/Plugins/UniRx`).
 - **Инспектор-словари:** AYellowpaper `SerializedDictionary`.
@@ -52,19 +52,37 @@ CoreEntryPoint.Awake  =  композиционный корень:             
               → дерево поведения поселенца (AI/Node) → capability-компонент → сетевой эффект (ClientRpc)
 ```
 
-Слои рантайма: (1) сервисы `Infrastructure/ServiceLocator`; (2) тик-цикл `IUpdateService`/`IUpdatable` + UniTask; (3) host-authoritative сеть через `NetworkDataHolder`; (4) геймплей-сервисы (Building/Crafting/Farming/Resources/Occurences/Tactical/Research); (5) деревья поведения ИИ → capability-компоненты; (6) пространственный слой Grid/Pathfinding/FogOfWar/Layers; (7) UI на uGUI (MVP).
+Слои рантайма: (1) сервисы `Core/Services`; (2) тик-цикл `IUpdateService`/`IUpdatable` + UniTask; (3) host-authoritative сеть через `NetworkDataHolder`; (4) геймплей-сервисы (Building/Crafting/Farming/Resources/Occurences/Tactical/Research); (5) деревья поведения ИИ → capability-компоненты; (6) пространственный слой Grid/Pathfinding/FogOfWar/Layers; (7) UI на uGUI (MVP).
+
+## Части кода (`.asmdef`)
+
+Каждая часть собирается отдельно и видит только те, что ниже. Ссылка вверх не скомпилируется.
+
+| Часть | Папка | Что внутри | Видит |
+|---|---|---|---|
+| `TakeRoot.Core` | `Core/` | `ServiceLocator`, тик-цикл, async, ввод, локализация, общие слова игры (`Race`, `ResourceType`, …) | — |
+| `TakeRoot.City` | `Infrastructure/LevelGeneration/` | генератор города: только планы, без объектов сцены | Core |
+| `TakeRoot.World` | `World/` | сетка, поиск пути, туман, свет, этажи, сети дома, линзы | City |
+| `TakeRoot.Climate` | `Climate/` | погода, сезоны, тепло, комнаты, отмирание города | World |
+| `Assembly-CSharp` | остальное | поселенцы, команды, выживание, UI, legacy | всё |
+
+- Нижней части нужно что-то сверху → узкий интерфейс внизу, реализация наверху: `IInhabitant` (поселенец глазами тумана и климата), `IPlayerService`, `IBuiltDistrict`, `ICommandable`. Нужны настройки → передай сам конфиг, а не `IConfigsProvider`.
+- Нижние части не ссылаются на Netcode: сеть живёт наверху.
+- Новую систему начинай в той части, где хватает её зависимостей, чем ниже, тем лучше.
 
 ## Ключевые директории (`Assets/Scripts/`)
 
 | Папка | Назначение | Статус | Скилл |
 |---|---|---|---|
-| `Infrastructure/` | boot, `ServiceLocator`, конфиги, factory, levelgen | живое (+ подмножество `[Obsolete]`) | `takeroot-bootstrap-and-di` |
+| `Core/` | сервисы, тик-цикл, async, общие типы | живое | `takeroot-bootstrap-and-di` |
+| `Infrastructure/` | boot, композиционный корень, конфиги, генератор города (`LevelGeneration`) и его постройка в сцене (`LevelBuilding`) | живое (+ подмножество `[Obsolete]`) | `takeroot-bootstrap-and-di` |
 | `Online/`, `Steam/` | сеть | `Online` живое (UTP); `Steam` мёртв | `takeroot-netcode` |
 | `AI/`, `Settlers/` | деревья поведения, поселенцы, зомби, нужды | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
 | `Commands/` | `JobType`/`CommandTarget`/capabilities | живое; `BaseCommand`/`Worker` мёртвы | `takeroot-commands` |
 | `Building` `Crafting` `Farming` `Electricity` `GameResources` `Occurences` `Quests` `Tactical` | геймплей-контент | **смешанное** — см. карту в скилле | `takeroot-gameplay-content` |
-| `Survival/` | климат, погода, настроение, добыча, приборы, опасности, цели | живое, только соло | `takeroot-survival` |
-| `Grid` `Pathfinder` `GridHelpers` `FogOfWar` `Lighting` `Layers` | пространство, A*, туман, свет | живое + legacy-пасфайндеры | `takeroot-grid-pathfinding` |
+| `Climate/` | погода, сезоны, тепло комнат | живое, только соло | `takeroot-survival` |
+| `Survival/` | настроение, добыча, приборы, опасности, цели | живое, только соло | `takeroot-survival` |
+| `World/` `GridHelpers/` `Layers/` | пространство, A*, туман, свет, линзы | живое + legacy-пасфайндеры | `takeroot-grid-pathfinding` |
 | `UI/`, `Menu/` | uGUI + MVP | живое | `takeroot-ui-mvp` |
 | `Managers/` `GameEvents/` `Power/` `WorldObjects/EcsSystem/` `Video/` | **LEGACY** — не расширять | мёртвое | `takeroot-project-context` |
 

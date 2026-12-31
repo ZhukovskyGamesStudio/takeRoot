@@ -66,21 +66,21 @@ CoreEntryPoint.OnNetworkPostSpawn → GenerateLevel().Forget() ТОЛЬКО пр
 
 ## Тик-цикл
 
-`Infrastructure/Update/` — `IUpdateService` + `IUpdatable`:
+`Core/Update/` — `IUpdateService` + `IUpdatable`:
 - `UpdateService` — MonoBehaviour, его `Update()` (магический колбэк Unity) итерирует зарегистрированные `IUpdatable` (через копию `ToArray` → GC-горячо).
 - Plain-сервис, которому нужен пер-кадровый тик: реализуй `IUpdatable`, `Register(this)` в конструкторе, `Unregister(this)` в `Dispose`. ⚠️ `Dispose` редко вызывается при teardown сцены — помни про утечки.
 - `UpdateService` также реализует `ICoroutineRunner` (обёртка над `StartCoroutine`).
 
 ## Async / корутины
 
-- `IAsyncRunner` / `UniTaskAsyncRunner` (`Infrastructure/Async/`): `Wait`, `WaitAndDo`, `WaitUntil`, `WaitUntilAndDo`.
+- `IAsyncRunner` / `UniTaskAsyncRunner` (`Core/Async/`): `Wait`, `WaitAndDo`, `WaitUntil`, `WaitUntilAndDo`.
 - ⚠️ В обёртке `Wait`/`WaitAndDo` **игнорируют** переданный `CancellationToken` — только `WaitUntil` его форвардит. Проверяй, если завязываешься на отмену.
 - Для нового кода — UniTask/`IAsyncRunner` предпочтительнее корутин.
 
 ## Загрузка конфигов и ассетов
 
 - `ConfigsProvider` (`Infrastructure/ConfigsProvider.cs`): в конструкторе синхронно кэширует все SO через `Resources.LoadAll`. ⚠️ Использует `FirstOrDefault` — дубликат типа SO в `Configs/` даёт недетерминированный выбор. Это единая точка доступа ко всем спискам контента (см. `takeroot-gameplay-content`).
-- `AssetProvider` (`Infrastructure/Assets/AssetProvider.cs`): `Resources.Load` + `Instantiate` (⚠️ без null-проверки). Пути — в `AssetPath`.
+- `AssetProvider` (`Core/Assets/AssetProvider.cs`): `Resources.Load` + `Instantiate` (⚠️ без null-проверки). Пути — в `AssetPath`.
 - **Не Addressables.** Разделение хранения SO (`Resources/Configs` vs `Assets/Configs`) — в `takeroot-code-style`.
 
 ## Factory и идентификаторы
