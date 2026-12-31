@@ -360,6 +360,9 @@ namespace LevelGeneration {
         public RectInt Area;
         public bool IsCar, IsOpen;
         public PlacedHouse Owner;
+
+        // К чьему дому открывается, если забор владельца зашёл на чужую межу
+        public PlacedHouse Yard;
         public FurniturePlan Item;
 
         // Створка открывается к дому: где он ниже забора, вниз по экрану. Ворота такими не нарисованы. У самого дома створка легла бы на ступени
@@ -383,10 +386,12 @@ namespace LevelGeneration {
 
         private bool IsDown => ToHouse < 0;
 
-        private bool IsAtDoor => Owner.Plan.Passages.Any(p => p.IsEntrance && Owner.Position.x + p.Area.xMin - 1 < Area.xMax && Owner.Position.x + p.Area.xMax + 1 > Area.xMin);
+        private bool IsAtDoor => House.Plan.Passages.Any(p => p.IsEntrance && House.Position.x + p.Area.xMin - 1 < Area.xMax && House.Position.x + p.Area.xMax + 1 > Area.xMin);
+
+        private PlacedHouse House => Yard ?? Owner;
 
         // Клеток от забора до фасада. Меньше нуля, если забор за домом
-        private int ToHouse => Owner.Area.yMin - Area.y;
+        private int ToHouse => House.Area.yMin - Area.y;
     }
 
     public class FencePlan {

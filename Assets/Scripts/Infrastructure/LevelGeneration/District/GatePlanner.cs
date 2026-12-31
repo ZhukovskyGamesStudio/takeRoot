@@ -121,12 +121,22 @@ namespace LevelGeneration {
         }
 
         // У открытой свободна вторая клетка, она и есть cell
-        private static GatePlan CreateGate(FencePlan fence, Vector2Int cell) => new() { Area = new RectInt(cell.x - 1, cell.y, WicketWidth, 1), Owner = fence.Owner, IsOpen = true };
+        private GatePlan CreateGate(FencePlan fence, Vector2Int cell) {
+            RectInt area = new(cell.x - 1, cell.y, WicketWidth, 1);
+            return new GatePlan { Area = area, Owner = fence.Owner, Yard = GetYard(fence.Owner, area), IsOpen = true };
+        }
+
+        // Забор тянется до соседской изгороди, и его хвост стоит уже за участком владельца: там калитка принадлежит дому, чей двор рядом
+        private PlacedHouse GetYard(PlacedHouse owner, RectInt opening) {
+            return IsInside(owner) ? owner : _plan.Houses.Find(h => h.Plan.IsPrivate && IsInside(h) && opening.y >= h.Plot.yMin - 1 && opening.y <= h.Plot.yMax);
+
+            bool IsInside(PlacedHouse house) => opening.xMin > house.Plot.xMin && opening.xMax < house.Plot.xMax;
+        }
 
         // В заборе частного дома проход закрывает калитка между двумя столбами. В ограде школы это просто разрыв
         private bool CanCut(FencePlan fence, Vector2Int cell) {
             GatePlan gate = CreateGate(fence, cell);
-            return !fence.Owner.Plan.IsPrivate || gate.Area.xMin - fence.Area.xMin >= ShortestPart && fence.Area.xMax - gate.Area.xMax >= ShortestPart && HasRoom(gate);
+            return !fence.Owner.Plan.IsPrivate || gate.Yard != null && gate.Area.xMin - fence.Area.xMin >= ShortestPart && fence.Area.xMax - gate.Area.xMax >= ShortestPart && HasRoom(gate);
         }
 
         // Створке есть куда открыться, и ни крыша, ни вещь ниже по экрану её не закрывают. Растения не в счёт: их уберут
