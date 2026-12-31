@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Survival;
 using UnityEngine;
 
@@ -32,7 +34,9 @@ namespace AI.Node.Jobs {
         }
 
         private bool TryReserve(Burner burner) {
-            foreach (ResourceType type in burner.Fuels) {
+            // Обычно жгут что похуже, но в погасшую печку кладут что ближе: за углём в чужой подвал ходили по шесть часов
+            IEnumerable<ResourceType> fuels = burner.IsDying ? burner.Fuels.OrderBy(t => GetDistance(burner, t)) : burner.Fuels;
+            foreach (ResourceType type in fuels) {
                 IResourceSource source = _resources.FindReachableResource(type, _settler.Mover, burner.GetMissingAmount(type));
                 int amount = source == null ? 0 : Mathf.Min(burner.GetMissingAmount(type), source.Amount - source.Reserved);
                 if (amount <= 0 || source.GetPickUpPos(_settler.Mover) is not { } position) {
@@ -51,6 +55,11 @@ namespace AI.Node.Jobs {
             }
 
             return false;
+        }
+
+        private float GetDistance(Burner burner, ResourceType type) {
+            Vector3? place = _resources.FindReachableResource(type, _settler.Mover, burner.GetMissingAmount(type))?.GetPickUpPos(_settler.Mover);
+            return place == null ? float.MaxValue : Storeys.GetWalkDistance(_settler.transform.position, place.Value) + Storeys.GetWalkDistance(place.Value, burner.transform.position);
         }
     }
 }

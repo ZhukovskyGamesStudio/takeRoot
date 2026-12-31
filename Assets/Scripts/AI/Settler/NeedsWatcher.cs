@@ -49,7 +49,7 @@ namespace AI {
 
         // Брошенную на полпути ношу подбирают заново, и одна батарея строилась трое суток. Сначала донесёт
         private bool IsCarrying() {
-            return Data.buildingTransport.HasResourceInHands || Data.storageTransport.isInHands;
+            return Data.buildingTransport.HasResourceInHands || Data.storageTransport.isInHands || Data.refuel.IsInHands;
         }
 
         // Короткий приказ игрока поселенец доводит до конца. Стройка и исследования могут длиться сколько угодно

@@ -46,7 +46,8 @@ namespace Survival {
         // Огня осталось всего ничего, а в комнате без него замёрзнут
         private const float DyingHours = 4f;
 
-        public static bool IsAnyDying => ActiveObjects<Burner>.All.Any(b => b.NeedsFuel && b.HoursLeft < DyingHours && b._enoughWarmth > 0f && !b._isWarmEnough);
+        public static bool IsAnyDying => ActiveObjects<Burner>.All.Any(b => b.NeedsFuel && b.IsDying);
+        public bool IsDying => HoursLeft < DyingHours && _enoughWarmth > 0f && !_isWarmEnough;
 
         // Сколько часов в комнате холодно, а огня нет
         public float HoursCold { get; private set; }
