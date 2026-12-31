@@ -1,57 +1,73 @@
-using System.Collections.Generic;
+using System;
 
-// Клетки в порядке обхода: сначала те, через которые дорога короче, а из равных — найденная раньше
+// Клетки в порядке обхода: сначала те, через которые дорога короче, а из равных — найденная раньше.
+// Свой массив, а не List: через него проходят десятки тысяч клеток за поиск
 public class NodeHeap {
-    private readonly List<(SimpleNode node, float estimate, int order)> _items = new();
+    private struct Item {
+        public SimpleNode Node;
+        public float Estimate;
+        public int Order;
+    }
+
+    private Item[] _items = new Item[1024];
     private int _order;
 
-    public int Count => _items.Count;
+    public int Count { get; private set; }
 
     public void Clear() {
-        _items.Clear();
+        Count = 0;
         _order = 0;
     }
 
     public void Push(SimpleNode node, float estimate) {
-        (SimpleNode node, float estimate, int order) item = (node, estimate, _order++);
-        _items.Add(item);
-        int index = _items.Count - 1;
-        while (index > 0 && IsBefore(item, _items[(index - 1) / 2])) {
-            _items[index] = _items[(index - 1) / 2];
-            index = (index - 1) / 2;
+        if (Count == _items.Length) {
+            Array.Resize(ref _items, Count * 2);
         }
 
-        _items[index] = item;
-    }
-
-    public (SimpleNode node, float estimate) Pop() {
-        (SimpleNode node, float estimate, int _) = _items[0];
-        (SimpleNode node, float estimate, int order) last = _items[^1];
-        _items.RemoveAt(_items.Count - 1);
-        if (_items.Count == 0) {
-            return (node, estimate);
-        }
-
-        int index = 0;
-        while (true) {
-            int child = index * 2 + 1;
-            if (child + 1 < _items.Count && IsBefore(_items[child + 1], _items[child])) {
-                child++;
-            }
-
-            if (child >= _items.Count || !IsBefore(_items[child], last)) {
+        Item[] items = _items;
+        int index = Count++;
+        // У новой клетки номер самый большой: выше неё остаются все равные
+        while (index > 0) {
+            int parent = (index - 1) / 2;
+            if (items[parent].Estimate <= estimate) {
                 break;
             }
 
-            _items[index] = _items[child];
+            items[index] = items[parent];
+            index = parent;
+        }
+
+        items[index] = new Item { Node = node, Estimate = estimate, Order = _order++ };
+    }
+
+    public SimpleNode Pop(out float estimate) {
+        Item[] items = _items;
+        SimpleNode node = items[0].Node;
+        estimate = items[0].Estimate;
+        int count = --Count;
+        Item last = items[count];
+        int index = 0;
+        while (true) {
+            int child = index * 2 + 1;
+            if (child >= count) {
+                break;
+            }
+
+            if (child + 1 < count && IsBefore(ref items[child + 1], ref items[child])) {
+                child++;
+            }
+
+            if (!IsBefore(ref items[child], ref last)) {
+                break;
+            }
+
+            items[index] = items[child];
             index = child;
         }
 
-        _items[index] = last;
-        return (node, estimate);
+        items[index] = last;
+        return node;
     }
 
-    private static bool IsBefore((SimpleNode node, float estimate, int order) a, (SimpleNode node, float estimate, int order) b) {
-        return a.estimate < b.estimate || a.estimate == b.estimate && a.order < b.order;
-    }
+    private static bool IsBefore(ref Item a, ref Item b) => a.Estimate < b.Estimate || a.Estimate == b.Estimate && a.Order < b.Order;
 }

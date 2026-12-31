@@ -12,6 +12,8 @@ namespace Survival {
         // Меняется вместе с опасными местами: сохранённые пути надо забыть
         public static int Version { get; private set; }
 
+        public static bool HasAny => Cells.Count > 0;
+
         public static float GetCost(int x, int y) => Cells.Count > 0 && Cells.Contains(new Vector2Int(x, y)) ? Cost : 0f;
 
         public static bool IsHazard(Vector2Int cell) => Cells.Contains(cell);

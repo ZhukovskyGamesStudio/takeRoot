@@ -83,9 +83,11 @@ public class AStar : IPathfindService {
 
         _search++;
         _open.Clear();
-        Visit(startNode, null, 0f, Heuristic(startPos, endPos));
+        int endX = endPos.x, endY = endNode.GroundY;
+        bool hasHazards = Survival.PathHazards.HasAny;
+        Visit(startNode, null, 0f, math.abs(startPos.x - endX) + math.abs(startNode.GroundY - endY));
         while (_open.Count > 0) {
-            (SimpleNode current, float estimate) = _open.Pop();
+            SimpleNode current = _open.Pop(out float estimate);
             if (current == endNode) {
                 return CollectPath(startNode, endNode);
             }
@@ -95,7 +97,9 @@ public class AStar : IPathfindService {
                 continue;
             }
 
-            foreach (SimpleEdge edge in current.outgoingEdges) {
+            List<SimpleEdge> edges = current.outgoingEdges;
+            for (int i = 0; i < edges.Count; i++) {
+                SimpleEdge edge = edges[i];
                 SimpleNode neighbor = edge.destinationNode;
                 float cost = current.Cost + edge.weight;
                 bool isSeen = neighbor.Search == _search;
@@ -104,9 +108,9 @@ public class AStar : IPathfindService {
                 }
 
                 // Чертежи и опасные места только дороже: у обойдённых клеток о них и не спрашиваем
-                cost += (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f) + Survival.PathHazards.GetCost(neighbor.pos.x, neighbor.pos.y);
+                cost += (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f) + (hasHazards ? Survival.PathHazards.GetCost(neighbor.pos.x, neighbor.pos.y) : 0f);
                 if (!isSeen || cost < neighbor.Cost) {
-                    Visit(neighbor, current, cost, Heuristic(neighbor.pos, endPos));
+                    Visit(neighbor, current, cost, math.abs(neighbor.pos.x - endX) + math.abs(neighbor.GroundY - endY));
                 }
             }
         }
@@ -156,10 +160,5 @@ public class AStar : IPathfindService {
 
         best?.Insert(0, startPos);
         return best;
-    }
-
-    private float Heuristic(int3 a, int3 b) {
-        // Этажи на карте далеко друг от друга, а в доме — один над другим
-        return math.abs(a.x - b.x) + math.abs(Storeys.GetGroundY(a.y) - Storeys.GetGroundY(b.y));
     }
 }

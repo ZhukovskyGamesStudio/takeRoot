@@ -1,61 +1,75 @@
-using System.Collections.Generic;
+using System;
 
 namespace Survival {
-    // Очередь клеток, ближняя к цели первой. Одна на все поиски, чтобы не выделять память
+    // Очередь клеток, ближняя к цели первой. Одна на все поиски, чтобы не выделять память.
+    // Свои массивы, а не List: через них проходят десятки тысяч клеток за поиск
     public class CellHeap {
-        private readonly List<(int cell, float key)> _items;
+        private int[] _cells;
+        private float[] _keys;
 
-        public int Count => _items.Count;
+        public int Count { get; private set; }
 
         public CellHeap(int capacity) {
-            _items = new List<(int cell, float key)>(capacity / 8);
+            int size = Math.Max(16, capacity / 8);
+            _cells = new int[size];
+            _keys = new float[size];
         }
 
         public void Clear() {
-            _items.Clear();
+            Count = 0;
         }
 
         public void Push(int cell, float key) {
-            _items.Add((cell, key));
-            int index = _items.Count - 1;
+            if (Count == _cells.Length) {
+                Array.Resize(ref _cells, Count * 2);
+                Array.Resize(ref _keys, Count * 2);
+            }
+
+            int[] cells = _cells;
+            float[] keys = _keys;
+            int index = Count++;
             while (index > 0) {
                 int parent = (index - 1) / 2;
-                if (_items[parent].key <= key) {
+                if (keys[parent] <= key) {
                     break;
                 }
 
-                _items[index] = _items[parent];
+                cells[index] = cells[parent];
+                keys[index] = keys[parent];
                 index = parent;
             }
 
-            _items[index] = (cell, key);
+            cells[index] = cell;
+            keys[index] = key;
         }
 
         public int Pop(out float key) {
-            (int top, float topKey) = _items[0];
-            key = topKey;
-            (int cell, float key) last = _items[^1];
-            _items.RemoveAt(_items.Count - 1);
-            if (_items.Count == 0) {
-                return top;
-            }
-
-            int index = 0;
+            int[] cells = _cells;
+            float[] keys = _keys;
+            int top = cells[0], count = --Count, cell = cells[count], index = 0;
+            float last = keys[count];
+            key = keys[0];
             while (true) {
                 int child = index * 2 + 1;
-                if (child + 1 < _items.Count && _items[child + 1].key < _items[child].key) {
-                    child++;
-                }
-
-                if (child >= _items.Count || last.key <= _items[child].key) {
+                if (child >= count) {
                     break;
                 }
 
-                _items[index] = _items[child];
+                if (child + 1 < count && keys[child + 1] < keys[child]) {
+                    child++;
+                }
+
+                if (last <= keys[child]) {
+                    break;
+                }
+
+                cells[index] = cells[child];
+                keys[index] = keys[child];
                 index = child;
             }
 
-            _items[index] = last;
+            cells[index] = cell;
+            keys[index] = last;
             return top;
         }
     }
