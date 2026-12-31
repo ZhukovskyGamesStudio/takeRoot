@@ -192,7 +192,7 @@ Shader "TakeRoot/SeasonSprite"
             int GetFixedTop(float2 at, float4 top, float2 p)
             {
                 float bottom = top.w + floor((Noise(float2(p.x * 4.1 + 2.2, top.y)) - 0.5) * (top.w - top.y > 8 ? 7 : 4));
-                return top.z <= 0 || any(at < top.xy) || at.x >= top.z || at.y >= bottom ? 0 : at.y >= bottom - 1 ? 3 : 2;
+                return top.z <= 0 || any(at < top.xy) || at.x >= top.z || at.y >= bottom ? 0 : at.y >= bottom - 1 ? 3 : 4;
             }
 
             // Верхние плоскости посреди рисунка: крыша и капот машины, козырёк, песок. Края неровные
@@ -213,7 +213,8 @@ Shader "TakeRoot/SeasonSprite"
 
                 if (_Cap < 1)
                 {
-                    return edge;
+                    // Край одной плоскости посреди соседней не виден
+                    return edge > 3 ? 2 : edge;
                 }
 
                 float ragged = floor((Noise(p * 4.1 + 2.2) - 0.5) * 7);
