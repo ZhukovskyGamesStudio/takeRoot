@@ -1164,3 +1164,4 @@
 К станкам и кроватям нужно подойти. Поставьте чертёж рядом	Stations and beds need room to walk up to. Place the blueprint nearby
 Здесь единственный проход	This is the only way through
 Мебель запрёт поселенцев. Оставьте им дорогу	Furniture would lock settlers in. Leave them a way out
+Чертёж остаётся: как только путь откроется, его построят	The blueprint stays: it will be built as soon as the way opens

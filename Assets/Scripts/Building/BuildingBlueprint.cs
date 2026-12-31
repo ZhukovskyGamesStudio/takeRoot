@@ -99,7 +99,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _placedByRace = placedByRace;
         _buildingName = biuldingName;
         IsPlaced = false;
-        var cnfg = ServiceLocator.Container.Single<IConfigsProvider>().BuildingsBlueprintsConfigs.First(c => c.mainInfo.Name == biuldingName);
+        var cnfg = BuildingRecipeConfig.Find(ServiceLocator.Container.Single<IConfigsProvider>().BuildingsBlueprintsConfigs, biuldingName);
         Init(cnfg);
     }
 
@@ -339,8 +339,20 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
             Build();
         }
 
+        WarnIfUnreachable();
+
         // Постройка остаётся в курсоре, чтобы поставить несколько подряд
         _buildingService.CreateBuildingBlueprint(_buildingName, _placedByRace);
+    }
+
+    // За запертой дверью чертёж молча ждал бы сутками
+    private void WarnIfUnreachable() {
+        Survival.OrderReach reach = new(ServiceLocator.Container.Single<IPathfindService>(), ServiceLocator.Container.Single<ISettlersService>());
+        reach.Refresh();
+        if (!reach.CanReach(_commandTarget, _placedByRace)) {
+            ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, Localization.Get("Не дойти: {0}", Localization.Get(reach.GetObstacle(_commandTarget))), transform.position,
+                "Чертёж остаётся: как только путь откроется, его построят");
+        }
     }
 
     [ClientRpc]

@@ -186,7 +186,7 @@ public class BuildingsPanelView : NetworkBehaviour {
     }
 
     public void Build() {
-        BuildServerRpc(_selectedConfig.mainInfo.Name, ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
+        BuildServerRpc(_selectedConfig.name, ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
     }
 
     [ServerRpc(RequireOwnership = false)]
