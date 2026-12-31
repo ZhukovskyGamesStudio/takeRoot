@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -13,6 +15,9 @@ public class LightMap {
     private const float BounceLoss = 0.97f;
     private const float LampSize = 0.35f;
 
+    // Изменившиеся клетки не дальше этого друг от друга пересчитываются вместе
+    private const int SameChangeDistance = 3;
+
     private static readonly Vector2Int[] Sides = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
     private static readonly Vector2[] LampPoints = {
         Vector2.zero, Vector2.left * LampSize, Vector2.right * LampSize, Vector2.up * LampSize, Vector2.down * LampSize
@@ -23,10 +28,16 @@ public class LightMap {
 
     // Карта без полосы подвалов: туда дневной свет не попадает, и считать его незачем
     private readonly RectInt _sky;
-    private readonly bool[] _isOpaque, _isWall, _isIndoor;
+    private readonly bool[] _isOpaque, _isWall, _isIndoor, _isFloor;
 
     // Лампы зажигаются и гаснут по одной, и пересчитывать остальные не нужно
     private readonly Dictionary<LightSource, (Vector2 origin, List<(int point, Color color)> spot)> _spots = new();
+
+    // Чьи пятна сейчас сложены в Lamps
+    private Dictionary<LightSource, List<(int point, Color color)>> _shownSpots = new();
+
+    // Точки, где лампы складываются заново: место в новой сумме, счёт с единицы
+    private readonly int[] _lampSums;
 
     public readonly int Width, Height;
 
@@ -38,7 +49,6 @@ public class LightMap {
     private readonly float[] _directDaylight;
     private readonly float[] _bounced, _nextBounced;
     private readonly bool[] _isBounced;
-    private bool _isSet;
 
     public LightMap(LightingConfig config, RectInt cells) {
         _config = config;
@@ -52,45 +62,80 @@ public class LightMap {
         _isOpaque = new bool[cells.width * cells.height];
         _isWall = new bool[_isOpaque.Length];
         _isIndoor = new bool[_isOpaque.Length];
+        _isFloor = new bool[_isOpaque.Length];
         Daylight = new float[Width * Height];
         Lamps = new Color[Width * Height];
         _directDaylight = new float[Daylight.Length];
         _bounced = new float[Daylight.Length];
         _nextBounced = new float[Daylight.Length];
         _isBounced = new bool[Daylight.Length];
+        _lampSums = new int[Daylight.Length];
     }
 
-    // Дверь открыли или стену снесли: свет меняется только рядом, остальной район не пересчитываем
-    public void SetCells(HashSet<Vector2Int> walls, HashSet<Vector2Int> windows, HashSet<Vector2Int> floor) {
-        Vector2Int min = _cells.max, max = _cells.min;
-        for (int i = 0; i < _isOpaque.Length; i++) {
-            Vector2Int cell = _cells.min + new Vector2Int(i % _cells.width, i / _cells.width);
-            bool isWall = walls.Contains(cell), isOpaque = isWall && !windows.Contains(cell), isIndoor = isWall || floor.Contains(cell);
-            if (_isSet && isWall == _isWall[i] && isOpaque == _isOpaque[i] && isIndoor == _isIndoor[i]) {
+    // Вся карта сразу, на загрузке
+    public void Init(OpaqueCells opaque, HashSet<Vector2Int> windows, HashSet<Vector2Int> floor) {
+        foreach (Vector2Int cell in floor.Where(_cells.Contains)) {
+            _isFloor[GetIndex(cell)] = true;
+        }
+
+        foreach (Vector2Int cell in _cells.allPositionsWithin) {
+            TryChange(cell, opaque, windows);
+        }
+
+        if (_sky.width > 0 && _sky.height > 0) {
+            for (IEnumerator work = SpreadDaylight(_sky, true); work.MoveNext();) { }
+        }
+    }
+
+    // Дверь открыли или стену снесли: свет меняется только рядом, остальной район не пересчитываем.
+    // lit — области, где стало иначе
+    public IEnumerator UpdateCells(IEnumerable<Vector2Int> cells, OpaqueCells opaque, HashSet<Vector2Int> windows, List<RectInt> lit) {
+        List<RectInt> changes = new();
+        foreach (Vector2Int cell in cells.Where(_cells.Contains)) {
+            if (!TryChange(cell, opaque, windows)) {
                 continue;
             }
 
-            _isWall[i] = isWall;
-            _isOpaque[i] = isOpaque;
-            _isIndoor[i] = isIndoor;
-            min = Vector2Int.Min(min, cell);
-            max = Vector2Int.Max(max, cell + Vector2Int.one);
+            RectInt change = new(cell, Vector2Int.one);
+            int near = changes.FindIndex(c => Expand(c, SameChangeDistance, _cells).Contains(cell));
+            if (near < 0) {
+                changes.Add(change);
+            } else {
+                Vector2Int min = Vector2Int.Min(changes[near].min, change.min);
+                changes[near] = new RectInt(min, Vector2Int.Max(changes[near].max, change.max) - min);
+            }
         }
 
-        _isSet = true;
-        if (min.x >= max.x) {
-            return;
+        foreach (RectInt change in changes) {
+            foreach (LightSource source in _spots.Keys.Where(s => s == null || Expand(change, Mathf.CeilToInt(s.Radius) + 1, _cells).Contains(Vector2Int.RoundToInt(_spots[s].origin))).ToList()) {
+                _spots.Remove(source);
+            }
+
+            RectInt inSky = Expand(change, 0, _sky);
+            if (inSky.width > 0 && inSky.height > 0) {
+                for (IEnumerator work = SpreadDaylight(inSky, false); work.MoveNext();) {
+                    yield return null;
+                }
+            }
+
+            lit.Add(Expand(change, GetDaylightReach(), _cells));
+            yield return null;
+        }
+    }
+
+    private int GetDaylightReach() => _config.OpeningRadius + 1 + BounceSteps / PointsPerCell;
+
+    private bool TryChange(Vector2Int cell, OpaqueCells opaque, HashSet<Vector2Int> windows) {
+        int index = GetIndex(cell);
+        bool isWall = opaque.Contains(cell), isOpaque = isWall && !windows.Contains(cell), isIndoor = isWall || _isFloor[index];
+        if (isWall == _isWall[index] && isOpaque == _isOpaque[index] && isIndoor == _isIndoor[index]) {
+            return false;
         }
 
-        RectInt changed = new(min, max - min);
-        foreach (LightSource source in _spots.Keys.Where(s => s == null || Expand(changed, Mathf.CeilToInt(s.Radius) + 1, _cells).Contains(Vector2Int.RoundToInt(_spots[s].origin))).ToList()) {
-            _spots.Remove(source);
-        }
-
-        changed = Expand(changed, 0, _sky);
-        if (changed.width > 0 && changed.height > 0) {
-            SpreadDaylight(changed);
-        }
+        _isWall[index] = isWall;
+        _isOpaque[index] = isOpaque;
+        _isIndoor[index] = isIndoor;
+        return true;
     }
 
     private static RectInt Expand(RectInt area, int margin, RectInt limits) {
@@ -109,7 +154,7 @@ public class LightMap {
 
     public bool IsWall(Vector2Int cell) => _cells.Contains(cell) && _isWall[GetIndex(cell)];
 
-    private void SpreadDaylight(RectInt changed) {
+    private IEnumerator SpreadDaylight(RectInt changed, bool isAtOnce) {
         RectInt lit = Expand(changed, _config.OpeningRadius + 1, _sky);
         foreach (int point in GetPointsIn(lit)) {
             _directDaylight[point] = _isIndoor[GetCellIndex(point)] ? 0f : 1f;
@@ -130,13 +175,23 @@ public class LightMap {
         }
 
         // Лучи каждого проёма считаются отдельно, а складываются по очереди: на район с девятиэтажками проёмов тысячи
+        // Рядом с одной дверью их единицы
         List<(int point, float light)>[] rays = new List<(int point, float light)>[openings.Count];
-        Parallel.For(0, rays.Length, i => rays[i] = ShineThroughOpening(openings[i].cell, openings[i].inside, lit));
-        foreach ((int point, float light) in rays.SelectMany(r => r)) {
-            _directDaylight[point] = Mathf.Min(1f, _directDaylight[point] + light);
+        if (isAtOnce) {
+            Parallel.For(0, rays.Length, i => rays[i] = ShineThroughOpening(openings[i].cell, openings[i].inside, lit));
         }
 
-        BounceDaylight(Expand(lit, BounceSteps / PointsPerCell, _sky));
+        for (int i = 0; i < rays.Length; i++) {
+            foreach ((int point, float light) in rays[i] ?? ShineThroughOpening(openings[i].cell, openings[i].inside, lit)) {
+                _directDaylight[point] = Mathf.Min(1f, _directDaylight[point] + light);
+            }
+
+            yield return null;
+        }
+
+        for (IEnumerator work = BounceDaylight(Expand(lit, BounceSteps / PointsPerCell, _sky)); work.MoveNext();) {
+            yield return null;
+        }
     }
 
     private IEnumerable<int> GetPointsIn(RectInt cells) {
@@ -147,16 +202,80 @@ public class LightMap {
         }
     }
 
-    public void SpreadLamps(IEnumerable<LightSource> sources) {
-        System.Array.Clear(Lamps, 0, Lamps.Length);
-        foreach (LightSource source in sources) {
-            Vector2 origin = source.Origin;
-            if (!_spots.TryGetValue(source, out (Vector2 origin, List<(int point, Color color)> spot) known) || known.origin != origin) {
-                known = _spots[source] = (origin, GetSpot(source, origin));
+    // Складывает пятна ламп заново только там, где зажглась, погасла или сдвинулась хоть одна. Порядок ламп важен:
+    // от него зависит округление, и иначе цвет соседних точек дрожал бы. lit — где стало иначе
+    public IEnumerator UpdateLamps(IReadOnlyList<(LightSource source, Vector2 origin)> sources, List<RectInt> lit) {
+        List<(LightSource source, List<(int point, Color color)> spot)> spots = new();
+        foreach ((LightSource source, Vector2 origin) in sources) {
+            // Пока считали другие лампы, эту могли разобрать
+            if (source == null) {
+                continue;
             }
 
-            foreach ((int point, Color color) in known.spot) {
-                Lamps[point] += color;
+            if (!_spots.TryGetValue(source, out (Vector2 origin, List<(int point, Color color)> spot) known) || known.origin != origin) {
+                known = _spots[source] = (origin, GetSpot(source, origin));
+                yield return null;
+            }
+
+            spots.Add((source, known.spot));
+        }
+
+        Dictionary<LightSource, List<(int point, Color color)>> shown = new();
+        foreach ((LightSource source, List<(int point, Color color)> spot) in spots) {
+            shown[source] = spot;
+        }
+
+        List<int> outdated = new();
+        yield return Outdate(_shownSpots, shown);
+        yield return Outdate(shown, _shownSpots);
+        _shownSpots = shown;
+        if (outdated.Count == 0) {
+            yield break;
+        }
+
+        Color[] sums = new Color[outdated.Count];
+        foreach ((LightSource _, List<(int point, Color color)> spot) in spots) {
+            foreach ((int point, Color color) in spot) {
+                if (_lampSums[point] > 0) {
+                    sums[_lampSums[point] - 1] += color;
+                }
+            }
+
+            yield return null;
+        }
+
+        // Разом: по свету ламп живут растения, и погаснуть на пару кадров он не должен
+        for (int i = 0; i < sums.Length; i++) {
+            Lamps[outdated[i]] = sums[i];
+            _lampSums[outdated[i]] = 0;
+        }
+
+        IEnumerator Outdate(Dictionary<LightSource, List<(int point, Color color)>> old, Dictionary<LightSource, List<(int point, Color color)>> current) {
+            foreach ((LightSource source, List<(int point, Color color)> spot) in old) {
+                if (current.TryGetValue(source, out List<(int point, Color color)> same) && same == spot) {
+                    continue;
+                }
+
+                // До пола не достаёт, но стену за собой освещает
+                if (spot.Count == 0) {
+                    if (source != null) {
+                        lit.Add(new RectInt(Vector2Int.RoundToInt(source.Origin), Vector2Int.one));
+                    }
+
+                    continue;
+                }
+
+                // Точки пятна идут рядами снизу вверх
+                int bottom = spot[0].point / Width / PointsPerCell, top = spot[^1].point / Width / PointsPerCell;
+                lit.Add(new RectInt(_cells.xMin, _cells.yMin + bottom, _cells.width, top - bottom + 1));
+                foreach ((int point, Color _) in spot) {
+                    if (_lampSums[point] == 0) {
+                        outdated.Add(point);
+                        _lampSums[point] = outdated.Count;
+                    }
+                }
+
+                yield return null;
             }
         }
     }
@@ -235,7 +354,7 @@ public class LightMap {
     }
 
     // Свет, отражённый от пола и стен: заполняет комнату и слабо затекает за угол
-    private void BounceDaylight(RectInt area) {
+    private IEnumerator BounceDaylight(RectInt area) {
         // Соседние комнаты за краем тоже участвуют, но сами не меняются
         List<int> indoor = GetPointsIn(Expand(area, BounceSteps / PointsPerCell, _sky)).Where(p => _isIndoor[GetCellIndex(p)] && !_isOpaque[GetCellIndex(p)]).ToList();
         foreach (int point in indoor) {
@@ -245,24 +364,9 @@ public class LightMap {
 
         float[] current = _bounced, next = _nextBounced;
         for (int step = 0; step < BounceSteps; step++) {
-            foreach (int point in indoor) {
-                float sum = current[point];
-                int count = 1;
-                AddNeighbour(point - 1);
-                AddNeighbour(point + 1);
-                AddNeighbour(point - Width);
-                AddNeighbour(point + Width);
-                next[point] = sum / count * BounceLoss;
-
-                void AddNeighbour(int neighbour) {
-                    if (neighbour >= 0 && neighbour < _isBounced.Length && _isBounced[neighbour]) {
-                        sum += current[neighbour];
-                        count++;
-                    }
-                }
-            }
-
+            Bounce(indoor, current, next);
             (current, next) = (next, current);
+            yield return null;
         }
 
         foreach (int point in indoor) {
@@ -273,6 +377,25 @@ public class LightMap {
             int cell = GetCellIndex(point);
             bool isBounced = _isIndoor[cell] && !_isOpaque[cell];
             Daylight[point] = isBounced ? Mathf.Min(1f, _directDaylight[point] + current[point] * _config.Bounce) : _directDaylight[point];
+        }
+    }
+
+    private void Bounce(List<int> points, float[] current, float[] next) {
+        foreach (int point in points) {
+            float sum = current[point];
+            int count = 1;
+            AddNeighbour(point - 1);
+            AddNeighbour(point + 1);
+            AddNeighbour(point - Width);
+            AddNeighbour(point + Width);
+            next[point] = sum / count * BounceLoss;
+
+            void AddNeighbour(int neighbour) {
+                if (neighbour >= 0 && neighbour < _isBounced.Length && _isBounced[neighbour]) {
+                    sum += current[neighbour];
+                    count++;
+                }
+            }
         }
     }
 

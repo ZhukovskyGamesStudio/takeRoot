@@ -14,11 +14,13 @@ public class MapFromSceneObjects : MonoBehaviour {
     // Препятствие и клетки, которые оно заняло
     private readonly Dictionary<GridObject, List<Vector2Int>> _obstacles = new();
     private readonly Dictionary<Vector2Int, List<GridObject>> _owners = new();
+    private readonly HashSet<GridObject> _viewBlockers = new();
     private readonly HashSet<Vector2Int> _walls = new();
     private readonly Dictionary<int3, (GridObject plan, bool blocksWay)> _plannedCells = new();
     // Лестницы: единственный путь между этажами
     private readonly List<(int3 foot, int3 top)> _stairs = new();
     public IEnumerable<GridObject> Obstacles => _obstacles.Keys;
+    public IReadOnlyCollection<GridObject> ViewBlockers => _viewBlockers;
     public IReadOnlyCollection<Vector2Int> Walls => _walls;
 
     // walls — стены без своих объектов
@@ -61,6 +63,10 @@ public class MapFromSceneObjects : MonoBehaviour {
     private void Remember(GridObject obj) {
         List<Vector2Int> cells = obj.GetObjectPositions().Select(p => new Vector2Int((int)p.x, (int)p.y)).ToList();
         _obstacles[obj] = cells;
+        if (obj.BlocksView) {
+            _viewBlockers.Add(obj);
+        }
+
         foreach (Vector2Int cell in cells) {
             if (!_owners.TryGetValue(cell, out List<GridObject> owners)) {
                 _owners[cell] = owners = new List<GridObject>();
@@ -114,6 +120,7 @@ public class MapFromSceneObjects : MonoBehaviour {
             return false;
         }
 
+        _viewBlockers.Remove(obj);
         // Спрайты мебели перекрывают стены: клетка свободна, только если на ней больше никто не стоит
         foreach (Vector2Int cell in cells) {
             _owners[cell].Remove(obj);

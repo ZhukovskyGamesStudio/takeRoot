@@ -15,7 +15,7 @@ public class BasementsView {
     public IEnumerable<Vector2Int> SoilAround => _covers.Where(c => c.IsOpened).SelectMany(c => c.SoilAround);
 
     // Возвращает, поменялся ли хоть один
-    public bool UpdateOpened(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> climberCells) {
+    public bool UpdateOpened(CellMask openedCells, HashSet<Vector2Int> climberCells) {
         bool isChanged = false;
         foreach (BasementCover cover in _covers) {
             isChanged |= cover.UpdateOpened(openedCells, climberCells);

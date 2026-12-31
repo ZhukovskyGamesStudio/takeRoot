@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UniRx;
@@ -10,6 +11,9 @@ using Object = UnityEngine.Object;
 // Только картинка: каждый игрок считает свет у себя, на игру он не влияет
 public class LightingService : ILightingService, IUpdatable {
     private const float DayBrightnessStep = 0.05f, HiddenBandInterval = 0.1f;
+
+    // Свет пересчитывается за несколько кадров: столько миллисекунд каждого он может занять
+    private const float FrameBudget = 3f;
 
     private static readonly int DaylightColor = Shader.PropertyToID("_DaylightColor");
 
@@ -25,16 +29,19 @@ public class LightingService : ILightingService, IUpdatable {
 
     private readonly List<(LightSource source, Vector2 origin)> _shownSources = new();
     private readonly RectInt _cells;
-    private HashSet<Vector2Int> _walls = new();
+    private readonly OpaqueCells _opaqueCells;
+    private readonly SlicedWork _work = new();
     private int _windowsVersion;
-    private WallDecor[] _windows = Array.Empty<WallDecor>();
+
+    // Крыши и земля над подвалами, которые закрывают свет сейчас
+    private HashSet<Rect> _covers = new();
+    private HashSet<Vector2Int> _windowCells = new(), _sideWindowCells;
     private ILookup<int, WallDecor> _windowsByBand = Array.Empty<WallDecor>().ToLookup(_ => 0);
-    private HashSet<Vector2Int> _floor;
     private bool _areObstaclesOutdated = true, _isStarted;
 
     // Этажи перерисовываются по одному за кадр, первым тот, на который смотрят
     private readonly StoreyBands _bands;
-    private readonly bool[] _areWallsOutdated, _isPictureOutdated;
+    private readonly bool[] _areWallsOutdated;
     private float _nextHiddenBand;
     private readonly IReadOnlyReactiveProperty<int> _shownStorey;
     private readonly ReactiveProperty<float> _dayBrightness = new(1f);
@@ -54,8 +61,8 @@ public class LightingService : ILightingService, IUpdatable {
         _cells = configsProvider.FogOfWarConfig.MapRect;
         _map = new LightMap(_config, _cells);
         _bands = new StoreyBands(_cells);
-        _areWallsOutdated = Enumerable.Repeat(true, _bands.Count).ToArray();
-        _isPictureOutdated = Enumerable.Repeat(true, _bands.Count).ToArray();
+        _areWallsOutdated = new bool[_bands.Count];
+        _opaqueCells = new OpaqueCells(grid);
         _shownStorey = camera.Storey;
         _view = new LightView(_map, _config, _cells, _bands);
 
@@ -76,63 +83,79 @@ public class LightingService : ILightingService, IUpdatable {
     }
 
     public void Update() {
-        if (_areObstaclesOutdated) {
-            _areObstaclesOutdated = false;
-            UpdateWalls();
+        if (!_isStarted) {
+            _isStarted = true;
+            _work.Start(DrawAll());
+            _work.Finish();
+            return;
+        }
+
+        if (!_work.IsBusy && FindWork() is { } work) {
+            _work.Start(work);
+        }
+
+        _work.Run(FrameBudget);
+    }
+
+    // Начатое всегда доводится до конца, поэтому следующая работа видит уже готовый свет
+    private IEnumerator FindWork() {
+        if (_areObstaclesOutdated || WallDecor.WindowsVersion != _windowsVersion) {
+            return UpdateWalls();
         }
 
         if (AreSourcesChanged()) {
-            List<(LightSource source, Vector2 origin)> sources = ActiveObjects<LightSource>.All.Select(s => (s, s.Origin)).ToList();
-            foreach ((LightSource _, Vector2 origin) in sources.Except(_shownSources).Concat(_shownSources.Except(sources))) {
-                _isPictureOutdated[_bands.GetBand(origin.y)] = true;
-            }
-
-            _shownSources.Clear();
-            _shownSources.AddRange(sources);
-            _map.SpreadLamps(ActiveObjects<LightSource>.All);
+            return UpdateLamps();
         }
 
         if (Mathf.Abs(_dayBrightness.Value - _shownDayBrightness) > DayBrightnessStep) {
             _shownDayBrightness = _dayBrightness.Value;
-            Array.Fill(_isPictureOutdated, true);
+            _view.Outdate(_cells);
         }
 
-        if (_isStarted) {
-            int shown = _bands.GetBand(_shownStorey.Value);
-            if (IsOutdated(shown)) {
-                DrawBand(shown);
-            } else if (Time.unscaledTime >= _nextHiddenBand) {
-                _nextHiddenBand = Time.unscaledTime + HiddenBandInterval;
-                DrawBand(Array.FindIndex(_isPictureOutdated, o => o));
-            }
-
-            return;
+        int shown = _bands.GetBand(_shownStorey.Value);
+        if (IsOutdated(shown)) {
+            return DrawBand(shown);
         }
 
-        _isStarted = true;
+        if (Time.unscaledTime < _nextHiddenBand) {
+            return null;
+        }
+
+        _nextHiddenBand = Time.unscaledTime + HiddenBandInterval;
         for (int band = 0; band < _bands.Count; band++) {
-            DrawBand(band);
+            if (IsOutdated(band)) {
+                return DrawBand(band);
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsOutdated(int band) => _areWallsOutdated[band] || _view.IsOutdated(band);
+
+    private IEnumerator DrawAll() {
+        _areObstaclesOutdated = false;
+        _opaqueCells.FindChanged();
+        _sideWindowCells = Object.FindObjectsByType<SideWindow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).SelectMany(w => w.Cells).ToHashSet();
+        FindWindows();
+        _map.Init(_opaqueCells, _windowCells, FindFloor());
+        yield return UpdateLamps();
+        _shownDayBrightness = _dayBrightness.Value;
+        _view.Outdate(_cells);
+        _covers = _fogOfWar.OpaqueRoofs.Concat(_fogOfWar.ClosedBasements).ToHashSet();
+        OutdateWalls(_cells.yMin, _cells.yMax);
+        for (int band = 0; band < _bands.Count; band++) {
+            yield return DrawBand(band);
         }
     }
 
-    private bool IsOutdated(int band) => _areWallsOutdated[band] || _isPictureOutdated[band];
-
-    private void DrawBand(int band) {
-        if (band < 0) {
-            band = Array.FindIndex(_areWallsOutdated, o => o);
-        }
-
-        if (band < 0) {
-            return;
-        }
-
+    private IEnumerator DrawBand(int band) {
         if (_areWallsOutdated[band]) {
             _areWallsOutdated[band] = false;
-            _view.SetWalls(band, _fogOfWar.IsWallFull, _windowsByBand[band].Where(w => w != null), _fogOfWar.OpaqueRoofs, _fogOfWar.ClosedBasements);
+            yield return _view.SetWalls(band, _fogOfWar.IsWallFull, _windowsByBand[band].Where(w => w != null), _fogOfWar.OpaqueRoofs, _fogOfWar.ClosedBasements);
         }
 
-        _isPictureOutdated[band] = false;
-        _view.Draw(band, _shownDayBrightness, ActiveObjects<LightSource>.All);
+        yield return _view.Draw(band, _shownDayBrightness, ActiveObjects<LightSource>.All);
     }
 
     public void Dispose() {
@@ -148,7 +171,24 @@ public class LightingService : ILightingService, IUpdatable {
     }
 
     private void OnWallsChanged() {
-        Array.Fill(_areWallsOutdated, true);
+        foreach (int row in _fogOfWar.ChangedWallRows) {
+            OutdateWalls(row, row + WallsView.FULL_WALL_HEIGHT);
+        }
+
+        HashSet<Rect> covers = _fogOfWar.OpaqueRoofs.Concat(_fogOfWar.ClosedBasements).ToHashSet();
+        foreach (Rect cover in covers.Except(_covers).Concat(_covers.Except(covers))) {
+            OutdateWalls(Mathf.FloorToInt(cover.yMin), Mathf.CeilToInt(cover.yMax));
+        }
+
+        _covers = covers;
+    }
+
+    private void OutdateWalls(int first, int last) {
+        _view.OutdateWalls(first, last);
+        for (int band = 0; band < _bands.Count; band++) {
+            RectInt area = _bands.GetArea(band);
+            _areWallsOutdated[band] |= first < area.yMax && last >= area.yMin;
+        }
     }
 
     // Пока смотрят в подвал, время суток ничего не меняет
@@ -172,27 +212,49 @@ public class LightingService : ILightingService, IUpdatable {
     }
 
     // Мебель свет не закрывает, поэтому пересчёт нужен, только когда изменились стены или двери
-    private void UpdateWalls() {
-        HashSet<Vector2Int> walls = new(_grid.Walls);
-        foreach (GridObject obstacle in _grid.Obstacles.Where(o => o.BlocksView)) {
-            for (int x = 0; x < obstacle.SizeX; x++) {
-                walls.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
-            }
+    private IEnumerator UpdateWalls() {
+        _areObstaclesOutdated = false;
+        List<Vector2Int> changed = _opaqueCells.FindChanged();
+        if (WallDecor.WindowsVersion != _windowsVersion) {
+            HashSet<Vector2Int> old = _windowCells;
+            FindWindows();
+            changed.AddRange(old.Except(_windowCells).Concat(_windowCells.Except(old)));
+            OutdateWalls(_cells.yMin, _cells.yMax);
         }
 
-        if (walls.SetEquals(_walls) && WallDecor.WindowsVersion == _windowsVersion) {
-            return;
+        if (changed.Count == 0) {
+            yield break;
         }
 
-        _windowsVersion = WallDecor.WindowsVersion;
+        List<RectInt> lit = new();
+        yield return _map.UpdateCells(changed, _opaqueCells, _windowCells, lit);
+        foreach (RectInt area in lit) {
+            _view.Outdate(area);
+            _view.ForgetRoomsNear(area);
+            OutdateWalls(area.yMin - 1, area.yMax + WallsView.FULL_WALL_HEIGHT);
+        }
 
-        _walls = walls;
-        _windows = Object.FindObjectsByType<WallDecor>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(d => d.IsWindow).ToArray();
-        IEnumerable<Vector2Int> sideWindows = Object.FindObjectsByType<SideWindow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).SelectMany(w => w.Cells);
-        _map.SetCells(walls, _windows.SelectMany(w => w.GetWallCells()).Concat(sideWindows).ToHashSet(), _floor ??= FindFloor());
-        _windowsByBand = _windows.ToLookup(w => _bands.GetBand(w.transform.position.y));
+        // Пятна ламп рядом тоже другие
         _shownSources.Clear();
-        Array.Fill(_areWallsOutdated, true);
+    }
+
+    private void FindWindows() {
+        _windowsVersion = WallDecor.WindowsVersion;
+        IReadOnlyList<WallDecor> windows = ActiveObjects<WallDecor>.All;
+        _windowCells = windows.SelectMany(w => w.GetWallCells()).Concat(_sideWindowCells).ToHashSet();
+        _windowsByBand = windows.ToLookup(w => _bands.GetBand(w.transform.position.y));
+    }
+
+    private IEnumerator UpdateLamps() {
+        List<(LightSource source, Vector2 origin)> sources = ActiveObjects<LightSource>.All.Select(s => (s, s.Origin)).ToList();
+        List<RectInt> lit = new();
+        yield return _map.UpdateLamps(sources, lit);
+        foreach (RectInt area in lit) {
+            _view.Outdate(area);
+        }
+
+        _shownSources.Clear();
+        _shownSources.AddRange(sources);
     }
 
     // Полы за игру не меняются
@@ -216,7 +278,7 @@ public class LightingService : ILightingService, IUpdatable {
         }
 
         for (int i = 0; i < sources.Count; i++) {
-            if (sources[i] != _shownSources[i].source || sources[i].Origin != _shownSources[i].origin) {
+            if (!ReferenceEquals(sources[i], _shownSources[i].source) || sources[i].Origin != _shownSources[i].origin) {
                 return true;
             }
         }

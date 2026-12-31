@@ -10,6 +10,7 @@ public class FadingRenderers {
     private readonly SpriteRenderer[] _renderers;
     private readonly float _transparentAlpha;
     private float _alpha = 1f;
+    private bool _isVisible = true;
 
     // Линия, у которой цвет записан в вершинах
     private readonly Mesh _line;
@@ -23,15 +24,21 @@ public class FadingRenderers {
     }
 
     public void SetVisible(bool isVisible) {
+        if (_isVisible == isVisible) {
+            return;
+        }
+
+        _isVisible = isVisible;
         foreach (SpriteRenderer renderer in _renderers.Where(r => r != null)) {
             renderer.forceRenderingOff = !isVisible;
         }
     }
 
-    public void Animate() {
+    // Возвращает, продолжается ли переход
+    public bool Animate() {
         float target = IsTransparent ? _transparentAlpha : 1f;
         if (Mathf.Approximately(_alpha, target)) {
-            return;
+            return false;
         }
 
         _alpha = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime / FadeTime);
@@ -48,5 +55,7 @@ public class FadingRenderers {
         if (_line != null) {
             _line.colors = _line.colors.Select(c => new Color(c.r, c.g, c.b, _alpha)).ToArray();
         }
+
+        return true;
     }
 }

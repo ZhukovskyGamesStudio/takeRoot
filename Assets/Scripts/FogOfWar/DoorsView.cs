@@ -7,6 +7,7 @@ using UnityEngine;
 public class DoorsView {
     private class Door {
         public GridObject Object;
+        public Vector2Int[] Cells;
         public FadingRenderers Renderers;
     }
 
@@ -18,8 +19,8 @@ public class DoorsView {
     }
 
     // Дверь среди преград узнаём по спрайту выше клетки, которую она закрывает
-    public void SetObstacles(IEnumerable<GridObject> obstacles) {
-        HashSet<GridObject> current = new(obstacles.Where(o => o.BlocksView && o.SizeY > 1));
+    public void SetObstacles(IEnumerable<GridObject> viewBlockers) {
+        HashSet<GridObject> current = new(viewBlockers.Where(o => o.SizeY > 1));
         foreach (GridObject removed in _doors.Keys.Where(d => !current.Contains(d)).ToList()) {
             _doors.Remove(removed);
         }
@@ -27,6 +28,7 @@ public class DoorsView {
         foreach (GridObject door in current.Where(d => !_doors.ContainsKey(d))) {
             _doors[door] = new Door {
                 Object = door,
+                Cells = Enumerable.Range(0, door.SizeX).Select(x => new Vector2Int(door.X + x, door.Y)).ToArray(),
                 Renderers = new FadingRenderers(door.GetComponentsInChildren<SpriteRenderer>(true)
                     .Where(r => r.GetComponentInParent<PlannedJobView>(true) == null))
             };
@@ -34,23 +36,23 @@ public class DoorsView {
     }
 
     // Издали дома закрыты крышами вместе с дверями. У подвала крыши нет
-    public void UpdateTransparency(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> blockingViews, bool isFar) {
+    public void UpdateTransparency(CellMask openedCells, OpaqueCells opaqueCells, bool isFar) {
         foreach (Door door in _doors.Values) {
             bool isUnderRoof = isFar && !Storeys.IsUnderground(door.Object.Y);
-            door.Renderers.IsTransparent = !isUnderRoof && GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !blockingViews.Contains(c));
-            door.Renderers.SetVisible(!_walls.IsDoorCovered(Enumerable.Range(0, door.Object.SizeX).Select(x => new Vector2Int(door.Object.X + x, door.Object.Y))));
+            door.Renderers.IsTransparent = !isUnderRoof && GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !opaqueCells.Contains(c));
+            door.Renderers.SetVisible(!_walls.IsDoorCovered(door.Cells));
         }
     }
 
     // Клетки, поверх которых нарисованы непрозрачные двери: туман на них закрывал бы саму дверь
-    public IEnumerable<Vector2Int> CellsCoveredByDoors(HashSet<Vector2Int> seenCells) {
+    public IEnumerable<Vector2Int> CellsCoveredByDoors(CellMask seenCells) {
         foreach (Door door in _doors.Values) {
             if (door.Renderers.IsTransparent) {
                 continue;
             }
 
             foreach (Vector2Int cell in GetCellsBehind(door.Object)) {
-                if (seenCells.Contains(new Vector2Int(cell.x, door.Object.Y))) {
+                if (seenCells.Contains(cell.x, door.Object.Y)) {
                     yield return cell;
                 }
             }
