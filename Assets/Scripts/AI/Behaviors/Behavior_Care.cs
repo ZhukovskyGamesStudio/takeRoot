@@ -6,7 +6,7 @@ namespace AI.Behaviors {
     public class Behavior_Care : Sequence {
         public Behavior_Care(Settler settler) {
             AddChild(
-                new Conditional(() => settler.Data.needs.Value.CareData.LowCare));
+                new Conditional(() => settler.Data.needs.Value.WantsCare));
 
             Selector hasCareStation = new Selector()
                 .AddChild(new Conditional(() => settler.Data.targets.SitOnCareStation != null))

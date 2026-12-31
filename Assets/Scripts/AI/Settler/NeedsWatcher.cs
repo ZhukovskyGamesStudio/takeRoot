@@ -37,7 +37,8 @@ namespace AI {
 
             _nextCheckTime = Time.time + CheckInterval;
             if (isAlreadyServing) {
-                return !Needs.Energy.isSleeping && !IsGoingToEat() && CanEat();
+                // Спящего будит только смертельная жажда
+                return (!Needs.Energy.isSleeping || Needs.SatietyData.IsCritical) && !IsGoingToEat() && CanEat();
             }
 
             if (HasDirectOrder() || IsCarrying() && !Needs.SatietyData.IsCritical && !Needs.Energy.IsCriticalTired) {
@@ -79,7 +80,7 @@ namespace AI {
         }
 
         private bool CanGetCare() {
-            return Needs.CareData.LowCare && Find<CareStation>().Any(s => s.IsFree && _settler.Mover.HasPath(s.NearPos.position));
+            return Needs.WantsCare && Find<CareStation>().Any(s => s.IsFree && _settler.Mover.HasPath(s.NearPos.position));
         }
 
         private bool IsAwaitedForCare() {

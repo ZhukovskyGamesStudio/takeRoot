@@ -11,6 +11,10 @@ public class Settler_Needs : INetworkSerializable {
     public Settler_StressData StressData;
     public Settler_SatietyData SatietyData;
     public Settler_CareData CareData;
+
+    // При последних каплях воды или заряда не до ухода
+    public bool WantsCare => CareData.LowCare && !SatietyData.IsCritical;
+
     public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter {
         
         // При чтении гарантируем, что объекты созданы
