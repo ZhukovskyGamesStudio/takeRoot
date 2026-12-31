@@ -97,6 +97,21 @@ Shader "TakeRoot/SnowStrips"
                     return abs(aside) < 3 * pixels ? (aside > 0 ? half4(0.98, 0.985, 0.99, 1) : aside > -2 * pixels ? half4(0.6, 0.65, 0.73, 1) : half4(0.74, 0.78, 0.84, 1)) : 0;
                 }
 
+                if (kind < 3.5 && kind > 2.5)
+                {
+                    // Боковая стена: снег то заходит на её срез, то чуть не доходит. Вплотную к стене узкая тень
+                    float climb = floor((Noise(float2(p.y * 1.1, half_ * 5 + 2)) * 0.65 + Noise(float2(p.y * 3.7, half_ * 3 + 9)) * 0.35 - 0.42) * 16) * pixels;
+                    if (aside < 0)
+                    {
+                        bool isCut = SampleWeatherMask(p - outward.xy * 0.45).r < 0.5;
+                        return !isCut || -aside > climb ? 0 : -aside > climb - pixels ? half4(0.72, 0.765, 0.84, 1) : half4(0.9, 0.917, 0.94, 1);
+                    }
+
+                    // Там, где снег поднялся на стену, тени под ним нет
+                    float gap = max(0, -climb) + (climb > 0 ? 0 : 2 * pixels);
+                    return aside < max(0, -climb) ? half4(0.5, 0.545, 0.63, 1) : aside < gap ? half4(0.7, 0.745, 0.82, 1) : 0;
+                }
+
                 // Намёт у стены, aside — высота над землёй
                 float height = floor((4.5 + 4 * Noise(float2(along * 0.7, 3)) + 1.5 * Noise(float2(along * 3.1, 9))) * saturate(_SnowCover * 1.3)) * pixels;
                 return aside < height - 1.5 * pixels ? half4(0.925, 0.94, 0.955, 1) : aside < height ? half4(0.98, 0.985, 0.99, 1) : 0;

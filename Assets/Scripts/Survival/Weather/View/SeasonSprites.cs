@@ -7,7 +7,7 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper");
 
         // Трава у стены короткая и тонет в намёте на столько пикселей
         private const float TuftSink = 13f;
@@ -20,13 +20,13 @@ namespace Survival {
         private const int GroundOrders = -90;
 
         // Листва узнаётся по имени рисунка: зелёный забор и зелёная машина осенью не желтеют. Живая изгородь желтеет одинаково, кусок к куску
-        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft";
+        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front";
         private static readonly string[] Leafy = { "birch", "tree", "shrub", "flower", "tyre_bed", "vegetable" };
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _lawn, _trees, _evergreens, _ground, _tufts, _laundry;
+        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
@@ -71,6 +71,8 @@ namespace Survival {
             _grass = new Material(material);
             _grass.SetFloat(Cap, 0f);
             _grass.SetFloat(Mottled, 1f);
+            _frontShadow = new Material(_grass);
+            _frontShadow.SetFloat(Taper, 1f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
         }
@@ -110,7 +112,7 @@ namespace Survival {
                 }
                 else if (Storeys.GetStorey(position.y) == 0) {
                     bool isLying = renderer.sortingOrder < GroundOrders;
-                    renderer.sharedMaterial = isLying ? SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
+                    renderer.sharedMaterial = isLying && renderer.sprite != null && renderer.sprite.name.StartsWith(FrontShadow) ? _frontShadow : isLying ? SnowyTops.Find(renderer.sprite == null ? string.Empty : renderer.sprite.name, _objects, _tops) ?? _grass : GetMaterial(renderer.sprite, Vector2Int.RoundToInt(position), hedges);
                     if (!isLying && renderer.sprite != null && renderer.drawMode == SpriteDrawMode.Simple) {
                         Standing.Add(renderer);
                     }

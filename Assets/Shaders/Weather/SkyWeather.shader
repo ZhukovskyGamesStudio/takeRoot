@@ -204,7 +204,8 @@ Shader "TakeRoot/SkyWeather"
                 float scale = max(1, ceil(fwidth(input.world.x) * PIXELS - 0.01));
                 float2 pixel = floor(input.world * PIXELS / scale);
                 float2 p = (pixel + 0.5) * scale / PIXELS;
-                float open = smoothstep(0.3, 0.7, SampleWeatherMask(p).r);
+                half4 mask = SampleWeatherMask(p);
+                float open = smoothstep(0.3, 0.7, mask.r);
                 clip(open - 0.02);
                 half4 result = 0;
                 half3 sky = max(_DaylightColor.rgb, 0.3);
@@ -231,7 +232,8 @@ Shader "TakeRoot/SkyWeather"
                     Over(result, half3(0.84, 0.87, 0.89) * sky, level * _Fog);
                 }
 
-                if (_Snow.w > 0)
+                bool isSnowing = mask.g < 0.02;
+                if (_Snow.w > 0 && isSnowing)
                 {
                     float2 q = float2(p.x * 0.16 + _WeatherTime * 1.5, p.y * 1.5 - p.x * 0.22 + _WeatherTime * 0.35);
                     float gust = Noise(q) * 0.6 + Noise(q * 2.7 + 11) * 0.4;
@@ -246,7 +248,7 @@ Shader "TakeRoot/SkyWeather"
                     Over(result, _RainColor.rgb * sky * 1.1, 0.8 * step(SampleWeatherMask(p).b, 0.35) * GetSplash(pixel, _Rain.x * 0.75));
                 }
 
-                if (_Snow.x > 0)
+                if (_Snow.x > 0 && isSnowing)
                 {
                     // Ночью хлопья серые: белые крестики были бы звёздами
                     float day = GetDay();

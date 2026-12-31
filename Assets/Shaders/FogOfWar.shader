@@ -64,6 +64,12 @@ Shader "TakeRoot/FogOfWar"
             // Туман не темнеет вместе с домом под собой, только вместе со всем небом
             half4 _DaylightColor;
 
+            // Те же, что у погоды: снег и где видно небо
+            float _SnowCover;
+            float4 _WeatherRect;
+            TEXTURE2D(_WeatherMask);
+            SAMPLER(sampler_WeatherMask);
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _FogColor;
                 half4 _PuffColor;
@@ -145,6 +151,14 @@ Shader "TakeRoot/FogOfWar"
 
                 clip(fog.a - 0.01);
                 fog.rgb *= _DaylightColor.rgb;
+                // Под серым туманом снег был бы цвета асфальта: на заснеженной улице дымка тоньше
+                if (_SnowCover > 0.001 && input.color.a < 0.95)
+                {
+                    float2 uv = (p - _WeatherRect.xy) / _WeatherRect.zw;
+                    float open = all(uv > 0) && all(uv < 1) ? step(0.5, SAMPLE_TEXTURE2D_LOD(_WeatherMask, sampler_WeatherMask, uv, 0).r) : 0;
+                    fog.a *= 1 - 0.75 * saturate(_SnowCover * 1.6) * open;
+                }
+
                 return fog * input.color;
             }
             ENDHLSL

@@ -8,10 +8,13 @@ namespace Survival {
     // По снегу видно, где дорога, где площадка и где стена: колеи, бортики, края и намёты
     public class SnowStrips {
         // Виды лент, те же числа в шейдере
-        private const float Road = 0f, Edge = 1f, Drift = 2f;
+        private const float Road = 0f, Edge = 1f, Drift = 2f, Side = 3f;
 
         // Ниже этого стена дома, выше неё намёт не поднимается
         private const float DriftHeight = 10f / 32f;
+
+        // Сколько снега у боковой стены видно снаружи и на её срезе
+        private const float SideWidth = 10f / 32f;
 
         // Половина ширины полосы, на которой виден край площадки
         private const float EdgeWidth = 0.125f;
@@ -19,6 +22,9 @@ namespace Survival {
         // Дальше края дороги без тротуара бортика нет
         private const float NoKerb = 1f;
         private const int AboveSnow = 3100;
+
+        // Поверх среза стен, а они в нулевом слое вместе с мебелью
+        private const int OnWalls = 1;
 
         private readonly Material _material;
         private readonly Transform _root;
@@ -55,10 +61,45 @@ namespace Survival {
                 AddLine(new Vector2(max.x, min.y), max, 0f, EdgeWidth, EdgeWidth, Edge);
             }
 
+            foreach (PlacedHouse house in plan.Houses) {
+                AddSides(house, 1f);
+            }
+
             Flush("SnowTracks", Vector3.zero, _groundOrder);
             foreach (PlacedHouse house in plan.Houses) {
                 AddDrifts(house);
+                AddSides(house, -1f);
+                Flush("SnowSides", Vector3.zero, OnWalls);
             }
+        }
+
+        // Вдоль боковых стен край снега неровный. way — снаружи стены или на ней
+        private void AddSides(PlacedHouse house, float way) {
+            List<RectInt> blocks = house.Plan.GetBlocks().Select(b => new RectInt(b.position + house.Position, b.size)).ToList();
+            foreach (RectInt block in blocks) {
+                foreach (int side in new[] { -1, 1 }) {
+                    int beside = side < 0 ? block.xMin - 1 : block.xMax;
+                    float x = side < 0 ? block.xMin - 0.5f : block.xMax - 0.5f;
+                    int from = block.yMin;
+                    for (int y = block.yMin; y <= block.yMax; y++) {
+                        if (y < block.yMax && !blocks.Any(b => b.Contains(new Vector2Int(beside, y)))) {
+                            continue;
+                        }
+
+                        if (y > from) {
+                            AddSide(new Vector2(x, from - 0.5f), y - from, side, way);
+                        }
+
+                        from = y + 1;
+                    }
+                }
+            }
+        }
+
+        private void AddSide(Vector2 start, float length, int side, float way) {
+            Vector2 outward = Vector2.right * side, end = start + Vector2.up * length;
+            float near = way > 0f ? 0f : -SideWidth, far = way > 0f ? SideWidth : 0f;
+            AddQuad(start + outward * near, end + outward * near, outward * SideWidth, new Vector4(start.y, near, side, Side), new Vector4(end.y, far, side, Side));
         }
 
         // У входа расчищено

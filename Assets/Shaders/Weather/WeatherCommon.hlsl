@@ -47,7 +47,7 @@ float2 SnapToPixel(float2 world)
     return (floor(world * PIXELS) + 0.5) / PIXELS;
 }
 
-// r — видно ли небо, g — асфальт и тротуары, b — отвесные доски и стены, a — может ли тут быть лужа
+// r — видно ли небо, g — кусок целой стены рядом со срезанной, b — отвесные доски и стены, a — может ли тут быть лужа
 half4 SampleWeatherMask(float2 world)
 {
     return SAMPLE_TEXTURE2D_LOD(_WeatherMask, sampler_WeatherMask, (world - _WeatherRect.xy) / _WeatherRect.zw, 0);
@@ -68,7 +68,13 @@ float GetDay()
 // Ночью снег серо-синий, а не ярко-синий
 half3 LightSnow(half3 snow)
 {
-    return snow * lerp(half3(1.17, 1.03, 0.8), 1, GetDay());
+    half3 usual = lerp(half3(1.17, 1.03, 0.8), 1, GetDay());
+    // Рыжее небо красило бы снег в бурый: свет на закате персиковый, тени сиреневые
+    half light = dot(_DaylightColor.rgb, 1.0 / 3);
+    half warm = smoothstep(0.06, 0.3, (_DaylightColor.r - _DaylightColor.b) / max(light, 0.01));
+    half lit = saturate((dot(snow, 1.0 / 3) - 0.8) / 0.13);
+    half3 sunset = lerp(half3(0.84, 0.86, 1.2), half3(1.26, 1, 0.92), lit) * light * 1.1 / max(_DaylightColor.rgb, 0.05);
+    return snow * lerp(usual, sunset, warm);
 }
 
 // Тихий час забирает цвет у всего под открытым небом, но не у комнат, куда заглянули

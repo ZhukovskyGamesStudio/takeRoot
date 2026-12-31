@@ -55,6 +55,7 @@ namespace Survival {
                 _areWallsOutdated = false;
                 for (int i = 0; i < _roofs.Length; i++) {
                     Fill(_roofs[i].CellsUnderWalls, (byte)(_open[i] * byte.MaxValue));
+                    MarkNearCut(_roofs[i].CellsUnderWalls, false);
                     OpenFacade(_roofs[i]);
                 }
 
@@ -75,8 +76,22 @@ namespace Survival {
                 }
 
                 if (_fog.IsWallFull(new Vector2Int(x, roof.House.yMin))) {
-                    Fill(new RectInt(x, roof.House.yMin, 1, WallsView.FULL_WALL_HEIGHT), byte.MaxValue);
+                    RectInt facade = new(x, roof.House.yMin, 1, WallsView.FULL_WALL_HEIGHT);
+                    Fill(facade, byte.MaxValue);
+                    MarkNearCut(facade, IsNearCut(roof, x));
                 }
+            }
+        }
+
+        // Узкий кусок фасада рядом с открытой комнатой выглядит её частью, и хлопья на нём казались бы снегом в доме
+        private bool IsNearCut(Roof roof, int x) {
+            const int reach = 3;
+            return Enumerable.Range(x - reach, 2 * reach + 1).Any(near => near >= roof.House.xMin && near < roof.House.xMax && !_fog.IsWallFull(new Vector2Int(near, roof.House.yMin)));
+        }
+
+        private void MarkNearCut(RectInt cells, bool isNear) {
+            foreach (Vector2Int cell in cells.GetCells().Where(_area.Contains)) {
+                _pixels[GetIndex(cell)].g = isNear ? byte.MaxValue : (byte)0;
             }
         }
 
