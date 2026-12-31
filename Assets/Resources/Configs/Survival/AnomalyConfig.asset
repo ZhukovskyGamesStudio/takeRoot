@@ -13,3 +13,5 @@ MonoBehaviour:
   m_Name: AnomalyConfig
   m_EditorClassIdentifier: 
   Material: {fileID: 2100000, guid: bbf08f97a3cde9a7379e597d356fd1f8, type: 2}
+  WarpMaterial: {fileID: 2100000, guid: 53f1265a38c36d76479754d63a888596, type: 2}
+  CommonFloor: {fileID: 2800000, guid: 40abe9f827abb2d4885711be47530a6b, type: 3}

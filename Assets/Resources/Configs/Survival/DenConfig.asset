@@ -43,4 +43,5 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 83d81d5944ff8fb4a814b0e8dcaec5dd, type: 3}
   - {fileID: 21300000, guid: 4b57f6a928fd38d459626bd4ba8048dd, type: 3}
   Track: {fileID: 21300000, guid: deafc509c8dc4af0af29007c09f4782b, type: 3}
+  SideTrack: {fileID: 21300000, guid: f3e21bfa8d3148ec9ad1fb9b0c7b9f3b, type: 3}
   Mark: {fileID: 21300000, guid: dc2df9a54a164a70b571b63310f0a03a, type: 3}

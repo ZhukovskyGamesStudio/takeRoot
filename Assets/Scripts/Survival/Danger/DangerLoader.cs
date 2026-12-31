@@ -35,7 +35,7 @@ namespace Survival {
             _services.RegisterSingle<IWoundService>(wounds);
             _services.RegisterSingle<IShelterService>(new ShelterService(rooms, threats, Single<IInputService>(), update, map, news));
 
-            DenService den = new(configs.Den, _plan, update, network, rooms, weather, Single<ILootService>(), noise, threats, wounds, grid, map, clock, news);
+            DenService den = new(configs.Den, _plan, update, network, rooms, weather, Single<ILootService>(), noise, threats, wounds, grid, map, clock, news, Single<IFogOfWarService>());
             _services.RegisterSingle<IDenService>(den);
 
             CrowdSenses senses = new(configs.Crowd, map, rooms, weather, wounds, mood, new DoorBreaker(grid), news);
@@ -43,7 +43,7 @@ namespace Survival {
             _services.RegisterSingle<ICrowdService>(crowd);
 
             AnomalyEffects effects = new(configs.Anomaly, wounds, mood, new SettlerTempo(wounds, threats), den, crowd);
-            AnomalyService anomalies = new(configs.Anomaly, _plan, update, network, rooms, grid, map, news, effects, den);
+            AnomalyService anomalies = new(configs.Anomaly, _plan, update, network, rooms, grid, map, news, effects, den, Single<IFogOfWarService>());
             _services.RegisterSingle<IAnomalyService>(anomalies);
             _services.RegisterSingle(new ArtifactService(configs.Anomaly, update, network, anomalies, weather, rooms, mood, Single<IResourceManager>(), Single<IStorageService>(), grid,
                 Single<IConfigsProvider>(), clock, news));

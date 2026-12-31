@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using LevelGeneration;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace Survival {
     // Аномалии стоят всю партию. Решает хост; клиенту их передадут вместе с районом
     public class AnomalyService : IAnomalyService, IUpdatable {
+        private const string HouseFloors = "HouseFloors";
+        private const float CommonFloorCells = 2f;
         private const float Interval = 0.5f, StartDelay = 2f, FlashTime = 0.25f;
 
         private readonly AnomalyConfig _config;
@@ -18,7 +21,9 @@ namespace Survival {
         private readonly DangerNews _news;
         private readonly AnomalyEffects _effects;
         private readonly DenService _den;
+        private readonly IFogOfWarService _fog;
         private readonly float _startTime;
+        private readonly List<Rect> _roofs = new();
 
         private readonly Dictionary<Anomaly, AnomalyView> _views = new();
         private readonly List<PointSource> _sources = new();
@@ -31,7 +36,7 @@ namespace Survival {
         public event Action<Anomaly> Discovered;
 
         public AnomalyService(AnomalyConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, IRoomService rooms, IGridService grid, GiantMap map,
-            DangerNews news, AnomalyEffects effects, DenService den) {
+            DangerNews news, AnomalyEffects effects, DenService den, IFogOfWarService fog) {
             _config = config;
             _plan = plan;
             _update = update;
@@ -41,6 +46,7 @@ namespace Survival {
             _news = news;
             _effects = effects;
             _den = den;
+            _fog = fog;
             _startTime = Time.time + StartDelay;
             if (network.IsHost) {
                 _update.Register(this);
@@ -81,6 +87,16 @@ namespace Survival {
             _nextTick = Time.time + Interval;
             _effects.Apply(_anomalies, Interval);
             Discover();
+            UpdateVisibility();
+        }
+
+        // Пока под крышу не заглянули, аномалию выдаёт только свет в окнах
+        private void UpdateVisibility() {
+            _roofs.Clear();
+            _roofs.AddRange(_fog.OpaqueRoofs);
+            foreach ((Anomaly anomaly, AnomalyView view) in _views) {
+                view.SetVisible(_roofs.Any(r => r.Contains(anomaly.Center)), anomaly.IsKnown);
+            }
         }
 
         private void Place() {
@@ -91,6 +107,10 @@ namespace Survival {
             _anomalies = new AnomalyPlacer(_config, _plan, _rooms, _map, _grid, _den.Den).Place();
             foreach (Anomaly anomaly in _anomalies) {
                 AnomalyView view = _views[anomaly] = AnomalyView.Create(anomaly, _config);
+                if (anomaly.Type == AnomalyType.Scorcher) {
+                    SetFloor(view, anomaly.Center);
+                }
+
                 if (anomaly.Type == AnomalyType.Electra) {
                     view.gameObject.AddComponent<ElectraCharging>().Init(anomaly, _config.ElectraChargeSpeed);
                     _electras.Add((anomaly, UnityEngine.Random.value * _config.ElectraPeriod));
@@ -132,6 +152,16 @@ namespace Survival {
                 _electras[i] = (anomaly, next);
                 bool isFlash = next < FlashTime;
                 _views[anomaly].SetCharge(isFlash ? 1f : Mathf.Min(0.95f, next / _config.ElectraPeriod));
+            }
+        }
+
+        // У части домов пол свой, у остальных общий: его рисунок тянется по всей клетке города
+        private void SetFloor(AnomalyView view, Vector2Int cell) {
+            Sprite floor = UnityEngine.Object.FindObjectsByType<Tilemap>(FindObjectsSortMode.None).Where(t => t.name == HouseFloors).Select(t => t.GetSprite((Vector3Int)cell)).FirstOrDefault(s => s != null);
+            if (floor != null) {
+                view.SetFloor(floor.texture, Vector2.one / 2f, 1f);
+            } else if (!_rooms.Get(cell).IsOutdoors) {
+                view.SetFloor(_config.CommonFloor, cell, CommonFloorCells);
             }
         }
 

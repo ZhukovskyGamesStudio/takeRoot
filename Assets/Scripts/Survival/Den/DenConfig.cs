@@ -73,7 +73,7 @@ namespace Survival {
         // Метка светится и ночью
         public Material MarkMaterial;
         public Sprite[] Walk, Idle, Sniff, Roar, Sit, Sleep, Snore;
-        public Sprite Track, Mark;
+        public Sprite Track, SideTrack, Mark;
     }
 
     [Serializable]
