@@ -305,10 +305,15 @@ Shader "TakeRoot/Anomaly"
                     float2 along = normalize(b - a), side = float2(-along.y, along.x);
                     float2 previous = a;
                     // Звено не короче семи пикселей, а почти отвесная дуга не выгибается: иначе ломаная ложится сама на себя
-                    // На наклонной дуге равные изломы ложились бы по горизонтали и вертикали, как ступени: там длинные звенья чередуются с короткими обратными
-                    bool isSlanted = min(abs(along.x), abs(along.y)) > 0.42;
-                    float skew = Hash(float2(slot, frame + 31)) > 0.5 ? 0.75 : -0.75;
-                    int joints = clamp((int)(length(b - a) / (isSlanted ? 8.5 : 7)), 4, JOINTS);
+                    // На наклонной дуге равные изломы ложились бы по горизонтали и вертикали, как ступени: там длинные косые звенья чередуются с короткими обратными, а их число нечётное
+                    bool isSlanted = min(abs(along.x), abs(along.y)) > 0.34, isFlat = abs(along.x) >= abs(along.y);
+                    int joints = clamp((int)(length(b - a) / 7), 4, JOINTS);
+                    if (isSlanted)
+                    {
+                        joints = clamp((int)(max(abs(b.x - a.x), abs(b.y - a.y)) / 6.5), 3, JOINTS);
+                        joints -= 1 - joints % 2;
+                    }
+
                     float bow = arc.z * PIXELS * 4 * abs(along.x);
                     int first = 2 + floor(2 * Hash(float2(slot, frame + 5))), second = joints - 3;
                     for (int i = 1; i <= joints; i++)
@@ -316,17 +321,20 @@ Shader "TakeRoot/Anomaly"
                         float part = i / (float)joints;
                         float2 key = float2(i + slot * 17, frame);
                         bool isTip = i == 1 || i == joints;
-                        float turn = (i % 2 == 0 ? 1 : -1) * (isTip ? 1 : isSlanted ? 1.6 + 2.8 * Hash(key) : 1.5 + 3 * Hash(key));
+                        float turn = (i % 2 == 0 ? 1 : -1) * (isTip ? 1 : 1.5 + 3 * Hash(key));
+                        float2 bend = side * turn;
                         if (isSlanted && i < joints)
                         {
-                            part = (i + (i % 2 == 0 ? 0 : skew) + 0.35 * (Hash(key + 40) - 0.5)) / joints;
+                            part = (i + (i % 2 == 0 ? 0 : 0.3 + 0.2 * (Hash(key + 40) - 0.5))) / joints;
+                            float rise = b.y - a.y + bow * (1 - 2 * part), reach = (i % 2 == 0 ? -1 : 1) * (2.4 + 1.8 * Hash(key));
+                            bend = isFlat ? float2(0, rise > 0 ? reach : -reach) : float2(along.x > 0 ? reach : -reach, 0);
                         }
 
-                        float2 next = i == joints ? b : floor(lerp(a, b, part) + float2(0, bow * part * (1 - part)) + side * turn);
+                        float2 next = i == joints ? b : floor(lerp(a, b, part) + float2(0, bow * part * (1 - part)) + bend);
                         near = min(near, ToSegment(at, previous, next) + (isTip ? 0.25 : Hash(key + 80) > 0.75 ? -0.6 : 0));
                         if (i == first || i == second)
                         {
-                            float2 away = side * (i % 2 == 0 ? 1 : -1) + along * 0.8;
+                            float2 away = (isSlanted ? normalize(bend) : side * (i % 2 == 0 ? 1 : -1)) + along * 0.8;
                             float2 knee = next + away * (3 + 2 * Hash(key + 60));
                             twig = min(twig, min(ToSegment(at, next, knee), ToSegment(at, knee, knee + (away + float2(0, -0.9)) * (2 + 3 * Hash(key + 70)))));
                         }
