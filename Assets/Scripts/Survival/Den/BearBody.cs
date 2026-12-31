@@ -5,7 +5,10 @@ namespace Survival {
     // Вид медведя: кадры по состоянию, разворот и храп
     public class BearBody : MonoBehaviour {
         // На кадр ходьбы лапы проходят четверть клетки, иначе они скользят по земле
-        private const float PixelSize = 1f / 32f, SnoreHeight = 2.2f, StepPerFrame = 0.25f;
+        private const float PixelSize = 1f / 32f, StepPerFrame = 0.25f;
+
+        // Начало буквы над ухом спящего. Опора у рисунка храпа слева внизу
+        private const float EarX = 1.5625f, SnoreY = 1.28125f, LetterX = 0.5625f;
 
         private DenConfig _config;
         private SpriteRenderer _view, _snore;
@@ -20,7 +23,6 @@ namespace Survival {
             bear._config = config;
             bear._view = bear.AddRenderer("View", 0);
             bear._snore = bear.AddRenderer("Snore", 1);
-            bear._snore.transform.localPosition = new Vector3(0f, SnoreHeight);
             return bear;
         }
 
@@ -50,6 +52,7 @@ namespace Survival {
 
             _view.flipX = !isLookingRight;
             _snore.enabled = frames == _config.Sleep;
+            _snore.transform.localPosition = new Vector3((isLookingRight ? EarX : -EarX) - LetterX, SnoreY);
         }
 
         private void LateUpdate() {

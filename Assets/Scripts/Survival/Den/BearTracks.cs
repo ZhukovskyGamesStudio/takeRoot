@@ -5,7 +5,7 @@ namespace Survival {
     // Следы: по ним видно, где ходит медведь, ещё до встречи с ним
     public class BearTracks {
         private const int MaxTracks = 160, OrderOnGround = -40;
-        private const float StepLength = 1.6f, HalfWidth = 0.45f;
+        private const float StepLength = 1.6f, HalfWidth = 0.25f;
 
         private readonly DenConfig _config;
         private readonly GiantMap _map;
@@ -34,9 +34,11 @@ namespace Survival {
             _isLeftPaw = !_isLeftPaw;
             SpriteRenderer track = GetFree();
             track.transform.position = position + new Vector2(-direction.y, direction.x) * (_isLeftPaw ? HalfWidth : -HalfWidth);
-            track.flipX = _isLeftPaw;
-            // Пиксели не поворачиваем: лапа смотрит только вверх или вниз
-            track.flipY = direction.y < 0f;
+            // Пиксели не поворачиваем: след либо вдоль экрана, либо поперёк, отдельным рисунком
+            bool isSideways = Mathf.Abs(direction.x) > Mathf.Abs(direction.y);
+            track.sprite = isSideways ? _config.SideTrack : _config.Track;
+            track.flipX = isSideways ? direction.x < 0f : _isLeftPaw;
+            track.flipY = !isSideways && direction.y < 0f;
         }
 
         // Старый след пропадает, когда нужен новый
@@ -48,7 +50,6 @@ namespace Survival {
                 GameObject body = new("Track");
                 body.transform.SetParent(_root, false);
                 track = body.AddComponent<SpriteRenderer>();
-                track.sprite = _config.Track;
                 track.sharedMaterial = _config.Material;
                 track.sortingOrder = OrderOnGround;
             }
