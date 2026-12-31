@@ -335,6 +335,8 @@ namespace LevelGeneration {
             RectInt area = fence.Area;
             GridObject spawned = Object.Instantiate(_config.Fence, new Vector3(area.xMin, area.yMin), Quaternion.identity, _root);
             spawned.SetFootprint(new RectInt(0, 0, area.width, area.height));
+            // Карта проходимости обходит клетки по размеру объекта: без него непроходимой была только первая
+            spawned.MultiplyGridOffset = area.size - Vector2Int.one;
             List<Sprite> front = GetFenceFront(area, sprites.Front);
             const float pixel = 1f / 32f;
             bool isSectioned = IsSectioned(sprites.Front);
