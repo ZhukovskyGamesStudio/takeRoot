@@ -54,7 +54,9 @@ Shader "TakeRoot/StreetWire"
 
             half4 WireFragment(Varyings input) : SV_Target
             {
-                clip(SampleWeatherMask(SnapToPixel(input.world)).r - 0.5);
+                // Свес крыши шире дома, и провод уходит под него, а не кончается посреди ската
+                float2 p = SnapToPixel(input.world), eaves = float2(0.57, 0);
+                clip(max(SampleWeatherMask(p).r, max(SampleWeatherMask(p - eaves).r, SampleWeatherMask(p + eaves).r)) - 0.5);
                 return CommonLitFragment(input, input.color);
             }
             ENDHLSL

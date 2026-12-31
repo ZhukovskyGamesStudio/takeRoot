@@ -20,13 +20,13 @@ namespace Survival {
         private const int GroundOrders = -90;
 
         // Листва узнаётся по имени рисунка: зелёный забор и зелёная машина осенью не желтеют. Живая изгородь желтеет одинаково, кусок к куску
-        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front", SideShadow = "house_shadow_side", EavesShadow = "eaves_shadow";
+        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front", SideShadow = "house_shadow_side";
         private static readonly string[] Leafy = { "birch", "tree", "shrub", "flower", "tyre_bed", "vegetable" };
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _shadow, _trees, _evergreens, _ground, _tufts, _laundry;
+        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _shadow, _roofParts, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
@@ -78,6 +78,9 @@ namespace Survival {
             _cornerShadow.SetFloat(Taper, 2f);
             _shadow = new Material(_ground);
             _ground.SetFloat(OnWall, 1f);
+            // Тени навеса и карниза лежат на стене, а не на снегу
+            _roofParts = new Material(_objects);
+            _roofParts.SetFloat(OnWall, 1f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
         }
@@ -89,12 +92,12 @@ namespace Survival {
                 roof.Tilemap.GetComponent<Renderer>().sharedMaterial = _roofs;
                 foreach (SpriteRenderer part in roof.GetComponentsInChildren<SpriteRenderer>(true).Where(p => p.sharedMaterial == usual)) {
                     // Стены верхних этажей нарисованы вместе с крышей, снег на них не лежит
-                    if (part.sortingOrder < 0 && part.sortingOrder != Roof.RailingOrder || part.sprite != null && part.sprite.name.StartsWith(EavesShadow)) {
+                    if (part.sortingOrder < 0 && part.sortingOrder != Roof.RailingOrder) {
                         part.sharedMaterial = _ground;
                         continue;
                     }
 
-                    part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _objects;
+                    part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _roofParts;
                 }
             }
 
@@ -107,7 +110,9 @@ namespace Survival {
                 }
 
                 if (renderer.sprite != null && renderer.sprite.name.StartsWith(FrontShadow)) {
-                    renderer.sharedMaterial = _frontShadow;
+                    // Угол тени скошен, только если слева не стоит другая часть дома
+                    bool isJoined = indoors.Contains(Vector2Int.RoundToInt(renderer.transform.position + new Vector3(-0.5f, 0.5f)));
+                    renderer.sharedMaterial = isJoined ? _shadow : _frontShadow;
                     AddCornerShadow(renderer, sideShadows);
                     continue;
                 }
