@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Survival {
     public interface IGoalService : IService {
@@ -19,6 +20,12 @@ namespace Survival {
 
         // None — общая цель обоих игроков
         public Race Race;
+
+        // Куда ведёт клик. null — места нет
+        public Vector2? Place;
+
+        // Родилась из положения дел, а не из обучения: исчезнет вместе с причиной
+        public bool IsFromState;
         public List<GoalStep> Steps = new();
     }
 

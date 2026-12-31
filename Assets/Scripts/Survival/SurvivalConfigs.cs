@@ -14,6 +14,7 @@ namespace Survival {
         public AnomalyConfig Anomaly { get; } = Load<AnomalyConfig>();
         public SurvivalUiConfig Ui { get; } = Load<SurvivalUiConfig>();
         public GoalsConfig Goals { get; } = Load<GoalsConfig>();
+        public ChoicesConfig Choices { get; } = Load<ChoicesConfig>();
 
         // Без файла работают значения по умолчанию из кода
         private static T Load<T>() where T : ScriptableObject {

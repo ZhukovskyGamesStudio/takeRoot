@@ -74,8 +74,19 @@ public class NotificationsView : MonoBehaviour {
     }
 
     public void UpdateLine(NotificationData data) {
-        if (_lines.TryGetValue(data, out NotificationLine line)) {
-            line.SetData(data, RemoveLine, _onFocus);
+        if (!_lines.TryGetValue(data, out NotificationLine line)) {
+            // Повтор события, чью строку уже убрали: важное показываем снова, будничное нет
+            if (data.IsDeletable && !data.IsRoutine) {
+                AddLine(data);
+            }
+
+            return;
+        }
+
+        line.SetData(data, RemoveLine, _onFocus);
+        int index = _events.FindIndex(e => e.Data == data);
+        if (index >= 0) {
+            _events[index] = (data, Time.unscaledTime);
         }
     }
 
