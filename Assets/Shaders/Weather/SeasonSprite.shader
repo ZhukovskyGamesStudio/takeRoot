@@ -208,11 +208,11 @@ Shader "TakeRoot/SeasonSprite"
             int GetHedgeCap(float2 uv, float2 texel, float2 p)
             {
                 float ragged = floor((Noise(p * 5.3) - 0.5) * 7) + floor((Noise(p * 1.1) - 0.5) * 6);
-                float right = 11 + ragged, down = 25 + ragged;
+                float down = 25 + ragged;
                 bool isEnd = _Base > 0.5;
-                // Шапка доходит до самого верха и левого края: оставшаяся там листва была бы рваным пунктиром
-                bool isRim = _Joined.x < 0.5 && !IsSolid(uv, texel, -1, 0, true) || !IsSolid(uv, texel, 0, 1, _EdgeSolid > 0.5);
-                bool isTop = (_Joined.y > 0.5 || IsSolid(uv, texel, right, -8, false)) && (!isEnd || IsSolid(uv, texel, 0, -down, false));
+                // Шапка доходит до самых краёв: оставшаяся там листва была бы рваным пунктиром
+                bool isRim = _Joined.x < 0.5 && !IsSolid(uv, texel, -1, 0, false) || _Joined.y < 0.5 && !IsSolid(uv, texel, 1, 0, false) || !IsSolid(uv, texel, 0, 1, _EdgeSolid > 0.5);
+                bool isTop = !isEnd || IsSolid(uv, texel, 0, -down, false);
                 // Сначала островками, сплошь только к середине зимы
                 float covered = Noise(p * float2(1.1, 2.3) + 3.7) * 0.7 + Noise(p * 4.9) * 0.3;
                 if (!isTop || covered > _SnowCover * 1.7 - 0.15)
@@ -220,7 +220,7 @@ Shader "TakeRoot/SeasonSprite"
                     return 0;
                 }
 
-                return isRim ? 1 : _Joined.y < 0.5 && !IsSolid(uv, texel, right + 2, -8, false) || isEnd && !IsSolid(uv, texel, 0, -down - 2, false) ? 3 : 2;
+                return isRim ? 1 : isEnd && !IsSolid(uv, texel, 0, -down - 2, false) ? 3 : 2;
             }
 
             // Намёт у самой земли: снизу под этим пикселем уже пусто

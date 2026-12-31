@@ -55,7 +55,7 @@ namespace Survival {
                 _areWallsOutdated = false;
                 for (int i = 0; i < _roofs.Length; i++) {
                     Fill(_roofs[i].CellsUnderWalls, (byte)(_open[i] * byte.MaxValue));
-                    MarkNearCut(_roofs[i].CellsUnderWalls, false);
+                    MarkNearCut(_roofs[i].CellsUnderWalls, 0);
                     OpenFacade(_roofs[i]);
                 }
 
@@ -78,20 +78,30 @@ namespace Survival {
                 if (_fog.IsWallFull(new Vector2Int(x, roof.House.yMin))) {
                     RectInt facade = new(x, roof.House.yMin, 1, WallsView.FULL_WALL_HEIGHT);
                     Fill(facade, byte.MaxValue);
-                    MarkNearCut(facade, IsNearCut(roof, x));
+                    MarkNearCut(facade, GetNearCut(roof, x));
                 }
             }
         }
 
-        // Узкий кусок фасада рядом с открытой комнатой выглядит её частью, и хлопья на нём казались бы снегом в доме
-        private bool IsNearCut(Roof roof, int x) {
-            const int reach = 3;
-            return Enumerable.Range(x - reach, 2 * reach + 1).Any(near => near >= roof.House.xMin && near < roof.House.xMax && !_fog.IsWallFull(new Vector2Int(near, roof.House.yMin)));
+        // Узкий кусок фасада рядом с открытой комнатой выглядит её частью, и хлопья на нём казались бы снегом в доме.
+        // Дальше пелена метели густеет постепенно, иначе на стене был бы виден её прямой край
+        private byte GetNearCut(Roof roof, int x) {
+            const int reach = 3, fading = 5;
+            const byte brightest = 100;
+            for (int distance = 1; distance < reach + fading; distance++) {
+                if (IsCutFront(roof, x - distance) || IsCutFront(roof, x + distance)) {
+                    return distance <= reach ? byte.MaxValue : (byte)(brightest * (reach + fading - distance) / fading);
+                }
+            }
+
+            return 0;
         }
 
-        private void MarkNearCut(RectInt cells, bool isNear) {
+        private bool IsCutFront(Roof roof, int x) => x >= roof.House.xMin && x < roof.House.xMax && !_fog.IsWallFull(new Vector2Int(x, roof.House.yMin));
+
+        private void MarkNearCut(RectInt cells, byte near) {
             foreach (Vector2Int cell in cells.GetCells().Where(_area.Contains)) {
-                _pixels[GetIndex(cell)].g = isNear ? byte.MaxValue : (byte)0;
+                _pixels[GetIndex(cell)].g = near;
             }
         }
 

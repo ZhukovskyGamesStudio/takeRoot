@@ -151,6 +151,7 @@ namespace Survival {
             }
 
             SpriteRenderer shadow = Object.Instantiate(front, corner, Quaternion.identity, front.transform.parent);
+            shadow.name = "CornerShadow";
             shadow.size = new Vector2(width, front.size.y);
             shadow.sharedMaterial = _cornerShadow;
         }

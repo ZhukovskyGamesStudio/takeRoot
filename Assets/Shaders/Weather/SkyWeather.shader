@@ -232,12 +232,14 @@ Shader "TakeRoot/SkyWeather"
                     Over(result, half3(0.84, 0.87, 0.89) * sky, level * _Fog);
                 }
 
-                bool isSnowing = mask.g < 0.02;
-                if (_Snow.w > 0 && isSnowing)
+                // Рядом с открытой комнатой снега в воздухе нет, дальше пелена набирает силу постепенно
+                bool isSnowing = mask.g < 0.42;
+                float veil = 1 - saturate(mask.g * 2.5);
+                if (_Snow.w > 0 && veil > 0)
                 {
                     float2 q = float2(p.x * 0.16 + _WeatherTime * 1.5, p.y * 1.5 - p.x * 0.22 + _WeatherTime * 0.35);
                     float gust = Noise(q) * 0.6 + Noise(q * 2.7 + 11) * 0.4;
-                    Over(result, lerp(sky, 1, 0.3) * half3(0.93, 0.95, 0.98), _Snow.w * (gust > 0.64 ? 0.34 : gust > 0.52 ? 0.26 : gust > 0.4 ? 0.19 : 0.13));
+                    Over(result, lerp(sky, 1, 0.3) * half3(0.93, 0.95, 0.98), veil * _Snow.w * (gust > 0.64 ? 0.34 : gust > 0.52 ? 0.26 : gust > 0.4 ? 0.19 : 0.13));
                 }
 
                 if (_Rain.x > 0)
