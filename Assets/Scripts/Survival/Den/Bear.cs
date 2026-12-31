@@ -9,8 +9,8 @@ namespace Survival {
         private const float SenseInterval = 0.25f, RepickInterval = 1f, ReachedDistance = 1.6f, StunSeconds = 5f;
         private const int ChasePathLimit = 5000, KnockDistance = 2, SearchRadius = 7;
 
-        // Конец лапы от середины медведя и половина поселенца
-        private const float PawReach = 2.45f, HalfSettler = 0.45f, MaxLunge = 1.4f;
+        // Нос при ударе не ближе шести пикселей к поселенцу: лапа короче носа, остальное дорисовывают когти
+        private const float StrikeReach = 2.72f, HalfSettler = 0.45f, MaxLunge = 1.4f;
 
         // Пока замахивается, подаётся вперёд только наполовину: морда ещё опущена и задела бы поселенца
         private const float SwingLunge = 0.5f;
@@ -379,7 +379,7 @@ namespace Survival {
 
         private float GetLunge() {
             int side = _walker.IsLookingRight ? 1 : -1;
-            return Mathf.Clamp((_victim.transform.position.x - Position.x) * side - HalfSettler - PawReach, -MaxLunge / 2f, MaxLunge) * side;
+            return Mathf.Clamp((_victim.transform.position.x - Position.x) * side - HalfSettler - StrikeReach, -MaxLunge / 2f, MaxLunge) * side;
         }
 
         private void LosePrey() {
