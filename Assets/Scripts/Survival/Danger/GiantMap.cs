@@ -78,6 +78,19 @@ namespace Survival {
 
         public bool IsTight(Vector2Int cell) => !IsFree(cell) || _isTight[GetIndex(cell)];
 
+        // Пройдёт ли напрямик, ни на что не наступив
+        public bool IsStraightFree(Vector2 from, Vector2 to) {
+            const float step = 0.1f;
+            int count = Mathf.CeilToInt(Vector2.Distance(from, to) / step);
+            for (int i = 0; i <= count; i++) {
+                if (!IsFree(Vector2Int.RoundToInt(count == 0 ? to : Vector2.Lerp(from, to, (float)i / count)))) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         public bool CanSee(Vector2Int from, Vector2Int to) {
             Refresh();
             return LineOfViewAlgorithm.CanSee(from, to, _viewBlockers);
