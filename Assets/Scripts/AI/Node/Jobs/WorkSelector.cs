@@ -20,6 +20,9 @@ namespace AI.Node.Jobs {
         private readonly List<Work> _works = new();
         private List<Work> _sorted = new();
         private Work _current;
+
+        // Начатое из-за беды доводят до конца: иначе динамо бросали, едва лампочка загоралась
+        private bool _isUrgent;
         private int _version = -1;
         private float _nextSearchTime, _nextOrderCheckTime;
 
@@ -67,10 +70,12 @@ namespace AI.Node.Jobs {
 
             foreach (Work work in _sorted) {
                 if (work.IsUrgent != null && work.IsUrgent() && TryStart(work)) {
+                    _isUrgent = true;
                     return BTNodeState.Running;
                 }
             }
 
+            _isUrgent = false;
             foreach (Work work in _sorted) {
                 if (TryStart(work)) {
                     return BTNodeState.Running;
@@ -96,7 +101,7 @@ namespace AI.Node.Jobs {
                 return true;
             }
 
-            if (!_current.IsEndless || Time.time < _nextOrderCheckTime) {
+            if (!_current.IsEndless || _isUrgent || Time.time < _nextOrderCheckTime) {
                 return false;
             }
 

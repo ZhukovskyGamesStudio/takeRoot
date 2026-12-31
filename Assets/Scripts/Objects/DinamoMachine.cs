@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 [RequireComponent(typeof(ElectricityLevel))]
@@ -18,6 +19,9 @@ public class DinamoMachine : MonoBehaviour, IWorkplace {
     public bool HighElectricity => _electricityLevel.CurrentElectricity.Value / _electricityLevel.maxElectricity >= HighElectricityThreshold;
 
     public bool IsFree => DinamoCharger == null;
+
+    // Роботы умирали с пустым зарядом рядом с динамо: крутить её было некогда из-за приказов
+    public static bool IsBlackout => ActiveObjects<DinamoMachine>.All.All(m => m.LowElectricity);
 
     private ElectricityLevel _electricityLevel;
     private CommandTarget _commandTarget;

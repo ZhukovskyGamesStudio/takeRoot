@@ -10,7 +10,8 @@ namespace AI.Node.Jobs {
 
         public Action_FindDinamoMachineToCharge(Settler settler) {
             _settler = settler;
-            _condition = machine => machine.LowElectricity && machine.IsFree;
+            _condition = machine => machine.LowElectricity && machine.IsFree &&
+                                    settler.TryGetReachablePlace(machine, machine.GetComponent<CommandTarget>().InteractPosition.position, out _);
         }
 
         public override BTNodeState Evaluate() {
@@ -22,7 +23,8 @@ namespace AI.Node.Jobs {
 
             dichargedDinamoMachine.DinamoCharger = _settler.DinamoCharger;
             _settler.Data.targets.DinamoMachine = dichargedDinamoMachine;
-            _settler.Data.curMovePos = dichargedDinamoMachine.GetComponent<CommandTarget>().InteractPosition.position;
+            _settler.TryGetReachablePlace(dichargedDinamoMachine, dichargedDinamoMachine.GetComponent<CommandTarget>().InteractPosition.position, out Vector3 place);
+            _settler.Data.curMovePos = place;
             return _state = BTNodeState.Success;
         }
     }

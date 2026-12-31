@@ -20,8 +20,8 @@ public class Cooler : MonoBehaviour, IWorkplace {
     public bool LowWater => WaterPercentage <= LowWaterThreshold;
     public bool HighWater => WaterPercentage >= HighWaterThreshold;
 
-    // Пить уже почти нечего ни в одном кулере
-    public static bool IsDrought => ActiveObjects<Cooler>.All.All(c => c.LowWater);
+    // Налить кулер — пара минут, а без воды растения бросают вообще всё
+    public static bool IsAnyDry => ActiveObjects<Cooler>.All.Any(c => c.LowWater);
 
     [NonSerialized]
     public AI.Settler Filler;
