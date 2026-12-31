@@ -15,6 +15,10 @@ namespace Survival {
             Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right, new(1, 1), new(1, -1), new(-1, 1), new(-1, -1)
         };
 
+        // Первые шаги прямые, дальше наискосок
+        private const int Sides = 4;
+        private static readonly int[] StepsX = System.Array.ConvertAll(Steps, s => s.x), StepsY = System.Array.ConvertAll(Steps, s => s.y);
+
         // У стены тесно: посередине прохода идти приятнее
         private const float TightCost = 1.5f, HazardCost = 12f, Diagonal = 1.41f;
 
@@ -25,7 +29,7 @@ namespace Survival {
         private readonly bool[] _isTight, _isHazard, _isReachable;
         private readonly HashSet<Vector2Int> _viewBlockers = new();
 
-        private readonly float[] _cost;
+        private readonly float[] _cost, _estimate;
         private readonly int[] _from, _stamp;
         private readonly CellHeap _open;
         private int _search;
@@ -44,6 +48,7 @@ namespace Survival {
             _isHazard = new bool[count];
             _isReachable = new bool[count];
             _cost = new float[count];
+            _estimate = new float[count];
             _from = new int[count];
             _stamp = new int[count];
             _open = new CellHeap(count);
@@ -73,6 +78,19 @@ namespace Survival {
 
         public bool IsTight(Vector2Int cell) => !IsFree(cell) || _isTight[GetIndex(cell)];
 
+        // Пройдёт ли напрямик, ни на что не наступив
+        public bool IsStraightFree(Vector2 from, Vector2 to) {
+            const float step = 0.1f;
+            int count = Mathf.CeilToInt(Vector2.Distance(from, to) / step);
+            for (int i = 0; i <= count; i++) {
+                if (!IsFree(Vector2Int.RoundToInt(count == 0 ? to : Vector2.Lerp(from, to, (float)i / count)))) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         public bool CanSee(Vector2Int from, Vector2Int to) {
             Refresh();
             return LineOfViewAlgorithm.CanSee(from, to, _viewBlockers);
@@ -97,7 +115,7 @@ namespace Survival {
 
             // Забежал в чужой дом за добычей — должен суметь и выйти
             PlacedHouse current = _ground[GetIndex(start)] == Ground.Indoors ? _rooms.Get(start).House : null;
-            if (!CanEnter(end, house, current, isAnyHouse) || avoided != null && avoided.Contains(end)) {
+            if (!CanEnter(GetIndex(end), end.x, end.y, house, current, isAnyHouse) || avoided != null && avoided.Contains(end)) {
                 return null;
             }
 
@@ -105,30 +123,41 @@ namespace Survival {
             _open.Clear();
             int startIndex = GetIndex(start), endIndex = GetIndex(end);
             Visit(startIndex, startIndex, 0f, Vector2Int.Distance(start, end));
+            int minX = _area.xMin, maxX = _area.xMax, minY = _area.yMin, maxY = _area.yMax, width = _area.width;
             for (int visited = 0; _open.Count > 0 && visited < limit; visited++) {
-                int index = _open.Pop();
+                int index = _open.Pop(out float estimate);
                 if (index == endIndex) {
                     return CollectPath(startIndex, endIndex);
                 }
 
+                // Сюда уже нашлась дорога короче, её и обошли
+                if (estimate > _estimate[index]) {
+                    continue;
+                }
+
                 Vector2Int cell = GetCell(index);
+                float passed = _cost[index];
                 bool isLeaving = avoided == null || avoided.Contains(cell);
-                foreach (Vector2Int step in Steps) {
-                    Vector2Int next = cell + step;
-                    if (!_area.Contains(next) || !CanEnter(next, house, current, isAnyHouse) || !isLeaving && avoided.Contains(next)) {
+                for (int i = 0; i < Steps.Length; i++) {
+                    int stepX = StepsX[i], stepY = StepsY[i], x = cell.x + stepX, y = cell.y + stepY;
+                    if (x < minX || x >= maxX || y < minY || y >= maxY) {
                         continue;
                     }
 
-                    bool isDiagonal = step.x != 0 && step.y != 0;
-                    if (isDiagonal && (!CanEnter(cell + new Vector2Int(step.x, 0), house, current, isAnyHouse) || !CanEnter(cell + new Vector2Int(0, step.y), house, current, isAnyHouse))) {
+                    // Сначала цена: чаще всего клетка уже обойдена, и остальное проверять незачем
+                    bool isDiagonal = i >= Sides;
+                    int nextIndex = index + stepY * width + stepX;
+                    float cost = passed + (isDiagonal ? Diagonal : 1f) + (_isTight[nextIndex] ? TightCost : 0f) + (_isHazard[nextIndex] ? HazardCost : 0f);
+                    if (_stamp[nextIndex] == _search && cost >= _cost[nextIndex] || !CanEnter(nextIndex, x, y, house, current, isAnyHouse) || !isLeaving && avoided.Contains(new Vector2Int(x, y))) {
                         continue;
                     }
 
-                    int nextIndex = GetIndex(next);
-                    float cost = _cost[index] + (isDiagonal ? Diagonal : 1f) + (_isTight[nextIndex] ? TightCost : 0f) + (_isHazard[nextIndex] ? HazardCost : 0f);
-                    if (_stamp[nextIndex] != _search || cost < _cost[nextIndex]) {
-                        Visit(nextIndex, index, cost, Vector2Int.Distance(next, end));
+                    if (isDiagonal && (!CanEnter(index + stepX, x, cell.y, house, current, isAnyHouse) || !CanEnter(index + stepY * width, cell.x, y, house, current, isAnyHouse))) {
+                        continue;
                     }
+
+                    float leftX = x - end.x, leftY = y - end.y;
+                    Visit(nextIndex, index, cost, (float)System.Math.Sqrt(leftX * leftX + leftY * leftY));
                 }
             }
 
@@ -139,7 +168,8 @@ namespace Survival {
             _stamp[index] = _search;
             _from[index] = from;
             _cost[index] = cost;
-            _open.Push(index, cost + left);
+            _estimate[index] = cost + left;
+            _open.Push(index, _estimate[index]);
         }
 
         private List<Vector2Int> CollectPath(int start, int end) {
@@ -153,13 +183,12 @@ namespace Survival {
             return path;
         }
 
-        private bool CanEnter(Vector2Int cell, PlacedHouse house, PlacedHouse current, bool isAnyHouse) {
-            return _ground[GetIndex(cell)] switch {
-                Ground.Outdoors => true,
-                Ground.Indoors => isAnyHouse || house != null && house.Area.Contains(cell) || current != null && current.Area.Contains(cell),
-                _ => false
-            };
+        private bool CanEnter(int index, int x, int y, PlacedHouse house, PlacedHouse current, bool isAnyHouse) {
+            Ground ground = _ground[index];
+            return ground == Ground.Outdoors || ground == Ground.Indoors && (isAnyHouse || IsIn(house, x, y) || IsIn(current, x, y));
         }
+
+        private static bool IsIn(PlacedHouse house, int x, int y) => house != null && house.Area.Contains(new Vector2Int(x, y));
 
         private void Refresh() {
             if (!_isOutdated) {

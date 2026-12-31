@@ -113,7 +113,7 @@ public class MapFromSceneObjects : MonoBehaviour {
 
     public bool IsPlanned(int3 pos) => _plannedCells.ContainsKey(pos);
 
-    public bool IsPlannedObstacle(int3 pos) => _plannedCells.TryGetValue(pos, out (GridObject plan, bool blocksWay) cell) && cell.blocksWay;
+    public bool IsPlannedObstacle(int3 pos) => _plannedCells.Count > 0 && _plannedCells.TryGetValue(pos, out (GridObject plan, bool blocksWay) cell) && cell.blocksWay;
 
     public bool RemoveObstacle(GridObject obj) {
         if (!_obstacles.Remove(obj, out List<Vector2Int> cells)) {

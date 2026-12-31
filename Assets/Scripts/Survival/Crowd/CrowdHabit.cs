@@ -37,12 +37,22 @@ namespace Survival {
                 return;
             }
 
+            // Своё место сбоку может оказаться за углом или за забором: тогда идёт прямо по дороге, а не выходит — в обход
             Vector2 point = GetPlace(_next);
+            if (!_map.IsStraightFree(walker.Position, point)) {
+                point = _road[_next];
+                if (!_map.IsStraightFree(walker.Position, point) && walker.GoTo(_road[_next])) {
+                    return;
+                }
+            }
+
             walker.Step(point, speed * Time.deltaTime);
-            while (_next < _road.Count && Vector2.Distance(walker.Position, GetPlace(_next)) < Close) {
+            while (_next < _road.Count && IsNear(walker.Position, _next)) {
                 _next++;
             }
         }
+
+        private bool IsNear(Vector2 position, int index) => Vector2.Distance(position, GetPlace(index)) < Close || Vector2.Distance(position, _road[index]) < Close;
 
         private Vector2 GetPlace(int index) {
             Vector2 aside = _road[index] + _side;

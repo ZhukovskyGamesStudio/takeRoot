@@ -34,7 +34,7 @@ namespace Survival {
                 }
             }
 
-            // Карта препятствий знает у забора только первую клетку. В калитку зверь не пролезет
+            // Через забор не бьёт и следов на нём не оставляет. В калитку зверь не пролезет
             _fences.UnionWith(plan.Fences.SelectMany(f => f.Area.GetCells()));
             _fences.UnionWith(plan.Gates.Where(g => !g.IsOpen || g.Area.width < Narrow).SelectMany(g => g.Area.GetCells()));
             Avoided.UnionWith(_fences);
