@@ -20,13 +20,13 @@ namespace Survival {
         private const int GroundOrders = -90;
 
         // Листва узнаётся по имени рисунка: зелёный забор и зелёная машина осенью не желтеют. Живая изгородь желтеет одинаково, кусок к куску
-        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front";
+        private const string Evergreen = "pine", Hedge = "bush", Tuft = "tuft", FrontShadow = "house_shadow_front", SideShadow = "house_shadow_side";
         private static readonly string[] Leafy = { "birch", "tree", "shrub", "flower", "tyre_bed", "vegetable" };
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _trees, _evergreens, _ground, _tufts, _laundry;
+        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
@@ -36,7 +36,8 @@ namespace Survival {
         // Всё, что стоит на земле и отбрасывает тень
         public List<SpriteRenderer> Standing { get; } = new();
 
-        public SeasonSprites(Material material) {
+        public SeasonSprites(Material material, Material wire) {
+            _wire = wire;
             _trees = material;
             _objects = new Material(material);
             _objects.SetFloat(Leaves, 0f);
@@ -73,6 +74,8 @@ namespace Survival {
             _grass.SetFloat(Mottled, 1f);
             _frontShadow = new Material(_ground);
             _frontShadow.SetFloat(Taper, 1f);
+            _cornerShadow = new Material(_ground);
+            _cornerShadow.SetFloat(Taper, 2f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
         }
@@ -94,13 +97,16 @@ namespace Survival {
             }
 
             HashSet<Vector2Int> hedges = new(district.Plan.Objects.Where(o => o.Type == FurnitureType.Bush).Select(o => o.Position));
-            foreach (SpriteRenderer renderer in district.Root.GetComponentsInChildren<SpriteRenderer>(true)) {
+            SpriteRenderer[] sprites = district.Root.GetComponentsInChildren<SpriteRenderer>(true);
+            Dictionary<Vector2, float> sideShadows = sprites.Where(s => s.sprite != null && s.sprite.name.StartsWith(SideShadow)).GroupBy(s => (Vector2)s.transform.position).ToDictionary(g => g.Key, g => g.First().size.x);
+            foreach (SpriteRenderer renderer in sprites) {
                 if (renderer.sharedMaterial != usual || renderer.GetComponentInParent<Roof>(true) != null) {
                     continue;
                 }
 
                 if (renderer.sprite != null && renderer.sprite.name.StartsWith(FrontShadow)) {
                     renderer.sharedMaterial = _frontShadow;
+                    AddCornerShadow(renderer, sideShadows);
                     continue;
                 }
 
@@ -131,15 +137,27 @@ namespace Survival {
                 }
             }
 
-            LowerWires(district, usual);
+            LowerWires(district);
             foreach (Renderer grass in district.Grass) {
                 grass.sharedMaterial = _lawn;
             }
         }
 
-        // Провод выше всех предметов, но ниже тумана и метели
-        private static void LowerWires(DistrictBuilder district, Material usual) {
-            Material material = new(usual) { renderQueue = UnderSky };
+        // Тень перед домом и тень сбоку встречались ступенькой: на снегу это видно, поэтому угол между ними закрыт
+        private void AddCornerShadow(SpriteRenderer front, Dictionary<Vector2, float> sideShadows) {
+            Vector2 corner = (Vector2)front.transform.position + Vector2.right * front.size.x;
+            if (!sideShadows.TryGetValue(corner, out float width)) {
+                return;
+            }
+
+            SpriteRenderer shadow = Object.Instantiate(front, corner, Quaternion.identity, front.transform.parent);
+            shadow.size = new Vector2(width, front.size.y);
+            shadow.sharedMaterial = _cornerShadow;
+        }
+
+        // Провод выше всех предметов, но ниже тумана и метели. Над открытыми комнатами его нет
+        private void LowerWires(DistrictBuilder district) {
+            Material material = new(_wire) { renderQueue = UnderSky };
             foreach (MeshRenderer wire in district.Root.GetComponentsInChildren<MeshRenderer>(true).Where(m => m.name.StartsWith(Wire))) {
                 wire.sharedMaterial = material;
                 wire.sortingOrder = 0;

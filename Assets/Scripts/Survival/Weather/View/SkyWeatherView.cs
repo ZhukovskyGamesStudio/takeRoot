@@ -46,7 +46,7 @@ namespace Survival {
             _sky = Object.Instantiate(Resources.Load<Material>(Materials + "SkyWeather"));
             CreateLayer("Ground", district.Plan.Area, Resources.Load<Material>(Materials + "GroundWeather"), GroundOrder);
             CreateLayer("Sky", district.Plan.Area, _sky, FindFogOrder() - 1);
-            SeasonSprites sprites = new(Resources.Load<Material>(Materials + "SeasonSprite"));
+            SeasonSprites sprites = new(Resources.Load<Material>(Materials + "SeasonSprite"), Resources.Load<Material>(Materials + "StreetWire"));
             sprites.Dress(district);
             new SnowStrips(Resources.Load<Material>(Materials + "SnowStrips"), _root.transform, GroundOrder).Create(district.Plan);
             _shadows = new MoonShadows(Resources.Load<Material>(Materials + "MoonShadow"), _root.transform, sprites.Standing, district.Plan);

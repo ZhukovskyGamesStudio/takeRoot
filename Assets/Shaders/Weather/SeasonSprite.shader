@@ -84,6 +84,9 @@ Shader "TakeRoot/SeasonSprite"
                 float4 _TopD;
             CBUFFER_END
 
+            // Ширина тени сбоку от дома в пикселях
+            #define CORNER_SHADOW 39
+
             Varyings SeasonVertex(Attributes input)
             {
                 SetUpSpriteInstanceProperties();
@@ -209,7 +212,7 @@ Shader "TakeRoot/SeasonSprite"
                 bool isEnd = _Base > 0.5;
                 // Шапка доходит до самого верха и левого края: оставшаяся там листва была бы рваным пунктиром
                 bool isRim = _Joined.x < 0.5 && !IsSolid(uv, texel, -1, 0, true) || !IsSolid(uv, texel, 0, 1, _EdgeSolid > 0.5);
-                bool isTop = (_Joined.y > 0.5 || IsSolid(uv, texel, right, -8, true)) && (!isEnd || IsSolid(uv, texel, 0, -down, false));
+                bool isTop = (_Joined.y > 0.5 || IsSolid(uv, texel, right, -8, false)) && (!isEnd || IsSolid(uv, texel, 0, -down, false));
                 // Сначала островками, сплошь только к середине зимы
                 float covered = Noise(p * float2(1.1, 2.3) + 3.7) * 0.7 + Noise(p * 4.9) * 0.3;
                 if (!isTop || covered > _SnowCover * 1.7 - 0.15)
@@ -217,7 +220,7 @@ Shader "TakeRoot/SeasonSprite"
                     return 0;
                 }
 
-                return isRim ? 1 : _Joined.y < 0.5 && !IsSolid(uv, texel, right + 2, -8, true) || isEnd && !IsSolid(uv, texel, 0, -down - 2, false) ? 3 : 2;
+                return isRim ? 1 : _Joined.y < 0.5 && !IsSolid(uv, texel, right + 2, -8, false) || isEnd && !IsSolid(uv, texel, 0, -down - 2, false) ? 3 : 2;
             }
 
             // Намёт у самой земли: снизу под этим пикселем уже пусто
@@ -376,7 +379,10 @@ Shader "TakeRoot/SeasonSprite"
                 float2 size;
                 _MainTex.GetDimensions(size.x, size.y);
                 float2 texel = 1 / size;
-                if (_Taper > 0.5 && _SnowCover > 0.001)
+                // Угол, где тени двух стен смыкаются. Он нужен только на снегу
+                clip(_Taper > 1.5 ? _SnowCover - 0.001 : 1);
+                clip(_Taper > 1.5 ? CORNER_SHADOW - Noise(float2(p.y * 4.1, 8.3)) * 4 - (p.x - TransformObjectToWorld(float3(0, 0, 0)).x) * PIXELS : 1);
+                if (_Taper > 0.5 && _Taper < 1.5 && _SnowCover > 0.001)
                 {
                     // Тень на снегу сходит на нет у угла дома, а не обрублена квадратом
                     float2 fromCorner = floor((p - TransformObjectToWorld(float3(0, 0, 0)).xy) * PIXELS);
