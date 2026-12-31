@@ -6,7 +6,7 @@ namespace Survival {
     // Повадки медведя. Не злодей, а большой зверь: предупреждает, прежде чем напасть, бьёт один раз и отстаёт.
     // Решает хост; рисунок клиенту понадобится, когда ему начнут передавать район
     public class Bear : IThreat {
-        private const float SenseInterval = 0.25f, ReachedDistance = 1.6f, StunSeconds = 5f;
+        private const float SenseInterval = 0.25f, RepickInterval = 1f, ReachedDistance = 1.6f, StunSeconds = 5f;
         private const int ChasePathLimit = 5000, KnockDistance = 2, SearchRadius = 7;
 
         // Конец лапы от середины медведя и половина поселенца
@@ -26,9 +26,10 @@ namespace Survival {
         private readonly BearTracks _tracks;
         private readonly GiantWalker _walker;
         private readonly BearRoute _route;
+        private readonly BearGround _ground;
         private readonly Vector2Int _bed;
 
-        private float _stateTime, _nextSense, _ignoreUntil;
+        private float _stateTime, _nextSense, _nextPick, _ignoreUntil;
         private BearState _afterStun;
         private AI.Settler _victim;
         private bool _hasHit;
@@ -84,6 +85,7 @@ namespace Survival {
             _news = news;
             _heart = heart;
             _route = route;
+            _ground = ground;
             _bed = bed;
             _body = BearBody.Create(config, bed);
             _tracks = new BearTracks(config, ground);
@@ -188,7 +190,9 @@ namespace Survival {
                 return;
             }
 
-            if (Notice() || TrySmellBait()) {
+            // Стоящий на месте ищет дорогу не каждый кадр: за забор её может и не быть
+            bool canPick = _walker.IsMoving || Time.time >= _nextPick;
+            if (Notice() || canPick && TrySmellBait()) {
                 return;
             }
 
@@ -197,8 +201,11 @@ namespace Survival {
                 if (!_walker.IsMoving) {
                     Enter(BearState.Eating);
                 }
-            } else if (_route.Pick(IsHungry, _clock.Day) is { } point) {
-                _walker.GoTo(point);
+            } else if (canPick) {
+                _nextPick = Time.time + RepickInterval;
+                if (_route.Pick(IsHungry, _clock.Day) is { } point) {
+                    _walker.GoTo(point);
+                }
             }
         }
 
@@ -306,7 +313,7 @@ namespace Survival {
         // Достанет ли лапой, не проходя сквозь поселенца. Через стену не бьёт
         private bool CanReach(AI.Settler settler) {
             Vector2 away = (Vector2)settler.transform.position - Position;
-            return Mathf.Abs(away.x) < _config.HitRadius && away.y > _config.HitHeight.x && away.y < _config.HitHeight.y && _map.CanSee(Cell, settler.PosOnGrid);
+            return Mathf.Abs(away.x) < _config.HitRadius && away.y > _config.HitHeight.x && away.y < _config.HitHeight.y && _map.CanSee(Cell, settler.PosOnGrid) && !_ground.IsFenced(Cell, settler.PosOnGrid);
         }
 
         // Заходит сбоку, со своей стороны. Возвращает false, когда ближе уже не подойти
@@ -314,7 +321,7 @@ namespace Survival {
             int side = Position.x < prey.x ? -1 : 1;
             foreach (Vector2Int place in StrikePlaces) {
                 Vector2Int cell = prey + new Vector2Int(place.x * side, place.y);
-                if (_walker.CanStand(cell) && _map.CanSee(cell, prey) && _walker.GoTo(cell, IsHungry, ChasePathLimit)) {
+                if (_walker.CanStand(cell) && _map.CanSee(cell, prey) && !_ground.IsFenced(cell, prey) && _walker.GoTo(cell, IsHungry, ChasePathLimit)) {
                     return true;
                 }
             }

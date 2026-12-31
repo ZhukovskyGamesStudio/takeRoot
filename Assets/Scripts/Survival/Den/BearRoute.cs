@@ -12,12 +12,14 @@ namespace Survival {
 
         private readonly DenConfig _config;
         private readonly GiantMap _map;
+        private readonly BearGround _ground;
         private readonly PlacedHouse _house;
         private readonly Vector2 _den, _start;
 
-        public BearRoute(DenConfig config, GiantMap map, DistrictPlan plan, PlacedHouse house) {
+        public BearRoute(DenConfig config, GiantMap map, BearGround ground, DistrictPlan plan, PlacedHouse house) {
             _config = config;
             _map = map;
+            _ground = ground;
             _house = house;
             _den = house.Area.center;
             _start = plan.StartHouse?.Area.center ?? plan.Area.center;
@@ -35,7 +37,7 @@ namespace Survival {
             for (int i = 0; i < Tries; i++) {
                 Vector2Int cell = Vector2Int.RoundToInt(_den + Random.insideUnitCircle * radius);
                 bool isShy = day <= _config.ShyDays && Vector2.Distance(cell, _start) < _config.ShyDistance;
-                if (!isShy && _map.IsOutdoors(cell) && !_map.IsTight(cell)) {
+                if (!isShy && !_ground.Avoided.Contains(cell) && _map.IsOutdoors(cell) && !_map.IsTight(cell)) {
                     return cell;
                 }
             }
@@ -50,7 +52,7 @@ namespace Survival {
             for (int x = -NearRadius; x <= NearRadius; x++) {
                 for (int y = -NearRadius; y <= NearRadius; y++) {
                     Vector2Int offset = new(x, y);
-                    if (offset.sqrMagnitude < bestDistance && _map.IsOutdoors(cell + offset)) {
+                    if (offset.sqrMagnitude < bestDistance && !_ground.Avoided.Contains(cell + offset) && _map.IsOutdoors(cell + offset)) {
                         best = cell + offset;
                         bestDistance = offset.sqrMagnitude;
                     }
@@ -80,7 +82,7 @@ namespace Survival {
             return from;
         }
 
-        private bool CanPass(Vector2Int cell) => _map.IsOutdoors(cell) || _house.Area.Contains(cell) && _map.IsFree(cell);
+        private bool CanPass(Vector2Int cell) => !_ground.Avoided.Contains(cell) && (_map.IsOutdoors(cell) || _house.Area.Contains(cell) && _map.IsFree(cell));
 
         private bool IsEdge(Vector2Int cell) {
             RectInt area = _map.Area;

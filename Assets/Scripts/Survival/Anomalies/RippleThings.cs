@@ -7,7 +7,7 @@ namespace Survival {
     // Что висит в зыби: сначала комья над своими лунками, потом травинки и листья между ними. Движение рисует AnomalyRipple.hlsl
     public class RippleThings {
         // Как THINGS в AnomalyRipple.hlsl
-        private const int Capacity = 20, Tries = 60;
+        private const int Capacity = 20, Tries = 200;
         private const float Pixel = 1f / 32f, SmallRadius = 2.4f, PerCell = 5f, Spread = 1.05f, GrassMargin = 0.4f;
 
         private static readonly int ThingsId = Shader.PropertyToID("_Things"), CountId = Shader.PropertyToID("_ThingCount"), ClodsId = Shader.PropertyToID("_ClodCount");
