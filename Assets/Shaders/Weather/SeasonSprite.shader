@@ -17,7 +17,6 @@ Shader "TakeRoot/SeasonSprite"
         _Sink("Pixels at the bottom that sink into deep snow", Float) = 0
         _Joined("Hedge goes on to the left and to the right", Vector) = (0, 0, 0, 0)
         _Taper("House shadow with a sharp corner", Float) = 0
-        _Lip("Snow creeps onto the left edge of a cut wall", Float) = 0
         _OnWall("Shadows fall on a wall, not on snow", Float) = 0
         _Rime("Rime lies in patches, for the lawn", Float) = 0
         // Верхние плоскости в пикселях от левого верхнего угла: лево, верх, право, низ
@@ -79,7 +78,6 @@ Shader "TakeRoot/SeasonSprite"
                 float _Sink;
                 float _Rime;
                 float _Taper;
-                float _Lip;
                 float _OnWall;
                 float4 _Joined;
                 float4 _TopA;
@@ -183,19 +181,6 @@ Shader "TakeRoot/SeasonSprite"
                 }
 
                 return 0;
-            }
-
-            // Снаружи снег местами заходит на срез левой стены, 1 — его край. Без этого он обрывался бы по линейке
-            int GetLip(float2 p)
-            {
-                float climb = floor((Noise(float2(p.y * 1.1, 2)) * 0.65 + Noise(float2(p.y * 3.7, 9)) * 0.35 - 0.42) * 16);
-                if (climb < 1 || SampleWeatherMask(p).r >= 0.5)
-                {
-                    return 0;
-                }
-
-                half4 outside = SampleWeatherMask(p - float2(climb / PIXELS, 0)), nearer = SampleWeatherMask(p - float2((climb - 1) / PIXELS, 0));
-                return outside.r < 0.5 || outside.b > 0.5 ? 0 : nearer.r < 0.5 ? 1 : 2;
             }
 
             bool IsInside(float2 at, float4 top)
@@ -460,14 +445,6 @@ Shader "TakeRoot/SeasonSprite"
                 if (main.a > 0.35)
                 {
                     painted = isSnow ? painted : PaintAir(painted, input.uv, size, texel, p, isLeaf);
-                }
-
-                [branch]
-                if (_Lip > 0.5 && _SnowCover > 0.45 && main.a > 0.35)
-                {
-                    int lip = GetLip(p);
-                    painted = lip == 0 ? painted : LightSnow(lip == 1 ? half3(0.72, 0.765, 0.84) : half3(0.9, 0.917, 0.94));
-                    isSnow = isSnow || lip > 0;
                 }
 
                 if (_Dusk.x > 0.001 && _SnowCover > 0.45 && _OnWall < 0.5 && main.a > 0.02 && main.a <= 0.35 && all(main.rgb < 0.03))
