@@ -26,6 +26,7 @@ namespace Survival {
             _network = network;
             _update = update;
             _time = time;
+            dialogs.Closed += Postpone;
             update.Register(this);
         }
 
@@ -35,7 +36,7 @@ namespace Survival {
             }
 
             _nextCheck = Time.time + Interval;
-            _effects.Expire();
+            _effects.Refresh();
             bool isSeason = _weather.Season.Value is Season.Winter or Season.Spring;
             if (isSeason && _time.Hours >= _nextOffer && _weather.Hour >= _config.DayHours.x && _weather.Hour < _config.DayHours.y && _dialogs.Current == null) {
                 Offer();
@@ -54,7 +55,12 @@ namespace Survival {
             return true;
         }
 
+        private void Postpone() {
+            _nextOffer = Mathf.Max(_nextOffer, _time.Hours + _config.HoursAfterDialog);
+        }
+
         public void Dispose() {
+            _dialogs.Closed -= Postpone;
             _effects.Dispose();
             _update.Unregister(this);
         }

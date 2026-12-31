@@ -6,6 +6,10 @@ namespace Survival {
         [field: Header("Когда спрашивать"), SerializeField]
         public Vector2 HoursBetween { get; private set; } = new(26f, 40f);
 
+        // После любого окна, хоть бы и с гостем, даём отдышаться
+        [field: SerializeField]
+        public float HoursAfterDialog { get; private set; } = 6f;
+
         // Ночью все спят, спор лучше начинать днём
         [field: SerializeField]
         public Vector2 DayHours { get; private set; } = new(8f, 20f);
@@ -22,6 +26,14 @@ namespace Survival {
 
         [field: SerializeField]
         public float FuelHours { get; private set; } = 36f;
+
+        // Выше растениям уже душно
+        [field: SerializeField]
+        public float PlantsLimit { get; private set; } = 25f;
+
+        // Роботам неприятно, но ещё не опасно
+        [field: SerializeField]
+        public float RobotsLimit { get; private set; } = 27f;
 
         [field: Header("Тепло из-под пола"), SerializeField]
         public float BreathHeat { get; private set; } = 5f;

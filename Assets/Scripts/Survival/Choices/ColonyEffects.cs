@@ -9,13 +9,17 @@ namespace Survival {
         private readonly IStorageService _storages;
         private readonly IMoodService _mood;
         private readonly GameClock _time;
+        private readonly IClimateService _climate;
+        private readonly IRoomService _rooms;
         private readonly List<TimedHeat> _heats = new();
 
-        public ColonyEffects(ColonyState colony, IStorageService storages, IMoodService mood, GameClock time) {
+        public ColonyEffects(ColonyState colony, IStorageService storages, IMoodService mood, GameClock time, IClimateService climate, IRoomService rooms) {
             _colony = colony;
             _storages = storages;
             _mood = mood;
             _time = time;
+            _climate = climate;
+            _rooms = rooms;
         }
 
         // Из кучи на полу не берём: её как раз могут нести
@@ -46,15 +50,16 @@ namespace Survival {
             }
         }
 
-        public void Warm(Race race, string nameKey, float heat, float hours) {
+        public void Warm(Race race, string nameKey, float heat, float limit, float hours) {
             Room room = _colony.FindBedroom(race);
             if (room == null) {
                 return;
             }
 
-            TimedHeat source = new() { NameKey = nameKey, Cell = _colony.GetMiddle(room), Heat = heat, EndHour = _time.Hours + hours };
+            TimedHeat source = new() { NameKey = nameKey, Cell = _colony.GetMiddle(room), FullHeat = heat, Limit = limit, EndHour = _time.Hours + hours };
             ActiveObjects<IClimateSource>.Add(source);
             _heats.Add(source);
+            Refresh();
         }
 
         public void Remember(Race race, string key, float mood, float hours) {
@@ -70,8 +75,9 @@ namespace Survival {
             Remember(Race.Robots, key, mood, hours);
         }
 
-        public void Expire() {
+        public void Refresh() {
             foreach (TimedHeat heat in _heats) {
+                heat.Heat = _climate.GetTemperature(_rooms.Get(heat.Cell)) < heat.Limit ? heat.FullHeat : 0f;
                 if (_time.Hours >= heat.EndHour) {
                     ActiveObjects<IClimateSource>.Remove(heat);
                 }

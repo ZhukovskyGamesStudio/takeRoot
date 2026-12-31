@@ -15,14 +15,16 @@ namespace Survival {
         private readonly IGoalService _goals;
         private readonly INetworkService _network;
         private readonly ICameraMovementService _camera;
+        private readonly GoalPing _ping;
         private bool _isOpen = true;
 
-        public GoalsPresenter(GoalsView view, SurvivalUiConfig config, IGoalService goals, INetworkService network, ICameraMovementService camera, IUpdateService updateService) : base(updateService, Interval) {
+        public GoalsPresenter(GoalsView view, SurvivalUiConfig config, IGoalService goals, INetworkService network, ICameraMovementService camera, GoalPing ping, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
             _config = config;
             _goals = goals;
             _network = network;
             _camera = camera;
+            _ping = ping;
             _view.Init(Toggle);
             _goals.Changed += RefreshNow;
             network.MyRace.Subscribe(_ => RefreshNow()).AddTo(Subscriptions);
@@ -36,6 +38,11 @@ namespace Survival {
         private void Toggle() {
             _isOpen = !_isOpen;
             RefreshNow();
+        }
+
+        private void ShowPlace(Vector2 place) {
+            _camera.CenterOn(place);
+            _ping.Show(place);
         }
 
         // Шаги набирают счёт и без события
@@ -54,7 +61,7 @@ namespace Survival {
                 Title = Localization.Get(goal.Title),
                 Hint = Localization.Get(goal.Hint) + (goal.Place == null ? string.Empty : "\n" + Localization.Get("Нажмите, чтобы увидеть место.")),
                 Steps = goal.Steps.Select(GetStep).ToList(),
-                OnClick = goal.Place is { } place ? () => _camera.CenterOn(place) : null
+                OnClick = goal.Place is { } place ? () => ShowPlace(place) : null
             };
         }
 

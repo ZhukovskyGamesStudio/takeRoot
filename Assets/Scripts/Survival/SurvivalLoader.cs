@@ -81,7 +81,7 @@ namespace Survival {
 
         private void RegisterChoices(ChoicesConfig config, ColonyState colony, GameClock time) {
             IWeatherService weather = Single<IWeatherService>();
-            ColonyEffects effects = new(colony, Single<IStorageService>(), Single<IMoodService>(), time);
+            ColonyEffects effects = new(colony, Single<IStorageService>(), Single<IMoodService>(), time, Single<IClimateService>(), Single<IRoomService>());
             // Первым проверяется то, чего ждать дольше: метель бывает не каждый день
             List<IChoice> choices = new() {
                 new FrozenGuestsChoice(config, effects, weather, Single<IPopulationService>(), _district.Start.Approach),

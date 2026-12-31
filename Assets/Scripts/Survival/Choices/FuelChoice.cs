@@ -34,7 +34,7 @@ namespace Survival {
             float share = answer == 2 ? 0.5f : 1f;
             _effects.Take(_config.FuelPortion, Fuels);
             if (answer != 1) {
-                _effects.Warm(Race.Plants, "жарко натоплено", _config.FuelHeat * share, _config.FuelHours);
+                _effects.Warm(Race.Plants, "жарко натоплено", _config.FuelHeat * share, _config.PlantsLimit, _config.FuelHours);
             }
 
             if (answer != 0) {

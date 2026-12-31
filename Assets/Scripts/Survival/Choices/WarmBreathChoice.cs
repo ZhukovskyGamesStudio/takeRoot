@@ -40,10 +40,10 @@ namespace Survival {
                 return;
             }
 
-            _effects.Warm(Race.Plants, HeatName, _config.BreathHeat, _config.BreathHours);
+            _effects.Warm(Race.Plants, HeatName, _config.BreathHeat, _config.PlantsLimit, _config.BreathHours);
             _effects.Remember(Race.Plants, "тёплый пол посреди зимы", 6f, _config.MemoryHours);
             if (answer == 0) {
-                _effects.Warm(Race.Robots, HeatName, _config.BreathHeat, _config.BreathHours);
+                _effects.Warm(Race.Robots, HeatName, _config.BreathHeat, _config.RobotsLimit, _config.BreathHours);
                 _effects.Remember(Race.Robots, "дома баня", -5f, _config.MemoryHours);
                 // Вместе с теплом вырвалось и само «явление»
                 _weather.Force(WeatherType.ReversedSnow, _config.ReversedSnowHours);
