@@ -7,7 +7,7 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime");
 
         // Трава у стены короткая и тонет в намёте на столько пикселей
         private const float TuftSink = 13f;
@@ -26,7 +26,7 @@ namespace Survival {
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
 
-        private readonly Material _objects, _roofs, _grass, _trees, _evergreens, _ground, _tufts, _laundry;
+        private readonly Material _objects, _roofs, _grass, _lawn, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
@@ -71,6 +71,8 @@ namespace Survival {
             _grass = new Material(material);
             _grass.SetFloat(Cap, 0f);
             _grass.SetFloat(Mottled, 1f);
+            _lawn = new Material(_grass);
+            _lawn.SetFloat(Rime, 1f);
         }
 
         public void Dress(DistrictBuilder district) {
@@ -124,7 +126,7 @@ namespace Survival {
 
             LowerWires(district, usual);
             foreach (Renderer grass in district.Grass) {
-                grass.sharedMaterial = _grass;
+                grass.sharedMaterial = _lawn;
             }
         }
 

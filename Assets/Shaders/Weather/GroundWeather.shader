@@ -136,20 +136,6 @@ Shader "TakeRoot/GroundWeather"
                 return half4(leaf * (_AutumnLeaves > 1 ? 0.75 : 1), 1);
             }
 
-            // Иней: редкая сетка на траве, гуще в низинах и в тени домов
-            half4 GetFrost(float2 p, float paved, half4 usual)
-            {
-                float patch = Noise(p * float2(0.45, 0.8) + 3.9) * 0.65 + Noise(p * 2.3 + 1.2) * 0.35 + (1 - SampleWeatherMask(p).a) * 0.18;
-                float amount = saturate((patch - 0.34) * 1.9) * (paved > 0.75 ? 0.05 : paved > 0.25 ? 0.2 : 0.5) * _Frost;
-                // Травинками в два-три пикселя со светлым кончиком, а не россыпью точек
-                float2 pixel = floor(p * PIXELS);
-                pixel.y += floor(Hash(float2(pixel.x, 4.4)) * 5);
-                float2 blade = float2(pixel.x, floor(pixel.y / 5));
-                float up = pixel.y - blade.y * 5, height = 2 + floor(Hash(blade + 3.3) * 2);
-                bool isBlade = Hash(blade + 9.1) < amount && up < height;
-                return isBlade ? up > height - 1.5 ? half4(0.84, 0.92, 0.98, 0.9) : half4(0.62, 0.72, 0.8, 0.55) : usual;
-            }
-
             half4 GroundFragment(Varyings input) : SV_Target
             {
                 float2 p = SnapToPixel(input.world);
@@ -164,7 +150,6 @@ Shader "TakeRoot/GroundWeather"
                     color = color.a <= 0 && _Wetness > 0.001 ? GetWater(p, paved) : color;
                 }
 
-                color = color.a <= 0.2 && _Frost > 0.001 ? GetFrost(p, paved, color) : color;
                 clip(color.a - 0.004);
                 half4 lit = Light(color, input);
                 // Фонарь не выжигает снег добела
