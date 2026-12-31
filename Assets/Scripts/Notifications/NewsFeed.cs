@@ -5,8 +5,8 @@ using UnityEngine;
 
 // Недавние события. Узнаёт повтор, даже если в нём другое имя или число, чтобы не занимать новую строку
 public class NewsFeed {
-    // Секунды партии, в игровом часе их тридцать. Повтор продлевает срок: будничная новость звучит один раз, пока не пропадёт на полтора дня
-    private const float RoutineTime = 1080f, WarningTime = 240f, AlarmTime = 90f;
+    // Секунды партии, в игровом часе их тридцать. Повтор продлевает срок: будничная новость звучит один раз, пока не пропадёт на три дня
+    private const float RoutineTime = 2160f, WarningTime = 240f, AlarmTime = 90f;
     private const string NameEnd = ": ";
 
     private static readonly Regex Digits = new(@"\d+");

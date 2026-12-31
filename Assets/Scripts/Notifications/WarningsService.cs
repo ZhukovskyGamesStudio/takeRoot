@@ -14,10 +14,10 @@ public class WarningsService : IWarningsService, IUpdatable {
 
     // С мелкой нуждой поселенец обычно справляется сам: строка появляется, если за это время не справился.
     // И держится чуть дольше самой беды, чтобы не мигать
-    private const float PATIENCE = 20f, LINGER = 20f, NEEDS_LINGER = 45f;
+    private const float PATIENCE = 20f, NEEDS_PATIENCE = 30f, LINGER = 20f, NEEDS_LINGER = 45f;
 
     // Беда, которая только что прошла, возвращается в список не сразу: иначе одна и та же строка приходит по пять раз на дню
-    private const float REPEAT_TIME = 360f, REPEAT_PATIENCE = 60f;
+    private const float REPEAT_TIME = 360f, REPEAT_PATIENCE = 90f;
 
     private readonly IUpdateService _updateService;
     private readonly INotificationsService _notifications;
@@ -47,7 +47,7 @@ public class WarningsService : IWarningsService, IUpdatable {
         _needs = new List<Func<List<AI.Settler>, WarningData>> { GetHungry, GetTired, GetUncared };
         _warnings = new List<Warning> {
             new(NotificationType.Alarm, GetZombies) { Linger = NEEDS_LINGER },
-            new(NotificationType.Alarm, GetNeeds, PATIENCE) { Linger = NEEDS_LINGER },
+            new(NotificationType.Alarm, GetNeeds, NEEDS_PATIENCE) { Linger = NEEDS_LINGER },
             new(NotificationType.Warning, GetNoFoodSource, PATIENCE),
             new(NotificationType.Warning, GetNoBeds, PATIENCE),
             new(NotificationType.Warning, GetStorageProblem, PATIENCE),
@@ -79,11 +79,21 @@ public class WarningsService : IWarningsService, IUpdatable {
         _needs.Add(get);
     }
 
-    // Чужие строки убираем сразу, свои показываем без ожидания
+    // Чужие строки убираем сразу, а то, о чём этой расе уже говорили, возвращаем без ожидания
     private void SwitchRace() {
         _nextCheckTime = 0;
         foreach (Warning warning in _warnings) {
-            warning.ChangeTime = warning.HideTime = float.NegativeInfinity;
+            if (warning.Shown != null) {
+                _notifications.NotificationRemoved?.Invoke(warning.Shown);
+            }
+
+            (warning.Shown, warning.Other) = (warning.Other, warning.Shown);
+            (warning.HideTime, warning.OtherHideTime) = (warning.OtherHideTime, warning.HideTime);
+            // Пока ею не играли, беда могла пройти: такую строку уберёт первая же проверка
+            warning.ChangeTime = warning.Shown != null ? float.NegativeInfinity : Time.time;
+            if (warning.Shown != null) {
+                _notifications.NewNotification?.Invoke(warning.Shown);
+            }
         }
     }
 
@@ -221,6 +231,10 @@ public class WarningsService : IWarningsService, IUpdatable {
         public readonly Func<List<AI.Settler>, WarningData> Get;
         public readonly float Patience;
         public NotificationData Shown;
+
+        // Та же строка у второй расы, пока игрок управляет первой
+        public NotificationData Other;
+        public float OtherHideTime = float.NegativeInfinity;
 
         // Когда показанное в последний раз совпадало с делом
         public float ChangeTime, HideTime = float.NegativeInfinity;
