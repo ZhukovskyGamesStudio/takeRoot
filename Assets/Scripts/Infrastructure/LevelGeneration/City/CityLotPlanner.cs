@@ -33,7 +33,9 @@ namespace LevelGeneration {
         private readonly CityPlan _plan;
         private readonly CityRegion _region;
         private readonly List<CityDrive> _drives;
-        private readonly List<List<Vector2>> _roads;
+        // Дороги рядом с кварталом и все дороги города
+        private readonly CityRoadMap _roads, _all;
+        private readonly List<List<Vector2>> _near = new();
         private readonly List<RectInt> _houses, _lots = new();
 
         public CityLotPlanner(Random random, CityPlan plan, CityRegion region, List<CityDrive> drives) {
@@ -42,7 +44,12 @@ namespace LevelGeneration {
             _plan = plan;
             _region = region;
             _drives = drives;
-            _roads = plan.Streets.Select(s => s.Points).Concat(plan.Drives.Select(d => d.Points)).Where(p => IsNear(p, reach)).ToList();
+            _all = new CityRoadMap(plan);
+            _roads = new CityRoadMap(plan.Area);
+            foreach (List<Vector2> road in plan.Streets.Select(s => s.Points).Concat(plan.Drives.Select(d => d.Points)).Where(p => IsNear(p, reach))) {
+                _roads.Add(road);
+            }
+
             // Верхние этажи нарисованы поверх земли за домом: там ничего не видно
             _houses = plan.Buildings.Where(b => b.Kind != BuildingKind.Parking && IsNear(b.Area)).Select(b => new RectInt(b.Area.position, b.Area.size + Vector2Int.up * (CityCells.IsApartments(b) ? CityCells.GetOverhang(b.Storeys) : 0))).ToList();
         }
@@ -81,7 +88,7 @@ namespace LevelGeneration {
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
             float leg = (end - points[^2]).magnitude;
-            if (points.Count < 3 || leg < minLeg || !_plan.Streets.Any(s => CityCurve.IsNear(s.Points, end, Joined)) || !_plan.IsNearJunction(end) || HasHouseBeside(points[^2], end)) {
+            if (points.Count < 3 || leg < minLeg || !_plan.Streets.Any(s => CityCurve.IsNear(s.Points, end, Joined)) || !_all.IsNearJunction(end) || HasHouseBeside(points[^2], end)) {
                 return;
             }
 
@@ -92,12 +99,14 @@ namespace LevelGeneration {
             }
 
             Vector2 along = (points[corner] - points[corner - 1]).normalized;
-            if (Mathf.Abs(Vector2.Dot(along, way)) > 0.1f || FindRoad(points[corner], along, points, reach, null, atFacade) is not { } found || _plan.Streets.Any(s => CityCurve.IsNear(s.Points, found, Joined)) && _plan.IsNearJunction(found)) {
+            if (Mathf.Abs(Vector2.Dot(along, way)) > 0.1f || FindRoad(points[corner], along, points, reach, null, atFacade) is not { } found || _plan.Streets.Any(s => CityCurve.IsNear(s.Points, found, Joined)) && _all.IsNearJunction(found)) {
                 return;
             }
 
             points.RemoveRange(corner + 1, points.Count - corner - 1);
             points.Add(found);
+            _roads.Add(points);
+            _all.Add(points);
             _plan.Ground.DrawLine(new List<Vector2> { points[corner], found }, DriveWidth, GroundFlags.Street);
         }
 
@@ -119,7 +128,7 @@ namespace LevelGeneration {
         // Двор, из которого проезду не хватило прямого выезда, соединяется с ближайшей улицей вбок
         private void ConnectLoose() {
             const float maxLength = 130f, step = 4f;
-            HashSet<List<Vector2>> reached = _roads.Where(r => _drives.All(d => d.Points != r)).ToHashSet();
+            HashSet<List<Vector2>> reached = _roads.Roads.Where(r => _drives.All(d => d.Points != r)).ToHashSet();
             for (bool isFound = true; isFound;) {
                 isFound = false;
                 foreach (List<Vector2> drive in _drives.Select(d => d.Points).Where(d => !reached.Contains(d))) {
@@ -131,9 +140,10 @@ namespace LevelGeneration {
 
             foreach (List<Vector2> drive in _drives.Select(d => d.Points).Where(d => !reached.Contains(d)).ToList()) {
                 (Vector2 from, Vector2 to)? best = null;
-                float length = CityCurve.GetLength(drive), bestLength = maxLength;
+                CityWalk walk = new(drive);
+                float length = walk.Length, bestLength = maxLength;
                 for (float along = 0f; along <= length; along += step) {
-                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(drive, along);
+                    (Vector2 point, Vector2 direction) = walk.GetPoint(along);
                     if (Mathf.Min(Mathf.Abs(direction.x), Mathf.Abs(direction.y)) > 0.05f) {
                         continue;
                     }
@@ -151,6 +161,7 @@ namespace LevelGeneration {
                     CityDrive lane = new() { Points = new List<Vector2> { exit.from, exit.to } };
                     _plan.Drives.Add(lane);
                     _roads.Add(lane.Points);
+                    _all.Add(lane.Points);
                     reached.Add(lane.Points);
                     _plan.Ground.DrawLine(lane.Points, DriveWidth, GroundFlags.Street);
                 }
@@ -165,13 +176,15 @@ namespace LevelGeneration {
             const int atLot = 10;
             List<Vector2> points = drive.Points;
             Vector2 end = points[^1], way = (end - points[^2]).normalized;
-            if (!_plan.Ground.Contains(end) || _roads.Any(r => r != points && CityCurve.IsNear(r, end, Joined))) {
+            if (!_plan.Ground.Contains(end) || _roads.IsNear(end, Joined, points)) {
                 return;
             }
 
             way = Mathf.Abs(way.x) > Mathf.Abs(way.y) ? new Vector2(Mathf.Sign(way.x), 0f) : new Vector2(0f, Mathf.Sign(way.y));
             if (FindLoop(end, way, points, maxLoop) is { } loop) {
                 points.AddRange(loop);
+                _roads.Add(points);
+                _all.Add(points);
                 _plan.Ground.DrawLine(loop.Prepend(end).ToList(), DriveWidth, GroundFlags.Street);
                 return;
             }
@@ -199,6 +212,7 @@ namespace LevelGeneration {
 
                         CityDrive turn = new() { Points = new List<Vector2> { center + from, center + to } };
                         _plan.Drives.Add(turn);
+                        _all.Add(turn.Points);
                         _plan.Ground.DrawLine(turn.Points, DriveWidth, GroundFlags.Street);
                         return;
                     }
@@ -225,7 +239,7 @@ namespace LevelGeneration {
             const int maxAhead = 20, step = 4;
             List<Vector2> best = null;
             float bestLength = maxLength;
-            if (FindRoad(end, way, own, maxLength) is { } straight && !_plan.IsNearJunction(straight)) {
+            if (FindRoad(end, way, own, maxLength) is { } straight && !_all.IsNearJunction(straight)) {
                 (best, bestLength) = (new List<Vector2> { straight }, (straight - end).magnitude);
             }
 
@@ -236,7 +250,7 @@ namespace LevelGeneration {
                 }
 
                 foreach (Vector2 turn in new[] { Vector2.Perpendicular(way), -Vector2.Perpendicular(way) }) {
-                    if (ahead < bestLength && FindRoad(corner, turn, own, bestLength - ahead) is { } found && ahead + (found - corner).magnitude < bestLength && !_plan.IsNearJunction(found)) {
+                    if (ahead < bestLength && FindRoad(corner, turn, own, bestLength - ahead) is { } found && ahead + (found - corner).magnitude < bestLength && !_all.IsNearJunction(found)) {
                         best = ahead > 0 ? new List<Vector2> { corner, found } : new List<Vector2> { found };
                         bestLength = ahead + (found - corner).magnitude;
                     }
@@ -248,7 +262,6 @@ namespace LevelGeneration {
 
         private Vector2? FindRoad(Vector2 from, Vector2 step, List<Vector2> own, float maxLength, HashSet<List<Vector2>> targets = null, float toFacade = ToFacade) {
             const float near = 0.8f, alongside = 9f, minLength = 6f, parallel = 0.8f, maxJog = 4f, jogLength = 6f;
-            List<List<Vector2>> others = _roads.Where(r => r != own).ToList();
             for (float i = 1f; i <= maxLength; i++) {
                 Vector2 point = from + step * i;
                 // Свой же проезд рядом: вышла бы петля вокруг пустого места
@@ -256,7 +269,8 @@ namespace LevelGeneration {
                     return null;
                 }
 
-                foreach (List<Vector2> road in others.Where(r => CityCurve.IsNear(r, point, alongside))) {
+                _roads.Find(point, alongside, own, _near);
+                foreach (List<Vector2> road in _near) {
                     (float distance, float along) = CityCurve.GetNearest(road, point);
                     bool isAlong = Mathf.Abs(Vector2.Dot(CityCurve.GetPoint(road, along).direction, step)) > parallel;
                     Vector2 nearest = CityCurve.GetPoint(road, along).point;
@@ -338,10 +352,9 @@ namespace LevelGeneration {
             const float step = 5f, flat = 0.99f, scatter = 25f, probe = 12f;
             List<(RectInt area, Vector2? exit)> places = new();
             foreach ((List<Vector2> road, float width) street in _plan.Streets.Select(s => (s.Points, s.Width)).Where(s => _roads.Contains(s.Points)).Concat(_plan.Drives.Select(d => (d.Points, 0f)).Where(d => _roads.Contains(d.Points)))) {
-                List<Vector2> road = street.road;
-                float length = CityCurve.GetLength(road);
-                for (float along = step; along < length; along += step) {
-                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road, along);
+                CityWalk walk = new(street.road);
+                for (float along = step; along < walk.Length; along += step) {
+                    (Vector2 point, Vector2 direction) = walk.GetPoint(along);
                     if (Mathf.Abs(direction.x) < flat || _plan.Ground.GetRegion(point + Vector2.up * probe) != _region.Id && _plan.Ground.GetRegion(point + Vector2.down * probe) != _region.Id) {
                         continue;
                     }
@@ -359,7 +372,7 @@ namespace LevelGeneration {
                     return;
                 }
 
-                if (_lots.All(l => Vector2.Distance(l.center, place.center) > LotDistance) && IsLotFree(place) && (exit is not { } point || !_plan.IsNearJunction(point))) {
+                if (_lots.All(l => Vector2.Distance(l.center, place.center) > LotDistance) && IsLotFree(place) && (exit is not { } point || !_all.IsNearJunction(point))) {
                     AddLot(place);
                     left--;
                 }
@@ -405,9 +418,9 @@ namespace LevelGeneration {
             const float step = 6f, flat = 0.98f, probe = 12f;
             List<Vector2> places = new();
             foreach ((List<Vector2> points, float width) in roads.Where(r => _roads.Contains(r.points))) {
-                float length = CityCurve.GetLength(points);
-                for (float along = step; along < length; along += step) {
-                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(points, along);
+                CityWalk walk = new(points);
+                for (float along = step; along < walk.Length; along += step) {
+                    (Vector2 point, Vector2 direction) = walk.GetPoint(along);
                     if (Mathf.Abs(direction.x) > flat && _plan.Ground.GetRegion(point + Vector2.up * probe) == _region.Id) {
                         places.Add(point + Vector2.up * width / 2f);
                     }
@@ -464,6 +477,7 @@ namespace LevelGeneration {
 
                 _plan.Drives.Add(new CityDrive { Points = points });
                 _roads.Add(points);
+                _all.Add(points);
                 _plan.Ground.DrawLine(points, DriveWidth, GroundFlags.Street);
                 _plan.Buildings.Add(new CityBuilding { Kind = BuildingKind.Garage, Area = row });
                 TakeSpot(row);
@@ -485,7 +499,7 @@ namespace LevelGeneration {
             foreach (int side in new[] { 0, 1 }) {
                 Vector2 way = side == 0 ? Vector2.left : Vector2.right, corner = new(side == 0 ? row.xMin - beyond : row.xMax + beyond, y);
                 foreach (Vector2 step in new[] { way, Vector2.down, Vector2.up }) {
-                    if (FindRoad(corner, step, own, maxExit) is { } found && !_plan.IsNearJunction(found) && (exits[side] == null || (found - corner).magnitude < CityCurve.GetLength(exits[side]))) {
+                    if (FindRoad(corner, step, own, maxExit) is { } found && !_all.IsNearJunction(found) && (exits[side] == null || (found - corner).magnitude < CityCurve.GetLength(exits[side]))) {
                         exits[side] = new List<Vector2> { corner, found };
                     }
                 }

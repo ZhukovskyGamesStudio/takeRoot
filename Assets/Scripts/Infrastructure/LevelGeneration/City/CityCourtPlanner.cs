@@ -46,6 +46,7 @@ namespace LevelGeneration {
         private readonly bool[] _taken;
         private readonly int[] _sums;
         private readonly List<CourtHouse> _houses = new();
+        private readonly CityRoadMap _roads, _dirt;
         private int _style;
 
         // Дома двора стоят почти сплошной стеной или с просветами
@@ -60,6 +61,12 @@ namespace LevelGeneration {
             _region = region;
             _block = block;
             _chooseStoreys = chooseStoreys;
+            _roads = new CityRoadMap(plan);
+            _dirt = new CityRoadMap(plan.Area);
+            foreach (CityStreet street in plan.Streets.Where(s => s.IsDirt)) {
+                _dirt.Add(street.Points);
+            }
+
             _start = Vector2Int.FloorToInt(region.Min / CityGround.CellSize);
             Vector2Int size = Vector2Int.CeilToInt(region.Max / CityGround.CellSize) - _start + Vector2Int.one;
             _width = size.x;
@@ -146,12 +153,13 @@ namespace LevelGeneration {
             foreach (CityDrive drive in _plan.Drives) {
                 foreach (bool isStart in new[] { true, false }) {
                     Vector2 end = isStart ? drive.Points[0] : drive.Points[^1], way = (end - (isStart ? drive.Points[1] : drive.Points[^2])).normalized;
-                    bool isJoined = _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Where(d => d != drive).Select(d => d.Points)).Any(l => CityCurve.GetNearest(l, end).distance < joined);
-                    if (isJoined || FindStreet(end + way * (DriveWidth / 2f + 1f), way, drive) is not { } exit || (exit - end).magnitude > reach) {
+                    bool isJoined = _roads.IsNear(end, joined, drive.Points);
+                    if (isJoined || FindStreet(end + way * (DriveWidth / 2f + 1f), way, drive.Points) is not { } exit || (exit - end).magnitude > reach) {
                         continue;
                     }
 
                     drive.Points.Insert(isStart ? 0 : drive.Points.Count, exit);
+                    _roads.Add(drive.Points);
                     _plan.Ground.DrawLine(new List<Vector2> { end, exit }, DriveWidth, GroundFlags.Street);
                 }
             }
@@ -395,7 +403,6 @@ namespace LevelGeneration {
 
         // Буквой П вдоль боковых домов и заднего ряда. Где боковых нет, выезжает прямо
         private void AddDrive(float? west, float? east, float y, RectInt place, CourtSize size) {
-            CityDrive drive = new();
             List<Vector2> points = new();
             Vector2 left = west.HasValue ? new Vector2(west.Value, place.yMin) : new Vector2(place.xMin, y);
             Vector2 right = east.HasValue ? new Vector2(east.Value, place.yMin) : new Vector2(place.xMax, y);
@@ -409,8 +416,12 @@ namespace LevelGeneration {
             }
 
             points.Add(FindStreet(right, east.HasValue ? Vector2.down : Vector2.right) ?? right);
-            drive.Points = points;
-            _plan.Drives.Add(drive);
+            AddDrive(points);
+        }
+
+        private void AddDrive(List<Vector2> points) {
+            _plan.Drives.Add(new CityDrive { Points = points });
+            _roads.Add(points);
             _plan.Ground.DrawLine(points, DriveWidth, GroundFlags.Street);
         }
 
@@ -472,7 +483,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                float length = CityCurve.GetLength(points) + (_plan.IsNearJunction(exit) ? crowded : 0f);
+                float length = CityCurve.GetLength(points) + (_roads.IsNearJunction(exit) ? crowded : 0f);
                 if (length < bestLength) {
                     (best, bestLength) = (points, length);
                 }
@@ -482,16 +493,25 @@ namespace LevelGeneration {
                 return false;
             }
 
-            _plan.Drives.Add(new CityDrive { Points = best });
-            _plan.Ground.DrawLine(best, DriveWidth, GroundFlags.Street);
+            AddDrive(best);
             return true;
         }
 
         private bool IsPassable(Vector2 from, Vector2 to) {
             Vector2 aside = Vector2.Perpendicular((to - from).normalized) * ToFacade;
             int steps = Mathf.CeilToInt((to - from).magnitude);
-            return Enumerable.Range(0, steps + 1).Select(i => Vector2.Lerp(from, to, i / (float)Mathf.Max(1, steps)))
-                .All(point => new[] { point - aside, point, point + aside }.All(p => !_plan.Ground.Has(p, GroundFlags.Building | GroundFlags.Water | GroundFlags.Track | GroundFlags.Reserved)));
+            for (int i = 0; i <= steps; i++) {
+                if (IsBlocked(Vector2.Lerp(from, to, i / (float)Mathf.Max(1, steps)), aside)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool IsBlocked(Vector2 point, Vector2 aside) {
+            const GroundFlags blockers = GroundFlags.Building | GroundFlags.Water | GroundFlags.Track | GroundFlags.Reserved;
+            return _plan.Ground.Has(point - aside, blockers) || _plan.Ground.Has(point, blockers) || _plan.Ground.Has(point + aside, blockers);
         }
 
         private static IEnumerable<Vector2> GetTurn(Vector2 corner, Vector2 from, Vector2 to) {
@@ -504,21 +524,16 @@ namespace LevelGeneration {
         }
 
         // До середины улицы, а асфальт до грунтовки только дотягивается. null — выезда нет
-        private Vector2? FindStreet(Vector2 from, Vector2 step, CityDrive except = null) {
-            const float dirtReach = 3.35f;
+        private Vector2? FindStreet(Vector2 from, Vector2 step, List<Vector2> except = null) {
+            const float reach = 0.8f, dirtReach = 3.35f;
+            Vector2 aside = Vector2.Perpendicular(step) * ToFacade;
             for (int i = 0; i <= MaxExit; i++) {
                 Vector2 point = from + step * i;
-                Vector2 aside = Vector2.Perpendicular(step) * ToFacade;
-                if (new[] { point - aside, point, point + aside }.Any(p => _plan.Ground.Has(p, GroundFlags.Building | GroundFlags.Water | GroundFlags.Track | GroundFlags.Reserved))) {
+                if (IsBlocked(point, aside)) {
                     return null;
                 }
 
-                if (!_plan.Ground.Has(point, GroundFlags.Street)) {
-                    continue;
-                }
-
-                IEnumerable<(List<Vector2> points, bool isDirt)> lines = _plan.Streets.Select(s => (s.Points, s.IsDirt)).Concat(_plan.Drives.Where(d => d != except).Select(d => (d.Points, false)));
-                if (lines.Any(l => CityCurve.IsNear(l.points, point, l.isDirt ? dirtReach : 0.8f))) {
+                if (_plan.Ground.Has(point, GroundFlags.Street) && (_roads.IsNear(point, reach, except) || _dirt.IsNear(point, dirtReach))) {
                     return point;
                 }
             }
