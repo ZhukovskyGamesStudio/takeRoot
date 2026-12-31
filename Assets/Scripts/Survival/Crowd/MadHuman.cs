@@ -121,7 +121,7 @@ namespace Survival {
         }
 
         private void Chase() {
-            if (Prey == null || Prey.Data.Dead || _moodTime > _config.ChaseSeconds || Storeys.GetStorey(Prey.PosOnGrid.y) != 0 ||
+            if (Prey == null || Prey.Data.Dead || _senses.IsSpared(Prey) || _moodTime > _config.ChaseSeconds || Storeys.GetStorey(Prey.PosOnGrid.y) != 0 ||
                 !_walker.GoTo(Prey.PosOnGrid, true, PathLimit)) {
                 LoseInterest();
                 return;

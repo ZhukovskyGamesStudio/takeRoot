@@ -33,6 +33,9 @@ namespace Survival {
         // Схватив кого-то, надолго уходит по своим делам: иначе один гуляка калечит весь дом за день
         public float SatedSeconds = 180f;
 
+        // Пойманного остальные пока не замечают: толпа из семи убивала одного на месте, и спасти его было нельзя
+        public float SpareSeconds = 45f;
+
         [Range(0f, 1f)]
         public float HitWound = 0.22f;
 
