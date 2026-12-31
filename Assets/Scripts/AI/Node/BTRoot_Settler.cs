@@ -124,6 +124,8 @@ namespace AI {
             IResourceManager resources, IBuildingService building, IFarmingService farming, ITimeScaleService timeScale,
             IResearchService researches, IStorageService storages, IExplorationService exploration, IHouseSwitchService switches) {
             WorkSelector works = new WorkSelector(settler, () => commands.GetJob(t => Action_FindJob.CanDo(settler, t)) != null, Interrupt)
+                // Напарник уже ждёт у стола: без пары он только теряет время, поэтому к нему идут раньше приказов
+                .Add(WorkType.Orders, new Job_Research(settler, researches, true))
                 .Add(WorkType.Orders, new Jobs(settler, commands, resources))
                 .Add(WorkType.Orders, new Job_Explore(settler, exploration))
                 .Add(WorkType.Orders, new Job_FlipSwitches(settler, switches))
@@ -135,7 +137,7 @@ namespace AI {
                 works.Add(extra.Type, extra.Create(settler));
             }
 
-            return works.Add(WorkType.Research, new Job_Research(settler, researches), true)
+            return works.Add(WorkType.Research, new Job_Research(settler, researches))
                 .Add(WorkType.Craft, new Job_Craft(settler, crafting), true)
                 .Add(WorkType.Farm, new Job_Harvest(settler, farming))
                 .Add(WorkType.Farm, new Job_Plant(settler, farming))

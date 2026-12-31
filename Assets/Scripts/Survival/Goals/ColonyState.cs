@@ -12,17 +12,22 @@ namespace Survival {
         private readonly IFogOfWarService _fog;
         private readonly IResourceManager _resources;
         private readonly PlacedHouse _home;
+        private readonly List<ResourceData> _sproutCost;
 
         // По одной клетке из каждой комнаты дома
         private List<Vector2Int> _homeCells;
 
-        public ColonyState(GoalsConfig config, IRoomService rooms, IClimateService climate, IFogOfWarService fog, IResourceManager resources, PlacedHouse home) {
+        // То же самое по каждому чужому дому
+        private List<List<Vector2Int>> _houses;
+
+        public ColonyState(GoalsConfig config, IRoomService rooms, IClimateService climate, IFogOfWarService fog, IResourceManager resources, PlacedHouse home, List<ResourceData> sproutCost) {
             _config = config;
             _rooms = rooms;
             _climate = climate;
             _fog = fog;
             _resources = resources;
             _home = home;
+            _sproutCost = sproutCost;
         }
 
         public int CountBeds(Race race) => ActiveObjects<Bed>.All.Count(b => b.Race == race);
@@ -61,12 +66,35 @@ namespace Survival {
             return total.GetValueOrDefault(ResourceType.Coal) + total.GetValueOrDefault(ResourceType.Planks) + total.GetValueOrDefault(ResourceType.Biofuel);
         }
 
-        public int CountExploredRooms() {
-            _homeCells ??= _rooms.Rooms.Where(r => r.House == _home && r.Storey >= 0).Select(GetMiddle).ToList();
-            return _homeCells.Count(c => _fog.IsExplored(Race.Plants, c) || _fog.IsExplored(Race.Robots, c));
+        // На сколько часов хватит всего топлива одной печке
+        public float CountFuelHours() {
+            Dictionary<ResourceType, int> total = _resources.TotalResources();
+            return _config.FuelHours.Sum(f => total.GetValueOrDefault(f.Type) * f.Hours);
         }
 
-        private static Vector2Int GetMiddle(Room room) {
+        public bool HasSeedsForSprout() {
+            Dictionary<ResourceType, int> total = _resources.TotalResources();
+            return _sproutCost.All(c => total.GetValueOrDefault(c.ResourceType) >= c.Amount);
+        }
+
+        // Где спит больше всего поселенцев расы. null, если спят на улице
+        public Room FindBedroom(Race race) {
+            return ActiveObjects<Bed>.All.Where(b => b.Race == race).Select(b => _rooms.Get(Vector2Int.RoundToInt(b.transform.position))).Where(r => !r.IsOutdoors).GroupBy(r => r).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+        }
+
+        private List<Vector2Int> HomeCells => _homeCells ??= _rooms.Rooms.Where(r => r.House == _home && r.Storey >= 0).Select(GetMiddle).ToList();
+        public int RoomsAtHome => HomeCells.Count;
+
+        public int CountExploredRooms() {
+            return HomeCells.Count(c => _fog.IsExplored(Race.Plants, c) || _fog.IsExplored(Race.Robots, c));
+        }
+
+        public int CountExploredHouses() {
+            _houses ??= _rooms.Rooms.Where(r => r.House != _home && r.Storey >= 0).GroupBy(r => r.House).Select(g => g.Select(GetMiddle).ToList()).ToList();
+            return _houses.Count(h => h.Any(c => _fog.IsExplored(Race.Plants, c) || _fog.IsExplored(Race.Robots, c)));
+        }
+
+        public Vector2Int GetMiddle(Room room) {
             Vector2 center = StartPlaces.GetCenter(room.Cells);
             return room.Cells.OrderBy(c => (c - center).sqrMagnitude).First();
         }

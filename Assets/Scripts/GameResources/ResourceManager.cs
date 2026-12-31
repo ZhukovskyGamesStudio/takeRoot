@@ -15,6 +15,9 @@ public class ResourcesManager : IResourceManager {
     private readonly IStorageService _storages;
     private List<Resource> ResourcesPrefabs ;
     private const int MAX_SPAWN_RADIUS = 6, STACK_RADIUS = 3, MAX_CELLS = 400;
+
+    // Во что в среднем обходится лишняя ходка
+    private const float TRIP_LENGTH = 8f;
     private static readonly Vector2Int[] Sides = { Vector2Int.down, Vector2Int.right, Vector2Int.left, Vector2Int.up };
     private Dictionary<Vector3, Resource> ExistingResourcesOnGround = new();
 
@@ -66,14 +69,32 @@ public class ResourcesManager : IResourceManager {
         resource.gameObject.GetComponent<NetworkObject>().Despawn();
     }
 
-    public IResourceSource FindReachableResource(ResourceType type, IMovable mover) {
+    public IResourceSource FindReachableResource(ResourceType type, IMovable mover) => FindReachableResource(type, mover, 1);
+
+    public IResourceSource FindReachableResource(ResourceType type, IMovable mover, int wanted) {
+        Vector3 from = mover is Component component ? component.transform.position : Vector3.zero;
+        IResourceSource best = null;
+        float bestCost = float.MaxValue;
         foreach (Resource resource in ExistingResourcesOnGround.Values) {
-            if (resource.Type == type && resource.Amount - resource.Reserved > 0 && mover.HasPath(resource.transform.position)) {
-                return resource;
+            if (resource.Type != type || resource.Unreserved <= 0) {
+                continue;
+            }
+
+            float cost = GetHaulCost(from, resource.transform.position, resource.Unreserved, wanted);
+            if (cost < bestCost && mover.HasPath(resource.transform.position)) {
+                best = resource;
+                bestCost = cost;
             }
         }
 
-        return _storages.FindReachableResource(type, mover);
+        IResourceSource stored = _storages.FindReachableResource(type, mover);
+        bool isStoredCloser = stored?.GetPickUpPos(mover) is { } place && GetHaulCost(from, place, stored.Amount - stored.Reserved, wanted) < bestCost;
+        return isStoredCloser ? stored : best;
+    }
+
+    private static float GetHaulCost(Vector3 from, Vector3 to, int available, int wanted) {
+        int trips = Mathf.CeilToInt((float)Mathf.Max(1, wanted) / Mathf.Min(available, Mathf.Max(1, wanted)));
+        return (Storeys.GetWalkDistance(from, to) + TRIP_LENGTH) * trips;
     }
 
     //TODO optimize this

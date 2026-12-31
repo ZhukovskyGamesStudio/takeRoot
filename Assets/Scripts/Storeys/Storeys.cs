@@ -13,6 +13,9 @@ public static class Storeys {
     // Приставная лестница занимает две клетки между нижней и верхней, марш намного длиннее
     private const float LadderReach = 3.5f;
 
+    // Во сколько клеток пути обходится этаж вместе с дорогой до лестницы
+    private const float StairsLength = 15f;
+
     public const int Basement = -1;
 
     private static int _upperStart = 112;
@@ -45,6 +48,12 @@ public static class Storeys {
     public static int GetNext(int storey) => storey < Count - 1 ? storey + 1 : HasBasements ? Basement : 0;
 
     public static int GetGroundY(int y) => y - GetStorey(y) * MapOffset;
+
+    // Сколько примерно идти. По карте до подвала под ногами сотни клеток, и всё лежащее там всегда выходило самым дальним
+    public static float GetWalkDistance(Vector2 from, Vector2 to) {
+        int storeys = GetStorey(to.y) - GetStorey(from.y);
+        return Vector2.Distance(from, new Vector2(to.x, to.y - storeys * MapOffset)) + Mathf.Abs(storeys) * StairsLength;
+    }
 
     public static bool IsStairsStep(Vector2 from, Vector2 to) => GetStorey(from.y) != GetStorey(to.y);
 

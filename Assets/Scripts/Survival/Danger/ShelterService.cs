@@ -22,6 +22,7 @@ namespace Survival {
 
         private readonly Queue<(SimpleNode node, int steps)> _queue = new();
         private readonly HashSet<SimpleNode> _seen = new();
+        private readonly HashSet<Vector2Int> _taken = new();
 
         public IReadOnlyReactiveProperty<bool> IsAlarm => _isAlarm;
 
@@ -69,6 +70,13 @@ namespace Survival {
             IThreat threat = _threats.GetThreat(settler);
             _queue.Clear();
             _seen.Clear();
+            _taken.Clear();
+            foreach (AI.Settler other in ActiveObjects<AI.Settler>.All) {
+                if (other != settler) {
+                    _taken.Add(other.Data.HasMovePos ? Vector2Int.RoundToInt(other.Data.curMovePos) : other.PosOnGrid);
+                }
+            }
+
             _queue.Enqueue((first, 0));
             _seen.Add(first);
             Vector2Int best = start;
@@ -76,7 +84,7 @@ namespace Survival {
             while (_queue.Count > 0 && _seen.Count < MaxCells) {
                 (SimpleNode node, int steps) = _queue.Dequeue();
                 Vector2Int cell = new(node.pos.x, node.pos.y);
-                float score = PathHazards.IsHazard(cell) ? float.MinValue : GetScore(settler, cell, steps, threat);
+                float score = PathHazards.IsHazard(cell) ? float.MinValue : GetScore(cell, steps, threat);
                 if (score > bestScore) {
                     bestScore = score;
                     best = cell;
@@ -101,7 +109,7 @@ namespace Survival {
             return threat != null && Vector2Int.Distance(to, threat.Cell) < TooCloseToThreat && Vector2Int.Distance(to, threat.Cell) < Vector2Int.Distance(from, threat.Cell);
         }
 
-        private float GetScore(AI.Settler settler, Vector2Int cell, int steps, IThreat threat) {
+        private float GetScore(Vector2Int cell, int steps, IThreat threat) {
             // Без погони есть время дойти до места получше
             float score = -steps * (threat == null ? CalmStepCost : StepCost);
             if (Storeys.GetStorey(cell.y) != 0) {
@@ -115,14 +123,7 @@ namespace Survival {
             }
 
             // Разбираются по разным углам, а не встают в одну клетку
-            foreach (AI.Settler other in ActiveObjects<AI.Settler>.All) {
-                Vector2Int place = other.Data.HasMovePos ? Vector2Int.RoundToInt(other.Data.curMovePos) : other.PosOnGrid;
-                if (other != settler && place == cell) {
-                    return score - CrowdedPenalty;
-                }
-            }
-
-            return score;
+            return _taken.Contains(cell) ? score - CrowdedPenalty : score;
         }
 
         public void Dispose() {

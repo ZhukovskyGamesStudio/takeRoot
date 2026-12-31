@@ -17,6 +17,7 @@ namespace Survival {
         private readonly List<(Noise noise, float time)> _noises = new();
         private readonly List<Vector2Int> _litPlaces = new();
         private readonly HashSet<Room> _litRooms = new();
+        private readonly Dictionary<AI.Settler, float> _sparedUntil = new();
         private float _nextLamps;
 
         public int Hurts { get; private set; }
@@ -41,7 +42,7 @@ namespace Survival {
             AI.Settler nearest = null;
             float nearestDistance = float.MaxValue;
             foreach (AI.Settler settler in ActiveObjects<AI.Settler>.All) {
-                if (settler.Mover == null || settler.Data.Dead) {
+                if (settler.Mover == null || settler.Data.Dead || IsSpared(settler)) {
                     continue;
                 }
 
@@ -55,6 +56,8 @@ namespace Survival {
 
             return nearest;
         }
+
+        public bool IsSpared(AI.Settler settler) => _sparedUntil.TryGetValue(settler, out float until) && Time.time < until;
 
         // Тихо сидящего в темноте не увидят, даже проходя мимо
         private float GetSight(AI.Settler settler, Vector2Int cell) {
@@ -138,6 +141,7 @@ namespace Survival {
 
         public void Hurt(AI.Settler settler, float wound) {
             Hurts++;
+            _sparedUntil[settler] = Time.time + _config.SpareSeconds;
             _wounds.Wound(settler, wound, "схватил великан");
         }
 

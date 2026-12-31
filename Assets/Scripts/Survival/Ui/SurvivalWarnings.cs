@@ -17,7 +17,7 @@ namespace Survival {
             _mood = mood;
             _moodConfig = moodConfig;
             foreach (Harm harm in new[] { Harm.Cold, Harm.Heat, Harm.Rust }) {
-                warnings.Add(NotificationType.Alarm, settlers => GetHarmed(harm, settlers));
+                warnings.AddNeed(settlers => GetHarmed(harm, settlers));
             }
 
             warnings.Add(NotificationType.Warning, GetSad);

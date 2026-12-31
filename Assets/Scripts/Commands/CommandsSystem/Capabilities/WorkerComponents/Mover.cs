@@ -25,7 +25,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     public float SpeedFactor { get; set; } = 1f;
 
     private Vector2 _targetPosition;
-    private const float HurryMultiplier = 2f;
+    private const float HurryMultiplier = 2f, StepPause = 0.05f;
 
     private Vector2 _stepTarget;
     private bool _isMoving, _isHurrying;
@@ -138,7 +138,8 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public bool HasPath(Vector2 target) {
-        return _pathfindService.IsReachable(position, target);
+        // На лестнице тело нарисовано посреди стен, и путь оттуда не находится: ношу роняли на первой же ступеньке
+        return _pathfindService.IsReachable(_climber?.Cell ?? position, target);
     }
 
     public void SetMoveTime(float time) {
@@ -187,7 +188,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, StairsClimber.GetDuration(transform.localPosition, target3, moveTime / SpeedFactor), workerAnimator));
         workerAnimator?.ResetToIdle();
         if (!_isHurrying) {
-            yield return new WaitForSeconds(0.1f);
+            yield return new WaitForSeconds(StepPause);
         }
 
         _moveCoroutine = null;

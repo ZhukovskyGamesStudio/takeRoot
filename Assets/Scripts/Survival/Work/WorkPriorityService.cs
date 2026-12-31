@@ -12,6 +12,8 @@ namespace Survival {
         private readonly ITraitService _traits;
         private readonly Dictionary<AI.Settler, Dictionary<WorkType, int>> _chosen = new();
         private readonly List<ExtraWork> _extraWorks = new();
+        private readonly Dictionary<AI.Settler, bool> _isBuilder = new();
+        private readonly Dictionary<Race, int> _metCount = new();
 
         public event Action Changed;
         public int Version { get; private set; }
@@ -50,7 +52,22 @@ namespace Survival {
                 return 3;
             }
 
+            if (work is WorkType.Orders or WorkType.Build && IsBuilder(settler)) {
+                work = work == WorkType.Orders ? WorkType.Build : WorkType.Orders;
+            }
+
             return _config.GetPriority(settler.Race, work);
+        }
+
+        // Приказов обыскать и разобрать всегда в избытке, и до чертежей руки не доходили сутками. Каждый третий сначала строит
+        private bool IsBuilder(AI.Settler settler) {
+            if (!_isBuilder.TryGetValue(settler, out bool isBuilder)) {
+                int number = _metCount.GetValueOrDefault(settler.Race);
+                _metCount[settler.Race] = number + 1;
+                _isBuilder[settler] = isBuilder = number % _config.SettlersPerBuilder == _config.SettlersPerBuilder - 1;
+            }
+
+            return isBuilder;
         }
     }
 }

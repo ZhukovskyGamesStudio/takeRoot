@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AI.Node.Jobs;
 using CodeBase.Services;
 using Survival;
 using UnityEngine;
@@ -39,11 +40,16 @@ namespace AI {
                 return !Needs.Energy.isSleeping && !IsGoingToEat() && CanEat();
             }
 
-            if (HasDirectOrder()) {
+            if (HasDirectOrder() || IsCarrying() && !Needs.SatietyData.IsCritical && !Needs.Energy.IsCriticalTired) {
                 return false;
             }
 
             return CanEat() || Needs.Energy.IsCriticalTired || CanGoToBed() || CanGetCare() || IsAwaitedForCare();
+        }
+
+        // Брошенную на полпути ношу подбирают заново, и одна батарея строилась трое суток. Сначала донесёт
+        private bool IsCarrying() {
+            return Data.buildingTransport.HasResourceInHands || Data.storageTransport.isInHands;
         }
 
         // Короткий приказ игрока поселенец доводит до конца. Стройка и исследования могут длиться сколько угодно
@@ -52,7 +58,7 @@ namespace AI {
         }
 
         private bool IsGoingToEat() {
-            return Data.targets.Cooler || Data.targets.ElectricitySource.Exists();
+            return Data.targets.Cooler || Data.targets.Tap || Data.targets.ElectricitySource.Exists();
         }
 
         private bool CanEat() {
@@ -61,7 +67,7 @@ namespace AI {
             }
 
             return _settler.Race == Race.Plants
-                ? Action_TryFindCoolerWithWater.TryFind(_settler, out _, out _)
+                ? Action_TryFindCoolerWithWater.TryFind(_settler, out _, out _) || Action_TryFindTap.TryFind(_settler, out _, out _)
                 : Action_TryFindElectricitySource.TryFind(_settler, out _, out _);
         }
 

@@ -15,6 +15,7 @@ namespace AI.Node.Jobs {
                 .AddChild(new Action_FindResourceToStore(settler, resources, storages, isSuitable))
                 .AddChild(moveToResource)
                 .AddChild(new Action_PickUpResourceToStore(settler))
+                .AddChild(new Action_GatherToStore(settler, resources, isSuitable))
                 .AddChild(moveToStorage)
                 .AddChild(new Action_StoreInStorage(settler)));
             AddChild(new Action_ClearHaulToStorage(settler, resources));

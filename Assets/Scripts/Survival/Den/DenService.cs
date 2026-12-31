@@ -151,7 +151,7 @@ namespace Survival {
             }
 
             _heart.Recover(hours);
-            if (Bear.State == BearState.Sleeping && Bear.IsAsleep) {
+            if (Bear.IsAsleep) {
                 DisturbSleep(hours);
             }
 
@@ -166,7 +166,7 @@ namespace Survival {
                     continue;
                 }
 
-                if (source.Heat < 0f) {
+                if (source.Heat < 0f && Bear.State != BearState.Hibernating) {
                     _heart.Weaken(_config.ColdPerHour * hours, "там стало холодно");
                 }
 

@@ -9,8 +9,7 @@ namespace AI.Node.Jobs {
         private Settler _settler;
         private readonly ICommandService _commands;
         private float _nextTry;
-        private CommandTarget _yielded;
-        private float _yieldEnd;
+        private float? _yieldEnd;
 
         public Action_FindJob(Settler settler, ICommandService commands) {
             _settler = settler;
@@ -33,6 +32,7 @@ namespace AI.Node.Jobs {
                 return _state = BTNodeState.Failure;
             }
 
+            _yieldEnd = null;
             obj.Data.AssignedSettler = _settler;
             _settler.Data.currJob = obj.Data.CurrentJob;
             _settler.Data.currTarget = obj;
@@ -40,22 +40,25 @@ namespace AI.Node.Jobs {
         }
 
         // Приказ уступают тому, кто свободен и стоит ближе, иначе первым его берёт кто-то с другого конца дома.
-        // Недолго: ближний может быть занят своими нуждами
+        // Один раз и недолго: пока уступал каждый новый приказ заново, старые приказы ждали сутками, а поселенец носил вещи
         private bool ShouldYield(CommandTarget job) {
-            if (_yielded == job && Time.time >= _yieldEnd) {
+            if (Time.time >= _yieldEnd) {
                 return false;
             }
 
             Vector3 place = job.transform.position;
-            float distance = (_settler.transform.position - place).sqrMagnitude;
-            bool isCloserFree = ActiveObjects<Settler>.All.Any(s => s != _settler && s.Race == _settler.Race && !s.Data.Dead && s.Data.currJob == JobType.None &&
-                (s.transform.position - place).sqrMagnitude < distance && job.InteractPositions.Any(pos => s.Mover.HasPath(pos)));
-            if (isCloserFree && _yielded != job) {
-                _yielded = job;
-                _yieldEnd = Time.time + YieldTime;
+            float distance = Storeys.GetWalkDistance(_settler.transform.position, place);
+            bool isCloserFree = ActiveObjects<Settler>.All.Any(s => s != _settler && s.Race == _settler.Race && IsFree(s.Data) &&
+                Storeys.GetWalkDistance(s.transform.position, place) < distance && job.InteractPositions.Any(pos => s.Mover.HasPath(pos)));
+            if (isCloserFree) {
+                _yieldEnd ??= Time.time + YieldTime;
             }
 
             return isCloserFree;
+        }
+
+        private static bool IsFree(SettlerData data) {
+            return !data.Dead && data.currJob == JobType.None && !data.needs.Value.Energy.isSleeping && data.buildingTransport.buildingBlueprint == null && data.storageTransport.storage == null;
         }
 
         // Чужой или недоступный приказ не должен блокировать остальные. Перенос предметов делает Job_HaulToStorage

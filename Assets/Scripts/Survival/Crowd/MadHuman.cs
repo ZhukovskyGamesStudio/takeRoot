@@ -121,7 +121,7 @@ namespace Survival {
         }
 
         private void Chase() {
-            if (Prey == null || Prey.Data.Dead || _moodTime > _config.ChaseSeconds || Storeys.GetStorey(Prey.PosOnGrid.y) != 0 ||
+            if (Prey == null || Prey.Data.Dead || _senses.IsSpared(Prey) || _moodTime > _config.ChaseSeconds || Storeys.GetStorey(Prey.PosOnGrid.y) != 0 ||
                 !_walker.GoTo(Prey.PosOnGrid, true, PathLimit)) {
                 LoseInterest();
                 return;
@@ -132,7 +132,7 @@ namespace Survival {
                 _animator.PlayAttack();
                 _isAnimatedWalk = false;
                 AI.Settler victim = Prey;
-                LoseInterest();
+                LoseInterest(_config.SatedSeconds);
                 _senses.Hurt(victim, _config.HitWound);
             }
         }
@@ -143,9 +143,11 @@ namespace Survival {
             LoseInterest();
         }
 
-        private void LoseInterest() {
+        private void LoseInterest() => LoseInterest(_config.IgnoreSeconds);
+
+        private void LoseInterest(float ignoreSeconds) {
             Prey = null;
-            _ignoreUntil = Time.time + _config.IgnoreSeconds;
+            _ignoreUntil = Time.time + ignoreSeconds;
             _walker.Stop();
             _habit.Return(_walker);
             Enter(Mood.Walking);

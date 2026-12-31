@@ -28,7 +28,7 @@ public class Action_TryFindElectricitySource : BTNode {
 
     public static bool TryFind(AI.Settler settler, out IChargingPlace source, out Vector3 position) {
         Vector2 from = settler.transform.position;
-        foreach (IChargingPlace place in ActiveObjects<IChargingPlace>.All.Where(p => p.IsWorthGoing && (p.User == null || p.User == settler)).OrderBy(p => (p.Position - from).sqrMagnitude)) {
+        foreach (IChargingPlace place in ActiveObjects<IChargingPlace>.All.Where(p => p.IsWorthGoing && (p.User == null || p.User == settler)).OrderBy(p => Storeys.GetWalkDistance(from, p.Position))) {
             if (place.TryGetReachablePlace(settler, out position)) {
                 source = place;
                 return true;

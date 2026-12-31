@@ -3,6 +3,11 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public class CommandService : ICommandService {
+    // Каждая секунда ожидания будто бы приближает приказ, иначе дальние не выполнят никогда: рядом всегда найдётся новый
+    private const float CloserPerSecond = 0.15f;
+
+    private readonly Dictionary<int, float> _givenAt = new();
+
     public Dictionary<int, CommandTarget> JobTargets { get; } = new();
 
     public void HandleCommandRequest(CommandType type, bool withSelectedSettler) {
@@ -31,8 +36,8 @@ public class CommandService : ICommandService {
     public CommandTarget GetNearestJob(Vector2 from, Func<CommandTarget, bool> isSuitable) {
         CommandTarget nearest = null;
         float best = float.MaxValue;
-        foreach (CommandTarget target in JobTargets.Values) {
-            float distance = ((Vector2)target.transform.position - from).sqrMagnitude;
+        foreach ((int id, CommandTarget target) in JobTargets) {
+            float distance = Storeys.GetWalkDistance(from, target.transform.position) - (Time.time - _givenAt[id]) * CloserPerSecond;
             if (distance < best && !target.Data.Reserved && isSuitable(target)) {
                 nearest = target;
                 best = distance;
@@ -44,9 +49,11 @@ public class CommandService : ICommandService {
 
     public void RegisterJob(int id, CommandTarget target) {
         JobTargets.Add(id, target);
+        _givenAt[id] = Time.time;
     }
 
     public void UnregisterJob(int targetId) {
         JobTargets.Remove(targetId);
+        _givenAt.Remove(targetId);
     }
 }

@@ -25,6 +25,9 @@ namespace AI {
             base.OnNetworkPostSpawn();
             Mover = GetComponent<IZombieMover>();
             Attacker = GetComponent<IZombieAttacker>();
+            ZombieAnimator animator = GetComponentInChildren<ZombieAnimator>();
+            Mover.Init(animator);
+            Attacker.Init(animator);
             _root = new BTRoot_Zombie(this, ServiceLocator.Container.Single<ISettlersService>());
             _update = ServiceLocator.Container.Single<IUpdateService>();
             if (IsHost) {
@@ -85,6 +88,7 @@ namespace AI {
 
         private void OnDisable() {
             ActiveObjects<Zombie>.Remove(this);
+            _update?.Unregister(this);
         }
     }
 }

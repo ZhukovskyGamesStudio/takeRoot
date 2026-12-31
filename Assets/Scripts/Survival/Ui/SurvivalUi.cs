@@ -26,7 +26,9 @@ namespace Survival {
 
             IUpdateService update = Single<IUpdateService>();
             new WeatherPresenter(view.Weather, _config, Single<IWeatherService>(), Single<ICityDecayService>(), Single<ICrowdService>(), Single<IShelterService>(), Single<INetworkService>(), update);
-            new GoalsPresenter(view.Goals, _config, Single<IGoalService>(), Single<INetworkService>(), update);
+            IConfigsProvider configs = Single<IConfigsProvider>();
+            GoalPing ping = GoalPing.Create(configs.FogOfWarConfig.ExploreMarkPrefab.sprite, configs.Survival.Den.MarkMaterial);
+            new GoalsPresenter(view.Goals, _config, Single<IGoalService>(), Single<INetworkService>(), Single<ICameraMovementService>(), ping, update);
             new MoodPresenter(view.Mood, _config, mood, Single<IMoodService>(), Single<IHealthService>(), Single<IWoundService>(), Single<ITraitService>(), Single<ISelectionService>(), Single<INetworkService>(), update);
             new RoomCardPresenter(view.RoomCard, _config, new RoomHighlight(_config.LensMaterial, Single<IFogOfWarService>()), Single<IRoomService>(), Single<IClimateService>(), Single<IInputService>(),
                 Single<ISelectionService>(), Single<INetworkService>(), Single<IFogOfWarService>(), Single<IOverlayService>(), Single<IDenService>(), Single<IAnomalyService>(), _canvas.PanelTogglesView.Toggles.Values, update);

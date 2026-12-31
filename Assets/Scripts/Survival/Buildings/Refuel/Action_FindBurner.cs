@@ -33,7 +33,7 @@ namespace AI.Node.Jobs {
 
         private bool TryReserve(Burner burner) {
             foreach (ResourceType type in burner.Fuels) {
-                IResourceSource source = _resources.FindReachableResource(type, _settler.Mover);
+                IResourceSource source = _resources.FindReachableResource(type, _settler.Mover, burner.GetMissingAmount(type));
                 int amount = source == null ? 0 : Mathf.Min(burner.GetMissingAmount(type), source.Amount - source.Reserved);
                 if (amount <= 0 || source.GetPickUpPos(_settler.Mover) is not { } position) {
                     continue;

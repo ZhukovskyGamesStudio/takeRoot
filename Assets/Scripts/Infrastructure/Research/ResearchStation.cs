@@ -21,6 +21,16 @@ public class ResearchStation : NetworkBehaviour, IWorkplace {
     public Transform robotInteractPosition;
     private CommandTarget _commandTarget;
 
+    private const float AbandonTime = 60f;
+    private float _abandonedUntil;
+
+    // Напарник не пришёл: какое-то время начинать здесь в одиночку не стоит
+    public bool IsAbandoned => Time.time < _abandonedUntil;
+
+    public void Abandon() => _abandonedUntil = Time.time + AbandonTime;
+
+    public AI.Settler GetResearcher(Race race) => race == Race.Plants ? plantResearcher : robotResearcher;
+
     private IResearchService _researches;
 
     protected override void OnNetworkPostSpawn() {

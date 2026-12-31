@@ -47,6 +47,10 @@ namespace Survival {
         public float WarningSpeed = 0.9f, SevereSpeed = 0.6f;
         public float ThirstHpLossPerHour = 8f, NeglectHpLossPerHour = 2f, HpRecoveryPerHour = 2f;
 
+        // Без ухода слабеют, но сам по себе он не убивает: добивают холод, жажда и раны
+        [Range(0f, 1f)]
+        public float NeglectHpFloor = 0.4f;
+
         // На жаре растение сохнет, на морозе у робота садится батарея
         public float ExtremeThirst = 1.6f;
 
@@ -63,10 +67,14 @@ namespace Survival {
             new WorkDefault(WorkType.Research, 2, 2),
             new WorkDefault(WorkType.Craft, 2, 2),
             new WorkDefault(WorkType.Farm, 3, 1),
-            new WorkDefault(WorkType.Build, 2, 2),
+            new WorkDefault(WorkType.Build, 3, 3),
             new WorkDefault(WorkType.Haul, 2, 2),
             new WorkDefault(WorkType.Care, 3, 3)
         };
+
+        [Tooltip("Один строитель на столько поселенцев каждой расы: стройка у него важнее приказов")]
+        [Min(1)]
+        public int SettlersPerBuilder = 3;
 
         public int GetPriority(Race race, WorkType work) {
             WorkDefault found = Works.Find(w => w.Work == work);
