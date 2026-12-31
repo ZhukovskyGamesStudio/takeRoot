@@ -1165,3 +1165,7 @@
 Здесь единственный проход	This is the only way through
 Мебель запрёт поселенцев. Оставьте им дорогу	Furniture would lock settlers in. Leave them a way out
 Чертёж остаётся: как только путь откроется, его построят	The blueprint stays: it will be built as soon as the way opens
+Печка погасла, а топливо есть	The stove went out though there is fuel
+Печка погасла: топить нечем	The stove went out: nothing to burn
+Подбросить некому: поднимите кому-нибудь приоритет «вода и ток»	Nobody is free to stoke it: raise somebody's "water and power" priority
+Ищите уголь в подвалах и сараях, разбирайте мебель на доски	Look for coal in basements and sheds, take furniture apart for planks

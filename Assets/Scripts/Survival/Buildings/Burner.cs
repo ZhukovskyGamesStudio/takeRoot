@@ -43,6 +43,9 @@ namespace Survival {
 
         public float HoursLeft { get; private set; }
 
+        // Сколько часов в комнате холодно, а огня нет
+        public float HoursCold { get; private set; }
+
         // Кто уже несёт топливо: второй не нужен
         public AI.Settler Stoker { get; set; }
 
@@ -106,6 +109,8 @@ namespace Survival {
                 HoursLeft = Mathf.Max(0f, HoursLeft - _clock.ToHours(Time.deltaTime) * BurnRate);
                 ShowFuel();
             }
+
+            HoursCold = IsOn && HoursLeft <= 0f && !_isWarmEnough && _enoughWarmth > 0f ? HoursCold + _clock.ToHours(Time.deltaTime) : 0f;
         }
 
         private float GetHours(ResourceType type) => _fuels.Find(f => f.Type == type)?.Hours ?? 0f;

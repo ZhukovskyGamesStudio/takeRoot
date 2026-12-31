@@ -17,6 +17,7 @@ namespace Survival {
             AddLenses();
             NameLensButtons();
             MoodConfig mood = Single<IConfigsProvider>().Survival.Mood;
+            new StoveWarning(Single<IWarningsService>(), Single<IResourceManager>());
             new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<IGoalService>(), Single<IPopulationService>());
 
             SurvivalUiView view = Object.Instantiate(_config.View, _canvas.transform, false);
