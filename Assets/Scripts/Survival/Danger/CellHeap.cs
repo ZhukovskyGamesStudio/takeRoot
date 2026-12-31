@@ -20,37 +20,43 @@ namespace Survival {
             int index = _items.Count - 1;
             while (index > 0) {
                 int parent = (index - 1) / 2;
-                if (_items[parent].key <= _items[index].key) {
+                if (_items[parent].key <= key) {
                     break;
                 }
 
-                (_items[parent], _items[index]) = (_items[index], _items[parent]);
+                _items[index] = _items[parent];
                 index = parent;
             }
+
+            _items[index] = (cell, key);
         }
 
-        public int Pop() {
-            int top = _items[0].cell;
-            _items[0] = _items[^1];
+        public int Pop(out float key) {
+            (int top, float topKey) = _items[0];
+            key = topKey;
+            (int cell, float key) last = _items[^1];
             _items.RemoveAt(_items.Count - 1);
+            if (_items.Count == 0) {
+                return top;
+            }
+
             int index = 0;
             while (true) {
                 int child = index * 2 + 1;
-                if (child >= _items.Count) {
-                    return top;
-                }
-
                 if (child + 1 < _items.Count && _items[child + 1].key < _items[child].key) {
                     child++;
                 }
 
-                if (_items[index].key <= _items[child].key) {
-                    return top;
+                if (child >= _items.Count || last.key <= _items[child].key) {
+                    break;
                 }
 
-                (_items[index], _items[child]) = (_items[child], _items[index]);
+                _items[index] = _items[child];
                 index = child;
             }
+
+            _items[index] = last;
+            return top;
         }
     }
 }
