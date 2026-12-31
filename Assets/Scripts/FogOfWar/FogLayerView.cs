@@ -1,6 +1,6 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -9,6 +9,9 @@ public class FogLayerView {
     private const int TilesPerCell = FogOfWarService.TILES_PER_CELL;
     private const float FadeTime = 0.6f;
     private const int UploadedRows = 64;
+
+    // Столько рядов клеток рисуется за один шаг
+    private const int RowsInStep = 8;
 
     private static readonly int Mask = Shader.PropertyToID("_FogMask");
     private static readonly int PreviousMask = Shader.PropertyToID("_PreviousFogMask");
@@ -19,8 +22,9 @@ public class FogLayerView {
     private readonly Tilemap _tilemap;
     private readonly SpriteRenderer _renderer;
     private readonly Material _material;
-    private readonly RectInt _tiles;
-    private readonly byte[] _pixels, _shownPixels;
+    private readonly RectInt _cells, _tiles;
+    // Новая маска рисуется по частям, а показывается разом
+    private readonly byte[] _pixels, _shownPixels, _nextPixels;
 
     private readonly Texture2D _mask, _previousMask;
     private readonly RowsUploader<byte> _maskUploader, _previousMaskUploader;
@@ -28,15 +32,17 @@ public class FogLayerView {
     // Что нарисовано сейчас. Карта со всеми этажами огромная, а за шаг поселенца меняется пара десятков строк
     private readonly CellMask _drawnCells, _drawnClimbers;
     private readonly bool[] _isRowOutdated, _isRowFading;
-    private IReadOnlyList<RectInt> _drawnAreas;
+    private IReadOnlyList<RectInt> _drawnAreas = System.Array.Empty<RectInt>();
     private float _fade = 1f;
 
     // Тайлмап остаётся владельцем слоя: от него берём порядок отрисовки и цвет, который меняет админка
     public FogLayerView(Tilemap tilemap, Material material, RectInt cells) {
         _tilemap = tilemap;
+        _cells = cells;
         _tiles = new RectInt(cells.position * TilesPerCell, cells.size * TilesPerCell);
         _pixels = new byte[_tiles.width * _tiles.height];
         _shownPixels = new byte[_pixels.Length];
+        _nextPixels = new byte[_pixels.Length];
         System.Array.Fill(_shownPixels, byte.MaxValue);
         System.Array.Fill(_pixels, byte.MaxValue);
         _mask = CreateMask();
@@ -68,32 +74,70 @@ public class FogLayerView {
         _renderer.sortingOrder = tilemapRenderer.sortingOrder;
         _material.SetVector(MaskRect, new Vector4(min.x, min.y, size.x, size.y));
 
+        System.Array.Fill(_isRowOutdated, true);
         CellMask nothing = new(cells);
-        Draw(nothing, nothing, System.Array.Empty<RectInt>());
+        for (IEnumerator work = Prepare(nothing, nothing, _drawnAreas); work.MoveNext();) { }
+
+        Show();
         _fade = 1f;
     }
 
+    // Готовит новую маску, а на экране она появится после Show. Брошенная на полпути работа доделывается в следующий раз.
     // Там, где лежат верхние этажи и подвалы, туман закрывает только foggedAreas в клетках: между домами видно улицу внизу или землю
-    public void Draw(CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
-        if (!FindOutdatedRows(clearCells, climberCells, foggedAreas)) {
+    public IEnumerator Prepare(CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
+        FindOutdatedRows(clearCells, climberCells, foggedAreas);
+        int drawn = 0;
+        for (int row = 0; row < _isRowOutdated.Length; row++) {
+            if (!_isRowOutdated[row]) {
+                continue;
+            }
+
+            for (int i = 0; i < TilesPerCell; i++) {
+                DrawTiles(row * TilesPerCell + i);
+            }
+
+            if (++drawn % RowsInStep == 0) {
+                yield return null;
+            }
+        }
+    }
+
+    public void Show() {
+        if (System.Array.IndexOf(_isRowOutdated, true) < 0) {
             return;
         }
 
-        Parallel.For(0, _isRowOutdated.Length, KeepShownFog);
+        for (int row = 0; row < _isRowFading.Length; row++) {
+            KeepShownFog(row);
+        }
+
         Upload(_previousMaskUploader, _shownPixels, _isRowFading);
-        Parallel.For(0, _isRowOutdated.Length, row => DrawRow(row, clearCells, climberCells, foggedAreas));
+        for (int row = 0; row < _isRowOutdated.Length; row++) {
+            if (_isRowOutdated[row]) {
+                int length = TilesPerCell * _tiles.width;
+                System.Array.Copy(_nextPixels, row * length, _pixels, row * length, length);
+            }
+
+            // Недокончённый переход продолжается с того, что видно, даже если сам ряд больше не меняется
+            _isRowFading[row] = _isRowOutdated[row] || _isRowFading[row] && _fade < 1f;
+        }
+
         Upload(_maskUploader, _pixels, _isRowOutdated);
-        // Дальше плавно меняются только эти строки, а у остальных прошлая маска совпадает с новой
-        System.Array.Copy(_isRowOutdated, _isRowFading, _isRowFading.Length);
+        System.Array.Clear(_isRowOutdated, 0, _isRowOutdated.Length);
         _fade = 0f;
         // Сразу, а не в следующем кадре: иначе новая маска на кадр покажется целиком
         _material.SetFloat(Blend, _fade);
     }
 
     // Клетка видна или нет ещё и по соседям, поэтому вместе со строкой устарели соседние
-    private bool FindOutdatedRows(CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
-        bool areAreasChanged = _drawnAreas == null || !_drawnAreas.SequenceEqual(foggedAreas), isAny = areAreasChanged;
-        System.Array.Fill(_isRowOutdated, areAreasChanged);
+    private void FindOutdatedRows(CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
+        foreach (RectInt area in _drawnAreas.Except(foggedAreas).Concat(foggedAreas.Except(_drawnAreas))) {
+            for (int row = Mathf.Max(0, area.yMin - _cells.y); row < Mathf.Min(_cells.height, area.yMax - _cells.y); row++) {
+                _isRowOutdated[row] = true;
+            }
+        }
+
+        _drawnAreas = foggedAreas;
         for (int row = 0; row < _isRowOutdated.Length; row++) {
             if (_drawnCells.IsRowEqual(clearCells, row) && _drawnClimbers.IsRowEqual(climberCells, row)) {
                 continue;
@@ -101,14 +145,10 @@ public class FogLayerView {
 
             _drawnCells.CopyRow(clearCells, row);
             _drawnClimbers.CopyRow(climberCells, row);
-            isAny = true;
             for (int near = Mathf.Max(0, row - 1); near <= Mathf.Min(_isRowOutdated.Length - 1, row + 1); near++) {
                 _isRowOutdated[near] = true;
             }
         }
-
-        _drawnAreas = foggedAreas;
-        return isAny;
     }
 
     private void Upload(RowsUploader<byte> uploader, byte[] pixels, bool[] rows) {
@@ -120,34 +160,24 @@ public class FogLayerView {
         }
     }
 
-    private void DrawRow(int row, CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
-        if (!_isRowOutdated[row]) {
-            return;
-        }
-
-        for (int i = 0; i < TilesPerCell; i++) {
-            DrawTiles(row * TilesPerCell + i, clearCells, climberCells, foggedAreas);
-        }
-    }
-
-    private void DrawTiles(int row, CellMask clearCells, CellMask climberCells, IReadOnlyList<RectInt> foggedAreas) {
+    private void DrawTiles(int row) {
         int start = row * _tiles.width, y = row + _tiles.y;
-        System.Array.Fill(_pixels, Storeys.GetStorey(y / (float)TilesPerCell) != 0 ? (byte)0 : byte.MaxValue, start, _tiles.width);
-        foreach (RectInt area in foggedAreas) {
+        System.Array.Fill(_nextPixels, Storeys.GetStorey(y / (float)TilesPerCell) != 0 ? (byte)0 : byte.MaxValue, start, _tiles.width);
+        foreach (RectInt area in _drawnAreas) {
             if (y >= area.yMin * TilesPerCell && y < area.yMax * TilesPerCell) {
-                System.Array.Fill(_pixels, byte.MaxValue, start + area.xMin * TilesPerCell - _tiles.x, area.width * TilesPerCell);
+                System.Array.Fill(_nextPixels, byte.MaxValue, start + area.xMin * TilesPerCell - _tiles.x, area.width * TilesPerCell);
             }
         }
 
         int cellY = Mathf.FloorToInt((float)y / TilesPerCell), sideY = y - cellY * TilesPerCell == 0 ? -1 : 1;
         for (int column = 0; column < _tiles.width; column++) {
-            if (_pixels[start + column] == 0) {
+            if (_nextPixels[start + column] == 0) {
                 continue;
             }
 
             int x = column + _tiles.x, cellX = Mathf.FloorToInt((float)x / TilesPerCell), sideX = x - cellX * TilesPerCell == 0 ? -1 : 1;
-            if (IsInner(clearCells, cellX, cellY, sideX, sideY) || !climberCells.IsEmpty && IsInner(climberCells, cellX, cellY, sideX, sideY)) {
-                _pixels[start + column] = 0;
+            if (IsInner(_drawnCells, cellX, cellY, sideX, sideY) || !_drawnClimbers.IsEmpty && IsInner(_drawnClimbers, cellX, cellY, sideX, sideY)) {
+                _nextPixels[start + column] = 0;
             }
         }
     }
@@ -169,8 +199,6 @@ public class FogLayerView {
             return;
         }
 
-        // Недокончённый переход продолжается с того, что видно, даже если сама строка больше не меняется
-        _isRowOutdated[row] = true;
         for (int i = start; i < start + length; i++) {
             if (_shownPixels[i] != _pixels[i]) {
                 _shownPixels[i] = (byte)Mathf.RoundToInt(Mathf.Lerp(_shownPixels[i], _pixels[i], _fade));

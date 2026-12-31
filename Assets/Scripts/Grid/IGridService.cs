@@ -6,6 +6,9 @@ public interface IGridService : IService {
     event Action OnObstaclesChanged;
     IEnumerable<GridObject> Obstacles { get; }
 
+    // Двери и прочее, за что не видно. Их десятки, а мебели тысячи
+    IReadOnlyCollection<GridObject> ViewBlockers { get; }
+
     // Стены сгенерированных домов, у которых нет своих объектов
     IReadOnlyCollection<Vector2Int> Walls { get; }
 

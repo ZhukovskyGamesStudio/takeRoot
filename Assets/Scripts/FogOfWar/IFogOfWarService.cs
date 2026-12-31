@@ -15,6 +15,9 @@
         public event Action OnWallsChanged;
         public bool IsWallFull(Vector2Int cell);
 
+        // Пока идёт OnWallsChanged: ряды клеток, где стены срезало или вернуло
+        public IReadOnlyCollection<int> ChangedWallRows { get; }
+
         // На стену повесили или сняли с неё что-то новое
         public void RefreshDecors();
 
