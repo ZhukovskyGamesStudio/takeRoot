@@ -39,7 +39,7 @@ namespace Survival {
         private IClimateService _climate;
         private IRoomService _rooms;
         private GridObject _gridObject;
-        private bool _isWarmEnough;
+        private bool _isWarmEnough, _wasLit;
 
         public float HoursLeft { get; private set; }
 
@@ -49,7 +49,7 @@ namespace Survival {
         public static bool IsAnyDying => ActiveObjects<Burner>.All.Any(b => b.NeedsFuel && b.IsDying);
         public bool IsDying => HoursLeft < DyingHours && _enoughWarmth > 0f && !_isWarmEnough;
 
-        // Сколько часов в комнате холодно, а огня нет
+        // Сколько часов в комнате холодно, а огня нет. Только что построенная печка ещё не погасла
         public float HoursCold { get; private set; }
 
         // Кто уже несёт топливо: второй не нужен
@@ -119,7 +119,8 @@ namespace Survival {
                 ShowFuel();
             }
 
-            HoursCold = IsOn && HoursLeft <= 0f && !_isWarmEnough && _enoughWarmth > 0f ? HoursCold + _clock.ToHours(Time.deltaTime) : 0f;
+            _wasLit |= HoursLeft > 0f;
+            HoursCold = _wasLit && IsOn && HoursLeft <= 0f && !_isWarmEnough && _enoughWarmth > 0f ? HoursCold + _clock.ToHours(Time.deltaTime) : 0f;
         }
 
         private float GetHours(ResourceType type) => _fuels.Find(f => f.Type == type)?.Hours ?? 0f;
