@@ -69,12 +69,12 @@ namespace Survival {
             return null;
         }
 
-        // Не под столом и не за окном ближней стены: та рисуется поверх четырёх клеток
+        // Не под столом, не за шкафом и не за окном ближней стены: всё это рисуется поверх четырёх клеток за собой
         private bool IsClearFloor(Vector2Int center, Room room) {
             for (int x = -2; x <= 2; x++) {
                 for (int y = -WallCover; y <= 1; y++) {
                     Vector2Int cell = center + new Vector2Int(x, y);
-                    if (!room.Cells.Contains(cell) || y >= -1 && _grid.IsOccupiedPos(cell.x, cell.y)) {
+                    if (!room.Cells.Contains(cell) || _grid.IsOccupiedPos(cell.x, cell.y)) {
                         return false;
                     }
                 }
