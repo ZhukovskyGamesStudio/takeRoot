@@ -281,7 +281,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private void CheckObstacles() {
         _guard ??= new WorkplaceGuard(_grid, _buildingService.Blueprints);
-        SetCanPlaceClientRpc(_placement == null ? _grid.CanBuild(_gridObject) && _guard.Allows(_gridObject, GetWorkplaces()) : CanFitHere());
+        SetCanPlaceClientRpc(_placement == null ? _grid.CanBuild(_gridObject) && _guard.Allows(_gridObject, GetWorkplaces()) && _guard.KeepsPassages(_gridObject) : CanFitHere());
     }
 
     private bool CanFitHere() {
@@ -312,7 +312,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private void TryPlaceBuildingBlueprint() {
         if (!_canPlace) {
             if (IsHost && _placement == null && _grid.CanBuild(_gridObject)) {
-                ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, "Здесь стоит работник, место занято", transform.position, "К станкам и кроватям нужно подойти. Поставьте чертёж рядом");
+                bool isPassage = _guard.Allows(_gridObject, GetWorkplaces());
+                ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, isPassage ? "Здесь единственный проход" : "Здесь стоит работник, место занято", transform.position,
+                    isPassage ? "Мебель запрёт поселенцев. Оставьте им дорогу" : "К станкам и кроватям нужно подойти. Поставьте чертёж рядом");
             }
 
             return;

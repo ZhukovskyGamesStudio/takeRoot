@@ -7,6 +7,7 @@ using UnityEngine;
 public class WorkplaceGuard {
     private readonly IGridService _grid;
     private readonly HashSet<Vector2Int> _busy = new();
+    private readonly PassageGuard _passages;
 
     public WorkplaceGuard(IGridService grid, IEnumerable<BuildingBlueprint> blueprints) {
         _grid = grid;
@@ -21,6 +22,8 @@ public class WorkplaceGuard {
                 _busy.UnionWith(blueprint.WorkplaceCells);
             }
         }
+
+        _passages = new PassageGuard(_busy);
     }
 
     // Рабочие клетки постройки, стоящей в position. Префабу позицию тоже можно задать любую
@@ -38,6 +41,8 @@ public class WorkplaceGuard {
         List<Vector2Int> body = blueprint.GetObjectPositions().Select(p => Vector2Int.RoundToInt(p)).ToList();
         return !body.Any(_busy.Contains) && IsWorkable(RaceFlags.Plants, body, own) && IsWorkable(RaceFlags.Robots, body, own);
     }
+
+    public bool KeepsPassages(GridObject blueprint) => _passages.Allows(blueprint);
 
     private bool IsWorkable(RaceFlags race, List<Vector2Int> body, IReadOnlyCollection<(Vector2Int cell, RaceFlags races)> own) {
         List<Vector2Int> cells = own.Where(p => (p.races & race) != 0).Select(p => p.cell).ToList();

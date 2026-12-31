@@ -1162,3 +1162,5 @@
 стол (вкладка «станции»)	table (stations tab)
 Здесь стоит работник, место занято	A worker stands here, the spot is taken
 К станкам и кроватям нужно подойти. Поставьте чертёж рядом	Stations and beds need room to walk up to. Place the blueprint nearby
+Здесь единственный проход	This is the only way through
+Мебель запрёт поселенцев. Оставьте им дорогу	Furniture would lock settlers in. Leave them a way out
