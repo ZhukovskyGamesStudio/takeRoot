@@ -162,7 +162,7 @@ namespace LevelGeneration {
             }
 
             // Перед проходом ничего не поставят, и высокая трава в нём не растёт
-            _plan.Paths.UnionWith(new RectInt(opening.xMin - 1, opening.y - 2, opening.width + 2, 5).GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
+            _plan.Passes.UnionWith(new RectInt(opening.xMin - 1, opening.y - 2, opening.width + 2, 5).GetCells());
         }
 
         private void Clear(GatePlan gate) {

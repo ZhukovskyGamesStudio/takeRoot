@@ -28,6 +28,9 @@ namespace LevelGeneration {
         // Калитки и ворота в заборах частных домов
         public readonly List<GatePlan> Gates = new();
 
+        // Земля у проходов в заборах: трава примята, вещей не ставят. Это не дорожка: снег на ней лежит, и сажать можно
+        public readonly HashSet<Vector2Int> Passes = new();
+
         // Проёмы без створок
         public readonly List<RectInt> Gaps = new();
         public readonly List<PlacedHouse> Houses = new();
@@ -153,7 +156,7 @@ namespace LevelGeneration {
         // Ни стены, ни забора, ни вещи: здесь ходят и ездят
         public bool IsWalkable(Vector2Int cell) => Area.Contains(cell) && !_built.Contains(cell) && !_occupied.Contains(cell);
 
-        public bool IsBuilt(Vector2Int cell) => _built.Contains(cell) || RoadCells.Contains(cell) || Paths.Contains(cell);
+        public bool IsBuilt(Vector2Int cell) => _built.Contains(cell) || RoadCells.Contains(cell) || Paths.Contains(cell) || Passes.Contains(cell);
 
         public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
 
@@ -359,8 +362,8 @@ namespace LevelGeneration {
         public PlacedHouse Owner;
         public FurniturePlan Item;
 
-        // Створка открывается во двор: где улица сверху, вниз по экрану. Ворота такими не нарисованы. У самого дома створка легла бы на ступени
-        public bool CanOpen => IsDown ? !IsCar : IsCar || ToHouse is < 0 or >= Leaf + Steps || !IsAtDoor;
+        // Створка открывается к дому: где он ниже забора, вниз по экрану. Ворота такими не нарисованы. У самого дома створка легла бы на ступени
+        public bool CanOpen => IsDown ? !IsCar : IsCar || ToHouse >= Leaf + Steps || !IsAtDoor;
 
         public FurnitureType Type => (IsCar, IsOpen) switch {
             (true, true) => FurnitureType.CarGateOpen,
@@ -378,7 +381,7 @@ namespace LevelGeneration {
         // У самых ступеней не встанет и закрытая
         public bool IsAtSteps => !Owner.IsStreetOnNorth && ToHouse is >= 0 and <= Steps;
 
-        private bool IsDown => Owner.IsStreetOnNorth;
+        private bool IsDown => ToHouse < 0;
 
         private bool IsAtDoor => Owner.Plan.Passages.Any(p => p.IsEntrance && Owner.Position.x + p.Area.xMin - 1 < Area.xMax && Owner.Position.x + p.Area.xMax + 1 > Area.xMin);
 

@@ -45,7 +45,7 @@ namespace LevelGeneration {
             _area = plan.Area;
             System.Random random = new(seed);
             _shift = new Vector2(random.Next(1000), random.Next(1000));
-            _toTrodden = GetDistances(plan.RoadCells.Concat(plan.Paths).Concat(plan.Trails.SelectMany(t => t.GetCells())).Concat(plan.Surfaces.Concat(plan.Lots).SelectMany(s => s.GetCells())));
+            _toTrodden = GetDistances(plan.RoadCells.Concat(plan.Paths).Concat(plan.Passes).Concat(plan.Trails.SelectMany(t => t.GetCells())).Concat(plan.Surfaces.Concat(plan.Lots).SelectMany(s => s.GetCells())));
             // Круг под деревом виден под наклоном и потому вдвое ниже, чем шире. Под берёзой и яблоней он меньше
             _toTrunk = GetDistances(plan.Objects.Where(o => o.Type == FurnitureType.RegularTree && o.View is < AppleTree or >= OldTree and < Shrub).SelectMany(o => o.Footprint.GetCells()), 2f,
                 plan.Objects.Where(o => o.Type == FurnitureType.Birch || o.Type == FurnitureType.RegularTree && o.View is >= AppleTree and < OldTree).SelectMany(o => o.Footprint.GetCells()), 1.8f);
