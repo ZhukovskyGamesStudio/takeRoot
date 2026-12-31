@@ -27,6 +27,9 @@ namespace Survival {
         [Header("Срыв и вдохновение: часы и шанс в час")]
         public float HoursBeforeBreakdown = 1f;
         public float BreakdownChance = 0.35f, BreakdownHours = 3f, CalmHours = 24f, CalmMood = 25f;
+
+        // После срыва столько часов нового не будет: игрок успевает помочь
+        public float BreakdownPause = 12f;
         public float HoursBeforeInspiration = 3f;
         public float InspirationChance = 0.08f, InspirationHours = 5f, InspirationPause = 24f;
 
@@ -40,6 +43,10 @@ namespace Survival {
         public float HeatPerDegree = 0.006f, HeatBase = 0.03f;
         public float RustInRain = 0.07f, RustInDamp = 0.03f;
         public float RecoveryPerHour = 0.2f, RustRecoveryPerHour = 0.04f;
+
+        // Во влажном, но не сыром воздухе ржавчина сходит медленнее во столько раз
+        [Range(0f, 1f)]
+        public float HumidRecovery = 0.5f;
 
         // Предупреждение, замедление и потеря здоровья
         public float Warning = 0.25f, Severe = 0.6f;

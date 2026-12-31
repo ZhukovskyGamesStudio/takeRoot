@@ -16,7 +16,7 @@ namespace Survival {
         public float BrokenHours, HappyHours;
 
         // Сколько ещё длится срыв или вдохновение и когда можно снова
-        public float ConditionHours, PauseHours;
+        public float ConditionHours, PauseHours, BreakdownPauseHours;
 
         public SettlerMind(AI.Settler settler) {
             Settler = settler;

@@ -80,8 +80,7 @@ namespace Survival {
             (float coldLimit, float heatLimit) = _comfort.GetDanger(settler);
             Change(settler, health, Harm.Cold, GetGrowth(coldLimit - temperature, _config.ColdBase, _config.ColdPerDegree), _config.RecoveryPerHour, hours);
             Change(settler, health, Harm.Heat, GetGrowth(temperature - heatLimit, _config.HeatBase, _config.HeatPerDegree), _config.RecoveryPerHour, hours);
-            bool isDry = _comfort.GetHumidityExcess(settler) <= 0f;
-            Change(settler, health, Harm.Rust, GetRust(settler), isDry ? _config.RustRecoveryPerHour : 0f, hours);
+            Change(settler, health, Harm.Rust, GetRust(settler, temperature), GetRustRecovery(settler), hours);
 
             float loss = GetNeedsLoss(settler, out AI.DeathCause cause);
             foreach (Harm harm in SettlerHealth.Harms) {
@@ -101,12 +100,21 @@ namespace Survival {
             }
         }
 
-        private float GetRust(AI.Settler settler) {
+        private float GetRustRecovery(AI.Settler settler) {
+            if (_comfort.IsTooDamp(settler)) {
+                return 0f;
+            }
+
+            return _comfort.GetHumidityExcess(settler) <= 0f ? _config.RustRecoveryPerHour : _config.RustRecoveryPerHour * _config.HumidRecovery;
+        }
+
+        // На морозе вода замёрзла, и сырой воздух железу не страшен
+        private float GetRust(AI.Settler settler, float temperature) {
             if (settler.Race != Race.Robots) {
                 return 0f;
             }
 
-            return _comfort.IsInRain(settler) ? _config.RustInRain : _comfort.IsTooDamp(settler) ? _config.RustInDamp : 0f;
+            return _comfort.IsInRain(settler) ? _config.RustInRain : temperature > 0f && _comfort.IsTooDamp(settler) ? _config.RustInDamp : 0f;
         }
 
         // Пустой кулер и забытый уход убивают не мгновенно: сначала уходит здоровье

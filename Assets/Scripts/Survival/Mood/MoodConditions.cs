@@ -17,6 +17,7 @@ namespace Survival {
             mind.BrokenHours = mind.Mood < _config.Broken ? mind.BrokenHours + hours : 0f;
             mind.HappyHours = mind.Mood > _config.Happy ? mind.HappyHours + hours : 0f;
             mind.PauseHours -= hours;
+            mind.BreakdownPauseHours -= hours;
             mind.ConditionHours -= hours;
 
             switch (mind.Settler.Data.Condition) {
@@ -45,8 +46,9 @@ namespace Survival {
         }
 
         private void TryBegin(SettlerMind mind, float hours) {
-            if (mind.BrokenHours >= _config.HoursBeforeBreakdown && Random.value < _config.BreakdownChance * hours) {
+            if (mind.BrokenHours >= _config.HoursBeforeBreakdown && mind.BreakdownPauseHours <= 0f && Random.value < _config.BreakdownChance * hours) {
                 Begin(mind, AI.SettlerCondition.Breakdown, _config.BreakdownHours);
+                mind.BreakdownPauseHours = _config.BreakdownHours + _config.BreakdownPause;
             } else if (mind.HappyHours >= _config.HoursBeforeInspiration && mind.PauseHours <= 0f && Random.value < _config.InspirationChance * hours) {
                 Begin(mind, AI.SettlerCondition.Inspiration, _config.InspirationHours);
                 mind.PauseHours = _config.InspirationHours + _config.InspirationPause;
