@@ -345,13 +345,13 @@ Shader "TakeRoot/Anomaly"
                 if (_IsAir > 0.5)
                 {
                     if (_Kind < 0.5) ScorcherAir(paint, p, r, seed, time);
-                    else if (_Kind > 2.5) RippleAir(paint, p, r, seed);
+                    else if (_Kind > 2.5) RippleAir(paint, p);
                     else if (_Kind > 1.5) ElectraAir(paint, p, time);
                 }
                 else if (_Kind < 0.5) ScorcherGround(paint, p, r, seed, time);
                 else if (_Kind < 1.5) JellyGround(paint, p, r, seed, time);
                 else if (_Kind < 2.5) ElectraGround(paint, p, seed, time);
-                else RippleGround(paint, p, r, seed);
+                else RippleGround(paint, p);
 
                 clip(paint.alpha - 0.01);
                 SurfaceData2D surfaceData;

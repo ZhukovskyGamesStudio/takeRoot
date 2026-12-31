@@ -8,6 +8,7 @@ namespace Survival {
         Sniffing,
         Roaring,
         Chasing,
+        Striking,
         CalmingDown,
         Baited,
         Trapped,

@@ -80,7 +80,7 @@ namespace Survival {
 
         // Зовёт Health на хосте, когда клетки проёма уже свободны
         public void Break() {
-            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent);
+            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type));
             DoorChips.Play(Middle, _table.IsMetal, true);
             foreach ((ResourceType type, int amount) in LootService.Roll(_table.Loot, new System.Random())) {
                 ServiceLocator.Container.Single<IResourceManager>().SpawnResource(transform.position, type, amount);

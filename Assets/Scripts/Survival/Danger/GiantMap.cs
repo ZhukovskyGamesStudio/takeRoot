@@ -87,10 +87,11 @@ namespace Survival {
             }
         }
 
-        // house — единственный дом, куда можно заходить. isAnyHouse — можно в любой открытый проём
-        public List<Vector2Int> FindPath(Vector2Int start, Vector2Int end, PlacedHouse house, bool isAnyHouse, int limit = int.MaxValue) {
+        // house — единственный дом, куда можно заходить. isAnyHouse — можно в любой открытый проём.
+        // avoided — куда не ступать: кто там уже стоит, может только выйти
+        public List<Vector2Int> FindPath(Vector2Int start, Vector2Int end, PlacedHouse house, bool isAnyHouse, int limit = int.MaxValue, HashSet<Vector2Int> avoided = null) {
             Refresh();
-            if (!_area.Contains(start) || !_area.Contains(end) || !CanEnter(end, house, isAnyHouse)) {
+            if (!_area.Contains(start) || !_area.Contains(end) || !CanEnter(end, house, isAnyHouse) || avoided != null && avoided.Contains(end)) {
                 return null;
             }
 
@@ -105,9 +106,10 @@ namespace Survival {
                 }
 
                 Vector2Int cell = GetCell(index);
+                bool isLeaving = avoided == null || avoided.Contains(cell);
                 foreach (Vector2Int step in Steps) {
                     Vector2Int next = cell + step;
-                    if (!_area.Contains(next) || !CanEnter(next, house, isAnyHouse)) {
+                    if (!_area.Contains(next) || !CanEnter(next, house, isAnyHouse) || !isLeaving && avoided.Contains(next)) {
                         continue;
                     }
 

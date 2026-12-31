@@ -314,6 +314,47 @@ def walk(i, count=6):
     return standing([step(t), step(t - 0.25), step(t + 0.5), step(t + 0.25)], bob=1.2 * math.cos(4 * math.pi * t), head=(63, 60 + 1.2 * math.sin(4 * math.pi * t)))
 
 
+def gallop(phase, high=13):
+    """Стопа на бегу: на земле меньше половины цикла, в воздухе вынос до high."""
+    phase %= 1
+    if phase < 0.4:
+        return 20 - 40 * phase / 0.4, 0, max(0, (phase - 0.22) / 0.18)
+    t = (phase - 0.4) / 0.6
+    return -20 + 40 * (0.5 - 0.5 * math.cos(math.pi * t)), high * math.sin(math.pi * t), max(0, 1 - 1.3 * t)
+
+
+def lean(b, rear, front, head, legs, turn, jaw=0.0):
+    """Тело, у которого круп и плечи подняты по-разному. legs — как у standing."""
+    (hx, hh, hl), (fx, fh, _), (hx2, hh2, hl2), (fx2, fh2, _) = legs
+    mid = (rear + front) / 2
+    b.body = [ellipsoid(-40, 52 + rear, 0, 24, 24, 19), ellipsoid(-8, 50 + mid, 0, 34, 23, 20), ellipsoid(24, 52 + front, 0, 24, 26, 19),
+              ellipsoid(19, 71 + front, 0, 19, 10, 10), limb((32, 59 + front, 0), (head[0] - 6, head[1], 0), 19, 13.5), ellipsoid(-63, 59 + rear, 0, 5, 6, 4)]
+    b.hindleg((-44, 46 + rear), (-44 + hx, hh, hl), -12, False)
+    b.foreleg((26, 45 + front), (26 + fx, fh), -12, False)
+    b.hindleg((-37, 46 + rear), (-32 + hx2, hh2, hl2), 14, True)
+    b.foreleg((25, 45 + front), (25 + fx2, fh2), 14, True)
+    b.head(*head, turn, jaw)
+    return b
+
+
+def run(i, count=10):
+    """Скачками: задние лапы толкают почти вместе, потом тело летит на передние. Голова ниже холки."""
+    t = i / count
+    wave = 2 * math.pi * t
+    rear, front = 2.5 * math.sin(wave + 0.9), 2.5 * math.sin(wave + 0.9 + math.pi)
+    return lean(Bear(), rear, front, (67, 53 + front * 0.8), [gallop(t, 7), gallop(t + 0.42), gallop(t - 0.13, 7), gallop(t + 0.55)], -0.22, 0.18)
+
+
+def swipe(i):
+    """Удар лапой: замах, лапа дошла, лапа опустилась. Голова уходит назад и вверх, вперёд идут лапа и плечо."""
+    b = Bear()
+    if i == 0:
+        return lean(b, -2, 4, (56, 73), [(-2, 0, 0), (12, 34, 0), (6, 0, 0), (6, 0, 0)], 0.25, 0.5)
+    if i == 1:
+        return lean(b, -1, 1, (52, 74), [(-8, 0, 0.4), (41, 27, 0), (2, 0, 0), (12, 0, 0)], 0.35, 0.8)
+    return lean(b, 0, -2, (62, 62), [(-8, 0, 0.2), (30, 3, 0), (4, 0, 0), (10, 0, 0)], 0.05, 0.4)
+
+
 def sitting(head, turn, breath=0.0):
     """Сидит на заду, передние лапы стоят прямо, спина дугой."""
     b = Bear()
@@ -359,6 +400,9 @@ FRAMES["bear_sit_0"] = lambda: sitting((29, 82), -0.12)
 FRAMES["bear_sit_1"] = lambda: sitting((31, 76), -0.5, 0.8)
 FRAMES["bear_sleep_0"] = lambda: sleeping()
 FRAMES["bear_sleep_1"] = lambda: sleeping(2)
+
+FRAMES.update({f"bear_run_{i}": lambda i=i: run(i) for i in range(10)})
+FRAMES.update({f"bear_swipe_{i}": lambda i=i: swipe(i) for i in range(3)})
 
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else OUT

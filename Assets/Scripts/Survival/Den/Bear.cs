@@ -7,7 +7,13 @@ namespace Survival {
     // Решает хост; рисунок клиенту понадобится, когда ему начнут передавать район
     public class Bear : IThreat {
         private const float SenseInterval = 0.25f, ReachedDistance = 1.6f, StunSeconds = 5f;
-        private const int ChasePathLimit = 5000;
+        private const int ChasePathLimit = 5000, KnockDistance = 2, SearchRadius = 7;
+
+        // Конец лапы от середины медведя и половина поселенца
+        private const float PawReach = 2.45f, HalfSettler = 0.45f, MaxLunge = 1.4f;
+
+        // Откуда удобно ударить: сбоку, на длине морды и лапы
+        private static readonly Vector2Int[] StrikePlaces = { new(4, 0), new(4, -1), new(5, 0), new(4, 1) };
 
         private readonly DenConfig _config;
         private readonly DangerClock _clock;
@@ -24,6 +30,8 @@ namespace Survival {
 
         private float _stateTime, _nextSense, _ignoreUntil;
         private BearState _afterStun;
+        private AI.Settler _victim;
+        private bool _hasHit;
         private Bait _bait;
         private Trap _trap;
 
@@ -45,7 +53,7 @@ namespace Survival {
         public float FearRadius => State switch {
             BearState.Trapped or BearState.Stunned => 0f,
             BearState.Sniffing => _config.NoticeRadius,
-            BearState.Roaring or BearState.Chasing => _config.LoseRadius,
+            BearState.Roaring or BearState.Chasing or BearState.Striking => _config.LoseRadius,
             _ => IsAsleep ? 0f : _config.RoarRadius
         };
 
@@ -58,6 +66,7 @@ namespace Survival {
             BearState.Sniffing => "Принюхивается",
             BearState.Roaring => "Злится",
             BearState.Chasing => "Гонится",
+            BearState.Striking => "Бьёт лапой",
             BearState.CalmingDown => "Успокаивается",
             BearState.Baited => "Учуял приманку",
             BearState.Trapped => "В ловушке",
@@ -65,7 +74,7 @@ namespace Survival {
             _ => "Уходит"
         };
 
-        public Bear(DenConfig config, DangerClock clock, GiantMap map, IWeatherService weather, IWoundService wounds, DangerNews news, DenHeart heart, BearRoute route,
+        public Bear(DenConfig config, DangerClock clock, GiantMap map, IWeatherService weather, IWoundService wounds, DangerNews news, DenHeart heart, BearRoute route, BearGround ground,
             PlacedHouse house, Vector2Int bed) {
             _config = config;
             _clock = clock;
@@ -77,14 +86,14 @@ namespace Survival {
             _route = route;
             _bed = bed;
             _body = BearBody.Create(config, bed);
-            _tracks = new BearTracks(config, map);
-            _walker = new GiantWalker(map, _body.transform) { Home = house };
+            _tracks = new BearTracks(config, ground);
+            _walker = new GiantWalker(map, _body.transform) { Home = house, Avoided = ground.Avoided };
             State = BearState.Sleeping;
         }
 
         public void Update() {
             _stateTime += Time.deltaTime;
-            if (State is not (BearState.Trapped or BearState.Stunned or BearState.Leaving) && Trap.FindSet(Cell) is { } trap) {
+            if (State is not (BearState.Trapped or BearState.Stunned or BearState.Leaving or BearState.Striking) && Trap.FindSet(Cell) is { } trap) {
                 FallInto(trap);
             }
 
@@ -122,6 +131,9 @@ namespace Survival {
                     break;
                 case BearState.Chasing:
                     Chase();
+                    break;
+                case BearState.Striking:
+                    Strike();
                     break;
                 case BearState.CalmingDown when _stateTime > _config.CalmSeconds:
                     Enter(BearState.Roaming);
@@ -271,23 +283,85 @@ namespace Survival {
                 return;
             }
 
-            if (Vector2.Distance(Prey.transform.position, Position) < _config.HitRadius) {
-                AI.Settler victim = Prey;
-                GiveUp(_config.IgnoreSeconds);
-                _wounds.Wound(victim, _config.HitWound, "задел медведь");
+            if (CanReach(Prey)) {
+                _victim = Prey;
+                _hasHit = false;
+                Enter(BearState.Striking);
+                _walker.LookAt(_victim.transform.position);
                 return;
             }
 
             if (Time.time >= _nextSense) {
                 _nextSense = Time.time + SenseInterval;
                 // Добыча скрылась там, куда не пролезть. В чужие дома суётся только голодный
-                if (!_walker.GoTo(Prey.PosOnGrid, IsHungry, ChasePathLimit)) {
+                if (!Approach(Prey.PosOnGrid)) {
                     LosePrey();
                     return;
                 }
             }
 
             Walk(_config.ChaseSpeed);
+        }
+
+        // Достанет ли лапой, не проходя сквозь поселенца. Через стену не бьёт
+        private bool CanReach(AI.Settler settler) {
+            Vector2 away = (Vector2)settler.transform.position - Position;
+            return Mathf.Abs(away.x) < _config.HitRadius && away.y > _config.HitHeight.x && away.y < _config.HitHeight.y && _map.CanSee(Cell, settler.PosOnGrid);
+        }
+
+        // Заходит сбоку, со своей стороны. Возвращает false, когда ближе уже не подойти
+        private bool Approach(Vector2Int prey) {
+            int side = Position.x < prey.x ? -1 : 1;
+            foreach (Vector2Int place in StrikePlaces) {
+                Vector2Int cell = prey + new Vector2Int(place.x * side, place.y);
+                if (_walker.CanStand(cell) && _map.CanSee(cell, prey) && _walker.GoTo(cell, IsHungry, ChasePathLimit)) {
+                    return true;
+                }
+            }
+
+            // Добыча на крыльце или в доме: подойдёт, докуда можно, и там отстанет
+            return FindNearest(prey) is { } nearest && nearest != Cell && _walker.GoTo(nearest, IsHungry, ChasePathLimit);
+        }
+
+        private Vector2Int? FindNearest(Vector2Int prey) {
+            Vector2Int? best = null;
+            int bestDistance = int.MaxValue;
+            for (int x = -SearchRadius; x <= SearchRadius; x++) {
+                for (int y = -SearchRadius; y <= SearchRadius; y++) {
+                    Vector2Int cell = prey + new Vector2Int(x, y);
+                    // Вплотную не подходит: морда легла бы на поселенца
+                    int distance = x * x + y * y;
+                    if (Mathf.Abs(x) >= StrikePlaces[0].x && distance < bestDistance && _walker.CanStand(cell) && _map.IsOutdoors(cell)) {
+                        best = cell;
+                        bestDistance = distance;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        private void Strike() {
+            if (!_hasHit && _stateTime >= _config.SwingSeconds) {
+                _hasHit = true;
+                Hit();
+            }
+
+            if (_stateTime > _config.StrikeSeconds) {
+                GiveUp(_config.IgnoreSeconds);
+            }
+        }
+
+        private void Hit() {
+            if (_victim == null || _victim.Data.Dead) {
+                return;
+            }
+
+            Vector2 place = _victim.transform.position;
+            int side = _walker.IsLookingRight ? 1 : -1;
+            _body.Lunge(Mathf.Clamp((place.x - Position.x) * side - HalfSettler - PawReach, -MaxLunge / 2f, MaxLunge) * side, place);
+            KnockBack.Play(_victim, new Vector2Int(side, 0), KnockDistance);
+            _wounds.Wound(_victim, _config.HitWound, "задел медведь");
         }
 
         private void LosePrey() {

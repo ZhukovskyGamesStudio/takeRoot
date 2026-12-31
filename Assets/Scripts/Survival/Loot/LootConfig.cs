@@ -43,6 +43,11 @@ namespace Survival {
         [Tooltip("Значки инструментов «выломать» и «убрать хлам»")]
         public Sprite BreakIcon, CleanIcon;
 
+        // Темнота за проёмом в две клетки. Воротам гаража она мала
+        public Sprite DoorwayShade;
+
+        public Sprite GetShade(FurnitureType door) => door == FurnitureType.GarageGate ? null : DoorwayShade;
+
         public Sprite GetFrame(FurnitureType door) => Frames.Find(f => f.Door == door)?.Sprite;
 
         [Header("Шум: за сколько клеток слышно")]

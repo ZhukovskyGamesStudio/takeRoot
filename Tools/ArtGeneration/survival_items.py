@@ -427,6 +427,20 @@ def bear_track(is_side=False):
     pixels.save(c.image(), f"{OUT}/Danger/bear_track{'_side' if is_side else ''}.png")
 
 
+def bear_claw():
+    """Взмах лапы: четыре светлые полосы, сверху вниз и вперёд, к концам сходят на нет."""
+    c = Sheet(40, 40)
+    for k in range(4):
+        for i in range(27):
+            u = i / 26
+            x = round(4 + k * 7 + 12 * math.sin(u * 1.5) - 3 * u)
+            y = round(4 + k * 1.5 + 29 * u)
+            wide = 1 + int(0.2 < u < 0.8) + int(0.35 < u < 0.65 and k in (1, 2))
+            for n in range(wide):
+                c.dot(x + n, y, "fff6e0" if n == 0 else "e0b890")
+    pixels.save(c.image(), f"{OUT}/Danger/bear_claw.png")
+
+
 def bear_mark():
     """Значок берлоги: морда медведя на тёмной плашке с жёлтой каймой."""
     c = Sheet(26, 26)
@@ -453,7 +467,7 @@ def bear_mark():
 
 ITEMS = {"germinator": germinator, **{f"sprout_{i}": (lambda i=i: sprout(i)) for i in range(4)}, "sprout_withered": sprout_withered,
          "repair_stand": repair_stand, **{f"spark_{i}": (lambda i=i: spark(i)) for i in range(4)},
-         "bait": bait, "trap_set": lambda: trap(False), "trap_sprung": lambda: trap(True), "bear_track": bear_track, "bear_track_side": lambda: bear_track(True), "bear_mark": bear_mark}
+         "bait": bait, "trap_set": lambda: trap(False), "trap_sprung": lambda: trap(True), "bear_track": bear_track, "bear_track_side": lambda: bear_track(True), "bear_mark": bear_mark, "bear_claw": bear_claw}
 
 if __name__ == "__main__":
     for item in sys.argv[1:] or ITEMS:

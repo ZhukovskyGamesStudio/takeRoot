@@ -1,41 +1,55 @@
 #ifndef TAKEROOT_ANOMALY_RIPPLE
 #define TAKEROOT_ANOMALY_RIPPLE
 
-// Зыбь: травинки, листья и комья дёрна вырвало из земли, и они застыли в воздухе.
-// Отдельно от остальных, потому что искажение картинки их обходит: время в них стоит
-// На маленькой зыби меньше предметов, иначе комья висят друг на друге
-#define BLADES(r) (int)(r * 5)
+// Зыбь: травинки, листья и комья дёрна вырвало из земли, и они висят в воздухе. Время здесь тянется,
+// поэтому всё движется еле заметно: на целые пиксели рисунка и у каждого предмета в свой черёд.
+// Отдельно от остальных, потому что искажение картинки их обходит
+#define THINGS 20
 
 half4 _DaylightColor;
 
-int GetClods(float r) { return r < 2.4 ? 3 : 4; }
+// Место на земле, высота, число для случайностей. Первыми идут комья. Считает RippleThings
+float4 _Things[THINGS];
+int _ThingCount, _ClodCount;
 
-float2 GetBlade(int i, float r, float seed, out float height)
+// На сколько пикселей предмет сейчас сдвинут. Ком и травинка ходят вверх-вниз, лист в четыре приёма опускается и медленно всплывает
+int2 GetDrift(int i, out int stage)
 {
-    height = 0.55 + 0.4 * Hash(float2(seed + 5, i));
-    int clods = GetClods(r);
-    if (i < clods)
+    float key = _Things[i].w;
+    stage = 0;
+    if (i < _ClodCount)
     {
-        // Каждый ком в своём столбце: над чужой лункой он казался бы лежащим рядом с ямой
-        float across = i / (clods - 1.0) * 1.5 - 0.75;
-        float depth = (i % 2 == 0 ? 1 : -1) * (Hash(float2(seed, 3)) > 0.5 ? 1 : -1) * (0.25 + 0.5 * Hash(float2(i, seed + 1)));
-        return float2(across * r + 0.25 * (Hash(float2(i, seed)) - 0.5), depth * sqrt(1 - across * across) * r / FLATNESS);
+        return int2(0, floor(1.99 * (1 + sin(_Time.y * 6.283 / (5 + frac(key)) + key))));
     }
 
-    float way = (i + 0.35 * Hash(float2(i, seed))) * 2.39996;
-    float far = r * 0.88 * sqrt((i + 0.6) / BLADES(r));
-    return float2(cos(way), sin(way) / FLATNESS) * far;
+    if (i % 2 == 0)
+    {
+        return int2(0, floor(1.49 * (1 + sin(_Time.y * 6.283 / (6 + frac(key) * 2) + key))));
+    }
+
+    float turn = frac(_Time.y / 11 + key * 0.37) * 11;
+    stage = turn < 7.2 ? (int)(turn / 1.8) : 0;
+    return turn < 7.2 ? int2(stage == 1 ? 1 : stage == 3 ? -1 : 0, 6 - stage * 2) : int2(0, min(6, (int)((turn - 7.2) / 0.55)));
 }
 
-void RippleGround(inout Paint paint, float2 p, float r, float seed)
+void RippleGround(inout Paint paint, float2 p)
 {
-    for (int i = 0; i < BLADES(r); i++)
+    for (int i = 0; i < _ThingCount; i++)
     {
-        float height;
-        float2 pixel = ToPixels(p - GetBlade(i, r, seed, height)) + 0.5;
-        if (i >= GetClods(r))
+        float2 pixel = ToPixels(p - _Things[i].xy) + 0.5;
+        if (any(abs(pixel) > 24))
         {
-            if (abs(pixel.x) < (abs(pixel.y) < 1 ? 4 : 2) && abs(pixel.y) < 2)
+            continue;
+        }
+
+        int stage;
+        int up = GetDrift(i, stage).y;
+        float seed = _Things[i].w;
+        if (i >= _ClodCount)
+        {
+            // Чем выше предмет, тем меньше под ним тень
+            float wide = i % 2 == 0 ? 5 - up : 5 - up / 2;
+            if (abs(pixel.x) < (abs(pixel.y) < 1 ? wide : wide - 2) && abs(pixel.y) < 2)
             {
                 Put(paint, half3(0.05, 0.07, 0.05), 0.34, 0);
             }
@@ -43,13 +57,14 @@ void RippleGround(inout Paint paint, float2 p, float r, float seed)
             continue;
         }
 
-        // Лунка, откуда вырвало ком: дальняя стенка в тени, вокруг крошки земли
+        // Лунка, откуда вырвало ком: дальняя стенка в тени, на дне тень кома, вокруг крошки земли
         float ragged = 0.18 * (Hash(float2(floor(pixel.x / 2), i)) - 0.5);
         float hole = length(pixel / float2(9.5, 5)) + ragged;
         if (hole < 1)
         {
             bool isWall = length((pixel + float2(0, 2)) / float2(9.5, 5)) + ragged >= 1;
-            Put(paint, isWall ? half3(0.17, 0.115, 0.08) : hole > 0.72 && pixel.y < 0 ? half3(0.4, 0.29, 0.19) : half3(0.29, 0.204, 0.137), 1, 0);
+            bool isShade = length((pixel + float2(0, 0.5)) / float2(7.5 - up, 3.1 - up * 0.35)) < 1;
+            Put(paint, isWall ? half3(0.17, 0.115, 0.08) : isShade ? half3(0.225, 0.155, 0.105) : hole > 0.72 && pixel.y < 0 ? half3(0.4, 0.29, 0.19) : half3(0.29, 0.204, 0.137), 1, 0);
         }
 
         for (int k = 0; k < 2 + (int)(4 * Hash(float2(i, seed + 6))); k++)
@@ -61,6 +76,22 @@ void RippleGround(inout Paint paint, float2 p, float r, float seed)
             {
                 Put(paint, crumb.y < 1 ? half3(0.2, 0.14, 0.1) : half3(0.38, 0.27, 0.18), 1, 0);
             }
+        }
+    }
+}
+
+// Крошки земли ползут из лунки к кому, пиксель за 0,7 секунды
+void PutCrumbs(inout Paint paint, float2 pixel, int i)
+{
+    float key = _Things[i].w, reach = floor(_Things[i].z * PIXELS) - 5;
+    for (int k = 0; k < 4; k++)
+    {
+        float turn = _Time.y / (0.7 * reach) + k * 0.25 + frac(key);
+        float2 own = float2(k + floor(turn) * 5, key);
+        float2 crumb = pixel - float2(floor((Hash(own) - 0.5) * 13), 1 + floor(frac(turn) * reach));
+        if (crumb.x >= 0 && crumb.x < (Hash(own + 3) > 0.5 ? 3 : 2) && crumb.y >= 0 && crumb.y < 2)
+        {
+            Put(paint, crumb.y < 1 ? half3(0.2, 0.14, 0.1) : half3(0.46, 0.33, 0.22), 1, 0.1);
         }
     }
 }
@@ -146,22 +177,24 @@ void PutClod(inout Paint paint, float2 q, int i, float key, half night)
     }
 }
 
-void RippleAir(inout Paint paint, float2 p, float r, float seed)
+void RippleAir(inout Paint paint, float2 p)
 {
     half night = saturate(2.4 - 3.4 * max(_DaylightColor.r, max(_DaylightColor.g, _DaylightColor.b)));
-    for (int i = 0; i < BLADES(r); i++)
+    for (int i = 0; i < _ThingCount; i++)
     {
-        float height;
-        float2 at = GetBlade(i, r, seed, height);
-        float2 pixel = ToPixels(p - at - float2(0, height));
-        if (any(abs(pixel) > 20))
+        float2 ground = ToPixels(p - _Things[i].xy);
+        if (abs(ground.x) > 20 || ground.y < -10 || ground.y > 60)
         {
             continue;
         }
 
-        if (i < GetClods(r))
+        int stage;
+        float seed = _Things[i].w;
+        float2 pixel = ground - floor(float2(0, _Things[i].z * PIXELS)) - GetDrift(i, stage);
+        if (i < _ClodCount)
         {
-            PutClod(paint, pixel, i, i + seed, night);
+            PutCrumbs(paint, ground, i);
+            PutClod(paint, pixel, i, seed, night);
             continue;
         }
 
@@ -181,10 +214,10 @@ void RippleAir(inout Paint paint, float2 p, float r, float seed)
         }
         else
         {
-            // Сухой лист: плашмя, ребром или скрученный
+            // Сухой лист, пока опускается, поворачивается то плашмя, то ребром
             float flip = sign(lean);
             float2 turned = float2(pixel.x + pixel.y * flip * 0.7, pixel.y - pixel.x * flip * 0.7) * 0.8;
-            int form = floor(3 * Hash(float2(i, seed + 13)));
+            int form = (int)(3 * Hash(float2(i, seed + 13)) + stage % 2) % 3;
             bool isIn = form == 0 ? abs(turned.x) / 5.5 + abs(turned.y) / 3.2 < 1
                 : form == 1 ? abs(turned.x) < 5 && abs(turned.y - turned.x * turned.x * 0.06) < 0.8
                 : length(turned / float2(3.4, 2.6)) < 1 && !(turned.x > 1 && abs(turned.y) < 0.8);
@@ -200,11 +233,11 @@ void RippleAir(inout Paint paint, float2 p, float r, float seed)
 }
 
 // Искажение обходит всё, что вырвано из земли, и сами лунки
-bool IsStill(float2 p, float r, float seed)
+bool IsStill(float2 p)
 {
     Paint paint = (Paint)0;
-    RippleGround(paint, p, r, seed);
-    RippleAir(paint, p, r, seed);
+    RippleGround(paint, p);
+    RippleAir(paint, p);
     return paint.alpha > 0;
 }
 #endif

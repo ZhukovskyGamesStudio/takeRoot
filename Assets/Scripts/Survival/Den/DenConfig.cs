@@ -14,14 +14,19 @@ namespace Survival {
 
         [Header("Ходьба, клеток в секунду")]
         public float WalkSpeed = 1.5f;
-        public float ChaseSpeed = 2.5f;
+        public float ChaseSpeed = 2.35f;
 
         [Header("Чутьё, клетки")]
         public float NoticeRadius = 9f;
         public float RoarRadius = 7f;
         public float ChaseRadius = 9f;
         public float LoseRadius = 17f;
-        public float HitRadius = 1.8f;
+
+        // Докуда достаёт лапой: вбок от середины и вверх-вниз. Ближе морда прошла бы сквозь поселенца
+        public float HitRadius = 4.2f;
+        public Vector2 HitHeight = new(-1.3f, 2f);
+        public float SwingSeconds = 0.22f;
+        public float StrikeSeconds = 0.9f;
         public float SniffSeconds = 3f;
         public float RoarSeconds = 2.5f;
         public float ChaseSeconds = 16f;
@@ -72,8 +77,8 @@ namespace Survival {
 
         // Метка светится и ночью
         public Material MarkMaterial;
-        public Sprite[] Walk, Idle, Sniff, Roar, Sit, Sleep, Snore;
-        public Sprite Track, SideTrack, Mark;
+        public Sprite[] Walk, Run, Swipe, Idle, Sniff, Roar, Sit, Sleep, Snore;
+        public Sprite Track, SideTrack, Mark, Claw;
     }
 
     [Serializable]

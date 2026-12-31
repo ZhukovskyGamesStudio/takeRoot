@@ -10,6 +10,10 @@ namespace Survival {
         private const float FrameTime = 0.1f, FullCharge = 0.98f;
         private const int LifeInFrames = 3, MaxDarkFrames = 5;
 
+        // Живые дуги держатся поодаль: ближе их изломы и отростки сходятся в лесенку
+        private const float Clearance = 0.75f, BowHeight = 4f;
+        private const int Samples = 12, Tries = 6;
+
         private static readonly int AnchorsId = Shader.PropertyToID("_Anchors"), ArcsId = Shader.PropertyToID("_Arcs"), DaylightId = Shader.PropertyToID("_DaylightColor");
         private static readonly Color Glow = new(0.45f, 0.68f, 1f);
 
@@ -73,11 +77,57 @@ namespace Survival {
         }
 
         private void Strike(int i, bool isDischarge) {
-            int from = isDischarge ? i : Random.Range(0, Anchors), to = (from + (isDischarge ? 2 : Random.Range(1, 4))) % Anchors;
+            int from = isDischarge ? i * 2 % Anchors : Random.Range(0, Anchors), to = (from + (isDischarge ? 1 : Random.Range(1, 4))) % Anchors;
+            float bow = Random.Range(0.2f, 0.8f);
+            for (int attempt = 0; !IsApart(from, to, bow); attempt++) {
+                if (attempt >= Tries) {
+                    return;
+                }
+
+                // Сначала гнём в другую сторону, потом ищем другую пару опалин
+                bow = -bow;
+                if (bow > 0f) {
+                    from = Random.Range(0, Anchors);
+                    to = (from + Random.Range(1, 4)) % Anchors;
+                }
+            }
+
             _framesLeft[i] = LifeInFrames;
-            _arcs[i] = new Vector4(from, to, Random.Range(0.2f, 0.8f), 1f);
+            _arcs[i] = new Vector4(from, to, bow, 1f);
             _lights[i].transform.localPosition = (_anchors[from] + _anchors[to]) / 2f;
             _lights[i].pointLightOuterRadius = Vector2.Distance(_anchors[from], _anchors[to]) / 2f + (isDischarge ? 3.5f : 2f);
+        }
+
+        // Из одной опалины бьёт одна дуга, а друг к другу дуги не подходят
+        private bool IsApart(int from, int to, float bow) {
+            for (int i = 0; i < Arcs; i++) {
+                if (_framesLeft[i] <= 0) {
+                    continue;
+                }
+
+                Vector4 other = _arcs[i];
+                int otherFrom = (int)other.x, otherTo = (int)other.y;
+                if (from == otherFrom || from == otherTo || to == otherFrom || to == otherTo) {
+                    return false;
+                }
+
+                for (int k = 0; k <= Samples; k++) {
+                    for (int n = 0; n <= Samples; n++) {
+                        if (Vector2.Distance(GetPoint(from, to, bow, k), GetPoint(otherFrom, otherTo, other.z, n)) < Clearance) {
+                            return false;
+                        }
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        // Как гнёт дугу Anomaly.shader, только без изломов
+        private Vector2 GetPoint(int from, int to, float bow, int sample) {
+            Vector2 a = _anchors[from], b = _anchors[to];
+            float part = sample / (float)Samples;
+            return Vector2.Lerp(a, b, part) + Vector2.up * (bow * BowHeight * Mathf.Abs((b - a).normalized.x) * part * (1f - part));
         }
     }
 }
