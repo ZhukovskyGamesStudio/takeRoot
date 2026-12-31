@@ -10,6 +10,9 @@ namespace Survival {
         // Взмах когтей висит у поселенца, пока лапа не опустилась
         private const float ClawTime = 0.16f, ClawHeight = 0.7f;
 
+        // Заминка короче этой бег не прерывает: иначе он на кадр вставал столбом
+        private const float RunPause = 0.3f;
+
         // Начало буквы над ухом спящего. Опора у рисунка храпа слева внизу
         private const float EarX = 1.5625f, SnoreY = 1.28125f, LetterX = 0.5625f;
 
@@ -20,7 +23,7 @@ namespace Survival {
         private SpriteRenderer _claw;
         private Vector3 _last;
         private Vector2 _victim;
-        private float _hitTime = float.MaxValue;
+        private float _hitTime = float.MaxValue, _runTime = float.MinValue;
 
         public static BearBody Create(DenConfig config, Vector2 position) {
             GameObject body = new("Bear");
@@ -46,6 +49,11 @@ namespace Survival {
         }
 
         public void Show(BearState state, bool isMoving, bool isLookingRight) {
+            if (state == BearState.Chasing && isMoving) {
+                _runTime = Time.time;
+            }
+
+            bool isRunning = state == BearState.Chasing && Time.time - _runTime < RunPause;
             Sprite[] frames = state switch {
                 BearState.Sleeping or BearState.Hibernating when !isMoving => _config.Sleep,
                 BearState.Eating or BearState.Baited when !isMoving => _config.Sit,
@@ -53,7 +61,7 @@ namespace Survival {
                 // Отстал, но ещё тянет носом в ту сторону, куда убежала добыча
                 BearState.CalmingDown when !isMoving => _config.Sniff,
                 BearState.Striking => _config.Swipe,
-                BearState.Chasing when isMoving => _config.Run,
+                BearState.Chasing when isRunning => _config.Run,
                 BearState.Roaring or BearState.Trapped => _config.Roar,
                 _ => isMoving ? _config.Walk : _config.Idle
             };

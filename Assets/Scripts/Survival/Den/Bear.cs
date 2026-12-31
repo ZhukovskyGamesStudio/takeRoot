@@ -303,7 +303,8 @@ namespace Survival {
                 return;
             }
 
-            if (Time.time >= _nextSense) {
+            // Добежал, куда целился, а она уже дальше: стоять до следующего взгляда не станет
+            if (Time.time >= _nextSense || !_walker.IsMoving) {
                 _nextSense = Time.time + SenseInterval;
                 // Добыча скрылась там, куда не пролезть. В чужие дома суётся только голодный
                 if (!Approach(Prey.PosOnGrid)) {

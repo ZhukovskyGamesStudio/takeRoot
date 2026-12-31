@@ -5,14 +5,14 @@ using UnityEngine;
 namespace Survival {
     // Поселенца отшвырнуло ударом: замирает под лапой, краснеет, отлетает и ещё миг приходит в себя
     public class KnockBack : MonoBehaviour {
-        private const float HoldTime = 0.14f, FlyTime = 0.3f, DazedTime = 0.2f, Height = 0.6f, PainTime = 0.2f, Pixel = 1f / 32f;
+        private const float HoldTime = 0.14f, FlyTime = 0.3f, DazedTime = 0.2f, Height = 0.6f, PainTime = 0.2f, Pixel = 1f / 32f, Recoil = 4f / 32f;
         private static readonly Color Pain = new(1f, 0.4f, 0.32f);
 
         private AI.Settler _settler;
         private MonoBehaviour _mover;
         private SpriteRenderer[] _parts;
         private Color[] _colors;
-        private Vector3 _from, _to;
+        private Vector3 _from, _to, _scale;
         private float _time;
         private bool _isInPain;
 
@@ -31,13 +31,19 @@ namespace Survival {
             knock._settler = settler;
             knock._mover = settler.Mover as MonoBehaviour;
             knock._from = settler.transform.position;
+            knock._scale = settler.transform.localScale;
             knock._to = new Vector3(to.x, to.y, knock._from.z);
+            // Уже под лапой его вминает в сторону удара
+            Vector3 recoil = new(direction.x * Recoil, direction.y * Recoil);
             DoorChips.Play(knock._from + Vector3.up * 0.7f, settler.Race == Race.Robots, false);
+            knock._from += recoil;
         }
 
         // После Update: дерево поведения уже велело идти, но пока он не хозяин своим ногам
         private void LateUpdate() {
             Halt();
+            // Начатый шаг успевал повернуть его к медведю на один кадр
+            transform.localScale = _scale;
             ShowPain(_time < PainTime);
             float part = Mathf.Clamp01((_time - HoldTime) / FlyTime);
             Vector3 place = Vector3.Lerp(_from, _to, 1f - (1f - part) * (1f - part)) + Vector3.up * (Height * 4f * part * (1f - part));
