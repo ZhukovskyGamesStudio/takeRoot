@@ -61,7 +61,7 @@ namespace Survival {
             RectInt area = _plan.Area;
             for (int i = 0; i < YardTries; i++) {
                 Vector2Int cell = new(Random.Range(area.xMin + 4, area.xMax - 4), Random.Range(area.yMin + 4, area.yMax - 4));
-                if (!_map.IsTight(cell) && IsWhole(cell, c => _rooms.Get(c).IsOutdoors) && !_plan.RoadCells.Contains(cell) && IsApart(cell) && (i > StrictYardTries ? IsInTheOpen(cell, ClearWidth, ClearWidth) : IsInTheOpen(cell, OpenWidth, CrownHeight))) {
+                if (!_map.IsTight(cell) && IsWhole(cell, c => _rooms.Get(c).IsOutdoors) && !_plan.RoadCells.Contains(cell) && !IsBehindHouse(cell) && IsApart(cell) && (i > StrictYardTries ? IsInTheOpen(cell, ClearWidth, ClearWidth) : IsInTheOpen(cell, OpenWidth, CrownHeight))) {
                     return cell;
                 }
             }
@@ -104,6 +104,12 @@ namespace Survival {
             }
 
             return true;
+        }
+
+        // За многоэтажкой двор закрыт её стеной и крышей: там аномалию не увидеть
+        private bool IsBehindHouse(Vector2Int center) {
+            Vector2Int margin = Vector2Int.one * ClearWidth;
+            return _plan.Houses.Any(h => new RectInt(h.Drawn.position - margin, h.Drawn.size + margin * 2).Contains(center));
         }
 
         // Не лежит на стене и не вылезает из-под крыши
