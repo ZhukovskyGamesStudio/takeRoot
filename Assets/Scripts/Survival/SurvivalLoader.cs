@@ -61,7 +61,7 @@ namespace Survival {
         private void RegisterGoals() {
             SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
             GameClock time = Single<GameClock>();
-            ColonyState colony = new(configs.Goals, Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse, configs.Population.SproutCost);
+            ColonyState colony = new(configs.Goals, Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse, configs.Population.SproutCost, time);
             GoalBook book = _district == null ? null : new GoalBook(configs.Goals, colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), Single<IResearchService>(), time);
             _services.RegisterSingle<IDialogService>(new DialogService());
             _services.RegisterSingle<IGoalService>(new GoalService(book, _district == null ? null : CreateStateGoals(configs.Goals, colony, time), Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>()));
@@ -75,7 +75,7 @@ namespace Survival {
         private StateGoals CreateStateGoals(GoalsConfig config, ColonyState colony, GameClock time) {
             HouseSearch houses = new(colony, Single<IRoomService>(), Single<IFogOfWarService>(), _district.Plan.StartHouse);
             return new StateGoals(config, time,
-                new HomeGoals(config, colony, Single<IWeatherService>(), Single<IRoomService>(), Single<IClimateService>(), Single<IPopulationService>()),
+                new HomeGoals(config, colony, Single<IWeatherService>(), Single<IRoomService>(), Single<IClimateService>(), Single<IPopulationService>(), Single<ICityDecayService>(), Single<IResearchService>(), houses),
                 new MapGoals(config, colony, Single<IWeatherService>(), Single<IRoomService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), Single<IDenService>(), Single<ISleeperService>(), houses));
         }
 

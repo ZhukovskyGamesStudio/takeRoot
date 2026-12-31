@@ -37,6 +37,14 @@ namespace Survival {
         [field: Header("Цели от положения дел"), SerializeField]
         public int StateGoalsDay { get; private set; } = 8;
 
+        // Меньше стольких дней запаса воды — пора собирать дождь и снег
+        [field: SerializeField]
+        public float WaterDays { get; private set; } = 3f;
+
+        // За столько часов до конца водопровода уже поздно откладывать
+        [field: SerializeField]
+        public float WaterWarningHours { get; private set; } = 48f;
+
         // Ниже этой привязанности медведя пора дожимать
         [field: SerializeField]
         public float WeakAttachment { get; private set; } = 50f;

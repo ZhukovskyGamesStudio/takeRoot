@@ -13,6 +13,7 @@ namespace Survival {
         private readonly IResourceManager _resources;
         private readonly PlacedHouse _home;
         private readonly List<ResourceData> _sproutCost;
+        private readonly GameClock _time;
 
         // По одной клетке из каждой комнаты дома
         private List<Vector2Int> _homeCells;
@@ -20,7 +21,7 @@ namespace Survival {
         // То же самое по каждому чужому дому
         private List<List<Vector2Int>> _houses;
 
-        public ColonyState(GoalsConfig config, IRoomService rooms, IClimateService climate, IFogOfWarService fog, IResourceManager resources, PlacedHouse home, List<ResourceData> sproutCost) {
+        public ColonyState(GoalsConfig config, IRoomService rooms, IClimateService climate, IFogOfWarService fog, IResourceManager resources, PlacedHouse home, List<ResourceData> sproutCost, GameClock time) {
             _config = config;
             _rooms = rooms;
             _climate = climate;
@@ -28,6 +29,7 @@ namespace Survival {
             _resources = resources;
             _home = home;
             _sproutCost = sproutCost;
+            _time = time;
         }
 
         public int CountBeds(Race race) => ActiveObjects<Bed>.All.Count(b => b.Race == race);
@@ -36,6 +38,25 @@ namespace Survival {
         public int CountWarmBeds() => ActiveObjects<Bed>.All.Count(b => b.Race == Race.Plants && IsWarmInside(Vector2Int.RoundToInt(b.transform.position)));
 
         public int CountWater() => Mathf.FloorToInt(ActiveObjects<Cooler>.All.Sum(c => c.GetComponent<WaterLevel>().CurrentWater.Value) + ActiveObjects<WaterTank>.All.Sum(t => t.Water));
+
+        // На сколько дней хватит воды из кулеров и баков, если новой не будет
+        public float CountWaterDays() {
+            float daily = 0f;
+            foreach (AI.Settler settler in ActiveObjects<AI.Settler>.All) {
+                if (settler.Race == Race.Plants && !settler.Data.Dead) {
+                    daily -= settler.Data.needs.Value.SatietyData.satietyChange / settler.Data.needsUpdateCooldown;
+                }
+            }
+
+            float coolers = ActiveObjects<Cooler>.All.Sum(c => c.GetComponent<WaterLevel>().CurrentWater.Value);
+            Cooler sample = ActiveObjects<Cooler>.All.FirstOrDefault();
+            if (daily <= 0f || sample == null) {
+                return float.MaxValue;
+            }
+
+            daily *= GameCalendar.HoursInDay / _time.ToHours(1f) * sample.WaterLevelChange / sample.SatietyChange;
+            return (coolers + ActiveObjects<WaterTank>.All.Sum(t => t.Stored)) / daily;
+        }
 
         // Заряд в своих батареях. Городская розетка не в счёт: зимой её не будет
         public int CountCharge() => Mathf.FloorToInt(ActiveObjects<IChargingPlace>.All.OfType<ElectricityLevel>().Sum(e => e.CurrentElectricity.Value));

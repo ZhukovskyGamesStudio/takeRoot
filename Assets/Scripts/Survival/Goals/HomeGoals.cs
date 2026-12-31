@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
+using LevelGeneration;
 using UnityEngine;
 
 namespace Survival {
-    // Что не так дома: топливо, комнаты обеих рас, пустой проращиватель
+    // Что не так дома: топливо, вода, комнаты обеих рас, пустой проращиватель
     public class HomeGoals {
         // Запас у порогов, чтобы цель не мигала
         private const float SpareDays = 0.5f, SpareDegrees = 1.5f, SpareHumidity = 5f;
@@ -14,24 +15,51 @@ namespace Survival {
         private readonly IRoomService _rooms;
         private readonly IClimateService _climate;
         private readonly IPopulationService _population;
+        private readonly ICityDecayService _city;
+        private readonly IResearchService _research;
+        private readonly HouseSearch _houses;
         private readonly ClimateAdvice _advice;
 
-        public HomeGoals(GoalsConfig config, ColonyState colony, IWeatherService weather, IRoomService rooms, IClimateService climate, IPopulationService population) {
+        public HomeGoals(GoalsConfig config, ColonyState colony, IWeatherService weather, IRoomService rooms, IClimateService climate, IPopulationService population, ICityDecayService city,
+            IResearchService research, HouseSearch houses) {
             _config = config;
             _colony = colony;
             _weather = weather;
             _rooms = rooms;
             _climate = climate;
             _population = population;
+            _city = city;
+            _research = research;
+            _houses = houses;
             _advice = new ClimateAdvice(rooms, climate);
         }
 
         public IEnumerable<StateGoal> Create() => new[] {
+            new StateGoal(Race.None, LookAtWater),
             new StateGoal(Race.None, LookAtFuel),
             new StateGoal(Race.Plants, LookAtPlantRoom),
             new StateGoal(Race.Robots, LookAtRobotRoom),
             new StateGoal(Race.Plants, LookAtGerminator)
         };
+
+        // Снег и дождь поселенцы носят в кулеры и сами, но весной снег сойдёт, а следующий дождь ещё когда
+        private bool LookAtWater(StateGoal goal) {
+            bool isRunning = _city.IsRunning(NetworkKind.ColdWater);
+            if (isRunning && !_city.Upcoming.Any(s => s.Kind == NetworkKind.ColdWater && !s.IsOutage && s.HoursLeft <= _config.WaterWarningHours)) {
+                return false;
+            }
+
+            float days = _colony.CountWaterDays();
+            if (days >= _config.WaterDays + (goal.IsOpen ? SpareDays : 0f)) {
+                return false;
+            }
+
+            WaterTank outdoors = ActiveObjects<WaterTank>.All.FirstOrDefault(t => _rooms.Get(Vector2Int.RoundToInt(t.transform.position)).IsOutdoors);
+            string step = !_research.IsResearched(Research.OwnWater) ? "изучить «Свою воду»: она открывает бак" : outdoors == null ? "поставить бак под открытым небом" : "поставить на улице ещё один бак";
+            return goal.Show(Localization.Get(isRunning ? "Воды на {0} дн., а водопровод скоро пересохнет" : "Воды на {0} дн., а водопровода нет", Format(days)), Localization.Get(step),
+                Localization.Get("Под открытым небом бак сам собирает дождь и снег, а кулеры наполняются из него. В мороз вода в нём замерзает, но не пропадает: весной оттает. В доме бак не замёрзнет, зато и дождя не поймает. Пока лежит снег, растения топят его сами, но к весне он сойдёт."),
+                outdoors != null ? outdoors.transform.position : HouseSearch.GetEntrance(_houses.HomeHouse));
+        }
 
         private bool LookAtFuel(StateGoal goal) {
             if (_weather.Season.Value != Season.Winter) {

@@ -28,6 +28,8 @@ namespace Survival {
 
         // Замёрзшая не в счёт
         public float Water => _isFrozen ? 0f : _amount;
+        // Вместе с замёрзшей: оттает — пригодится
+        public float Stored => _amount;
         public bool HasWater => _amount >= 1f && !_isFrozen;
 
         public void Take(float amount) {
