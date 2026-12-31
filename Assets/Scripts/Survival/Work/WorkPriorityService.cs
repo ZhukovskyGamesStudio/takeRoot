@@ -38,8 +38,8 @@ namespace Survival {
             Changed?.Invoke();
         }
 
-        public void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null) {
-            _extraWorks.Add(new ExtraWork { Type = work, Create = create, Cancel = cancel });
+        public void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null, Func<bool> isUrgent = null) {
+            _extraWorks.Add(new ExtraWork { Type = work, Create = create, Cancel = cancel, IsUrgent = isUrgent });
         }
 
         // Пока игрок не трогал клетку таблицы, порядок подсказывают раса и характер

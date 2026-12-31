@@ -11,19 +11,24 @@ public class WorkplaceGuard {
 
     public WorkplaceGuard(IGridService grid, IEnumerable<BuildingBlueprint> blueprints) {
         _grid = grid;
-        foreach (GridObject obstacle in grid.Obstacles) {
+        List<GridObject> furniture = new();
+        foreach (GridObject obstacle in grid.Obstacles.Distinct()) {
             if (obstacle != null && !obstacle.BlocksView) {
                 _busy.UnionWith(GetCells(obstacle.gameObject, obstacle.transform.position).Select(p => p.cell));
+                if (obstacle.TryGetComponent(out Storage _) || obstacle.TryGetComponent(out Survival.Appliance _) || obstacle.TryGetComponent(out Survival.WaterTank _)) {
+                    furniture.Add(obstacle);
+                }
             }
         }
 
         foreach (BuildingBlueprint blueprint in blueprints) {
             if (blueprint != null && blueprint.IsPlaced) {
                 _busy.UnionWith(blueprint.WorkplaceCells);
+                furniture.Add(blueprint.GetComponent<GridObject>());
             }
         }
 
-        _passages = new PassageGuard(_busy);
+        _passages = new PassageGuard(_busy, furniture);
     }
 
     // Рабочие клетки постройки, стоящей в position. Префабу позицию тоже можно задать любую

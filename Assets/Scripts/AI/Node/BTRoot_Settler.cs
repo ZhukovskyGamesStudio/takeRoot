@@ -131,10 +131,10 @@ namespace AI {
                 .Add(WorkType.Orders, new Job_FlipSwitches(settler, switches))
                 .Add(WorkType.Orders, new Job_HaulToStorage(settler, resources, storages, r => Job_HaulToStorage.IsOrdered(r, settler.Race)))
                 .Add(WorkType.Utilities, new Job_ChargeDinamoMachine(settler), true)
-                .Add(WorkType.Utilities, new Job_FillCooler(settler))
+                .Add(WorkType.Utilities, new Job_FillCooler(settler), isUrgent: () => Cooler.IsDrought)
                 .Add(WorkType.Utilities, new Job_ChargeTimeMachine(settler, timeScale), true);
             foreach (ExtraWork extra in ServiceLocator.Container.Single<IWorkPriorityService>().ExtraWorks) {
-                works.Add(extra.Type, extra.Create(settler));
+                works.Add(extra.Type, extra.Create(settler), isUrgent: extra.IsUrgent);
             }
 
             return works.Add(WorkType.Research, new Job_Research(settler, researches))

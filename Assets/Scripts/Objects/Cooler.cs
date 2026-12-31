@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 [RequireComponent(typeof(WaterLevel))]
@@ -18,6 +19,9 @@ public class Cooler : MonoBehaviour, IWorkplace {
 
     public bool LowWater => WaterPercentage <= LowWaterThreshold;
     public bool HighWater => WaterPercentage >= HighWaterThreshold;
+
+    // Пить уже почти нечего ни в одном кулере
+    public static bool IsDrought => ActiveObjects<Cooler>.All.All(c => c.LowWater);
 
     [NonSerialized]
     public AI.Settler Filler;

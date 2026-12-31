@@ -35,8 +35,9 @@ namespace AI.Node.Jobs {
         }
 
         // endless — дело само не кончается: ради приказа игрока его прерывают
-        public WorkSelector Add(WorkType type, BTNode node, bool isEndless = false) {
-            _works.Add(new Work { Type = type, Node = node, IsEndless = isEndless, Order = _works.Count });
+        // isUrgent — беда уже случилась: дело идёт впереди любых приказов, но только у тех, кому оно не запрещено
+        public WorkSelector Add(WorkType type, BTNode node, bool isEndless = false, Func<bool> isUrgent = null) {
+            _works.Add(new Work { Type = type, Node = node, IsEndless = isEndless, IsUrgent = isUrgent, Order = _works.Count });
             _version = -1;
             return this;
         }
@@ -65,17 +66,28 @@ namespace AI.Node.Jobs {
             }
 
             foreach (Work work in _sorted) {
-                BTNodeState state = work.Node.EvaluateWithDebug();
-                if (state == BTNodeState.Failure) {
-                    continue;
+                if (work.IsUrgent != null && work.IsUrgent() && TryStart(work)) {
+                    return BTNodeState.Running;
                 }
+            }
 
-                _current = state == BTNodeState.Running ? work : null;
-                return BTNodeState.Running;
+            foreach (Work work in _sorted) {
+                if (TryStart(work)) {
+                    return BTNodeState.Running;
+                }
             }
 
             _nextSearchTime = Time.time + Random.Range(MinPause, MaxPause);
             return BTNodeState.Failure;
+        }
+
+        private bool TryStart(Work work) {
+            BTNodeState state = work.Node.EvaluateWithDebug();
+            if (state != BTNodeState.Failure) {
+                _current = state == BTNodeState.Running ? work : null;
+            }
+
+            return state != BTNodeState.Failure;
         }
 
         private bool ShouldDrop() {
@@ -113,6 +125,7 @@ namespace AI.Node.Jobs {
             public WorkType Type;
             public BTNode Node;
             public bool IsEndless;
+            public Func<bool> IsUrgent;
             public int Order;
         }
     }

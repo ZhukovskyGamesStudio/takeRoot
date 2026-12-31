@@ -14,8 +14,9 @@ namespace Survival {
 
         // Новое дело для всех поселенцев, одной строкой при регистрации своего сервиса:
         // work.AddWork(WorkType.Repair, s => new Job_Repair(s), s => release(s));
+        // isUrgent — беда уже случилась, и дело идёт раньше приказов
         // create — узел дерева: Failure, пока делать нечего, Running, пока занят. cancel освобождает всё занятое, когда дело прервали
-        void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null);
+        void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null, Func<bool> isUrgent = null);
         IReadOnlyList<ExtraWork> ExtraWorks { get; }
     }
 
@@ -37,5 +38,6 @@ namespace Survival {
         public WorkType Type;
         public Func<AI.Settler, BTNode> Create;
         public Action<AI.Settler> Cancel;
+        public Func<bool> IsUrgent;
     }
 }
