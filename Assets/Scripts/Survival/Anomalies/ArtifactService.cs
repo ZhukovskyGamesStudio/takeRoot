@@ -42,6 +42,7 @@ namespace Survival {
             _news = news;
             _nextBirth = config.ArtifactEveryDays * 24f * Random.Range(0.6f, 1f);
             mood.AddSource(this);
+            storages.AddTaboo((type, storage) => IsChilling(type, Vector2Int.RoundToInt(storage.transform.position)));
             if (network.IsHost) {
                 _update.Register(this);
             }
@@ -107,6 +108,16 @@ namespace Survival {
 
         private static bool IsArtifact(ResourceType type) => type is ResourceType.ArtifactEmber or ResourceType.ArtifactFrost or ResourceType.ArtifactGlow or ResourceType.ArtifactCalm;
 
+        // Однажды студень сам принесли в спальню растений, и среди зимы там стало минус тринадцать при горящей печке
+        public bool IsChilling(ResourceType type, Vector2Int cell) {
+            if (type != ResourceType.ArtifactFrost || _weather.Season.Value == Season.Summer) {
+                return false;
+            }
+
+            Room room = _rooms.Get(cell);
+            return !room.IsOutdoors && ActiveObjects<Bed>.All.Any(b => b.Race == Race.Plants && _rooms.Get(Vector2Int.RoundToInt(b.transform.position)) == room);
+        }
+
         private void FindArtifacts() {
             foreach (PointSource source in _sources) {
                 source.Disable();
@@ -146,8 +157,8 @@ namespace Survival {
 
             artifacts[type] = power;
             PointSource source = type switch {
-                ResourceType.ArtifactEmber => new PointSource { Heat = _config.EmberHeat * power, Moisture = _config.EmberMoisture * power },
-                ResourceType.ArtifactFrost => new PointSource { Heat = _config.FrostHeat * power, Moisture = _config.FrostMoisture * power },
+                ResourceType.ArtifactEmber => new NamedPointSource { NameKey = type.GetNameKey(), Heat = _config.EmberHeat * power, Moisture = _config.EmberMoisture * power },
+                ResourceType.ArtifactFrost => new NamedPointSource { NameKey = type.GetNameKey(), Heat = _config.FrostHeat * power, Moisture = _config.FrostMoisture * power },
                 ResourceType.ArtifactGlow => new PointSource { Light = _config.GlowLight * power },
                 _ => null
             };

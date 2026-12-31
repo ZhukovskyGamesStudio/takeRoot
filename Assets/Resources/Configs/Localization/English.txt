@@ -1260,3 +1260,7 @@
 Под открытым небом бак сам собирает дождь и снег, а кулеры наполняются из него. В мороз вода в нём замерзает, но не пропадает: весной оттает. В доме бак не замёрзнет, зато и дождя не поймает. Пока лежит снег, растения топят его сами, но к весне он сойдёт.	Under the open sky a tank collects rain and snow by itself, and coolers are filled from it. In frost its water freezes but isn't lost: it thaws in spring. Indoors a tank won't freeze in a warm room, but it catches no rain either. While snow lies, plants melt it themselves, but by spring it will be gone.
 на улице сам собирает дождь и снег, поит кулеры без водопровода	collects rain and snow outdoors, feeds coolers without mains
 набрать в баки дождя или снега	collect rain or snow in the tanks
+Студень студит комнату растений	The frost jelly is chilling the plants' room
+Поставьте ящик там, где растения не спят, а этот разберите: студень перенесут	Place a box where plants don't sleep and take this one apart: the jelly will be moved
+Студень некуда положить	Nowhere to put the frost jelly
+Рядом с растениями он опасен. Поставьте ящик в комнате роботов или в подвале	It is dangerous near plants. Place a box in the robots' room or in the basement
