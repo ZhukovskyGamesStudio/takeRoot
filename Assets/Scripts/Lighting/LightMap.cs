@@ -204,7 +204,16 @@ public class LightMap {
 
     // Складывает пятна ламп заново только там, где зажглась, погасла или сдвинулась хоть одна. Порядок ламп важен:
     // от него зависит округление, и иначе цвет соседних точек дрожал бы. lit — где стало иначе
-    public IEnumerator UpdateLamps(IReadOnlyList<(LightSource source, Vector2 origin)> sources, List<RectInt> lit) {
+    public IEnumerator UpdateLamps(IReadOnlyList<(LightSource source, Vector2 origin)> sources, List<RectInt> lit, bool isAtOnce = false) {
+        if (isAtOnce) {
+            Lamp[] lamps = sources.Select(s => new Lamp(s.source, s.origin)).ToArray();
+            List<(int point, Color color)>[] found = new List<(int point, Color color)>[lamps.Length];
+            Parallel.For(0, lamps.Length, i => found[i] = GetSpot(lamps[i]));
+            for (int i = 0; i < lamps.Length; i++) {
+                _spots[sources[i].source] = (sources[i].origin, found[i]);
+            }
+        }
+
         List<(LightSource source, List<(int point, Color color)> spot)> spots = new();
         foreach ((LightSource source, Vector2 origin) in sources) {
             // Пока считали другие лампы, эту могли разобрать
@@ -213,7 +222,7 @@ public class LightMap {
             }
 
             if (!_spots.TryGetValue(source, out (Vector2 origin, List<(int point, Color color)> spot) known) || known.origin != origin) {
-                known = _spots[source] = (origin, GetSpot(source, origin));
+                known = _spots[source] = (origin, GetSpot(new Lamp(source, origin)));
                 yield return null;
             }
 
@@ -280,32 +289,46 @@ public class LightMap {
         }
     }
 
-    private List<(int point, Color color)> GetSpot(LightSource source, Vector2 origin) {
+    // Всё, что нужно от светильника: к объектам сцены из других потоков обращаться нельзя
+    private readonly struct Lamp {
+        public readonly Vector2 Origin, OnFloor;
+        public readonly float Height, Radius;
+        public readonly Color Color;
+
+        public Lamp(LightSource source, Vector2 origin) {
+            Origin = origin;
+            // До пола от светильника на стене дальше на его высоту
+            OnFloor = source.Wall is { } wall ? wall + Vector2.down / 2f : source.Origin;
+            Height = source.Height;
+            Radius = source.Radius;
+            Color = source.Color;
+        }
+    }
+
+    private List<(int point, Color color)> GetSpot(Lamp lamp) {
         List<(int point, Color color)> spot = new();
-        foreach (int point in GetPointsAround(origin, source.Radius)) {
+        foreach (int point in GetPointsAround(lamp.Origin, lamp.Radius)) {
             Vector2 position = GetPosition(point);
-            float falloff = GetFalloff(source, position);
+            float falloff = GetFalloff(lamp, position);
             if (falloff <= 0f || _isOpaque[GetCellIndex(point)]) {
                 continue;
             }
 
             int seen = 0;
             foreach (Vector2 offset in LampPoints) {
-                seen += IsLit(origin + offset, position) ? 1 : 0;
+                seen += IsLit(lamp.Origin + offset, position) ? 1 : 0;
             }
 
             if (seen > 0) {
-                spot.Add((point, source.Color * (falloff * seen / LampPoints.Length)));
+                spot.Add((point, lamp.Color * (falloff * seen / LampPoints.Length)));
             }
         }
 
         return spot;
     }
 
-    // До пола от светильника на стене дальше на его высоту
-    private static float GetFalloff(LightSource source, Vector2 floor) {
-        Vector2 lamp = source.Wall is { } wall ? wall + Vector2.down / 2f : source.Origin;
-        return Fade((floor - lamp).sqrMagnitude + source.Height * source.Height, source.Radius);
+    private static float GetFalloff(in Lamp lamp, Vector2 floor) {
+        return Fade((floor - lamp.OnFloor).sqrMagnitude + lamp.Height * lamp.Height, lamp.Radius);
     }
 
     // point — точка экрана на стене со светильником

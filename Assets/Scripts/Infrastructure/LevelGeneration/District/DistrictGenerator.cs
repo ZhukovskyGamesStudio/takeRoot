@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using Random = System.Random;
 
@@ -76,6 +77,9 @@ namespace LevelGeneration {
                 AddShop(building);
             }
 
+            // Самая долгая часть дома. Ни случайности, ни соседей ей не нужно, поэтому дома считаются сразу все.
+            // Дворы планируются позже: кусты не должны закрывать щиты на фасадах
+            Parallel.ForEach(_plan.Houses.Where(h => !h.Plan.IsUtility), h => HouseNetworksPlanner.PlanAll(h.Plan));
             NumberHouses();
             ChooseStyles();
             ChooseApartmentStyles();

@@ -1614,11 +1614,22 @@ namespace LevelGeneration {
         private bool IsTapFree(Path path, PipeAxis axis, Vector3Int place, int gap) {
             const int body = 7, side = 6;
             Vector2Int half = axis == PipeAxis.Across ? new Vector2Int(body + gap, side) : new Vector2Int(side, body + gap), at = ToScreen(place);
-            return !_paths.Any(p => p != path && !PipeSheet.IsCable(p.Look) && Enumerable.Range(1, p.Points.Count - 1).Any(i => {
-                Vector2Int from = ToScreen(p.Points[i - 1]), to = ToScreen(p.Points[i]), low = Vector2Int.Min(from, to), high = Vector2Int.Max(from, to);
-                Vector2Int thick = from.x == to.x ? new Vector2Int(p.Radius, 0) : new Vector2Int(0, p.Radius);
-                return low.x - thick.x < at.x + half.x && high.x + thick.x > at.x - half.x && low.y - thick.y < at.y + half.y && high.y + thick.y > at.y - half.y;
-            }));
+            // Без лямбд: место крана ищут перебором, и каждый раз среди всех труб подвала
+            foreach (Path other in _paths) {
+                if (other == path || PipeSheet.IsCable(other.Look)) {
+                    continue;
+                }
+
+                for (int i = 1; i < other.Points.Count; i++) {
+                    Vector2Int from = ToScreen(other.Points[i - 1]), to = ToScreen(other.Points[i]), low = Vector2Int.Min(from, to), high = Vector2Int.Max(from, to);
+                    Vector2Int thick = from.x == to.x ? new Vector2Int(other.Radius, 0) : new Vector2Int(0, other.Radius);
+                    if (low.x - thick.x < at.x + half.x && high.x + thick.x > at.x - half.x && low.y - thick.y < at.y + half.y && high.y + thick.y > at.y - half.y) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         // Рядом с этим местом под потолком висит другая труба

@@ -122,7 +122,10 @@ namespace LevelGeneration {
             float isMown = Mathf.Clamp01(1.4f - GetDistance(_toLawn, point) / lawnReach);
             // Стриженый газон ровнее пустыря
             float value = 0.5f + (wide - 0.5f) * 0.55f + (patch - 0.5f) * Mathf.Lerp(0.6f, 0.38f, isMown) + (clump - 0.5f) * Mathf.Lerp(0.3f, 0.2f, isMown) + (blade - 0.5f) * 0.14f;
-            value -= (0.05f + 0.4f * GetNoise(point, 0.17f, 0.23f, 10)) * Mathf.Clamp01(1f - trodden / dustyReach);
+            if (trodden < dustyReach) {
+                value -= (0.05f + 0.4f * GetNoise(point, 0.17f, 0.23f, 10)) * Mathf.Clamp01(1f - trodden / dustyReach);
+            }
+
             int tone = 0;
             while (tone < Steps.Length && value > Steps[tone]) {
                 tone++;
@@ -147,12 +150,16 @@ namespace LevelGeneration {
                     continue;
                 }
 
+                // Соседние середины сразу целым отрезком
+                int first = index;
+                while (cores[index + 1]) {
+                    index++;
+                }
+
                 for (int up = 1 - Core.Length; up < Core.Length; up++) {
                     // Рваный край пятна остаётся
-                    int half = Core[Mathf.Abs(up)] + ragged;
-                    for (int i = index + up * Width - half; i <= index + up * Width + half; i++) {
-                        kept[i] = _bare[i];
-                    }
+                    int half = Core[Mathf.Abs(up)] + ragged, start = first + up * Width - half;
+                    System.Array.Copy(_bare, start, kept, start, index - first + 2 * half + 1);
                 }
             }
 
@@ -232,9 +239,23 @@ namespace LevelGeneration {
 
         // Голые пятна: под деревьями сплошной круг с рваным краем, чаще у дорожек, изредка посреди травы
         private bool IsBare(Vector2 point, float trodden) {
-            const float reach = 3.5f, crown = 4.7f, ragged = 5f, lawnReach = 60f, grove = 11f;
-            float value = GetNoise(point, 0.3f, 0.58f, 5) * 0.74f + GetNoise(point, 1.3f, 2.1f, 6) * 0.26f + (GetNoise(point, 2.9f, 4.1f, 18) - 0.5f) * 0.12f;
-            float toTrunk = GetDistance(_toTrunk, point);
+            const float reach = 3.5f, crown = 4.7f, ragged = 5f, lawnReach = 60f, grove = 11f, mostWorn = 0.14f;
+            // Дальше круг под деревом не достаёт, а без мелкого узора пятно не набирает нужного: на обычном лугу хватает одного слоя шума из пяти
+            const float farthest = 20f, fine = 0.4f, spare = 0.01f;
+            float toTrunk = GetDistance(_toTrunk, point), nearby = Mathf.Clamp01(1f - trodden / reach);
+            // В тени сомкнутых крон трава растёт клочками
+            float shaded = Mathf.Clamp01(1.6f - 1.6f * toTrunk / grove), limit = 0.83f - 0.2f * shaded - 0.07f * nearby;
+            float wide = GetNoise(point, 0.3f, 0.58f, 5);
+            bool isFar = toTrunk > farthest;
+            if (isFar && wide * 0.74f + fine < limit - mostWorn) {
+                return false;
+            }
+
+            float value = wide * 0.74f + GetNoise(point, 1.3f, 2.1f, 6) * 0.26f + (GetNoise(point, 2.9f, 4.1f, 18) - 0.5f) * 0.12f;
+            if (isFar && value + spare < limit - mostWorn) {
+                return false;
+            }
+
             // Вдали от людей под деревом растёт больше травы
             // Местами голые круги сливаются в одну землю на всю рощу, а местами у ствола растёт трава
             float trampled = (GetNoise(point, 0.055f, 0.1f, 19) - 0.52f) * 17f;
@@ -243,11 +264,8 @@ namespace LevelGeneration {
                 return true;
             }
 
-            float nearby = Mathf.Clamp01(1f - trodden / reach);
             float worn = GetNoise(point, 0.06f, 0.09f, 7);
-            // В тени сомкнутых крон трава растёт клочками
-            float shaded = Mathf.Clamp01(1.6f - 1.6f * toTrunk / grove);
-            return value > 0.83f - 0.2f * shaded - 0.07f * nearby - 0.14f * Mathf.Clamp01((worn - 0.5f) * 3f);
+            return value > 0.83f - 0.2f * shaded - 0.07f * nearby - mostWorn * Mathf.Clamp01((worn - 0.5f) * 3f);
         }
 
         private float GetNoise(Vector2 point, float scaleX, float scaleY, int layer) {
@@ -257,41 +275,49 @@ namespace LevelGeneration {
         // Кустики травинок: в сочных местах чаще, на вытоптанном почти нет
         private void ScatterTufts() {
             _planted = new GrassTuft[_area.width * _area.height];
-            foreach (Vector2Int cell in _area.GetCells()) {
-                if (_plan.IsBuilt(cell)) {
-                    continue;
+            // Что растёт в клетке, от соседей не зависит, а какой именно кустик — уже зависит. Клетки идут столбцами
+            (GrassKind? kind, System.Random random)[] seeds = new (GrassKind?, System.Random)[_planted.Length];
+            Parallel.For(0, _area.width, x => {
+                for (int y = 0; y < _area.height; y++) {
+                    seeds[x * _area.height + y] = GetSeed(_area.position + new Vector2Int(x, y));
                 }
-
-                float trodden = GetDistance(_toTrodden, cell);
-                System.Random random = new(cell.x * 7919 ^ cell.y * 104729 ^ (int)_shift.x);
-                if (_bare[(cell.y - _area.yMin) * PixelsPerCell * Width + PixelsPerCell / 2 * Width + (cell.x - _area.xMin) * PixelsPerCell + PixelsPerCell / 2]) {
-                    // На вытоптанном держатся редкие сухие кустики
-                    if (random.NextDouble() < 0.1f && GetDistance(_toTrunk, cell) > 1.5f) {
-                        AddTuft(cell, GrassKind.Dry, random);
-                    }
-
-                    continue;
-                }
-
-                int tone = GetTone(cell, trodden);
-                bool isMown = GetDistance(_toLawn, cell) < 45f;
-                // Растут кучками, а между кучками пусто
-                bool isWild = GetDistance(_toFence, cell) < 1.8f || !isMown && GetNoise(cell, 0.09f, 0.14f, 11) > 0.66f;
-                if (isWild && random.NextDouble() < 0.4f) {
-                    AddTuft(cell, GrassKind.Tall, random);
-                    continue;
-                }
-
-                float density = Mathf.Clamp01((GetNoise(cell, 0.21f, 0.33f, 8) - 0.22f) * 2.4f) * (tone == 0 ? 0.5f : 0.92f);
-                if (random.NextDouble() > density) {
-                    continue;
-                }
-
-                GrassKind kind = tone <= 1 ? GrassKind.Dry : GetNoise(cell, 0.13f, 0.2f, 9) > 0.66f ? GrassKind.Clover : isMown ? GrassKind.Lawn : random.NextDouble() < 0.05 ? GrassKind.Flower : GrassKind.Meadow;
-                if (kind != GrassKind.Lawn || !IsLawnEmpty(cell)) {
-                    AddTuft(cell, kind, random);
+            });
+            for (int i = 0; i < seeds.Length; i++) {
+                Vector2Int cell = _area.position + new Vector2Int(i / _area.height, i % _area.height);
+                if (seeds[i].kind is { } kind && (kind != GrassKind.Lawn || !IsLawnEmpty(cell))) {
+                    AddTuft(cell, kind, seeds[i].random);
                 }
             }
+        }
+
+        // null — в клетке ничего не растёт
+        private (GrassKind? kind, System.Random random) GetSeed(Vector2Int cell) {
+            if (_plan.IsBuilt(cell)) {
+                return default;
+            }
+
+            float trodden = GetDistance(_toTrodden, cell);
+            System.Random random = new(cell.x * 7919 ^ cell.y * 104729 ^ (int)_shift.x);
+            if (_bare[(cell.y - _area.yMin) * PixelsPerCell * Width + PixelsPerCell / 2 * Width + (cell.x - _area.xMin) * PixelsPerCell + PixelsPerCell / 2]) {
+                // На вытоптанном держатся редкие сухие кустики
+                return (random.NextDouble() < 0.1f && GetDistance(_toTrunk, cell) > 1.5f ? GrassKind.Dry : null, random);
+            }
+
+            int tone = GetTone(cell, trodden);
+            bool isMown = GetDistance(_toLawn, cell) < 45f;
+            // Растут кучками, а между кучками пусто
+            bool isWild = GetDistance(_toFence, cell) < 1.8f || !isMown && GetNoise(cell, 0.09f, 0.14f, 11) > 0.66f;
+            if (isWild && random.NextDouble() < 0.4f) {
+                return (GrassKind.Tall, random);
+            }
+
+            float density = Mathf.Clamp01((GetNoise(cell, 0.21f, 0.33f, 8) - 0.22f) * 2.4f) * (tone == 0 ? 0.5f : 0.92f);
+            if (random.NextDouble() > density) {
+                return default;
+            }
+
+            GrassKind kind = tone <= 1 ? GrassKind.Dry : GetNoise(cell, 0.13f, 0.2f, 9) > 0.66f ? GrassKind.Clover : isMown ? GrassKind.Lawn : random.NextDouble() < 0.05 ? GrassKind.Flower : GrassKind.Meadow;
+            return (kind, random);
         }
 
         // Кустики газона растут островками, и длинной строчкой они не стоят

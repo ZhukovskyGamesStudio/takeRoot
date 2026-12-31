@@ -279,17 +279,18 @@ namespace LevelGeneration {
                 CutTail(street, big);
             }
 
+            CityRoadMap roads = new(_plan);
             foreach (CityStreet street in _plan.Streets.Where(s => s.Kind != StreetKind.Main).ToList()) {
-                CutDeadEnd(street);
+                CutDeadEnd(street, roads);
                 street.Points.Reverse();
-                CutDeadEnd(street);
+                CutDeadEnd(street, roads);
                 street.Points.Reverse();
             }
 
             CutOvershoots();
-            JoinEnds();
-            TrimDrives();
-            LeadDrivesOn();
+            JoinEnds(roads);
+            TrimDrives(roads);
+            LeadDrivesOn(roads);
             CityReach reach = _plan.Ground.FindReach(_plan.Center);
             _plan.Streets.RemoveAll(s => !s.Points.Any(reach.Contains));
             _plan.Buildings.RemoveAll(b => b.Kind is BuildingKind.PrivateHouse or BuildingKind.Shed && !HasRoad(b, reach));
@@ -302,18 +303,21 @@ namespace LevelGeneration {
         // Улица, проскочившая перекрёсток на несколько метров, кончается на нём
         private void CutOvershoots() {
             const float maxTail = 16f, step = 1f, touch = 1f;
+            CityRoadMap streets = new(_plan.Area);
+            _plan.Streets.ForEach(s => streets.Add(s.Points));
             foreach (CityStreet street in _plan.Streets) {
-                List<List<Vector2>> others = _plan.Streets.Where(s => s != street).Select(s => s.Points).ToList();
                 foreach (bool isStart in new[] { true, false }) {
                     float length = CityCurve.GetLength(street.Points);
                     for (float tail = 0f; tail <= maxTail && tail < length / 2f; tail += step) {
                         Vector2 point = CityCurve.GetPoint(street.Points, isStart ? tail : length - tail).point;
-                        if (!others.Any(o => CityCurve.IsNear(o, point, touch))) {
+                        if (!streets.IsNear(point, touch, street.Points)) {
                             continue;
                         }
 
                         if (tail > touch) {
-                            street.Points = CityCurve.Cut(street.Points, isStart ? tail : 0f, isStart ? length : length - tail);
+                            List<Vector2> rest = CityCurve.Cut(street.Points, isStart ? tail : 0f, isStart ? length : length - tail);
+                            street.Points.Clear();
+                            street.Points.AddRange(rest);
                         }
 
                         break;
@@ -323,13 +327,14 @@ namespace LevelGeneration {
         }
 
         // Дорога, не дошедшая до соседней нескольких метров, доходит до неё
-        private void JoinEnds() {
+        private void JoinEnds(CityRoadMap map) {
             const float maxGap = 12f, driveWidth = 6f, touch = 0.5f;
             List<(List<Vector2> points, float width)> roads = _plan.Streets.Select(s => (s.Points, s.Width)).Concat(_plan.Drives.Select(d => (d.Points, driveWidth))).ToList();
+            float widest = roads.Max(r => r.width);
             foreach ((List<Vector2> points, float width) in roads.Where(r => r.points.Count > 1)) {
                 foreach (bool isStart in new[] { true, false }) {
                     Vector2 end = isStart ? points[0] : points[^1], way = (end - (isStart ? points[1] : points[^2])).normalized;
-                    if (roads.Any(r => r.points != points && CityCurve.IsNear(r.points, end, touch))) {
+                    if (map.IsNear(end, touch, points)) {
                         continue;
                     }
 
@@ -339,10 +344,15 @@ namespace LevelGeneration {
                             break;
                         }
 
+                        if (!map.IsNear(next, widest / 2f, points)) {
+                            continue;
+                        }
+
                         List<Vector2> met = roads.Where(r => r.points != points && CityCurve.IsNear(r.points, next, r.width / 2f)).Select(r => r.points).FirstOrDefault();
                         if (met != null) {
                             Vector2 joint = CityCurve.GetPoint(met, CityCurve.GetNearest(met, next).along).point;
                             points.Insert(isStart ? 0 : points.Count, joint);
+                            map.Add(points);
                             _plan.Ground.DrawLine(new List<Vector2> { end, joint }, width, GroundFlags.Street);
                             break;
                         }
@@ -352,9 +362,8 @@ namespace LevelGeneration {
         }
 
         // Проезд кончается у последнего подъезда, стоянки или перекрёстка, а не в траве за ними
-        private void TrimDrives() {
+        private void TrimDrives(CityRoadMap roads) {
             const float step = 1f, maxPoke = 13f, cap = 3f, minLength = 12f, turnaround = 14f, joint = 2.5f;
-            List<List<Vector2>> roads = _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).ToList();
             foreach (CityDrive drive in _plan.Drives.Where(d => CityCurve.GetLength(d.Points) > turnaround).ToList()) {
                 foreach (bool isStart in new[] { true, false }) {
                     float length = CityCurve.GetLength(drive.Points), tail = 0f;
@@ -364,7 +373,7 @@ namespace LevelGeneration {
 
                     // Конец, который едва зашёл в соседнюю клетку, выглядит там обрубком
                     Vector2 end = CityCurve.GetPoint(drive.Points, isStart ? tail : length - tail).point;
-                    if (!roads.Any(r => r != drive.Points && CityCurve.IsNear(r, end, joint)) && !_plan.Buildings.Any(b => b.Kind == BuildingKind.Parking && IsServed(b, end))) {
+                    if (!roads.IsNear(end, joint, drive.Points) && !_plan.Buildings.Any(b => b.Kind == BuildingKind.Parking && IsServed(b, end))) {
                         for (float more = step; more <= maxPoke && tail + more < length; more += step) {
                             Vector2 point = CityCurve.GetPoint(drive.Points, isStart ? tail + more : length - tail - more).point;
                             if (CityCells.GetCell(point) != CityCells.GetCell(end)) {
@@ -392,20 +401,22 @@ namespace LevelGeneration {
         }
 
         // Проезд, которому немного не хватило до соседнего двора, доходит туда, можно чуть наискосок
-        private void LeadDrivesOn() {
+        private void LeadDrivesOn(CityRoadMap roads) {
             const float maxLength = 45f, minLength = 14f, ahead = 0.95f, joint = 2.5f, width = 6f;
-            List<List<Vector2>> roads = _plan.Streets.Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).ToList();
+            List<List<Vector2>> near = new();
             foreach (List<Vector2> points in _plan.Drives.Select(d => d.Points).Where(p => CityCurve.GetLength(p) > minLength)) {
                 foreach (bool isStart in new[] { true, false }) {
                     Vector2 end = isStart ? points[0] : points[^1], way = (end - (isStart ? points[1] : points[^2])).normalized;
-                    if (roads.Any(r => r != points && CityCurve.IsNear(r, end, joint))) {
+                    if (roads.IsNear(end, joint, points)) {
                         continue;
                     }
 
-                    List<Vector2> exits = roads.Where(r => r != points && CityCurve.IsNear(r, end, maxLength)).Select(r => CityCurve.GetPoint(r, CityCurve.GetNearest(r, end).along).point)
+                    roads.Find(end, maxLength, points, near);
+                    List<Vector2> exits = near.Select(r => CityCurve.GetPoint(r, CityCurve.GetNearest(r, end).along).point)
                         .Where(p => Vector2.Dot((p - end).normalized, way) > ahead && IsPassable(end, p)).OrderBy(p => (p - end).sqrMagnitude).ToList();
                     if (exits.Count > 0) {
                         points.Insert(isStart ? 0 : points.Count, exits[0]);
+                        roads.Add(points);
                         _plan.Ground.DrawLine(new List<Vector2> { end, exits[0] }, width, GroundFlags.Street);
                     }
                 }
@@ -426,9 +437,9 @@ namespace LevelGeneration {
             return true;
         }
 
-        private bool IsNeeded(Vector2 point, List<Vector2> own, List<List<Vector2>> roads) {
+        private bool IsNeeded(Vector2 point, List<Vector2> own, CityRoadMap roads) {
             const float joint = 2.5f;
-            return !_plan.Ground.Contains(point) || roads.Any(r => r != own && CityCurve.IsNear(r, point, joint)) || _plan.Buildings.Any(b => IsServed(b, point));
+            return !_plan.Ground.Contains(point) || roads.IsNear(point, joint, own) || _plan.Buildings.Any(b => IsServed(b, point));
         }
 
         // Подъезды дома длинной стороной к нам внизу, у стоящего торцом сбоку. Въезд на стоянку сверху или снизу
@@ -466,14 +477,13 @@ namespace LevelGeneration {
         }
 
         // Улица без единого дома за последним перекрёстком или въездом во двор обрывалась бы в поле
-        private void CutDeadEnd(CityStreet street) {
+        private void CutDeadEnd(CityStreet street, CityRoadMap roads) {
             const float joint = 6f, toHouse = 34f, minLength = 40f;
             List<Vector2> points = street.Points;
-            List<List<Vector2>> others = _plan.Streets.Where(s => s != street).Select(s => s.Points).Concat(_plan.Drives.Select(d => d.Points)).ToList();
             int last = points.Count - 1;
             for (; last > 0; last--) {
                 Vector2 point = points[last];
-                if (others.Any(o => CityCurve.IsNear(o, point, joint)) || _plan.Buildings.Any(b => b.Kind == BuildingKind.PrivateHouse && (b.Area.center - point).sqrMagnitude < toHouse * toHouse)) {
+                if (roads.IsNear(point, joint, points) || _plan.Buildings.Any(b => b.Kind == BuildingKind.PrivateHouse && (b.Area.center - point).sqrMagnitude < toHouse * toHouse)) {
                     break;
                 }
             }

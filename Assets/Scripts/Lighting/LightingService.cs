@@ -139,7 +139,7 @@ public class LightingService : ILightingService, IUpdatable {
         _sideWindowCells = Object.FindObjectsByType<SideWindow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).SelectMany(w => w.Cells).ToHashSet();
         FindWindows();
         _map.Init(_opaqueCells, _windowCells, FindFloor());
-        yield return UpdateLamps();
+        yield return UpdateLamps(true);
         _shownDayBrightness = _dayBrightness.Value;
         _view.Outdate(_cells);
         _covers = _fogOfWar.OpaqueRoofs.Concat(_fogOfWar.ClosedBasements).ToHashSet();
@@ -245,10 +245,10 @@ public class LightingService : ILightingService, IUpdatable {
         _windowsByBand = windows.ToLookup(w => _bands.GetBand(w.transform.position.y));
     }
 
-    private IEnumerator UpdateLamps() {
+    private IEnumerator UpdateLamps(bool isAtOnce = false) {
         List<(LightSource source, Vector2 origin)> sources = ActiveObjects<LightSource>.All.Select(s => (s, s.Origin)).ToList();
         List<RectInt> lit = new();
-        yield return _map.UpdateLamps(sources, lit);
+        yield return _map.UpdateLamps(sources, lit, isAtOnce);
         foreach (RectInt area in lit) {
             _view.Outdate(area);
         }

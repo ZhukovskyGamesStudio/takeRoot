@@ -85,7 +85,8 @@ namespace LevelGeneration {
             // Через большой перекрёсток переходят с обеих сторон, а у дворового хватает одного перехода
             float apart = road.HasMarking && other.HasMarking ? 2f * Width : Apart;
             float target = other.Width / 2f + other.Lawn + other.Sidewalk / 2f, length = CityCurve.GetLength(road.Points);
-            Vector2[] samples = Enumerable.Range(0, Mathf.FloorToInt(length / Step) + 1).Select(i => CityCurve.GetPoint(road.Points, i * Step).point).ToArray();
+            CityWalk walk = new(road.Points);
+            Vector2[] samples = Enumerable.Range(0, Mathf.FloorToInt(length / Step) + 1).Select(i => walk.GetPoint(i * Step).point).ToArray();
             (Vector2 min, Vector2 max) = CityCurve.GetBounds(other.Points);
             float[] distances = samples.Select(p => p.x > min.x - target && p.x < max.x + target && p.y > min.y - target && p.y < max.y + target ? CityCurve.GetNearest(other.Points, p).distance : float.MaxValue).ToArray();
             if (!distances.Any(d => d < meeting)) {
