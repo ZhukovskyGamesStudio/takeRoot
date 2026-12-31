@@ -10,12 +10,14 @@ public class AdminManager : MonoBehaviour {
     [SerializeField]
     private NetworkDataHolder _networkDataHolder;
 
-    public static bool IsFakeOnline;
+    public static bool IsFakeOnline {
+        get => DevFlags.IsFakeOnline;
+        set => DevFlags.IsFakeOnline = value;
+    }
+
     public static bool IsInstaBuild = false;
 
-    public static bool IsUnfogingDisabled = false;
     public static bool IsHumanBuildingsBuildable = false;
-    public static bool FogHControls = false;
 
     private void Awake() {
         DontDestroyOnLoad(gameObject);
@@ -36,7 +38,7 @@ public class AdminManager : MonoBehaviour {
     }
 
     public void SwitchUnfoging(bool isOn) {
-        IsUnfogingDisabled = isOn;
+        DevFlags.IsUnfogingDisabled = isOn;
     }
 
     public void SwitchHumanBuilds(bool isOn) {

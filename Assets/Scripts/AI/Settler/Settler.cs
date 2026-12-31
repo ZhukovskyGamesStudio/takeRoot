@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.Profiling;
 
 namespace AI {
-    public class Settler : NetworkBehaviour {
+    public class Settler : NetworkBehaviour, IInhabitant {
         [SerializeField]
         private Gravestone _gravestonePrefab;
 
@@ -342,6 +342,9 @@ namespace AI {
 
         //TODO refactor this
         public Vector2Int PosOnGrid => Mover.Cell;
+
+        Vector2 IInhabitant.Position => transform.position;
+        bool IInhabitant.IsDead => Data.Dead;
 
         [ClientRpc]
         public void UpdateNamesDataClientRpc(string settlerName) {

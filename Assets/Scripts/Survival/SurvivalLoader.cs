@@ -21,7 +21,7 @@ namespace Survival {
             _services.RegisterSingle(clock);
             _services.RegisterSingle<INoiseService>(new NoiseService(Single<INetworkService>()));
             _services.RegisterSingle<IRoomService>(new RoomService(_district?.Plan));
-            _services.RegisterSingle<IWeatherService>(new WeatherService(configs.Weather, Single<IIngameTimeService>(), Single<IConfigsProvider>(), Single<IUpdateService>()));
+            _services.RegisterSingle<IWeatherService>(new WeatherService(configs.Weather, Single<IIngameTimeService>(), Single<IConfigsProvider>().IngameTimeConfig, Single<IUpdateService>()));
             _services.RegisterSingle<IClimateService>(new ClimateService(configs.Climate, Single<IWeatherService>(), Single<IRoomService>(), Single<IGridService>(), Single<ISettlersService>(),
                 Single<ILightingService>(), Single<IUpdateService>(), _district?.Utilities));
             _services.RegisterSingle<IPipeLeakService>(new PipeLeakService(configs.Climate, Single<IClimateService>(), Single<IRoomService>(), Single<IWeatherService>(), Single<INetworkService>(),

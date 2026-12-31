@@ -17,4 +17,9 @@ public class SettlersService : ISettlersService {
     public List<AI.Settler> AllSettlers() {
         return Settlers.ToList();
     }
+
+    // Уничтоженных нижним частям не отличить от живых: проверка Unity через интерфейс не работает
+    public IEnumerable<IInhabitant> GetInhabitants() => AllSettlers().Where(s => s != null);
+
+    public IEnumerable<IInhabitant> GetInhabitants(Race race) => MySettlers(race);
 }

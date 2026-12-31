@@ -50,7 +50,8 @@ public class ServiceLocatorLoader_Main {
     }
 
     public void RegisterServices() {
-        _services.RegisterSingle<IConfigsProvider>(new ConfigsProvider());
+        IConfigsProvider configs = new ConfigsProvider();
+        _services.RegisterSingle(configs);
         
         WorldState worldState = new(_services.Single<IConfigsProvider>());
         _services.RegisterSingle<IWorldReader>(worldState);
@@ -114,10 +115,10 @@ public class ServiceLocatorLoader_Main {
         
         _services.RegisterSingle<ITacticalService>(new TacticalService(
             _services.Single<IGridService>(), _services.Single<ISelectionService>(), _services.Single<IUpdateService>(), _services.Single<IInputService>(), _services.Single<IPhysicsService>(),_services.Single<INetworkService>(), _services.Single<IJobCommandsInputHandlerService>()));
-        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(_services.Single<IConfigsProvider>(),_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>()));
-        _services.RegisterSingle<ILightingService>(new LightingService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(),
+        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(configs.FogOfWarConfig,_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>()));
+        _services.RegisterSingle<ILightingService>(new LightingService(configs.LightingConfig, configs.IngameTimeConfig, configs.FogOfWarConfig.MapRect, _services.Single<IUpdateService>(),
             _services.Single<IGridService>(), _services.Single<IFogOfWarService>(), _services.Single<IIngameTimeService>(), _services.Single<ICameraMovementService>(), _globalDaynightLight));
-        _services.RegisterSingle<IOverlayService>(new OverlayService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(),
+        _services.RegisterSingle<IOverlayService>(new OverlayService(configs.NetworksLensConfig, configs.WiresLensConfig, configs.PipesLensConfig, configs.FogOfWarConfig.MapRect, _services.Single<IUpdateService>(),
             _services.Single<INetworkService>(), _services.Single<IFogOfWarService>(), _services.Single<ICameraMovementService>(), district));
 
         _services.RegisterSingle<IPlayerSwitchService>(new PlayerSwitchService(_services.Single<INetworkService>(), _services.Single<ISelectionService>(),

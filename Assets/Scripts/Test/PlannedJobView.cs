@@ -3,7 +3,7 @@ using AYellowpaper.SerializedCollections;
 using UnityEngine;
 
 namespace Settlers.Test {
-    public class PlannedJobView : MonoBehaviour {
+    public class PlannedJobView : MonoBehaviour, IMarkOverObject {
         [SerializeField]
         private Transform _lb, _lt, _rt, _rb;
 

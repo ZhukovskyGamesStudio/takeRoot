@@ -7,7 +7,7 @@ using Survival;
 using Unity.Netcode;
 using UnityEngine;
 
-public class CommandTarget : NetworkBehaviour {
+public class CommandTarget : NetworkBehaviour, ICommandable {
     private static readonly int Work = Animator.StringToHash("Work");
     private const float MaxOverhang = 3f;
     private const float PixelSize = 1f / 32f;

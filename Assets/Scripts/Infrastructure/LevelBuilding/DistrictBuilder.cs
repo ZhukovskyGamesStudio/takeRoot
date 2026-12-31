@@ -13,7 +13,7 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Заменяет нарисованный город сгенерированным районом. Работает до построения карты проходимости,
     // поэтому остальная игра не отличает такой уровень от обычного
-    public class DistrictBuilder {
+    public class DistrictBuilder : IBuiltDistrict {
         private const int HouseFloorOrder = -95, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
         private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
 
