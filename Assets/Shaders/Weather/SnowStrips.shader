@@ -105,7 +105,7 @@ Shader "TakeRoot/SnowStrips"
                 }
 
                 // Намёт у стены, aside — высота над землёй
-                float height = floor((4.5 + 4 * Noise(float2(along * 0.7, 3)) + 1.5 * Noise(float2(along * 3.1, 9))) * saturate(_SnowCover * 1.3)) * pixels;
+                float height = floor((4.5 + 4 * Noise(float2(along * 0.7, 3)) + 1.5 * Noise(float2(along * 3.1, 9))) * saturate(_SnowCover * 1.3) * saturate(min(along - outward.z, outward.w - along) * PIXELS / 9)) * pixels;
 // Он в тени стены, как и земля перед ней, и переходит в эту тень без края
                 return aside < height - 1.5 * pixels ? half4(0.66, 0.685, 0.725, 1) : aside < height ? half4(0.79, 0.815, 0.85, 1) : 0;
             }

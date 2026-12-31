@@ -188,6 +188,13 @@ Shader "TakeRoot/SeasonSprite"
                 return top.z > 0 && all(at >= top.xy) && all(at < top.zw);
             }
 
+            // Плоскость с ровным дальним краем: неровно снег только свисает спереди, с узкой доски меньше
+            int GetFixedTop(float2 at, float4 top, float2 p)
+            {
+                float bottom = top.w + floor((Noise(float2(p.x * 4.1 + 2.2, top.y)) - 0.5) * (top.w - top.y > 8 ? 7 : 4));
+                return top.z <= 0 || any(at < top.xy) || at.x >= top.z || at.y >= bottom ? 0 : at.y >= bottom - 1 ? 3 : 2;
+            }
+
             // Верхние плоскости посреди рисунка: крыша и капот машины, козырёк, песок. Края неровные
             int GetTop(float2 uv, float2 size, float2 p)
             {
@@ -197,10 +204,16 @@ Shader "TakeRoot/SeasonSprite"
                 }
 
                 float2 at = floor(float2(uv.x, 1 - uv.y) * size);
+                int edge = _Cap < 1 ? max(max(GetFixedTop(at, _TopA, p), GetFixedTop(at, _TopB, p)), max(GetFixedTop(at, _TopC, p), GetFixedTop(at, _TopD, p))) : 0;
                 float covered = Noise(p * float2(1.3, 2.1) + 5.9) * 0.7 + Noise(p * 5.3) * 0.3;
                 if (covered > max(_SnowCover, _Frost) * 1.7 - 0.12)
                 {
                     return 0;
+                }
+
+                if (_Cap < 1)
+                {
+                    return edge;
                 }
 
                 float ragged = floor((Noise(p * 4.1 + 2.2) - 0.5) * 7);
@@ -338,7 +351,7 @@ Shader "TakeRoot/SeasonSprite"
                     bool isNear = !IsSolid(uv, texel, 0, 3, _EdgeSolid > 0.5);
                     // Площадка внутри рисунка — та же плитка, белеет только её передняя кромка
                     float fromTop = floor((1 - uv.y) * size.y);
-                    if (_TopD.z > 0 && fromTop > _TopD.y - 6)
+                    if (_Cap >= 1 && _TopD.z > 0 && fromTop > _TopD.y - 6)
                     {
                         return fromTop == _TopD.w && random < 0.7 * _Frost ? lerp(c, half3(0.85, 0.93, 1), 0.6) : c;
                     }

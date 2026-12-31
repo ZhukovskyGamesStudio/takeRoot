@@ -16,6 +16,8 @@ namespace Survival {
             ("car_hatch", new Vector4[] { new(52, 20, 160, 89), new(213, 46, 264, 124) }),
             ("car_sedan", new Vector4[] { new(93, 19, 176, 86), new(14, 44, 64, 124), new(215, 44, 272, 124) }),
             ("barrel", new Vector4[] { new(24, 7, 39, 21), new(19, 9, 44, 19), new(16, 11, 47, 17) }),
+            ("bench", new Vector4[] { new(3, 0, 90, 4), new(4, 11, 92, 14), new(3, 24, 92, 45) }),
+            ("woodpile", new Vector4[] { new(11, 7, 51, 21), new(51, 7, 84, 21), new(6, 5, 11, 9), new(84, 5, 90, 9) }),
             ("sandbox", new Vector4[] { new(20, 92, 74, 150), new(86, 92, 145, 176) }),
             ("canopy_concrete", new Vector4[] { new(8, 49, 152, 106) }),
             ("canopy", new Vector4[] { new(14, 2, 146, 48) }),
@@ -31,11 +33,12 @@ namespace Survival {
         };
 
         private static readonly int[] Areas = { Shader.PropertyToID("_TopA"), Shader.PropertyToID("_TopB"), Shader.PropertyToID("_TopC"), Shader.PropertyToID("_TopD") };
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), OnWall = Shader.PropertyToID("_OnWall");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Base = Shader.PropertyToID("_Base"), OnWall = Shader.PropertyToID("_OnWall");
         private static readonly string[] NotTops = { "bus_stop_back", "bus_stop_side", "porch_back", "porch_lamp", "porch_shadow", "porch_supermarket" };
 
-        // Снег только на крышке: по бокам выпуклого силуэта он стекал бы полосками
-        private const string OnlyTop = "barrel", Canopy = "canopy";
+        // Снег только на перечисленных местах: по силуэту он лёг бы на отвесные доски и бока
+        private static readonly string[] OnlyTops = { "barrel", "bench", "woodpile" };
+        private const string Canopy = "canopy";
         private const float NoCap = 0.5f;
 
         // null, если всё, на что ложится снег, видно по силуэту
@@ -47,8 +50,9 @@ namespace Survival {
 
             if (!found.TryGetValue(name, out Material material)) {
                 found[name] = material = new Material(usual);
-                if (name == OnlyTop) {
+                if (OnlyTops.Contains(name)) {
                     material.SetFloat(Cap, NoCap);
+                    material.SetFloat(Base, 0f);
                 }
 
                 // Тень козырька нарисована вместе с ним и лежит на стене, а не на снегу

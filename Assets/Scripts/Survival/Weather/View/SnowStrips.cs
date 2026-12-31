@@ -102,6 +102,10 @@ namespace Survival {
                     }
 
                     if (x > from) {
+                        // У расчищенного входа намёт сходит на нет, а у угла дома нет
+                        const float beyond = 9f;
+                        _start = start.x + from - (from == 0 ? beyond : 0f);
+                        _end = start.x + x + (x == block.width ? beyond : 0f);
                         AddQuad(new Vector2(from - 0.5f, 0f), new Vector2(x - 0.5f, 0f), Vector2.up * DriftHeight, new Vector4(start.x + from, 0f, 0f, Drift), new Vector4(start.x + x, DriftHeight, 0f, Drift));
                     }
 
