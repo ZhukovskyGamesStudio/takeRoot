@@ -4,8 +4,8 @@ using UnityEngine;
 // и мебель, а остальной игре не нужно о них знать. На экране этаж нарисован ровно над предыдущим.
 // Подвалы, этаж −1, лежат так же, полосой ниже земли
 public static class Storeys {
-    // Пол этажа выше предыдущего на целую стену
-    public const int Height = WallsView.FULL_WALL_HEIGHT;
+    // Высота целой стены: пол этажа выше предыдущего ровно на неё
+    public const int Height = 6;
 
     // Над последним рядом земли ещё видны крыши
     private const int GapAboveGround = 26, UpperGap = 18;

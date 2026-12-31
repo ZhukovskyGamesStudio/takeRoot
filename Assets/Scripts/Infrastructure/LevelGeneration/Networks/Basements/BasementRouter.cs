@@ -88,13 +88,13 @@ namespace LevelGeneration {
             _ways = new BasementWays(_size);
             // Над лестницей проём в потолке, а в шахте лифта трубам делать нечего
             foreach (StairsPlan stairs in basement.Stairs) {
-                AddObstacle(stairs.Area, WallsView.FULL_WALL_HEIGHT);
+                AddObstacle(stairs.Area, Storeys.Height);
             }
 
             // Шахта занята вместе со стенами. На экране её видно сверху, как пол
             foreach (RectInt room in basement.Rooms.Where(r => r.Type == RoomType.LiftShaft).Select(r => r.Bounds)) {
                 RectInt shaft = new(room.position - Vector2Int.one, room.size + Vector2Int.one * 2);
-                AddObstacle(shaft, WallsView.FULL_WALL_HEIGHT);
+                AddObstacle(shaft, Storeys.Height);
                 _space.AddView(new Rect(shaft.xMin - 0.5f, shaft.yMin - 0.5f, shaft.width, shaft.height), shaft.yMax - 0.5f, false);
             }
 
@@ -148,7 +148,7 @@ namespace LevelGeneration {
             const float height = 3.4f;
             RectInt area = stairs.Area;
             for (int i = 0; i < area.width; i++) {
-                float step = WallsView.FULL_WALL_HEIGHT * (stairs.IsRisingRight ? i : area.width - 1 - i) / area.width;
+                float step = Storeys.Height * (stairs.IsRisingRight ? i : area.width - 1 - i) / area.width;
                 _space.AddView(new Rect(area.xMin + i - 0.5f, area.yMin - 0.5f + step, 1f, height), area.yMin - 0.5f, false);
             }
         }

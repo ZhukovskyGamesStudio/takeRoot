@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 // Стена целая, пока клетки за ней не открыты, и срезанная, когда за неё уже заглянули
 public class WallsView {
     // Столько клеток над собой закрывает спрайт целой стены
-    public const int FULL_WALL_HEIGHT = 6;
+    public const int FULL_WALL_HEIGHT = Storeys.Height;
 
     // С такого расстояния целая стена закрывает дверь, и над ней торчал бы только край наличника
     public const int DoorCoveringDistance = 3;

@@ -19,7 +19,7 @@ namespace LevelGeneration {
         // Из боковой стены подача и обратка выходят друг над другом. Нижняя поднимается дальше от стены, иначе её подъём пересёк бы верхнюю
         private const float UprightStep = 0.5f;
 
-        public const float Ceiling = WallsView.FULL_WALL_HEIGHT;
+        public const float Ceiling = Storeys.Height;
 
         private readonly HousePlan _house, _basement;
         private readonly BasementAxes _axes;

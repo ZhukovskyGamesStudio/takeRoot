@@ -82,7 +82,7 @@ namespace LevelGeneration {
         // Стояк на экране идёт вверх мимо прибора за ним, а труба к прибору — в обход комнаты: вместе похоже на кольцо
         private static bool IsLikeLoop(Vector2Int toDevice, int cost) {
             const int around = 4;
-            return toDevice.y > 1 && toDevice.y <= WallsView.FULL_WALL_HEIGHT && Mathf.Abs(toDevice.x) <= 1 && cost > toDevice.y + around;
+            return toDevice.y > 1 && toDevice.y <= Storeys.Height && Mathf.Abs(toDevice.x) <= 1 && cost > toDevice.y + around;
         }
 
         private void Place(HouseNetworkBuilder network, List<Vector2Int> others) {

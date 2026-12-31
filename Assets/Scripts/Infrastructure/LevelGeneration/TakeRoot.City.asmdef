@@ -1,0 +1,17 @@
+{
+    "name": "TakeRoot.City",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "AYellowpaper.SerializedCollections"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
