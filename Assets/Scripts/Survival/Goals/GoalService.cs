@@ -8,6 +8,7 @@ namespace Survival {
         private const float Interval = 1f;
 
         private readonly GoalBook _book;
+        private readonly StateGoals _state;
         private readonly List<List<GoalPlan>> _chains = new();
         private readonly List<Goal> _current = new();
         private readonly IPopulationService _population;
@@ -22,8 +23,9 @@ namespace Survival {
         public event Action<bool> Finished;
 
         // book == null на нарисованной карте: там целей нет
-        public GoalService(GoalBook book, IPopulationService population, INetworkService network, IUpdateService update) {
+        public GoalService(GoalBook book, StateGoals state, IPopulationService population, INetworkService network, IUpdateService update) {
             _book = book;
+            _state = state;
             _population = population;
             _network = network;
             _update = update;
@@ -40,6 +42,7 @@ namespace Survival {
 
             _nextTime = Time.time + Interval;
             _book.Watch();
+            _state.Refresh();
             bool hasChanged = false;
             foreach (List<GoalPlan> chain in _chains) {
                 hasChanged |= Advance(chain);
@@ -85,6 +88,7 @@ namespace Survival {
 
         private bool Collect() {
             List<Goal> shown = new();
+            _state.AddOpen(shown);
             foreach (List<GoalPlan> chain in _chains) {
                 if (chain.Count > 0 && chain[0].IsOpen) {
                     shown.Add(chain[0].Goal);

@@ -1,0 +1,110 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Survival {
+    // Что не так дома: топливо, комнаты обеих рас, пустой проращиватель
+    public class HomeGoals {
+        // Запас у порогов, чтобы цель не мигала
+        private const float SpareDays = 0.5f, SpareDegrees = 1.5f, SpareHumidity = 5f;
+
+        private readonly GoalsConfig _config;
+        private readonly ColonyState _colony;
+        private readonly IWeatherService _weather;
+        private readonly IRoomService _rooms;
+        private readonly IClimateService _climate;
+        private readonly IPopulationService _population;
+        private readonly ClimateAdvice _advice;
+
+        public HomeGoals(GoalsConfig config, ColonyState colony, IWeatherService weather, IRoomService rooms, IClimateService climate, IPopulationService population) {
+            _config = config;
+            _colony = colony;
+            _weather = weather;
+            _rooms = rooms;
+            _climate = climate;
+            _population = population;
+            _advice = new ClimateAdvice(rooms, climate);
+        }
+
+        public IEnumerable<StateGoal> Create() => new[] {
+            new StateGoal(Race.None, LookAtFuel),
+            new StateGoal(Race.Plants, LookAtPlantRoom),
+            new StateGoal(Race.Robots, LookAtRobotRoom),
+            new StateGoal(Race.Plants, LookAtGerminator)
+        };
+
+        private bool LookAtFuel(StateGoal goal) {
+            if (_weather.Season.Value != Season.Winter) {
+                return false;
+            }
+
+            List<Burner> stoves = ActiveObjects<Burner>.All.Where(b => b is not Generator && !_rooms.Get(b.Cell).IsOutdoors).ToList();
+            if (stoves.Count == 0) {
+                return false;
+            }
+
+            float winterDays = _weather.DaysInSeason - _weather.DayOfSeason + 1 - _weather.Hour / GameCalendar.HoursInDay;
+            float fuelDays = (_colony.CountFuelHours() + stoves.Sum(s => s.HoursLeft)) / GameCalendar.HoursInDay / stoves.Count;
+            if (fuelDays >= winterDays + (goal.IsOpen ? SpareDays : 0f)) {
+                return false;
+            }
+
+            Burner weakest = stoves.OrderBy(s => s.HoursLeft).First();
+            return goal.Show(Localization.Get("Топлива не хватит до весны"),
+                Localization.Get("запас на {0} дн., а зимы ещё {1} дн.", Format(fuelDays), Format(winterDays)),
+                Localization.Get("Печка в мороз горит почти без остановки. Уголь лежит в подвалах, доски дают старые шкафы в чужих домах (команда «разобрать»). Генератор ест тот же уголь: решите вместе, что важнее."), weakest.transform.position);
+        }
+
+        private bool LookAtPlantRoom(StateGoal goal) {
+            Room room = _colony.FindBedroom(Race.Plants);
+            if (room == null) {
+                return false;
+            }
+
+            float temperature = _climate.GetTemperature(room);
+            if (temperature >= _config.WarmRoom + (goal.IsOpen ? SpareDegrees : 0f)) {
+                return false;
+            }
+
+            Vector2Int place = _colony.GetMiddle(room);
+            return goal.Show(Localization.Get("В комнате растений холодно"), Localization.Get("сейчас {0} гр., нужно {1}", Mathf.RoundToInt(temperature), Mathf.RoundToInt(_config.WarmRoom)),
+                Localization.Get(_advice.GetForCold(place)), place);
+        }
+
+        // Роботам зимой мешает не холод, а печка соседей и сырость
+        private bool LookAtRobotRoom(StateGoal goal) {
+            Room room = _colony.FindBedroom(Race.Robots);
+            if (room == null) {
+                return false;
+            }
+
+            Comfort comfort = Comfort.Get(Race.Robots);
+            Vector2Int place = _colony.GetMiddle(room);
+            float temperature = _climate.GetTemperature(room), humidity = _climate.GetHumidity(room);
+            if (temperature > comfort.BearableMax - (goal.IsOpen ? SpareDegrees : 0f)) {
+                return goal.Show(Localization.Get("В комнате роботов жарко"), Localization.Get("сейчас {0} гр., нужно не больше {1}", Mathf.RoundToInt(temperature), Mathf.RoundToInt(comfort.BearableMax)),
+                    Localization.Get(_advice.GetForHeat(place)), place);
+            }
+
+            if (humidity > comfort.HumidityBearableMax - (goal.IsOpen ? SpareHumidity : 0f)) {
+                return goal.Show(Localization.Get("В комнате роботов сыро"), Localization.Get("влажность {0}%, нужно не больше {1}%", Mathf.RoundToInt(humidity), Mathf.RoundToInt(comfort.HumidityBearableMax)),
+                    Localization.Get(_advice.GetForDampness(place)), place);
+            }
+
+            return false;
+        }
+
+        // Первый росток ведёт обучающая цель, дальше напоминаем сами
+        private bool LookAtGerminator(StateGoal goal) {
+            if (_population.CountArrived(SettlerOrigin.Grown) == 0 || !_population.HasRoomFor(Race.Plants) || !_colony.HasSeedsForSprout()) {
+                return false;
+            }
+
+            Germinator free = ActiveObjects<Germinator>.All.FirstOrDefault(g => !g.IsGrowing);
+            return free != null && goal.Show(Localization.Get("Проращиватель пустует"), Localization.Get("посадить ещё одного поселенца"),
+                Localization.Get("Семена и земля есть. Росту нужны три дня, тепло и свет: чем раньше посадите, тем раньше появятся лишние руки."), free.transform.position);
+        }
+
+        private static string Format(float days) => days.ToString("0.#");
+    }
+}

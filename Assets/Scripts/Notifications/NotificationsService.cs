@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class NotificationsService : INotificationsService, IDisposable {
     private readonly IOccurenceService _occurenceService;
+    private readonly NewsFeed _feed = new();
 
     public Action<NotificationData> NewNotification { get; set; }
     public Action<NotificationData> NotificationChanged { get; set; }
@@ -18,7 +19,12 @@ public class NotificationsService : INotificationsService, IDisposable {
     }
 
     public void Show(NotificationType type, string message, Vector2? position = null, string hint = null) {
-        NewNotification?.Invoke(new NotificationData { Type = type, Message = message, IsDeletable = true, Position = position, Hint = hint });
+        NotificationData data = new() { Type = type, Message = message, IsDeletable = true, Position = position, Hint = hint };
+        if (_feed.FindRepeat(data) is { } repeated) {
+            NotificationChanged?.Invoke(repeated);
+        } else {
+            NewNotification?.Invoke(data);
+        }
     }
 
     public void Dispose() {

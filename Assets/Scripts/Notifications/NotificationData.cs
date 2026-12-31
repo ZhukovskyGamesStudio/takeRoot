@@ -15,4 +15,7 @@ public class NotificationData {
 
     // Сколько одинаковых сложено в одну строку
     public int Count = 1;
+
+    // Будничная новость: повтор не возвращает строку, которая уже ушла с экрана
+    public bool IsRoutine;
 }

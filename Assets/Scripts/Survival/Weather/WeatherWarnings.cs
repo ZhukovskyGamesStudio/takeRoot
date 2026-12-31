@@ -7,14 +7,13 @@ namespace Survival {
 
         private readonly IWeatherService _weather;
         private readonly IUpdateService _updateService;
-        private readonly StickyNotification _coming, _current, _season;
+        private readonly StickyNotification _sky, _season;
         private float _nextCheck;
 
         public WeatherWarnings(IWeatherService weather, INotificationsService notifications, IUpdateService updateService) {
             _weather = weather;
             _updateService = updateService;
-            _coming = new StickyNotification(notifications, NotificationType.Warning);
-            _current = new StickyNotification(notifications, NotificationType.Warning);
+            _sky = new StickyNotification(notifications, NotificationType.Warning);
             _season = new StickyNotification(notifications, NotificationType.Warning);
             _updateService.Register(this);
         }
@@ -26,8 +25,15 @@ namespace Survival {
 
             _nextCheck = Time.unscaledTime + CheckInterval;
             WeatherType now = _weather.Weather.Value;
-            _current.Show(now.IsStrange() || IsDangerous(now) ? $"{Capitalize(Localization.Get(now.GetNameKey()))}. {Localization.Get(now.GetHintKey())}" : null, "Сколько это продлится, видно справа вверху");
-            ShowComing();
+            // Ожидание, сама погода и то, что за ней, — одна строка
+            (string coming, string hint) = GetComing();
+            if (now.IsStrange() || IsDangerous(now)) {
+                string current = $"{Capitalize(Localization.Get(now.GetNameKey()))}. {Localization.Get(now.GetHintKey())}";
+                _sky.Show(coming == null ? current : current + " " + coming, "Сколько это продлится, видно справа вверху");
+            } else {
+                _sky.Show(coming, hint);
+            }
+
             ShowSeason();
         }
 
@@ -35,16 +41,15 @@ namespace Survival {
             _updateService.Unregister(this);
         }
 
-        private void ShowComing() {
+        private (string message, string hint) GetComing() {
             foreach (WeatherForecast forecast in _weather.Forecast) {
                 bool isStrange = forecast.Weather.IsStrange();
                 if (forecast.HoursLeft <= (isStrange ? StrangeHours : DangerHours) && (isStrange || IsDangerous(forecast.Weather))) {
-                    _coming.Show(Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", forecast.Hours, Localization.Get(forecast.Weather.GetNameKey())), forecast.Weather.GetHintKey());
-                    return;
+                    return (Localization.Get(isStrange ? "Явление близко, через {0} ч: {1}" : "Через {0} ч: {1}", forecast.Hours, Localization.Get(forecast.Weather.GetNameKey())), forecast.Weather.GetHintKey());
                 }
             }
 
-            _coming.Show(null);
+            return default;
         }
 
         private void ShowSeason() {

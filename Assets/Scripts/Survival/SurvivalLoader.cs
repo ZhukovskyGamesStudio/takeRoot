@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AI.Node.Jobs;
 using CodeBase.Services;
 using LevelGeneration;
@@ -60,12 +61,35 @@ namespace Survival {
         private void RegisterGoals() {
             SurvivalConfigs configs = Single<IConfigsProvider>().Survival;
             GameClock time = Single<GameClock>();
-            ColonyState colony = new(configs.Goals, Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse);
+            ColonyState colony = new(configs.Goals, Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse, configs.Population.SproutCost);
             GoalBook book = _district == null ? null : new GoalBook(configs.Goals, colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), Single<IResearchService>(), time);
             _services.RegisterSingle<IDialogService>(new DialogService());
-            _services.RegisterSingle<IGoalService>(new GoalService(book, Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>()));
+            _services.RegisterSingle<IGoalService>(new GoalService(book, _district == null ? null : CreateStateGoals(configs.Goals, colony, time), Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>()));
             _services.RegisterSingle<IChronicleService>(new ChronicleService(time, Single<IPopulationService>(), Single<IGoalService>(), Single<IWeatherService>(), Single<ICrowdService>(), Single<IDenService>()));
             _services.RegisterSingle<IGuestService>(new GuestService(configs.Population, Single<IPopulationService>(), Single<IDialogService>(), Single<INetworkService>(), Single<IUpdateService>(), _district?.Start, time));
+            if (_district != null) {
+                RegisterChoices(configs.Choices, colony, time);
+            }
+        }
+
+        private StateGoals CreateStateGoals(GoalsConfig config, ColonyState colony, GameClock time) {
+            HouseSearch houses = new(colony, Single<IRoomService>(), Single<IFogOfWarService>(), _district.Plan.StartHouse);
+            return new StateGoals(config, time,
+                new HomeGoals(config, colony, Single<IWeatherService>(), Single<IRoomService>(), Single<IClimateService>(), Single<IPopulationService>()),
+                new MapGoals(config, colony, Single<IWeatherService>(), Single<IRoomService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), Single<IDenService>(), Single<ISleeperService>(), houses));
+        }
+
+        private void RegisterChoices(ChoicesConfig config, ColonyState colony, GameClock time) {
+            IWeatherService weather = Single<IWeatherService>();
+            ColonyEffects effects = new(colony, Single<IStorageService>(), Single<IMoodService>(), time);
+            // Первым проверяется то, чего ждать дольше: метель бывает не каждый день
+            List<IChoice> choices = new() {
+                new FrozenGuestsChoice(config, effects, weather, Single<IPopulationService>(), _district.Start.Approach),
+                new FuelChoice(config, colony, effects, weather),
+                new WarmBreathChoice(config, colony, effects, weather),
+                new CopperRainChoice(config, effects, weather)
+            };
+            _services.RegisterSingle<IChoiceService>(new ChoiceService(config, choices, effects, Single<IDialogService>(), weather, Single<INetworkService>(), Single<IUpdateService>(), time));
         }
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();

@@ -1164,3 +1164,87 @@
 К станкам и кроватям нужно подойти. Поставьте чертёж рядом	Stations and beds need room to walk up to. Place the blueprint nearby
 Здесь единственный проход	This is the only way through
 Мебель запрёт поселенцев. Оставьте им дорогу	Furniture would lock settlers in. Leave them a way out
+Топлива не хватит до весны	Fuel won't last until spring
+запас на {0} дн., а зимы ещё {1} дн.	enough for {0} d, winter has {1} d left
+Печка в мороз горит почти без остановки. Уголь лежит в подвалах, доски дают старые шкафы в чужих домах (команда «разобрать»). Генератор ест тот же уголь: решите вместе, что важнее.	In frost the stove burns almost non-stop. Coal lies in basements, planks come from old cabinets in other houses (the Dismantle order). The generator eats the same coal: decide together what matters more.
+В комнате растений холодно	The plants' room is cold
+сейчас {0} гр., нужно {1}	now {0} deg, needs {1}
+В комнате роботов жарко	The robots' room is hot
+сейчас {0} гр., нужно не больше {1}	now {0} deg, needs {1} or less
+В комнате роботов сыро	The robots' room is damp
+влажность {0}%, нужно не больше {1}%	humidity {0}%, needs {1}% or less
+Проращиватель пустует	The germinator is empty
+посадить ещё одного поселенца	plant one more settler
+Семена и земля есть. Росту нужны три дня, тепло и свет: чем раньше посадите, тем раньше появятся лишние руки.	You have seeds and soil. Growing takes three days, warmth and light: the sooner you plant, the sooner you get extra hands.
+Медведь в спячке: берлогу можно обыскать	The bear hibernates: time to search the den
+обыскать шкафы берлоги	search the den's cabinets
+До весны он не встанет сам, но шум его разбудит. Идите вдвоём-втроём, ничего там не ломайте и не разбирайте. Внутри уголь, ткань и микросхемы.	It won't get up on its own until spring, but noise will wake it. Go in twos or threes, don't break or dismantle anything there. Inside are coal, cloth and microchips.
+Медведь готов уйти	The bear is ready to leave
+держится за берлогу на {0}%	attached to the den: {0}%
+Ещё немного, и он уйдёт насовсем. Приманка подальше от магазина, свет внутри и шум по ночам отваживают быстрее всего.	A little more and it will leave for good. Bait far from the shop, light inside and noise at night drive it off fastest.
+Медведь проснулся голодным	The bear woke up hungry
+отвадить его: держится на {0}%	drive it off: attached {0}%
+Весной он бродит по всей округе. Уводите его приманкой прочь от дома, ставьте ловушки, а пока он ходит, обыскивайте берлогу.	In spring it roams the whole area. Lure it away from home with bait, set traps, and search the den while it is out.
+У аномалии лежит находка	Something lies by an anomaly
+принести домой: {0}	bring home: {0}
+Уголёк греет комнату без топлива, но сушит воздух и мешает спать. Растениям он нужнее, роботы его не обрадуются. Обходите саму аномалию.	The ember warms a room without fuel but dries the air and disturbs sleep. Plants need it more, robots won't be happy. Keep clear of the anomaly itself.
+Студень холодит и разводит сырость. Роботам приятно, растениям зимой опасно. Решите, в чью комнату его положить.	The jelly cools and spreads damp. Pleasant for robots, dangerous for plants in winter. Decide whose room gets it.
+Искра светит растениям даже зимой, но рядом с ней никто не выспится. Решите, где её держать.	The spark gives plants light even in winter, but nobody sleeps well near it. Decide where to keep it.
+Находка успокаивает всех в комнате, но усыпляет за работой. Решите, чьей расе она нужнее.	The find calms everyone in the room but makes them drowsy at work. Decide which race needs it more.
+Найдена спящая техника: {0}	Sleeping appliance found: {0}
+отнести на ремонтный стенд	carry it to the repair stand
+Выберите находку и прикажите отнести её на стенд. Для починки нужны металлолом, провода и микросхема.	Select the find and order it carried to the stand. Repairs take scrap metal, wires and a microchip.
+Где-то в доме мерцает искра	A spark flickers somewhere in the house
+В окне соседнего дома мерцает искра	A spark flickers in a nearby house's window
+разведать дом и найти технику	explore the house and find the appliance
+Там спит сломанный робот: после починки он станет поселенцем. Отметьте тёмные комнаты кнопкой «исследовать» (E). Лишний робот — это ещё и лишний потребитель тока.	A broken robot sleeps there: once repaired it becomes a settler. Mark dark rooms with the Explore order (E). One more robot also means one more power consumer.
+Свой подвал ещё не осмотрен	Your own basement is unexplored
+В доме рядом есть подвал	A nearby house has a basement
+Дом рядом ещё не обыскан	A nearby house is not searched yet
+разведать комнаты	explore rooms
+В подвалах лежит уголь, зимой там теплее, чем на улице, а летом прохладно роботам. Растениям там темно: посылайте роботов.	Basements hold coal; they are warmer than outside in winter and cool for robots in summer. It is dark there for plants: send robots.
+Своих запасов до весны не хватит: у соседей остались доски, ткань и еда. Выходите в ясный день, метель на улице растения не переживут.	Your own supplies won't last until spring: neighbours still have planks, cloth and food. Go on a clear day, plants won't survive a blizzard outside.
+У соседей остались доски, ткань и детали. Сухие дни весны лучше всего подходят для дальних походов.	Neighbours still have planks, cloth and parts. Dry spring days are best for long trips.
+Нажмите, чтобы увидеть место.	Click to see the place.
+Спор об угле	The coal dispute
+Ночью сильно похолодает. На складе топлива: {0}, и одну охапку ({1}) можно сжечь прямо сейчас. Вопрос — для кого.\n\nРастения: без жаркой печки мы простынем.\nРоботы: без тока мы встанем посреди двора.	It will get much colder tonight. Fuel in storage: {0}, and one armful ({1}) can be burned right now. The question is for whom.\n\nPlants: without a hot stove we'll catch a chill.\nRobots: without power we'll stop in the middle of the yard.
+В печку	To the stove
+В генератор	To the generator
+Поровну	Split it
+Поберечь	Save it
+сидим на голодном пайке	on short rations
+жарко натоплено	well-fired stove
+натопили от души	heated to the heart's content
+уголь достался растениям	the coal went to the plants
+батареи полны	batteries are full
+уголь достался роботам	the coal went to the robots
+Двое на морозе	Two in the frost
+К дому вышли двое: суккулент с побелевшими листьями и тостер, у которого садится батарея. Оба просятся внутрь.\n\nРастению нужны тепло, вода и кровать. Роботу — ток и прохлада. Приютить обоих значит потесниться всем.	Two came up to the house: a succulent with whitened leaves and a toaster running out of battery. Both ask to come in.\n\nThe plant needs warmth, water and a bed. The robot needs power and coolness. Taking in both means less room for everyone.
+Растение	The plant
+Робота	The robot
+Обоих	Both
+Никого	Neither
+робота оставили на морозе	a robot was left in the frost
+растение оставили на морозе	a plant was left in the frost
+в доме стало тесно	the house got crowded
+прогнали двоих на мороз	turned two away into the frost
+Тепло из-под пола	Warmth from below
+тепло из-под пола	warmth from below
+В подвале треснула стена, и оттуда дышит жаром, хотя котельная давно молчит. Печка могла бы отдохнуть двое суток.\n\nРастения: пускайте, это же лето!\nРоботы: у нас в комнате будет баня.	A basement wall has cracked and breathes heat, though the boiler house has long been silent. The stove could rest for two days.\n\nPlants: let it in, it's summer!\nRobots: our room will turn into a sauna.
+Можно отвести тепло коробом только к растениям, на это уйдёт досок: {0}.	The heat can be ducted to the plants only, it takes planks: {0}.
+Отвести тепло коробом только к растениям не выйдет: нужно досок {0}.	Ducting the heat to the plants only won't work: planks needed: {0}.
+Впустить	Let it in
+Заделать	Seal it
+Сделать короб	Build a duct
+отстояли прохладу	kept our coolness
+лето замуровали	summer got walled up
+тёплый пол посреди зимы	a warm floor in midwinter
+дома баня	a sauna at home
+Медь в воздухе	Copper in the air
+Провода на крыше гудят: рядом ходит медный дождь. Роботы могут подманить его антенной или отогнать.\n\nРоботы: он заряжает и щекочет корпус!\nРастения: он прожигает листья. Все, кто на улице, пострадают.	The wires on the roof hum: copper rain is near. Robots can lure it with an antenna or drive it away.\n\nRobots: it charges us and tickles the casing!\nPlants: it burns through leaves. Everyone outside will suffer.
+Позвать	Call it
+Отогнать	Drive it away
+сами позвали медный дождь	called the copper rain ourselves
+просили не звать дождь	we asked not to call the rain
+небо осталось чистым	the sky stayed clear
+медный дождь отогнали	the copper rain was driven off
