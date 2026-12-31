@@ -6,6 +6,11 @@ namespace LevelGeneration {
     // К каждой двери можно дойти от улицы. Где участок заперт со всех сторон, в ближайшем заборе открывается проход
     public class GatePlanner {
         private const int GateWidth = 4, WicketWidth = 2;
+
+        // Обойти забор дольше этого — открывается проход. Однажды сплошной ряд участков в полтораста клеток
+        // заставлял поселенцев зимой идти домой семнадцать часов, и они замерзали и разряжались в виду своего дома
+        private const int MaxDetour = 60, ShortestCut = 12, CutStep = 12;
+
         private static readonly Vector2Int[] Steps = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
         private readonly DistrictPlan _plan;
 
@@ -34,6 +39,47 @@ namespace LevelGeneration {
                     Spread(reached, new[] { outside });
                 }
             }
+        }
+
+        public void CutDetours() {
+            Queue<FencePlan> left = new(_plan.Fences);
+            while (left.Count > 0) {
+                FencePlan fence = left.Dequeue();
+                if (fence.Area.width < ShortestCut || FindCut(fence.Area) is not { } cell) {
+                    continue;
+                }
+
+                if (_plan.Gates.Find(g => !g.IsOpen && g.CanOpen && g.Area.y == fence.Area.y && (g.Area.xMax == fence.Area.xMin || g.Area.xMin == fence.Area.xMax)) is { } gate) {
+                    _plan.OpenGate(gate);
+                    left.Enqueue(fence);
+                    continue;
+                }
+
+                OpenFence(cell, new HashSet<Vector2Int>(new RectInt(cell.x - WicketWidth, cell.y + 1, 2 * WicketWidth, 1).GetCells().Where(_plan.IsWalkable)));
+                foreach (FencePlan part in _plan.Fences.Where(f => f.Area.y == fence.Area.y && f.Area.xMin >= fence.Area.xMin && f.Area.xMax <= fence.Area.xMax)) {
+                    left.Enqueue(part);
+                }
+            }
+        }
+
+        // Ближайшее к середине место, где свободно по обе стороны, а обойти далеко. Живые изгороди делят дворы, поэтому одной середины мало
+        private Vector2Int? FindCut(RectInt fence) {
+            return fence.GetCells().Where(c => new RectInt(c.x - WicketWidth, c.y - 2, 2 * WicketWidth, 5).GetCells().All(p => p.y == c.y || _plan.IsWalkable(p)))
+                .GroupBy(c => (c.x - fence.xMin) / CutStep).Select(g => g.ElementAt(g.Count() / 2)).OrderBy(c => Mathf.Abs(c.x - fence.center.x))
+                .Where(c => !IsNear(c + Vector2Int.up, c + Vector2Int.down)).Select(c => (Vector2Int?)c).FirstOrDefault();
+        }
+
+        private bool IsNear(Vector2Int from, Vector2Int to) {
+            HashSet<Vector2Int> seen = new() { from };
+            List<Vector2Int> edge = new() { from };
+            for (int step = 0; step < MaxDetour && edge.Count > 0; step++) {
+                edge = edge.SelectMany(c => Steps.Select(s => c + s)).Where(c => _plan.IsWalkable(c) && seen.Add(c)).ToList();
+                if (seen.Contains(to)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Проезд сам бывает заперт, поэтому считаются только улицы
