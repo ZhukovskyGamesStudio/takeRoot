@@ -9,11 +9,11 @@ namespace Survival {
         private const float SenseInterval = 0.25f, RepickInterval = 1f, ReachedDistance = 1.6f, StunSeconds = 5f;
         private const int ChasePathLimit = 5000, KnockDistance = 2, SearchRadius = 7;
 
-        // Нос при ударе не ближе шести пикселей к поселенцу: лапа короче носа, остальное дорисовывают когти
-        private const float StrikeReach = 2.72f, HalfSettler = 0.45f, MaxLunge = 1.4f;
+        // Отсюда вытянутая лапа ложится на поселенца, а морда остаётся над ним
+        private const float StrikeDistance = 2.65f;
 
-        // Пока замахивается, подаётся вперёд только наполовину: морда ещё опущена и задела бы поселенца
-        private const float SwingLunge = 0.5f;
+        // Прыгая, сначала встаёт вровень с поселенцем и только потом сближается: иначе морда прошла бы сквозь него
+        private const float LevelingPart = 0.6f;
 
         // Откуда удобно ударить: сбоку, на длине морды и лапы
         private static readonly Vector2Int[] StrikePlaces = { new(4, 0), new(4, -1), new(5, 0), new(4, 1) };
@@ -35,6 +35,7 @@ namespace Survival {
         private float _stateTime, _nextSense, _nextPick, _ignoreUntil;
         private BearState _afterStun;
         private AI.Settler _victim;
+        private Vector2 _strikeFrom;
         private bool _hasHit;
         private Bait _bait;
         private Trap _trap;
@@ -296,6 +297,7 @@ namespace Survival {
             if (CanReach(Prey)) {
                 _victim = Prey;
                 _hasHit = false;
+                _strikeFrom = Position;
                 Enter(BearState.Striking);
                 _walker.LookAt(_victim.transform.position);
                 return;
@@ -316,7 +318,8 @@ namespace Survival {
         // Достанет ли лапой, не проходя сквозь поселенца. Через стену не бьёт
         private bool CanReach(AI.Settler settler) {
             Vector2 away = (Vector2)settler.transform.position - Position;
-            return Mathf.Abs(away.x) < _config.HitRadius && away.y > _config.HitHeight.x && away.y < _config.HitHeight.y && _map.CanSee(Cell, settler.PosOnGrid) && !_ground.IsFenced(Cell, settler.PosOnGrid);
+            return Mathf.Abs(away.x) < _config.HitRadius && away.y > _config.HitHeight.x && away.y < _config.HitHeight.y && _map.CanSee(Cell, settler.PosOnGrid) && !_ground.IsFenced(Cell, settler.PosOnGrid)
+                && _walker.CanStand(Vector2Int.RoundToInt(GetStrikePlace(settler)));
         }
 
         // Заходит сбоку, со своей стороны. Возвращает false, когда ближе уже не подойти
@@ -354,9 +357,10 @@ namespace Survival {
         private void Strike() {
             if (!_hasHit && _stateTime >= _config.SwingSeconds) {
                 _hasHit = true;
+                Leap(1f);
                 Hit();
-            } else if (!_hasHit && _victim != null) {
-                _body.Lunge(GetLunge() * SwingLunge * _stateTime / _config.SwingSeconds);
+            } else if (!_hasHit) {
+                Leap(_stateTime / _config.SwingSeconds);
             }
 
             if (_stateTime > _config.StrikeSeconds) {
@@ -371,15 +375,27 @@ namespace Survival {
 
             Vector2 place = _victim.transform.position;
             int side = _walker.IsLookingRight ? 1 : -1;
-            _body.Lunge(GetLunge());
             _body.Hit(place);
             KnockBack.Play(_victim, new Vector2Int(side, 0), KnockDistance);
             _wounds.Wound(_victim, _config.HitWound, "задел медведь");
         }
 
-        private float GetLunge() {
-            int side = _walker.IsLookingRight ? 1 : -1;
-            return Mathf.Clamp((_victim.transform.position.x - Position.x) * side - HalfSettler - StrikeReach, -MaxLunge / 2f, MaxLunge) * side;
+        private Vector2 GetStrikePlace(AI.Settler settler) {
+            Vector2 victim = settler.transform.position;
+            return victim + Vector2.right * (Position.x < victim.x ? -StrikeDistance : StrikeDistance);
+        }
+
+        // Последний рывок к добыче. Туда, где не встать, не прыгает
+        private void Leap(float part) {
+            if (_victim == null) {
+                return;
+            }
+
+            Vector2 place = GetStrikePlace(_victim);
+            if (_walker.CanStand(Vector2Int.RoundToInt(place))) {
+                _walker.Step(new Vector2(Mathf.Lerp(_strikeFrom.x, place.x, part * part), Mathf.Lerp(_strikeFrom.y, place.y, part / LevelingPart)), float.MaxValue);
+                _walker.LookAt(_victim.transform.position);
+            }
         }
 
         private void LosePrey() {

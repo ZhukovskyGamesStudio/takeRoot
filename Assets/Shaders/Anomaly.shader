@@ -305,7 +305,10 @@ Shader "TakeRoot/Anomaly"
                     float2 along = normalize(b - a), side = float2(-along.y, along.x);
                     float2 previous = a;
                     // Звено не короче семи пикселей, а почти отвесная дуга не выгибается: иначе ломаная ложится сама на себя
-                    int joints = clamp((int)(length(b - a) / 7), 4, JOINTS);
+                    // На наклонной дуге равные изломы ложились бы по горизонтали и вертикали, как ступени: там длинные звенья чередуются с короткими обратными
+                    bool isSlanted = min(abs(along.x), abs(along.y)) > 0.42;
+                    float skew = Hash(float2(slot, frame + 31)) > 0.5 ? 0.75 : -0.75;
+                    int joints = clamp((int)(length(b - a) / (isSlanted ? 8.5 : 7)), 4, JOINTS);
                     float bow = arc.z * PIXELS * 4 * abs(along.x);
                     int first = 2 + floor(2 * Hash(float2(slot, frame + 5))), second = joints - 3;
                     for (int i = 1; i <= joints; i++)
@@ -313,7 +316,12 @@ Shader "TakeRoot/Anomaly"
                         float part = i / (float)joints;
                         float2 key = float2(i + slot * 17, frame);
                         bool isTip = i == 1 || i == joints;
-                        float turn = (i % 2 == 0 ? 1 : -1) * (isTip ? 1 : 1.5 + 3 * Hash(key));
+                        float turn = (i % 2 == 0 ? 1 : -1) * (isTip ? 1 : isSlanted ? 1.6 + 2.8 * Hash(key) : 1.5 + 3 * Hash(key));
+                        if (isSlanted && i < joints)
+                        {
+                            part = (i + (i % 2 == 0 ? 0 : skew) + 0.35 * (Hash(key + 40) - 0.5)) / joints;
+                        }
+
                         float2 next = i == joints ? b : floor(lerp(a, b, part) + float2(0, bow * part * (1 - part)) + side * turn);
                         near = min(near, ToSegment(at, previous, next) + (isTip ? 0.25 : Hash(key + 80) > 0.75 ? -0.6 : 0));
                         if (i == first || i == second)

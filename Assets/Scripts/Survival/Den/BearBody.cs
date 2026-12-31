@@ -16,7 +16,7 @@ namespace Survival {
         private DenConfig _config;
         private SpriteRenderer _view, _snore;
         private Sprite[] _frames;
-        private float _time, _frameTime = 0.35f, _lunge;
+        private float _time, _frameTime = 0.35f;
         private SpriteRenderer _claw;
         private Vector3 _last;
         private Vector2 _victim;
@@ -50,6 +50,8 @@ namespace Survival {
                 BearState.Sleeping or BearState.Hibernating when !isMoving => _config.Sleep,
                 BearState.Eating or BearState.Baited when !isMoving => _config.Sit,
                 BearState.Sniffing => _config.Sniff,
+                // Отстал, но ещё тянет носом в ту сторону, куда убежала добыча
+                BearState.CalmingDown when !isMoving => _config.Sniff,
                 BearState.Striking => _config.Swipe,
                 BearState.Chasing when isMoving => _config.Run,
                 BearState.Roaring or BearState.Trapped => _config.Roar,
@@ -59,18 +61,12 @@ namespace Survival {
             if (frames != _frames) {
                 _frames = frames;
                 _time = 0f;
-                _lunge = 0f;
                 _hitTime = float.MaxValue;
             }
 
             _view.flipX = !isLookingRight;
             _snore.enabled = frames == _config.Sleep;
             _snore.transform.localPosition = new Vector3((isLookingRight ? EarX : -EarX) - LetterX, SnoreY);
-        }
-
-        // Подаётся вперёд, чтобы лапа дошла до поселенца
-        public void Lunge(float distance) {
-            _lunge = distance;
         }
 
         // Лапа дошла: взмах и след когтей на поселенце
@@ -81,7 +77,6 @@ namespace Survival {
 
         private void LateUpdate() {
             Vector3 position = transform.position;
-            float lunge = 0f;
             bool isStriking = _frames == _config.Swipe;
             _time += _frames == _config.Walk || _frames == _config.Run ? Vector2.Distance(position, _last) : Time.deltaTime;
             _last = position;
@@ -91,8 +86,6 @@ namespace Survival {
                 _claw.enabled = sinceHit >= 0f && sinceHit < ClawTime;
                 _claw.flipX = _view.flipX;
                 _claw.transform.position = new Vector3(Snap(_victim.x), Snap(_victim.y + ClawHeight));
-                // Дотянулся и отступил назад
-                lunge = _lunge * (sinceHit < 0f ? 1f : Mathf.InverseLerp(_config.StrikeSeconds - _config.SwingSeconds, ClawTime * 1.5f, sinceHit));
             } else {
                 Play(_view, _frames, _frameTime);
                 _claw.enabled = false;
@@ -103,7 +96,7 @@ namespace Survival {
             }
 
             // Рисунок стоит по целым пикселям, а шаг плавный
-            _view.transform.localPosition = new Vector3(Snap(position.x + lunge) - position.x, Snap(position.y) - position.y);
+            _view.transform.localPosition = new Vector3(Snap(position.x) - position.x, Snap(position.y) - position.y);
         }
 
         private void Play(SpriteRenderer target, IReadOnlyList<Sprite> frames, float frameTime) {
