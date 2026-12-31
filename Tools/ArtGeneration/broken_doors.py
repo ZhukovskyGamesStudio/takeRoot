@@ -94,6 +94,35 @@ def frame(name):
     pixels.save(im, f"{OUT}/Doors/{name}.png", meta_like(source))
 
 
+def frame_door():
+    """Обычная дверь: наличник стоит сам по себе, поэтому здесь только петли, щепки и обломки."""
+    tone = "7b6348"
+    c = Sheet(64, 133)
+    for y in (24, 108):
+        hinge(c, 0, y, 1)
+    torn(c, 63, 62, -1, tone)
+    shard(c, [(5, 126), (18, 123), (19, 125), (7, 130)], shade(tone, 1.1))
+    shard(c, [(43, 128), (50, 124), (57, 126), (53, 130)], shade(tone, 0.95))
+    pixels.save(c.image(), f"{OUT}/Doors/frame_door.png", (0.25, 16 / 133))
+
+
+def doorway_shade(name, wide):
+    """Темнота за открытым проёмом: у порога на полу лежит дневной свет, дальше комната тонет."""
+    tall = 133
+    im = Image.new("RGBA", (wide, tall), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(tall):
+        up = tall - 1 - y
+        for x in range(wide):
+            aside = min(x, wide - 1 - x)
+            # Свет падает на пол трапецией: чем дальше от порога, тем она уже
+            reach = 34 if aside > 6 + min(up, 40) // 3 else 12
+            far = up - reach
+            alpha = 60 if far < 0 else 135 if far < 14 else 185 if far < 34 else 215
+            px[x, y] = (0x12, 0x10, 0x16, alpha)
+    pixels.save(im, f"{OUT}/Doors/{name}.png", (16 / wide, 16 / tall))
+
+
 # ---------- Трещины ----------
 
 DEEP, RIM = (0x14, 0x0E, 0x0C, 255), (0xFF, 0xF0, 0xDC, 70)
@@ -177,6 +206,8 @@ def icon(name, drawing):
 if __name__ == "__main__":
     for item in FRAMES:
         frame(item)
+    frame_door()
+    doorway_shade("doorway_shade", 64)
     crack("crack_1", FIRST, [(50, 62), (55, 64), (54, 73), (49, 72)])
     crack("crack_2", SECOND, [(46, 58), (54, 60), (57, 66), (55, 77), (48, 75), (49, 68)])
     icon("icon_break_door", BREAK_DOOR)

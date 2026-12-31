@@ -1,9 +1,12 @@
 using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
+using Survival;
 using UnityEngine;
 public class Crafter : MonoBehaviour, ICrafter {
 	public float craftTime = 2f;
+	private const float NoisePeriod = 3f;
+	private float _nextNoise;
 	private bool _isCrafting;
 	private WorkerAnimator _animator;
 	private IAsyncRunner _asyncRunner;
@@ -28,12 +31,22 @@ public class Crafter : MonoBehaviour, ICrafter {
 		_animator.LeanTo(craftingStation);
 		_animator.PlayCraft();
 		while (!token.IsCancellationRequested) {
-			await _asyncRunner.Wait(craftTime, token);
+			await _asyncRunner.Wait(this.GetWorkTime(craftTime), token);
 			if (token.IsCancellationRequested) {
 				break;
 			}
 
 			craftingStation.Craft();
+			MakeNoise(craftingStation);
+		}
+	}
+
+	// Станок стучит не чаще раза в несколько секунд, иначе шум слился бы в один непрерывный
+	private void MakeNoise(CraftingStation station) {
+		if (Time.time >= _nextNoise) {
+			_nextNoise = Time.time + NoisePeriod;
+			float loudness = ServiceLocator.Container.Single<IConfigsProvider>().Survival.Loot.CraftNoise;
+			ServiceLocator.Container.Single<Survival.INoiseService>().Make(Vector2Int.RoundToInt(station.transform.position), loudness, GetComponent<AI.Settler>());
 		}
 	}
 

@@ -29,7 +29,7 @@ namespace AI.Node.Jobs {
             Vector3 settlerPos = _settler.transform.position;
             foreach (Resource resource in _resources.ResourcesOnGround
                          .Where(r => r.Unreserved > 0 && _isSuitable(r))
-                         .OrderBy(r => (r.transform.position - settlerPos).sqrMagnitude)) {
+                         .OrderBy(r => Storeys.GetWalkDistance(settlerPos, r.transform.position))) {
                 Storage storage = _storages.FindStorageFor(resource.Type, _settler.Mover, resource.transform.position);
                 Vector3? pickUpPos = storage != null ? resource.GetPickUpPos(_settler.Mover) : null;
                 if (pickUpPos == null) {

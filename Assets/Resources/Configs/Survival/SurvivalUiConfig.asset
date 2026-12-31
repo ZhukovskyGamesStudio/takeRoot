@@ -1,0 +1,100 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8435ac1bf9f64d3991a618fbbafced30, type: 3}
+  m_Name: SurvivalUiConfig
+  m_EditorClassIdentifier: Assembly-CSharp::Survival.SurvivalUiConfig
+  <View>k__BackingField: {fileID: 1380244831300623929, guid: 67312cad218af1740ac26f2a98134ac8, type: 3}
+  _icons:
+  - {fileID: 21300000, guid: 0b351c7ede6619d42b31806a39d20d36, type: 3}
+  - {fileID: 21300000, guid: c84ebe3e00348e845b08a2150d8767fa, type: 3}
+  - {fileID: 21300000, guid: 6aff3f805ed3479995c711f5ff215b7a, type: 3}
+  - {fileID: 21300000, guid: 19a4a687430c47a785ce921c618c47c5, type: 3}
+  - {fileID: 21300000, guid: 0e7efbeb5cc84b2a830c2f90f9a71c25, type: 3}
+  - {fileID: 21300000, guid: aded05fb462c4aaea6e02bcbde83f718, type: 3}
+  - {fileID: 21300000, guid: 939ef29e605e471f97d143715e1ffab9, type: 3}
+  - {fileID: 21300000, guid: 242566c9df694ed6bf1eb8e56e8fac08, type: 3}
+  - {fileID: 21300000, guid: 642a0e013b894bd597589c3baba42065, type: 3}
+  - {fileID: 21300000, guid: 7141f2102f5d4490a3d57fa76523c50c, type: 3}
+  - {fileID: 21300000, guid: be49fa75f7b1471cb5a76adbbdc3b41d, type: 3}
+  - {fileID: 21300000, guid: c4d990e4f07b4103b5bcea09f0c167e8, type: 3}
+  - {fileID: 21300000, guid: 28b88c6a396b42fba3166a0c45e452d5, type: 3}
+  - {fileID: 21300000, guid: e21e3d53603845cfb0f0a56e865e83bc, type: 3}
+  - {fileID: 21300000, guid: 952592ef7c3440908172f7d74137e938, type: 3}
+  - {fileID: 21300000, guid: ee953495cf9b416d86b2322f8fab6295, type: 3}
+  - {fileID: 21300000, guid: 927806d005bd4029834bec21b1b7a310, type: 3}
+  - {fileID: 21300000, guid: 1b807d344eb645c2bbf2f90f283d7b24, type: 3}
+  - {fileID: 21300000, guid: 2f2420e4d1944b1d830a3d9e78678755, type: 3}
+  - {fileID: 21300000, guid: 035f8600e4c641e6886b312e1c9c17e2, type: 3}
+  - {fileID: 21300000, guid: a6562258680b4e8386a9295743b736f0, type: 3}
+  - {fileID: 21300000, guid: e463e278ba6f476bb545d45521859058, type: 3}
+  - {fileID: 21300000, guid: 44272919c9744166aa72f0e84e0dbd3a, type: 3}
+  - {fileID: 21300000, guid: bef18eca66854a8c9e3a8c7ceee6d122, type: 3}
+  - {fileID: 21300000, guid: 78b5dd92b87047b6979987351065a34c, type: 3}
+  - {fileID: 21300000, guid: 7f7cd6a03cf247ec878934af5b3d15fc, type: 3}
+  - {fileID: 21300000, guid: 37481efe80a94ba0aff5b44fbff6fa92, type: 3}
+  - {fileID: 21300000, guid: b48af0b9cb8d407bb4da1c5927f731fa, type: 3}
+  - {fileID: 21300000, guid: 1ebd26d63cb64cb69d238bca6f6a4ea9, type: 3}
+  - {fileID: 21300000, guid: eaa3cd883a9040448a31f2e25100522a, type: 3}
+  - {fileID: 21300000, guid: 941cfd71f12941d88953b8c89a235857, type: 3}
+  - {fileID: 21300000, guid: bdbf6d1b6e4c4fd7af0f50e3128da146, type: 3}
+  - {fileID: 21300000, guid: b34561ddd94a42fe86864e44e4ee33b4, type: 3}
+  - {fileID: 21300000, guid: a676490fe1bf42f1a316f7c409091437, type: 3}
+  - {fileID: 21300000, guid: fe37a0f74fa54663bda6a2f97b24ea9d, type: 3}
+  - {fileID: 21300000, guid: 7c48285c37844132977f2948e3662d56, type: 3}
+  - {fileID: 21300000, guid: d8e5bc48b8b94fe899816acabb6c9f43, type: 3}
+  - {fileID: 21300000, guid: 44ec568c8176401ebaa829c342cee7e3, type: 3}
+  - {fileID: 21300000, guid: 21a073da4bc4435c8daad5d58292fa2e, type: 3}
+  - {fileID: 21300000, guid: 66367bd73b0643e0bef1901337437530, type: 3}
+  <Text>k__BackingField: {r: 0.333, g: 0.341, b: 0.239, a: 1}
+  <Good>k__BackingField: {r: 0.21, g: 0.4, b: 0.1, a: 1}
+  <Bad>k__BackingField: {r: 0.62, g: 0.15, b: 0.1, a: 1}
+  <Cold>k__BackingField: {r: 0.13, g: 0.31, b: 0.56, a: 1}
+  <Hot>k__BackingField: {r: 0.68, g: 0.27, b: 0.05, a: 1}
+  <Strange>k__BackingField: {r: 0.44, g: 0.18, b: 0.55, a: 1}
+  <LensMaterial>k__BackingField: {fileID: 2100000, guid: a80846deafb9dea45bee7524f6fca544, type: 2}
+  <Font>k__BackingField: {fileID: 11400000, guid: e7898c32cffa5be449e08ef3446f8980, type: 2}
+  <Temperature>k__BackingField:
+    Min: -25
+    Bands:
+    - Max: -15
+      Color: {r: 0.35686275, g: 0.24705882, b: 0.65882355, a: 1}
+    - Max: 2
+      Color: {r: 0.22745098, g: 0.38431373, b: 0.78431374, a: 1}
+    - Max: 10
+      Color: {r: 0.18431373, g: 0.5921569, b: 0.84705883, a: 1}
+    - Max: 16
+      Color: {r: 0.29803923, g: 0.7647059, b: 0.8117647, a: 1}
+    - Max: 18
+      Color: {r: 0.7882353, g: 0.8235294, b: 0.7529412, a: 1}
+    - Max: 23
+      Color: {r: 0.54901963, g: 0.7764706, b: 0.24705882, a: 1}
+    - Max: 28
+      Color: {r: 0.84705883, g: 0.7607843, b: 0.18039216, a: 1}
+    - Max: 34
+      Color: {r: 0.9098039, g: 0.5176471, b: 0.16470589, a: 1}
+    - Max: 45
+      Color: {r: 0.8235294, g: 0.23137255, b: 0.16470589, a: 1}
+  <Humidity>k__BackingField:
+    Min: 0
+    Bands:
+    - Max: 10
+      Color: {r: 0.8509804, g: 0.6431373, b: 0.25490198, a: 1}
+    - Max: 30
+      Color: {r: 0.8901961, g: 0.8117647, b: 0.47843137, a: 1}
+    - Max: 50
+      Color: {r: 0.7490196, g: 0.827451, b: 0.6039216, a: 1}
+    - Max: 70
+      Color: {r: 0.37254903, g: 0.7490196, b: 0.65882355, a: 1}
+    - Max: 90
+      Color: {r: 0.18431373, g: 0.56078434, b: 0.76862746, a: 1}
+    - Max: 101
+      Color: {r: 0.2901961, g: 0.30980393, b: 0.72156864, a: 1}

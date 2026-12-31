@@ -33,9 +33,9 @@ namespace LevelGeneration {
         private static PreparedDistrict Create(int seed, Vector2Int cell) {
             DistrictPlan plan = new DistrictGenerator(CityStorage.Get(seed), cell, seed * 397 ^ cell.x * 1009 ^ cell.y).Generate();
             RoadPainter roads = new(plan);
-            roads.Prepare();
             GrassPainter grass = new(plan, seed);
-            grass.Prepare();
+            // План готов и больше не меняется, а друг от друга они не зависят
+            Parallel.Invoke(roads.Prepare, grass.Prepare);
             return new PreparedDistrict { Plan = plan, Roads = roads, Grass = grass };
         }
 

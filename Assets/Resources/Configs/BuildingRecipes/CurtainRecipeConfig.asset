@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33f0f4a494234057b1ad75e77419b510, type: 3}
+  m_Name: CurtainRecipeConfig
+  m_EditorClassIdentifier: 
+  mainInfo: {fileID: 11400000, guid: 3a3529244831d4c1606392e1d0aadc7f, type: 2}
+  BuildingPrefab: {fileID: 7110737873876841608, guid: c42e0a5d132144d1f870712372fcebb6, type: 3}
+  Footprint: {x: 2, y: 1}
+  Hp: 30
+  RequiredBuildPoints: 6
+  BuildingCategory: 2
+  Ingridients:
+    _serializedList:
+    - Key: 19
+      Value: 3
+    - Key: 1
+      Value: 1
+  RequiredResearch: 0
+  IsHumanBuilding: 0

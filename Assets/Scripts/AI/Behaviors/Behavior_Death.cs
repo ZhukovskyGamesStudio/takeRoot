@@ -2,22 +2,12 @@ using AI.Node;
 using AI.Node.Jobs;
 
 namespace AI.Behaviors {
+    // Голод, холод и запущенность отнимают здоровье постепенно, это считает HealthService. Здесь только развязка
     public class Behavior_Death : Sequence {
         public Behavior_Death(Settler settler) {
             AddChild(new Conditional(() => !Settler.Immortal));
-            Sequence hungerDeath = new Sequence()
-                .AddChild(new Conditional(() => settler.Data.needs.Value.SatietyData.currentSatiety == 0))
-                .AddChild(new Action_Die(settler, DeathCause.Hunger));
-            
-            Sequence careDeath = new Sequence()
-                .AddChild(new Conditional(() => settler.Data.needs.Value.CareData.currentCare == 0))
-                .AddChild(new Action_Die(settler, DeathCause.Care));
-            
-            Selector behaviour = new Selector()
-                .AddChild(hungerDeath)
-                .AddChild(careDeath);
-            
-            AddChild(behaviour);
+            AddChild(new Conditional(() => settler.Data.needs.Value.Hp <= 0f));
+            AddChild(new Action_Die(settler, DeathCause.Hp));
         }
     }
 }

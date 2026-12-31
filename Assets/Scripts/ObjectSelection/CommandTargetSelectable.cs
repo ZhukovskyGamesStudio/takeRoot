@@ -28,7 +28,7 @@ public class CommandTargetSelectable : Selectable {
             res.CraftingStation = _craftingStation.StationData;
         }
         
-        if(_progress != null) {
+        if(_progress != null || TryGetComponent(out _progress)) {
             res.ProgressData = _progress.ProgressData;
         }
 
@@ -42,6 +42,13 @@ public class CommandTargetSelectable : Selectable {
 
         if (TryGetComponent(out HouseTap tap)) {
             res.Switches = tap.Switches;
+        }
+
+        if (TryGetComponent(out Survival.IStationProject project)) {
+            res.Switches = project.Switches;
+            // Приказы стоят на месте хранилища и рецептов
+            res.StorageData = null;
+            res.CraftingStation = null;
         }
 
         res.IsResearchStation = TryGetComponent(out ResearchStation _);

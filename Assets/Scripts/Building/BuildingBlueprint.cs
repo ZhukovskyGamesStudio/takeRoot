@@ -24,6 +24,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private CommandTarget _buildingPrefab;
 
+    // Есть у занавеса и утепления: они встают в проём или на окно, а не на пол
+    private IPlacementRule _placement;
+
     [FormerlySerializedAs("Builded")]
     public bool WasBuilded;
 
@@ -69,8 +72,8 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     private WorkplaceCellView _workplaceCellPrefab;
 
     private readonly List<WorkplaceCellView> _workplaceCells = new();
+    private WorkplaceGuard _guard;
     private IUpdateService _update;
-    private Camera _camera;
     private IGridService _grid;
     private GridObject _gridObject;
     private IBuildingService _buildingService;
@@ -88,7 +91,6 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _buildingService = ServiceLocator.Container.Single<IBuildingService>();
         _input = ServiceLocator.Container.Single<IInputService>();
         _gridObject = GetComponent<GridObject>();
-        _camera = Camera.main;
         _createdFrame = Time.frameCount;
     }
 
@@ -97,7 +99,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _placedByRace = placedByRace;
         _buildingName = biuldingName;
         IsPlaced = false;
-        var cnfg = ServiceLocator.Container.Single<IConfigsProvider>().BuildingsBlueprintsConfigs.First(c => c.mainInfo.Name == biuldingName);
+        var cnfg = BuildingRecipeConfig.Find(ServiceLocator.Container.Single<IConfigsProvider>().BuildingsBlueprintsConfigs, biuldingName);
         Init(cnfg);
     }
 
@@ -133,6 +135,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         _builtPart.sortingOrder = _sprite.sortingOrder + 1;
 
         _buildingPrefab = config.BuildingPrefab;
+        _placement = _buildingPrefab.GetComponent<IPlacementRule>();
         ShowBuiltPixels();
         ShowWorkplaces();
         //_update.Register(this);
@@ -167,6 +170,10 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     public int GetMissingAmount(ResourceType type) {
         return RequiredResources[type] - ReservedRequiredResources[type] - ResourceStorage[type];
     }
+
+    public IEnumerable<Vector2Int> WorkplaceCells => GetWorkplaces().Select(p => p.cell);
+
+    private List<(Vector2Int cell, RaceFlags races)> GetWorkplaces() => WorkplaceGuard.GetCells(_buildingPrefab.gameObject, transform.position).ToList();
 
     public bool CanBuild() {
         var canBuild = true;
@@ -246,9 +253,14 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void BuildingShadowMouseFollow() {
-        Vector3 mousePosition = _camera.ScreenToWorldPoint(Input.mousePosition);
+        Vector3 mousePosition = _input.GetWorldMousePosition();
         Vector3 newPosition = AdjustPositionToGrid(mousePosition);
         newPosition.z = transform.position.z;
+        if (_placement != null && _placement.TryFit(Vector2Int.RoundToInt(newPosition), out RectInt area)) {
+            newPosition = new Vector3(area.x, area.y, newPosition.z);
+            FitTo(area);
+        }
+
         MoveToMouseServerRpc(newPosition);
     }
 
@@ -268,7 +280,27 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void CheckObstacles() {
-        SetCanPlaceClientRpc(_grid.CanBuild(_gridObject));
+        _guard ??= new WorkplaceGuard(_grid, _buildingService.Blueprints);
+        SetCanPlaceClientRpc(_placement == null ? _grid.CanBuild(_gridObject) && _guard.Allows(_gridObject, GetWorkplaces()) && _guard.KeepsPassages(_gridObject) : CanFitHere());
+    }
+
+    private bool CanFitHere() {
+        Vector2Int cell = Vector2Int.RoundToInt(transform.position);
+        return _placement.TryFit(cell, out RectInt area) && area.position == cell && !_grid.IsPlannedPos(transform.position);
+    }
+
+    private void FitTo(RectInt area) {
+        Sprite sprite = _placement.GetView(area, out Vector3 offset);
+        foreach (SpriteRenderer part in new[] { _sprite, _builtPart }) {
+            part.sprite = sprite;
+            part.transform.localPosition = offset;
+        }
+
+        _gridObject.MultiplyGridOffset = area.size - Vector2Int.one;
+        BoxCollider2D box = GetComponent<BoxCollider2D>();
+        box.size = area.size;
+        box.offset = (box.size - Vector2.one) / 2f;
+        ShowBuiltPixels();
     }
 
     [ClientRpc]
@@ -279,6 +311,12 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private void TryPlaceBuildingBlueprint() {
         if (!_canPlace) {
+            if (IsHost && _placement == null && _grid.CanBuild(_gridObject)) {
+                bool isPassage = _guard.Allows(_gridObject, GetWorkplaces());
+                ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, isPassage ? "Здесь единственный проход" : "Здесь стоит работник, место занято", transform.position,
+                    isPassage ? "Мебель запрёт поселенцев. Оставьте им дорогу" : "К станкам и кроватям нужно подойти. Поставьте чертёж рядом");
+            }
+
             return;
         }
 
@@ -301,8 +339,20 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
             Build();
         }
 
+        WarnIfUnreachable();
+
         // Постройка остаётся в курсоре, чтобы поставить несколько подряд
         _buildingService.CreateBuildingBlueprint(_buildingName, _placedByRace);
+    }
+
+    // За запертой дверью чертёж молча ждал бы сутками
+    private void WarnIfUnreachable() {
+        Survival.OrderReach reach = new(ServiceLocator.Container.Single<IPathfindService>(), ServiceLocator.Container.Single<ISettlersService>());
+        reach.Refresh();
+        if (!reach.CanReach(_commandTarget, _placedByRace)) {
+            ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, Localization.Get("Не дойти: {0}", Localization.Get(reach.GetObstacle(_commandTarget))), transform.position,
+                "Чертёж остаётся: как только путь откроется, его построят");
+        }
     }
 
     [ClientRpc]

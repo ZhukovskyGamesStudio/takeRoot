@@ -135,7 +135,7 @@ namespace LevelGeneration {
         // Опора 10 кВ оказалась бы между проводами
         private bool IsAtHighPole(Vector2 from, Vector2 to) {
             const float corridor = 2.6f;
-            return _plan.Objects.Any(o => o.Type == FurnitureType.MidVoltagePole && CityCurve.IsNear(new[] { from, to }, o.Footprint.center - Vector2.one / 2f, corridor));
+            return _plan.Objects.Any(o => o.Type == FurnitureType.MidVoltagePole && CityCurve.IsNear(new List<Vector2> { from, to }, o.Footprint.center - Vector2.one / 2f, corridor));
         }
 
         // Столб, к которому не пришёл ни один провод, никому не нужен

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CodeBase.Services;
 using Cysharp.Threading.Tasks;
 using LevelGeneration;
 using UnityEngine;
@@ -33,8 +34,12 @@ public class LevelGenerationService : ILevelGenerationService {
         NetworkDataHolder.Instance.ClearAndCombineTilemapsClientRpc();
         NetworkDataHolder.Instance.GenerateRandomDecorClientRpc(seed);
 
-        GenerateSettlers(seed);
-        SpawnStartDirt();
+        GenerateSettlers();
+        if (_district != null) {
+            StartSurvival();
+        } else {
+            SpawnStartDirt();
+        }
     }
 
     // Одна куча на ближайшей свободной клетке, до которой поселенцы могут дойти
@@ -64,28 +69,18 @@ public class LevelGenerationService : ILevelGenerationService {
         }
     }
 
-    private void GenerateSettlers(float seed) {
-        List<AI.Settler> settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-            .ToList();
-        foreach (AI.Settler settler in settlers) {
-            Random.InitState((int)seed + settler.GetEntityId().GetHashCode());
-            AI.SettlerData data = settler.Data;
-
-            data.names.Name = NamesList[Random.Range(0, NamesList.Count)];
-            settler.UpdateNamesDataClientRpc(data.names.Name);
+    // Поселенцы стоят на сцене заранее, имена получают здесь
+    private static void GenerateSettlers() {
+        Survival.IPopulationService population = ServiceLocator.Container.Single<Survival.IPopulationService>();
+        foreach (AI.Settler settler in ActiveObjects<AI.Settler>.All) {
+            population.GiveName(settler);
         }
     }
 
-    private static List<string> NamesList = new() {
-        "Гоша",
-        "Паша",
-        "Дима",
-        "Дима II",
-        "Ира",
-        "Вова",
-        "Марина",
-        "Алёна",
-        "Дима III",
-        "Кирилл"
-    };
+    private void StartSurvival() {
+        IConfigsProvider configs = ServiceLocator.Container.Single<IConfigsProvider>();
+        new Survival.StartScenario(configs.Survival.Population, ServiceLocator.Container.Single<Survival.IPopulationService>(), _resources,
+            configs.ResourcesConfig.ResourcesPrefabs.Select(r => r.Type)).Play(_district.Start);
+        ServiceLocator.Container.Single<Survival.ISleeperService>().Place();
+    }
 }

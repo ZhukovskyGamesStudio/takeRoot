@@ -54,6 +54,7 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void InitToggles() {
         foreach (KeyValuePair<BuildingCategory, Toggle> kvp in _categoryToggles) {
+            kvp.Value.gameObject.AddComponent<Survival.HintTarget>().Set(Localization.Get(_categoryNames[kvp.Key]));
             kvp.Value.onValueChanged.AddListener(isOn => {
                 if (isOn) {
                     _currentCategory = kvp.Key;
@@ -65,6 +66,7 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void OnEnable() {
         _infoPage.SetEmptyData();
+        ScrollToFirst();
     }
 
     protected override void OnNetworkPostSpawn() {
@@ -75,7 +77,11 @@ public class BuildingsPanelView : NetworkBehaviour {
 
     private void CreateEmptyGrid() {
         _gridItems = new List<BuildingPanelGridView>();
-        for (int i = 0; i < _shownAmount; i++) {
+        AddGridItems(_shownAmount);
+    }
+
+    private void AddGridItems(int amount) {
+        while (_gridItems.Count < amount) {
             BuildingPanelGridView item = Instantiate(_itemPrefab, _gridItemsContainer);
             item.Init(OpenInfoPanel, _toggleGroup);
             _gridItems.Add(item);
@@ -130,14 +136,27 @@ public class BuildingsPanelView : NetworkBehaviour {
             .Where(c => c.BuildingCategory == _currentCategory && IsAvailable(c))
             .Where(c => !IsLocked(c) || CanBeResearched(c.RequiredResearch))
             .OrderBy(IsLocked)
+            // Простое, без исследований, — первым: с него начинают
+            .ThenBy(c => c.RequiredResearch != Research.None)
             .ToList();
 
+        AddGridItems(curShown.Count);
         for (int i = 0; i < curShown.Count; i++) {
             _gridItems[i].gameObject.SetActive(true);
             _gridItems[i].SetData(curShown[i], IsLocked(curShown[i]), _newBuildings.Contains(curShown[i]));
         }
 
         _categoryHeader.SetLocalized(_categoryNames[_currentCategory]);
+        ScrollToFirst();
+    }
+
+    // Сетка растёт снизу вверх: первые постройки лежат внизу
+    private void ScrollToFirst() {
+        ScrollRect scroll = _gridItemsContainer.GetComponentInParent<ScrollRect>(true);
+        if (scroll != null && isActiveAndEnabled) {
+            Canvas.ForceUpdateCanvases();
+            scroll.verticalNormalizedPosition = 0f;
+        }
     }
 
     private void OpenInfoPanel(BuildingRecipeConfig config) {
@@ -149,7 +168,7 @@ public class BuildingsPanelView : NetworkBehaviour {
         if (IsLocked(config)) {
             _infoPage.SetLockedData(config, _researchService.GetInitResearchData()[config.RequiredResearch].DisplayName);
         } else {
-            _infoPage.SetData(config);
+            _infoPage.SetData(config, ServiceLocator.Container.Single<IResourceManager>().TotalResources());
         }
     }
 
@@ -167,7 +186,7 @@ public class BuildingsPanelView : NetworkBehaviour {
     }
 
     public void Build() {
-        BuildServerRpc(_selectedConfig.mainInfo.Name, ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
+        BuildServerRpc(_selectedConfig.name, ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
     }
 
     [ServerRpc(RequireOwnership = false)]

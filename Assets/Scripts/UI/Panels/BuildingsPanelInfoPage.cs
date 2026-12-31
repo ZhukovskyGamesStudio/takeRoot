@@ -23,6 +23,9 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
     [SerializeField]
     private TextMeshProUGUI _lockedHeader, _lockedText;
 
+    private static readonly Color Missing = new(0.71f, 0.2f, 0.15f);
+    private Color? _countColor;
+
     public void SetEmptyData() {
         ShowState(_notSelectedState);
     }
@@ -30,7 +33,7 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
     public void SetLockedData(BuildingRecipeConfig recipeConfig, string researchName) {
         ShowState(_lockedState);
         _lockedHeader.SetLocalized(recipeConfig.mainInfo.Name);
-        _lockedText.SetLocalized("исследуйте \"{0}\", чтобы открыть", researchName);
+        _lockedText.SetLocalized("изучите технологию «{0}», чтобы открыть", researchName);
     }
 
     private void ShowState(GameObject state) {
@@ -39,7 +42,7 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
         _lockedState.SetActive(state == _lockedState);
     }
 
-    public void SetData(BuildingRecipeConfig recipeConfig) {
+    public void SetData(BuildingRecipeConfig recipeConfig, Dictionary<ResourceType, int> available) {
         ShowState(_selectedState);
         _header.SetLocalized(recipeConfig.mainInfo.Name);
         _description.SetLocalized(recipeConfig.mainInfo.Description);
@@ -55,7 +58,11 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
             _ingridientImages[i].gameObject.SetActive(true);
             ResourceType type = recipeConfig.Ingridients.Keys.ElementAt(i);
             _ingridientImages[i].sprite = _resourcesTable.ResourceIconsDictionary[type];
-            _ingridientCountTexts[i].text = recipeConfig.Ingridients[type].ToString();
+            int needed = recipeConfig.Ingridients[type];
+            _countColor ??= _ingridientCountTexts[i].color;
+            // Чего не хватает, видно до постройки
+            _ingridientCountTexts[i].text = needed.ToString();
+            _ingridientCountTexts[i].color = available.GetValueOrDefault(type) < needed ? Missing : _countColor.Value;
         }
     }
 }

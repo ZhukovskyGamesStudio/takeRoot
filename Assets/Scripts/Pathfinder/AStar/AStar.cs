@@ -6,13 +6,17 @@ using UnityEngine;
 
 public class AStar : IPathfindService {
     private readonly MapFromSceneObjects _graph;
-    private Dictionary<IPathfinderUser, Dictionary<Vector2, int>> _pathfinderChecks = new Dictionary<IPathfinderUser, Dictionary<Vector2, int>>();
-    private List<PathData> _savedPaths = new(); //TODO: cleanup old paths;
-    private int _skipChecks = 50;
+
+    // Поселенец спрашивает один и тот же путь на каждом шаге
+    private readonly Dictionary<IPathfinderUser, List<Vector2>> _lastPaths = new();
 
     // Дороже любого обхода: сквозь чертёж идут, только если другого пути нет
     private const float PlannedObstacleCost = 10000f;
-    private int _cachedVersion;
+    private int _cachedVersion, _cachedHazards;
+
+    // Очередь одна на все поиски, а цена дороги лежит в самих клетках: город большой, и словари на каждый поиск стоили дороже самого обхода
+    private readonly NodeHeap _open = new();
+    private int _search;
 
     public AStar(MapFromSceneObjects graph) {
         _graph = graph;
@@ -22,50 +26,46 @@ public class AStar : IPathfindService {
         ForgetPathsOfChangedMap();
         start = ToCell(start);
         end = ToCell(end);
-
-        if (_pathfinderChecks.TryGetValue(user, out var checks)) {
-            if (checks.TryGetValue(end, out var result)) {
-                if (result >= _skipChecks) {
-                    _pathfinderChecks[user].Remove(end);
-                }else {
-                    checks[end]++;
-                    return null;
-                }
-            }
-        } else {
-            _pathfinderChecks[user] = new Dictionary<Vector2, int>();
-        }
-
-        int3 startPos = new((int)start.x, (int)start.y, 0);
-        int3 endPos = new((int)end.x, (int)end.y, 0);
-        var savedPath = _savedPaths.FirstOrDefault(s => (s.Start.Equals(startPos) || s.Path.Contains(start)) && s.End.Equals(endPos));
-        if (savedPath != null) {
-            return savedPath.Path;
-        }
-        List<int3> path = FindPathInternal(_graph.Graph, startPos, endPos);
-
-        if (path == null) {
-            _pathfinderChecks[user].Add(end, 0);
+        if (!IsReachable(start, end)) {
             return null;
         }
 
-        var pathList = path.Select(p => new Vector2(p.x, p.y)).ToList();
-        if (_savedPaths.Count > 200) {
-            _savedPaths.RemoveRange(0, 50);
+        if (_lastPaths.TryGetValue(user, out List<Vector2> last) && last[^1] == end && last.Contains(start)) {
+            return last;
         }
-        _savedPaths.Add(new PathData(startPos, endPos, pathList));
-        return pathList;
+
+        List<int3> path = FindPathInternal(_graph.Graph, ToCell3(start), ToCell3(end));
+        if (path == null) {
+            return null;
+        }
+
+        return _lastPaths[user] = path.Select(p => new Vector2(p.x, p.y)).ToList();
     }
+
+    public bool IsReachable(Vector2 start, Vector2 end) {
+        int3 from = ToCell3(start), to = ToCell3(end);
+        if (_graph.Graph.NodesMap.ContainsKey(from)) {
+            return _graph.Regions.AreConnected(from, to);
+        }
+
+        // Постройку поставили на самого поселенца: он выйдет на соседнюю клетку
+        return _graph.Regions.AreConnected(new int3(from.x - 1, from.y, 0), to) || _graph.Regions.AreConnected(new int3(from.x + 1, from.y, 0), to) ||
+               _graph.Regions.AreConnected(new int3(from.x, from.y - 1, 0), to) || _graph.Regions.AreConnected(new int3(from.x, from.y + 1, 0), to);
+    }
+
+    public int GetRegion(Vector2 cell) => _graph.Regions.GetRegion(ToCell3(cell));
+
+    private static int3 ToCell3(Vector2 pos) => new(Mathf.RoundToInt(pos.x), Mathf.RoundToInt(pos.y), 0);
 
     // Построили или снесли препятствие: старые пути могут вести сквозь него
     private void ForgetPathsOfChangedMap() {
-        if (_cachedVersion == _graph.Version) {
+        if (_cachedVersion == _graph.Version && _cachedHazards == Survival.PathHazards.Version) {
             return;
         }
 
         _cachedVersion = _graph.Version;
-        _savedPaths.Clear();
-        _pathfinderChecks.Clear();
+        _cachedHazards = Survival.PathHazards.Version;
+        _lastPaths.Clear();
     }
 
     private static Vector2 ToCell(Vector2 pos) {
@@ -81,46 +81,60 @@ public class AStar : IPathfindService {
             return FindPathOutOfObstacle(graph, startPos, endPos);
         }
 
-        SortedSet<(float f, int insertOrder, SimpleNode node)> openSet = new(new NodeComparer());
-        Dictionary<SimpleNode, SimpleNode> cameFrom = new();
-        Dictionary<SimpleNode, float> gScore = new();
-        Dictionary<SimpleNode, float> fScore = new();
-        int insertCounter = 0;
-
-        gScore[startNode] = 0;
-        fScore[startNode] = Heuristic(startPos, endPos);
-        openSet.Add((fScore[startNode], insertCounter++, startNode));
-
-        while (openSet.Count > 0) {
-            SimpleNode current = openSet.Min.node;
-            openSet.Remove(openSet.Min);
-
+        _search++;
+        _open.Clear();
+        int endX = endPos.x, endY = endNode.GroundY;
+        bool hasHazards = Survival.PathHazards.HasAny;
+        Visit(startNode, null, 0f, math.abs(startPos.x - endX) + math.abs(startNode.GroundY - endY));
+        while (_open.Count > 0) {
+            SimpleNode current = _open.Pop(out float estimate);
             if (current == endNode) {
-                List<int3> result = new();
-                while (cameFrom.ContainsKey(current)) {
-                    result.Add(current.pos);
-                    current = cameFrom[current];
-                }
-
-                result.Add(startPos);
-                result.Reverse();
-                return result;
+                return CollectPath(startNode, endNode);
             }
 
-            foreach (SimpleEdge edge in current.outgoingEdges) {
-                SimpleNode neighbor = edge.destinationNode;
-                float tentativeG = gScore[current] + edge.weight + (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f);
+            // До этой клетки уже нашлась дорога короче, её и обошли
+            if (estimate > current.Estimate) {
+                continue;
+            }
 
-                if (!gScore.ContainsKey(neighbor) || tentativeG < gScore[neighbor]) {
-                    cameFrom[neighbor] = current;
-                    gScore[neighbor] = tentativeG;
-                    fScore[neighbor] = tentativeG + Heuristic(neighbor.pos, endPos);
-                    openSet.Add((fScore[neighbor], insertCounter++, neighbor));
+            List<SimpleEdge> edges = current.outgoingEdges;
+            for (int i = 0; i < edges.Count; i++) {
+                SimpleEdge edge = edges[i];
+                SimpleNode neighbor = edge.destinationNode;
+                float cost = current.Cost + edge.weight;
+                bool isSeen = neighbor.Search == _search;
+                if (isSeen && cost >= neighbor.Cost) {
+                    continue;
+                }
+
+                // Чертежи и опасные места только дороже: у обойдённых клеток о них и не спрашиваем
+                cost += (_graph.IsPlannedObstacle(neighbor.pos) ? PlannedObstacleCost : 0f) + (hasHazards ? Survival.PathHazards.GetCost(neighbor.pos.x, neighbor.pos.y) : 0f);
+                if (!isSeen || cost < neighbor.Cost) {
+                    Visit(neighbor, current, cost, math.abs(neighbor.pos.x - endX) + math.abs(neighbor.GroundY - endY));
                 }
             }
         }
 
         return null;
+    }
+
+    private void Visit(SimpleNode node, SimpleNode from, float cost, float left) {
+        node.Search = _search;
+        node.From = from;
+        node.Cost = cost;
+        node.Estimate = cost + left;
+        _open.Push(node, node.Estimate);
+    }
+
+    private static List<int3> CollectPath(SimpleNode start, SimpleNode end) {
+        List<int3> path = new();
+        for (SimpleNode node = end; node != start; node = node.From) {
+            path.Add(node.pos);
+        }
+
+        path.Add(start.pos);
+        path.Reverse();
+        return path;
     }
 
     // Постройку поставили прямо на поселенца: выпускаем его на соседнюю свободную клетку
@@ -146,38 +160,5 @@ public class AStar : IPathfindService {
 
         best?.Insert(0, startPos);
         return best;
-    }
-
-    private float Heuristic(int3 a, int3 b) {
-        // Этажи на карте далеко друг от друга, а в доме — один над другим
-        return math.abs(a.x - b.x) + math.abs(Storeys.GetGroundY(a.y) - Storeys.GetGroundY(b.y));
-    }
-
-    private class NodeComparer : IComparer<(float f, int insertOrder, SimpleNode node)> {
-        public int Compare((float f, int insertOrder, SimpleNode node) x, (float f, int insertOrder, SimpleNode node) y) {
-            int cmp = x.f.CompareTo(y.f);
-            if (cmp != 0) {
-                return cmp;
-            }
-
-            cmp = x.insertOrder.CompareTo(y.insertOrder);
-            if (cmp != 0) {
-                return cmp;
-            }
-
-            return x.node.GetHashCode().CompareTo(y.node.GetHashCode()); // или ReferenceEquals
-        }
-    }
-
-    private class PathData {
-        public int3 Start;
-        public int3 End;
-        public List<Vector2> Path;
-
-        public PathData(int3 start, int3 end, List<Vector2> path) {
-            Start = start;
-            End = end;
-            Path = path;
-        }
     }
 }

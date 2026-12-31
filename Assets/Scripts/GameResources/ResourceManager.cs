@@ -14,7 +14,11 @@ public class ResourcesManager : IResourceManager {
     private readonly INetworkService _networkService;
     private readonly IStorageService _storages;
     private List<Resource> ResourcesPrefabs ;
-    private const int MAX_SPAWN_RADIUS = 6;
+    private const int MAX_SPAWN_RADIUS = 6, STACK_RADIUS = 3, MAX_CELLS = 400;
+
+    // Во что в среднем обходится лишняя ходка
+    private const float TRIP_LENGTH = 8f;
+    private static readonly Vector2Int[] Sides = { Vector2Int.down, Vector2Int.right, Vector2Int.left, Vector2Int.up };
     private Dictionary<Vector3, Resource> ExistingResourcesOnGround = new();
 
     public ResourcesManager(IConfigsProvider configService, IGridService grid, INetworkService networkService, IStorageService storages) {
@@ -35,14 +39,20 @@ public class ResourcesManager : IResourceManager {
             return;
         }
 
-        Vector3? spawnPos = PickSpawnPos(at);
-        if (spawnPos == null) {
+        Vector2Int? cell = PickCell(Vector2Int.RoundToInt(at), type);
+        if (cell == null) {
             Debug.LogError($"No pos found found for {type}");
             return;
         }
-        spawnPos = new Vector3(Mathf.Ceil(spawnPos.Value.x), Mathf.Ceil(spawnPos.Value.y), spawnPos.Value.z);
-        Resource r = _networkService.InstantiateAndSpawn(prefab, spawnPos.Value);
-        ExistingResourcesOnGround.Add(spawnPos.Value, r);
+
+        Vector3 pos = new(cell.Value.x, cell.Value.y);
+        if (ExistingResourcesOnGround.TryGetValue(pos, out Resource stack)) {
+            stack.Add(amount);
+            return;
+        }
+
+        Resource r = _networkService.InstantiateAndSpawn(prefab, pos);
+        ExistingResourcesOnGround.Add(pos, r);
         r.Init(amount);
     }
 
@@ -59,14 +69,32 @@ public class ResourcesManager : IResourceManager {
         resource.gameObject.GetComponent<NetworkObject>().Despawn();
     }
 
-    public IResourceSource FindReachableResource(ResourceType type, IMovable mover) {
+    public IResourceSource FindReachableResource(ResourceType type, IMovable mover) => FindReachableResource(type, mover, 1);
+
+    public IResourceSource FindReachableResource(ResourceType type, IMovable mover, int wanted) {
+        Vector3 from = mover is Component component ? component.transform.position : Vector3.zero;
+        IResourceSource best = null;
+        float bestCost = float.MaxValue;
         foreach (Resource resource in ExistingResourcesOnGround.Values) {
-            if (resource.Type == type && resource.Amount - resource.Reserved > 0 && mover.HasPath(resource.transform.position)) {
-                return resource;
+            if (resource.Type != type || resource.Unreserved <= 0) {
+                continue;
+            }
+
+            float cost = GetHaulCost(from, resource.transform.position, resource.Unreserved, wanted);
+            if (cost < bestCost && mover.HasPath(resource.transform.position)) {
+                best = resource;
+                bestCost = cost;
             }
         }
 
-        return _storages.FindReachableResource(type, mover);
+        IResourceSource stored = _storages.FindReachableResource(type, mover);
+        bool isStoredCloser = stored?.GetPickUpPos(mover) is { } place && GetHaulCost(from, place, stored.Amount - stored.Reserved, wanted) < bestCost;
+        return isStoredCloser ? stored : best;
+    }
+
+    private static float GetHaulCost(Vector3 from, Vector3 to, int available, int wanted) {
+        int trips = Mathf.CeilToInt((float)Mathf.Max(1, wanted) / Mathf.Min(available, Mathf.Max(1, wanted)));
+        return (Storeys.GetWalkDistance(from, to) + TRIP_LENGTH) * trips;
     }
 
     //TODO optimize this
@@ -91,26 +119,57 @@ public class ResourcesManager : IResourceManager {
 
     public Sprite GetResourceSpriteNoShadow(ResourceType type) => _config2.ResourceIconsDictionary[type];
 
-    private Vector3? PickSpawnPos(Vector3 at) {
-        List<Vector3> positions = GetAroundPos(at);
-        for (int i = 0; i < positions.Count; i++) {
-            var pos = new Vector3(Mathf.Ceil(positions[i].x), Mathf.Ceil(positions[i].y), positions[i].z);
-            if (!ExistingResourcesOnGround.ContainsKey(pos) && !_grid.IsOccupiedPos(pos)) {
-                return positions[i];
+    // Обходим свободные клетки от места наружу: по прямой ближайшая могла оказаться за стеной, в запертой комнате.
+    // Такая же стопка рядом принимает добавку, иначе после обыска дома весь пол был бы в единичках
+    private Vector2Int? PickCell(Vector2Int at, ResourceType type) {
+        Vector2Int start = IsFree(at) ? at : FindFreeNear(at) ?? at;
+        if (!IsFree(start)) {
+            return null;
+        }
+
+        Queue<Vector2Int> queue = new();
+        HashSet<Vector2Int> seen = new() { start };
+        queue.Enqueue(start);
+        Vector2Int? empty = null;
+        while (queue.Count > 0) {
+            Vector2Int cell = queue.Dequeue();
+            int distance = Mathf.Abs(cell.x - start.x) + Mathf.Abs(cell.y - start.y);
+            if (empty != null && distance > STACK_RADIUS) {
+                return empty;
+            }
+
+            if (!ExistingResourcesOnGround.TryGetValue(new Vector3(cell.x, cell.y), out Resource stack)) {
+                empty ??= cell;
+            } else if (stack.Type == type && distance <= STACK_RADIUS) {
+                return cell;
+            }
+
+            foreach (Vector2Int side in Sides) {
+                if (seen.Count < MAX_CELLS && IsFree(cell + side) && seen.Add(cell + side)) {
+                    queue.Enqueue(cell + side);
+                }
             }
         }
 
-        return null;
+        return empty;
     }
 
-    private List<Vector3> GetAroundPos(Vector3 origin) {
-        List<Vector3> offsets = new();
+    private Vector2Int? FindFreeNear(Vector2Int at) {
+        Vector2Int? nearest = null;
         for (int x = -MAX_SPAWN_RADIUS; x <= MAX_SPAWN_RADIUS; x++)
         for (int y = -MAX_SPAWN_RADIUS; y <= MAX_SPAWN_RADIUS; y++) {
-            offsets.Add(new Vector3(x, y));
+            Vector2Int cell = at + new Vector2Int(x, y);
+            if (IsFree(cell) && (nearest == null || (cell - at).sqrMagnitude < (nearest.Value - at).sqrMagnitude)) {
+                nearest = cell;
+            }
         }
 
-        return offsets.OrderBy(o => o.sqrMagnitude).Select(o => origin + o).ToList();
+        return nearest;
+    }
+
+    private bool IsFree(Vector2Int cell) {
+        Vector3 pos = new(cell.x, cell.y);
+        return _grid.OnMap(pos) && !_grid.IsOccupiedPos(pos);
     }
 
     private Resource GetPrefabByType(ResourceType type) {

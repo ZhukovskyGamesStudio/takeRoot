@@ -43,7 +43,7 @@ namespace LevelGeneration {
 
         public int GetIndex(Vector2 point) => (int)point.y / CellSize * Width + (int)point.x / CellSize;
 
-        public void DrawLine(IReadOnlyList<Vector2> points, float width, GroundFlags flag) {
+        public void DrawLine(List<Vector2> points, float width, GroundFlags flag) {
             for (int i = 1; i < points.Count; i++) {
                 DrawSegment(points[i - 1], points[i], width / 2f, flag);
             }
@@ -52,15 +52,20 @@ namespace LevelGeneration {
         private void DrawSegment(Vector2 from, Vector2 to, float radius, GroundFlags flag) {
             Vector2 along = to - from;
             float length = Mathf.Max(along.sqrMagnitude, 0.01f);
-            ForEachCell(Mathf.Min(from.x, to.x) - radius, Mathf.Min(from.y, to.y) - radius, Mathf.Max(from.x, to.x) + radius, Mathf.Max(from.y, to.y) + radius, (index, center) => {
-                float part = Mathf.Clamp01(Vector2.Dot(center - from, along) / length);
-                if ((from + along * part - center).sqrMagnitude <= radius * radius) {
-                    _flags[index] |= flag;
+            int left = Mathf.Max(0, (int)(Mathf.Min(from.x, to.x) - radius) / CellSize), right = Mathf.Min(Width - 1, (int)(Mathf.Max(from.x, to.x) + radius) / CellSize);
+            int bottom = Mathf.Max(0, (int)(Mathf.Min(from.y, to.y) - radius) / CellSize), top = Mathf.Min(Height - 1, (int)(Mathf.Max(from.y, to.y) + radius) / CellSize);
+            for (int y = bottom; y <= top; y++) {
+                for (int x = left; x <= right; x++) {
+                    Vector2 center = new((x + 0.5f) * CellSize, (y + 0.5f) * CellSize);
+                    float part = Mathf.Clamp01(Vector2.Dot(center - from, along) / length);
+                    if ((from + along * part - center).sqrMagnitude <= radius * radius) {
+                        _flags[y * Width + x] |= flag;
+                    }
                 }
-            });
+            }
         }
 
-        public void DrawPolygon(IReadOnlyList<Vector2> points, GroundFlags flag) {
+        public void DrawPolygon(List<Vector2> points, GroundFlags flag) {
             (Vector2 min, Vector2 max) = CityCurve.GetBounds(points);
             ForEachCell(min.x, min.y, max.x, max.y, (index, center) => {
                 if (CityCurve.IsInside(points, center)) {
@@ -127,8 +132,8 @@ namespace LevelGeneration {
             List<CityRegion> regions = new();
             bool[] isOpen = new bool[_flags.Length];
             Parallel.For(0, Height, y => {
-                for (int i = y * Width; i < (y + 1) * Width; i++) {
-                    isOpen[i] = (_flags[i] & borders) == 0 && isInTown(GetCenter(i));
+                for (int x = 0, i = y * Width; x < Width; x++, i++) {
+                    isOpen[i] = (_flags[i] & borders) == 0 && isInTown(new Vector2((x + 0.5f) * CellSize, (y + 0.5f) * CellSize));
                 }
             });
 

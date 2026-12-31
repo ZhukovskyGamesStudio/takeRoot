@@ -8,6 +8,9 @@ public interface IResourceManager : IService {
     public void SpawnSearchLoot(Vector3 at);
     public void DestroyResource(Vector3 at);
     public IResourceSource FindReachableResource(ResourceType type, IMovable mover);
+
+    // Где взять столько штук за меньшую дорогу: одна большая куча подальше выгоднее россыпи по одной
+    public IResourceSource FindReachableResource(ResourceType type, IMovable mover, int wanted);
     public IEnumerable<Resource> ResourcesOnGround { get; }
     public Dictionary<ResourceType, int> TotalResources();
 

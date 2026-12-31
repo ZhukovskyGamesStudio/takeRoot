@@ -62,9 +62,11 @@ public class HouseSocket : MonoBehaviour, IChargingPlace {
     public bool IsKnownTo(Race race) => _places.Any(p => Fog.IsExplored(race, p));
 
     public bool TryGetReachablePlace(AI.Settler settler, out Vector3 position) {
+        // Почти разряженный идёт искать розетку сам, не дожидаясь, пока игрок откроет комнату
+        bool isDesperate = settler.Data.needs.Value.SatietyData.IsCritical;
         foreach (Vector2Int place in _places) {
             position = new Vector3(place.x, place.y);
-            if (Fog.IsExplored(settler.Race, place) && Grid.OnMap(position) && !Grid.IsOccupiedPos(position) && settler.Mover.HasPath(position)) {
+            if ((isDesperate || Fog.IsExplored(settler.Race, place)) && Grid.OnMap(position) && !Grid.IsOccupiedPos(position) && settler.Mover.HasPath(position)) {
                 return true;
             }
         }

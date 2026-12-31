@@ -5,6 +5,7 @@ using UnityEngine;
 public class HouseTap : MonoBehaviour {
     // null, если это не водопроводный кран
     public WaterValve Valve { get; private set; }
+    public bool HasWater => Valve is { IsLive: true };
     public IReadOnlyList<IHouseSwitch> Switches { get; private set; }
 
     public void Init(WaterValve valve) {
@@ -14,5 +15,13 @@ public class HouseTap : MonoBehaviour {
 
     public void Init(IReadOnlyList<IHouseSwitch> switches) {
         Switches = switches;
+    }
+
+    private void OnEnable() {
+        ActiveObjects<HouseTap>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<HouseTap>.Remove(this);
     }
 }

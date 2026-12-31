@@ -44,7 +44,7 @@ public class BasementCover : MonoBehaviour {
     }
 
     // climberCells — где нарисованы те, кто сейчас на лестнице. Возвращает, поменялось ли что-нибудь
-    public bool UpdateOpened(HashSet<Vector2Int> openedCells, HashSet<Vector2Int> climberCells) {
+    public bool UpdateOpened(CellMask openedCells, HashSet<Vector2Int> climberCells) {
         bool wasOpened = IsOpened;
         IsOpened = _entrances.Any(openedCells.Contains) || climberCells.Any(Cells.Contains);
         return wasOpened != IsOpened;

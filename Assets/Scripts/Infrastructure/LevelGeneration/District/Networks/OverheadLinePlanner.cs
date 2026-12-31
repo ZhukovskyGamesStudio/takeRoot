@@ -98,7 +98,7 @@ namespace LevelGeneration {
             }
 
             // Провода не лежат на кронах
-            Vector2[] way = { pole.Position, kiosk.Position };
+            List<Vector2> way = new() { pole.Position, kiosk.Position };
             _plan.RemoveObjects(o => o.Type is FurnitureType.RegularTree or FurnitureType.Birch && CityCurve.IsNear(way, o.Position, corridor));
             _spans.Add(new Span { From = pole.Object, Kiosk = kiosk.Object, Way = kiosk.Position - pole.Position });
             tree.Add(pole, kiosk, new List<Vector2> { pole.Position, kiosk.Position }).IsOverhead = true;
@@ -246,7 +246,7 @@ namespace LevelGeneration {
         private bool IsUnderWires(FurniturePlan item) {
             const float corridor = 2.6f;
             Vector2 place = item.Footprint.center - Vector2.one / 2f;
-            return _plan.PowerLines.Any(l => l.House == null && !l.IsUnderground && (l.FromPole == null || l.FromPole.Type == FurnitureType.PowerPole) && CityCurve.IsNear(new[] { l.GetGround(0f), l.GetGround(l.Part) }, place, corridor));
+            return _plan.PowerLines.Any(l => l.House == null && !l.IsUnderground && (l.FromPole == null || l.FromPole.Type == FurnitureType.PowerPole) && CityCurve.IsNear(new List<Vector2> { l.GetGround(0f), l.GetGround(l.Part) }, place, corridor));
         }
 
         private bool IsPlant(FurniturePlan item) => item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree or FurnitureType.Bush && !_hedges.Contains(item);

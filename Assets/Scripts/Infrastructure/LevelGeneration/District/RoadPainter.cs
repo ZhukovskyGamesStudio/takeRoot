@@ -30,6 +30,9 @@ namespace LevelGeneration {
         private const float DashStep = 6f, DashLength = 3.2f, DashWidth = 0.18f;
         private const float RaggedShoulder = 0.45f;
 
+        // Дальше этого рваный край асфальта и земли от ровного не отступает
+        private const float RaggedEdge = 0.3f, RaggedDirt = 0.2f;
+
         // Радиус бордюра в углу, где сходятся две дороги: во дворе карман и проезд, на улице въезд
         private const float YardCorner = 3f, StreetCorner = 1.5f;
 
@@ -99,7 +102,51 @@ namespace LevelGeneration {
             public float StartTurn, EndTurn, RightStart, LeftStart;
         }
 
-        private struct Nearest {
+        // Дороги рядом с точкой, по одной записи на дорогу. Записи переиспользуются и меняются местами только номерами:
+        // каждую запись ссылки в объект отмечает сборщик мусора, и на миллионах пикселей это дороже самого рисунка
+        private class NearRoads {
+            private readonly List<Nearest> _records = new();
+            private readonly List<int> _order = new();
+            public readonly Nearest Spare = new();
+            public int Count { get; private set; }
+            public Nearest this[int index] => _records[_order[index]];
+
+            public void Find(Vector2 point, Segment[] near) {
+                Count = 0;
+                foreach (Segment segment in near) {
+                    if (_records.Count == Count) {
+                        _order.Add(Count);
+                        _records.Add(new Nearest());
+                    }
+
+                    Nearest found = this[Count];
+                    Measure(segment, point, found);
+                    int index = Count - 1;
+                    while (index >= 0 && this[index].Road != segment.Road) {
+                        index--;
+                    }
+
+                    if (index < 0) {
+                        Count++;
+                    } else if (IsCloser(found.Edge, found.Over, this[index].Edge, this[index].Over)) {
+                        (_order[index], _order[Count]) = (_order[Count], _order[index]);
+                    }
+                }
+            }
+
+            public Nearest FindClosest(bool isPaved) {
+                Nearest best = null;
+                for (int i = 0; i < Count; i++) {
+                    if (this[i].Line.IsPaved == isPaved && (best == null || this[i].Edge < best.Edge)) {
+                        best = this[i];
+                    }
+                }
+
+                return best;
+            }
+        }
+
+        private class Nearest {
             public int Road;
             public RoadLine Line;
 
@@ -302,14 +349,14 @@ namespace LevelGeneration {
             const int steps = 6;
             RoadLine line = _plan.Roads[road];
             Vector2 center = CityCurve.GetPoint(line.Points, patch.center.x).point;
-            List<Segment> paved = _segments.Where(s => s.Line is { IsPaved: true } && GetDistance(s, center) < s.Line.Width + patch.width).ToList();
-            List<Nearest> found = new();
+            Segment[] paved = _segments.Where(s => s.Line is { IsPaved: true } && GetDistance(s, center) < s.Line.Width + patch.width).ToArray();
+            NearRoads found = new();
             for (int i = 0; i <= steps; i++) {
                 float along = Mathf.Lerp(patch.xMin - margin, patch.xMax + margin, i / (float)steps);
                 (Vector2 point, Vector2 direction) = CityCurve.GetPoint(line.Points, along);
                 foreach (float side in new[] { patch.yMin - margin, patch.center.y, patch.yMax + margin }) {
-                    FindRoads(point + Vector2.Perpendicular(direction) * side, paved, found);
-                    if (FindClosest(found, true) is not { } nearest || nearest.Road != road || Mathf.Abs(nearest.Along - along) > tolerance || Mathf.Abs(nearest.Side * nearest.Aside - side) > tolerance) {
+                    found.Find(point + Vector2.Perpendicular(direction) * side, paved);
+                    if (found.FindClosest(true) is not { } nearest || nearest.Road != road || Mathf.Abs(nearest.Along - along) > tolerance || Mathf.Abs(nearest.Side * nearest.Aside - side) > tolerance) {
                         return false;
                     }
                 }
@@ -337,13 +384,14 @@ namespace LevelGeneration {
 
         private void FindMissingDriveStones() {
             const float step = 0.1f;
+            Nearest found = new();
             foreach (Segment segment in _segments.Where(s => s.Line is { IsDrive: true })) {
                 float half = segment.Line.Width / 2f, before = segment.IsStraightStart ? half : 0f, after = segment.IsStraightEnd ? half : 0f;
                 for (float along = -before; along <= segment.Length + after; along += step) {
                     foreach (float side in new[] { -1f, 1f }) {
                         Vector2 place = segment.From + segment.Along * along + Vector2.Perpendicular(segment.Along) * side * half;
                         if (_plan.Roads.Any(r => !r.IsPaved && IsNear(r, place, r.Width / 2f + RoadLine.ShoulderWidth + FlareWidth))) {
-                            Nearest found = Measure(segment, place);
+                            Measure(segment, place, found);
                             _missingStones.Add((segment.Road, Mathf.FloorToInt(found.Stone), found.Side));
                         }
                     }
@@ -479,31 +527,34 @@ namespace LevelGeneration {
         // null — в клетке ничего не видно
         private Color32[] PaintCell(Vector2Int cell) {
             const float half = 0.75f, straight = 0.01f;
-            List<Segment> near = new(), trails = new(), paths = new();
+            List<Segment> allNear = new(), allTrails = new(), allPaths = new();
             foreach (Segment segment in _segments) {
                 bool isTrail = segment.Line == null;
                 if (GetDistance(segment, cell) < (isTrail ? segment.TrailWidth : segment.Line.Reach + (segment.Line.IsDrive ? YardCorner : FlareWidth)) + half + RaggedShoulder) {
-                    (!isTrail ? near : segment.IsPavedTrail ? paths : trails).Add(segment);
+                    (!isTrail ? allNear : segment.IsPavedTrail ? allPaths : allTrails).Add(segment);
                 }
             }
+
+            // Дальше их перебирают на каждый пиксель, по массиву это быстрее
+            Segment[] near = allNear.ToArray(), trails = allTrails.ToArray(), paths = allPaths.ToArray();
 
             // Без асфальта рядом вся клетка нарисована крупными пикселями земли
             Color32[] ragged = PaintWorn(cell);
             Rect inside = new(cell.x - half, cell.y - half, 2f * half, 2f * half);
-            List<RectInt> surfaces = _plan.Surfaces.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToList();
-            List<RectInt> lots = _plan.Lots.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToList();
-            List<Rect> markings = _plan.Markings.Where(inside.Overlaps).ToList();
-            int size = near.Any(s => s.Line.IsPaved || s.Line.IsTrack) || paths.Count + surfaces.Count + lots.Count + markings.Count > 0 ? Pixels : WornPixels, step = Pixels / size;
-            if (size == WornPixels && near.Count == 0 && trails.Count == 0) {
+            RectInt[] surfaces = _plan.Surfaces.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToArray();
+            RectInt[] lots = _plan.Lots.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToArray();
+            Rect[] markings = _plan.Markings.Where(inside.Overlaps).ToArray();
+            int size = near.Any(s => s.Line.IsPaved || s.Line.IsTrack) || paths.Length + surfaces.Length + lots.Length + markings.Length > 0 ? Pixels : WornPixels, step = Pixels / size;
+            if (size == WornPixels && near.Length == 0 && trails.Length == 0) {
                 return ragged;
             }
 
             float pixel = 1f / size;
             Color32[] pixels = new Color32[size * size];
-            List<Nearest> roads = new(), ground = new();
-            List<Segment> streets = near.Where(s => s.Line.HasSidewalks).ToList();
+            NearRoads roads = new(), ground = new();
+            Segment[] streets = near.Where(s => s.Line.HasSidewalks).ToArray();
             // У косой дорожки просвет сужается клином, его не заливают
-            List<Segment> evenPaths = paths.Where(s => Mathf.Min(Mathf.Abs(s.Along.x), Mathf.Abs(s.Along.y)) < straight).ToList();
+            Segment[] evenPaths = paths.Where(s => Mathf.Min(Mathf.Abs(s.Along.x), Mathf.Abs(s.Along.y)) < straight).ToArray();
             bool isEmpty = true, hasGround = near.Any(s => !s.Line.IsPaved || s.Line.IsRough), isSlanted = size == Pixels && near.Any(s => s.Line.IsPaved && Mathf.Min(Mathf.Abs(s.Along.x), Mathf.Abs(s.Along.y)) > straight);
             for (int y = 0; y < size; y++) {
                 for (int x = 0; x < size; x++) {
@@ -537,22 +588,22 @@ namespace LevelGeneration {
             }
 
             Color32 GetPixel(Vector2 point, int x, int y) {
-                Color32 color = near.Count > 0 ? GetColor(point, near, hasGround, roads, ground) : default;
+                Color32 color = near.Length > 0 ? GetColor(point, near, hasGround, roads, ground) : default;
                 color = AddLot(point, color, lots);
                 if (color.a == 0) {
                     color = GetSurface(point, surfaces);
                 }
 
-                if (paths.Count > 0) {
+                if (paths.Length > 0) {
                     // Бордюр проезда понижен только на прямом месте и под прямой дорожкой, иначе она упирается в него
-                    bool isDrive = color.a > 0 && FindClosest(roads, true) is { Line: { IsDrive: true } };
+                    bool isDrive = color.a > 0 && roads.FindClosest(true) is { Line: { IsDrive: true } };
                     if (!isDrive || !IsRoundCorner()) {
                         color = AddPath(point, color, isDrive ? evenPaths : paths);
                     }
                 }
 
                 // Травы уже ладони между двумя бордюрами не бывает
-                if (color.a == 0 && surfaces.Count + paths.Count > 0 && IsNarrowGap(point)) {
+                if (color.a == 0 && surfaces.Length + paths.Length > 0 && IsNarrowGap(point)) {
                     color = Kerb;
                 }
 
@@ -561,7 +612,7 @@ namespace LevelGeneration {
                 }
 
                 // Линии только на асфальте и на траве поля, за бордюр стоянки они не заходят
-                if ((color.a == 0 && lots.Count == 0 || IsAsphalt(color)) && IsOnMarking(point, markings)) {
+                if ((color.a == 0 && lots.Length == 0 || IsAsphalt(color)) && IsOnMarking(point, markings)) {
                     color = Marking;
                 }
 
@@ -572,7 +623,7 @@ namespace LevelGeneration {
                 return color.Equals(Asphalt) ? GetFaded(point) : color;
             }
 
-            bool IsRoundCorner() => FindClosest(roads, true) is { } street && (Mathf.Min(Mathf.Abs(street.Out.x), Mathf.Abs(street.Out.y)) > straight || RoundCorner(street, roads).Edge < street.Edge);
+            bool IsRoundCorner() => roads.FindClosest(true) is { } street && (Mathf.Min(Mathf.Abs(street.Out.x), Mathf.Abs(street.Out.y)) > straight || RoundCorner(street, roads).edge < street.Edge);
 
             bool IsNarrowGap(Vector2 point) {
                 const float reach = 7f * Pixel;
@@ -580,7 +631,7 @@ namespace LevelGeneration {
             }
 
             bool IsPaved(Vector2 point) {
-                Color32 color = streets.Count > 0 ? GetColor(point, streets, false, roads, ground) : default;
+                Color32 color = streets.Length > 0 ? GetColor(point, streets, false, roads, ground) : default;
                 return color.a > 0 || AddPath(point, GetSurface(point, surfaces), evenPaths).a > 0;
             }
         }
@@ -597,7 +648,7 @@ namespace LevelGeneration {
         }
 
         // Здесь и дальше без лямбд: на каждый пиксель они выделяют память
-        private static bool IsOnMarking(Vector2 point, List<Rect> markings) {
+        private static bool IsOnMarking(Vector2 point, Rect[] markings) {
             foreach (Rect marking in markings) {
                 if (marking.Contains(point)) {
                     return true;
@@ -608,11 +659,11 @@ namespace LevelGeneration {
         }
 
         // Плитка с бордюрным камнем по краям. На стыке с тротуаром его кромка прерывается
-        private static Color32 AddPath(Vector2 point, Color32 under, List<Segment> paths) {
+        private static Color32 AddPath(Vector2 point, Color32 under, Segment[] paths) {
             const float edge = 5f * Pixel;
             const int slab = 16;
             bool isSidewalkEdge = under.Equals(PavementLine) || under.Equals(Kerb);
-            if (paths.Count == 0 || under.a > 0 && !isSidewalkEdge) {
+            if (paths.Length == 0 || under.a > 0 && !isSidewalkEdge) {
                 return under;
             }
 
@@ -644,7 +695,7 @@ namespace LevelGeneration {
         }
 
         // Асфальт стоянки. Там, где в неё входит проезд, бордюра нет
-        private static Color32 AddLot(Vector2 point, Color32 under, List<RectInt> lots) {
+        private static Color32 AddLot(Vector2 point, Color32 under, RectInt[] lots) {
             const float corner = 2.5f;
             foreach (RectInt lot in lots) {
                 float inside = GetInside(point, lot, corner);
@@ -659,7 +710,7 @@ namespace LevelGeneration {
         }
 
         // Крошка с бордюром вокруг, углы скруглены
-        private Color32 GetSurface(Vector2 point, List<RectInt> surfaces) {
+        private Color32 GetSurface(Vector2 point, RectInt[] surfaces) {
             const float corner = 1.5f, kerb = 4f * Pixel;
             foreach (RectInt area in surfaces) {
                 float inside = GetInside(point, area, corner);
@@ -701,15 +752,27 @@ namespace LevelGeneration {
             return (offset - segment.Along * part).magnitude;
         }
 
-        private static Nearest Measure(Segment segment, Vector2 point) {
+        private static void Measure(Segment segment, Vector2 point, Nearest found) {
             Vector2 offset = point - segment.From;
             float half = segment.Line.Width / 2f, along = Vector2.Dot(offset, segment.Along), part = Mathf.Clamp(along, 0f, segment.Length);
             float across = segment.Along.x * offset.y - segment.Along.y * offset.x;
             Vector2 aside = offset - segment.Along * part;
             float distance = aside.magnitude;
-            Nearest found = new() {
-                Road = segment.Road, Line = segment.Line, Edge = distance - half, Along = segment.Start + part, Aside = distance, Out = distance > 0f ? aside / distance : Vector2.zero, Up = distance > 0f ? aside.y / distance : 0f, Side = across > 0f ? 1f : -1f, Over = Mathf.Abs(along - part), ToDeadEnd = Mathf.Min(segment.IsStartLost ? segment.Start + part : float.MaxValue, segment.IsEndLost ? segment.Total - segment.Start - part : float.MaxValue), IsBeyond = segment.IsFirst && along < 0f || segment.IsLast && along > segment.Length
-            };
+            found.Road = segment.Road;
+            // Та же дорога почти всегда: лишняя запись ссылки не бесплатна
+            if (found.Line != segment.Line) {
+                found.Line = segment.Line;
+            }
+
+            found.Edge = distance - half;
+            found.Along = segment.Start + part;
+            found.Aside = distance;
+            found.Out = distance > 0f ? aside / distance : Vector2.zero;
+            found.Up = distance > 0f ? aside.y / distance : 0f;
+            found.Side = across > 0f ? 1f : -1f;
+            found.Over = Mathf.Abs(along - part);
+            found.ToDeadEnd = Mathf.Min(segment.IsStartLost ? segment.Start + part : float.MaxValue, segment.IsEndLost ? segment.Total - segment.Start - part : float.MaxValue);
+            found.IsBeyond = segment.IsFirst && along < 0f || segment.IsLast && along > segment.Length;
             float startCut = segment.StartTurn * half * found.Side, endCut = segment.EndTurn * half * found.Side;
             found.Stone = (across > 0f ? segment.LeftStart : segment.RightStart) + Mathf.Clamp(along, startCut, segment.Length - endCut) - startCut;
             if (along < 0f && segment.IsStraightStart || along > segment.Length && segment.IsStraightEnd) {
@@ -727,82 +790,69 @@ namespace LevelGeneration {
                 found.Along = segment.Start + part + Mathf.Sign(along - part) * walked;
                 found.Stone += Mathf.Sign(along - part) * walked;
             }
-
-            return found;
         }
 
         // На внешней стороне поворота оба отрезка одинаково близко, делим её пополам
-        private static bool IsCloser(in Nearest found, in Nearest best) {
+        private static bool IsCloser(float edge, float over, float bestEdge, float bestOver) {
             const float same = 0.0001f;
-            return found.Edge < best.Edge - same || found.Edge < best.Edge + same && found.Over < best.Over;
+            return edge < bestEdge - same || edge < bestEdge + same && over < bestOver;
         }
 
-        private static void FindRoads(Vector2 point, List<Segment> near, List<Nearest> roads) {
-            roads.Clear();
-            foreach (Segment segment in near) {
-                Nearest found = Measure(segment, point);
-                int index = roads.Count - 1;
-                while (index >= 0 && roads[index].Road != segment.Road) {
-                    index--;
-                }
-
-                if (index < 0) {
-                    roads.Add(found);
-                } else if (IsCloser(found, roads[index])) {
-                    roads[index] = found;
-                }
-            }
-        }
-
-        private Color32 GetColor(Vector2 point, List<Segment> near, bool hasGround, List<Nearest> roads, List<Nearest> ground) {
-            FindRoads(point, near, roads);
+        private Color32 GetColor(Vector2 point, Segment[] near, bool hasGround, NearRoads roads, NearRoads ground) {
+            roads.Find(point, near);
             // У земли край крупнее, чем у асфальта: пиксель вдвое больше
             Vector2 snapped = Snap(point);
-            ground.Clear();
+            Nearest street = roads.FindClosest(true), dirt = null;
+            float toAsphalt = float.MaxValue;
             if (hasGround) {
-                FindRoads(snapped, near, ground);
+                ground.Find(snapped, near);
+                dirt = ground.FindClosest(false);
+                toAsphalt = ground.FindClosest(true)?.Edge ?? float.MaxValue;
             }
 
-            Nearest? paved = FindClosest(roads, true), dirt = FindClosest(ground, false);
-            float toAsphalt = FindClosest(ground, true)?.Edge ?? float.MaxValue;
-            if (paved is { } street) {
-                street = RoundCorner(street, roads);
+            if (street != null) {
+                (float edge, float up) = RoundCorner(street, roads);
                 // Торец проезда выходит на грунтовку без бордюра
                 bool isOpening = _missingStones.Contains((street.Road, Mathf.FloorToInt(street.Stone), street.Side));
                 if (street.Line.IsRough) {
                     return GetRough(snapped, street, dirt, roads, ground, toAsphalt);
                 }
 
-                if (street.Edge < 0f) {
+                if (edge < 0f) {
                     bool isDriveEnd = street.Line.IsDrive && dirt is { Edge: < RoadLine.ShoulderWidth + FlareWidth };
-                    return dirt != null && (isOpening || isDriveEnd) && GetDirtOnAsphalt(snapped, dirt.Value, -toAsphalt, ground, street.Line.IsDrive ? isOpening ? Mathf.Clamp01(GetTongueWidth(snapped, street) * 2f) : 1f : null) is { a: > 0 } spread ? spread : GetAsphalt(street);
+                    return dirt != null && (isOpening || isDriveEnd) && GetDirtOnAsphalt(snapped, dirt, -toAsphalt, ground, street.Line.IsDrive ? isOpening ? Mathf.Clamp01(GetTongueWidth(snapped, street) * 2f) : 1f : null) is { a: > 0 } spread ? spread : GetAsphalt(street);
                 }
 
-                Color32 kerb = GetKerb(point, street, near);
+                Color32 kerb = GetKerb(point, street, edge, up, near, roads.Spare);
                 if (kerb.a > 0) {
                     isOpening |= street.Line.IsDrive && dirt is { Edge: < RoadLine.ShoulderWidth };
                     // Земля подходит к торцу последнего камня
-                    if (isOpening && street.Line.IsDrive && dirt is { } side && side.Edge >= GetShoulderWidth(snapped, toAsphalt) && street.Edge > GetTongueWidth(snapped, street)) {
+                    if (isOpening && street.Line.IsDrive && dirt != null && !IsOnShoulder(snapped, dirt, toAsphalt) && edge > GetTongueWidth(snapped, street)) {
                         return default;
                     }
 
-                    return !isOpening ? kerb : dirt != null ? GetDirtRoad(snapped, dirt.Value, ground, true) : default;
+                    return !isOpening ? kerb : dirt != null ? GetDirtRoad(snapped, dirt, ground, true) : default;
                 }
             }
 
             if (dirt is { Line: { IsTrack: true } }) {
-                return GetTrack(FindClosest(roads, false).Value);
+                return GetTrack(roads.FindClosest(false));
             }
 
-            if (dirt is { } lane && lane.Edge < GetShoulderWidth(snapped, toAsphalt)) {
-                return GetDirtRoad(snapped, lane, ground, toAsphalt < 1f);
+            if (dirt != null && IsOnShoulder(snapped, dirt, toAsphalt)) {
+                return GetDirtRoad(snapped, dirt, ground, toAsphalt < 1f);
             }
 
-            return paved != null ? GetSidewalk(paved.Value.Edge, roads) : default;
+            return street != null ? GetSidewalk(street.Edge, roads) : default;
         }
 
         // Асфальт с неровным краем, за ним узкая полоса щебня. Чужой тротуар и грунтовка подходят вплотную
-        private Color32 GetRough(Vector2 point, Nearest street, Nearest? dirt, List<Nearest> roads, List<Nearest> ground, float toAsphalt) {
+        private Color32 GetRough(Vector2 point, Nearest street, Nearest dirt, NearRoads roads, NearRoads ground, float toAsphalt) {
+            // Глубже край уже не крошится
+            if (street.Edge < -RaggedEdge) {
+                return GetAsphalt(street);
+            }
+
             float broken = (GetNoise(point, 1.3f) - 0.5f) * 0.28f + (GetNoise(point, 4.7f) - 0.5f) * 0.12f;
             if (street.Edge + broken < 0f) {
                 return GetAsphalt(street);
@@ -813,8 +863,8 @@ namespace LevelGeneration {
                 return sidewalk;
             }
 
-            if (dirt is { } lane && lane.Edge < GetShoulderWidth(point, toAsphalt)) {
-                return GetDirtRoad(point, lane, ground, true);
+            if (dirt != null && IsOnShoulder(point, dirt, toAsphalt)) {
+                return GetDirtRoad(point, dirt, ground, true);
             }
 
             float width = RoadLine.ShoulderWidth + RaggedShoulder * (GetNoise(point, 0.8f) - 0.5f) * 2f + 0.25f * (GetNoise(point, 4.7f) - 0.5f);
@@ -855,13 +905,14 @@ namespace LevelGeneration {
         }
 
         // Два бордюра не сходятся под острым углом: угол между дорогами скруглён, узкий клин травы залит асфальтом
-        private static Nearest RoundCorner(Nearest street, List<Nearest> roads) {
+        private static (float edge, float up) RoundCorner(Nearest street, NearRoads roads) {
             float edge = street.Edge, up = street.Up;
             if (edge <= 0f || street.Line.IsRough) {
-                return street;
+                return (edge, up);
             }
 
-            foreach (Nearest road in roads) {
+            for (int i = 0; i < roads.Count; i++) {
+                Nearest road = roads[i];
                 if (road.Road == street.Road || !road.Line.IsPaved || road.Line.IsRough) {
                     continue;
                 }
@@ -880,26 +931,10 @@ namespace LevelGeneration {
                 }
             }
 
-            street.Edge = edge;
-            street.Up = up;
-            return street;
+            return (edge, up);
         }
 
-        private static Nearest? FindClosest(List<Nearest> roads, bool isPaved) {
-            int best = -1;
-            float edge = float.MaxValue;
-            for (int i = 0; i < roads.Count; i++) {
-                Nearest road = roads[i];
-                if (road.Line.IsPaved == isPaved && (best < 0 || road.Edge < edge)) {
-                    best = i;
-                    edge = road.Edge;
-                }
-            }
-
-            return best < 0 ? null : roads[best];
-        }
-
-        private Color32 GetAsphalt(in Nearest road) {
+        private Color32 GetAsphalt(Nearest road) {
             if (IsOnZebra(road)) {
                 return Marking;
             }
@@ -909,7 +944,7 @@ namespace LevelGeneration {
         }
 
         // Полосы вдоль движения, у бордюра просвет
-        private bool IsOnZebra(in Nearest road) {
+        private bool IsOnZebra(Nearest road) {
             const float step = 2f, stripe = 0.8f, margin = 0.4f;
             if (road.Edge > -margin || !_zebras.TryGetValue(road.Road, out List<float> places)) {
                 return false;
@@ -939,7 +974,7 @@ namespace LevelGeneration {
         }
 
         // Край асфальта у съезда обкрошен, а колёса выносят на него землю
-        private static Color32 GetDirtOnAsphalt(Vector2 point, Nearest dirt, float depth, List<Nearest> ground, float? drivePart) {
+        private static Color32 GetDirtOnAsphalt(Vector2 point, Nearest dirt, float depth, NearRoads ground, float? drivePart) {
             // Проезд просто обрывается, и край у него ломаный. Край улицы машины с грунтовки обкусывают
             float broken = drivePart is { } part ? (24f * GetNoise(point, 1.3f) - 4f + 5f * GetNoise(point, 3.9f)) * part : 2f + 34f * Mathf.Max(0f, GetNoise(point, 0.7f) - 0.4f) + 5f * GetNoise(point, 3.9f);
             if (depth < Pixel * broken) {
@@ -952,7 +987,7 @@ namespace LevelGeneration {
         }
 
         // Прямоугольные заплатки вдоль дороги
-        private Color32 GetWornAsphalt(in Nearest road) {
+        private Color32 GetWornAsphalt(Nearest road) {
             if (_patches.TryGetValue((road.Road, Mathf.FloorToInt(road.Along / PatchStep)), out Rect patch)) {
                 float side = road.Side * road.Aside;
                 float toEdge = Mathf.Min(Mathf.Min(road.Along - patch.xMin, patch.xMax - road.Along), Mathf.Min(side - patch.yMin, patch.yMax - side));
@@ -967,6 +1002,7 @@ namespace LevelGeneration {
         // Местами асфальт выгорел, местами темнее: пятна крупные, в несколько метров
         private static Color32 GetFaded(Vector2 point) {
             const float faded = 0.59f, dark = 0.38f, ragged = 0.12f;
+            point = Snap(point);
             float age = GetNoise(point, 0.05f);
             // Рваный край нужен только у самой границы пятна
             if (Mathf.Abs(age - faded) < ragged || Mathf.Abs(age - dark) < ragged) {
@@ -991,14 +1027,19 @@ namespace LevelGeneration {
         }
 
         // Ломаная трещина поперёк или наискось, у части короткое ответвление
-        private bool IsAsphaltCrack(in Nearest road) {
+        private bool IsAsphaltCrack(Nearest road) {
             // Дальше вдоль дороги трещина не тянется
             const float maxReach = 6f;
             float side = road.Side * road.Aside;
             int middle = Mathf.FloorToInt(road.Along / CrackStep);
             Crack[] cracks = _cracks[road.Road];
             for (int part = middle - 1; part <= middle + 1; part++) {
-                Crack crack = part >= -CrackMargin && part < cracks.Length - CrackMargin ? cracks[part + CrackMargin] : GetCrack(part, road.Road, road.Line.Width / 2f);
+                bool isKnown = part >= -CrackMargin && part < cracks.Length - CrackMargin;
+                if (isKnown && Mathf.Abs(road.Along - cracks[part + CrackMargin].Start) > maxReach) {
+                    continue;
+                }
+
+                Crack crack = isKnown ? cracks[part + CrackMargin] : GetCrack(part, road.Road, road.Line.Width / 2f);
                 if (Mathf.Abs(road.Along - crack.Start) > maxReach) {
                     continue;
                 }
@@ -1066,10 +1107,11 @@ namespace LevelGeneration {
         }
 
         // Грунтовая улица частного сектора: укатанные колеи, а между ними местами растёт трава
-        private static Color32 GetDirtRoad(Vector2 point, Nearest road, List<Nearest> roads, bool isWorn) {
+        private static Color32 GetDirtRoad(Vector2 point, Nearest road, NearRoads roads, bool isWorn) {
             float wobble = (GetNoise(point, 0.35f) - 0.5f) * 0.9f;
             float fromRut = float.MaxValue;
-            foreach (Nearest other in roads) {
+            for (int i = 0; i < roads.Count; i++) {
+                Nearest other = roads[i];
                 isWorn |= other.Line.IsYard && other.Edge < 0f;
                 if (other.Line.IsPaved || other.Line.IsYard) {
                     continue;
@@ -1095,12 +1137,17 @@ namespace LevelGeneration {
         }
 
         // Протоптанная земля к крыльцу: посередине светлее, а на край наползает трава
-        private static Color32 GetTrail(Vector2 point, List<Segment> trails) {
+        private static Color32 GetTrail(Vector2 point, Segment[] trails) {
             const float grassy = 0.3f;
             // От края тропы, внутри меньше нуля
             float edge = float.MaxValue;
             foreach (Segment trail in trails) {
                 edge = Mathf.Min(edge, GetDistance(trail, point) - trail.TrailWidth);
+            }
+
+            // Так далеко от тропы края не бывает
+            if (edge > 1f) {
+                return default;
             }
 
             float rough = 0.25f * (GetNoise(point, 4.7f) - 0.5f);
@@ -1144,14 +1191,14 @@ namespace LevelGeneration {
             return Dirt[tone > 0.8f ? 1 : tone < 0.24f ? 2 : 0];
         }
 
-        private Color32 GetKerb(Vector2 point, in Nearest road, List<Segment> near) {
-            float face = KerbFaceHeight * Mathf.Max(0f, road.Up), edge = road.Edge;
+        private Color32 GetKerb(Vector2 point, Nearest road, float edge, float up, Segment[] near, Nearest spare) {
+            float face = KerbFaceHeight * Mathf.Max(0f, up);
             if (edge < Pixel) {
                 return KerbLine;
             }
 
             edge -= Pixel;
-            bool isJoint = edge < face + KerbWidth && IsJoint(point, road, near);
+            bool isJoint = edge < face + KerbWidth && IsJoint(point, road, up, near, spare);
             if (edge < face) {
                 return isJoint ? KerbLine : KerbFace;
             }
@@ -1159,7 +1206,7 @@ namespace LevelGeneration {
             edge -= face;
             if (edge < KerbWidth) {
                 // Свет падает сверху
-                bool isUpperEdge = road.Up < 0f ? edge < Pixel : edge > KerbWidth - Pixel;
+                bool isUpperEdge = up < 0f ? edge < Pixel : edge > KerbWidth - Pixel;
                 return isJoint ? KerbLine : isUpperEdge ? KerbLight : Kerb;
             }
 
@@ -1167,36 +1214,44 @@ namespace LevelGeneration {
         }
 
         // Стык там, где сменился номер камня: на изломах дороги расстояние вдоль неё прыгает
-        private bool IsJoint(Vector2 point, in Nearest road, List<Segment> near) {
-            Vector2 step = Mathf.Abs(road.Up) > 0.7f ? Vector2.right * Pixel : Vector2.up * Pixel;
-            int before = GetStone(point - step, road.Road, near), after = GetStone(point + step, road.Road, near);
+        private bool IsJoint(Vector2 point, Nearest road, float up, Segment[] near, Nearest spare) {
+            Vector2 step = Mathf.Abs(up) > 0.7f ? Vector2.right * Pixel : Vector2.up * Pixel;
+            int before = GetStone(point - step, road.Road, near, spare), after = GetStone(point + step, road.Road, near, spare);
             return before != Mathf.FloorToInt(road.Stone) || _missingStones.Contains((road.Road, after, road.Side));
         }
 
-        private static int GetStone(Vector2 point, int road, List<Segment> near) {
-            Nearest? best = null;
+        private static int GetStone(Vector2 point, int road, Segment[] near, Nearest spare) {
+            bool isFound = false;
+            float stone = 0f, edge = 0f, over = 0f;
             foreach (Segment segment in near) {
                 if (segment.Road != road) {
                     continue;
                 }
 
-                Nearest found = Measure(segment, point);
-                if (best == null || IsCloser(found, best.Value)) {
-                    best = found;
+                Measure(segment, point, spare);
+                if (!isFound || IsCloser(spare.Edge, spare.Over, edge, over)) {
+                    (isFound, stone, edge, over) = (true, spare.Stone, spare.Edge, spare.Over);
                 }
             }
 
-            return Mathf.FloorToInt(best?.Stone ?? 0f);
+            return Mathf.FloorToInt(stone);
         }
 
         // Укатанная земля: край рваный, у асфальта она расходится раструбом
-        private static float GetShoulderWidth(Vector2 point, float toAsphalt) {
+        private static bool IsOnShoulder(Vector2 point, Nearest dirt, float toAsphalt) {
+            const float widest = RoadLine.ShoulderWidth + FlareWidth + 2f * RaggedShoulder;
+            if (dirt.Edge < -RaggedDirt || dirt.Edge > widest) {
+                return dirt.Edge < 0f;
+            }
+
             float flare = FlareWidth * Mathf.SmoothStep(1f, 0f, toAsphalt / FlareLength);
-            return RoadLine.ShoulderWidth + flare + RaggedShoulder * (GetNoise(point, 0.8f) - 0.5f) * 2f + 0.25f * (GetNoise(point, 4.7f) - 0.5f);
+            // Приведение не лишнее: Mono считает выражение с двойной точностью, и край сдвинулся бы на пиксель
+            return dirt.Edge < (float)(RoadLine.ShoulderWidth + flare + RaggedShoulder * (GetNoise(point, 0.8f) - 0.5f) * 2f + 0.25f * (GetNoise(point, 4.7f) - 0.5f));
         }
 
-        private static bool IsNearerOther(in Nearest road, List<Nearest> roads) {
-            foreach (Nearest other in roads) {
+        private static bool IsNearerOther(Nearest road, NearRoads roads) {
+            for (int i = 0; i < roads.Count; i++) {
+                Nearest other = roads[i];
                 if (other.Line.HasSidewalks && other.Edge < road.Edge - Pixel && Vector2.Dot(other.Out, road.Out) > 0.3f) {
                     return true;
                 }
@@ -1205,10 +1260,11 @@ namespace LevelGeneration {
             return false;
         }
 
-        private Color32 GetSidewalk(float toAsphalt, List<Nearest> roads) {
+        private Color32 GetSidewalk(float toAsphalt, NearRoads roads) {
             float inside = 0f;
-            Nearest closest = default;
-            foreach (Nearest road in roads) {
+            Nearest closest = null;
+            for (int i = 0; i < roads.Count; i++) {
+                Nearest road = roads[i];
                 // Конец улицы, упёршейся в другую, за неё не заходит
                 if (road.Line.HasSidewalks && !(road.IsBeyond && (_tees.Contains((road.Road, road.Along > 1f)) || IsNearerOther(road, roads)))) {
                     // Без газона внутренний край тротуара скрыт под бордюром
@@ -1229,11 +1285,17 @@ namespace LevelGeneration {
         }
 
         // Трещина поперёк тротуара, каждая третья не доходит до второго края
-        private static bool IsPavementCrack(in Nearest road) {
+        private static bool IsPavementCrack(Nearest road) {
             const int salt = 30;
+            // Наклон и излом уводят трещину вдоль тротуара не дальше чем на это
+            float reach = road.Line.Sidewalk * 0.25f + 0.3f;
             int middle = Mathf.FloorToInt(road.Along / PavementCrackStep), sideNumber = road.Road * 2 + (road.Side > 0f ? 1 : 0);
             for (int part = middle - 1; part <= middle + 1; part++) {
                 float start = (part + GetHash(part, sideNumber, salt) * 0.7f) * PavementCrackStep;
+                if (Mathf.Abs(road.Along - start) > reach) {
+                    continue;
+                }
+
                 float length = GetHash(part, sideNumber, salt + 1) < 0.33f ? road.Line.Sidewalk * 0.6f : road.Line.Sidewalk;
                 float slope = (GetHash(part, sideNumber, salt + 2) - 0.5f) * 0.5f;
                 if (IsOnCrack(road.Along - start, road.Edge - road.Line.Lawn, length, slope, part * 31 + sideNumber + 500)) {
@@ -1244,15 +1306,17 @@ namespace LevelGeneration {
             return false;
         }
 
-        // Крупный пиксель, как на остальной земле
-        private static float GetNoise(Vector2 point, float scale) {
-            point = Snap(point);
-            return Mathf.PerlinNoise(point.x * scale + 500f, point.y * scale + 500f);
-        }
+        // Крупный пиксель, как на остальной земле: точку для узора сначала сдвигают на его середину
+        private static float GetNoise(Vector2 snapped, float scale) => Mathf.PerlinNoise(snapped.x * scale + 500f, snapped.y * scale + 500f);
 
         private static Vector2 Snap(Vector2 point) {
             const float step = 2f * Pixel;
-            return new Vector2(Mathf.Floor(point.x / step) + 0.5f, Mathf.Floor(point.y / step) + 0.5f) * step;
+            // Целая часть вниз и для точек левее и ниже нуля
+            float x = point.x / step, y = point.y / step;
+            int left = (int)x, bottom = (int)y;
+            left -= left > x ? 1 : 0;
+            bottom -= bottom > y ? 1 : 0;
+            return new Vector2((left + 0.5f) * step, (bottom + 0.5f) * step);
         }
 
         private static Sprite[] CreateSprites(Color32[][] pictures, int pixelsPerCell, Vector2 pivot) {

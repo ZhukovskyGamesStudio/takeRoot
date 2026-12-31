@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CodeBase.Services;
+using Survival;
 using UniRx;
 using Unity.Netcode;
 using UnityEngine;
@@ -18,6 +20,9 @@ namespace LevelGeneration {
         // У домов выше пяти этажей плиты электрические
         private const int MaxWithGas = 5;
         private const int ZombieDistance = 45;
+
+        // Поселенцев каждой расы в начале
+        private const int StartGroup = 3;
         private const int PowerLineOrder = 1, PowerLineThickness = 3;
         private static readonly Color PowerLineColor = new(0.13f, 0.13f, 0.15f);
         private static readonly Color HookColor = new(0.23f, 0.23f, 0.24f), InsulatorColor = new(0.76f, 0.77f, 0.74f);
@@ -54,8 +59,22 @@ namespace LevelGeneration {
         // Сети улицы и всё, что от них зависит
         public DistrictUtilities Utilities { get; }
 
+        // Всё построенное и материал, которым оно нарисовано: погода одевает уличное в снег
+        public Transform Root => _root;
+        public Material TileMaterial => _config.TileMaterial;
+        public List<Renderer> Grass { get; } = new();
+
         public DistrictPlan Plan => _plan;
+
+        // Где стоят поселенцы в начале партии
+        public Survival.StartPlaces Start { get; private set; }
+
+        // null, если проводки в доме нет
+        public HouseElectricity GetPower(PlacedHouse house) => _powers.GetValueOrDefault(house);
+
         private readonly DistrictPlan _plan;
+        private readonly LootConfig _loot;
+        private readonly DoorPlanner _doors;
         private readonly Dictionary<PlacedHouse, HouseElectricity> _powers = new();
         private readonly Dictionary<PlacedHouse, HousePlumbing> _waters = new();
         private readonly Dictionary<PlacedHouse, HouseTelecom> _telecoms = new();
@@ -74,9 +93,11 @@ namespace LevelGeneration {
         private readonly YardBuilder _yards;
         private readonly UtilityNodesBuilder _nodes;
 
-        public DistrictBuilder(LevelGenerationConfig config, PreparedDistrict district) {
+        public DistrictBuilder(LevelGenerationConfig config, LootConfig loot, PreparedDistrict district) {
             _config = config;
+            _loot = loot;
             _plan = district.Plan;
+            _doors = new DoorPlanner(loot, _plan);
             _roadPainter = district.Roads;
             _grassPainter = district.Grass;
             _tilemaps = Object.FindObjectsByType<TilemapTypeData>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -195,6 +216,11 @@ namespace LevelGeneration {
             }
 
             foreach (Tilemap tilemap in Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+                // Клетки сцены держат по объекту, и тайлмап удаляет их с начала списка, каждый раз сдвигая десятки тысяч остальных
+                for (int i = tilemap.transform.childCount - 1; i >= 0; i--) {
+                    Object.DestroyImmediate(tilemap.transform.GetChild(i).gameObject);
+                }
+
                 tilemap.ClearAllTiles();
             }
 
@@ -215,6 +241,8 @@ namespace LevelGeneration {
             Tilemap tufts = CreateTilemap("GrassTufts", TilemapType.Grass);
             tufts.GetComponent<TilemapRenderer>().sortingOrder = TuftsOrder;
             tiler.ScatterTufts(tufts, _grassPainter.Tufts);
+            Grass.Add(grass);
+            Grass.Add(tufts.GetComponent<TilemapRenderer>());
             _grassPainter.Clear();
             AddWalkable("Ground", _plan.Area);
             Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
@@ -520,7 +548,15 @@ namespace LevelGeneration {
             HangWallpapers(plan, position, house, storey > 0);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
-                Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
+                GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
+                if (_doors.IsOpen(house, plan, door, position)) {
+                    // Внутри дома у пустых проёмов остаётся один наличник
+                    Sprite frame = door.Door == FurnitureType.Door && !door.IsEntrance ? null : _loot.GetFrame(door.Door);
+                    Doorway.Create(frame, spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root, _loot.GetShade(door.Door),
+                        door.IsInHorizontalWall && IsOnStreet(door.Area.position));
+                    Object.DestroyImmediate(spawned.gameObject);
+                }
+
                 if (door.Door == FurnitureType.Door) {
                     SpawnDecor(_config.DoorFrame, door.Area.position + position);
                 }
@@ -531,7 +567,12 @@ namespace LevelGeneration {
             }
 
             foreach (WindowPlan window in plan.Windows) {
-                decors.AddRange(SpawnWindow(window, window.Position + position, StyleAt(window.Position)));
+                List<WallDecor> parts = SpawnWindow(window, window.Position + position, StyleAt(window.Position)).ToList();
+                decors.AddRange(parts);
+                // Сквозь ближнюю стену на окно смотрят с улицы: шторы там перехватывали бы клики по мебели за ними
+                if (window.Curtains != CurtainsType.None && !window.IsSeenFromOutside) {
+                    HangCurtains(window, position, parts[^1]);
+                }
             }
 
             foreach (RectInt window in plan.SideWindows) {
@@ -724,6 +765,9 @@ namespace LevelGeneration {
                 case WallItemType.Boiler:
                     panel.Init(cell, _waters[house].Get(plan.Plumbing.Points.Find(p => p.Type == PipePointType.Boiler).Flat).Common);
                     break;
+                case WallItemType.Radiator:
+                    panel.Init(cell, new[] { Survival.RadiatorsFinder.GetValve(item, house, plan, position, Utilities) });
+                    break;
                 default:
                     panel.Init(cell, _powers[house].GetSwitches(cell));
                     break;
@@ -874,6 +918,8 @@ namespace LevelGeneration {
             GridObject prefab = _config.Prefabs[item.Type];
             Vector2Int position = item.Position + offset;
             GridObject spawned = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
+            LootContainer.TryAttach(spawned, item.Type, _loot);
+            BreakableDoor.TryAttach(spawned, item.Type, _loot);
             FurnitureShape shape = FurnitureShapes.Get(item.Type);
             if (!spawned.BlocksView) {
                 spawned.SetFootprint(new RectInt(0, shape.FootprintOffset, shape.Width, shape.Depth));
@@ -970,6 +1016,16 @@ namespace LevelGeneration {
             }
         }
 
+        private void HangCurtains(WindowPlan window, Vector2Int position, WallDecor curtains) {
+            GridObject spawned = Spawn(new FurniturePlan { Type = FurnitureType.Curtains, Position = window.Position }, position);
+            spawned.gameObject.AddComponent<CurtainRod>().Init(() => {
+                Object.DestroyImmediate(curtains.gameObject);
+                if (window.Curtains == CurtainsType.Closed) {
+                    SpawnDecor(_config.InnerWindow, window.Position + position);
+                }
+            });
+        }
+
         private WallDecor SpawnDecor(WallDecor prefab, Vector2Int position, Sprite sprite = null) {
             WallDecor decor = Object.Instantiate(prefab, new Vector3(position.x, position.y), Quaternion.identity, _root);
             FurnitureView.SetSprite(decor, sprite);
@@ -978,27 +1034,26 @@ namespace LevelGeneration {
 
         private void MoveCreatures() {
             PlacedHouse start = _plan.StartHouse;
-            HashSet<Vector2Int> furniture = start.Plan.Furniture.SelectMany(f => f.Footprint.GetCells()).ToHashSet();
-            RoomPlan room = start.Plan.Rooms.Find(r => r.Type == RoomType.LivingRoom);
-            Vector2 center = room.Bounds.center;
-            List<Vector2Int> free = room.Cells
-                .Where(c => !furniture.Contains(c))
-                .OrderBy(c => (c - center).sqrMagnitude)
-                .ToList();
-
-            // Через клетку, чтобы не стояли вплотную
-            List<Vector2Int> places = free.Where(c => (c.x + c.y) % 2 == 0).Concat(free).ToList();
-            AI.Settler[] settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < settlers.Length; i++) {
-                settlers[i].transform.position = ToWorld(places[i] + start.Position);
-            }
+            List<AI.Settler> settlers = Object.FindObjectsByType<AI.Settler>(FindObjectsInactive.Include, FindObjectsSortMode.None).ToList();
+            Start = new Survival.StartPlaces(_plan, StartGroup, StartGroup);
+            Place(settlers.Where(s => s.Race == Race.Plants), Start.Plants);
+            Place(settlers.Where(s => s.Race == Race.Robots), Start.Robots);
 
             foreach (AI.Zombie zombie in Object.FindObjectsByType<AI.Zombie>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
                 zombie.transform.position = ToWorld(FindFarRoad(start.Area.center));
             }
 
             Transform camera = Camera.main!.transform;
-            camera.position = new Vector3(start.Position.x + center.x, start.Position.y + center.y, camera.position.z);
+            bool isRobots = ServiceLocator.Container.Single<INetworkService>().MyRace.Value == Race.Robots;
+            Vector2 center = Survival.StartPlaces.GetCenter(isRobots ? Start.Robots : Start.Plants);
+            camera.position = new Vector3(center.x, center.y, camera.position.z);
+        }
+
+        private static void Place(IEnumerable<AI.Settler> settlers, List<Vector2Int> cells) {
+            int number = 0;
+            foreach (AI.Settler settler in settlers) {
+                settler.transform.position = ToWorld(cells[number++ % cells.Count]);
+            }
         }
 
         private Vector2Int FindFarRoad(Vector2 from) {

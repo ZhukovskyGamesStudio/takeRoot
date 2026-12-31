@@ -1,7 +1,9 @@
 using System;
+using UnityEngine;
 
 public class NotificationsService : INotificationsService, IDisposable {
     private readonly IOccurenceService _occurenceService;
+    private readonly NewsFeed _feed = new();
 
     public Action<NotificationData> NewNotification { get; set; }
     public Action<NotificationData> NotificationChanged { get; set; }
@@ -13,11 +15,16 @@ public class NotificationsService : INotificationsService, IDisposable {
     }
 
     private void ShowOccurenceNotification(OccurenceConfig occurenceConfig) {
-        NewNotification?.Invoke(new NotificationData {
-            Type = NotificationType.Alarm,
-            Message = "Кто-то приближается!",
-            IsDeletable = true
-        });
+        Show(NotificationType.Alarm, "Кто-то приближается!", hint: "Уведите своих в дом");
+    }
+
+    public void Show(NotificationType type, string message, Vector2? position = null, string hint = null) {
+        NotificationData data = new() { Type = type, Message = message, IsDeletable = true, Position = position, Hint = hint };
+        if (_feed.FindRepeat(data) is { } repeated) {
+            NotificationChanged?.Invoke(repeated);
+        } else {
+            NewNotification?.Invoke(data);
+        }
     }
 
     public void Dispose() {

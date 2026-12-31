@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CodeBase.Services;
 using Settlers.Test;
+using Survival;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -108,7 +109,6 @@ public class CommandTarget : NetworkBehaviour {
             .Where(r => r.GetComponentInParent<PlannedJobView>(true) == null && r.GetComponentInParent<WorkplaceCellView>(true) == null);
     }
 
-    // Пока предмет не обыскан, ломать его нельзя: вместе с ним пропали бы находки
     private void OnSearched() {
         RemoveCapability(JobType.Search);
         AllowDestroy();
@@ -116,7 +116,7 @@ public class CommandTarget : NetworkBehaviour {
 
     private void AllowDestroy() {
         if (_health != null) {
-            AddCapability(JobType.Destroy);
+            AddCapability(TryGetComponent(out BreakableDoor _) ? JobType.BreakDoor : JobType.Destroy);
         }
     }
 
@@ -146,7 +146,7 @@ public class CommandTarget : NetworkBehaviour {
             return Data.HasJob || TryGetComponent(out BuildingBlueprint blueprint) && blueprint.IsPlaced;
         }
 
-        return !Data.HasJob && CanPerform(job);
+        return !Data.HasJob && (CanPerform(job) || NeedsSearchBefore(job));
     }
 
     public IEnumerable<Vector2Int> Cells => _gridObject.GetObjectPositions().Select(c => Vector2Int.RoundToInt(c));
@@ -165,22 +165,30 @@ public class CommandTarget : NetworkBehaviour {
         }
     }
 
-    // Ломать можно, но сначала предмет надо обыскать
+    // Какую работу инструмент даёт этому предмету: дверь не разбирают, а выламывают, у хлама своя работа для каждого вида
+    public JobType GetJobFor(JobType tool) {
+        return tool switch {
+            JobType.Destroy when CanPerform(JobType.BreakDoor) => JobType.BreakDoor,
+            JobType.Clean when CanPerform(JobType.Transport) && TryGetComponent(out GameResources.Resource _) => JobType.Transport,
+            JobType.Clean when TryGetComponent(out LootContainer container) && container.IsJunk => JobType.Destroy,
+            _ => tool
+        };
+    }
+
+    // Ломать можно, но сначала предмет надо обыскать: вместе с ним пропали бы находки
     public bool NeedsSearchBefore(JobType job) {
         return job == JobType.Destroy && !Data.HasJob && _health != null && CanPerform(JobType.Search);
     }
 
-    public void ShowSearchFirstHint() {
-        if (PlannedJob != null && _refusal == null) {
-            PlannedJob.SetHint(JobType.Search, true);
-        }
-    }
-
-    // Отказ без слов: предмет дёргается, а в красной рамке мигает лупа
-    public void RefuseUntilSearched() {
+    // До предмета не дойти: он дёргается, а рамка краснеет и остаётся красной, пока путь не откроют
+    public void ShowUnreachable() {
         if (_refusal == null) {
             _refusal = StartCoroutine(PlayRefusal());
         }
+    }
+
+    public void SetBlocked(bool isBlocked) {
+        PlannedJob?.SetBlocked(isBlocked);
     }
 
     private IEnumerator PlayRefusal() {
@@ -193,7 +201,7 @@ public class CommandTarget : NetworkBehaviour {
             }
 
             if (PlannedJob != null) {
-                PlannedJob.SetHint(i / 2 % 2 == 0 ? JobType.Search : JobType.None, true);
+                PlannedJob.SetHint(i / 2 % 2 == 0 ? Data.CurrentJob : JobType.None, true);
             }
 
             yield return new WaitForSecondsRealtime(RefusalStepTime);
@@ -244,6 +252,11 @@ public class CommandTarget : NetworkBehaviour {
             return;
         }
 
+        if (NeedsSearchBefore(job)) {
+            Data.NextJob = job;
+            job = JobType.Search;
+        }
+
         if ((Data.JobCapabilities & job) != job) {
             return; //TODO: update capabilities change
         }
@@ -269,6 +282,7 @@ public class CommandTarget : NetworkBehaviour {
     public void CancelJobServerRpc() {
         Reserved = false;
         Data.CurrentJob = JobType.None;
+        Data.NextJob = JobType.None;
         Data.RacePlacedBy = Race.None;
         Data.AssignedSettler = null;
         ChangePlannedJobClientRpc(JobType.None, Race.None);
@@ -277,7 +291,7 @@ public class CommandTarget : NetworkBehaviour {
 
     // Приказ конкретному поселенцу: вытесняет прежний приказ на этом объекте. Только на хосте
     public bool TryAssign(JobType job, AI.Settler settler) {
-        if ((Data.JobCapabilities & job) != job) {
+        if ((Data.JobCapabilities & job) != job && !NeedsSearchBefore(job)) {
             return false;
         }
 

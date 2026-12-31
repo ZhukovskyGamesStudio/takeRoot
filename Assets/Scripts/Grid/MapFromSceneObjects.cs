@@ -6,6 +6,7 @@ public class MapFromSceneObjects : MonoBehaviour {
     public Dictionary<int3, bool> Map = new(); // false - free, true - obstacle
 
     public SimpleGraph Graph;
+    public MapRegions Regions { get; private set; }
 
     // Меняется вместе с картой: по нему сбрасываются сохранённые пути
     public int Version { get; private set; }
@@ -13,11 +14,13 @@ public class MapFromSceneObjects : MonoBehaviour {
     // Препятствие и клетки, которые оно заняло
     private readonly Dictionary<GridObject, List<Vector2Int>> _obstacles = new();
     private readonly Dictionary<Vector2Int, List<GridObject>> _owners = new();
+    private readonly HashSet<GridObject> _viewBlockers = new();
     private readonly HashSet<Vector2Int> _walls = new();
     private readonly Dictionary<int3, (GridObject plan, bool blocksWay)> _plannedCells = new();
     // Лестницы: единственный путь между этажами
     private readonly List<(int3 foot, int3 top)> _stairs = new();
     public IEnumerable<GridObject> Obstacles => _obstacles.Keys;
+    public IReadOnlyCollection<GridObject> ViewBlockers => _viewBlockers;
     public IReadOnlyCollection<Vector2Int> Walls => _walls;
 
     // walls — стены без своих объектов
@@ -60,6 +63,10 @@ public class MapFromSceneObjects : MonoBehaviour {
     private void Remember(GridObject obj) {
         List<Vector2Int> cells = obj.GetObjectPositions().Select(p => new Vector2Int((int)p.x, (int)p.y)).ToList();
         _obstacles[obj] = cells;
+        if (obj.BlocksView) {
+            _viewBlockers.Add(obj);
+        }
+
         foreach (Vector2Int cell in cells) {
             if (!_owners.TryGetValue(cell, out List<GridObject> owners)) {
                 _owners[cell] = owners = new List<GridObject>();
@@ -106,13 +113,14 @@ public class MapFromSceneObjects : MonoBehaviour {
 
     public bool IsPlanned(int3 pos) => _plannedCells.ContainsKey(pos);
 
-    public bool IsPlannedObstacle(int3 pos) => _plannedCells.TryGetValue(pos, out (GridObject plan, bool blocksWay) cell) && cell.blocksWay;
+    public bool IsPlannedObstacle(int3 pos) => _plannedCells.Count > 0 && _plannedCells.TryGetValue(pos, out (GridObject plan, bool blocksWay) cell) && cell.blocksWay;
 
     public bool RemoveObstacle(GridObject obj) {
         if (!_obstacles.Remove(obj, out List<Vector2Int> cells)) {
             return false;
         }
 
+        _viewBlockers.Remove(obj);
         // Спрайты мебели перекрывают стены: клетка свободна, только если на ней больше никто не стоит
         foreach (Vector2Int cell in cells) {
             _owners[cell].Remove(obj);
@@ -134,6 +142,7 @@ public class MapFromSceneObjects : MonoBehaviour {
         }
 
         if (isObstacle) {
+            Regions.BeforeRemove(pos);
             Graph.RemoveNode(pos);
             return;
         }
@@ -152,6 +161,8 @@ public class MapFromSceneObjects : MonoBehaviour {
         foreach ((int3 foot, int3 top) stairs in _stairs.Where(s => s.foot.Equals(pos) || s.top.Equals(pos))) {
             ConnectStorey(Graph, stairs);
         }
+
+        Regions.Add(pos);
     }
 
     public SimpleGraph CreateSimpleGraph() {
@@ -180,6 +191,7 @@ public class MapFromSceneObjects : MonoBehaviour {
         }
 
         Graph = graph;
+        Regions = new MapRegions(graph);
         Version++;
         return graph;
     }

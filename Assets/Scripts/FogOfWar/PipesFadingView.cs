@@ -1,23 +1,21 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 // Все сетки труб на карте
 public class PipesFadingView {
     private readonly WallsView _walls;
-    private readonly HashSet<FadingPipes> _pipes = new();
+    // Трубы проложены вместе с домами, поэтому ищем их один раз
+    private readonly FadingPipes[] _pipes = Object.FindObjectsByType<FadingPipes>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
 
     public PipesFadingView(WallsView walls) {
         _walls = walls;
     }
 
-    public void FindPipes() {
-        _pipes.RemoveWhere(p => p == null);
-        _pipes.UnionWith(Object.FindObjectsByType<FadingPipes>(FindObjectsInactive.Exclude, FindObjectsSortMode.None));
-    }
-
-    public void UpdateTransparency(IReadOnlyCollection<Vector2Int> settlers) {
+    public IEnumerator UpdateTransparency(IReadOnlyCollection<Vector2Int> settlers) {
         foreach (FadingPipes pipes in _pipes) {
             pipes.UpdateTransparency(_walls, settlers);
+            yield return null;
         }
     }
 

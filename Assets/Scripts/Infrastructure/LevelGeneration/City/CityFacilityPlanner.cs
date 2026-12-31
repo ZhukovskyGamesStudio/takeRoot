@@ -14,9 +14,10 @@ namespace LevelGeneration {
 
         private readonly CityPlan _plan;
         private readonly HashSet<Vector2Int> _openCells;
-        private readonly List<Vector2> _homes, _factories, _roads;
+        private readonly Vector2[] _homes, _factories, _roads;
         private readonly List<Vector2> _river, _railway;
         private readonly float _townStart, _townEnd;
+        private readonly bool _centerSide;
 
         public CityFacilityPlanner(CityPlan plan, HashSet<Vector2Int> openCells) {
             _plan = plan;
@@ -30,6 +31,7 @@ namespace LevelGeneration {
             List<float> alongs = _homes.Select(h => CityCurve.GetNearest(_river, h).along).OrderBy(a => a).ToList();
             _townStart = alongs[0];
             _townEnd = alongs[^1];
+            _centerSide = GetSide(plan.Center, CityCurve.GetNearest(_river, plan.Center).along);
         }
 
         public void Plan() {
@@ -46,13 +48,12 @@ namespace LevelGeneration {
         private float GetRiverScore(Vector2 point, Func<float, float> getPast) {
             const float bank = 150f;
             (float distance, float along) = CityCurve.GetNearest(_river, point);
-            return Mathf.Max(0f, getPast(along) + 100f) * 4f + Mathf.Max(0f, distance - bank) * 1.5f + GetNearest(_roads, point) + ToCenter(point) * 0.4f + (IsAcrossRiver(point) ? 600f : 0f);
+            return Mathf.Max(0f, getPast(along) + 100f) * 4f + Mathf.Max(0f, distance - bank) * 1.5f + GetNearest(_roads, point) + ToCenter(point) * 0.4f + (GetSide(point, along) != _centerSide ? 600f : 0f);
         }
 
-        private bool IsAcrossRiver(Vector2 point) => GetSide(point) != GetSide(_plan.Center);
-
-        private bool GetSide(Vector2 point) {
-            (Vector2 bank, Vector2 direction) = CityCurve.GetPoint(_river, CityCurve.GetNearest(_river, point).along);
+        // С какого берега реки точка, ближе всего к которой река на расстоянии along от истока
+        private bool GetSide(Vector2 point, float along) {
+            (Vector2 bank, Vector2 direction) = CityCurve.GetPoint(_river, along);
             return Vector2.Dot(point - bank, Vector2.Perpendicular(direction)) > 0f;
         }
 
@@ -83,8 +84,7 @@ namespace LevelGeneration {
             for (int x = cell.xMin + CellMargin; x + size.x <= cell.xMax - CellMargin; x += step) {
                 for (int y = cell.yMin + CellMargin; y + size.y <= cell.yMax - CellMargin; y += step) {
                     RectInt area = new(x, y, size.x, size.y);
-                    float distance = GetNearest(_roads, area.center);
-                    if (distance < bestDistance && _plan.Ground.IsFree(new RectInt(x - Gap, y - Gap, size.x + 2 * Gap, size.y + 2 * Gap), Blockers)) {
+                    if (_plan.Ground.IsFree(new RectInt(x - Gap, y - Gap, size.x + 2 * Gap, size.y + 2 * Gap), Blockers) && GetNearest(_roads, area.center) is var distance && distance < bestDistance) {
                         best = area;
                         bestDistance = distance;
                     }
@@ -96,16 +96,15 @@ namespace LevelGeneration {
 
         private float ToCenter(Vector2 point) => Vector2.Distance(point, _plan.Center);
 
-        private List<Vector2> GetPlaces(Func<CityBuilding, bool> isSuitable) => Thin(_plan.Buildings.Where(isSuitable).Select(b => b.Area.center), 40);
+        private Vector2[] GetPlaces(Func<CityBuilding, bool> isSuitable) => Thin(_plan.Buildings.Where(isSuitable).Select(b => b.Area.center), 40);
 
         // Одной точки на такой квадрат хватает: расстояния здесь в сотни метров
-        private static List<Vector2> Thin(IEnumerable<Vector2> points, int size) => points.GroupBy(p => Vector2Int.FloorToInt(p / size)).Select(g => g.First()).ToList();
+        private static Vector2[] Thin(IEnumerable<Vector2> points, int size) => points.GroupBy(p => Vector2Int.FloorToInt(p / size)).Select(g => g.First()).ToArray();
 
-        private static float GetNearest(List<Vector2> points, Vector2 to) {
+        private static float GetNearest(Vector2[] points, Vector2 to) {
             // Зовётся миллионы раз, поэтому без обёрток Vector2 и Mathf
             float best = float.MaxValue, toX = to.x, toY = to.y;
-            for (int i = 0, count = points.Count; i < count; i++) {
-                Vector2 point = points[i];
+            foreach (Vector2 point in points) {
                 float x = point.x - toX, y = point.y - toY, distance = x * x + y * y;
                 if (distance < best) {
                     best = distance;

@@ -15,6 +15,7 @@ namespace AI {
 		public Cooler CoolerToFill;
 		[NonSerialized]
 		public IChargingPlace ElectricitySource;
+		public HouseTap Tap;
 		public ResearchStation ResearchStation;
 	}
 }

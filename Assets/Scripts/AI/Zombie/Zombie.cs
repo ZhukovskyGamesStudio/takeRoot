@@ -12,6 +12,9 @@ namespace AI {
 
         public ZombieData Data;
 
+        // Толпы и одиночки живут по своим повадкам, а не по дереву
+        public Survival.IGiantBrain Brain { get; set; }
+
         public Vector3 Position => new Vector3((int)transform.position.x, (int)transform.position.y, transform.position.z);
 
         public IZombieMover Mover;
@@ -22,6 +25,9 @@ namespace AI {
             base.OnNetworkPostSpawn();
             Mover = GetComponent<IZombieMover>();
             Attacker = GetComponent<IZombieAttacker>();
+            ZombieAnimator animator = GetComponentInChildren<ZombieAnimator>();
+            Mover.Init(animator);
+            Attacker.Init(animator);
             _root = new BTRoot_Zombie(this, ServiceLocator.Container.Single<ISettlersService>());
             _update = ServiceLocator.Container.Single<IUpdateService>();
             if (IsHost) {
@@ -47,7 +53,13 @@ namespace AI {
         }
 
         public void Update() {
-            if (IsHost) {
+            if (!IsHost) {
+                return;
+            }
+
+            if (Brain != null) {
+                Brain.Update();
+            } else {
                 _root.Evaluate();
             }
         }
@@ -76,6 +88,7 @@ namespace AI {
 
         private void OnDisable() {
             ActiveObjects<Zombie>.Remove(this);
+            _update?.Unregister(this);
         }
     }
 }

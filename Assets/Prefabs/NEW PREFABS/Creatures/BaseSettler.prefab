@@ -775,7 +775,7 @@ MonoBehaviour:
             currentCare: 70
             lowCareThreshold: 30
             highCareThreshold: 80
-            defaultCareChange: -0.04
+            defaultCareChange: -0.027
             onStationCareChange: 5
             careChange: 0
             isTakingCareOf: 0
@@ -829,7 +829,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
-  moveTime: 0.5
+  moveTime: 0.36
   gridSize: 1
   _linePrefab: {fileID: 4740710648336678680, guid: f13621c72e9bff24aa48d2d11ac22caa, type: 3}
   _targetIcon: {fileID: 7353611120545339836, guid: 3b147cd6af90b414599c476bee346a66, type: 3}

@@ -199,9 +199,9 @@ namespace LevelGeneration {
             HashSet<Vector2Int> taken = new();
             List<Vector2> places = new();
             foreach ((List<Vector2> points, float width) in _plan.Drives.Select(d => (d.Points, DriveWidth)).Concat(_plan.Streets.Where(s => isCramped || s.Kind != StreetKind.Main).Select(s => (s.Points, s.Width)))) {
-                float length = CityCurve.GetLength(points);
-                for (float along = step; along < length; along += step) {
-                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(points, along);
+                CityWalk walk = new(points);
+                for (float along = step; along < walk.Length; along += step) {
+                    (Vector2 point, Vector2 direction) = walk.GetPoint(along);
                     foreach (int side in new[] { -1, 1 }) {
                         Vector2 normal = Vector2.Perpendicular(direction) * side;
                         // Дверь смотрит на нас, значит, дорога должна быть перед ней
