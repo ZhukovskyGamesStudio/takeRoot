@@ -63,6 +63,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 | `AI/`, `Settlers/` | деревья поведения, поселенцы, зомби, нужды | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
 | `Commands/` | `JobType`/`CommandTarget`/capabilities | живое; `BaseCommand`/`Worker` мёртвы | `takeroot-commands` |
 | `Building` `Crafting` `Farming` `Electricity` `GameResources` `Occurences` `Quests` `Tactical` | геймплей-контент | **смешанное** — см. карту в скилле | `takeroot-gameplay-content` |
+| `Survival/` | климат, погода, настроение, добыча, приборы, опасности, цели | живое, только соло | `takeroot-survival` |
 | `Grid` `Pathfinder` `GridHelpers` `FogOfWar` `Lighting` `Layers` | пространство, A*, туман, свет | живое + legacy-пасфайндеры | `takeroot-grid-pathfinding` |
 | `UI/`, `Menu/` | uGUI + MVP | живое | `takeroot-ui-mvp` |
 | `Managers/` `GameEvents/` `Power/` `WorldObjects/EcsSystem/` `Video/` | **LEGACY** — не расширять | мёртвое | `takeroot-project-context` |
@@ -96,6 +97,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - **`takeroot-ai-behavior-trees`** — поведение поселенцев/зомби: новые `Action_`/`Job_`/`Behavior_`, capability-компоненты, нужды.
 - **`takeroot-commands`** — как клик игрока превращается в работу поселенца: новый `JobType`, `CommandTarget`, capability.
 - **`takeroot-gameplay-content`** — добавить здание/рецепт/растение/ресурс/явление/квест и понять data-driven паттерн `IConfigsProvider`.
+- **`takeroot-survival`** — всё в `Assets/Scripts/Survival`: климат, погода, настроение, характеры, обыск и двери, печки и генератор, медведь, аномалии, цели. Замысел — `Docs/survival-design.md`.
 - **`takeroot-grid-pathfinding`** — проходимость/occupancy, выбор пасфайндера, тайлмап, туман войны, слои, генерация уровня, детерминизм по сети.
 - **`takeroot-ui-mvp`** — любая UI-панель/презентер/вью, выделение, инфо-панели, нотификации, контролы времени/исследований.
 
