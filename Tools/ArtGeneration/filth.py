@@ -13,11 +13,11 @@ MIDDLE = CELL // 2
 draw.OUT = "Assets/Sprites/Generated/Ground"
 
 # Сухая земля светлее тёмного дерева и темнее светлой плитки: видна на обоих
-FILM, MUD, WET, DRY = (126, 104, 74, 80), (116, 92, 63, 126), (89, 69, 48, 150), (150, 128, 95, 235)
-PAW, PAW_SOFT = (74, 57, 41, 180), (100, 80, 57, 120)
-DUST, DUST_MID = (148, 140, 127, 72), (136, 127, 113, 112)
-CHIP, CHIP_DARK, PLASTER, PLASTER_DARK, CRUMB = (138, 107, 73, 235), (82, 62, 46, 225), (178, 170, 156, 235), (132, 125, 113, 235), (98, 84, 69, 215)
-UNDER = (30, 24, 20, 80)
+FILM, MUD, WET = (126, 104, 74, 80), (116, 92, 63, 118), (89, 69, 48, 136)
+PAW, PAW_SOFT = (66, 50, 36, 200), (94, 75, 54, 130)
+# Пыль темнее светлой плитки и светлее тёмного дерева, край у неё мягкий
+DUST_RIM, DUST, DUST_MID = (132, 124, 112, 42), (126, 118, 106, 84), (118, 110, 98, 132)
+CHIP, CRUMB, FLUFF = (80, 61, 46, 215), (88, 74, 60, 190), (154, 145, 131, 110)
 
 
 def rnd(*key):
@@ -68,6 +68,8 @@ def tidy(mask, least):
             mask -= part
     for x in range(1, CELL - 1):
         for y in range(1, CELL - 1):
+            if (x, y) not in mask and sum((x + a, y + b) in mask for a in (-2, 0, 2) for b in (-2, 0, 2)) >= 7:
+                mask.add((x, y))
             if all(n in mask for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
                 mask.add((x, y))
     return mask
@@ -86,13 +88,10 @@ def put(c, ox, oy, x, y, tone):
         c.px[ox + x, oy + y] = tone
 
 
-def piece(c, ox, oy, x, y, cells, tone, dark):
-    """Крошка или щепка: пара тонов и тонкая тень снизу, чтобы лежала на полу, а не парила."""
+def piece(c, ox, oy, x, y, cells, tone):
+    """Крошка или щепка одним тоном: рисунок отражают, и блик с тенью оказались бы с разных сторон."""
     for dx, dy in cells:
-        if (dx, dy + 1) not in cells:
-            put(c, ox, oy, x + dx, y + dy + 1, UNDER)
-    for dx, dy in cells:
-        put(c, ox, oy, x + dx, y + dy, dark if (dx, dy + 1) not in cells and len(cells) > 3 else tone)
+        put(c, ox, oy, x + dx, y + dy, tone)
 
 
 def blot(c, ox, oy, key, radius, film, *marks):
@@ -107,15 +106,11 @@ def blot(c, ox, oy, key, radius, film, *marks):
 def dirt(c, ox, oy, level, v):
     key = ("dirt", level, v)
     if level == 0:
-        blot(c, ox, oy, key, 15, FILM, (8, .68, MUD, 8))
+        blot(c, ox, oy, key, 15, FILM, (9, .68, MUD, 24))
     elif level == 1:
-        blot(c, ox, oy, key, 22, FILM, (9, .62, MUD, 12), (8, .86, WET, 10))
+        blot(c, ox, oy, key, 22, FILM, (12, .6, MUD, 40), (13, .78, WET, 60))
     else:
-        blot(c, ox, oy, key, 27, FILM, (11, .52, MUD, 16), (10, .76, WET, 14))
-        # Отставшие комочки с подошвы
-        for i in range(2):
-            x, y = 12 + int(rnd("clod", v, i) * 22), 12 + int(rnd("clod", v, i, 1) * 22)
-            piece(c, ox, oy, x, y, {(0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1)}, DRY, WET)
+        blot(c, ox, oy, key, 27, FILM, (13, .5, MUD, 50), (14, .72, WET, 70))
 
 
 # Отпечаток лапы вверх и вправо: подушечка и три пальца порознь. Остальные два поворота — отражения
@@ -133,6 +128,12 @@ TRAILS = (
     ((16, 9, 2, 0), (25, 20, 2, 0), (17, 32, 2, 1)), ((29, 34, 0, 1), (20, 23, 0, 0), (29, 11, 0, 0)))
 
 
+# На затоптанном месте ещё по два следа там, где пусто
+MORE = (
+    ((31, 30, 3, 0), (32, 11, 1, 1)), ((11, 32, 0, 1), (33, 31, 1, 0)), ((10, 31, 3, 1), (37, 21, 2, 0)),
+    ((34, 32, 0, 0), (12, 32, 2, 1)), ((34, 32, 1, 0), (6, 21, 0, 1)), ((9, 11, 2, 0), (9, 33, 1, 1)))
+
+
 def paw(c, ox, oy, x, y, turn, tone):
     for j, row in enumerate(PAW_UP):
         for i, sign in enumerate(row):
@@ -146,39 +147,41 @@ def prints(c, ox, oy, level, v):
     if level == 0:
         blot(c, ox, oy, key, 11, FILM)
     elif level == 1:
-        blot(c, ox, oy, key, 20, FILM, (9, .74, MUD, 12))
+        blot(c, ox, oy, key, 20, FILM, (12, .7, MUD, 40))
     else:
-        blot(c, ox, oy, key, 25, FILM, (10, .6, MUD, 16), (8, .84, WET, 12))
-    for x, y, turn, is_pale in TRAILS[v] + (TRAILS[(v + 1) % VARIANTS][:2] if level == 2 else ()):
+        blot(c, ox, oy, key, 25, FILM, (13, .54, MUD, 50))
+    for x, y, turn, is_pale in TRAILS[v] + (MORE[v] if level == 2 else ()):
         paw(c, ox, oy, x, y, turn, PAW_SOFT if is_pale else PAW)
 
 
 SPLINTER = {(0, 2), (1, 2), (1, 1), (2, 1), (3, 1), (3, 0), (4, 0), (5, 0)}
 LONG = {(0, 0), (1, 0), (2, 0), (2, 1), (3, 1), (4, 1), (5, 1), (6, 2), (7, 2)}
-FLAKE = {(1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (3, 1), (1, 2), (2, 2)}
-SMALL = {(0, 0), (1, 0), (0, 1), (1, 1)}
-GRAIN = {(0, 0), (1, 0)}
+WAD = {(2, 0), (3, 0), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (1, 3), (2, 3), (3, 3)}
+WISP = {(0, 1), (1, 0), (2, 0), (3, 0), (4, 1), (5, 1), (6, 1), (2, 1), (3, 1)}
+CRUMBS = {(0, 0), (1, 0), (4, 1), (4, 2), (2, 4), (3, 4), (7, 4), (6, 0)}
+FEW = {(0, 1), (1, 1), (4, 0), (3, 3), (4, 3)}
 
-# Что валяется: вид крошки и место. Заданы руками, чтобы крупное лежало порознь
+# Сор собран в одну-две кучки, остальное поле пустое. Вид и место, по порядку ступеней
 SCRAPS = (
-    ((FLAKE, 17, 20), (GRAIN, 27, 27), (GRAIN, 30, 18), (SMALL, 23, 33), (SPLINTER, 31, 33), (GRAIN, 12, 29), (LONG, 9, 12), (FLAKE, 35, 24), (GRAIN, 20, 9), (SMALL, 37, 12)),
-    ((SPLINTER, 24, 22), (GRAIN, 17, 28), (SMALL, 15, 17), (GRAIN, 33, 29), (FLAKE, 27, 34), (GRAIN, 24, 14), (FLAKE, 9, 24), (LONG, 31, 12), (GRAIN, 37, 21), (SMALL, 13, 36)),
-    ((SMALL, 28, 19), (GRAIN, 20, 24), (GRAIN, 31, 30), (FLAKE, 13, 30), (GRAIN, 18, 14), (LONG, 23, 35), (SPLINTER, 33, 23), (FLAKE, 27, 9), (GRAIN, 9, 20), (SMALL, 38, 34)),
-    ((GRAIN, 21, 19), (FLAKE, 27, 26), (GRAIN, 16, 27), (SPLINTER, 13, 13), (GRAIN, 34, 17), (SMALL, 20, 34), (FLAKE, 35, 32), (LONG, 27, 10), (SMALL, 9, 25), (GRAIN, 29, 37)),
-    ((LONG, 18, 25), (GRAIN, 29, 19), (GRAIN, 21, 17), (SMALL, 32, 31), (GRAIN, 14, 33), (FLAKE, 33, 12), (FLAKE, 10, 17), (SPLINTER, 22, 36), (GRAIN, 38, 23), (SMALL, 22, 9)),
-    ((SMALL, 20, 27), (GRAIN, 29, 23), (GRAIN, 24, 16), (LONG, 29, 32), (FLAKE, 12, 20), (GRAIN, 17, 36), (SPLINTER, 32, 13), (SMALL, 10, 31), (FLAKE, 37, 25), (GRAIN, 19, 10)))
+    ((WISP, 20, 22), (CRUMBS, 27, 17), (SPLINTER, 29, 27), (WAD, 12, 31), (FEW, 16, 36)),
+    ((SPLINTER, 22, 23), (FEW, 20, 29), (WAD, 29, 15), (LONG, 11, 18), (CRUMBS, 32, 30)),
+    ((FEW, 25, 21), (WAD, 19, 25), (LONG, 27, 29), (CRUMBS, 13, 13), (SPLINTER, 9, 20)),
+    ((CRUMBS, 20, 20), (SPLINTER, 27, 28), (WISP, 15, 29), (WAD, 31, 13), (FEW, 37, 20)),
+    ((LONG, 20, 24), (CRUMBS, 24, 30), (WAD, 14, 16), (SPLINTER, 31, 17), (WISP, 33, 33)),
+    ((WAD, 22, 21), (FEW, 29, 26), (SPLINTER, 15, 29), (CRUMBS, 30, 12), (LONG, 9, 14)))
 
 
 def litter(c, ox, oy, level, v):
+    radius = (15, 22, 26)[level]
     key = ("dust", level, v)
-    if level == 0:
-        blot(c, ox, oy, key, 15, DUST)
-    else:
-        blot(c, ox, oy, key, (0, 22, 26)[level], DUST, (10, .66, DUST_MID, 16))
-    for i, (shape, x, y) in enumerate(SCRAPS[v][:(2, 4, 7)[level]]):
-        is_wood = shape in (SPLINTER, LONG)
-        tone, dark = (CHIP, CHIP_DARK) if is_wood else (PLASTER, PLASTER_DARK) if shape is FLAKE else (CRUMB, CHIP_DARK)
-        piece(c, ox, oy, x, y, shape, tone, dark)
+    blot(c, ox, oy, key, radius, DUST_RIM)
+    f = spread(MIDDLE + (rnd(key, "x") - .5) * 6, MIDDLE + (rnd(key, "y") - .5) * 6, radius, key)
+    fill(c, ox, oy, f, .24, DUST, 30)
+    if level:
+        inside = smudges(f, 13, (key, "mid"))
+        fill(c, ox, oy, [[inside[y][x] if f[y][x] > .3 else 0 for x in range(CELL)] for y in range(CELL)], (0, .68, .5)[level], DUST_MID, 60)
+    for shape, x, y in SCRAPS[v][:(1, 3, 5)[level]]:
+        piece(c, ox, oy, x, y, shape, CHIP if shape in (SPLINTER, LONG) else CRUMB if shape in (CRUMBS, FEW) else FLUFF)
 
 
 def main():
