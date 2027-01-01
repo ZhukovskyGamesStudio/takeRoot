@@ -7,10 +7,10 @@ using UnityEngine;
 
 namespace Survival {
     // Закрытая дверь. Поселенцы до ручки не достают и выламывают её, после этого проём открыт навсегда.
-    // Все целые двери лежат в ActiveObjects<BreakableDoor>: нет её на клетке проёма — проём открыт.
-    // Трещины и косяк видит только хост: сгенерированный город пока открыт только в соло
+    // Все целые двери лежат в ActiveObjects<BreakableDoor>: нет её на клетке проёма — проём открыт
     public class BreakableDoor : MonoBehaviour {
         private const float ShakeStep = 0.03f, Pixel = 1f / 32f;
+        private const string BrokenKey = "door broken";
         private static readonly int[] ShakeShifts = { 2, -1, 2, -1, 1, 0 };
 
         private LootConfig _config;
@@ -80,15 +80,23 @@ namespace Survival {
 
         // Зовёт Health на хосте, когда клетки проёма уже свободны
         public void Break() {
-            bool isFromStreet = ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
-            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet);
-            DoorChips.Play(Middle, _table.IsMetal, true);
+            ServiceLocator.Container.Single<ISharingService>().Tell(BrokenKey, w => w.WriteReference(_target));
+            ShowBroken();
             foreach ((ResourceType type, int amount) in LootService.Roll(_table.Loot, new System.Random())) {
                 ServiceLocator.Container.Single<IResourceManager>().SpawnResource(transform.position, type, amount);
             }
 
             ServiceLocator.Container.Single<INoiseService>().Make(Cell, _config.DoorNoise, _target.Data.AssignedSettler);
             ServiceLocator.Container.Single<IClimateService>().Invalidate(Cell);
+        }
+
+        // Второй игрок узнаёт о двери раньше, чем сеть её уберёт
+        public static void ListenToBroken(ISharingService sharing) => sharing.Listen(BrokenKey, r => r.ReadReference<BreakableDoor>()?.ShowBroken());
+
+        private void ShowBroken() {
+            bool isFromStreet = ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
+            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet);
+            DoorChips.Play(Middle, _table.IsMetal, true);
         }
 
         private void OnEnable() {

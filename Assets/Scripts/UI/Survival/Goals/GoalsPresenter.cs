@@ -58,8 +58,8 @@ namespace Survival {
         private GoalData GetData(Goal goal) {
             return new GoalData {
                 RaceIcon = goal.Race is Race.Plants or Race.Robots ? _config.GetRaceIcon(goal.Race) : null,
-                Title = Localization.Get(goal.Title),
-                Hint = Localization.Get(goal.Hint) + (goal.Place == null ? string.Empty : "\n" + Localization.Get("Нажмите, чтобы увидеть место.")),
+                Title = goal.Title.ToString(),
+                Hint = goal.Hint + (goal.Place == null ? string.Empty : "\n" + Localization.Get("Нажмите, чтобы увидеть место.")),
                 Steps = goal.Steps.Select(GetStep).ToList(),
                 OnClick = goal.Place is { } place ? () => ShowPlace(place) : null
             };
@@ -67,7 +67,7 @@ namespace Survival {
 
         private static GoalStepData GetStep(GoalStep step) {
             string count = step.Target > 1 ? $" {Mathf.Min(step.Progress, step.Target)}/{step.Target}" : string.Empty;
-            return new GoalStepData { Text = Localization.Get(step.Title) + count, IsDone = step.IsDone };
+            return new GoalStepData { Text = step.Title + count, IsDone = step.IsDone };
         }
     }
 }

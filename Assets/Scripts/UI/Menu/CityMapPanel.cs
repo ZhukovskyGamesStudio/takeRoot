@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AYellowpaper.SerializedCollections;
+using Cysharp.Threading.Tasks;
 using LevelGeneration;
 using TMPro;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -19,6 +21,7 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     private const float OpenBorderBrightness = 0.86f;
 
     private const float FaintRow = 0.45f;
+    private const float HostDecidesWidth = 400f;
     private const float LegendRow = 28f, LegendGap = 10f, SwatchSize = 14f;
 
     private static readonly Dictionary<NetworkKind, string> NetworkNames = new() {
@@ -59,24 +62,120 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     private int _seed;
     private bool _isLoading;
 
+    // Карта открыта вдвоём: город и клетка общие, входит хост
+    private bool _isShared, _hasShownEntering;
+    private TextMeshProUGUI _hostDecides;
+
+    private static SelectRaceNetworkData Shared => NetworkDataHolder.Instance.SelectRaceData;
+    private static bool IsHost => NetworkManager.Singleton.IsHost;
+
     private void Awake() {
         _enterButton.onClick.AddListener(Enter);
         _newCityButton.onClick.AddListener(CreateNewCity);
-        _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
+        _closeButton.onClick.AddListener(Close);
         CreateNetworksButton();
     }
 
     public void Open() {
         gameObject.SetActive(true);
-        if (_city == null) {
-            Load(CityStorage.LoadSeed());
+        // Вдвоём могли смотреть чужой город
+        int seed = CityStorage.LoadSeed();
+        if (_city == null || _seed != seed) {
+            Load(seed);
+        }
+    }
+
+    public void OpenShared() {
+        if (_isShared) {
+            return;
+        }
+
+        _isShared = true;
+        gameObject.SetActive(true);
+        Select(null);
+        if (IsHost && Shared.CitySeed.Value < 0) {
+            NetworkDataHolder.Instance.SelectCity(CityStorage.LoadSeed());
+        }
+
+        if (_hostDecides == null) {
+            CreateHostDecides();
+        }
+
+        SetButtons(IsHost);
+    }
+
+    public void CloseShared() {
+        if (!_isShared) {
+            return;
+        }
+
+        _isShared = _hasShownEntering = false;
+        SetButtons(true);
+        _closeButton.interactable = true;
+        _newCityButton.interactable = !_isLoading;
+        gameObject.SetActive(false);
+    }
+
+    private void Close() {
+        if (_isShared) {
+            // Передумал один — оба возвращаются к выбору расы
+            NetworkDataHolder.Instance.SetClientReadyServerRpc(IsHost ? 1 : 2, false);
+        } else {
+            gameObject.SetActive(false);
+        }
+    }
+
+    private void SetButtons(bool canEnter) {
+        _enterButton.gameObject.SetActive(canEnter);
+        _newCityButton.gameObject.SetActive(canEnter);
+        if (_hostDecides != null) {
+            _hostDecides.gameObject.SetActive(!canEnter);
+        }
+    }
+
+    // На месте кнопок, которых у второго игрока нет
+    private void CreateHostDecides() {
+        _hostDecides = Instantiate(_description, transform);
+        RectTransform place = _hostDecides.rectTransform, enter = (RectTransform)_enterButton.transform;
+        place.anchorMin = enter.anchorMin;
+        place.anchorMax = enter.anchorMax;
+        place.pivot = enter.pivot;
+        place.sizeDelta = new Vector2(HostDecidesWidth, enter.sizeDelta.y);
+        place.anchoredPosition = (enter.anchoredPosition + ((RectTransform)_newCityButton.transform).anchoredPosition) / 2f;
+        _hostDecides.alignment = TextAlignmentOptions.Center;
+        _hostDecides.SetLocalized("войти решает хост");
+    }
+
+    private void Update() {
+        if (!_isShared || _isLoading || Shared.CitySeed.Value < 0) {
+            return;
+        }
+
+        if (_city == null || _seed != Shared.CitySeed.Value) {
+            Load(Shared.CitySeed.Value);
+            return;
+        }
+
+        Vector2Int? cell = Shared.Cell.Value == SelectRaceNetworkData.NoCell ? null : Shared.Cell.Value;
+        if (_selected != cell) {
+            Select(cell);
+        }
+
+        if (Shared.IsEntering.Value && !_hasShownEntering) {
+            _hasShownEntering = true;
+            _enterButton.interactable = _newCityButton.interactable = _closeButton.interactable = false;
+            _description.SetLocalized("Собираю город...");
         }
     }
 
     private void CreateNewCity() {
         int seed = CityStorage.GetNewSeed();
         CityStorage.SaveSeed(seed);
-        Load(seed);
+        if (_isShared) {
+            NetworkDataHolder.Instance.SelectCity(seed);
+        } else {
+            Load(seed);
+        }
     }
 
     private async void Load(int seed) {
@@ -261,9 +360,16 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         }
 
         if (_openCells.ContainsKey(cell)) {
-            Select(cell);
+            if (_isShared) {
+                NetworkDataHolder.Instance.SelectCellServerRpc(_seed, cell);
+            } else {
+                Select(cell);
+            }
         } else if (_city.Utilities.Facilities.Find(f => CityCells.GetCell(f.Area.center) == cell) is { } facility) {
-            Select(null);
+            if (!_isShared) {
+                Select(null);
+            }
+
             _description.text = Localization.Get(facility.Name);
         }
     }
@@ -315,7 +421,14 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     }
 
     private void Enter() {
-        if (_selected.HasValue) {
+        if (!_selected.HasValue) {
+            return;
+        }
+
+        if (_isShared) {
+            Shared.IsEntering.Value = true;
+            MenuEntryPoint.Instance.PlayOnline(_seed, _selected.Value).Forget();
+        } else {
             MenuEntryPoint.Instance.PlayCell(_seed, _selected.Value);
         }
     }

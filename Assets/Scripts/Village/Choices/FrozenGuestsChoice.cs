@@ -23,9 +23,9 @@ namespace Survival {
             && _population.HasRoomFor(Race.Plants) && _population.HasRoomFor(Race.Robots);
 
         public SurvivalDialog Create() => new() {
-            Title = Localization.Get("Двое на морозе"),
-            Text = Localization.Get("К дому вышли двое: суккулент с побелевшими листьями и тостер, у которого садится батарея. Оба просятся внутрь.\n\nРастению нужны тепло, вода и кровать. Роботу — ток и прохлада. Приютить обоих значит потесниться всем."),
-            Answers = new[] { Localization.Get("Растение"), Localization.Get("Робота"), Localization.Get("Обоих"), Localization.Get("Никого") },
+            Title = Phrase.Of("Двое на морозе"),
+            Text = Phrase.Of("К дому вышли двое: суккулент с побелевшими листьями и тостер, у которого садится батарея. Оба просятся внутрь.\n\nРастению нужны тепло, вода и кровать. Роботу — ток и прохлада. Приютить обоих значит потесниться всем."),
+            Answers = new Phrase[] { Phrase.Of("Растение"), Phrase.Of("Робота"), Phrase.Of("Обоих"), Phrase.Of("Никого") },
             OnAnswer = Apply
         };
 

@@ -1264,3 +1264,16 @@
 Поставьте ящик там, где растения не спят, а этот разберите: студень перенесут	Place a box where plants don't sleep and take this one apart: the jelly will be moved
 Студень некуда положить	Nowhere to put the frost jelly
 Рядом с растениями он опасен. Поставьте ящик в комнате роботов или в подвале	It is dangerous near plants. Place a box in the robots' room or in the basement
+не готов	not ready
+войти решает хост	the host decides when to enter
+Собираю город...	Building the city...
+Подключаемся...	Connecting...
+Не получилось подключиться, проверьте код	Could not connect, check the code
+Второй игрок вышел, ждём снова	The other player left, waiting again
+Связь с хостом пропала	Lost connection to the host
+Связь с хостом пропала, игра закончена	Lost connection to the host, the game is over
+Эта игра уже идёт, войти в неё нельзя	This game has already started, you cannot join it
+Там уже играют вдвоём	That game already has two players
+Второй игрок вышел. Теперь обе расы ваши, переключиться можно клавишей tab	The other player left. Both races are yours now, press tab to switch
+второй игрок выбрал: {0}	the other player chose: {0}
+решаете вдвоём, ответ нужен одинаковый	you decide together, both must pick the same answer

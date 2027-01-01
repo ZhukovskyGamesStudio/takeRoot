@@ -6,9 +6,9 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 namespace Survival {
-    // Аномалии стоят всю партию. Решает хост; клиенту их передадут вместе с районом
+    // Аномалии стоят всю партию. Где им быть и кого они бьют, решает хост, второй игрок только показывает
     public class AnomalyService : IAnomalyService, IUpdatable {
-        private const string HouseFloors = "HouseFloors";
+        private const string HouseFloors = "HouseFloors", AnomaliesKey = "anomalies", DischargeKey = "electra discharge";
         private const float CommonFloorCells = 2f;
         private const float Interval = 0.5f, StartDelay = 2f, FlashTime = 0.25f;
 
@@ -22,6 +22,8 @@ namespace Survival {
         private readonly AnomalyEffects _effects;
         private readonly DenService _den;
         private readonly IFogOfWarService _fog;
+        private readonly ISharingService _sharing;
+        private readonly bool _isHost;
         private readonly float _startTime;
         private readonly List<Rect> _roofs = new();
 
@@ -36,7 +38,9 @@ namespace Survival {
         public event Action<Anomaly> Discovered;
 
         public AnomalyService(AnomalyConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, IRoomService rooms, IGridService grid, GiantMap map,
-            DangerNews news, AnomalyEffects effects, DenService den, IFogOfWarService fog) {
+            DangerNews news, AnomalyEffects effects, DenService den, IFogOfWarService fog, ISharingService sharing) {
+            _sharing = sharing;
+            _isHost = network.IsHost;
             _config = config;
             _plan = plan;
             _update = update;
@@ -48,8 +52,40 @@ namespace Survival {
             _den = den;
             _fog = fog;
             _startTime = Time.time + StartDelay;
-            if (network.IsHost) {
-                _update.Register(this);
+            _sharing.Share(AnomaliesKey, Write, Read);
+            _sharing.Listen(DischargeKey, r => ShowDischarge(r.ReadByte()));
+            _update.Register(this);
+        }
+
+        private void Write(SharedWriter writer) {
+            writer.Write((byte)_anomalies.Count);
+            foreach (Anomaly anomaly in _anomalies) {
+                writer.Write((byte)anomaly.Type);
+                writer.Write(anomaly.Center);
+                writer.Write(anomaly.Radius);
+                writer.Write(anomaly.IsKnown);
+            }
+        }
+
+        private void Read(SharedReader reader) {
+            int count = reader.ReadByte();
+            for (int i = 0; i < count; i++) {
+                Anomaly anomaly = new() { Type = (AnomalyType)reader.ReadByte(), Center = reader.ReadCell(), Radius = reader.ReadSingle() };
+                if (i == _anomalies.Count) {
+                    _anomalies.Add(anomaly);
+                    // Когда разряд, скажет хост
+                    Show(anomaly, FlashTime);
+                }
+
+                if (reader.ReadBoolean() && !_anomalies[i].IsKnown) {
+                    Recognize(_anomalies[i]);
+                }
+            }
+        }
+
+        private void ShowDischarge(int number) {
+            if (number < _electras.Count) {
+                _electras[number] = (_electras[number].anomaly, 0f);
             }
         }
 
@@ -74,7 +110,7 @@ namespace Survival {
                 return;
             }
 
-            if (!_isPlaced) {
+            if (_isHost && !_isPlaced) {
                 _isPlaced = true;
                 Place();
             }
@@ -85,8 +121,11 @@ namespace Survival {
             }
 
             _nextTick = Time.time + Interval;
-            _effects.Apply(_anomalies, Interval);
-            Discover();
+            if (_isHost) {
+                _effects.Apply(_anomalies, Interval);
+                Discover();
+            }
+
             UpdateVisibility();
         }
 
@@ -106,19 +145,23 @@ namespace Survival {
 
             _anomalies = new AnomalyPlacer(_config, _plan, _rooms, _map, _grid, _den.Den).Place();
             foreach (Anomaly anomaly in _anomalies) {
-                AnomalyView view = _views[anomaly] = AnomalyView.Create(anomaly, _config);
-                if (anomaly.Type == AnomalyType.Scorcher) {
-                    SetFloor(view, anomaly.Center);
-                }
-
-                if (anomaly.Type == AnomalyType.Electra) {
-                    view.gameObject.AddComponent<ElectraCharging>().Init(anomaly, _config.ElectraChargeSpeed);
-                    _electras.Add((anomaly, UnityEngine.Random.value * _config.ElectraPeriod));
-                }
-
-                AddSource(anomaly);
-                _map.SetHazard(GetCells(anomaly));
+                Show(anomaly, UnityEngine.Random.value * _config.ElectraPeriod);
             }
+        }
+
+        private void Show(Anomaly anomaly, float phase) {
+            AnomalyView view = _views[anomaly] = AnomalyView.Create(anomaly, _config);
+            if (anomaly.Type == AnomalyType.Scorcher) {
+                SetFloor(view, anomaly.Center);
+            }
+
+            if (anomaly.Type == AnomalyType.Electra) {
+                view.gameObject.AddComponent<ElectraCharging>().Init(anomaly, _config.ElectraChargeSpeed);
+                _electras.Add((anomaly, phase));
+            }
+
+            AddSource(anomaly);
+            _map.SetHazard(GetCells(anomaly));
         }
 
         private void AddSource(Anomaly anomaly) {
@@ -144,9 +187,11 @@ namespace Survival {
             for (int i = 0; i < _electras.Count; i++) {
                 (Anomaly anomaly, float phase) = _electras[i];
                 float next = phase + Time.deltaTime;
-                if (next >= _config.ElectraPeriod) {
+                if (_isHost && next >= _config.ElectraPeriod) {
                     next = 0f;
                     _effects.Discharge(anomaly);
+                    int number = i;
+                    _sharing.Tell(DischargeKey, w => w.Write((byte)number));
                 }
 
                 _electras[i] = (anomaly, next);
@@ -171,11 +216,15 @@ namespace Survival {
                     continue;
                 }
 
-                anomaly.IsKnown = true;
-                PathHazards.Set(anomaly, GetCells(anomaly));
-                _news.TellAt(anomaly.Center, GetDescription(anomaly.Type), NotificationType.Warning, "Аномалия «{0}»", Localization.Get(GetName(anomaly.Type)));
-                Discovered?.Invoke(anomaly);
+                Recognize(anomaly);
             }
+        }
+
+        private void Recognize(Anomaly anomaly) {
+            anomaly.IsKnown = true;
+            PathHazards.Set(anomaly, GetCells(anomaly));
+            _news.TellAt(anomaly.Center, GetDescription(anomaly.Type), NotificationType.Warning, "Аномалия «{0}»", Localization.Get(GetName(anomaly.Type)));
+            Discovered?.Invoke(anomaly);
         }
 
         // Стены видит только карта земли, а в подвалах и наверху хватает близости

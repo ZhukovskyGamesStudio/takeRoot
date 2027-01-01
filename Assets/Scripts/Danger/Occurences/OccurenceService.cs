@@ -7,7 +7,10 @@ using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 public class OccurenceService : IOccurenceService, IUpdatable {
+    private const string SpawnKey = "occurence";
+
     private readonly IUpdateService _updateService;
+    private readonly ISharingService _sharing;
     private readonly ISettlersService _settlers;
     private readonly IGridService _grid;
     private readonly INetworkService _networkService;
@@ -17,7 +20,8 @@ public class OccurenceService : IOccurenceService, IUpdatable {
     private int _minDistanceFromSettlers = 10;
 
     public OccurenceService(IConfigsProvider configsProvider, IUpdateService updateService, ISettlersService settlers, IGridService grid,
-        INetworkService networkService) {
+        INetworkService networkService, ISharingService sharing) {
+        _sharing = sharing;
         _updateService = updateService;
         _settlers = settlers;
         _grid = grid;
@@ -25,6 +29,7 @@ public class OccurenceService : IOccurenceService, IUpdatable {
         _mainConfig = configsProvider.Get<OccurenceMainConfig>();
         _occurencesConfigs = configsProvider.GetAll<OccurenceConfig>();
 
+        _sharing.Listen(SpawnKey, r => OnOccurenceSpawn?.Invoke(_occurencesConfigs[r.ReadByte()]));
         if (networkService.IsHost) {
             _updateService.Register(this);
         }
@@ -54,6 +59,7 @@ public class OccurenceService : IOccurenceService, IUpdatable {
         var pos = PickSpawnPos();
         _networkService.InstantiateAndSpawn(occurenceConfig.GetRandomizeToSpawn.GetComponent<NetworkBehaviour>(), pos);
         OnOccurenceSpawn?.Invoke(occurenceConfig);
+        _sharing.Tell(SpawnKey, w => w.Write((byte)_occurencesConfigs.IndexOf(occurenceConfig)));
     }
 
     private Vector3 PickSpawnPos() {

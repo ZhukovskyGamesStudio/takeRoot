@@ -1,4 +1,3 @@
-using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -23,7 +22,7 @@ public class DirectChargeCable : NetworkBehaviour {
 
     public void Connect(AI.Settler settler) {
         ConnectCable(settler);
-        ConnectClientRpc(settler.PosOnGrid, settler.Data.names.Name);
+        ConnectClientRpc(settler.NetworkObject);
     }
 
     private void ConnectCable(AI.Settler settler) {
@@ -32,10 +31,10 @@ public class DirectChargeCable : NetworkBehaviour {
     }
 
     [ClientRpc]
-    private void ConnectClientRpc(Vector2Int pos, string settlerName) {
-        AI.Settler s = ActiveObjects<AI.Settler>.All
-            .First(s => s.PosOnGrid == pos && s.Data.names.Name == settlerName);
-        ConnectCable(s);
+    private void ConnectClientRpc(NetworkObjectReference settler) {
+        if (settler.TryGet(out NetworkObject target)) {
+            ConnectCable(target.GetComponent<AI.Settler>());
+        }
     }
 
     public void Disconnect() {

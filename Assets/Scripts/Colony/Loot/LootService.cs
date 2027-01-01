@@ -5,22 +5,27 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace Survival {
-    // Работает только на хосте: по сети расходятся уже выпавшие ресурсы
+    // Добычу решает хост: по сети расходятся уже выпавшие ресурсы
     public class LootService : ILootService {
         private const int SearchSalt = 1, DismantleSalt = 2;
+        private const string EmptyKey = "nothing found";
 
         private readonly LootConfig _config;
         private readonly IRoomService _rooms;
         private readonly IResourceManager _resources;
         private readonly INoiseService _noise;
+        private readonly ISharingService _sharing;
         private readonly Dictionary<FurnitureType, DismantleTable> _dismantle;
 
         // plan == null на нарисованной карте: там мебель обыскивается по-старому
-        public LootService(LootConfig config, IRoomService rooms, IResourceManager resources, INoiseService noise, DistrictPlan plan) {
+        public LootService(LootConfig config, IRoomService rooms, IResourceManager resources, INoiseService noise, ISharingService sharing, DistrictPlan plan) {
             _config = config;
             _rooms = rooms;
             _resources = resources;
             _noise = noise;
+            _sharing = sharing;
+            _sharing.Listen(EmptyKey, r => ShowEmpty(r.ReadPosition()));
+            BreakableDoor.ListenToBroken(_sharing);
             _dismantle = config.Dismantle.SelectMany(t => t.Furniture.Select(f => (f, t))).ToDictionary(p => p.f, p => p.t);
             if (plan != null) {
                 FillStartHome(plan.StartHouse);
@@ -40,11 +45,14 @@ namespace Survival {
             Dictionary<ResourceType, int> found = RollSearch(container);
             Spill(feet, found);
             if (found.Count == 0) {
-                LootPopup.Show(target.GetObjectCenter(), "пусто");
+                ShowEmpty(target.GetObjectCenter());
+                _sharing.Tell(EmptyKey, w => w.Write((Vector2)target.GetObjectCenter()));
             }
 
             _noise.Make(container.Cell, _config.SearchNoise, settler);
         }
+
+        private static void ShowEmpty(Vector3 at) => LootPopup.Show(at, "пусто");
 
         public void Dismantle(GridObject target, AI.Settler settler) {
             if (!target.TryGetComponent(out LootContainer container)) {
