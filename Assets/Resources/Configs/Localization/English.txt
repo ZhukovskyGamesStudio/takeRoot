@@ -910,3 +910,20 @@
 Второй игрок не вернулся	The other player did not return
 Второй игрок снова в игре	The other player is back
 В меню	To menu
+приоритет	priority
+низкий	low
+обычный	normal
+повышенный	raised
+высокий	high
+наивысший	highest
+всё	all
+ничего	none
+копировать	copy
+вставить	paste
+сырьё	raw materials
+изделия	parts
+огород	garden
+топливо	fuel
+артефакты	artifacts
+прочее	other
+Нет ящика под эту вещь	No box accepts this

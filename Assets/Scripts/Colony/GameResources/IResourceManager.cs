@@ -10,7 +10,8 @@ public interface IResourceManager : IService {
     public IResourceSource FindReachableResource(ResourceType type, IMovable mover);
 
     // Где взять столько штук за меньшую дорогу: одна большая куча подальше выгоднее россыпи по одной
-    public IResourceSource FindReachableResource(ResourceType type, IMovable mover, int wanted);
+    // deliverTo — куда их потом нести: из ящика у печки топить её ближе, чем из дальнего
+    public IResourceSource FindReachableResource(ResourceType type, IMovable mover, int wanted, Vector3? deliverTo = null);
     public IEnumerable<Resource> ResourcesOnGround { get; }
     public Dictionary<ResourceType, int> TotalResources();
 

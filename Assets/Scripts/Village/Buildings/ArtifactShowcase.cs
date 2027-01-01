@@ -20,6 +20,7 @@ namespace Survival {
 
         public static bool IsArtifact(ResourceType type) => type is ResourceType.Artifact or >= ResourceType.ArtifactEmber and <= ResourceType.ArtifactCalm;
 
+        public StoragePriority DefaultPriority => StoragePriority.Raised;
         public bool Accepts(ResourceType type) => IsArtifact(type);
 
         private void Awake() {

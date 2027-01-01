@@ -111,7 +111,11 @@ Noise attracts the [[bear|bear]] and [[crowd|people]].
 
 ## storage | Storage
 Free settlers carry things from the floor to boxes. The haul order (H) puts this ahead of other work.
+The card of a box shows what is kept in it. Settlers move forbidden things to another box that allows them. If there is none, the things stay where they are.
+Things go to the box with the highest priority, and among equals to the nearest one. Later they are also moved there from boxes with a lower priority.
+Both players share the settings of a box.
 Building and crafting take materials both from boxes and from the floor.
+For a stove, a station or a building site they pick what lies closer to it.
 
 # building | Building
 

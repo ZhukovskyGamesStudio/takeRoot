@@ -279,7 +279,7 @@ namespace AI {
 
         // Унесённое в руках уже не остановить: приказ относится к тому, что осталось лежать
         private bool IsGoingToPickUp(GameObject target) {
-            return !Data.storageTransport.isInHands && IsSame(Data.storageTransport.resource, target) ||
+            return !Data.storageTransport.isInHands && IsSame(Data.storageTransport.resource as Component, target) ||
                    !Data.buildingTransport.HasResourceInHands && IsSame(Data.buildingTransport.resourceToHaul as Component, target) ||
                    !Data.craftingTransport.HasResourceInHands && IsSame(Data.craftingTransport.resourceToHaul as Component, target);
         }

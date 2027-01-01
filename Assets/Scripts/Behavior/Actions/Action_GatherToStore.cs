@@ -27,7 +27,7 @@ namespace AI.Node.Jobs {
                     return _state = Leave(data);
                 }
 
-                if (data.resource == null) {
+                if (!data.resource.IsAvailable) {
                     ForgetExtra(data);
                     continue;
                 }

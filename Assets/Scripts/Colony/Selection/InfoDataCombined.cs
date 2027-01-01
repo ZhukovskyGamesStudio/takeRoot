@@ -3,6 +3,9 @@ using System.Collections.Generic;
 public class InfoDataCombined {
     public MainInfoData MainInfoData;
     public StorageData StorageData;
+
+    // Ящик, который настраивают игроки
+    public Storage SharedStorage;
     public ProgressData ProgressData;
     public BuildingBlueprint Blueprint;
     public CraftingStationData CraftingStation;

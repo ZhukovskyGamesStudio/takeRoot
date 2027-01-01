@@ -36,7 +36,7 @@ namespace AI.Node.Jobs {
                     continue;
                 }
 
-                Reserve(resource, storage);
+                _settler.Data.storageTransport.Reserve(resource, storage);
                 _settler.Data.curMovePos = pickUpPos.Value;
                 return _state = BTNodeState.Success;
             }
@@ -47,17 +47,6 @@ namespace AI.Node.Jobs {
 
         public override void Reset() {
             _nextSearchTime = 0;
-        }
-
-        private void Reserve(Resource resource, Storage storage) {
-            Settler_TransportToStorage data = _settler.Data.storageTransport;
-            data.resource = resource;
-            data.storage = storage;
-            data.reservedType = resource.Type;
-            data.amount = Mathf.Min(resource.Unreserved, storage.GetFreeSpace(resource.Type));
-            data.isInHands = false;
-            resource.Reserved += data.amount;
-            storage.ReserveSpace(data.reservedType, data.amount);
         }
     }
 }

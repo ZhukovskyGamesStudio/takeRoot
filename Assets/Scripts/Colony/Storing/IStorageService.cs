@@ -10,6 +10,15 @@ public interface IStorageService : IService {
     // Куда вещь этого вида сами не носят: там она навредит
     void AddTaboo(Func<ResourceType, Storage, bool> isTaboo);
     bool IsTaboo(ResourceType type, Storage storage);
+
+    // Ящик с высшим приоритетом, а среди равных ближайший
     Storage FindStorageFor(ResourceType type, IMovable mover, Vector3 from);
-    IResourceSource FindReachableResource(ResourceType type, IMovable mover);
+
+    // Вещь не на своём месте: лежит, где её хранить запретили, или где-то есть ящик важнее
+    bool TryFindMisplaced(IMovable mover, Vector3 from, out StoredResource resource, out Storage target);
+    bool IsWorthMoving(ResourceType type, Storage from, Storage to);
+
+    // Настраивает любой из игроков, решает хост
+    void SetAllowed(Storage storage, ResourceSet types, bool isAllowed);
+    void SetPriority(Storage storage, StoragePriority priority);
 }

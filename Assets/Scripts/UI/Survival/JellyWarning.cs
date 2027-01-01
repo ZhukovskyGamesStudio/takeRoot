@@ -14,10 +14,10 @@ namespace Survival {
             warnings.Add(NotificationType.Warning, GetHomeless);
         }
 
-        // Велели отнести, а все ящики стоят у растений
+        // Велели отнести, а все ящики, где его можно хранить, стоят у растений
         private WarningData GetHomeless(List<AI.Settler> settlers) {
             Resource jelly = FindLying().FirstOrDefault(r => r.CommandTarget.Data.CurrentJob == JobType.Transport);
-            bool isHomeless = jelly != null && _storages.Storages.Count > 0 && _storages.Storages.All(s => _storages.IsTaboo(jelly.Type, s));
+            bool isHomeless = jelly != null && _storages.Storages.Any(s => s.Accepts(jelly.Type)) && _storages.Storages.Where(s => s.Accepts(jelly.Type)).All(s => _storages.IsTaboo(jelly.Type, s));
             return !isHomeless ? null : new WarningData { Message = "Студень некуда положить", Position = jelly.transform.position };
         }
 

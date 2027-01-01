@@ -23,6 +23,7 @@ public class CommandTargetSelectable : Selectable {
 
         if (_storage != null) {
             res.StorageData = _storage.StorageData;
+            res.SharedStorage = _storage.IsShared ? _storage : null;
         }
 
         if (_craftingStation != null) {
