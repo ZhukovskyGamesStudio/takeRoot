@@ -106,12 +106,12 @@ def is_side(k, x, x0, x1):
     return k.side and (x < x0 + k.side or x >= x1 - k.side)
 
 
-def concrete(k, base, x, y, seed):
+def concrete(k, base, x, y, seed, is_tiled=True):
     """Мозаичный бетон: мягкие пятна и редкая крошка."""
     c = base * (1 + 0.035 * (noise(seed, x // 9, y // 5) - 0.5))
     if k.speck and noise("s", seed, x, y) < k.speck:
         c = c * (1.12 if noise("t", seed, x, y) > 0.5 else 0.87)
-    if k.tile and x % k.tile == 0:
+    if k.tile and is_tiled and x % k.tile == 0:
         c = c * 0.86
     return c
 
@@ -153,7 +153,9 @@ def add_flight(v, x0, x1, base, goes_away, first=0):
             light = 0.62 if under == 0 else 0.84 if under in (1, 2) else 0.9 if h == h0 else 1
             if is_side(k, x, x0, x1):
                 return np.full(3, PAINT * 0.74 * light), SIDE
-            return concrete(k, k.riser, x, h, seed) * light
+            # Швы только на проступях: сплошной линией через весь марш они делают из него дорожку
+            light *= 0.72 if k.tile and goes_away and step == 0 and h == h0 else 1
+            return concrete(k, k.riser, x, h, seed, False) * light
 
         low = h0 if goes_away else (h1 - 10 - SLAB if step == STEPS - 2 else h0)
         v.box(x0, x1, low, h1, d0, d1, top, front if goes_away or step < STEPS - 2 else end_face(k, x0, x1, h1))
@@ -389,7 +391,7 @@ KINDS = [
     # Дома 1950-х: светлая мраморная крошка, решётка с ромбами, толстый деревянный поручень
     Kind("stalin", 5, "a39a8b", "766d60", side=9, speck=0.04, grille="rhombs", rail=8, wall="9a8b6c"),
     # Новостройки: плитка с тёмной полосой от скольжения, краёв не красят, поручень из нержавейки
-    Kind("modern", 5, "a5a29c", "8b8883", side=0, tile=23, strip="77736d", wall="a9a59c", curb="555452"),
+    Kind("modern", 5, "a5a29c", "6e6b67", side=0, tile=23, strip="77736d", wall="a9a59c", curb="555452"),
     # Школа и детский сад: широкие марши, частые прутки с двумя перекладинами
     Kind("school", 7, "96948d", "6c6a65", side=8, speck=0.07, grille="dense", rail=7, wall="8a9a92"),
     # Спуск в подвал: голый бетон
