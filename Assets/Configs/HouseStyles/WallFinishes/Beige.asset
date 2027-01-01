@@ -21,14 +21,14 @@ MonoBehaviour:
     InPrivateHouses: []
   - Room: 3
     Wallpapers:
-    - {fileID: 11400000, guid: 6c66eff6ca88eac499e6ce065f0b30b3, type: 2}
+    - {fileID: 11400000, guid: 1b4c1aca78eb47d1b968022d894b915e, type: 2}
     - {fileID: 11400000, guid: 85cf8cb3d56b4a41b16864a6bb84de02, type: 2}
     - {fileID: 11400000, guid: 0301c12a74af418481343b623f1b175d, type: 2}
     InPrivateHouses: []
   - Room: 2
     Wallpapers:
-    - {fileID: 11400000, guid: 6c66eff6ca88eac499e6ce065f0b30b3, type: 2}
     - {fileID: 11400000, guid: d50be1327c8146b28b1016b5248930bb, type: 2}
+    - {fileID: 11400000, guid: 09fbb68503014f5fa2ebd16a79e838b1, type: 2}
     InPrivateHouses: []
   - Room: 0
     Wallpapers:
@@ -44,7 +44,7 @@ MonoBehaviour:
     InPrivateHouses: []
   - Room: 250
     Wallpapers:
-    - {fileID: 11400000, guid: 6c66eff6ca88eac499e6ce065f0b30b3, type: 2}
+    - {fileID: 11400000, guid: 1b4c1aca78eb47d1b968022d894b915e, type: 2}
     - {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
     InPrivateHouses: []
   - Room: 4

@@ -22,7 +22,7 @@ MonoBehaviour:
     - {fileID: 11400000, guid: ca2824db9afc43278a8965241213cd10, type: 2}
   - Room: 3
     Wallpapers:
-    - {fileID: 11400000, guid: 6c66eff6ca88eac499e6ce065f0b30b3, type: 2}
+    - {fileID: 11400000, guid: 1b4c1aca78eb47d1b968022d894b915e, type: 2}
     - {fileID: 11400000, guid: 0301c12a74af418481343b623f1b175d, type: 2}
     - {fileID: 11400000, guid: f8374fe7f0594f728e713d48e7b683a1, type: 2}
     InPrivateHouses: []

@@ -33,7 +33,7 @@ MonoBehaviour:
     InPrivateHouses: []
   - Room: 0
     Wallpapers:
-    - {fileID: 11400000, guid: e2a520f9eb8b467aaedded83a68ff89c, type: 2}
+    - {fileID: 11400000, guid: 43fdf333d6104573ba3be7a02cbef303, type: 2}
     - {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
     - {fileID: 11400000, guid: 87a4c51f4ada4110951db598bfb6181f, type: 2}
     InPrivateHouses: []

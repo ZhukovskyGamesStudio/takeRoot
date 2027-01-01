@@ -239,6 +239,22 @@ def linen(name, base, depth=0.022):
     c.save(name)
 
 
+def rolled(name, base):
+    """Крашеная стена: широкие следы валика с мягким краем и мелкая шагрень, у плинтуса тень."""
+    c, rnd = Cover(4, base), random.Random(name)
+    tones, x = [], 0
+    while x < c.w:
+        wide = min(rnd.randint(12, 20), c.w - x)
+        tones += [rnd.choice((-1, 0, 0, 1))] * wide
+        x += wide
+    for y in range(WALLPAPER_HEIGHT):
+        for x in range(0, c.w, 2):
+            grain = rnd.choice((-0.5, 0, 0, 0, 0.5))
+            low = 0.95 if y >= WALLPAPER_HEIGHT - 4 else 1
+            c.box(x, y, 2, 1, shade(base, low * (1 + 0.012 * (tones[x] + grain))))
+    c.save(name)
+
+
 PINE = ("...d...",
         "..ddd..",
         "...d...",
@@ -353,14 +369,15 @@ PEAR = ("..k...",
 
 
 def vinyl_tiles(name, tone, light, seam, colors):
-    """Моющиеся обои под плитку 25 см, на одной из восьми фрукт."""
+    """Моющиеся обои под плитку 25 см, на одной из шестнадцати бледный фрукт."""
+    colors = {mark: mix(color, tone, 0.38) for mark, color in colors.items()}
     c = Cover(1, tone)
     for y in range(0, WALLPAPER_HEIGHT, 15):
         for x in (0, 16):
             c.box(x, y, 15, 1, light)
             c.box(x + 15, y, 1, 15, seam)
         c.box(0, y + 14, CELL, 1, seam)
-    for i, y in enumerate(range(7, WALLPAPER_HEIGHT, 30)):
+    for i, y in enumerate(range(22, WALLPAPER_HEIGHT, 60)):
         c.stamp(7 if i % 2 else 23, y, PEAR if i % 2 else APPLE, colors)
     c.save(name)
 
@@ -490,8 +507,8 @@ COVERS = {
     "garland_blue": lambda n: garland(n, "8a95a0", "96a1aa", "7b8792", BLUE),
     "daisies_yellow": lambda n: daisies(n, "a59669", {"w": "beb59a", "y": "96703a", "g": "7c7d52"}),
     "daisies_green": lambda n: daisies(n, "86917a", {"w": "b2b5a0", "y": "a38c4f", "g": "67755b"}),
-    "stripes_brown": lambda n: fine_stripes(n, ((5, "94806a"), (1, "836f59"), (3, "9f8c76"), (1, "836f59"), (6, "94806a"), (1, "a7957f"), (4, "8d7962"), (1, "a7957f"), (6, "94806a"), (1, "836f59"), (3, "9f8c76"))),
-    "leaves_ochre": lambda n: big_leaves(n, "9a8057", {"o": "ab9269", "l": "917649", "d": "7f653c"}),
+    "stripes_brown": lambda n: fine_stripes(n, ((5, "a18c74"), (1, "8f7961"), (3, "ad9981"), (1, "8f7961"), (6, "a18c74"), (1, "b6a28a"), (4, "9a846b"), (1, "b6a28a"), (6, "a18c74"), (1, "8f7961"), (3, "ad9981"))),
+    "leaves_ochre": lambda n: big_leaves(n, "988a6b", {"o": "a89a7c", "l": "8d7f60", "d": "776b50"}),
     "leaves_olive": lambda n: big_leaves(n, "85855f", {"o": "979770", "l": "7b7b55", "d": "696a46"}),
     # Девяностые
     "damask_beige": lambda n: damask(n, "a3917b", "ae9d88"),
@@ -504,6 +521,10 @@ COVERS = {
     "linen_sand": lambda n: linen(n, "a59a8a"),
     "linen_sage": lambda n: linen(n, "8c9686"),
     "linen_blue": lambda n: linen(n, "7e8b96"),
+    "paint_white": lambda n: rolled(n, "a5a19a"),
+    "paint_grey": lambda n: rolled(n, "93918e"),
+    "paint_warm": lambda n: rolled(n, "a39280"),
+    "paint_mint": lambda n: rolled(n, "8f9d92"),
     "scandi_white": lambda n: scandi(n, "a6a29b", "7f8785", "979189"),
     # Детские
     "kids_stars": lambda n: stars(n, "7c8b9c", "a0a38f", "aaa996"),
@@ -528,6 +549,7 @@ COVERS = {
     "stairs_green": lambda n: oil_paint(n, "a19e96", "73877a", "56685d", 84),
     "stairs_blue": lambda n: oil_paint(n, "a19f99", "71869a", "54677a", 84),
     "stairs_beige": lambda n: oil_paint(n, "a29f97", "98866c", "776650", 84),
+    "stairs_warm": lambda n: oil_paint(n, "a39e95", "9d8a77", "6f5a4a", 84),
     "utility_grey": lambda n: oil_paint(n, "989690", "7e7f7d", "626462", 100),
     # Частный дом
     "lining_pine": lambda n: lining(n, "a07f57", "6d5236", "ad8d64", (1, 0.97, 1.03, 0.99, 1.02, 0.96, 1, 1.03, 0.98, 1.01, 0.97, 1.02, 1, 0.98, 1.03, 0.96), True),
