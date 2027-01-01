@@ -9,12 +9,17 @@ namespace Survival {
         private const float OtherStoreyBonus = 40f, ClosedRoomBonus = 32f, RoomBonus = 18f, StepCost = 0.9f, CalmStepCost = 0.35f, DistanceBonus = 1.4f, FarEnough = 22f;
         private const int TooCloseToThreat = 4, CrowdedPenalty = 6;
         private const KeyCode AlarmKey = KeyCode.X;
+        private const string Alarm = "alarm";
+
+        // Один бит, и тот меняется редко, а кнопку нажали и ждут
+        private const float AlarmInterval = 0.1f;
 
         private readonly IRoomService _rooms;
         private readonly IThreatService _threats;
         private readonly IInputService _input;
         private readonly IUpdateService _update;
         private readonly GiantMap _map;
+        private readonly ISharingService _sharing;
         private readonly StickyNotification _hiding;
         private readonly ReactiveProperty<bool> _isAlarm = new();
         private readonly AlarmLights _lights;
@@ -26,7 +31,8 @@ namespace Survival {
 
         public IReadOnlyReactiveProperty<bool> IsAlarm => _isAlarm;
 
-        public ShelterService(IRoomService rooms, IThreatService threats, IInputService input, IUpdateService update, GiantMap map, DangerNews news) {
+        public ShelterService(IRoomService rooms, IThreatService threats, IInputService input, IUpdateService update, GiantMap map, DangerNews news, ISharingService sharing) {
+            _sharing = sharing;
             _rooms = rooms;
             _threats = threats;
             _input = input;
@@ -34,10 +40,19 @@ namespace Survival {
             _map = map;
             _hiding = news.CreateSticky(NotificationType.Info);
             _lights = new AlarmLights(rooms);
+            _sharing.Answer(Alarm, (_, reader) => Switch(reader.ReadBoolean()));
+            _sharing.Share(Alarm, w => w.Write(_isAlarm.Value), r => Switch(r.ReadBoolean()), AlarmInterval);
             _update.Register(this);
         }
 
+        // Объявить и снять тревогу может любой из игроков
         public void SetAlarm(bool isOn) {
+            if (_isAlarm.Value != isOn) {
+                _sharing.Ask(Alarm, w => w.Write(isOn));
+            }
+        }
+
+        private void Switch(bool isOn) {
             if (_isAlarm.Value == isOn) {
                 return;
             }

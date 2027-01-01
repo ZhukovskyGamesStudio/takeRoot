@@ -65,14 +65,13 @@ public class TimeMachine : NetworkBehaviour, IWorkplace {
 
         if (Charged) {
             _commandTarget.SetPerform(true);
-            _timeScaleService.SetReadyToPause();
-            SetPauseEnabledClientRpc();
+            SetPauseEnabledClientRpc(true);
         }
     }
 
     [ClientRpc]
-    private void SetPauseEnabledClientRpc() {
-        _timeScaleService.SetReadyToPause();
+    private void SetPauseEnabledClientRpc(bool isEnabled) {
+        _timeScaleService.IsReadyForPause.Value = isEnabled;
     }
 
     public void Use() {
@@ -80,6 +79,7 @@ public class TimeMachine : NetworkBehaviour, IWorkplace {
         
         SetProgress(0);
         SetProgressClientRpc(_progress);
+        SetPauseEnabledClientRpc(false);
     }
 
     [ClientRpc]

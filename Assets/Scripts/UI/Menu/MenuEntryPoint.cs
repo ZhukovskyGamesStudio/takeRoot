@@ -21,13 +21,28 @@ public class MenuEntryPoint : EntryPointBase {
     [SerializeField]
     private CityMapPanel _cityMap;
 
+    private Lobby _lobby;
+    public MenuNotice Notice { get; private set; }
+
     private void Awake() {
         if (TrySwitchToLoading()) {
             return;
         }
 
         Instance = this;
+        PrepareGamePanel prepare = FindAnyObjectByType<PrepareGamePanel>(FindObjectsInactive.Include);
+        Notice = new MenuNotice(prepare.CreateNoticeText());
+        _lobby = new Lobby(prepare, prepare.RacePanel, _cityMap, Notice);
     }
+
+    private void Update() {
+        if (Instance == this) {
+            Notice.Update();
+            _lobby.Update();
+        }
+    }
+
+    public void LeaveLobby() => _lobby.Leave();
 
     // Запуск билда с -solo или -cell [номер города, x, y] сразу открывает игру: так сборку можно проверить без мыши
     private void Start() {
@@ -77,7 +92,7 @@ public class MenuEntryPoint : EntryPointBase {
         holder.MainGameNetworkData.HostRace.Value = Race.Plants;
         holder.MainGameNetworkData.ClientRace.Value = Race.Robots;
         await UniTask.WaitUntil(() => NetworkManager.Singleton.ConnectedClientsIds.Count > 1);
-        PlayOnline(citySeed, cell);
+        await PlayOnline(citySeed, cell);
     }
 
     public void JoinGame(string ip) {
@@ -85,8 +100,14 @@ public class MenuEntryPoint : EntryPointBase {
     }
 
     // Только на хосте, когда второй игрок уже подключён
-    public void PlayOnline(int citySeed, Vector2Int cell) {
-        NetworkDataHolder.Instance.SelectCellClientRpc(citySeed, cell);
+    public async UniTask PlayOnline(int citySeed, Vector2Int cell) {
+        NetworkDataHolder holder = NetworkDataHolder.Instance;
+        holder.SelectCellClientRpc(citySeed, cell);
+        await UniTask.WaitUntil(() => holder == null || holder.AreBothPrepared || NetworkManager.Singleton.ConnectedClientsIds.Count < 2);
+        if (holder == null || NetworkManager.Singleton.ConnectedClientsIds.Count < 2) {
+            return;
+        }
+
         Play();
     }
 

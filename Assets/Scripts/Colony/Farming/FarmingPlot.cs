@@ -33,6 +33,8 @@ public class FarmingPlot : NetworkBehaviour {
     public float GrowingLevel;
 
     private FarmingPlantConfig _plantConfig;
+    private RoughLevel _sentGrowth;
+    private (FarmingPlantType type, FarmingPlantState state) _sent;
 
     public FarmingPlantConfig PlantConfig => _plantConfig;
     public float WaterPercentage => _waterLevel != null ? _waterLevel.CurrentWater.Value / _waterLevel.maxWater : 0f;
@@ -40,23 +42,22 @@ public class FarmingPlot : NetworkBehaviour {
     [HideInInspector]
     public AI.Settler Farmer;
 
+    private void Awake() {
+        _waterLevel = GetComponent<WaterLevel>();
+    }
+
     private void Start() {
         if (IsHost) {
             Init();
-            InitClientRpc();
 
             _waterLevel.ChangeWaterServerRpc(0);
             _waterLevel.CurrentWater.Subscribe(OnWaterLevelChanged);
+        } else {
+            _waterLevel.CurrentWater.Subscribe(_ => UpdatePlotDrySprite());
         }
     }
 
-    [ClientRpc]
-    private void InitClientRpc() {
-        Init();
-    }
-
     private void Init() {
-        _waterLevel = GetComponent<WaterLevel>();
         PlantType = FarmingPlantType.None;
         PlantState = FarmingPlantState.None;
         GrowingLevel = 0;
@@ -70,13 +71,20 @@ public class FarmingPlot : NetworkBehaviour {
 
         GrowingLevel = 0;
 
-        _plantView.color = _blueprintColor;
-        SyncPlantClientRpc(PlantType, PlantState);
         ChangeGrow(0);
     }
 
+    // Растёт каждый кадр, а второму игроку уходит, только когда это заметно
+    private void Sync() {
+        bool isGrown = _sentGrowth.TrySend(GrowingLevel, GrowThreshold);
+        if (isGrown || _sent != (PlantType, PlantState)) {
+            _sent = (PlantType, PlantState);
+            SyncPlantClientRpc(PlantType, PlantState, GrowingLevel);
+        }
+    }
+
     [ClientRpc]
-    private void SyncPlantClientRpc(FarmingPlantType type, FarmingPlantState state) {
+    private void SyncPlantClientRpc(FarmingPlantType type, FarmingPlantState state, float growLevel) {
         if (type == FarmingPlantType.None) {
             _plantConfig = null;
         } else {
@@ -85,11 +93,13 @@ public class FarmingPlot : NetworkBehaviour {
 
         PlantType = type;
         PlantState = state;
+        GrowingLevel = growLevel;
+        UpdatePlantView();
     }
 
     public void PlantFinished() {
         PlantState = FarmingPlantState.Growing;
-        SyncGrowClientRpc(GrowingLevel, PlantState);
+        Sync();
     }
 
     [ServerRpc(RequireOwnership = false)]
@@ -103,10 +113,6 @@ public class FarmingPlot : NetworkBehaviour {
 
     [ServerRpc]
     public void ChangeWaterLevelServerRpc(float amount) {
-        if (_waterLevel == null) {
-            _waterLevel = GetComponent<WaterLevel>();
-        }
-
         _waterLevel.ChangeWaterServerRpc(amount);
     }
 
@@ -119,16 +125,11 @@ public class FarmingPlot : NetworkBehaviour {
             PlantState = FarmingPlantState.Growing;
         }
 
-        SyncWaterLevelChangeClientRpc();
+        Sync();
     }
 
     private void UpdatePlotDrySprite() {
         _plotView.sprite = _waterLevel.CurrentWater.Value <= DryThreshold ? _drySprite : _wateredSprite;
-    }
-
-    [ClientRpc]
-    private void SyncWaterLevelChangeClientRpc() {
-        UpdatePlotDrySprite();
     }
 
     public void ChangeGrow(float amount) {
@@ -142,19 +143,12 @@ public class FarmingPlot : NetworkBehaviour {
         }
 
         UpdatePlantView();
-        SyncGrowClientRpc(GrowingLevel, PlantState);
+        Sync();
     }
 
     private void UpdatePlantView() {
         _plantView.sprite = _plantConfig != null ? _plantConfig.GetGrowthSpriteByLevel(GrowingLevel) : null;
         _plantView.color = PlantState == FarmingPlantState.WaitingForPlanting ? _blueprintColor : Color.white;
-    }
-
-    [ClientRpc]
-    private void SyncGrowClientRpc(float growLevel, FarmingPlantState state) {
-        GrowingLevel = growLevel;
-        PlantState = state;
-        UpdatePlantView();
     }
 
     [ServerRpc]

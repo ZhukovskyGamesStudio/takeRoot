@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 
 namespace Survival {
     // Конец партии: чем кончилась, сколько прожили и что было по дороге
@@ -25,22 +25,20 @@ namespace Survival {
             _time = time;
             _exit = exit;
             _goals.Finished += Show;
+            _dialogs.ExitChosen += _exit;
         }
 
         public void Dispose() {
             _goals.Finished -= Show;
+            _dialogs.ExitChosen -= _exit;
         }
 
         private void Show(bool isVictory) {
             _dialogs.Show(new SurvivalDialog {
-                Title = Localization.Get(isVictory ? "Поселение прижилось!" : "Никого не осталось"),
+                Title = isVictory ? "Поселение прижилось!" : "Никого не осталось",
                 Text = GetText(isVictory),
-                Answers = new[] { Localization.Get(isVictory ? "Играть дальше" : "Осмотреться"), Localization.Get("В меню") },
-                OnAnswer = answer => {
-                    if (answer == 1) {
-                        _exit();
-                    }
-                }
+                Answers = new Phrase[] { isVictory ? "Играть дальше" : "Осмотреться", "В меню" },
+                ExitAnswer = 1
             });
         }
 
@@ -52,23 +50,22 @@ namespace Survival {
             return _den.Den == null ? "Зима позади, поселение живо." : "Зима позади, магазин снова ваш.";
         }
 
-        private string GetText(bool isVictory) {
-            StringBuilder text = new();
-            text.AppendLine(Localization.Get(GetVerdict(isVictory))).AppendLine();
-            text.AppendLine(Localization.Get("Прожито дней: {0}", _time.Day));
+        private Phrase GetText(bool isVictory) {
+            List<Phrase> numbers = new() { Phrase.Of("Прожито дней: {0}", _time.Day) };
             if (isVictory) {
-                text.AppendLine(Localization.Get("Растений: {0}, роботов: {1}", _population.Count(Race.Plants), _population.Count(Race.Robots)));
+                numbers.Add(Phrase.Of("Растений: {0}, роботов: {1}", _population.Count(Race.Plants), _population.Count(Race.Robots)));
             }
 
             int repaired = _population.CountArrived(SettlerOrigin.Repaired) + _population.CountArrived(SettlerOrigin.Assembled);
             int found = _population.CountArrived(SettlerOrigin.Woken) + _population.CountArrived(SettlerOrigin.Guest);
-            text.AppendLine(Localization.Get("Выращено: {0}, починено: {1}, приютили: {2}", _population.CountArrived(SettlerOrigin.Grown), repaired, found));
-            text.AppendLine(Localization.Get("Погибло: {0}", _population.DeathsCount)).AppendLine();
-            foreach (ChronicleLine line in _chronicle.Lines.Skip(Math.Max(0, _chronicle.Lines.Count - MaxLines))) {
-                text.AppendLine(Localization.Get("день {0}: {1}", line.Day, line.Text));
+            numbers.Add(Phrase.Of("Выращено: {0}, починено: {1}, приютили: {2}", _population.CountArrived(SettlerOrigin.Grown), repaired, found));
+            numbers.Add(Phrase.Of("Погибло: {0}", _population.DeathsCount));
+            List<Phrase> blocks = new() { GetVerdict(isVictory), Phrase.Join("\n", numbers) };
+            if (_chronicle.Lines.Count > 0) {
+                blocks.Add(Phrase.Join("\n", _chronicle.Lines.Skip(Math.Max(0, _chronicle.Lines.Count - MaxLines)).Select(l => Phrase.Of("день {0}: {1}", l.Day, l.Text))));
             }
 
-            return text.ToString().TrimEnd();
+            return Phrase.Join("\n\n", blocks);
         }
     }
 }

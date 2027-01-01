@@ -47,6 +47,13 @@ private void DoThingClientRpc(Race race) {
 
 > ⚠️ Хост **двойно применяет** состояние из собственного `ClientRpc`. Поэтому пиши **идемпотентные мутации абсолютных значений**, а не аддитивные (`x = value`, не `x += delta`). `Race` передавай явным аргументом RPC.
 
+Предметы и работы (`Colony`) целиком идут этим путём:
+- **Чья просьба:** `NetworkDataHolder.GetRaceOf(rpc, race)`. Расе из просьбы второго игрока хост не верит, свою знает сам.
+- **Непрерывное** (вода, заряд, рост) не слать каждый кадр: `RoughLevel.TrySend(значение, максимум)` пропускает только заметные изменения и края.
+- **Уведомление одному игроку:** `INotificationsService.Show(…, onlyFor: race)`, зовёт хост.
+- **Предмет исчезает:** событие о причине (`Health.DieClientRpc`, `BreakableDoor` через `Tell`) отправляй до `Despawn`, порядок сохраняется. Сетка и туман у второго игрока освобождаются сами, в `GridObject.OnDestroy`.
+- Чертёж в курсоре у каждого игрока свой: `IBuildingService.IsPlacing` отвечает за `MyRace`.
+
 ## ⚠️ Ловушка сериализации SettlerData
 
 `INetworkSerializable.NetworkSerialize` у `SettlerData` шлёт **только `curMovePos`**. Остальное состояние поселенца идёт общим каналом `ISharingService`, а не авто-синком `NetworkVariable`:

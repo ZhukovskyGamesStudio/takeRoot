@@ -7,6 +7,7 @@ using Random = UnityEngine.Random;
 
 namespace Survival {
     public class CrowdService : ICrowdService, IUpdatable {
+        private const string CrowdKey = "crowd", PassedKey = "crowd passed";
         private const float StartDelay = 2f, DropInterval = 6f, SideOfRoad = 2f, DelayBetween = 0.9f;
 
         private readonly CrowdConfig _config;
@@ -23,16 +24,19 @@ namespace Survival {
         private readonly StickyNotification _passing;
         private readonly CrowdSenses _senses;
         private readonly CrowdRoads _roads;
+        private readonly ISharingService _sharing;
+        private readonly bool _isHost;
         private readonly AI.Zombie _prefab;
 
         private readonly List<MadHuman> _crowd = new(), _loners = new();
         private readonly float _startTime;
         private List<Vector2Int> _habitPlaces;
         private float _arrival, _nextDrop;
-        private bool _isWarned, _isSceneCleared;
+        private Vector2Int _entry;
+        private bool _isWarned, _isSceneCleared, _isPassingAtHost;
         private int _passes, _hurtsBefore;
 
-        public bool IsPassing => _crowd.Count > 0;
+        public bool IsPassing => _isHost ? _crowd.Count > 0 : _isPassingAtHost;
         public float? HoursToCrowd => !IsPassing && _isWarned ? Mathf.Max(0f, _arrival - _clock.Now) : null;
         public event Action<bool> Passed;
 
@@ -40,7 +44,9 @@ namespace Survival {
         public IEnumerable<MadHuman> Humans => _crowd.Concat(_loners);
 
         public CrowdService(CrowdConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, INoiseService noise, IThreatService threats,
-            IResourceManager resources, IConfigsProvider configs, IGridService grid, GiantMap map, DangerClock clock, DangerNews news, CrowdSenses senses) {
+            IResourceManager resources, IConfigsProvider configs, IGridService grid, GiantMap map, DangerClock clock, DangerNews news, CrowdSenses senses, ISharingService sharing) {
+            _sharing = sharing;
+            _isHost = network.IsHost;
             _config = config;
             _update = update;
             _network = network;
@@ -56,20 +62,49 @@ namespace Survival {
             _senses = senses;
             _prefab = configs.GetAll<OccurenceConfig>().Where(o => o.Type == OccurenceType.ZombieAttack).SelectMany(o => o.RandomPrefabToSpawn).Select(p => p.GetComponent<AI.Zombie>())
                 .FirstOrDefault(z => z != null);
-            if (plan == null || _prefab == null || !network.IsHost) {
+            if (plan == null || _prefab == null) {
+                return;
+            }
+
+            _startTime = Time.time + StartDelay;
+            _sharing.Share(CrowdKey, Write, Read);
+            _sharing.Listen(PassedKey, r => Passed?.Invoke(r.ReadBoolean()));
+            _update.Register(this);
+            if (!_isHost) {
                 return;
             }
 
             _roads = new CrowdRoads(plan, map);
             _arrival = (config.FirstDay - 1) * 24f + PickHour();
-            _startTime = Time.time + StartDelay;
             _noise.Made += _senses.Hear;
-            _update.Register(this);
         }
 
-        // Человек, поставленный в сцену ещё для нарисованной карты: в городе они ходят по своим привычкам
+        private void Write(SharedWriter writer) {
+            writer.Write(IsPassing);
+            writer.Write(_entry);
+            writer.Write(_isWarned);
+            writer.Write(_arrival);
+        }
+
+        private void Read(SharedReader reader) {
+            bool wasPassing = _isPassingAtHost;
+            _isPassingAtHost = reader.ReadBoolean();
+            _entry = reader.ReadCell();
+            _isWarned = reader.ReadBoolean();
+            _arrival = reader.ReadSingle();
+            if (wasPassing != _isPassingAtHost) {
+                ShowPassing(_isPassingAtHost);
+            }
+        }
+
+        private void ShowPassing(bool isPassing) {
+            _passing.Show(isPassing ? Localization.Get("Толпа идёт. Сидите тихо, она пройдёт мимо") : null, "Затаитесь: клавиша X", _entry);
+        }
+
+        // Человек, поставленный в сцену ещё для нарисованной карты: в городе они ходят по своим привычкам.
+        // Выключенный предмет сеть вторым игрокам не выключает, поэтому каждый прячет его сам
         private static void RemoveDrawnGiants() {
-            foreach (AI.Zombie giant in ActiveObjects<AI.Zombie>.All.Where(z => z.Brain == null).ToList()) {
+            foreach (AI.Zombie giant in ActiveObjects<AI.Zombie>.All.Where(z => z.NetworkObject.InScenePlaced).ToList()) {
                 giant.gameObject.SetActive(false);
             }
         }
@@ -89,6 +124,10 @@ namespace Survival {
             if (!_isSceneCleared) {
                 _isSceneCleared = true;
                 RemoveDrawnGiants();
+            }
+
+            if (!_isHost) {
+                return;
             }
 
             if (_loners.Count == 0 && _clock.Day >= _config.LonersFromDay) {
@@ -154,7 +193,8 @@ namespace Survival {
                 Add(_crowd, road[0], new CrowdHabit(_map, road, side, i * DelayBetween * Random.Range(0.8f, 1.2f)));
             }
 
-            _passing.Show(Localization.Get("Толпа идёт. Сидите тихо, она пройдёт мимо"), "Затаитесь: клавиша X", road[0]);
+            _entry = road[0];
+            ShowPassing(true);
             return true;
         }
 
@@ -199,11 +239,12 @@ namespace Survival {
 
         private void Finish() {
             _passes++;
-            _passing.Show(null);
+            ShowPassing(false);
             bool isUnharmed = _senses.Hurts == _hurtsBefore;
             _news.Tell(isUnharmed ? "Можно выходить: на дороге могли остаться вещи" : "Раненых лечат на станции ухода", NotificationType.Info, isUnharmed ? "Толпа прошла мимо и никого не заметила" : "Толпа прошла. Осмотрите раненых");
             Plan();
             Passed?.Invoke(isUnharmed);
+            _sharing.Tell(PassedKey, w => w.Write(isUnharmed));
         }
 
         // Добыча после толпы так себе, но её можно подобрать

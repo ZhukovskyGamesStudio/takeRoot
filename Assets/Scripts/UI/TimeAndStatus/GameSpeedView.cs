@@ -12,6 +12,9 @@ public class GameSpeedView : NetworkBehaviour {
     [SerializeField]
     private AYellowpaper.SerializedCollections.SerializedDictionary<GameSpeedType, GameObject> _friendSelection;
 
+    private const float AnswerTime = 1f;
+
+    private float _nextSync;
     private Action<GameSpeedType, Race> _onSpeedSelect;
     private ITimeScaleService _timeScaleService;
     private INetworkService _networkService;
@@ -38,6 +41,15 @@ public class GameSpeedView : NetworkBehaviour {
         //TODO refactor
         var friendRace = _networkService.MyRace.Value.GetOther();
         SetFriendSelection(_timeScaleService.GetTimeScale(friendRace));
+        ShowOwnSelection();
+    }
+
+    // Хост мог и отказать: пауза без заряда не включается. Сразу после нажатия ответа ещё нет, ждём
+    private void ShowOwnSelection() {
+        Toggle own = _speedToggles[_timeScaleService.GetTimeScale(_networkService.MyRace.Value)];
+        if (Time.unscaledTime > _nextSync && !own.isOn) {
+            own.SetIsOnWithoutNotify(true);
+        }
     }
 
     private void ChangeSpeedAvailable(bool isOn) {
@@ -45,6 +57,7 @@ public class GameSpeedView : NetworkBehaviour {
     }
 
     private void SelectSpeed(GameSpeedType type) {
+        _nextSync = Time.unscaledTime + AnswerTime;
         SelectSpeedServerRpc(type, _networkService.MyRace.Value);
     }
 

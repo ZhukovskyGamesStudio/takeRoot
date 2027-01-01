@@ -3,14 +3,18 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survival {
-    // Ведёт обоих игроков по партии и замечает её конец. Считает только хост: по сети цели не передаются, город открыт лишь в соло
+    // Ведёт обоих игроков по партии и замечает её конец. Считает только хост, второй игрок получает готовый список
     public class GoalService : IGoalService, IUpdatable {
+        private const string GoalsKey = "goals", ProgressKey = "goals progress";
         private const float Interval = 1f;
 
         private readonly GoalBook _book;
         private readonly StateGoals _state;
         private readonly List<List<GoalPlan>> _chains = new();
         private readonly List<Goal> _current = new();
+
+        // Последний счёт от хоста
+        private readonly List<(int progress, int target)> _progress = new();
         private readonly IPopulationService _population;
         private readonly INetworkService _network;
         private readonly IUpdateService _update;
@@ -23,12 +27,15 @@ namespace Survival {
         public event Action<bool> Finished;
 
         // book == null на нарисованной карте: там целей нет
-        public GoalService(GoalBook book, StateGoals state, IPopulationService population, INetworkService network, IUpdateService update) {
+        public GoalService(GoalBook book, StateGoals state, IPopulationService population, INetworkService network, IUpdateService update, ISharingService sharing) {
             _book = book;
             _state = state;
             _population = population;
             _network = network;
             _update = update;
+            // Счёт меняется часто, а тексты длинные и почти всегда прежние
+            sharing.Share(GoalsKey, WriteGoals, ReadGoals);
+            sharing.Share(ProgressKey, WriteProgress, ReadProgress);
             if (book != null) {
                 _chains = book.CreateChains();
                 update.Register(this);
@@ -53,6 +60,84 @@ namespace Survival {
             }
 
             CheckEnd();
+        }
+
+        private void WriteGoals(SharedWriter writer) {
+            writer.Write((byte)_current.Count);
+            foreach (Goal goal in _current) {
+                writer.Write((byte)goal.Race);
+                writer.Write(goal.IsFromState);
+                Phrase.Write(writer, goal.Title);
+                Phrase.Write(writer, goal.Hint);
+                writer.Write(goal.Place.HasValue);
+                writer.Write(goal.Place ?? Vector2.zero);
+                writer.Write((byte)goal.Steps.Count);
+                foreach (GoalStep step in goal.Steps) {
+                    Phrase.Write(writer, step.Title);
+                }
+            }
+        }
+
+        private void ReadGoals(SharedReader reader) {
+            _current.Clear();
+            int count = reader.ReadByte();
+            for (int i = 0; i < count; i++) {
+                Goal goal = new() { Race = (Race)reader.ReadByte(), IsFromState = reader.ReadBoolean(), Title = Phrase.Read(reader), Hint = Phrase.Read(reader) };
+                bool hasPlace = reader.ReadBoolean();
+                Vector2 place = reader.ReadPosition();
+                goal.Place = hasPlace ? place : null;
+                int steps = reader.ReadByte();
+                for (int j = 0; j < steps; j++) {
+                    goal.Steps.Add(new GoalStep { Title = Phrase.Read(reader), Target = 1 });
+                }
+
+                _current.Add(goal);
+            }
+
+            ApplyProgress();
+            Changed?.Invoke();
+        }
+
+        private void WriteProgress(SharedWriter writer) {
+            int count = 0;
+            foreach (Goal goal in _current) {
+                count += goal.Steps.Count;
+            }
+
+            writer.Write((ushort)count);
+            foreach (Goal goal in _current) {
+                foreach (GoalStep step in goal.Steps) {
+                    writer.Write(step.Progress);
+                    writer.Write(step.Target);
+                }
+            }
+        }
+
+        private void ReadProgress(SharedReader reader) {
+            _progress.Clear();
+            int count = reader.ReadUInt16();
+            for (int i = 0; i < count; i++) {
+                _progress.Add((reader.ReadInt32(), reader.ReadInt32()));
+            }
+
+            ApplyProgress();
+            Changed?.Invoke();
+        }
+
+        // Счёт идёт подряд по всем шагам показанных целей. Счёт от другого списка не подходит, свой придёт следом
+        private void ApplyProgress() {
+            List<GoalStep> steps = new();
+            foreach (Goal goal in _current) {
+                steps.AddRange(goal.Steps);
+            }
+
+            if (steps.Count != _progress.Count) {
+                return;
+            }
+
+            for (int i = 0; i < steps.Count; i++) {
+                (steps[i].Progress, steps[i].Target) = _progress[i];
+            }
         }
 
         public void Dispose() {

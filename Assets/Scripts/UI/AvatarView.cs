@@ -35,7 +35,7 @@ public class AvatarView : MonoBehaviour, IPointerDownHandler {
     }
 
     public void UpdateData() {
-        if (_settler.Data.Dead) {
+        if (_settler == null || _settler.Data.Dead) {
             Destroy(gameObject);
             return;
         }

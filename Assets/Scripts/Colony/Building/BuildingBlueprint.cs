@@ -31,7 +31,8 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     public bool WasBuilded;
 
     public bool IsPlaced;
-    private bool _canPlace;
+    private bool? _canPlace;
+    private Vector3? _sentPosition;
     private int _buildPoints, _neededBuildPoints;
 
     // Каждый удар добавляет пачку пикселей за несколько резких кадров
@@ -73,6 +74,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
 
     private readonly List<WorkplaceCellView> _workplaceCells = new();
     private WorkplaceGuard _guard;
+    private int _guardedBlueprints;
     private IUpdateService _update;
     private IGridService _grid;
     private GridObject _gridObject;
@@ -101,6 +103,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         IsPlaced = false;
         var cnfg = BuildingRecipeConfig.Find(ServiceLocator.Container.Single<IConfigsProvider>().GetAll<BuildingRecipeConfig>(), biuldingName);
         Init(cnfg);
+        _buildingService.StartPlacing(this);
     }
 
     public void Init(BuildingRecipeConfig config) {
@@ -249,6 +252,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
             _grid.Unplan(_gridObject);
         }
 
+        _buildingService.CancelBlueprint(this);
         base.OnDestroy();
     }
 
@@ -261,18 +265,39 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
             FitTo(area);
         }
 
+        if (_sentPosition == newPosition) {
+            return;
+        }
+
+        // Свой чертёж идёт за курсором сразу, не дожидаясь хоста
+        _sentPosition = newPosition;
+        transform.position = newPosition;
         MoveToMouseServerRpc(newPosition);
     }
 
     [ServerRpc(RequireOwnership = false)]
     private void MoveToMouseServerRpc(Vector3 newPosition) {
+        if (!IsPlaced) {
+            MoveTo(newPosition);
+        }
+    }
+
+    private void MoveTo(Vector3 newPosition) {
         UpdatePosClientRpc(newPosition);
         _gridObject.UpdatePosition();
     }
 
     [ClientRpc]
     private void UpdatePosClientRpc(Vector3 newPosition) {
+        // Собственный курсор второго игрока уже дальше, чем этот ответ
+        if (!IsHost && _networkService.MyRace.Value == _placedByRace) {
+            return;
+        }
+
         transform.position = newPosition;
+        if (_placement != null && _placement.TryFit(Vector2Int.RoundToInt(newPosition), out RectInt area)) {
+            FitTo(area);
+        }
     }
 
     private Vector3 AdjustPositionToGrid(Vector3 position) {
@@ -280,8 +305,16 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void CheckObstacles() {
-        _guard ??= new WorkplaceGuard(_grid, _buildingService.Blueprints);
-        SetCanPlaceClientRpc(_placement == null ? _grid.CanBuild(_gridObject) && _guard.Allows(_gridObject, GetWorkplaces()) && _guard.KeepsPassages(_gridObject) : CanFitHere());
+        // Пока выбирали место, второй игрок мог поставить свой чертёж
+        if (_guard == null || _buildingService.Blueprints.Count > _guardedBlueprints) {
+            _guard = new WorkplaceGuard(_grid, _buildingService.Blueprints);
+            _guardedBlueprints = _buildingService.Blueprints.Count;
+        }
+
+        bool canPlace = _placement == null ? _grid.CanBuild(_gridObject) && _guard.Allows(_gridObject, GetWorkplaces()) && _guard.KeepsPassages(_gridObject) : CanFitHere();
+        if (_canPlace != canPlace) {
+            SetCanPlaceClientRpc(canPlace);
+        }
     }
 
     private bool CanFitHere() {
@@ -310,29 +343,45 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     private void TryPlaceBuildingBlueprint() {
-        if (!_canPlace) {
-            if (IsHost && _placement == null && _grid.CanBuild(_gridObject)) {
-                bool isPassage = _guard.Allows(_gridObject, GetWorkplaces());
-                ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, isPassage ? "Здесь единственный проход" : "Здесь стоит работник, место занято", transform.position,
-                    isPassage ? "Мебель запрёт поселенцев. Оставьте им дорогу" : "К станкам и кроватям нужно подойти. Поставьте чертёж рядом");
-            }
-
-            return;
+        // Можно ли здесь ставить, точно знает хост, он же и объяснит отказ
+        if (!IsHost) {
+            PlaceAtServerRpc(transform.position);
+        } else if (_canPlace == true) {
+            Place();
+        } else {
+            ExplainRefusal();
         }
-
-        Place();
-    }
-
-    private void Place() {
-        PlaceServerRpc();
     }
 
     [ServerRpc(RequireOwnership = false)]
-    private void PlaceServerRpc() {
+    private void PlaceAtServerRpc(Vector3 position) {
+        if (IsPlaced) {
+            return;
+        }
+
+        MoveTo(position);
+        CheckObstacles();
+        if (_canPlace == true) {
+            Place();
+        } else {
+            ExplainRefusal();
+        }
+    }
+
+    private void ExplainRefusal() {
+        if (_placement != null || !_grid.CanBuild(_gridObject)) {
+            return;
+        }
+
+        bool isPassage = _guard.Allows(_gridObject, GetWorkplaces());
+        ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, isPassage ? "Здесь единственный проход" : "Здесь стоит работник, место занято", transform.position,
+            isPassage ? "Мебель запрёт поселенцев. Оставьте им дорогу" : "К станкам и кроватям нужно подойти. Поставьте чертёж рядом", _placedByRace);
+    }
+
+    private void Place() {
         _update.Unregister(this);
-        _buildingService.PlaceBlueprint(this);
-        MoveToMouseServerRpc(transform.position);
-        SetPlacedClientRpc();
+        MoveTo(transform.position);
+        SetPlacedClientRpc(transform.position);
 
         if (DevFlags.IsInstaBuild) {
             _buildPoints += 100000;
@@ -351,13 +400,16 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         reach.Refresh();
         if (!reach.CanReach(_commandTarget, _placedByRace)) {
             ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, Localization.Get("Не дойти: {0}", Localization.Get(reach.GetObstacle(_commandTarget))), transform.position,
-                "Чертёж остаётся: как только путь откроется, его построят");
+                "Чертёж остаётся: как только путь откроется, его построят", _placedByRace);
         }
     }
 
     [ClientRpc]
-    private void SetPlacedClientRpc() {
+    private void SetPlacedClientRpc(Vector3 position) {
         IsPlaced = true;
+        _buildingService.PlaceBlueprint(this);
+        // Поставить могли туда, где курсор был мгновение назад
+        transform.position = position;
         _gridObject.UpdatePosition();
         _grid.Plan(_gridObject, _buildingPrefab.GetComponent<GridObject>().Obstacle);
         _clickCollider.enabled = true;
@@ -367,11 +419,16 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     public void CancelPlacement() {
-        CancelPlacementServerRpc();
+        CancelPlacementServerRpc(IsPlaced);
     }
 
+    // Просьба убрать чертёж из курсора могла разминуться с установкой: стоящий от неё не пропадёт
     [ServerRpc(RequireOwnership = false)]
-    private void CancelPlacementServerRpc() {
+    private void CancelPlacementServerRpc(bool wasPlaced) {
+        if (wasPlaced != IsPlaced) {
+            return;
+        }
+
         _update.Unregister(this);
         _buildingService.CancelBlueprint(this);
         Destroy(gameObject);

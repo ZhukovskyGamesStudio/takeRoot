@@ -1,24 +1,79 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UniRx;
 using UnityEngine;
 
-public class TimeScaleService : ITimeScaleService {
-    private TimeScaleConfig _config;
+// Скорость одна на двоих: меньшая из выбранных. Считает её хост, у второго игрока время идёт так же, как у хоста
+public class TimeScaleService : ITimeScaleService, IDisposable {
+    private const string SharedKey = "game speed";
+    private const float ShareInterval = 0.1f, SpeedStep = 0.01f;
+
+    private readonly TimeScaleConfig _config;
+    private readonly INetworkService _network;
+    private readonly IPartnerService _partner;
 
     private TimeMachine _timeMachine;
 
     private Dictionary<Race, GameSpeedType> _selectedSpeeds = new();
 
-    public TimeScaleService(IConfigsProvider configProvider) {
+    // Скорость, которая вернётся после вопроса
+    private float? _heldSpeed;
+
+    public TimeScaleService(IConfigsProvider configProvider, INetworkService network, IPartnerService partner, ISharingService sharing) {
+        _network = network;
+        _partner = partner;
         _config = configProvider.Get<TimeScaleConfig>();
         _selectedSpeeds[Race.Plants] = GameSpeedType.Normal;
         _selectedSpeeds[Race.Robots] = GameSpeedType.Normal;
+        sharing.Share(SharedKey, Write, Read, ShareInterval);
+        partner.Left += OnPartnerLeft;
+    }
+
+    public void Dispose() {
+        _partner.Left -= OnPartnerLeft;
+    }
+
+    private void Write(SharedWriter writer) {
+        writer.WriteRounded(Time.timeScale, SpeedStep);
+        writer.Write((byte)_selectedSpeeds[Race.Plants]);
+        writer.Write((byte)_selectedSpeeds[Race.Robots]);
+    }
+
+    private void Read(SharedReader reader) {
+        Time.timeScale = reader.ReadRounded(SpeedStep);
+        _selectedSpeeds[Race.Plants] = (GameSpeedType)reader.ReadByte();
+        _selectedSpeeds[Race.Robots] = (GameSpeedType)reader.ReadByte();
+    }
+
+    // Его выбор больше никого не держит
+    private void OnPartnerLeft() {
+        if (_network.IsHost) {
+            SetTimeScale(_selectedSpeeds[_network.MyRace.Value], _network.MyRace.Value);
+        }
+    }
+
+    public void Hold() {
+        _heldSpeed = Mathf.Max(1f, Time.timeScale);
+        Time.timeScale = 0f;
+    }
+
+    public void Release() {
+        Time.timeScale = _heldSpeed ?? 1f;
+        _heldSpeed = null;
+    }
+
+    private void SetSpeed(float speed) {
+        if (_heldSpeed.HasValue) {
+            _heldSpeed = speed;
+        } else {
+            NetworkDataHolder.Instance.SetGameSpeedClientRpc(speed);
+        }
     }
 
     private void Pause() {
         IsReadyForPause.Value = false;
-        NetworkDataHolder.Instance.SetGameSpeedClientRpc(0);
+        SetSpeed(0f);
         _timeMachine.Use();
     }
 
@@ -46,28 +101,27 @@ public class TimeScaleService : ITimeScaleService {
     }
 
     public void SetTimeScale(GameSpeedType type, Race race) {
+        // Пауза стоит заряда машины времени. Кто уже на паузе, за ту же паузу второй раз не платит
+        bool isPauseKept = type == GameSpeedType.Paused && _selectedSpeeds[race] == GameSpeedType.Paused;
+        if (type == GameSpeedType.Paused && !isPauseKept && !IsReadyForPause.Value) {
+            Debug.Log("Not ready to pause");
+            return;
+        }
+
         SetTimeScaleOnly(type, race);
 
         // Скорость выбирают оба игрока, а в соло второй возражать не может
-        if (DevFlags.IsFakeOnline) {
+        if (!_partner.HasPartner) {
             SetTimeScaleOnly(type, race.GetOther());
         }
 
         GameSpeedType min = _selectedSpeeds.Values.OrderBy(v => (int)v).First();
 
-        if (min == GameSpeedType.Paused && !IsReadyForPause.Value) {
-            Debug.Log("Not ready to pause");
-            return;
-        }
-
-        if (min == GameSpeedType.Paused) {
-            Debug.Log("Ready to pause");
+        if (min != GameSpeedType.Paused) {
+            SetSpeed(_config.TimeScales[min]);
+        } else if (type == GameSpeedType.Paused && !isPauseKept) {
             Pause();
-            return;
         }
-
-        NetworkDataHolder.Instance.SetGameSpeedClientRpc(_config.TimeScales[min]);
-        NetworkDataHolder.Instance.SetSelectedTimeScaleClientRpc(type,race);
     }
 
     public GameSpeedType GetTimeScale(Race race) {

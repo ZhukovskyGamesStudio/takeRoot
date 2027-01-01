@@ -4,19 +4,23 @@ using UnityEngine;
 namespace Survival {
     // Следы: по ним видно, где ходит медведь, ещё до встречи с ним
     public class BearTracks {
+        private const string StepKey = "bear step";
         private const int MaxTracks = 240, OrderOnGround = -40;
         private const float StepLength = 1.6f, HalfWidth = 0.25f, PairGap = 0.55f;
 
         private readonly DenConfig _config;
         private readonly BearGround _ground;
+        private readonly ISharingService _sharing;
         private readonly Transform _root;
         private readonly Queue<SpriteRenderer> _tracks = new();
         private Vector2 _last;
         private bool _isLeftPaw;
 
-        public BearTracks(DenConfig config, BearGround ground) {
+        public BearTracks(DenConfig config, BearGround ground, ISharingService sharing) {
             _config = config;
             _ground = ground;
+            _sharing = sharing;
+            _sharing.Listen(StepKey, r => Step(r.ReadPosition(), r.ReadPosition(), r.ReadBoolean()));
             _root = new GameObject("BearTracks").transform;
         }
 
@@ -27,7 +31,16 @@ namespace Survival {
 
             Vector2 direction = (position - _last).normalized;
             _last = position;
-            _isLeftPaw = !_isLeftPaw;
+            Step(position, direction, !_isLeftPaw);
+            _sharing.Tell(StepKey, w => {
+                w.Write(position);
+                w.Write(direction);
+                w.Write(_isLeftPaw);
+            });
+        }
+
+        private void Step(Vector2 position, Vector2 direction, bool isLeftPaw) {
+            _isLeftPaw = isLeftPaw;
             // Задняя лапа ступает сразу за передней: следы идут парами
             Vector2 aside = new Vector2(-direction.y, direction.x) * (_isLeftPaw ? HalfWidth : -HalfWidth);
             Put(position + aside, direction);

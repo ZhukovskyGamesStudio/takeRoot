@@ -10,8 +10,8 @@ public class BuildingService : IBuildingService {
     private List<BuildingBlueprint> _blueprints = new List<BuildingBlueprint>();
     public IReadOnlyList<BuildingBlueprint> Blueprints => _blueprints;
 
-    private BuildingBlueprint _placing;
-    public bool IsPlacing => _placing != null;
+    private readonly Dictionary<Race, BuildingBlueprint> _placing = new();
+    public bool IsPlacing => GetPlacing(_networkService.MyRace.Value) != null;
 
     public BuildingService(IConfigsProvider configsProvider, INetworkService networkService) {
         _networkService = networkService;
@@ -45,34 +45,38 @@ public class BuildingService : IBuildingService {
             return;
         }
 
-        if (IsPlacing) {
-            if (_placing.PlacedByRace != placedByRace) {
-                Debug.Log("CreateBuildingBlueprint cancelled, the other player is placing a building");
-                return;
-            }
-
-            // Игрок передумал и выбрал другую постройку
-            _placing.CancelPlacement();
+        // Игрок передумал и выбрал другую постройку
+        BuildingBlueprint previous = GetPlacing(placedByRace);
+        if (previous != null) {
+            previous.CancelPlacement();
         }
 
-        BuildingBlueprint blueprint = _networkService.InstantiateAndSpawn(_prefab);
-        _placing = blueprint;
-        blueprint.InitClientRpc(buildingName, placedByRace);
+        _networkService.InstantiateAndSpawn(_prefab).InitClientRpc(buildingName, placedByRace);
+    }
+
+    public void StartPlacing(BuildingBlueprint blueprint) {
+        _placing[blueprint.PlacedByRace] = blueprint;
     }
 
     public void PlaceBlueprint(BuildingBlueprint blueprint) {
         _blueprints.Add(blueprint);
-        _placing = null;
+        StopPlacing(blueprint);
     }
 
     public void CancelBlueprint(BuildingBlueprint blueprint) {
         _blueprints.Remove(blueprint);
-        if (_placing == blueprint) {
-            _placing = null;
-        }
+        StopPlacing(blueprint);
     }
 
     public void Build(BuildingBlueprint blueprint) {
         _blueprints.Remove(blueprint);
+    }
+
+    private BuildingBlueprint GetPlacing(Race race) => _placing.GetValueOrDefault(race);
+
+    private void StopPlacing(BuildingBlueprint blueprint) {
+        if (GetPlacing(blueprint.PlacedByRace) == blueprint) {
+            _placing.Remove(blueprint.PlacedByRace);
+        }
     }
 }

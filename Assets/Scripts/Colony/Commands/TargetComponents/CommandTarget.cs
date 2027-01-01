@@ -42,6 +42,7 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
     private WaterLevel _waterLevel;
     private GridObject _gridObject;
     private Coroutine _refusal;
+    private bool _isBlocked;
     private IFogOfWarService _fog;
     private IGridService _grid;
 
@@ -187,7 +188,16 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
         }
     }
 
+    // Дойдут ли до предмета, знает только хост
     public void SetBlocked(bool isBlocked) {
+        if (_isBlocked != isBlocked) {
+            SetBlockedClientRpc(isBlocked);
+        }
+    }
+
+    [ClientRpc]
+    private void SetBlockedClientRpc(bool isBlocked) {
+        _isBlocked = isBlocked;
         PlannedJob?.SetBlocked(isBlocked);
     }
 
@@ -247,7 +257,8 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
     }
 
     [ServerRpc(RequireOwnership = false)]
-    public void TrySetJobServerRpc(JobType job, Race race) {
+    public void TrySetJobServerRpc(JobType job, Race race, ServerRpcParams rpc = default) {
+        race = NetworkDataHolder.GetRaceOf(rpc, race);
         if (Data.HasJob) {
             return;
         }
@@ -271,6 +282,7 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
     private void ChangePlannedJobClientRpc(JobType job, Race race) {
         // Клиент узнаёт о приказе только отсюда
         Data.CurrentJob = job;
+        Data.RacePlacedBy = race;
         PlannedJob.SetJob(job);
     }
 

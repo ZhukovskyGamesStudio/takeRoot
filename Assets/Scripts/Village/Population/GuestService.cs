@@ -52,9 +52,9 @@ namespace Survival {
                 ? "К дому вышло одинокое растение: {0}. Просится жить с вами.\n\nЛишние руки пригодятся, но каждому растению нужны вода, тёплое место и кровать."
                 : "К дому пришёл одинокий робот: {0}. Просится жить с вами.\n\nЛишние руки пригодятся, но каждому роботу нужны ток, прохлада и место для сна.";
             _dialogs.Show(new SurvivalDialog {
-                Title = Localization.Get("Гость"),
-                Text = Localization.Get(text, subrace.GetNameKey()),
-                Answers = new[] { Localization.Get("Принять"), Localization.Get("Отказать") },
+                Title = Phrase.Of("Гость"),
+                Text = Phrase.Of(text, subrace.GetNameKey()),
+                Answers = new Phrase[] { Phrase.Of("Принять"), Phrase.Of("Отказать") },
                 OnAnswer = answer => {
                     if (answer == 0) {
                         _population.Spawn(subrace, _places.Approach[Random.Range(0, _places.Approach.Count)], SettlerOrigin.Guest);

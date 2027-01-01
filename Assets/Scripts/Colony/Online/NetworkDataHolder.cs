@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CodeBase.Services;
+using Cysharp.Threading.Tasks;
 using LevelGeneration;
 using Unity.Netcode;
 using UnityEngine;
@@ -17,6 +18,9 @@ public class NetworkDataHolder : NetworkBehaviour {
     public SelectRaceNetworkData SelectRaceData;
     public MainGameNetworkData MainGameNetworkData;
     public ResearchNetworkData ResearchNetworkData;
+
+    private bool _isPartnerPrepared;
+
     private void Awake() {
         Instance = this;
         IsCreated = true;
@@ -29,18 +33,46 @@ public class NetworkDataHolder : NetworkBehaviour {
         MainGameNetworkData.ClientRace.Value = Race.None;
         SelectRaceData.HostReady.Value = false;
         SelectRaceData.ClientReady.Value = false;
+        SelectRaceData.IsEntering.Value = false;
+        SelectCity(-1);
+    }
+
+    // Только хост
+    public void SelectCity(int seed) {
+        SelectRaceData.Cell.Value = SelectRaceNetworkData.NoCell;
+        SelectRaceData.CitySeed.Value = seed;
     }
 
     public bool IsHost => NetworkManager.Singleton.IsHost;
 
     [ServerRpc(RequireOwnership = false)]
     public void ChooseClientRaceServerRpc(int client, Race race) {
+        if (SelectRaceData.IsEntering.Value) {
+            return;
+        }
+
         (client == 1 ? MainGameNetworkData.HostRace : MainGameNetworkData.ClientRace).Value = race;
+        // Договаривались о другом
+        SelectRaceData.HostReady.Value = SelectRaceData.ClientReady.Value = false;
     }
 
     [ServerRpc(RequireOwnership = false)]
-    public void SetClientReadyServerRpc(int client) {
-        (client == 1 ? SelectRaceData.HostReady : SelectRaceData.ClientReady).Value = true;
+    public void SetClientReadyServerRpc(int client, bool isReady) {
+        if (SelectRaceData.IsEntering.Value) {
+            return;
+        }
+
+        Race host = MainGameNetworkData.HostRace.Value, other = MainGameNetworkData.ClientRace.Value;
+        bool canBeReady = host != Race.None && other != Race.None && host != other;
+        (client == 1 ? SelectRaceData.HostReady : SelectRaceData.ClientReady).Value = isReady && canBeReady;
+    }
+
+    // seed — на какой город смотрел игрок: пока просьба шла, хост мог открыть другой
+    [ServerRpc(RequireOwnership = false)]
+    public void SelectCellServerRpc(int seed, Vector2Int cell) {
+        if (SelectRaceData.CitySeed.Value == seed && !SelectRaceData.IsEntering.Value) {
+            SelectRaceData.Cell.Value = cell;
+        }
     }
 
     public static Race GetRace() {
@@ -51,11 +83,38 @@ public class NetworkDataHolder : NetworkBehaviour {
         return NetworkManager.Singleton.IsHost ? Instance.MainGameNetworkData.ClientRace.Value : Instance.MainGameNetworkData.HostRace.Value;
     }
 
+    // Чья это просьба. Сам хост просит и за поселенцев второго игрока, а в соло за обе расы, поэтому ему верим на слово
+    public static Race GetRaceOf(ServerRpcParams rpc, Race claimed) {
+        return rpc.Receive.SenderClientId == NetworkManager.ServerClientId ? claimed : Instance.MainGameNetworkData.ClientRace.Value;
+    }
+
     // Оба игрока строят город сами, по сети идут только его номер и клетка
     [ClientRpc]
     public void SelectCellClientRpc(int citySeed, Vector2Int cell) {
         LevelSelection.SelectCell(citySeed, cell);
         DistrictStorage.Prepare(citySeed, cell);
+        if (IsHost) {
+            _isPartnerPrepared = false;
+        } else {
+            ReportPrepared(citySeed, cell).Forget();
+        }
+    }
+
+    // Постройка города надолго останавливает хост, и недоподключившийся второй игрок за это время отвалился бы.
+    // Поэтому сцену открываем, когда планы готовы у обоих
+    public bool AreBothPrepared => _isPartnerPrepared && DistrictStorage.IsPrepared(LevelSelection.CitySeed, LevelSelection.Cell);
+
+    private async UniTask ReportPrepared(int citySeed, Vector2Int cell) {
+        await UniTask.WaitUntil(() => DistrictStorage.IsPrepared(citySeed, cell));
+        ReportPreparedServerRpc(citySeed, cell);
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    private void ReportPreparedServerRpc(int citySeed, Vector2Int cell) {
+        // Пока второй считал, могли выбрать другую клетку
+        if (citySeed == LevelSelection.CitySeed && cell == LevelSelection.Cell) {
+            _isPartnerPrepared = true;
+        }
     }
 
     [ClientRpc]
@@ -73,13 +132,9 @@ public class NetworkDataHolder : NetworkBehaviour {
         ServiceLocator.Container.Single<IIngameTimeService>()?.SetTime(day, timeOfDayInSeconds);
     }
 
-    [ClientRpc]
-    public void SetSelectedTimeScaleClientRpc(GameSpeedType type, Race race) {
-        ServiceLocator.Container.Single<ITimeScaleService>().SetTimeScaleOnly(type, race);
-    }
-
     [ServerRpc(RequireOwnership = false)]
-    public void OrderExploreServerRpc(Race race, Vector2Int cell) {
+    public void OrderExploreServerRpc(Race race, Vector2Int cell, ServerRpcParams rpc = default) {
+        race = GetRaceOf(rpc, race);
         if (ServiceLocator.Container.Single<IExplorationService>().TryAddOrder(race, cell)) {
             ShowExploreMarkClientRpc(race, cell);
         } else {
@@ -93,7 +148,8 @@ public class NetworkDataHolder : NetworkBehaviour {
     }
 
     [ServerRpc(RequireOwnership = false)]
-    public void CancelExploreServerRpc(Race race, Vector2Int cell) {
+    public void CancelExploreServerRpc(Race race, Vector2Int cell, ServerRpcParams rpc = default) {
+        race = GetRaceOf(rpc, race);
         if (ServiceLocator.Container.Single<IExplorationService>().RemoveOrder(race, cell)) {
             HideExploreMarkClientRpc(race, cell);
         }

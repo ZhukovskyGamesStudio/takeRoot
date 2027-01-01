@@ -7,6 +7,7 @@ namespace Survival {
     // Артефакты: рождаются у аномалий, особенно после странных погод, и меняют комнату, где лежат.
     // Польза у каждого своя, и цена тоже: уголёк сушит и мешает спать, капля разводит сырость, искра не даёт уснуть, бусина усыпляет за работой
     public class ArtifactService : IService, IUpdatable, IThoughtSource {
+        private const string BornKey = "artifact born";
         private const float Interval = 2f;
         private const int FirstStrangeWeather = 100;
 
@@ -21,6 +22,8 @@ namespace Survival {
         private readonly IConfigsProvider _configs;
         private readonly DangerClock _clock;
         private readonly DangerNews _news;
+        private readonly ISharingService _sharing;
+        private readonly bool _isHost;
 
         private readonly List<PointSource> _sources = new();
         private readonly Dictionary<Room, Dictionary<ResourceType, float>> _byRoom = new();
@@ -28,7 +31,9 @@ namespace Survival {
         private bool _wasStrange;
 
         public ArtifactService(AnomalyConfig config, IUpdateService update, INetworkService network, IAnomalyService anomalies, IWeatherService weather, IRoomService rooms,
-            IMoodService mood, IResourceManager resources, IStorageService storages, IGridService grid, IConfigsProvider configs, DangerClock clock, DangerNews news) {
+            IMoodService mood, IResourceManager resources, IStorageService storages, IGridService grid, IConfigsProvider configs, DangerClock clock, DangerNews news, ISharingService sharing) {
+            _sharing = sharing;
+            _isHost = network.IsHost;
             _config = config;
             _update = update;
             _anomalies = anomalies;
@@ -43,9 +48,8 @@ namespace Survival {
             _nextBirth = config.ArtifactEveryDays * 24f * Random.Range(0.6f, 1f);
             mood.AddSource(this);
             storages.AddTaboo((type, storage) => IsChilling(type, Vector2Int.RoundToInt(storage.transform.position)));
-            if (network.IsHost) {
-                _update.Register(this);
-            }
+            _sharing.Listen(BornKey, r => HideAmount(r.ReadCell(), (ResourceType)r.ReadInt32()));
+            _update.Register(this);
         }
 
         public void Update() {
@@ -54,7 +58,10 @@ namespace Survival {
             }
 
             _nextTick = Time.time + Interval;
-            GiveBirth();
+            if (_isHost) {
+                GiveBirth();
+            }
+
             FindArtifacts();
         }
 
@@ -92,6 +99,10 @@ namespace Survival {
                 if (anomaly.Contains(cell) && !_grid.IsOccupiedPos(cell.x, cell.y)) {
                     _resources.SpawnResource(new Vector3(cell.x, cell.y), type, 1);
                     HideAmount(cell, type);
+                    _sharing.Tell(BornKey, w => {
+                        w.Write(cell);
+                        w.Write((int)type);
+                    });
                     return cell;
                 }
             }

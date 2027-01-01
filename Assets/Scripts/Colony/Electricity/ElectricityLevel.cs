@@ -32,6 +32,8 @@ public class ElectricityLevel : NetworkBehaviour, IWorkplace, IChargingPlace {
     [SerializeField]
     private Progress _linkedProgress;
 
+    private RoughLevel _sent;
+
     [HideInInspector]
     public ReactiveProperty<float> CurrentElectricity = new();
 
@@ -42,7 +44,9 @@ public class ElectricityLevel : NetworkBehaviour, IWorkplace, IChargingPlace {
         CurrentElectricity.Value += amount;
         CurrentElectricity.Value = Math.Clamp(CurrentElectricity.Value, 0, maxElectricity);
         TryUpdateLinkedProgress();
-        SyncElectricityClientRpc(CurrentElectricity.Value);
+        if (_sent.TrySend(CurrentElectricity.Value, maxElectricity)) {
+            SyncElectricityClientRpc(CurrentElectricity.Value);
+        }
     }
 
     [ClientRpc]

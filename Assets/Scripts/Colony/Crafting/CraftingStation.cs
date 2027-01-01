@@ -109,20 +109,36 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
 
     // Своему делу станции нужны материалы не по рецепту
     public void SetRequired(IEnumerable<ResourceData> cost) {
-        foreach (ResourceType type in StationData.RequiredResources.Keys.ToList()) {
+        Dictionary<ResourceType, int> before = new(StationData.RequiredResources);
+        foreach (ResourceType type in before.Keys) {
             StationData.RequiredResources[type] = 0;
         }
 
         foreach (ResourceData item in cost) {
             StationData.RequiredResources[item.ResourceType] = item.Amount;
         }
+
+        SyncRequired(before);
+    }
+
+    private void SyncRequired(Dictionary<ResourceType, int> before) {
+        foreach ((ResourceType type, int amount) in before) {
+            if (StationData.RequiredResources[type] != amount) {
+                SetRequiredClientRpc(type, StationData.RequiredResources[type]);
+            }
+        }
+    }
+
+    [ClientRpc]
+    private void SetRequiredClientRpc(ResourceType type, int amount) {
+        StationData.RequiredResources[type] = amount;
     }
 
     public bool HasRequired => StationData.RequiredResources.All(r => StationData.ResourceStorage[r.Key] >= r.Value);
 
     public void ConsumeRequired() {
         foreach ((ResourceType type, int amount) in StationData.RequiredResources.Where(r => r.Value > 0).ToList()) {
-            StationData.RequiredResources[type] = 0;
+            SetRequiredClientRpc(type, 0);
             SetResourceClientRpc(type, StationData.ResourceStorage[type] - amount);
         }
     }
@@ -180,7 +196,7 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
         var resource = StationData.CurrentRecipe.ResultingResource;
         foreach (ResourceData requiredResources in StationData.CurrentRecipe.RequiredResources) {
             StationData.ResourceStorage[requiredResources.ResourceType] -= requiredResources.Amount;
-            StationData.RequiredResources[requiredResources.ResourceType] -= requiredResources.Amount;
+            SetRequiredClientRpc(requiredResources.ResourceType, StationData.RequiredResources[requiredResources.ResourceType] - requiredResources.Amount);
             SetResourceClientRpc(requiredResources.ResourceType, StationData.ResourceStorage[requiredResources.ResourceType]);
         }
 
@@ -188,7 +204,7 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
             StationData.CurrentRecipe.ResultingResource.Amount);
         StationData.CurrentRecipeCraftingPoints = 0;
         StationData.CurrentRecipe = null;
-        _progressData.ProgressData.InfoViewEnabled = false;
+        SetProgressDataClientRpc(false, _progressData.ProgressData.Needed, _progressData.ProgressData.Title);
         _progressData.ProgressData.Progress.Value = 0;
         SyncCraftingPointsClientRpc(StationData.CurrentRecipeCraftingPoints);
 
@@ -225,7 +241,9 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
 
     [ServerRpc(RequireOwnership = false)]
     private void AddRecipeServerRpc(ResourceType recipeRes) {
+        Dictionary<ResourceType, int> before = new(StationData.RequiredResources);
         StationData.AddRecipe(recipeRes);
+        SyncRequired(before);
         SetRecipeAmountClientRpc(recipeRes, StationData.RecipesToCraft[recipeRes]);
     }
 
@@ -235,7 +253,9 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
 
     [ServerRpc(RequireOwnership = false)]
     private void RemoveRecipeServerRpc(ResourceType recipeRes) {
+        Dictionary<ResourceType, int> before = new(StationData.RequiredResources);
         StationData.RemoveRecipe(recipeRes);
+        SyncRequired(before);
         SetRecipeAmountClientRpc(recipeRes, StationData.RecipesToCraft[recipeRes]);
     }
 

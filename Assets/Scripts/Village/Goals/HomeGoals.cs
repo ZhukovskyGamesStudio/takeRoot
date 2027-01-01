@@ -54,20 +54,20 @@ namespace Survival {
                 return false;
             }
 
-            string title = Localization.Get(isRunning ? "Воды на {0} дн., а водопровод скоро пересохнет" : "Воды на {0} дн., а водопровода нет", Format(days));
-            string hint = Localization.Get("Под открытым небом бак сам собирает дождь и снег, а кулеры наполняются из него. В мороз вода в нём замерзает, но не пропадает: весной оттает. В доме бак не замёрзнет, зато и дождя не поймает. Пока лежит снег, растения топят его сами, но к весне он сойдёт.");
+            Phrase title = Phrase.Of(isRunning ? "Воды на {0} дн., а водопровод скоро пересохнет" : "Воды на {0} дн., а водопровода нет", Format(days));
+            Phrase hint = Phrase.Of("Под открытым небом бак сам собирает дождь и снег, а кулеры наполняются из него. В мороз вода в нём замерзает, но не пропадает: весной оттает. В доме бак не замёрзнет, зато и дождя не поймает. Пока лежит снег, растения топят его сами, но к весне он сойдёт.");
             List<WaterTank> outdoors = ActiveObjects<WaterTank>.All.Where(t => _rooms.Get(Vector2Int.RoundToInt(t.transform.position)).IsOutdoors).ToList();
             if (outdoors.Count == 0) {
                 string step = _research.IsResearched(Research.OwnWater) ? "поставить бак под открытым небом" : "изучить «Свою воду»: она открывает бак";
-                return goal.Show(title, Localization.Get(step), hint, HouseSearch.GetEntrance(_houses.HomeHouse));
+                return goal.Show(title, Phrase.Of(step), hint, HouseSearch.GetEntrance(_houses.HomeHouse));
             }
 
             // Второй бак нужен, только когда первый уже не вмещает
             float stored = outdoors.Sum(t => t.Stored), capacity = outdoors.Sum(t => t.Capacity);
             Vector2 place = outdoors[0].transform.position;
             return stored < capacity * FullShare
-                ? goal.Show(title, Localization.Get("набрать в баки дождя или снега"), hint, place, Mathf.FloorToInt(stored), Mathf.RoundToInt(capacity))
-                : goal.Show(title, Localization.Get("поставить на улице ещё один бак"), hint, place);
+                ? goal.Show(title, Phrase.Of("набрать в баки дождя или снега"), hint, place, Mathf.FloorToInt(stored), Mathf.RoundToInt(capacity))
+                : goal.Show(title, Phrase.Of("поставить на улице ещё один бак"), hint, place);
         }
 
         private bool LookAtFuel(StateGoal goal) {
@@ -87,9 +87,9 @@ namespace Survival {
             }
 
             Burner weakest = stoves.OrderBy(s => s.HoursLeft).First();
-            return goal.Show(Localization.Get("Топлива не хватит до весны"),
-                Localization.Get("запас на {0} дн., а зимы ещё {1} дн.", Format(fuelDays), Format(winterDays)),
-                Localization.Get("Печка в мороз горит почти без остановки. Уголь лежит в подвалах, доски дают старые шкафы в чужих домах (команда «разобрать»). Генератор ест тот же уголь: решите вместе, что важнее."), weakest.transform.position);
+            return goal.Show(Phrase.Of("Топлива не хватит до весны"),
+                Phrase.Of("запас на {0} дн., а зимы ещё {1} дн.", Format(fuelDays), Format(winterDays)),
+                Phrase.Of("Печка в мороз горит почти без остановки. Уголь лежит в подвалах, доски дают старые шкафы в чужих домах (команда «разобрать»). Генератор ест тот же уголь: решите вместе, что важнее."), weakest.transform.position);
         }
 
         private bool LookAtPlantRoom(StateGoal goal) {
@@ -104,8 +104,8 @@ namespace Survival {
             }
 
             Vector2Int place = _colony.GetMiddle(room);
-            return goal.Show(Localization.Get("В комнате растений холодно"), Localization.Get("сейчас {0} гр., нужно {1}", Mathf.RoundToInt(temperature), Mathf.RoundToInt(_config.WarmRoom)),
-                Localization.Get(_advice.GetForCold(place)), place);
+            return goal.Show(Phrase.Of("В комнате растений холодно"), Phrase.Of("сейчас {0} гр., нужно {1}", Mathf.RoundToInt(temperature), Mathf.RoundToInt(_config.WarmRoom)),
+                Phrase.Of(_advice.GetForCold(place)), place);
         }
 
         // Роботам зимой мешает не холод, а печка соседей и сырость
@@ -119,13 +119,13 @@ namespace Survival {
             Vector2Int place = _colony.GetMiddle(room);
             float temperature = _climate.GetTemperature(room), humidity = _climate.GetHumidity(room);
             if (temperature > comfort.BearableMax - (goal.IsOpen ? SpareDegrees : 0f)) {
-                return goal.Show(Localization.Get("В комнате роботов жарко"), Localization.Get("сейчас {0} гр., нужно не больше {1}", Mathf.RoundToInt(temperature), Mathf.RoundToInt(comfort.BearableMax)),
-                    Localization.Get(_advice.GetForHeat(place)), place);
+                return goal.Show(Phrase.Of("В комнате роботов жарко"), Phrase.Of("сейчас {0} гр., нужно не больше {1}", Mathf.RoundToInt(temperature), Mathf.RoundToInt(comfort.BearableMax)),
+                    Phrase.Of(_advice.GetForHeat(place)), place);
             }
 
             if (humidity > comfort.HumidityBearableMax - (goal.IsOpen ? SpareHumidity : 0f)) {
-                return goal.Show(Localization.Get("В комнате роботов сыро"), Localization.Get("влажность {0}%, нужно не больше {1}%", Mathf.RoundToInt(humidity), Mathf.RoundToInt(comfort.HumidityBearableMax)),
-                    Localization.Get(_advice.GetForDampness(place)), place);
+                return goal.Show(Phrase.Of("В комнате роботов сыро"), Phrase.Of("влажность {0}%, нужно не больше {1}%", Mathf.RoundToInt(humidity), Mathf.RoundToInt(comfort.HumidityBearableMax)),
+                    Phrase.Of(_advice.GetForDampness(place)), place);
             }
 
             return false;
@@ -138,8 +138,8 @@ namespace Survival {
             }
 
             Germinator free = ActiveObjects<Germinator>.All.FirstOrDefault(g => !g.IsGrowing);
-            return free != null && goal.Show(Localization.Get("Проращиватель пустует"), Localization.Get("посадить ещё одного поселенца"),
-                Localization.Get("Семена и земля есть. Росту нужны три дня, тепло и свет: чем раньше посадите, тем раньше появятся лишние руки."), free.transform.position);
+            return free != null && goal.Show(Phrase.Of("Проращиватель пустует"), Phrase.Of("посадить ещё одного поселенца"),
+                Phrase.Of("Семена и земля есть. Росту нужны три дня, тепло и свет: чем раньше посадите, тем раньше появятся лишние руки."), free.transform.position);
         }
 
         private static string Format(float days) => days.ToString("0.#");
