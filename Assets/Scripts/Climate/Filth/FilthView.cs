@@ -7,7 +7,7 @@ namespace Survival {
     public class FilthView {
         // Над коврами (у них −50) и лужами, под мебелью. Каждый вид целиком поверх прошлого: пыль не ложится на землю, а следы видны всегда
         private static readonly (FilthKind kind, int order)[] Layers = { (FilthKind.Litter, -48), (FilthKind.Dirt, -47), (FilthKind.Prints, -46) };
-        private const int PictureSize = 64, CellSize = 32, MaxShift = 5, MaxCameras = 8, ShiftSalt = 21, VariantSalt = 22, WaySalt = 23, WaySize = 4;
+        private const int PictureSize = 64, CellSize = 32, MaxShift = 5, MaxLightShift = 11, VariantStep = 5, MaxCameras = 8, ShiftSalt = 21, WaySalt = 22, WaySize = 4;
         private static readonly int MainTexture = Shader.PropertyToID("_MainTex");
 
         private readonly Dictionary<Vector2Int, FilthChunk> _chunks;
@@ -101,14 +101,17 @@ namespace Survival {
 
         // Сдвиг на целые пиксели и отражения, чтобы сетка клеток не читалась
         private void AddPicture(Vector2Int cell, int row, bool isTrail) {
-            uint shift = CellHash.Get(cell, ShiftSalt), variant = CellHash.Get(cell, VariantSalt);
+            uint shift = CellHash.Get(cell, ShiftSalt);
+            // Тот же рисунок повторяется не ближе чем через четыре клетки
+            int variant = (int)Mathf.Repeat(cell.x + cell.y * VariantStep, _variants);
             // Следы рядом ведут в одну сторону, поэтому отражаются вместе
             uint flip = isTrail ? CellHash.Get(new Vector2Int(cell.x / WaySize, cell.y / WaySize), WaySalt) : shift >> 16;
-            const int range = MaxShift * 2 + 1;
-            Vector2 center = cell + new Vector2((int)(shift % range) - MaxShift, (int)(shift / range % range) - MaxShift) / CellSize;
+            // Одинокое пятнышко первой ступени уходит с середины плитки дальше
+            int reach = row % FilthChunk.MaxLevel == 0 ? MaxLightShift : MaxShift, range = reach * 2 + 1;
+            Vector2 center = cell + new Vector2((int)(shift % (uint)range) - reach, (int)(shift / (uint)range % (uint)range) - reach) / CellSize;
             Vector2 half = Vector2.one * ((float)PictureSize / CellSize / 2f);
             // Строки на листе идут сверху вниз
-            Vector2 min = new((int)(variant % (uint)_variants) * _picture.x, 1f - (row + 1) * _picture.y), max = min + _picture;
+            Vector2 min = new(variant * _picture.x, 1f - (row + 1) * _picture.y), max = min + _picture;
             if ((flip & 1) == 1) {
                 (min.x, max.x) = (max.x, min.x);
             }

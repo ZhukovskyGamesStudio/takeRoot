@@ -8,12 +8,12 @@ from PIL import Image
 import guard  # не даёт писать поверх нарисованного
 import draw
 
-CELL, VARIANTS = 64, 6
+CELL, VARIANTS = 64, 12
 MIDDLE = CELL // 2
 draw.OUT = "Assets/Sprites/Generated/Ground"
 
 # Сухая земля светлее тёмного дерева и темнее светлой плитки: видна на обоих
-FILM, MUD, WET = (126, 104, 74, 80), (116, 92, 63, 118), (89, 69, 48, 136)
+FILM, MUD, WET = (128, 103, 70, 94), (116, 92, 63, 118), (89, 69, 48, 136)
 PAWS, PAWS_SOFT = ((66, 50, 36, 150), (66, 50, 36, 128), (72, 55, 40, 140)), ((94, 75, 54, 120), (94, 75, 54, 96), (94, 75, 54, 108))
 # Пыль темнее светлой плитки и светлее тёмного дерева, край у неё мягкий
 DUST_RIM, DUST, DUST_MID = (132, 124, 112, 42), (126, 118, 106, 84), (109, 101, 89, 132)
@@ -132,9 +132,12 @@ def blot(c, ox, oy, key, radius, film, *marks):
         fill(c, ox, oy, [[inside[y][x] if f[y][x] > .16 else 0 for x in range(CELL)] for y in range(CELL)], limit, tone, least)
 
 
+# Варианты, у которых пятно складывалось во что-то узнаваемое: рыбу, полоску, кольцо, звезду
+RESOWN = {("dirt", 1, 3): 4, ("dirt", 1, 8): 9, ("dirt", 1, 11): 8, ("dirt", 2, 4): 8, ("prints", 2, 9): 7}
+
+
 def dirt(c, ox, oy, level, v):
-    # С прежними числами у этих двоих выходили ровная полоска и квадрат
-    key = ("dirt", level, v + (10 if (level, v) in ((1, 3), (2, 4)) else 0))
+    key = ("dirt", level, v + 20 * RESOWN.get(("dirt", level, v), 0))
     if level == 0:
         blot(c, ox, oy, key, 15, FILM, (9, .68, MUD, 24))
     elif level == 1:
@@ -150,9 +153,10 @@ STAMPS = (
     (".XX...", "XXX.X.", "XX..XX", ".X.X.X", ".XXXX.", ".XXXX.", "..XX.."),
     ("......", "......", "......", "..XX..", ".XXXX.", "..XXX."))
 
-# Путь зверя в каждом варианте: вправо ли идёт, бледный ли, где начало. В двух вариантах следов нет, только пятно.
+# Путь зверя в каждом варианте: вправо ли идёт, бледный ли, где начало. В каждом третьем варианте следов нет, только пятно.
 # Идёт он одной цепочкой в одну сторону: лапы вразнобой складываются в обои
-TRAILS = {0: (False, False, 17, 37), 1: (True, True, 3, 22), 3: (True, False, 4, 16), 5: (False, True, 26, 38)}
+TRAILS = {0: (False, False, 17, 37), 1: (True, True, 3, 22), 3: (True, False, 4, 16), 5: (False, True, 26, 38),
+          6: (True, True, 4, 27), 8: (False, False, 25, 36), 9: (False, True, 14, 38), 11: (True, False, 3, 25)}
 STEP, SIDE = 11, 4
 
 
@@ -168,15 +172,21 @@ def trail(c, ox, oy, level, v):
     for i in range((3, 4, 3)[level]):
         side = SIDE * (i % 2) + int(rnd("side", level, v, i) * 2)
         along = STEP * i + int(rnd("step", level, v, i) * 3) - 1
-        stamp = (0, 1, 0, 2, 3, 0)[int(rnd("stamp", level, v, i) * 6)]
+        stamp = (0, 1, 0, 2, 3 if level else 1, 0)[int(rnd("stamp", level, v, i) * 6)]
         tone = (PAWS_SOFT if is_pale else PAWS)[int(rnd("tone", level, v, i) * 3)]
         paw(c, ox, oy, x + (along if is_right else side), y + (side if is_right else -along), is_right, stamp, tone)
 
 
 def prints(c, ox, oy, level, v):
-    key = ("prints", level, v)
-    if level == 0:
+    key = ("prints", level, v + 20 * RESOWN.get(("prints", level, v), 0))
+    if level == 0 and v in TRAILS:
         blot(c, ox, oy, key, 11, FILM)
+    elif level == 0:
+        # Без следов это потёртость: несколько мазков с просветами
+        f = spread(MIDDLE, MIDDLE, 17, key)
+        gap = [[f[y][x] if noise(x, y, 7, key, "gap") > .42 else 0 for x in range(CELL)] for y in range(CELL)]
+        fill(c, ox, oy, gap, .16, FILM, 10)
+        fill(c, ox, oy, [[noise(x, y, 8, key, "mud") if gap[y][x] > .3 else 0 for x in range(CELL)] for y in range(CELL)], .55, MUD, 10)
     elif level == 1:
         blot(c, ox, oy, key, 20, FILM, (12, .7, MUD, 40))
     else:
@@ -206,7 +216,7 @@ SCRAPS = (
 
 
 # Сколько соринок в каждом варианте: поровну выходит ровная россыпь
-AMOUNTS = (1, 0, 0, 0, 1, 1), (2, 1, 3, 0, 2, 1), (5, 1, 3, 0, 4, 2)
+AMOUNTS = (1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1), (2, 1, 3, 0, 2, 1, 0, 2, 1, 1, 0, 2), (5, 1, 3, 0, 4, 2, 1, 4, 0, 2, 1, 3)
 
 
 def litter(c, ox, oy, level, v):
@@ -218,8 +228,14 @@ def litter(c, ox, oy, level, v):
     if level:
         inside = smudges(f, 13, (key, "mid"))
         fill(c, ox, oy, [[inside[y][x] if f[y][x] > .3 else 0 for x in range(CELL)] for y in range(CELL)], (0, .68, .5)[level], DUST_MID, 60)
-    for shape, x, y in SCRAPS[v][:AMOUNTS[level][v]]:
-        piece(c, ox, oy, x, y, shape, CHIP if shape in (SPLINTER, LONG, STICK, SHORT) else CRUMB if shape in (CRUMBS, FEW, DUSTING) else FLUFF)
+    for shape, x, y in SCRAPS[v % 6][:AMOUNTS[level][v]]:
+        if v >= 6:
+            # Вторая половина листа: те же соринки легли на другой бок и по другим местам
+            x, y, tone_of = 40 - y, x, shape
+            shape = {(-b, a) for a, b in shape}
+        else:
+            tone_of = shape
+        piece(c, ox, oy, x, y, shape, CHIP if tone_of in (SPLINTER, LONG, STICK, SHORT) else CRUMB if tone_of in (CRUMBS, FEW, DUSTING) else FLUFF)
 
 
 def main():
