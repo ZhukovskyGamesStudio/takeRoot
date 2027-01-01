@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 import draw
 import snow_marks as snow
+from lowrise import noise
 from courtyard import picker
 from draw import Canvas
 from solids import Scene, box, post
@@ -209,14 +210,16 @@ def patch(name, w, h, seed, strips=1):
 
     def put(x, y, over):
         k = over[3] / 255
-        c.im.putpixel((x + pad, y + pad), tuple(round(v * k + q * (1 - k)) for v, q in zip(over, (0x93, 0x91, 0x8E))) + (255,))
+        c.im.putpixel((x + pad, y + pad), tuple(round(v * k + q * (1 - k)) for v, q in zip(over, (0x91, 0x92, 0x93))) + (255,))
 
     for i in range(strips):
         # Полосы нарезаны на глаз: разной длины и чуть разного тона
         dark = 0x30 + (0x0A * rnd.choice((-1, 0, 1)) if strips > 1 else 0)
         left, right = (rnd.randint(0, 12), w - 1 - rnd.randint(0, 12)) if strips > 1 else (0, w - 1)
         top, bottom = i * share - (9 if i else 0), (i + 1) * share - 1 if i < strips - 1 else h - 1
-        cuts = [rnd.randint(2, 7) for _ in range(4)]
+        # Ножом срезан один угол, остальные прямые
+        cuts = [1] * 4
+        cuts[rnd.randrange(3)] = rnd.randint(3, 6)
 
         def walk(length):
             """Кривизна края: длинные отрезки, между ними сдвиг на пиксель."""
@@ -232,23 +235,25 @@ def patch(name, w, h, seed, strips=1):
             u, d = y - top - sides[0][max(0, x - left)], bottom - sides[1][max(0, x - left)] - y
             return min(a, b, u, d) >= 0 and a + u >= cuts[0] and b + u >= cuts[1] and a + d >= cuts[2] and b + d >= cuts[3]
         sheet = {(x, y) for x in range(left, right + 1) for y in range(top, bottom + 1) if is_in(x, y)}
-        # Битум: три-пять наплывов разной ширины, каждый сходит на нет к концам
-        for _ in range(rnd.randint(2, 3)):
-            is_across, far = rnd.random() < 0.6, rnd.random() < 0.6
-            length = rnd.randint(14, 40)
-            start = rnd.randint(0, max(1, (right - left if is_across else bottom - top) - length))
-            wide = rnd.randint(2, 4)
-            for k in range(length):
-                out = round(wide * min(1, 3.2 * min(k, length - k) / length))
-                for e in range(-2, out):
-                    x, y = (left + start + k, bottom + e if far else top - e) if is_across else (right + e if far else left - e, top + start + k)
-                    if (x, y) not in sheet and -pad <= x < w + pad and -pad <= y < h + pad:
-                        c.dot(x + pad, y + pad, tar + (0x78,))
+        # Битум выступил по краю неровной кромкой, местами её нет
+        def seep(length):
+            out = []
+            while len(out) < length:
+                out += [rnd.choice((0, 1, 1, 2, 2, 3))] * rnd.randint(4, 15)
+            return out
+        seeps = [seep(w + h) for _ in range(4)]
+        for side, (dx, dy) in enumerate(((0, -1), (0, 1), (-1, 0), (1, 0))):
+            for x, y in sheet:
+                if (x + dx, y + dy) in sheet:
+                    continue
+                for e in range(1, seeps[side][(x - left) if dy else (y - top)] + 1):
+                    if (x + dx * e, y + dy * e) not in sheet:
+                        c.im.putpixel((x + dx * e + pad, y + dy * e + pad), tar + (0x70,))
         for x, y in sheet:
             a = dark
             if (x, y + 1) not in sheet:
                 a = 0x78
-            elif (x, y - 1) not in sheet:
+            elif (x, y - 1) not in sheet and noise(name, i, x // 13) < 0.4:
                 a = 0
             elif (x + 1, y) not in sheet:
                 a = 0x60
@@ -268,7 +273,7 @@ def patch(name, w, h, seed, strips=1):
         for _ in range(len(sheet) // 260):
             x, y = rnd.choice(sorted(sheet)[::7])
             put(x, y, (0, 0, 0, dark + rnd.choice((-0x12, 0x14))))
-        if i == strips - 1:
+        if i == strips - 1 and seed % 3 == 0:
             # Отставший угол: светлая изнанка и тень от неё
             x0, y0 = right - 9, bottom - 9
             for a in range(10):

@@ -214,28 +214,42 @@ def dormer(name, cover):
 # ---------- Ржавчина ----------
 
 def rust(name, size, seed, is_side):
-    """Облезший лист: от фальца, где стоит вода, ржавчина лезет рваным краем. Середина рисунка ложится на середину клетки:
+    """Ржавчина вдоль фальца, где стоит вода: рваная полоса, ниже потёки по скату и отдельные точки. Середина рисунка ложится на середину клетки:
     у ската к нам любой, у бокового через одну от края, тогда прямой край пятна совпадает с фальцем крыши."""
     rnd = random.Random(seed)
     w, h = (size, 32 + size // 2) if is_side else (32, size)
     c = Canvas(w, h)
-    reach = [rnd.uniform(0.5, 0.95) for _ in range(5)]
+    # Полосы: откуда и докуда вдоль фальца, на каком удалении от него, самая большая ширина. Первая у фальца, остальные потёки
+    bands = [(0, rnd.randint(size * 4 // 10, size * 6 // 10), 0, rnd.uniform(4, 7))]
+    for _ in range(3 if size > 40 else 2):
+        start = rnd.randint(4, size // 2)
+        bands.append((start, min(size - 2, start + rnd.randint(14, 32)), rnd.randint(0, 9), rnd.uniform(1.2, 2.6)))
+    edges = [[rnd.uniform(0.35, 1) for _ in range(size // 3 + 3)] for _ in bands]
+    drops = {(rnd.randint(2, size - 3), rnd.randint(3, 14)) for _ in range(5)}
     for y in range(h):
         for x in range(w):
             if is_side:
-                along = (x + 0.5) / w
+                fall = w - 1 - x
                 # Расстояние от свеса, как в faces: 32 пикселя на лист, первые четыре заняты фальцем
                 up = CELL / 2 - (CELL - FRONT) + h / 2 - y - 0.5
                 d = up - SLOPE * (CELL / 2 - SIDE + x + 0.5 - w / 2)
-                rise = (d - (SIDE / 2 + CELL / 4 - (CELL - FRONT)) // 32 * 32 - 4) / 27
+                rise = (d - (SIDE / 2 + CELL / 4 - (CELL - FRONT)) // 32 * 32 - 4)
             else:
-                along, rise = (y + 0.5) / h, (31.5 - x) / 27
-            i = along * 4
-            a, b = reach[int(i)], reach[min(4, int(i) + 1)]
-            wide = (a + (b - a) * (i - int(i))) * min(1, min(along, 1 - along) * 4) ** 0.6
-            if rise < 0 or rise > wide:
+                fall, rise = y, 31.5 - x
+            if rise < 0:
                 continue
-            c.dot(x, y, "7d4a33" if rise > wide * 0.72 else "653626" if rise < wide * 0.3 else "713e2a")
+            tone = "774532" if (fall, int(rise)) in drops else None
+            for (start, end, off, most), edge in zip(bands, edges):
+                if not start <= fall <= end:
+                    continue
+                # Вниз по скату полоса сужается до ниточки
+                k = (fall - start) / max(1, end - start)
+                wide = most * edge[fall // 3] * min(1, k * 5 + 0.3) * (1 - 0.75 * k)
+                if off <= rise < off + max(1, wide):
+                    is_dark = off == 0 and rise < 2 and most > 3 and edge[fall // 3] > 0.72
+                    tone = "643224" if is_dark else "7b4832" if rise > off + wide - 1.5 and noise(name, fall // 4) < 0.6 else "713c28"
+            if tone:
+                c.dot(x, y, tone)
     os.makedirs(f"{ROOFS}/hip", exist_ok=True)
     c.has_top = True
     c.im.save(f"{ROOFS}/hip/{name}.png")
@@ -243,7 +257,7 @@ def rust(name, size, seed, is_side):
 
 def rusts():
     # Чётные для скатов по бокам, нечётные для ската к нам
-    for i, size in enumerate((60, 46, 44, 62, 76, 30)):
+    for i, size in enumerate((62, 50, 40, 66, 80, 34)):
         rust(f"roof_rust_{i}", size, i + 11, i % 2 == 0)
 
 

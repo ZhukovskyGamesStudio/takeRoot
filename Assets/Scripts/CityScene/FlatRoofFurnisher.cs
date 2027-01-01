@@ -124,7 +124,7 @@ namespace LevelGeneration {
         // Заплата из того же рубероида, что и крыша, только темнее: рисунок сделан под светлую крышу супермаркета
         private static Color GetPatchTint(Texture2D sheet) {
             const int side = 64;
-            const float drawnFor = 135f / 255f;
+            const float drawnFor = 138f / 255f;
             Color[] middle = sheet.GetPixels((sheet.width - side) / 2, (sheet.height - side) / 2, side, side);
             Color tone = new(middle.Average(c => c.r), middle.Average(c => c.g), middle.Average(c => c.b));
             return new Color(Mathf.Min(1f, tone.r / drawnFor), Mathf.Min(1f, tone.g / drawnFor), Mathf.Min(1f, tone.b / drawnFor));
@@ -191,22 +191,23 @@ namespace LevelGeneration {
 
         // Ковёр на большой крыше неровный: лужи, выгоревшее, сырость. Без них она похожа на ламинат
         private void AddStains() {
-            const int attempts = 6, cellsPerStain = 130;
+            const int attempts = 6, cellsPerStain = 130, betweenSame = 12;
             const float pixelsPerCell = 32f;
             RectInt cells = _roof.Cells;
-            int count = cells.width * cells.height / cellsPerStain, previous = 0;
+            int count = cells.width * cells.height / cellsPerStain;
+            List<(int number, Vector2Int place)> laid = new();
             for (int i = 0; i < count * attempts && count > 0; i++) {
                 int number = _random.Next(_config.RoofStains.Count);
                 Sprite stain = _config.RoofStains[number];
                 Vector2Int size = Vector2Int.CeilToInt(stain.rect.size / pixelsPerCell);
                 Vector2Int place = new(_random.Range(cells.xMin + 1, cells.xMax - 1 - size.x), _random.Range(cells.yMin + 1, cells.yMax - 2 - size.y));
-                if (number == previous || !IsFree(new RectInt(place, size))) {
+                if (laid.Exists(s => s.number == number && (s.place - place).sqrMagnitude < betweenSame * betweenSame) || !IsFree(new RectInt(place, size))) {
                     continue;
                 }
 
                 _roof.AddShadow(stain, place + stain.rect.size / pixelsPerCell / 2f);
                 _taken.Add(new RectInt(place, size));
-                previous = number;
+                laid.Add((number, place));
                 count--;
             }
         }

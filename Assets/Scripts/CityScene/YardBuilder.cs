@@ -79,6 +79,9 @@ namespace LevelGeneration {
                         }
                     } else {
                         JoinToHouse(roof, roofs[0]);
+                        if (style.FlatRoof != null && !PitchedRoofs.Has(house, style)) {
+                            CoverWithEdge(roof, roofs[0]);
+                        }
                     }
 
                     continue;
@@ -153,11 +156,27 @@ namespace LevelGeneration {
             porch.AddShadow(shadow, new Vector2((isOnLeft ? house.xMin : house.xMax) - 0.5f, porch.House.yMin - 0.5f));
         }
 
+        // Крыша дома свешивается за стену на полклетки и лежит выше пристройки: её край рисуем ещё раз, поверх
+        private static void CoverWithEdge(Roof annex, Roof main) {
+            const int overAnnex = 2;
+            RectInt cells = main.Cells, low = annex.Cells;
+            int x = IsOnLeft(annex, main) ? cells.xMin : cells.xMax - 1;
+            for (int y = Mathf.Max(cells.yMin, low.yMin); y < Mathf.Min(cells.yMax, low.yMax); y++) {
+                Vector3Int cell = new(x, y);
+                Sprite tile = main.Tilemap.GetSprite(cell);
+                if (tile != null) {
+                    Sprite edge = Sprite.Create(tile.texture, tile.rect, Vector2.one / 2f, PixelsPerCell, 0, SpriteMeshType.FullRect);
+                    edge.name = FeltRoofs.EdgeName;
+                    main.AddPart(edge, main.Tilemap.GetCellCenterWorld(cell), overAnnex, Color.white, int.MaxValue - 1);
+                }
+            }
+        }
+
         private static bool IsOnLeft(Roof annex, Roof main) => annex.House.xMin < main.House.xMin;
 
         // Пристройка глубже тамбура: до свеса дома тень падает от его стены, дальше от края его крыши
         private void CastShadow(Roof annex, RectInt house, Roof main) {
-            float x = house.xMax - 0.5f, bottom = annex.House.yMin - 0.5f, eaves = main.Cells.yMin, top = annex.Cells.yMax - 0.5f;
+            float x = house.xMax - 0.5f, bottom = annex.House.yMin - 0.5f, eaves = main.Cells.yMin, top = annex.Cells.yMax - 0.5f - (float)FeltRoofs.Far / PixelsPerCell;
             AddColumn(x, bottom, eaves);
             AddColumn(x + 0.5f, eaves, top);
 

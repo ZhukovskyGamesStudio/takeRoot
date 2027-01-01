@@ -12,10 +12,13 @@ namespace LevelGeneration {
         private const int LeftBar = 0, RightBar = 4, JointBar = 8, EdgeWidth = 3, JointWidth = 16, FrontHeight = 15, BackHeight = 3;
 
         // Сколько пустого места в крайних клетках: по бокам и у дальнего края, столько же закрывает сверху передний
-        private const int Margin = 13, Far = 15;
+        private const int Margin = 13;
+
+        // На столько пикселей крыша не доходит до дальнего края своих клеток
+        public const int Far = 15;
 
         // По имени снег узнаёт, как ложиться на кусок: SnowyTops
-        private const string EdgeName = "roof_edge";
+        public const string EdgeName = "roof_edge";
 
         // У ряда гаражей крыша общая, но кроет её каждый хозяин сам
         private const float OwnFelt = 0.45f;
