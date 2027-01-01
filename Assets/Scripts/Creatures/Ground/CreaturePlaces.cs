@@ -58,7 +58,7 @@ namespace Survival {
             for (int down = 0; down <= Search; down++) {
                 foreach (int side in new[] { 0, -down, down }) {
                     Vector2Int place = cell + new Vector2Int(side, -down);
-                    if (_map.IsOutdoors(place) && !_map.IsTight(place)) {
+                    if (_map.IsOutdoors(place) && !_map.IsTight(place) && !_map.IsEdge(place)) {
                         return place;
                     }
                 }
@@ -82,11 +82,11 @@ namespace Survival {
             return picked;
         }
 
-        // shyDistance — насколько держится от поселения
-        public Vector2Int? PickAround(Vector2 middle, float radius, HashSet<Vector2Int> avoided, float shyDistance = 0f) {
+        // shyDistance — насколько держится от поселения. canBeAtEdge — только что пришли из-за края
+        public Vector2Int? PickAround(Vector2 middle, float radius, HashSet<Vector2Int> avoided, float shyDistance = 0f, bool canBeAtEdge = false) {
             for (int i = 0; i < Tries; i++) {
                 Vector2Int cell = Vector2Int.RoundToInt(middle + Random.insideUnitCircle * radius);
-                if (Vector2.Distance(cell, Settlement) >= shyDistance && avoided?.Contains(cell) != true && _map.IsOutdoors(cell) && !_map.IsTight(cell)) {
+                if (Vector2.Distance(cell, Settlement) >= shyDistance && avoided?.Contains(cell) != true && _map.IsOutdoors(cell) && !_map.IsTight(cell) && (canBeAtEdge || !_map.IsEdge(cell))) {
                     return cell;
                 }
             }
@@ -101,7 +101,7 @@ namespace Survival {
             for (int x = -radius; x <= radius; x++) {
                 for (int y = -radius; y <= radius; y++) {
                     Vector2Int offset = new(x, y);
-                    if (offset.sqrMagnitude < bestDistance && avoided?.Contains(cell + offset) != true && _map.IsOutdoors(cell + offset)) {
+                    if (offset.sqrMagnitude < bestDistance && avoided?.Contains(cell + offset) != true && _map.IsOutdoors(cell + offset) && !_map.IsEdge(cell + offset)) {
                         best = cell + offset;
                         bestDistance = offset.sqrMagnitude;
                     }
@@ -117,7 +117,7 @@ namespace Survival {
             HashSet<Vector2Int> seen = new() { from };
             while (queue.Count > 0) {
                 Vector2Int cell = queue.Dequeue();
-                if (IsEdge(cell)) {
+                if (IsBorder(cell)) {
                     return cell;
                 }
 
@@ -152,7 +152,7 @@ namespace Survival {
             return null;
         }
 
-        private bool IsEdge(Vector2Int cell) {
+        private bool IsBorder(Vector2Int cell) {
             RectInt area = _map.Area;
             return cell.x == area.xMin || cell.y == area.yMin || cell.x == area.xMax - 1 || cell.y == area.yMax - 1;
         }

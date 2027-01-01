@@ -20,5 +20,10 @@ public class MainInfoPart : MonoBehaviour {
         RectTransform name = _mainIconText.Text;
         _nameHeight ??= name.anchoredPosition.y;
         name.anchoredPosition = new Vector2(name.anchoredPosition.x, string.IsNullOrEmpty(infoData.Description) ? 0f : _nameHeight.Value);
+
+        // Прочность пока никто не считает: щит с нарисованным числом не показываем
+        if (_hpText != null) {
+            _hpText.transform.parent.gameObject.SetActive(false);
+        }
     }
 }

@@ -14,7 +14,7 @@ namespace Survival {
 
         protected override void Begin() {
             Mind.Enter(CreatureState.Roaming);
-            if (Pick() is not { } place || !Mind.GoTo(place, Config.WalkSpeed, false, PathLimit)) {
+            if (Pick() is not { } place || !Mind.GoTo(place, Config.WalkSpeed, false, World.Map.IsEdge(Mind.Cell) ? int.MaxValue : PathLimit)) {
                 Stay();
             }
         }

@@ -20,13 +20,16 @@ namespace Survival {
         private static readonly int[] StepsX = System.Array.ConvertAll(Steps, s => s.x), StepsY = System.Array.ConvertAll(Steps, s => s.y);
 
         // У стены тесно: посередине прохода идти приятнее
-        private const float TightCost = 1.5f, HazardCost = 12f, Diagonal = 1.41f;
+        private const float TightCost = 1.5f, HazardCost = 12f, EdgeCost = 4f, Diagonal = 1.41f;
+
+        // Длиннее самого крупного зверя: тело не свешивается за карту
+        private const int EdgeWidth = 5;
 
         private readonly IGridService _grid;
         private readonly IRoomService _rooms;
         private readonly RectInt _area;
         private readonly Ground[] _ground;
-        private readonly bool[] _isTight, _isHazard, _isReachable;
+        private readonly bool[] _isTight, _isHazard, _isReachable, _isEdge;
         private readonly HashSet<Vector2Int> _viewBlockers = new();
 
         private readonly float[] _cost, _estimate;
@@ -47,6 +50,12 @@ namespace Survival {
             _isTight = new bool[count];
             _isHazard = new bool[count];
             _isReachable = new bool[count];
+            _isEdge = new bool[count];
+            RectInt inner = new(area.xMin + EdgeWidth, area.yMin + EdgeWidth, area.width - EdgeWidth * 2, area.height - EdgeWidth * 2);
+            for (int i = 0; i < count; i++) {
+                _isEdge[i] = !inner.Contains(GetCell(i));
+            }
+
             _cost = new float[count];
             _estimate = new float[count];
             _from = new int[count];
@@ -75,6 +84,9 @@ namespace Survival {
             Refresh();
             return _area.Contains(cell) && _isReachable[GetIndex(cell)];
         }
+
+        // Полоса у края карты: через неё приходят и уходят, но не живут
+        public bool IsEdge(Vector2Int cell) => !_area.Contains(cell) || _isEdge[GetIndex(cell)];
 
         public bool IsTight(Vector2Int cell) => !IsFree(cell) || _isTight[GetIndex(cell)];
 
@@ -147,7 +159,7 @@ namespace Survival {
                     // Сначала цена: чаще всего клетка уже обойдена, и остальное проверять незачем
                     bool isDiagonal = i >= Sides;
                     int nextIndex = index + stepY * width + stepX;
-                    float cost = passed + (isDiagonal ? Diagonal : 1f) + (_isTight[nextIndex] ? TightCost : 0f) + (_isHazard[nextIndex] ? HazardCost : 0f);
+                    float cost = passed + (isDiagonal ? Diagonal : 1f) + (_isTight[nextIndex] ? TightCost : 0f) + (_isHazard[nextIndex] ? HazardCost : 0f) + (_isEdge[nextIndex] ? EdgeCost : 0f);
                     if (_stamp[nextIndex] == _search && cost >= _cost[nextIndex] || !CanEnter(nextIndex, x, y, house, current, isAnyHouse) || !isLeaving && avoided.Contains(new Vector2Int(x, y))) {
                         continue;
                     }

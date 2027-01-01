@@ -34,9 +34,9 @@ namespace Survival {
         }
 
         // Место среди своих, где ещё никто не стоит. member == null — ещё не пришёл
-        public Vector2Int? PickPlace(CreaturePlaces places, Vector2 middle, CreatureMind member) {
+        public Vector2Int? PickPlace(CreaturePlaces places, Vector2 middle, CreatureMind member, bool canBeAtEdge = false) {
             for (int i = 0; i < Tries; i++) {
-                if (places.PickAround(middle, Config.FlockSpread, member?.Walker.Avoided) is { } place && !IsTaken(place, member)) {
+                if (places.PickAround(middle, Config.FlockSpread, member?.Walker.Avoided, 0f, canBeAtEdge) is { } place && !IsTaken(place, member)) {
                     if (member != null) {
                         _places[member] = place;
                     }
@@ -48,7 +48,7 @@ namespace Survival {
             return null;
         }
 
-        private bool IsTaken(Vector2Int place, CreatureMind member) {
+        private bool IsTaken(Vector2Int place, CreatureMind member, bool canBeAtEdge = false) {
             foreach (CreatureMind other in _members) {
                 if (other != member && (IsOver(_places[other], place) || other == Leader && IsOver(other.Cell, place))) {
                     return true;

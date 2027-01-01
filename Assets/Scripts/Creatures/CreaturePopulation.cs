@@ -80,7 +80,7 @@ namespace Survival {
             Flock flock = new(config, anchor);
             int size = Random.Range(config.FlockSize.x, config.FlockSize.y + 1);
             for (int i = 0; i < size; i++) {
-                _creatures.Spawn(flock, i == 0 ? cell : flock.PickPlace(_world.Places, cell, null) ?? cell);
+                _creatures.Spawn(flock, i == 0 ? cell : flock.PickPlace(_world.Places, cell, null, _world.Map.IsEdge(cell)) ?? cell);
             }
 
             return flock;
