@@ -112,8 +112,8 @@ namespace Survival {
         public Sprite[] Snore;
         public Vector2 Ear;
 
-        // Остаётся на земле, пока летит
-        public Sprite FlightShadow;
+        // Если не нарисована вместе с телом. У летающих видна только в полёте
+        public Sprite Shadow;
 
         // Последним: этот список собирает Tools/ArtGeneration/creature_frames.py по именам файлов
         public List<CreatureCoat> Coats = new();

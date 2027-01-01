@@ -4,7 +4,11 @@ namespace Survival {
     // Прочь от того, кто напугал. Птицы перелетают напрямик
     public class Creature_Flee : CreatureAction {
         private const int Tries = 8, PathLimit = 3000;
-        private const float Spread = 50f, Variety = 4f, LandingFrom = 3.5f;
+        private const float Spread = 50f, Variety = 4f, LandingFrom = 3.5f, SlowestTakeOff = 0.25f;
+
+        private Vector2 _danger;
+        private float _takeOff;
+        private bool _isWaiting;
 
         public Creature_Flee(CreatureMind mind) : base(mind) { }
 
@@ -16,7 +20,10 @@ namespace Survival {
             Mind.Lure = null;
             Mind.Stop();
             if (Config.IsFlying) {
-                FlyAway(danger);
+                // Стая срывается не разом, вожак первым: он выбирает, куда
+                _danger = danger;
+                _takeOff = Mind == Mind.Flock.Leader ? 0f : Random.value * SlowestTakeOff;
+                _isWaiting = true;
             } else {
                 RunAway(danger);
             }
@@ -61,6 +68,15 @@ namespace Survival {
         }
 
         protected override bool Tick() {
+            if (_isWaiting) {
+                if (Elapsed < _takeOff) {
+                    return true;
+                }
+
+                _isWaiting = false;
+                FlyAway(_danger);
+            }
+
             if (Mind.Creature.State == CreatureState.Flying && Mind.Walker.DistanceLeft < LandingFrom) {
                 Mind.Enter(CreatureState.Landing);
             }

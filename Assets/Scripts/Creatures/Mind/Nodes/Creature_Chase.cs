@@ -6,11 +6,14 @@ namespace Survival {
         private const float LookInterval = 0.25f;
 
         // Откуда удобно ударить большому: сбоку, на длине морды и лапы
-        private static readonly Vector2Int[] StrikePlaces = { new(4, 0), new(4, -1), new(5, 0), new(4, 1) };
-
+        private readonly Vector2Int[] _strikePlaces;
+        private readonly int _reach;
         private float _nextLook;
 
-        public Creature_Chase(CreatureMind mind) : base(mind) { }
+        public Creature_Chase(CreatureMind mind) : base(mind) {
+            _reach = Mathf.FloorToInt(Config.Attack.Reach);
+            _strikePlaces = new Vector2Int[] { new(_reach, 0), new(_reach, -1), new(_reach + 1, 0), new(_reach, 1) };
+        }
 
         protected override bool CanStart() => Mind.Prey != null;
 
@@ -46,7 +49,7 @@ namespace Survival {
         // Заходит сбоку, со своей стороны. Возвращает false, когда ближе уже не подойти
         private bool ApproachAside(Vector2Int prey) {
             int side = Mind.Position.x < prey.x ? -1 : 1;
-            foreach (Vector2Int place in StrikePlaces) {
+            foreach (Vector2Int place in _strikePlaces) {
                 Vector2Int cell = prey + new Vector2Int(place.x * side, place.y);
                 if (Mind.Walker.CanStand(cell) && World.Map.CanSee(cell, prey) && !World.Ground.IsFenced(cell, prey) && GoTo(cell)) {
                     return true;
@@ -65,7 +68,7 @@ namespace Survival {
                     Vector2Int cell = prey + new Vector2Int(x, y);
                     // Вплотную не подходит: морда легла бы на поселенца
                     int distance = x * x + y * y;
-                    if (Mathf.Abs(x) >= StrikePlaces[0].x && distance < bestDistance && Mind.Walker.CanStand(cell) && (Mind.IsAnyHouse ? World.Map.IsReachable(cell) : World.Map.IsOutdoors(cell))) {
+                    if (Mathf.Abs(x) >= _reach && distance < bestDistance && Mind.Walker.CanStand(cell) && (Mind.IsAnyHouse ? World.Map.IsReachable(cell) : World.Map.IsOutdoors(cell))) {
                         best = cell;
                         bestDistance = distance;
                     }

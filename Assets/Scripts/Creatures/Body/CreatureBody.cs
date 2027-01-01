@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Survival {
     // Тело любого существа: кадры по занятию, разворот, полёт и храп
     public class CreatureBody : AttackTarget {
-        private const float PixelSize = 1f / 32f, StepShift = 0.37f;
+        private const float PixelSize = 1f / 32f, PhaseShift = 0.37f, LimpStep = 0.45f;
 
         // Взмах когтей висит у поселенца, пока лапа не опустилась
         private const float ClawTime = 0.16f, ClawHeight = 0.7f;
@@ -24,7 +24,8 @@ namespace Survival {
         private CreatureCoat _coat;
         private SpriteRenderer _view, _snore, _claw, _shadow;
         private CreatureAnimation _animation;
-        private float _time, _height, _hitTime = float.MaxValue, _runTime = float.MinValue;
+        private float _time, _walked, _height, _hitTime = float.MaxValue, _runTime = float.MinValue;
+        private bool _isLimping;
         private Vector3 _last;
         private Vector2 _victim;
 
@@ -50,10 +51,10 @@ namespace Survival {
                 body._claw.enabled = false;
             }
 
-            if (config.FlightShadow != null) {
+            if (config.Shadow != null) {
                 body._shadow = body.AddRenderer("Shadow", -1);
-                body._shadow.sprite = config.FlightShadow;
-                body._shadow.enabled = false;
+                body._shadow.sprite = config.Shadow;
+                body._shadow.enabled = !config.IsFlying;
             }
 
             BoxCollider2D click = root.AddComponent<BoxCollider2D>();
@@ -89,12 +90,18 @@ namespace Survival {
             CreatureAnimation animation = Find(GetAnim(state, isMoving));
             if (animation != _animation) {
                 _animation = animation;
-                // Идущие рядом шагают вразнобой, а не строем
-                _time = animation is { IsByDistance: true } ? _creature.Number * StepShift : 0f;
+                // Соседи шагают и машут крыльями вразнобой, а не строем
+                _time = _creature.Number * PhaseShift;
                 _hitTime = float.MaxValue;
             }
 
+            // Ходьба не нарисована: пусть хотя бы покачивается
+            _isLimping = isMoving && animation is { Anim: CreatureAnim.Idle };
             _view.flipX = isLookingRight == _config.IsDrawnLookingLeft;
+            if (_shadow != null) {
+                _shadow.flipX = _view.flipX;
+            }
+
             if (_snore != null) {
                 _snore.enabled = state is CreatureState.Sleeping or CreatureState.Hibernating;
                 _snore.transform.localPosition = new Vector3((isLookingRight ? _config.Ear.x : -_config.Ear.x) - LetterX, _config.Ear.y);
@@ -142,6 +149,7 @@ namespace Survival {
             Vector3 position = transform.position;
             float step = Vector2.Distance(position, _last);
             _last = position;
+            _walked += step;
             UpdateHeight();
             if (_animation != null) {
                 _time += _animation.IsByDistance ? step : Time.deltaTime;
@@ -156,7 +164,7 @@ namespace Survival {
             }
 
             // Рисунок стоит по целым пикселям, а шаг плавный
-            _view.transform.localPosition = new Vector3(Snap(position.x) - position.x, Snap(position.y + _height) - position.y);
+            _view.transform.localPosition = new Vector3(Snap(position.x) - position.x, Snap(position.y + _height) - position.y + GetLimp());
         }
 
         private void UpdateHeight() {
@@ -168,9 +176,10 @@ namespace Survival {
             _view.sortingOrder = _height > 0f ? FlightOrder : 0;
             if (_shadow != null) {
                 _shadow.enabled = _height > 0f;
-                _shadow.flipX = _view.flipX;
             }
         }
+
+        private float GetLimp() => _isLimping && Mathf.FloorToInt(_walked / LimpStep + _creature.Number * PhaseShift) % 2 == 0 ? PixelSize : 0f;
 
         private void ShowClaw(float sinceHit) {
             if (_claw == null) {

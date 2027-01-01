@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     public class CrowdService : ICrowdService, IUpdatable {
         private const string CrowdKey = "crowd";
-        private const float StartDelay = 2f, DropInterval = 6f, SideOfRoad = 2f, DelayBetween = 0.9f;
+        private const float StartDelay = 2f, DropInterval = 6f, SideOfRoad = 2.5f, Shoulder = 1.5f, DelayBetween = 0.9f;
 
         private readonly CrowdConfig _config;
         private readonly IUpdateService _update;
@@ -143,14 +143,25 @@ namespace Survival {
             }
 
             int size = Random.Range(_config.Size.x, _config.Size.y + 1) + _passes * _config.GrowthPerPass;
+            Vector2 side = Vector2.zero;
             for (int i = 0; i < size; i++) {
-                Vector2 side = Random.insideUnitCircle * SideOfRoad;
+                side = PickSide(side);
                 _crowd.Add(_creatures.Spawn(CreatureKind.Human, road[0], new CrowdRoad(_map, road, side, i * DelayBetween * Random.Range(0.8f, 1.2f), _config.WalkSpeed)));
             }
 
             _entry = road[0];
             ShowPassing(true);
             return true;
+        }
+
+        // Не за спиной у предыдущего, иначе оба слились бы в одного
+        private static Vector2 PickSide(Vector2 previous) {
+            Vector2 side;
+            do {
+                side = Random.insideUnitCircle * SideOfRoad;
+            } while (Vector2.Distance(side, previous) < Shoulder);
+
+            return side;
         }
 
         private void Litter() {

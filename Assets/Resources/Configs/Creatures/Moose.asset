@@ -43,7 +43,7 @@ MonoBehaviour:
     ChaseSeconds: 8
     CalmSeconds: 5
     SatedSeconds: 30
-    Reach: 4
+    Reach: 3.2
     ReachHeight: {x: -1.3, y: 2}
     StrikeDistance: 2.4
     SwingSeconds: 0.25

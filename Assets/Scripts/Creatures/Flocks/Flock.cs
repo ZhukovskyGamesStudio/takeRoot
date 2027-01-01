@@ -58,8 +58,8 @@ namespace Survival {
             return false;
         }
 
-        // Тела в ряд легли бы друг на друга
-        private bool IsOver(Vector2Int a, Vector2Int b) => a.y == b.y && Mathf.Abs(a.x - b.x) < Mathf.Max(1f, Config.ClickArea.width * 0.8f);
+        // Тела легли бы друг на друга
+        private bool IsOver(Vector2Int a, Vector2Int b) => Mathf.Abs(a.y - b.y) <= 1 && Mathf.Abs(a.x - b.x) < Mathf.Max(1f, Config.ClickArea.width * 0.8f);
 
         // Испугался один — сорвались все
         public void Alarm(Vector2 danger) {
