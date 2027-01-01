@@ -42,7 +42,7 @@ namespace LevelGeneration {
                 int from = bays[i].from, to = i + 1 < bays.Count ? bays[i + 1].from : last;
                 LayBay(bays[i].sheet, from, to, cells, isLeftOpen && i == 0, isRightOpen && i == bays.Count - 1);
                 if (i > 0) {
-                    AddBar(bays[i].sheet, JointBar, JointWidth, from - 0.5f - JointWidth / 2f / Cell, cells, FrontHeight + 2, Far);
+                    AddBar(bays[i].sheet, JointBar, JointWidth, from - 0.5f - JointWidth / 2f / Cell, cells, 2, Far);
                 }
             }
 
@@ -69,12 +69,14 @@ namespace LevelGeneration {
         }
 
         private void LayBay(Texture2D sheet, int from, int to, RectInt cells, bool isLeftOpen, bool isRightOpen) {
-            int shift = _random.Next(2), strip = 0, start = 0;
+            // Сверху не остаётся обрезка полотна со швом у самой кромки. У соседей по ряду швы на разной высоте
+            int shift = cells.height % 2 + (from > cells.xMin + 1 ? _random.Next(2) : 0), strip = 0, start = 0, next = 0;
+            List<int> order = Enumerable.Range(0, Strips).OrderBy(_ => _random.Next()).ToList();
             for (int y = cells.yMin; y < cells.yMax; y++) {
                 bool isSeam = (y - cells.yMin + shift) % 2 == 0;
                 if (isSeam || y == cells.yMin) {
-                    // Соседние полотнища разные
-                    strip = (strip + _random.Range(1, Strips - 1)) % Strips;
+                    // Все шесть полотнищ по кругу: то же самое ложится снова только через шесть метров
+                    strip = order[next++ % Strips];
                     start = _random.Next(Length);
                 }
 

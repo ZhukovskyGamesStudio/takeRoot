@@ -290,17 +290,22 @@ def drain():
     for y in range(58):
         for x in range(76):
             t = math.atan2((y - 30) / 21, (x - 37) / 30)
-            edge = 1 + 0.07 * math.sin(3 * t + 1) + 0.05 * math.sin(5 * t + 4)
+            edge = 0.86 + 0.1 * math.sin(2 * t + 1) + 0.07 * math.sin(5 * t + 4) + 0.06 * math.sin(11 * t + 2)
             r = math.hypot((x - 37) / 30, (y - 30) / 21)
             if r < edge:
-                c.im.putpixel((x, y), (0x14, 0x14, 0x16, 0x58 if r < edge * 0.62 else 0x2E))
+                c.im.putpixel((x, y), (0x14, 0x14, 0x16, 0x58 if r < edge - 0.34 - 0.08 * math.sin(7 * t) else 0x2E))
     s = Scene(76, 58, 40)
 
     def slots(x, h, d, n):
         a = np.arctan2(d - 11, x - 37)
-        return [((h > 3) & (h < 9) & (np.mod(a * 10 / (2 * np.pi), 1) < 0.42), "1b1a1b")]
+        gap = np.mod(a * 12 / (2 * np.pi) + 0.25, 1) < 0.45
+        # Рёбра сходятся к макушке
+        return [(gap & (np.hypot(x - 37, d - 11) > 3.5) & (h > 2.6), "232122")]
     s.add(post(37, 11, 13, 0, 2), TIN, -1.2)
-    s.add(post(37, 11, 9, 2, 10, 7), IRON_TONES, 0.4, picker(slots))
+    s.add(post(37, 11, 10, 2, 7, 7), IRON_TONES, 0.4, picker(slots))
+    # Листья, которые принесло водой
+    for x, y, tone in ((20, 31, "6d5f45"), (21, 31, "6d5f45"), (21, 32, "5b4f3a"), (53, 34, "5d5a40"), (54, 34, "6b6350"), (54, 35, "5d5a40")):
+        c.dot(x, y, tone)
     finish(c, s, "roof_drain", back=20, skirt=8)
 
 
