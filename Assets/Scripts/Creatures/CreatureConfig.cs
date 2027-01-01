@@ -119,7 +119,8 @@ namespace Survival {
         public List<CreatureCoat> Coats = new();
 
         // У каждого свой окрас, одинаковый у обоих игроков
-        public CreatureCoat GetCoat(int number) => Coats.Count == 0 ? null : Coats[number % Coats.Count];
+        // Со сдвигом по рядам, иначе в толпе за каждым шёл бы такой же
+        public CreatureCoat GetCoat(int number) => Coats.Count == 0 ? null : Coats[(number + number / Coats.Count) % Coats.Count];
         public bool IsSleeper => !Mathf.Approximately(WakeHour, SleepHour) || NapEvery > 0f;
     }
 

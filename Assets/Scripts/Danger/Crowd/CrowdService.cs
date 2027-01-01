@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     public class CrowdService : ICrowdService, IUpdatable {
         private const string CrowdKey = "crowd";
-        private const float StartDelay = 2f, DropInterval = 6f, LaneWidth = 2.2f, LaneSway = 0.3f, DelayBetween = 1.05f;
+        private const float StartDelay = 2f, DropInterval = 6f, LaneWidth = 2.2f, LaneSway = 0.45f, DelayBetween = 1.1f;
         private const int Lanes = 3;
 
         private readonly CrowdConfig _config;
@@ -149,7 +149,7 @@ namespace Survival {
                 // Соседи идут в разных рядах, иначе слились бы в одного
                 float lane = (i % Lanes - Lanes / 2) * LaneWidth + Random.Range(-LaneSway, LaneSway);
                 _crowd.Add(_creatures.Spawn(CreatureKind.Human, road[0], new CrowdRoad(_map, road, lane, delay, _config.WalkSpeed)));
-                delay += DelayBetween * Random.Range(0.8f, 1.2f);
+                delay += DelayBetween * Random.Range(0.75f, 1.25f);
             }
 
             _entry = road[0];
