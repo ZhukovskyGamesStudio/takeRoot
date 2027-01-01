@@ -9,7 +9,6 @@ namespace Survival {
         private const float Interval = 1f;
 
         private readonly GoalBook _book;
-        private readonly StateGoals _state;
         private readonly List<List<GoalPlan>> _chains = new();
         private readonly List<Goal> _current = new();
 
@@ -24,9 +23,8 @@ namespace Survival {
         public event Action<Goal> Completed;
 
         // book == null на нарисованной карте: там целей нет
-        public GoalService(GoalBook book, StateGoals state, INetworkService network, IUpdateService update, ISharingService sharing) {
+        public GoalService(GoalBook book, INetworkService network, IUpdateService update, ISharingService sharing) {
             _book = book;
-            _state = state;
             _network = network;
             _update = update;
             // Счёт меняется часто, а тексты длинные и почти всегда прежние
@@ -45,7 +43,6 @@ namespace Survival {
 
             _nextTime = Time.time + Interval;
             _book.Watch();
-            _state.Refresh();
             bool hasChanged = false;
             foreach (List<GoalPlan> chain in _chains) {
                 hasChanged |= Advance(chain);
@@ -60,11 +57,7 @@ namespace Survival {
             writer.Write((byte)_current.Count);
             foreach (Goal goal in _current) {
                 writer.Write((byte)goal.Race);
-                writer.Write(goal.IsFromState);
                 Phrase.Write(writer, goal.Title);
-                Phrase.Write(writer, goal.Hint);
-                writer.Write(goal.Place.HasValue);
-                writer.Write(goal.Place ?? Vector2.zero);
                 writer.Write((byte)goal.Steps.Count);
                 foreach (GoalStep step in goal.Steps) {
                     Phrase.Write(writer, step.Title);
@@ -76,10 +69,7 @@ namespace Survival {
             _current.Clear();
             int count = reader.ReadByte();
             for (int i = 0; i < count; i++) {
-                Goal goal = new() { Race = (Race)reader.ReadByte(), IsFromState = reader.ReadBoolean(), Title = Phrase.Read(reader), Hint = Phrase.Read(reader) };
-                bool hasPlace = reader.ReadBoolean();
-                Vector2 place = reader.ReadPosition();
-                goal.Place = hasPlace ? place : null;
+                Goal goal = new() { Race = (Race)reader.ReadByte(), Title = Phrase.Read(reader) };
                 int steps = reader.ReadByte();
                 for (int j = 0; j < steps; j++) {
                     goal.Steps.Add(new GoalStep { Title = Phrase.Read(reader), Target = 1 });
@@ -167,7 +157,6 @@ namespace Survival {
 
         private bool Collect() {
             List<Goal> shown = new();
-            _state.AddOpen(shown);
             foreach (List<GoalPlan> chain in _chains) {
                 if (chain.Count > 0 && chain[0].IsOpen) {
                     shown.Add(chain[0].Goal);

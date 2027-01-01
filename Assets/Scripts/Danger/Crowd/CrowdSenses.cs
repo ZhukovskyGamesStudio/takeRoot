@@ -153,7 +153,7 @@ namespace Survival {
             }
 
             if (Random.value < chance && _doors.TryBreak(position, radius)) {
-                _news.TellAt(position, "Занавесьте проём или переселитесь глубже в дом", NotificationType.Warning, "Великан выломал дверь. Проём теперь открыт для всех");
+                _news.TellAt(position, NotificationType.Warning, "Великан выломал дверь. Проём теперь открыт для всех");
             }
         }
     }

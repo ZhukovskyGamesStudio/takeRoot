@@ -68,7 +68,7 @@ public class NotificationsView : MonoBehaviour {
 
         _moreLine.gameObject.SetActive(hidden.Count > 0);
         if (hidden.Count > 0) {
-            _moreLine.SetData(new NotificationData { Type = NotificationType.Warning, Message = Localization.Get("И ещё {0}", hidden.Count), Hint = string.Join("\n", hidden.Select(d => Localization.Get(d.Message))) }, null, null);
+            _moreLine.SetData(new NotificationData { Type = NotificationType.Warning, Message = Localization.Get("И ещё {0}", hidden.Count) }, null, null, string.Join("\n", hidden.Select(d => Localization.Get(d.Message))));
             _moreLine.transform.SetAsLastSibling();
         }
     }

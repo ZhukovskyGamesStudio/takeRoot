@@ -26,7 +26,6 @@ namespace Settlers.UI.Commands {
 			_exploration.OnOrderRefused += ShowRefusal;
 			_switches.OnOrderRefused += ShowRefusal;
 			_tacticalView.Init(OnChange);
-			_tacticalView.TacticalDescription.SetLocalized(_tacticalView.TacticalDescription.text);
 			_selectionSubscription = _selection.SelectedReactive.Subscribe(_ => OnSelectionChange());
 			_tacticalService.OnTacticalChanged += SwitchMode;
 			_tacticalService.OnOrderGiven += ShowOrderMarker;
@@ -59,7 +58,6 @@ namespace Settlers.UI.Commands {
 
 		private void SetTacticalElements(bool isTactical) {
 			_tacticalView.TacticalToggle.SetIsOnWithoutNotify(isTactical);
-			_tacticalView.TacticalDescription.gameObject.SetActive(isTactical);
 			_tacticalView.TacticalIcon.gameObject.SetActive(!isTactical);
 			_tacticalView.RegularIcon.gameObject.SetActive(isTactical);
 			_tacticalView.TacticalText.SetLocalized(isTactical ? REGULAR_TEXT : CONTROL_TEXT);

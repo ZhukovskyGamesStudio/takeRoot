@@ -34,13 +34,13 @@ namespace Survival {
             if (diary.Light >= EnoughLight) {
                 thoughts.Add(new Thought("вдоволь света", 5f));
             } else if (diary.Light < LittleLight) {
-                thoughts.Add(new Thought("не хватает света", -8f, "Переселите к окну или на улицу, зимой поможет фитолампа."));
+                thoughts.Add(new Thought("не хватает света", -8f));
             }
 
             if (isOnSoil) {
                 thoughts.Add(new Thought("под ногами земля", 4f));
             } else if (diary.SoilHours > HoursWithoutSoil) {
-                thoughts.Add(new Thought("скучает по земле", -5f, "Поставьте в доме грядку или клумбу."));
+                thoughts.Add(new Thought("скучает по земле", -5f));
             }
         }
 

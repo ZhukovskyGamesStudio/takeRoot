@@ -15,8 +15,8 @@ namespace Survival {
         // Все шаги сошлись разом. Выполненное потом не отнимается, если кулер опустел
         public bool IsDone { get; private set; }
 
-        public GoalPlan(Race race, string title, string hint) {
-            Goal = new Goal { Race = race, Title = title, Hint = hint };
+        public GoalPlan(Race race, string title) {
+            Goal = new Goal { Race = race, Title = title };
         }
 
         public GoalPlan Step(string title, Func<int> getProgress, Func<int> getTarget) {
@@ -27,6 +27,11 @@ namespace Survival {
         }
 
         public GoalPlan Step(string title, Func<bool> isDone) => Step(title, () => isDone() ? 1 : 0, () => 1);
+
+        // Цель из одного шага: счёт стоит прямо в её строке
+        public GoalPlan Count(Func<int> getProgress, Func<int> getTarget) => Step(null, getProgress, getTarget);
+
+        public GoalPlan Count(Func<bool> isDone) => Step(null, isDone);
 
         public GoalPlan OpenWhen(Func<bool> isOpen) {
             _isOpen = isOpen;

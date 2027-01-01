@@ -13,9 +13,6 @@ public class NotificationData {
     // Клик делает это вместо показа места
     public Action OnClick;
 
-    // Что делать: русский ключ, всплывает при наведении
-    public string Hint;
-
     // Сколько одинаковых сложено в одну строку
     public int Count = 1;
 

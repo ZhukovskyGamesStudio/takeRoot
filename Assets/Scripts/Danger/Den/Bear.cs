@@ -179,7 +179,7 @@ namespace Survival {
             State = IsWinter ? BearState.Hibernating : BearState.Sleeping;
             if (!IsWinter && !IsNight) {
                 Enter(BearState.Roaming);
-                _news.TellAt(Position, "Отложите дела на улице или приготовьте приманку", NotificationType.Info, IsHungry ? "Медведь проснулся голодным и ищет еду по всей округе" : "Медведь вышел из берлоги");
+                _news.TellAt(Position, NotificationType.Info, IsHungry ? "Медведь проснулся голодным и ищет еду по всей округе" : "Медведь вышел из берлоги");
             }
         }
 
@@ -265,7 +265,7 @@ namespace Survival {
 
             Enter(BearState.Roaring);
             _walker.LookAt(settler.transform.position);
-            _news.TellAt(Position, "Отойдите за дверь или на другой этаж: туда он не полезет", NotificationType.Alarm, "Медведь рычит: уходите, пока он только предупреждает");
+            _news.TellAt(Position, NotificationType.Alarm, "Медведь рычит: уходите, пока он только предупреждает");
         }
 
         private void Roar() {
@@ -399,7 +399,7 @@ namespace Survival {
 
         private void LosePrey() {
             GiveUp(_config.IgnoreSeconds);
-            _news.TellAt(Position, "Обходите его стороной", NotificationType.Info, "Медведь отстал");
+            _news.TellAt(Position, NotificationType.Info, "Медведь отстал");
         }
 
         private void GiveUp(float ignoreSeconds) {
@@ -422,7 +422,7 @@ namespace Survival {
 
             Enter(BearState.Baited);
             _bait = nearest;
-            _news.TellAt(nearest.Cell, "Пока он ест, берлога пустая", NotificationType.Info, "Медведь учуял приманку");
+            _news.TellAt(nearest.Cell, NotificationType.Info, "Медведь учуял приманку");
             return true;
         }
 
@@ -466,7 +466,7 @@ namespace Survival {
                 bait.Eat();
             }
 
-            _news.TellAt(Position, "Не подходите к нему. Пока он в ловушке, берлога пустая", NotificationType.Info, "Медведь попался в ловушку! Вырвется — уйдёт из этих мест");
+            _news.TellAt(Position, NotificationType.Info, "Медведь попался в ловушку! Вырвется — уйдёт из этих мест");
         }
 
         private void BreakFree() {
@@ -516,7 +516,7 @@ namespace Survival {
                 }
 
                 _heart.Weaken(_config.NoiseAtNight, "шумят и не дают спать");
-                _news.TellAt(Position, "Уходите тихо, он пойдёт проверить, кто шумел", NotificationType.Alarm, "Шум разбудил медведя");
+                _news.TellAt(Position, NotificationType.Alarm, "Шум разбудил медведя");
             } else if (State is not (BearState.Roaming or BearState.Eating) || distance > noise.Loudness) {
                 return;
             }

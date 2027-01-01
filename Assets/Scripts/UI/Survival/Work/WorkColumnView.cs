@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Survival {
     public struct WorkColumnData {
         public Sprite Icon;
-        public string Name, Hint;
+        public string Name;
     }
 
     // Клик по заголовку меняет приоритет сразу у всех
@@ -18,16 +18,12 @@ namespace Survival {
         [SerializeField]
         private TextMeshProUGUI _name;
 
-        [SerializeField]
-        private HintTarget _hint;
-
         private Action<int, int> _onClick;
         private int _index;
 
         public void Init(WorkColumnData data, int index, Action<int, int> onClick) {
             _icon.SetIcon(data.Icon);
             _name.text = data.Name;
-            _hint.Set(data.Hint);
             _index = index;
             _onClick = onClick;
         }

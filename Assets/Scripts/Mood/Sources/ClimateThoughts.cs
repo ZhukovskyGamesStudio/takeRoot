@@ -7,13 +7,11 @@ namespace Survival {
         private readonly SettlerComfort _comfort;
         private readonly IClimateService _climate;
         private readonly ITraitService _traits;
-        private readonly ClimateAdvice _advice;
 
-        public ClimateThoughts(SettlerComfort comfort, IClimateService climate, ITraitService traits, ClimateAdvice advice) {
+        public ClimateThoughts(SettlerComfort comfort, IClimateService climate, ITraitService traits) {
             _comfort = comfort;
             _climate = climate;
             _traits = traits;
-            _advice = advice;
         }
 
         public void Collect(AI.Settler settler, List<Thought> thoughts) {
@@ -37,14 +35,12 @@ namespace Survival {
             (float dangerMin, float dangerMax) = _comfort.GetDanger(settler);
             (float bearableMin, float bearableMax) = _comfort.GetBearable(settler);
             if (temperature < min) {
-                string hint = _advice.GetForCold(settler.PosOnGrid);
-                return temperature < dangerMin ? new Thought(isPlant ? "замерзает" : "коченеет", -14f, hint) :
-                    temperature < bearableMin ? new Thought("холодно", -9f, hint) : new Thought("прохладно", -Mathf.Lerp(1f, 5f, Mathf.InverseLerp(min, bearableMin, temperature)), hint);
+                return temperature < dangerMin ? new Thought(isPlant ? "замерзает" : "коченеет", -14f) :
+                    temperature < bearableMin ? new Thought("холодно", -9f) : new Thought("прохладно", -Mathf.Lerp(1f, 5f, Mathf.InverseLerp(min, bearableMin, temperature)));
             }
 
-            string coolHint = _advice.GetForHeat(settler.PosOnGrid);
-            return temperature > dangerMax ? new Thought(isPlant ? "сохнет от жары" : "перегревается", -14f, coolHint) :
-                temperature > bearableMax ? new Thought("жарко", -9f, coolHint) : new Thought("тепловато", -Mathf.Lerp(1f, 5f, Mathf.InverseLerp(max, bearableMax, temperature)), coolHint);
+            return temperature > dangerMax ? new Thought(isPlant ? "сохнет от жары" : "перегревается", -14f) :
+                temperature > bearableMax ? new Thought("жарко", -9f) : new Thought("тепловато", -Mathf.Lerp(1f, 5f, Mathf.InverseLerp(max, bearableMax, temperature)));
         }
 
         private Thought GetHumidity(AI.Settler settler, float humidity) {
@@ -54,8 +50,8 @@ namespace Survival {
             }
 
             float value = -Mathf.Lerp(1f, 8f, Mathf.Abs(excess) / 45f);
-            return excess < 0f ? new Thought("пересохший воздух", value, _advice.GetForDryness(settler.PosOnGrid)) :
-                new Thought("сырость", value, _advice.GetForDampness(settler.PosOnGrid));
+            return excess < 0f ? new Thought("пересохший воздух", value) :
+                new Thought("сырость", value);
         }
     }
 }

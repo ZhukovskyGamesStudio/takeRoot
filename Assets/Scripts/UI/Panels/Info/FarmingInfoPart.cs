@@ -57,10 +57,10 @@ public class FarmingInfoPart : MonoBehaviour {
     private static string GetStatusKey(FarmingPlantState state) {
         return state switch {
             FarmingPlantState.WaitingForPlanting => "ждёт посадки",
-            FarmingPlantState.WaitingForWater => "засыхает: нужен полив",
+            FarmingPlantState.WaitingForWater => "засыхает",
             FarmingPlantState.Growing => "растёт",
-            FarmingPlantState.ReadyToHarvest => "созрело, можно собирать",
-            _ => "выберите растение в меню фермы"
+            FarmingPlantState.ReadyToHarvest => "созрело",
+            _ => "не засеяно"
         };
     }
 }

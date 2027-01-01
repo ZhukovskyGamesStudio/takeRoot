@@ -32,7 +32,7 @@ namespace Survival {
             Attachment = Mathf.Max(0f, Attachment - amount);
             foreach (float mark in Marks) {
                 if (before > mark && Attachment <= mark && Attachment > 0f) {
-                    _news.TellAt(_getPlace(), "Продолжайте: на нуле он уйдёт насовсем", NotificationType.Info, "Медведю всё меньше нравится берлога: {0}. Держится на {1}%", Localization.Get(reason), Mathf.RoundToInt(Attachment));
+                    _news.TellAt(_getPlace(), NotificationType.Info, "Медведю всё меньше нравится берлога: {0}. Держится на {1}%", Localization.Get(reason), Mathf.RoundToInt(Attachment));
                     return;
                 }
             }

@@ -12,7 +12,6 @@ namespace Survival {
         // Кто-то из поселенцев впервые заметил
         event Action<Anomaly> Discovered;
         string GetName(AnomalyType type);
-        string GetDescription(AnomalyType type);
     }
 
     public enum AnomalyType {
