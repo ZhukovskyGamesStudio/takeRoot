@@ -65,7 +65,7 @@ namespace Survival {
                 Color = _config.GetComfortColor(comfort.GetTemperature(Mathf.Round(forecast.Temperature))),
                 Hours = Localization.Get("{0} ч", forecast.Hours),
                 IsStrange = forecast.Weather.IsStrange(),
-                Hint = Localization.Get(forecast.Weather.GetNameKey())
+                Hint = Localization.Get("{0} через {1} ч", forecast.Weather.GetNameKey(), forecast.Hours)
             };
         }
 

@@ -20,7 +20,7 @@ public class UtilitySwitch : IHouseToggle {
         NetworkNodeType.GasPoint => "газ",
         NetworkNodeType.TelecomCabinet => "интернет домов",
         NetworkNodeType.Inlet => _kind == NetworkKind.Telecom ? "интернет дома" : "отопление дома",
-        _ => "задвижка"
+        _ => "вода"
     };
 
     public string StateKey {

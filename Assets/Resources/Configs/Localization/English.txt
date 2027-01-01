@@ -314,8 +314,8 @@
 кухня и ванная	kitchen and bathroom
 плита	stove
 второй этаж	upper floor
-включён	on
-выключен	off
+вкл	on
+выкл	off
 нет тока	no power
 ждёт поселенца	waiting for a settler
 ждёт ещё {0} ч	waits {0} h more
@@ -346,7 +346,8 @@
 горячая вода	hot water
 газ	gas
 отопление дома	house heating
-задвижка	valve
+вода	water
+{0} через {1} ч	{0} in {1} h
 выключено	off
 включено	on
 закрыто	closed
@@ -358,7 +359,7 @@
 узел ввода тепла	heat inlet
 подстанция	substation
 шкаф газа	gas cabinet
-колодец	manhole
+люк	manhole
 тепловая камера	heat chamber
 теплообменник	heat exchanger
 насосы	pumps
@@ -883,7 +884,6 @@
 Кулер пуст	The cooler is empty
 изучается	studying
 изучить	study
-стол исследований	research table
 Место работника	A worker stands here
 Единственный проход	The only way through
 Печка погасла	The stove went out
