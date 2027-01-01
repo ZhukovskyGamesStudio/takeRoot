@@ -13,8 +13,8 @@ from wallcovers import CELL, mix, shade
 
 APRONS = "Assets/Sprites/Generated/Wallpapers/Aprons"
 RUNS = 8, 6, 2
-# Низ спрятан за столешницей, её задний край в FLOOR пикселях над низом рисунка. Выше 62 см плитки
-HEIGHT, FLOOR, TILED = 46, 4, 40
+# Низ спрятан за столешницей, её задний край в FLOOR пикселях над низом рисунка. Выше 78 см: от столешницы до шкафов 62 см, остальное за ними
+HEIGHT, FLOOR, TILED = 56, 4, 50
 
 
 class Strip:
@@ -82,7 +82,7 @@ def square(name, tile, light, seam, tones, decor=None, colors=None, places=()):
         rnd = random.Random(f"{name}{cells}")
         count, left = fit(s, 10)
         s.box(left - 1, 0, count * 10 + 1, FLOOR + TILED, seam)
-        for row in range(-1, 4):
+        for row in range(-1, TILED // 10):
             for n in range(count):
                 x, y = left + n * 10, FLOOR + row * 10
                 tone = shade(tile, rnd.choice(tones))
@@ -105,7 +105,7 @@ def metro(name, tile, light, seam, tones):
         count, left = fit(s, 10)
         right = left + count * 10 - 1
         s.box(left - 1, 0, right - left + 2, FLOOR + TILED, seam)
-        for row in range(-1, 8):
+        for row in range(-1, TILED // 5):
             y = FLOOR + row * 5
             for n in range(-1, count):
                 x = left + n * 10 + (5 if row % 2 else 0)
@@ -129,7 +129,7 @@ def mosaic(name, seam, light, chips):
         count, left = fit(s, 4)
         s.box(left - 1, 0, count * 4 + 1, FLOOR + TILED, seam)
         last = {}
-        for row in range(-1, 10):
+        for row in range(-1, TILED // 4):
             for n in range(count):
                 color = rnd.choice([c for c in chips if c != last.get(n)] if rnd.random() < 0.6 else chips)
                 last[n] = color
@@ -148,7 +148,7 @@ def bordered(name, tile, light, seam, band, pattern):
         count, left = fit(s, 19)
         width = count * 19 - 1
         s.box(left - 1, 0, width + 2, FLOOR + TILED, seam)
-        for y, high in ((-9, 12), (4, 12), (22, 12), (35, 9)):
+        for y, high in ((-9, 12), (4, 12), (22, 12), (35, 12), (48, 6)):
             for n in range(count):
                 x = left + n * 19
                 tone = shade(tile, rnd.choice((0.985, 1, 1, 1.015)))
@@ -190,7 +190,7 @@ def plastic(name, tile, light, joint, sprig):
             s.box(x + 15, 0, 1, FLOOR + TILED, joint)
             s.box(x, 0, 1, FLOOR + TILED, mix(tile, light, 0.6))
             if n % 3 == 1:
-                s.stamp(x + 5, 16 if n % 2 else 11, SPRIG, {"l": mix(tile, sprig, 0.5), "s": mix(tile, sprig, 0.75)})
+                s.stamp(x + 5, 23 if n % 2 else 15, SPRIG, {"l": mix(tile, sprig, 0.5), "s": mix(tile, sprig, 0.75)})
         corner = mix(light, "c2beb6", 0.5)
         s.box(0, FLOOR + TILED - 2, s.w - 1, 2, corner)
         s.box(0, FLOOR + TILED - 3, s.w - 1, 1, shade(tile, 0.88))
@@ -226,8 +226,8 @@ def glass(name, tone, light, edge):
 def stone(name, tone, light, vein, edge):
     """Плита под цвет столешницы, длинная из двух листов. Рисунок лежит внутри гладкого камня: прожилка мягкая, то шире, то гаснет.
     Светлая кромка вдоль неё делает из прожилки трещину."""
-    veins = (((-6, 6), (14, 15), (33, 19), (52, 31), (72, 48)), ((33, 19), (50, 17), (66, 9), (82, -4)), ((84, 48), (97, 33), (112, 27), (134, 12)),
-             ((124, 41), (150, 31), (166, 19), (189, 13), (209, -4)), ((166, 19), (176, 30), (196, 36), (214, 48)), ((218, -4), (236, 12), (262, 22)))
+    veins = (((-6, 7), (14, 18), (33, 23), (52, 37), (72, 58)), ((33, 23), (50, 20), (66, 11), (82, -5)), ((84, 58), (97, 40), (112, 32), (134, 14)),
+             ((124, 49), (150, 37), (166, 23), (189, 16), (209, -5)), ((166, 23), (176, 36), (196, 43), (214, 58)), ((218, -5), (236, 14), (262, 26)))
 
     def draw(s, cells):
         top = FLOOR + TILED
@@ -257,8 +257,8 @@ ROSE = {"p": "96665f", "d": "7b4c49", "l": "6f7f5c", "s": "66744f"}
 BERRY = {"p": "8e4a44", "d": "73383a", "h": "b98a80", "l": "6f7f5c", "s": "6c6a4a"}
 PLAIN = (0.985, 1, 1, 1.01)
 # Рисунок на редких плитках: ряд от столешницы и номер слева. Соседние не на одной линии
-ROSES = {8: ((1, 4), (0, 11), (1, 17), (0, 23)), 6: ((1, 3), (0, 9), (1, 15)), 2: ((1, 2),)}
-CHERRIES = {8: ((0, 2), (1, 8), (0, 15), (1, 21)), 6: ((0, 2), (1, 8), (0, 14)), 2: ((1, 3),)}
+ROSES = {8: ((2, 4), (1, 11), (2, 17), (1, 23)), 6: ((2, 3), (1, 9), (2, 15)), 2: ((1, 2),)}
+CHERRIES = {8: ((1, 2), (2, 8), (1, 15), (2, 21)), 6: ((1, 2), (2, 8), (1, 14)), 2: ((1, 3),)}
 KINDS = {
     "apron_white": lambda n: square(n, "aaa8a3", "b9b7b3", "8b8883", PLAIN, FLOWER, ROSE, ROSES),
     "apron_beige": lambda n: square(n, "a8977c", "b8a98f", "83745d", (0.95, 0.98, 1, 1, 1.035)),
