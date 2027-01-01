@@ -1286,3 +1286,5 @@
 Второй игрок снова в игре. Каждый опять управляет своими	The other player is back. Each of you controls your own race again
 второй игрок выбрал: {0}	the other player chose: {0}
 решаете вдвоём, ответ нужен одинаковый	you decide together, both must pick the same answer
+Бьёт лапой	Swiping
+В меню	To menu
