@@ -774,7 +774,7 @@
 Толпа через {0} ч	Crowd in {0} h
 Толпа прошла	The crowd has passed
 Дверь выломана	A door was broken down
-{0} рядом	{0} nearby
+{0} гонится	{0} chasing
 {0} рычит	{0} growls
 {0} в ловушке	{0} trapped
 Человек	Human

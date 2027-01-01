@@ -10,7 +10,6 @@ using Object = UnityEngine.Object;
 public class WarningsService : IWarningsService, IUpdatable {
     private const float CHECK_INTERVAL = 1f;
     private const float START_DELAY = 3f;
-    private const float BEAST_ALERT_DISTANCE = 10f;
 
     // С мелкой нуждой поселенец обычно справляется сам: строка появляется, если за это время не справился.
     // И держится чуть дольше самой беды, чтобы не мигать
@@ -49,7 +48,7 @@ public class WarningsService : IWarningsService, IUpdatable {
 
         _needs = new List<Func<List<AI.Settler>, WarningData>> { GetHungry, GetTired, GetUncared };
         _warnings = new List<Warning> {
-            new(NotificationType.Alarm, GetBeasts) { Linger = RESTLESS_LINGER },
+            new(NotificationType.Alarm, GetChase) { Linger = RESTLESS_LINGER },
             new(NotificationType.Alarm, GetNeeds, NEEDS_PATIENCE) { Linger = NEEDS_LINGER },
             new(NotificationType.Warning, GetNoFoodSource, PATIENCE),
             new(NotificationType.Warning, GetStorageProblem, PATIENCE),
@@ -131,9 +130,9 @@ public class WarningsService : IWarningsService, IUpdatable {
         }
     }
 
-    private WarningData GetBeasts(List<AI.Settler> settlers) {
-        Survival.Creature near = ActiveObjects<Survival.Creature>.All.FirstOrDefault(c => c.Config.Attack.IsFirst && !c.IsHelpless && settlers.Any(s => Vector2.Distance(s.transform.position, c.Position) < BEAST_ALERT_DISTANCE));
-        return near == null ? null : new WarningData { Message = Localization.Get("{0} рядом", Localization.Get(near.Config.Name)), Position = near.Position };
+    private WarningData GetChase(List<AI.Settler> settlers) {
+        Survival.Creature hunter = ActiveObjects<Survival.Creature>.All.FirstOrDefault(c => c.State == Survival.CreatureState.Chasing);
+        return hunter == null ? null : new WarningData { Message = Localization.Get("{0} гонится", Localization.Get(hunter.Config.Name)), Position = hunter.Position };
     }
 
     private WarningData GetNeeds(List<AI.Settler> settlers) {
