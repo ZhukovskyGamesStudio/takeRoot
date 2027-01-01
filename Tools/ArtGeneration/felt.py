@@ -54,19 +54,20 @@ class Sheet:
         self.px = np.zeros((ROWS * CELL, COLUMNS * CELL, 4), np.uint8)
 
     def dot(self, im, x, y, tone, k=1.0):
-        im[y, x % im.shape[1]] = color(shade(tone, k))
+        if y < len(im):
+            im[y, x % im.shape[1]] = color(shade(tone, k))
 
-    def blot(self, im, tone, size, count, top=0, bottom=ROLL, rag=0.35):
-        """Пятно с изрезанным краем: пыль, сырость, мох. Края круга сходятся."""
+    def blot(self, im, tone, size, count, rag=0.35):
+        """Пятно: пыль, сырость, выгоревшее. Кончается либо внутри полотна, либо у самого шва."""
         rnd = self.rnd
         for _ in range(count):
-            cx, cy = rnd.randrange(W), rnd.randint(top, bottom - 1)
+            cx, cy = rnd.randrange(W), rnd.randrange(ROLL)
             a, b = rnd.randint(*size), rnd.randint(size[0] // 3, size[1] // 3)
             phase = [rnd.uniform(0, 6.28) for _ in range(3)]
-            for y in range(max(top, cy - b * 2), min(bottom, cy + b * 2)):
+            for y in range(max(0, cy - b * 2), min(ROLL, cy + b * 2)):
                 for x in range(cx - a * 2, cx + a * 2):
                     t = math.atan2((y - cy) / b, (x - cx) / a)
-                    edge = 1 + rag * (0.5 * math.sin(3 * t + phase[0]) + 0.3 * math.sin(7 * t + phase[1]) + 0.25 * math.sin(13 * t + phase[2]))
+                    edge = 1 + rag * (0.6 * math.sin(2 * t + phase[0]) + 0.35 * math.sin(5 * t + phase[1]) + 0.12 * math.sin(11 * t + phase[2]))
                     if math.hypot((x - cx) / a, (y - cy) / b) < edge:
                         self.dot(im, x, y, tone)
 
@@ -77,59 +78,58 @@ class Sheet:
         im = np.zeros((ROLL, W, 4), np.uint8)
         im[:] = color(tone)
         # Вода стоит у шва: там темнее, а посередине выгорело
-        self.blot(im, shade(tone, self.fade[0]), (40, 90), 3, 10)
-        self.blot(im, shade(tone, self.fade[1]), (50, 120), 2, 4, ROLL - 16)
+        self.blot(im, shade(tone, self.fade[0]), (40, 90), 2)
+        self.blot(im, shade(tone, self.fade[1]), (50, 120), 2)
         if self.dust:
-            self.blot(im, self.dust, (26, 64), 2, 20, ROLL - 10)
+            self.blot(im, self.dust, (26, 64), 2)
         for _ in range(self.grit):
             self.dot(im, rnd.randrange(W), rnd.randrange(ROLL), tone, rnd.choice((0.9, 1.1)))
         joints = [rnd.randrange(W)]
         joints.append(joints[0] + W // 2 + rnd.randint(-120, 120))
         for x in joints:
             self.end_joint(im, x, tone)
+        self.seam(im, tone)
         if self.gravel:
             self.scatter(im)
-        self.seam(im, tone)
         if self.moss:
             self.grow(im)
         return im
 
     def scatter(self, im):
-        """Посыпка: крошку намыло к нижнему шву. Ровное пятно с рваным краем, внутри гуще второе."""
+        """Посыпка: крошку намыло к шву, у самого края она лежит слоем, выше редеет кучками по два-три камешка."""
         rnd = self.rnd
         for _ in range(rnd.randint(1, 3)):
-            cx, a, b = rnd.randrange(W), rnd.randint(36, 130), rnd.randint(14, 32)
-            lean = rnd.uniform(-0.5, 0.5)
-            for tone, part in ((self.gravel[0], 1), (self.gravel[1], 0.55)):
-                rag = wave(rnd, 2 * a + 1, -2, 2, (2, 7))
-                for x in range(-a, a + 1):
-                    at = x / a
-                    at = (at - lean) / (1 - lean) if at > lean else (lean - at) / (1 + lean)
-                    for y in range(max(0, round(b * part * (1 - at ** 2) + rag[x + a]))):
-                        self.dot(im, cx + x, ROLL - 4 - y, tone)
-            for _ in range(a // 10):
-                # Камешки покрупнее у края пятна
-                x, y = cx + rnd.randint(-a, a), ROLL - 7 - int(b * rnd.random())
-                for dx in range(rnd.choice((2, 3))):
-                    self.dot(im, x + dx, y, self.gravel[2])
-                    self.dot(im, x + dx, y + 1, self.gravel[0], 0.8)
+            cx, a, b = rnd.randrange(W), rnd.randint(40, 130), rnd.randint(14, 30)
+            rag, low = wave(rnd, 2 * a + 1, -2, 2, (1, 5)), wave(rnd, 2 * a + 1, -2, 1, (2, 6))
+            for x in range(-a, a + 1):
+                layer = round(6 * (1 - abs(x / a) ** 3)) + rag[x + a]
+                for y in range(-1 - low[x + a], layer):
+                    self.dot(im, cx + x, ROLL - 3 - y, self.gravel[0 if rnd.random() < 0.75 else 1])
+            for _ in range(a * b // 14):
+                x = round(rnd.gauss(0, 0.42) * a)
+                y = ROLL - 6 - int(b * (1 - min(1, abs(x / a)) ** 2) * rnd.random() ** 2)
+                tone = rnd.choice((0, 0, 1, 2))
+                for dx in range(rnd.choice((1, 2, 2, 3))):
+                    self.dot(im, cx + x + dx, y, self.gravel[tone])
+                    if tone == 2:
+                        self.dot(im, cx + x + dx, y + 1, self.gravel[0], 0.82)
 
     def end_joint(self, im, x0, tone):
-        """Конец рулона: шов поперёк, слабее длинного. В одном месте край отстал и промазан."""
+        """Конец рулона: шов поперёк, слабее длинного. У каждого третьего уголок отстал и промазан клином."""
         bend = wave(self.rnd, ROLL, -1, 1, (12, 30))
-        smear, long = self.rnd.randint(6, ROLL - 30), self.rnd.randint(8, 18)
+        wedge = self.rnd.randint(9, 15) if self.rnd.random() < 0.34 else 0
         for y in range(ROLL):
             self.dot(im, x0 + bend[y] - 1, y, tone, 1.08)
-            for x in range(3 if smear <= y < smear + long else 1):
+            for x in range(1 + max(0, math.ceil(2 * (1 - (ROLL - 4 - y) / wedge))) if wedge else 1):
                 self.dot(im, x0 + bend[y] + x, y, mix(self.tar, tone, 0.7))
 
     def seam(self, im, tone):
         """Длинный шов: край верхнего полотна и тень под ним. Где текло, промазано битумом шире."""
         rnd = self.rnd
         high = wave(rnd, W, 1, 2, (20, 70))
-        for _ in range(4):
-            # Короткий загиб, обычный мазок и длинная волна
-            a, b, most = rnd.choice(((3, 8, 7), (5, 7, 5), (9, 30, 7), (26, 34, 5), (30, 80, 6), (12, 12, 4)))
+        for _ in range(3):
+            # Край отстал длинной пологой волной
+            a, b, most = rnd.choice(((14, 38, 5), (26, 34, 4), (30, 80, 5), (20, 62, 6), (18, 24, 3)))
             x0 = rnd.randrange(W)
             if rnd.random() < 0.5:
                 a, b = b, a
@@ -138,25 +138,37 @@ class Sheet:
                 high[x] = max(high[x], round(1 + (most - 1) * (1 - abs(i) / (a if i < 0 else b)) ** 0.6))
         for x in range(W):
             line = ROLL - 3
-            self.dot(im, x, line - high[x], tone, 1.1)
+            self.dot(im, x, line - high[x], tone, 1.14)
+            if high[x] > 2:
+                self.dot(im, x, line - high[x] - 1, tone, 1.14)
             for y in range(line - high[x] + 1, line + 1):
                 self.dot(im, x, y, self.tar, 1.22 if high[x] > 4 and y == line - high[x] + 2 else 1)
             self.dot(im, x, line + 1, tone, 0.8)
             self.dot(im, x, line + 2, tone, 0.9)
 
     def grow(self, im):
-        """Мох держится в шве плоскими подушками. Сверху на него падает свет, под ним узкая тень."""
+        """Мох плоскими подушками лежит на шве и чуть заходит за него. Свет крапом сверху, снизу узкая тень."""
         rnd = self.rnd
-        for _ in range(rnd.randint(3, 5)):
+        for _ in range(rnd.randint(3, 6)):
             x0 = rnd.randrange(W)
-            for _ in range(rnd.randint(2, 6)):
-                a, b = rnd.randint(5, 16), rnd.randint(4, 8)
-                x0 += rnd.randint(a // 2, a + 6)
-                rag = wave(rnd, 2 * a + 1, -1, 1, (2, 6))
-                for x in range(-a, a + 1):
-                    body = round(b * (1 - abs(x / a) ** 2.6)) + (rag[x + a] if abs(x) < a - 1 else 0)
-                    for y in range(body):
-                        self.dot(im, x0 + x, ROLL - 2 - y, self.moss, 1.2 if y >= body - 2 and b > 4 and x < a * 0.4 else 0.76 if y < 1 else 1)
+            for _ in range(rnd.randint(1, 4)):
+                a = rnd.randint(6, 14)
+                b = rnd.randint(2, max(2, a // 3))
+                x0 += a + rnd.randint(-2, 5)
+                cy = ROLL - 1 - b + rnd.randint(-2, 1)
+                phase = [rnd.uniform(0, 6.28) for _ in range(3)]
+                inside = set()
+                for y in range(-b - 2, b + 3):
+                    for x in range(-a - 3, a + 4):
+                        turn = math.atan2(y / b, x / a)
+                        edge = 1 + 0.16 * math.sin(3 * turn + phase[0]) + 0.13 * math.sin(5 * turn + phase[1]) + 0.1 * math.sin(8 * turn + phase[2])
+                        if math.hypot(x / a, y / b) < edge and cy + y < ROLL:
+                            inside.add((x, y))
+                for x, y in inside:
+                    self.dot(im, x0 + x, cy + y, self.moss, 0.72 if (x, y + 1) not in inside else 1.22 if y < 0 and rnd.random() < 0.3 else 1)
+                x0 += a
+                if rnd.random() < 0.5:
+                    self.dot(im, x0 + rnd.randint(-a, 6), cy - b - rnd.randint(2, 5), self.moss)
 
     def paste(self, im, column, row):
         h, w = im.shape[:2]
@@ -169,10 +181,19 @@ class Sheet:
         return im
 
     def front(self):
-        """Передний край: полотно перегнуто через торец плиты, прижато рейкой, ниже голый бетон."""
+        """Передний край: полотно перегнуто через торец плиты, прижато рейкой, по бокам надорвано, ниже голый бетон."""
         rnd = self.rnd
         im = np.zeros((CELL, W, 4), np.uint8)
-        flap = wave(rnd, W, 7, 9, (9, 30))
+        flap = wave(rnd, W, 6, 7, (40, 90))
+        for _ in range(4):
+            # Надорвано до самой рейки
+            x0, a = rnd.randrange(W), rnd.randint(4, 8)
+            for i in range(a):
+                flap[(x0 + i) % W] = 4 + (i in (0, a - 1))
+        boards, k = [], 1
+        while len(boards) < W:
+            k = rnd.choice([v for v in (0.9, 1, 1.08) if v != k])
+            boards += [k] * (rnd.randint(120, 190) - 1) + [0.55]
         nails = {(i * CELL + rnd.randint(6, 26)) for i in range(LENGTH)}
         for x in range(W):
             self.dot(im, x, 0, self.base, 1.12)
@@ -181,8 +202,8 @@ class Sheet:
                 self.dot(im, x, 2 + y, "77736c", 0.72 if y < flap[x] + 2 else 1)
             for y in range(flap[x]):
                 self.dot(im, x, 2 + y, self.tar, 1.3 if y == 0 else 1.12)
-            self.dot(im, x, 4, "9a958b" if x in nails else "6d5c47")
-            self.dot(im, x, 5, "55483a")
+            self.dot(im, x, 4, "9a958b" if x in nails else "6d5c47", 1 if x in nails else boards[x])
+            self.dot(im, x, 5, "55483a", boards[x])
             self.dot(im, x, 1 + FASCIA, "35322f")
         return im
 
@@ -194,6 +215,11 @@ class Sheet:
         # Стена между соседями чуть выше крыши: бортик обёрнут тем же полотном, свет слева, тень вправо
         for x, k in enumerate((0.7, 1.3, 1.16, 1.12, 1.12, 1.12, 1.06, 0.84, 0.5)):
             im[:, JOINT_BAR + 3 + x] = color(shade(self.base, k))
+        for _ in range(2):
+            # Полотно на бортике кончилось, край отстал
+            y = self.rnd.randrange(40, len(im) - 40)
+            im[y, JOINT_BAR + 4:JOINT_BAR + 11] = color(shade(self.base, 0.66))
+            im[y + 1:y + 3, JOINT_BAR + 8:JOINT_BAR + 10] = color(shade(self.base, 0.8))
         shadow = wave(self.rnd, len(im), 2, 3, (20, 50))
         for y in range(len(im)):
             im[y, JOINT_BAR + 12:JOINT_BAR + 12 + shadow[y]] = (0, 0, 0, 0x50)
