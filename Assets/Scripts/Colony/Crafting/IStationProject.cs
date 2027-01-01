@@ -6,6 +6,9 @@ namespace Survival {
     public interface IStationProject {
         bool CanWork { get; }
 
+        // Работа — полив: на каждый удар уходит вода
+        bool NeedsWater => false;
+
         // Один удар мастера
         void Work();
         IReadOnlyList<IHouseSwitch> Switches { get; }

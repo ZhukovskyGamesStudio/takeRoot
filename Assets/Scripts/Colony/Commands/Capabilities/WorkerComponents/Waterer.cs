@@ -9,7 +9,10 @@ public class Waterer : MonoBehaviour, IWaterer {
     public float waterAmount = 15f;
 
     public float waterTime = 1.2f;
-    private float _lastWaterTime;
+
+    // Столько приносят с улицы за раз
+    public float scoopAmount = 75f;
+    private float _carried;
     private bool _isWatering;
 
     private WorkerAnimator _animator;
@@ -18,7 +21,23 @@ public class Waterer : MonoBehaviour, IWaterer {
     private CancellationTokenSource _taskCts;
 
     private Survival.IWaterSupplyService Supply => _supply ??= ServiceLocator.Container.Single<Survival.IWaterSupplyService>();
-    public bool HasWater => Supply.HasWater;
+
+    public bool HasWater(Component target) => _carried > 0f || Supply.HasWater(GetCell(target));
+    public bool CanGetWater(Component target) => HasWater(target) || Supply.HasOpenWater;
+    public void Scoop() => _carried = scoopAmount;
+
+    public bool TryTake(Component target) {
+        if (Supply.TryTake(GetCell(target), waterAmount)) {
+            return true;
+        }
+
+        if (_carried <= 0f) {
+            return false;
+        }
+
+        _carried -= waterAmount;
+        return true;
+    }
 
     public void Init(WorkerAnimator animator) {
         _animator = animator;
@@ -44,11 +63,13 @@ public class Waterer : MonoBehaviour, IWaterer {
                 break;
             }
 
-            if (Supply.TryTake(waterAmount)) {
+            if (TryTake(target)) {
                 target.Water(waterAmount);
             }
         }
     }
+
+    private static Vector2Int GetCell(Component target) => Vector2Int.RoundToInt(target.transform.position);
 
     public void Cancel() {
         if (_taskCts != null && !_taskCts.Token.IsCancellationRequested) {

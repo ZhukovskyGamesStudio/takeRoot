@@ -59,23 +59,11 @@ namespace Survival {
             new ResourceData { ResourceType = ResourceType.Dirt, Amount = 4 }
         };
 
-        // Игровые часы при полном свете. Светлый день длится часов четырнадцать, поэтому выходит около трёх суток
+        // Светлый день длится часов четырнадцать, поэтому росток растёт около трёх суток
         [field: SerializeField]
-        public float GrowHours { get; private set; } = 42f;
-
-        [field: SerializeField]
-        public float FullLight { get; private set; } = 0.35f;
-
-        // Ниже первой росток мёрзнет, между второй и третьей растёт в полную силу, выше четвёртой вянет
-        [field: SerializeField]
-        public Vector4 GrowTemperatures { get; private set; } = new(8f, 18f, 28f, 36f);
-
-        [field: SerializeField]
-        public float DryHours { get; private set; } = 24f;
-
-        // За сколько часов погибает на сильном морозе или без воды
-        [field: SerializeField]
-        public float WitherHours { get; private set; } = 16f;
+        public PlantNeeds SproutNeeds { get; private set; } = new() {
+            GrowHours = 42f, DryHours = 24f, WitherHours = 16f, ThirstyWater = 0.4f, FullLight = 0.35f, Temperatures = new Vector4(8f, 18f, 28f, 36f), Bearable = new Vector2(8f, 36f), SevereDegrees = 5f
+        };
 
         [field: Header("Ремонтный стенд"), SerializeField]
         public List<ResourceData> RepairCost { get; private set; } = new() {

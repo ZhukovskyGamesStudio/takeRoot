@@ -15,7 +15,7 @@ namespace AI.Node.Jobs {
         }
 
         public override BTNodeState Evaluate() {
-            var farmingPlot = _farmingService.FarmingPlots.FirstOrDefault(p => _condition(p) && !p.Farmer);
+            var farmingPlot = _farmingService.FarmingPlots.FirstOrDefault(p => !p.Farmer && _condition(p) && _settler.Mover.HasPath(p.transform.position));
             if (farmingPlot == null) {
                 return _state = BTNodeState.Failure;
             }

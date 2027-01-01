@@ -161,7 +161,7 @@ The [[DinamoMachine|dynamo]] is turned by settlers and needs no grid.
 
 ## water | Water
 While there is water in the pipes, plants drink from taps. A settler shuts the valves.
-Without the water supply only rain and snow remain. A [[WaterTank|tank]] outdoors collects them and feeds the [[Cooler|coolers]] and taps of the house.
+Without the water supply only rain and snow under the open sky remain. Settlers carry them indoors, and plants dying of thirst drink right outside. A [[WaterTank|tank]] outdoors collects them and feeds the [[Cooler|coolers]] and taps of the house.
 
 ## heating | Heating and gas
 Heat comes through pipes from the city boiler plant. Private houses have their own gas boiler.
@@ -215,13 +215,13 @@ Clouds, rain and blizzards take the light away from plants and sprouts.
 ## seasons | Seasons
 The game starts in summer. Summer lasts 6 days, autumn 5, winter 6, spring 4.
 In summer it is about 20 degrees outside. Autumn cools from 12 to 1, winter stays from -3 to -8 and lower at night, spring warms from 2 to 15.
-In summer plants can live outdoors. By the end of autumn they need a warm room.
+In summer plants can live outdoors. By the end of autumn they need a warm room, and outdoor [[farming|plots]] die.
 In winter it is light from 8 to 16 o'clock.
 
 ## strange | Strange weather
 Comes once every few days, for the first time by the end of day three.
 Quiet hour: strange dreams. Second moon: the night is light, plants grow but do not sleep.
-Copper rain: pleasant for robots, burns plants. Reversed snow: homes are {ClimateConfig.ReversedSnowHeat} degrees warmer.
+Copper rain: pleasant for robots, burns plants and plots under the open sky. Reversed snow: homes are {ClimateConfig.ReversedSnowHeat} degrees warmer.
 After it an [[artifacts|artifact]] appears at one of the [[anomalies|anomalies]].
 
 # dangers | People and animals
@@ -273,15 +273,18 @@ The [[CraftingTable|workbench]] makes tools, the [[Shredder|shredder]] makes par
 
 ## farming | Garden plots
 In the farming menu a plant is chosen and the built [[FarmingPlot|plots]] are marked with a frame. The sickle removes what was planted.
-A dry plot does not grow. Free settlers water it, or the water order (W) does.
+Growth speed depends on warmth, light and water. A dry plot hardly grows. It is watered by free settlers, the water order (W) and, under the open sky, by rain.
+Potatoes grow from {Potato.Needs.Temperatures.x} to {Potato.Needs.Temperatures.w} degrees, beans from {RedBeans.Needs.Temperatures.x} to {RedBeans.Needs.Temperatures.w}, sunflowers from {Sunflower.Needs.Temperatures.x} to {Sunflower.Needs.Temperatures.w}. Sunflowers need more light.
+Potatoes wither below {Potato.Needs.Bearable.x} degrees, beans below {RedBeans.Needs.Bearable.x}, sunflowers below {Sunflower.Needs.Bearable.x}. In hard frost or without water they die in {Potato.Needs.WitherHours} hours, under copper rain in {Potato.Needs.BurnHours}.
+In warmth a plant recovers. A dead one is replaced with the same kind once it is warm again.
 Potatoes and beans go to fuel and fertilizer, sunflowers to oil.
 
 # newcomers | New settlers
 
 ## sprouting | Growing a plant
 The [[Germinator|germinator]] takes 3 seeds and 4 dirt.
-A sprout grows for {PopulationConfig.GrowHours} hours in full light. It likes 18 to 28 degrees, freezes below 8 and wilts above 36.
-Without watering it dries out in {PopulationConfig.DryHours} hours and dies in another {PopulationConfig.WitherHours}.
+A sprout grows for {PopulationConfig.SproutNeeds.GrowHours} hours in full light. It likes 18 to 28 degrees, freezes below 8 and wilts above 36.
+Without watering it dries out in {PopulationConfig.SproutNeeds.DryHours} hours and dies in another {PopulationConfig.SproutNeeds.WitherHours}.
 
 ## repair | Repairing a robot
 A found [[sleepers|sleeping robot]] is carried to the [[RepairStand|repair stand]]. The repair takes 4 scrap metal, 3 wire and a microchip.
@@ -386,7 +389,7 @@ Two work at the table: a plant on one side, a robot on the other.
 For complex research. It also takes two.
 
 ## FarmingPlot
-A plot for one plant. Indoors it replaces the soil underfoot for plant settlers.
+A plot for one plant. It is built outdoors or indoors and cannot be moved. Indoors it replaces the soil underfoot for plant settlers.
 
 ## Germinator
 Here a new plant grows from 3 seeds and 4 dirt. It needs warmth, light and watering.

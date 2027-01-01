@@ -25,6 +25,7 @@ namespace Survival {
                 Single<INetworkService>(), Single<ISharingService>()));
             _services.RegisterSingle<IClimateService>(new ClimateService(configs.Get<ClimateConfig>(), Single<IWeatherService>(), Single<IRoomService>(), Single<IGridService>(), Single<ISettlersService>(),
                 Single<ILightingService>(), Single<IUpdateService>(), _district?.Utilities, Single<INetworkService>(), Single<ISharingService>()));
+            _services.RegisterSingle(new PlantPlaces(Single<IClimateService>(), Single<IRoomService>(), Single<IWeatherService>()));
             _services.RegisterSingle<IPipeLeakService>(new PipeLeakService(configs.Get<ClimateConfig>(), Single<IClimateService>(), Single<IRoomService>(), Single<IWeatherService>(), Single<INetworkService>(),
                 Single<ISettlersService>(), Single<IHouseSwitchService>(), Single<INotificationsService>(), Single<IUpdateService>(), _district?.Utilities, Single<ISharingService>()));
             new MoodLoader(_services, _district?.Plan).RegisterServices();
@@ -42,7 +43,8 @@ namespace Survival {
                 _district?.Utilities, Random.Range(0, int.MaxValue), Single<INetworkService>(), Single<ISharingService>()));
             _services.RegisterSingle<IHomeGridService>(new HomeGridService(_district, Single<IRoomService>()));
             _services.RegisterSingle<IOpeningService>(new OpeningService(_district?.Plan, Single<IClimateService>(), Single<IFogOfWarService>()));
-            _services.RegisterSingle<IWaterSupplyService>(new WaterSupplyService(Single<ICityDecayService>(), Single<IWeatherService>(), Single<INotificationsService>()));
+            _services.RegisterSingle<IWaterSupplyService>(new WaterSupplyService(Single<ICityDecayService>(), Single<IWeatherService>(), Single<INotificationsService>(), Single<IRoomService>(),
+                Single<IComfortService>(), Single<IPathfindService>()));
             new BuildingsSharing(Single<ISharingService>());
             IResourceManager resources = Single<IResourceManager>();
             Single<IWorkPriorityService>().AddWork(WorkType.Utilities, s => new Job_Refuel(s, resources), s => new Action_ClearRefuel(s, resources).Evaluate(), () => Burner.IsAnyDying);

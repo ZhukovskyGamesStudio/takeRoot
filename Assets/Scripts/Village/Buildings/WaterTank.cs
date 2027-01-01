@@ -98,7 +98,7 @@ namespace Survival {
                 income += _fromPipes;
             }
 
-            if (_rooms.Get(_cell).IsOutdoors && _weather.Weather.Value.IsWet()) {
+            if (_weather.Weather.Value.IsWet() && _rooms.Get(_cell).IsOutdoors) {
                 income += _fromRain;
             }
 

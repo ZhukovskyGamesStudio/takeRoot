@@ -1,24 +1,20 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using CodeBase.Services;
+using Survival;
 using UnityEngine;
 using UnityEngine.InputSystem.LowLevel;
-using Object = UnityEngine.Object;
 
 public class FarmingService : IFarmingService, IUpdatable, IDisposable {
     private IUpdateService _updateService;
     private readonly IInputService _inputService;
     private readonly INetworkService _networkService;
 
-    //список farming plant грядок
+    // Игровые часы между расчётами: растение меняется медленно, а грядок бывает много
+    private const float StepHours = 0.05f, MaxStepHours = 1f, NoticeHours = 6f;
 
-    //GetPlantThatNeedWatering
-    //GetPlantsThatNeedHarvesting
-    //GetPlantsThathNeedReplanting
-
-    public float DryRate = 1 / 120f;
-    public float GrowRate = 1 / 300f;
-
+    private GameClock _clock;
+    private float _hours, _nextNoticeHour;
     private List<FarmingPlantConfig> _farmingPlantConfigs;
     public List<FarmingPlantConfig> AvailableFarmingPlantConfigs => _farmingPlantConfigs;
     public IReadOnlyList<FarmingPlot> FarmingPlots => ActiveObjects<FarmingPlot>.All;
@@ -35,10 +31,6 @@ public class FarmingService : IFarmingService, IUpdatable, IDisposable {
         inputService.OnSelectionEnd += OnSelectionEnd;
 
         _updateService.Register(this);
-        
-        /*foreach (var plot in FarmingPlots) {
-            plot.Init();
-        }*/
     }
 
     private void OnSelectionEnd(Rect selectedArea) {
@@ -71,13 +63,35 @@ public class FarmingService : IFarmingService, IUpdatable, IDisposable {
         }
     }
 
+    // По игровым часам: перемотка времени растит так же, как обычный ход
     private void UpdateFarmingPlots() {
-        foreach (var plot in FarmingPlots) {
-            plot.ChangeWaterLevelServerRpc(-DryRate * Time.deltaTime);
-            if (plot.PlantState == FarmingPlantState.Growing) {
-                plot.ChangeGrow(GrowRate * Time.deltaTime);
+        if (_clock == null) {
+            _clock = ServiceLocator.Container.Single<GameClock>();
+            _hours = _clock.Hours;
+        }
+
+        float passed = _clock.Hours - _hours;
+        if (passed >= 0f && passed < StepHours) {
+            return;
+        }
+
+        _hours = _clock.Hours;
+        passed = Mathf.Clamp(passed, 0f, MaxStepHours);
+        foreach (FarmingPlot plot in FarmingPlots) {
+            if (plot.Live(passed)) {
+                Report(plot);
             }
         }
+    }
+
+    // Грядки гибнут рядами: одной строки на всех хватит
+    private void Report(FarmingPlot plot) {
+        if (_clock.Hours < _nextNoticeHour) {
+            return;
+        }
+
+        _nextNoticeHour = _clock.Hours + NoticeHours;
+        ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Alarm, "Урожай на грядке погиб", plot.transform.position);
     }
 
     public void SelectPlantToPlant(FarmingPlantConfig config) {
