@@ -53,7 +53,6 @@
 Уровень воды	Water level
 заряд	charge
 прямо как в майнкрафте	just like in minecraft
-выберите постройку	select a building
 поворот (r, l)	rotate (r, l)
 построить	build
 материалы:	materials:

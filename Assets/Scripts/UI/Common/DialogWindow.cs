@@ -41,8 +41,8 @@ public class DialogWindow : MonoBehaviour {
 
     private void Fill(Phrase title, Phrase text, float minHeight, (Phrase label, Action onClick)[] buttons) {
         string description = text.ToString();
-        _title.text = title.ToString();
-        _text.text = description;
+        _title.SetLocalized(title);
+        _text.SetLocalized(text);
         float step = ((RectTransform)_button.transform).sizeDelta.x + ButtonGap, width = Mathf.Max(_window.sizeDelta.x, step * buttons.Length + SideMargin);
         _text.rectTransform.sizeDelta = new Vector2(-SideMargin, _text.rectTransform.sizeDelta.y);
         float height = Mathf.Max(minHeight, _text.GetPreferredValues(description, width - SideMargin, 0f).y + Margins);
@@ -53,7 +53,7 @@ public class DialogWindow : MonoBehaviour {
             (Phrase label, Action onClick) = buttons[i];
             Button button = i == 0 ? _button : Instantiate(_button, _button.transform.parent);
             button.onClick.AddListener(() => onClick());
-            button.GetComponentInChildren<TextMeshProUGUI>().text = label.ToString();
+            button.GetComponentInChildren<TextMeshProUGUI>().SetLocalized(label);
             ((RectTransform)button.transform).anchoredPosition = new Vector2(Mathf.Round((i - (buttons.Length - 1) / 2f) * step), ButtonBottom - _window.sizeDelta.y / 2f);
         }
     }
