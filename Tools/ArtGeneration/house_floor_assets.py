@@ -14,7 +14,7 @@ TYPES = {
     20: "lino_parquet", 21: "lino_tile", 22: "lino_nineties", 23: "lino_oak", 24: "lino_speck_green", 25: "lino_speck_grey",
     30: "parquet", 31: "herringbone_oak", 32: "herringbone_dark", 33: "deck_oak", 34: "deck_light", 35: "deck_walnut", 36: "deck_grey",
     37: "boards_brown", 38: "boards_ochre", 40: "laminate_oak", 41: "laminate_grey",
-    50: "metlakh_brown", 51: "tile_white", 52: "tile_blue", 53: "tile_sand", 54: "tile_terracotta", 55: "tile_graphite", 56: "tile_checker",
+    50: "metlakh_brown", 51: "tile_white", 52: "tile_blue", 53: "tile_sand", 54: "tile_terracotta", 55: "tile_graphite",
 }
 # Номера RoomType. Без номера — пол всех остальных комнат
 PUBLIC = {

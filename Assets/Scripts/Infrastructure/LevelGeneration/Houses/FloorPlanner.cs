@@ -39,19 +39,19 @@ namespace LevelGeneration {
         private static readonly Dictionary<Taste, FloorType[]> Kitchens = new() {
             { Taste.Dated, new[] { FloorType.LinoTile, FloorType.LinoNineties, FloorType.LinoParquet, FloorType.MetlakhBrown } },
             { Taste.Ordinary, new[] { FloorType.LinoTile, FloorType.LinoNineties, FloorType.LinoOak, FloorType.TileTerracotta, FloorType.TileSand } },
-            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.TileTerracotta, FloorType.TileChecker, FloorType.LinoOak } }
+            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.TileTerracotta, FloorType.LinoOak } }
         };
 
         private static readonly Dictionary<Taste, FloorType[]> Halls = new() {
             { Taste.Dated, new[] { FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile } },
             { Taste.Ordinary, new[] { FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile, FloorType.LinoSpeckGrey, FloorType.TileTerracotta } },
-            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.TileChecker } }
+            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.Gres } }
         };
 
         private static readonly Dictionary<Taste, FloorType[]> Bathrooms = new() {
             { Taste.Dated, new[] { FloorType.MetlakhBrown, FloorType.MetlakhBrown, FloorType.Metlakh, FloorType.TileBlue } },
-            { Taste.Ordinary, new[] { FloorType.TileBlue, FloorType.TileWhite, FloorType.TileSand, FloorType.TileChecker, FloorType.MetlakhBrown } },
-            { Taste.Renovated, new[] { FloorType.TileWhite, FloorType.TileGraphite, FloorType.TileChecker, FloorType.TileSand } }
+            { Taste.Ordinary, new[] { FloorType.TileBlue, FloorType.TileWhite, FloorType.TileSand, FloorType.MetlakhBrown } },
+            { Taste.Renovated, new[] { FloorType.TileWhite, FloorType.TileGraphite, FloorType.TileSand } }
         };
 
         private static readonly FloorType[] RoomLino = { FloorType.LinoParquet, FloorType.LinoNineties, FloorType.LinoOak, FloorType.LinoTile };
