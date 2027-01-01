@@ -46,11 +46,12 @@ MonoBehaviour:
     Reach: 4
     ReachHeight: {x: -1.3, y: 2}
     StrikeDistance: 2.4
-    SwingSeconds: 0.2
-    StrikeSeconds: 0.6
+    SwingSeconds: 0.25
+    StrikeSeconds: 0.85
     Wound: 0.35
     WoundCause: "\u043B\u044F\u0433\u043D\u0443\u043B \u043B\u043E\u0441\u044C"
     KnockDistance: 2
+  Icon: {fileID: 21300000, guid: a85aef2367544a84964a055533d435b3, type: 3}
   ClickArea:
     serializedVersion: 2
     x: -2
@@ -58,4 +59,48 @@ MonoBehaviour:
     width: 4
     height: 3.5
   Material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  Coats: []
+  Coats:
+  - Animations:
+    - Anim: 0
+      Frames:
+      - {fileID: 21300000, guid: a85aef2367544a84964a055533d435b3, type: 3}
+      - {fileID: 21300000, guid: f27edcf465894dacb2ed49641120934e, type: 3}
+      FrameStep: 0.6
+    - Anim: 1
+      Frames:
+      - {fileID: 21300000, guid: 46480d0ba4834e8aab40be4a2d06707e, type: 3}
+      - {fileID: 21300000, guid: c9accaff6e2b4f2fb3135b9a0e22698f, type: 3}
+      - {fileID: 21300000, guid: 06749378d6614e85b7fa40f8ee23c9e3, type: 3}
+      - {fileID: 21300000, guid: c947f66f16234bc09a7111b830c712c9, type: 3}
+      - {fileID: 21300000, guid: 38717c0e08484a6ba5e24bdcd6e3662a, type: 3}
+      - {fileID: 21300000, guid: dac9401449384b359e298abf2a3df57b, type: 3}
+      - {fileID: 21300000, guid: f3bb5b1daa1a4fb3b859ee546382b9dd, type: 3}
+      - {fileID: 21300000, guid: f3c6e23a550041e694cc21a52336daef, type: 3}
+      FrameStep: 0.2075
+    - Anim: 2
+      Frames:
+      - {fileID: 21300000, guid: 0a7c2cf9df1b43618ea7b54e1c2da4d4, type: 3}
+      - {fileID: 21300000, guid: 4cfac37743574af6bf14e0ffeedf8c1a, type: 3}
+      - {fileID: 21300000, guid: d0d82d6624bd414b9d14b13e5d55aecd, type: 3}
+      - {fileID: 21300000, guid: fbeedac2b7d54572a53305d32e107b0f, type: 3}
+      - {fileID: 21300000, guid: 8d61bc6b8e4f4e749061c40d5b44578c, type: 3}
+      - {fileID: 21300000, guid: b459a9224d9a476e8297eeb7a4af6c51, type: 3}
+      - {fileID: 21300000, guid: b45916f3b8854ac894811cf93decc10d, type: 3}
+      - {fileID: 21300000, guid: 9295396785654b8cbb2d401ed9ff2f25, type: 3}
+      FrameStep: 0.4875
+    - Anim: 3
+      Frames:
+      - {fileID: 21300000, guid: e0a9192db798490c84c9a7165b778d7d, type: 3}
+      - {fileID: 21300000, guid: 7c5040fa47c24dabae7ea9446b356baa, type: 3}
+      FrameStep: 0.35
+    - Anim: 4
+      Frames:
+      - {fileID: 21300000, guid: d0f8b1d0e1804967959f66b4b1b9e236, type: 3}
+      - {fileID: 21300000, guid: 90bde3f46c9740e2ab74f4cc3bde692e, type: 3}
+      FrameStep: 0.9
+    - Anim: 8
+      Frames:
+      - {fileID: 21300000, guid: 729a0c76587541f790a80d9c9cd70e3d, type: 3}
+      - {fileID: 21300000, guid: 4a5f3b78cece4658a811b9f9c5625d34, type: 3}
+      - {fileID: 21300000, guid: 8dea1c9e87f64d88add2a164fc9dfe92, type: 3}
+      FrameStep: 0.25

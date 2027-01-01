@@ -11,8 +11,8 @@ ART = f"{ROOT}/Assets/Sprites/Generated"
 CONFIGS = f"{ROOT}/Assets/Resources/Configs/Creatures"
 
 # Порядок как в перечислении CreatureAnim. Второе имя — так кадры названы у медведя
-ANIMS = [("idle",), ("walk",), ("run",), ("eat", "sit"), ("sleep",), ("fly",), ("sniff",), ("roar",), ("strike", "swipe")]
-WALK, RUN, IDLE, EAT, SLEEP, FLY = 1, 2, 0, 3, 4, 5
+ANIMS = [("idle",), ("walk",), ("run",), ("eat", "sit"), ("sleep",), ("fly",), ("sniff",), ("roar",), ("strike", "swipe", "attack")]
+WALK, RUN, IDLE, EAT, SLEEP, FLY, STRIKE = 1, 2, 0, 3, 4, 5, 8
 
 # Окрасы: папка и начало имени. Шаг кадра: у ходьбы и бега в клетках пути, у остального в секундах
 KINDS = {
@@ -20,7 +20,7 @@ KINDS = {
     "Pigeon": ([("Animals/Pigeon", "pigeon"), ("Animals/PigeonBrown", "pigeon_brown")], {WALK: 0.078, IDLE: 0.45, EAT: 0.26, FLY: 0.07}),
     "Cat": ([("Animals/Cat", "cat"), ("Animals/CatGinger", "cat_ginger")], {WALK: 0.05625, RUN: 0.28, IDLE: 0.45, EAT: 0.26, SLEEP: 0.8}),
     "Dog": ([("Animals/Dog", "dog")], {WALK: 0.0915, RUN: 0.5, IDLE: 0.6, SLEEP: 0.9}),
-    "Moose": ([("Animals/Moose", "moose")], {WALK: 0.15, RUN: 0.5, IDLE: 0.6, SLEEP: 0.9}),
+    "Moose": ([("Animals/Moose", "moose")], {WALK: 0.2075, RUN: 0.4875, IDLE: 0.6, SLEEP: 0.9, STRIKE: 0.25}),
 }
 
 
