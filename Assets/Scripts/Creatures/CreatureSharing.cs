@@ -5,12 +5,13 @@ using UnityEngine;
 namespace Survival {
     // Существа у второго игрока: кто есть, где и чем занят
     public static class CreatureSharing {
-        private const string AliveKey = "creatures alive", CreaturesKey = "creatures", LeapKey = "creature leap", HitKey = "creature hit";
+        private const string AliveKey = "creatures alive", CreaturesKey = "creatures", LeapKey = "creature leap", HitKey = "creature hit", TrapsKey = "traps";
         private const float Pixel = 1f / 32f;
 
         public static void Share(ISharingService sharing, CreatureService creatures) {
             sharing.ShareEach(CreaturesKey, () => creatures.Creatures, WriteId, Write, r => creatures.GetOrCreate(r.ReadUInt16(), (CreatureKind)r.ReadByte()), Read, RemoteWalk.Interval);
             sharing.Share(AliveKey, w => WriteAlive(w, creatures.Creatures), r => creatures.KeepOnly(ReadAlive(r)), RemoteWalk.Interval);
+            sharing.ShareEach(TrapsKey, () => ActiveObjects<Trap>.All, (w, t) => w.WriteReference(t), (w, t) => w.Write(t.IsSet), r => r.ReadReference<Trap>(), ReadTrap, RemoteWalk.Interval);
             sharing.Listen(LeapKey, r => creatures.Find(r.ReadUInt16())?.Echo.Leap(r.ReadPosition()));
             sharing.Listen(HitKey, r => creatures.Find(r.ReadUInt16())?.Echo.Hit(r.ReadPosition(), r.ReadPosition()));
         }
@@ -34,6 +35,12 @@ namespace Survival {
             creature.IsMoving = reader.ReadBoolean();
             creature.IsLookingRight = reader.ReadBoolean();
             creature.Echo.Follow(position);
+        }
+
+        private static void ReadTrap(SharedReader reader, Trap trap) {
+            if (!reader.ReadBoolean() && trap.IsSet) {
+                trap.Spring();
+            }
         }
 
         private static void WriteAlive(SharedWriter writer, IReadOnlyList<Creature> creatures) {
