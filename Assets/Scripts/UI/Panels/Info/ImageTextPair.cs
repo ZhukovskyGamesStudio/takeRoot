@@ -9,6 +9,8 @@ public class ImageTextPair : MonoBehaviour {
     [SerializeField]
     private TextMeshProUGUI _text;
 
+    public RectTransform Text => _text.rectTransform;
+
     public void SetData(Sprite sprite, string text) {
         _image.sprite = sprite;
         _text.SetLocalized(text);

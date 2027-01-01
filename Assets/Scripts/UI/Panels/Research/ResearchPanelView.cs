@@ -98,6 +98,7 @@ public class ResearchPanelView : MonoBehaviour {
 
         _titleText.SetLocalized(research.DisplayName);
         _descriptionText.SetLocalized(research.Description);
+        _descriptionText.gameObject.SetActive(!string.IsNullOrEmpty(research.Description));
 
         ClearContainer(_rewardsContainer);
         ClearContainer(_requirementsContainer);
