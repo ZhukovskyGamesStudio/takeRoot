@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CodeBase.Services;
+using Survival;
 using UniRx;
 using UnityEngine;
 using UnityEngine.InputSystem.LowLevel;
@@ -43,6 +45,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     // Подсвечиваем предмет под курсором или всё, что обводит игрок, если выбранный инструмент к этому применим
     private void UpdateHint() {
         UpdateExploreHint();
+        UpdateCleaningHint();
         List<CommandTarget> targets = GetTargetsToHint();
         foreach (CommandTarget old in _hinted.Where(t => t != null && !targets.Contains(t))) {
             old.HideOrderHint();
@@ -51,7 +54,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
         _hinted.Clear();
         _hinted.UnionWith(targets);
         foreach (CommandTarget target in targets) {
-            target.ShowOrderHint(target.GetJobFor(PendingCommand.Value));
+            target.ShowOrderHint(PendingCommand.Value);
         }
     }
 
@@ -63,12 +66,33 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
         }
     }
 
+    // «Убрать» указывает на клетки с грязью, а не на предметы
+    private void UpdateCleaningHint() {
+        bool isCleaning = IsEnabled && PendingCommand.Value == JobType.Clean;
+        RectInt? area = null;
+        if (isCleaning && _input.CurrentSelection is { } selection && !IsClick(selection)) {
+            area = GetCells(selection);
+        } else if (isCleaning && !_input.IsPointerOverUi()) {
+            area = new RectInt(GetCellUnderCursor(), Vector2Int.one);
+        }
+
+        Filth?.ShowHint(area);
+    }
+
+    // Регистрируется позже этого сервиса
+    private static IFilthService Filth => ServiceLocator.Container.Single<IFilthService>();
+
+    private static RectInt GetCells(Rect area) {
+        Vector2Int min = Vector2Int.RoundToInt(area.min);
+        return new RectInt(min, Vector2Int.RoundToInt(area.max) - min + Vector2Int.one);
+    }
+
     private Vector2Int GetCellUnderCursor() {
         return Vector2Int.RoundToInt(_input.GetWorldMousePosition());
     }
 
     private List<CommandTarget> GetTargetsToHint() {
-        if (!IsEnabled || PendingCommand.Value == JobType.None || PendingCommand.Value == JobType.Explore) {
+        if (!IsEnabled || PendingCommand.Value is JobType.None or JobType.Explore or JobType.Clean) {
             return new List<CommandTarget>();
         }
 
@@ -93,7 +117,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     }
 
     private bool IsHintable(CommandTarget target) {
-        return target.CanOrder(target.GetJobFor(PendingCommand.Value));
+        return target.CanOrder(PendingCommand.Value);
     }
 
     private static bool IsClick(Rect area) {
@@ -130,6 +154,14 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
             return;
         }
 
+        if (PendingCommand.Value is JobType.Clean or JobType.Cancel) {
+            Filth.Order(GetCells(area), PendingCommand.Value == JobType.Clean);
+        }
+
+        if (PendingCommand.Value == JobType.Clean) {
+            return;
+        }
+
         if (IsClick(area)) {
             CommandTarget target = GetTargetUnderCursor();
             if (target != null) {
@@ -144,7 +176,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
             if (PendingCommand.Value == JobType.Cancel) {
                 CancelCommand(target);
             } else {
-                target.TrySetJob(target.GetJobFor(PendingCommand.Value), _networkService.MyRace.Value);
+                target.TrySetJob(PendingCommand.Value, _networkService.MyRace.Value);
             }
         }
 
@@ -185,7 +217,7 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
     }
 
     private void CreateCommand(CommandTarget target) {
-        JobType job = target.GetJobFor(PendingCommand.Value);
+        JobType job = PendingCommand.Value;
         if (DirectOrder != null && DirectOrder(target, job)) {
             return;
         }

@@ -43,7 +43,7 @@ namespace Survival {
             CreaturePlaces places = new(_plan, map);
             CreatureWorld world = new() {
                 Clock = clock, Map = map, Ground = ground, Places = places, Homes = new CreatureHomes(_plan, rooms, map), Senses = new CreatureSenses(map, places, rooms, weather),
-                Tracks = new CreatureTracks(kinds, ground, sharing), Doors = new DoorBreaker(grid), News = news, Weather = weather, Climate = Single<IClimateService>(), Wounds = wounds, Mood = mood, Sharing = sharing
+                Tracks = new CreatureTracks(kinds, ground, sharing), Filth = Single<IFilthService>(), Doors = new DoorBreaker(grid), News = news, Weather = weather, Climate = Single<IClimateService>(), Wounds = wounds, Mood = mood, Sharing = sharing
             };
             CreatureService creatures = new(kinds, world, update, network, noise, threats);
             _services.RegisterSingle<ICreatureService>(creatures);

@@ -10,7 +10,7 @@ F shows the next floor of a house, the basement counts as a floor.
 ## selection | Selection and cards
 Clicking a settler, a building or an item opens its card. Settlers can also be picked by the portraits at the top.
 A settler's card shows needs, [[mood|mood]] and [[traits|traits]].
-Clicking the floor opens the room card: temperature, humidity, light and what affects them.
+Clicking the floor opens the room card: temperature, humidity, light, [[clean|cleanliness]] and what affects them.
 
 ## time | Time
 A day lasts {IngameTimeConfig.IngameDayInMinutes} minutes. Speeds are normal, double and quadruple.
@@ -26,7 +26,7 @@ The guide opens only for the player who called it. The game keeps running.
 
 ## orders | Tools
 A tool marks one item with a click or many with a frame. A free settler carries the order out.
-Keys: E - explore, S - search, D - break, G - clean up junk, H - haul, W - water, C - cancel. Esc puts the tool away.
+Keys: E - explore, S - search, D - break, G - clean up dirt, H - haul, W - water, C - cancel. Esc puts the tool away.
 If the target cannot be reached, the order stays and is done once the way opens.
 
 ## explore | Explore
@@ -100,10 +100,11 @@ Settlers cannot reach the handle. A closed door is broken with the break order (
 An iron door lasts longer than a wooden one and gives metal instead of planks.
 A door flying out is heard {LootConfig.DoorNoise} cells away. Warmth escapes through the empty doorway, a [[Curtain|curtain]] closes it.
 
-## clean | Junk
-Boxes, old mattresses, strollers and basement junk spoil the order in a room. The clean tool (G) marks only them.
-Things on the floor are a mess too.
-Robots and tidy settlers dislike it, hoarders enjoy it.
+## clean | Dirt and junk
+Dirt comes in from the street on feet, more of it after rain and in slush. Animals make more mess than settlers, broken things leave litter.
+Settlers clean their own rooms themselves: this is "cleaning" in the [[priorities|priorities]]. Other rooms are cleaned only when ordered with "clean up" (G): drag over the dirty cells.
+Cleanliness is shown on the room card. A dirty floor spoils the [[mood|mood]], most of all for robots and tidy settlers, and wounds heal slower on it.
+Junk is boxes, old mattresses, strollers and things on the floor. Small things are taken away with "haul" (H), big ones are dismantled with "break" (D). Hoarders enjoy it.
 
 ## noise | Noise
 Work is heard around. In cells: searching {LootConfig.SearchNoise}, crafting {LootConfig.CraftNoise}, hitting furniture {LootConfig.HitNoise}, dismantling {LootConfig.DismantleNoise}, hitting a door {LootConfig.DoorHitNoise}, a door flying out {LootConfig.DoorNoise}.

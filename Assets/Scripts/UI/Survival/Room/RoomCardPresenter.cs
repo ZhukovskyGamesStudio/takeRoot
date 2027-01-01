@@ -18,6 +18,8 @@ namespace Survival {
         private readonly SurvivalUiConfig _config;
         private readonly IRoomService _rooms;
         private readonly IClimateService _climate;
+        private readonly IFilthService _filth;
+        private readonly FilthConfig _filthConfig;
         private readonly IInputService _input;
         private readonly ISelectionService _selection;
         private readonly INetworkService _network;
@@ -33,13 +35,15 @@ namespace Survival {
         private Room _room;
         private bool _isHovered;
 
-        public RoomCardPresenter(RoomCardView view, SurvivalUiConfig config, RoomHighlight highlight, IRoomService rooms, IClimateService climate, IInputService input, ISelectionService selection,
+        public RoomCardPresenter(RoomCardView view, SurvivalUiConfig config, RoomHighlight highlight, IRoomService rooms, IClimateService climate, IFilthService filth, FilthConfig filthConfig, IInputService input, ISelectionService selection,
             INetworkService network, IFogOfWarService fog, IOverlayService overlays, IAnomalyService anomalies, IEnumerable<Toggle> panelToggles, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
             _config = config;
             _highlight = highlight;
             _rooms = rooms;
             _climate = climate;
+            _filth = filth;
+            _filthConfig = filthConfig;
             _input = input;
             _selection = selection;
             _network = network;
@@ -134,6 +138,8 @@ namespace Survival {
             float light = _room.IsOutdoors ? _climate.GetLight(_cell) : _climate.GetLight(_room);
             _view.SetTitle(Localization.Get(_room.GetNameKey()), _room.GetStorey());
             _view.SetClimate(temperature.ToDegrees(), Mathf.RoundToInt(humidity) + " %", Mathf.RoundToInt(light * 100f) + " %");
+            float cleanliness = Mathf.Round(_filth.GetCleanliness(_room) * 100f);
+            _view.SetCleanliness(_room.IsOutdoors ? null : cleanliness + " %", cleanliness < _filthConfig.Dirty * 100f ? _config.Bad : cleanliness >= _filthConfig.Tidy * 100f ? _config.Good : _config.Text);
             // Своя раса первой
             Race race = _network.MyRace.Value;
             _view.SetFits(new List<RoomFitData> { GetFit(race, temperature, humidity), GetFit(race.GetOther(), temperature, humidity) });

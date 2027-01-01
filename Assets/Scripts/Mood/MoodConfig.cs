@@ -54,6 +54,10 @@ namespace Survival {
         public float WarningSpeed = 0.9f, SevereSpeed = 0.6f;
         public float ThirstHpLossPerHour = 8f, NeglectHpLossPerHour = 2f, HpRecoveryPerHour = 2f;
 
+        // В самой грязной комнате раны затягиваются медленнее во столько раз
+        [Range(0f, 1f)]
+        public float DirtyHpRecovery = 0.5f;
+
         // Без ухода слабеют, но сам по себе он не убивает: добивают холод, жажда и раны
         [Range(0f, 1f)]
         public float NeglectHpFloor = 0.4f;
@@ -76,7 +80,8 @@ namespace Survival {
             new WorkDefault(WorkType.Farm, 3, 1),
             new WorkDefault(WorkType.Build, 3, 3),
             new WorkDefault(WorkType.Haul, 2, 2),
-            new WorkDefault(WorkType.Care, 3, 3)
+            new WorkDefault(WorkType.Care, 3, 3),
+            new WorkDefault(WorkType.Clean, 1, 1)
         };
 
         [Tooltip("Один строитель на столько поселенцев каждой расы: стройка у него важнее приказов")]

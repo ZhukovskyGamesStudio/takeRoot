@@ -8,6 +8,7 @@ namespace Survival {
         public CreatureHomes Homes;
         public CreatureSenses Senses;
         public CreatureTracks Tracks;
+        public IFilthService Filth;
         public DoorBreaker Doors;
         public DangerNews News;
         public IWeatherService Weather;

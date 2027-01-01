@@ -16,7 +16,8 @@ namespace Survival {
         // work.AddWork(WorkType.Repair, s => new Job_Repair(s), s => release(s));
         // isUrgent — беда уже случилась, и дело идёт раньше приказов
         // create — узел дерева: Failure, пока делать нечего, Running, пока занят. cancel освобождает всё занятое, когда дело прервали
-        void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null, Func<bool> isUrgent = null);
+        // hasOrder — ждёт ли приказ игрока именно его: ради этого бросают бесконечную работу у станка
+        void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null, Func<bool> isUrgent = null, Func<AI.Settler, bool> hasOrder = null);
         IReadOnlyList<ExtraWork> ExtraWorks { get; }
     }
 
@@ -30,7 +31,8 @@ namespace Survival {
         Farm,
         Build,
         Haul,
-        Care
+        Care,
+        Clean
     }
 
     // Дело, которое добавила другая система
@@ -39,5 +41,6 @@ namespace Survival {
         public Func<AI.Settler, BTNode> Create;
         public Action<AI.Settler> Cancel;
         public Func<bool> IsUrgent;
+        public Func<AI.Settler, bool> HasOrder;
     }
 }

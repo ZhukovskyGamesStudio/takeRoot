@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4757cf181454a2dad3143a53295fd42, type: 3}
+  m_Name: FilthConfig
+  m_EditorClassIdentifier: TakeRoot.Climate::Survival.FilthConfig
+  Sheet: {fileID: 2800000, guid: 7f05eab73d624f3cb8e399b6f6fe3a02, type: 3}
+  Material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  MarkMaterial: {fileID: 2100000, guid: a80846deafb9dea45bee7524f6fca544, type: 2}

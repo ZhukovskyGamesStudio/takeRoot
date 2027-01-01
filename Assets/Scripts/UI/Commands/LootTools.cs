@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace Survival {
-    // Инструмент «убрать хлам»: кнопка такая же, как у остальных, поэтому копируется с кнопки «сломать»
+    // Инструмент «убрать»: кнопка такая же, как у остальных, поэтому копируется с кнопки «сломать»
     public static class LootTools {
         public static void AddToggles(CommandView view) {
             LootConfig config = ServiceLocator.Container.Single<IConfigsProvider>().Get<LootConfig>();

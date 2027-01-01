@@ -934,3 +934,7 @@
 артефакты	artifacts
 прочее	other
 Нет ящика под эту вещь	No box accepts this
+Чистота	Cleanliness
+уборка	cleaning
+грязный пол	dirty floor
+грязь кругом	filth everywhere

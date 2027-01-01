@@ -1,6 +1,7 @@
 using UnityEngine;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CodeBase.Services;
 using GameResources;
 using Survival;
@@ -66,6 +67,7 @@ public class Health : NetworkBehaviour {
         OnDeath?.Invoke();
         DieClientRpc();
         _grid.FreeTiles();
+        ServiceLocator.Container.Single<IFilthService>()?.AddLitter(_grid.GetObjectPositions().Select(c => Vector2Int.RoundToInt(c)));
         if (TryGetComponent(out BreakableDoor door)) {
             door.Break();
         } else if (TryGetComponent(out LootContainer _)) {

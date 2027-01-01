@@ -8,23 +8,11 @@ namespace Survival {
         private const float PlotReach = 1.5f;
 
         private readonly IRoomService _rooms;
-        private readonly HashSet<Vector2Int> _paved = new();
+        private readonly PavedGround _paved;
 
         public SoilMap(DistrictPlan plan, IRoomService rooms) {
             _rooms = rooms;
-            if (plan == null) {
-                return;
-            }
-
-            _paved.UnionWith(plan.RoadCells);
-            _paved.UnionWith(plan.Paths);
-            foreach (RectInt area in plan.Lots) {
-                _paved.UnionWith(area.GetCells());
-            }
-
-            foreach (RectInt area in plan.Surfaces) {
-                _paved.UnionWith(area.GetCells());
-            }
+            _paved = new PavedGround(plan);
         }
 
         public bool IsSoil(Vector2Int cell) {

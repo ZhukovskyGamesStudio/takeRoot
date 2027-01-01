@@ -38,6 +38,7 @@ public class ConfigsProvider : IConfigsProvider {
 
         AddSurvival<ClimateConfig>();
         AddSurvival<WeatherConfig>();
+        AddSurvival<FilthConfig>();
         AddSurvival<MoodConfig>();
         AddSurvival<LootConfig>();
         AddSurvival<CityDecayConfig>();

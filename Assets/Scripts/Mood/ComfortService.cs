@@ -9,6 +9,7 @@ namespace Survival {
         private const float LightWeight = 8f, SoilWeight = 4f, MessWeight = 4f, DarkWeight = 8f, LeisureWeight = 4f, NeighbourWeight = 1.5f, MaxNeighbours = 4f;
         private const float AnomalyWeight = 25f, DistanceWeight = 0.08f, MaxDistance = 70f, StoreyDistance = 12f;
         private const float OwnBedWeight = 6f, OtherBedWeight = 5f;
+        private const float FilthWeight = 5f;
         private const int Mess = 3, Tries = 12, OutdoorTries = 24;
         private const int MinOutdoorDistance = 3, MaxOutdoorDistance = 25;
 
@@ -20,6 +21,7 @@ namespace Survival {
         private readonly IGridService _grid;
         private readonly IPathfindService _paths;
         private readonly RoomClutter _clutter;
+        private readonly IFilthService _filth;
         private readonly Neighbourhood _neighbourhood;
         private readonly SoilMap _soil;
         private readonly GameClock _clock;
@@ -31,7 +33,7 @@ namespace Survival {
         private readonly List<Func<Room, bool>> _closedRooms = new();
 
         public ComfortService(SettlerComfort comfort, IRoomService rooms, IClimateService climate, IWeatherService weather, ITraitService traits, IGridService grid,
-            IPathfindService paths, RoomClutter clutter, Neighbourhood neighbourhood, SoilMap soil, GameClock clock, MoodConfig config) {
+            IPathfindService paths, RoomClutter clutter, IFilthService filth, Neighbourhood neighbourhood, SoilMap soil, GameClock clock, MoodConfig config) {
             _comfort = comfort;
             _rooms = rooms;
             _climate = climate;
@@ -40,6 +42,7 @@ namespace Survival {
             _grid = grid;
             _paths = paths;
             _clutter = clutter;
+            _filth = filth;
             _neighbourhood = neighbourhood;
             _soil = soil;
             _clock = clock;
@@ -58,6 +61,7 @@ namespace Survival {
                 score += _traits.Has(settler, SettlerTrait.Hoarder) ? MessWeight : settler.Race == Race.Robots || _traits.Has(settler, SettlerTrait.Tidy) ? -MessWeight : 0f;
             }
 
+            score -= (1f - _filth.GetCleanliness(room)) * FilthWeight;
             if (_traits.Has(settler, SettlerTrait.FearsDark) && _climate.GetLight(cell) < DarkThoughts.Dark) {
                 score -= DarkWeight;
             }
