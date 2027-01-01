@@ -31,17 +31,13 @@ namespace Survival {
         [SerializeField]
         private TextMeshProUGUI _hideText;
 
-        [SerializeField]
-        private HintTarget _hideHint;
-
         private LineList<WarningLineView> _warnings;
 
         public void Init(UnityAction onHide) => _hideButton.onClick.AddListener(onHide);
 
         // Общий сигнал: все по домам
-        public void SetHiding(string text, Color color, string hint) {
+        public void SetHiding(string text, Color color) {
             _hideText.SetText(text, color);
-            _hideHint.Set(hint);
         }
 
         public void SetWeather(Sprite icon, string temperature, Color temperatureColor, string weather, Color weatherColor, string hint) {

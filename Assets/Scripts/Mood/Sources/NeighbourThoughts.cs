@@ -26,14 +26,14 @@ namespace Survival {
                 if (near == 0) {
                     thoughts.Add(new Thought("наконец-то тишина", 6f));
                 } else if (near >= Crowd) {
-                    thoughts.Add(new Thought("слишком много соседей", -8f, "Одиночке нужна своя комната или тихий угол двора."));
+                    thoughts.Add(new Thought("слишком много соседей", -8f));
                 }
 
                 return;
             }
 
             if (_traits.Has(settler, SettlerTrait.Companionable)) {
-                thoughts.Add(near > 0 ? new Thought("в хорошей компании", 5f) : new Thought("не с кем поболтать", -6f, "Поселите рядом с другими."));
+                thoughts.Add(near > 0 ? new Thought("в хорошей компании", 5f) : new Thought("не с кем поболтать", -6f));
             } else if (kin > 0 && settler.Race == Race.Plants) {
                 thoughts.Add(new Thought("рядом свои", 3f));
             }

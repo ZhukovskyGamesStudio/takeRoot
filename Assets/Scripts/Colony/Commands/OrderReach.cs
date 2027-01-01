@@ -38,7 +38,7 @@ namespace Survival {
         public string GetObstacle(CommandTarget target) {
             HashSet<int> around = target.InteractPositions.Select(p => _paths.GetRegion(p)).Where(r => r >= 0).ToHashSet();
             bool isBehindDoor = ActiveObjects<BreakableDoor>.All.Any(d => d.Cells.Any(c => around.Contains(_paths.GetRegion(c + Vector2.up)) || around.Contains(_paths.GetRegion(c + Vector2.down))));
-            return isBehindDoor ? "мешает закрытая дверь, её надо выломать" : "всё заставлено, разберите то, что мешает";
+            return isBehindDoor ? "закрытая дверь" : "всё заставлено";
         }
     }
 }

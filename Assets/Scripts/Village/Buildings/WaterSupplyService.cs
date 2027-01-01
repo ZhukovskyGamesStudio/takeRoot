@@ -26,7 +26,7 @@ namespace Survival {
                 bool hasWater = IsFree || FullTank != null;
                 if (!hasWater && Time.unscaledTime >= _nextNoticeTime) {
                     _nextNoticeTime = Time.unscaledTime + NoticeInterval;
-                    _notifications.Show(NotificationType.Alarm, "Воды взять негде: ни кранов, ни дождя", hint: "Поставьте на улице бак: дождь и снег его наполнят");
+                    _notifications.Show(NotificationType.Alarm, "Воду взять негде");
                 }
 
                 return hasWater;

@@ -117,7 +117,7 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
 
     private void AllowDestroy() {
         if (_health != null) {
-            AddCapability(TryGetComponent(out BreakableDoor _) ? JobType.BreakDoor : JobType.Destroy);
+            AddCapability(JobType.Destroy);
         }
     }
 
@@ -166,10 +166,9 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
         }
     }
 
-    // Какую работу инструмент даёт этому предмету: дверь не разбирают, а выламывают, у хлама своя работа для каждого вида
+    // Какую работу инструмент даёт этому предмету: у хлама своя для каждого вида
     public JobType GetJobFor(JobType tool) {
         return tool switch {
-            JobType.Destroy when CanPerform(JobType.BreakDoor) => JobType.BreakDoor,
             JobType.Clean when CanPerform(JobType.Transport) && TryGetComponent(out GameResources.Resource _) => JobType.Transport,
             JobType.Clean when TryGetComponent(out LootContainer container) && container.IsJunk => JobType.Destroy,
             _ => tool

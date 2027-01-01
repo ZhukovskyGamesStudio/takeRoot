@@ -5,7 +5,7 @@ namespace Survival {
         public static string GetNameKey(this Room room) => room.Type is { } type ? GetNameKey(type) : "улица";
 
         public static string GetStorey(this Room room) {
-            return room.IsOutdoors ? Localization.Get("под открытым небом") : room.Storey < 0 ? Localization.Get("подвал") : Localization.Get("этаж {0}", room.Storey + 1);
+            return room.IsOutdoors ? string.Empty : room.Storey < 0 ? Localization.Get("подвал") : Localization.Get("этаж {0}", room.Storey + 1);
         }
 
         private static string GetNameKey(RoomType type) {

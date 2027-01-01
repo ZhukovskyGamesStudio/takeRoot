@@ -76,9 +76,6 @@ namespace Survival {
 
             foreach (PlannedStep step in _steps) {
                 step.Shown.HoursLeft = step.Hour - now;
-                if (step.Shown.HoursLeft <= _config.WarningHours) {
-                    Warn(step);
-                }
             }
         }
 
@@ -145,26 +142,19 @@ namespace Survival {
             gone.ForEach(k => Stop(new CityDecayStep { Kind = k }));
         }
 
-        // Уже показанные предупреждения остаются у своих шагов
         private void ReadSteps(SharedReader reader) {
-            List<PlannedStep> known = new(_steps);
             _steps.Clear();
             _upcoming.Clear();
             for (int count = reader.ReadByte(); count > 0; count--) {
                 PlannedStep step = CreateStep((NetworkKind)reader.ReadByte(), reader.ReadSingle(), reader.ReadSingle());
-                PlannedStep same = known.Find(s => s.Shown.Kind == step.Shown.Kind && Mathf.Approximately(s.Hour, step.Hour)) ?? step;
-                known.Remove(same);
-                same.Shown.HoursLeft = same.Hour - _clock.Hours;
-                _steps.Add(same);
-                _upcoming.Add(same.Shown);
+                step.Shown.HoursLeft = step.Hour - _clock.Hours;
+                _steps.Add(step);
+                _upcoming.Add(step.Shown);
             }
-
-            known.ForEach(s => Remove(s.Warning));
         }
 
         private void Happen(PlannedStep step, float now) {
             NetworkKind kind = step.Shown.Kind;
-            Remove(step.Warning);
             if (_ended.Contains(kind)) {
                 return;
             }
@@ -189,7 +179,7 @@ namespace Survival {
         private void Stop(CityDecayStep step) {
             SetSupplied(step.Kind, false);
             ForgetAlarm(step.Kind);
-            _alarms[step.Kind] = Notify(NotificationType.Alarm, GetHappenedText(step), GetHint(step.Kind, step.IsOutage));
+            _alarms[step.Kind] = Notify(NotificationType.Alarm, GetHappenedText(step));
             Happened?.Invoke(step);
         }
 
@@ -204,43 +194,15 @@ namespace Survival {
             SetSupplied(kind, true);
             ForgetAlarm(kind);
             Notify(NotificationType.Info, Localization.Get(kind switch {
-                NetworkKind.LowVoltage => "Ток снова есть. Надолго ли?",
-                NetworkKind.ColdWater => "Вода снова течёт из кранов",
-                NetworkKind.Gas => "Газ снова идёт",
-                _ => "Батареи снова теплеют"
-            }), "Это ненадолго: запаситесь, пока есть");
+                NetworkKind.LowVoltage => "Ток снова есть",
+                NetworkKind.ColdWater => "Вода снова есть",
+                NetworkKind.Gas => "Газ снова есть",
+                _ => "Отопление снова есть"
+            }));
         }
 
         private void SetSupplied(NetworkKind kind, bool isSupplied) {
             _utilities.Flow.SetSupplied(Together.GetValueOrDefault(kind) ?? new[] { kind }, isSupplied);
-        }
-
-        private void Warn(PlannedStep step) {
-            string text = (step.Shown.Kind, step.Shown.IsOutage) switch {
-                (NetworkKind.LowVoltage, true) => "Лампы мигают: часов через {0} пропадёт ток. Зарядите роботов и батареи",
-                (NetworkKind.LowVoltage, false) => "Городская подстанция гудит из последних сил: часов через {0} тока не станет навсегда. Нужен свой генератор",
-                (NetworkKind.ColdWater, true) => "Краны хрипят: часов через {0} пропадёт вода. Долейте кулеры",
-                (NetworkKind.ColdWater, false) => "Напор падает: часов через {0} воды в кранах не станет навсегда. Нужен бак",
-                (NetworkKind.Heat, true) => "Батареи остывают: часов через {0} отопление встанет на время",
-                (NetworkKind.Heat, false) => "Котельная умолкает: часов через {0} батареи остынут навсегда. Растениям нужна печка",
-                (NetworkKind.Gas, _) => "Газ еле идёт: часов через {0} котлы в частных домах погаснут",
-                _ => null
-            };
-            int hours = Mathf.Max(1, Mathf.RoundToInt(step.Shown.HoursLeft));
-            if (text == null || hours == step.WarnedHours) {
-                return;
-            }
-
-            step.WarnedHours = hours;
-            string message = Localization.Get(text, hours);
-            if (step.Warning == null) {
-                step.Warning = Notify(NotificationType.Warning, message, GetHint(step.Shown.Kind, step.Shown.IsOutage));
-                return;
-            }
-
-            // Обратный отсчёт в той же строке. Если игрок её закрыл, вьюха промолчит
-            step.Warning.Message = message;
-            _notifications.NotificationChanged?.Invoke(step.Warning);
         }
 
         private void ForgetAlarm(NetworkKind kind) {
@@ -256,35 +218,23 @@ namespace Survival {
         }
 
         private static string GetHappenedText(CityDecayStep step) => Localization.Get((step.Kind, step.IsOutage) switch {
-            (NetworkKind.LowVoltage, true) => "Ток пропал! Говорят, ненадолго",
-            (NetworkKind.LowVoltage, false) => "Город погас навсегда. Дальше ток только свой",
-            (NetworkKind.ColdWater, true) => "Вода в кранах кончилась на несколько часов",
-            (NetworkKind.ColdWater, false) => "Водопровод пересох навсегда. Остались дождь, снег и баки",
-            (NetworkKind.Heat, true) => "Батареи остыли, но ещё могут ожить",
-            (NetworkKind.Heat, false) => "Отопление и горячая вода отключились навсегда",
-            _ => "Газ кончился: котлы погасли"
+            (NetworkKind.LowVoltage, true) => "Ток пропал",
+            (NetworkKind.LowVoltage, false) => "Ток отключён навсегда",
+            (NetworkKind.ColdWater, true) => "Вода пропала",
+            (NetworkKind.ColdWater, false) => "Водопровод отключён навсегда",
+            (NetworkKind.Heat, true) => "Отопление встало",
+            (NetworkKind.Heat, false) => "Отопление отключено навсегда",
+            _ => "Газ кончился"
         });
 
-        // Беда на весь город, поэтому места у неё нет, но подготовиться можно
-        private static string GetHint(NetworkKind kind, bool isOutage) => (kind, isOutage) switch {
-            (NetworkKind.LowVoltage, true) => "Пока есть ток, зарядите роботов и батареи",
-            (NetworkKind.LowVoltage, false) => "Постройте генератор или зарядное место с батареями",
-            (NetworkKind.ColdWater, true) => "Держите кулеры полными",
-            (NetworkKind.ColdWater, false) => "Поставьте на улице бак: его наполнят дождь и снег",
-            (NetworkKind.Heat, _) => "Растениям нужна печка, занавески в проёмах и утеплённые окна",
-            _ => "Переселите растения в комнату со своей печкой"
-        };
-
-        private NotificationData Notify(NotificationType type, string text, string hint) {
-            NotificationData notification = new() { Type = type, Message = text, Hint = hint, IsDeletable = true };
+        private NotificationData Notify(NotificationType type, string text) {
+            NotificationData notification = new() { Type = type, Message = text, IsDeletable = true };
             _notifications.NewNotification?.Invoke(notification);
             return notification;
         }
 
         private class PlannedStep {
             public float Hour, OutageHours;
-            public int WarnedHours;
-            public NotificationData Warning;
             public CityDecayStep Shown;
         }
     }

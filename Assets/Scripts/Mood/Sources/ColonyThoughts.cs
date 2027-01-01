@@ -23,7 +23,7 @@ namespace Survival {
             float expectations = Mathf.Min((ActiveObjects<AI.Settler>.All.Count - _config.ModestColony) * _config.ExpectationsPerSettler, _config.MaxCrowdExpectations) +
                                  Mathf.Min(CountComforts() * _config.ExpectationsPerBuilding, _config.MaxWealthExpectations);
             if (expectations > Noticeable) {
-                thoughts.Add(new Thought("хочет жить лучше", -expectations, "Колония растёт, и запросы вместе с ней: нужны музыка, свет и простор."));
+                thoughts.Add(new Thought("хочет жить лучше", -expectations));
             }
         }
 

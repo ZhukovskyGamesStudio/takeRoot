@@ -63,8 +63,7 @@ namespace Survival {
 
             CallForCare(needs);
             if (!wasWounded && IsWounded(settler)) {
-                _news.TellAt(settler.transform.position, "Поднимите приоритет ухода: лечат другие поселенцы", NotificationType.Warning, "{0}: {1}. Раненый хромает, на станции ухода заживёт быстрее",
-                    Localization.Get(settler.Data.names.Name), Localization.Get(cause));
+                _news.TellAt(settler.transform.position, NotificationType.Warning, "{0}: {1}", Localization.Get(settler.Data.names.Name), Localization.Get(cause));
             }
         }
 

@@ -105,10 +105,8 @@ namespace Survival {
         }
 
         private void ShowNews() {
-            _warning.Show(_coldest == null ? null : Localization.Get("Трубы замерзают: {0} гр. Согрейте комнаты с водой", Mathf.RoundToInt(_climate.GetTemperature(_coldest))),
-                "Растопите рядом печку или занавесьте проёмы: в мороз трубы лопаются и дом остаётся без воды", _coldest?.Cells.First());
-            _alarm.Show(_leaks.Count == 0 ? null : Localization.Get("Лопнула труба: в доме нет воды. Течей: {0}", _leaks.Count),
-                "Починка уже поручена. Освободите проход к трубе и проверьте приоритет «Вода и ток»", _leaks.Count == 0 ? null : _leaks[0].Cell);
+            _warning.Show(_coldest == null ? null : Localization.Get("Трубы замерзают: {0} гр.", Mathf.RoundToInt(_climate.GetTemperature(_coldest))), _coldest?.Cells.First());
+            _alarm.Show(_leaks.Count == 0 ? null : Localization.Get("Лопнули трубы: {0}", _leaks.Count), _leaks.Count == 0 ? null : _leaks[0].Cell);
         }
 
         private void Write(SharedWriter writer) {

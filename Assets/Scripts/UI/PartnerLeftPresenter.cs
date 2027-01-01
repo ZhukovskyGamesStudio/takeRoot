@@ -21,11 +21,11 @@ public class PartnerLeftPresenter : IDisposable {
 
     private void OnLeft() {
         if (_network.IsHost) {
-            _notifications.Show(NotificationType.Warning, "Второй игрок вышел. Теперь обе расы ваши, переключиться можно клавишей tab", hint: "Он может вернуться по тому же коду");
+            _notifications.Show(NotificationType.Warning, "Второй игрок вышел");
             return;
         }
 
-        MenuNotice.ShowInMenu(NetworkBootstrap.HostReason ?? "Связь с хостом пропала. Вернуться в игру можно по тому же коду");
+        MenuNotice.ShowInMenu(NetworkBootstrap.HostReason ?? "Связь с хостом пропала");
         _exit();
     }
 }

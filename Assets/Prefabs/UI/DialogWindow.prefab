@@ -658,7 +658,7 @@ GameObject:
   - component: {fileID: 8227388430321947960}
   - component: {fileID: 7345949814474271015}
   m_Layer: 5
-  m_Name: SurvivalDialog
+  m_Name: DialogWindow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -721,7 +721,7 @@ GameObject:
   - component: {fileID: 4865299728359568473}
   - component: {fileID: 4470416680004752273}
   m_Layer: 5
-  m_Name: SurvivalDialog
+  m_Name: DialogWindow
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

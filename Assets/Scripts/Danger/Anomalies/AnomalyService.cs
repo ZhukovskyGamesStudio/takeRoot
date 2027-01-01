@@ -98,13 +98,6 @@ namespace Survival {
             _ => "Зыбь"
         };
 
-        public string GetDescription(AnomalyType type) => type switch {
-            AnomalyType.Scorcher => "Греет всю комнату, а в середине обжигает. Зимой рядом с ней тепло",
-            AnomalyType.Jelly => "Тянет холодом и сыростью, ноги вязнут. Рядом прохладно и летом",
-            AnomalyType.Electra => "Копит заряд и бьёт током. Роботы рядом быстро заряжаются",
-            _ => "Время здесь тянется втрое медленнее: и шаги, и голод"
-        };
-
         public void Update() {
             if (Time.time < _startTime) {
                 return;
@@ -223,7 +216,7 @@ namespace Survival {
         private void Recognize(Anomaly anomaly) {
             anomaly.IsKnown = true;
             PathHazards.Set(anomaly, GetCells(anomaly));
-            _news.TellAt(anomaly.Center, GetDescription(anomaly.Type), NotificationType.Warning, "Аномалия «{0}»", Localization.Get(GetName(anomaly.Type)));
+            _news.TellAt(anomaly.Center, NotificationType.Warning, "Аномалия «{0}»", Localization.Get(GetName(anomaly.Type)));
             Discovered?.Invoke(anomaly);
         }
 
