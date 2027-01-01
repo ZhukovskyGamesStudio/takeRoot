@@ -40,8 +40,8 @@ namespace LevelGeneration {
             AddStairs(plan, GetStairs(section), false, storey, isLast);
         }
 
-        // Посередине, между дверями квартир
-        public static RectInt GetStairs(int section) => new(section * Length + 14, 11 - StairsPlan.DoubleDepth, StairsPlan.WideWidth, StairsPlan.DoubleDepth);
+        // Между дверями квартир, справа от неё остаётся место под щит
+        public static RectInt GetStairs(int section) => new(section * Length + 14, 11 - StairsPlan.DoubleDepth, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth);
 
         private HousePlan CreateFlat(Frame frame, Household household) {
             HousePlan flat = new();

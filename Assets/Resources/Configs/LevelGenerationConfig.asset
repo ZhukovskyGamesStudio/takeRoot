@@ -1232,6 +1232,22 @@ MonoBehaviour:
     - {fileID: 0}
     - {fileID: 21300000, guid: 029ba6f5768472cc40d233141982c093, type: 3}
   - <Kind>k__BackingField: 4
+    <IsOpen>k__BackingField: 1
+    <Shade>k__BackingField: {fileID: 21300000, guid: 354d00b12cb6afe7c970ee3b4280b5a9, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: 1107771a42a961d6875473480218c569, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: d3bf68cd302b6252659bbf0b619e0a6e, type: 3}
+    - {fileID: 21300000, guid: 5386919d9f5382c04b2bbcd497063cd2, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: 50e0820506c9892d765c182c851443da, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 14cdc7f15964a3210a12ada5d26ef80c, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: f6b50fcb5097b7eb9d5bd1f7e2f899f7, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 6662fb9a9bab3ea223fae5796bb36916, type: 3}
+  - <Kind>k__BackingField: 4
     <IsOpen>k__BackingField: 0
     <Shade>k__BackingField: {fileID: 21300000, guid: c827f151b4681ce91cda1c6bac5e5860, type: 3}
     <Up>k__BackingField:
@@ -1247,22 +1263,6 @@ MonoBehaviour:
     - {fileID: 21300000, guid: f0398c7e4bad84db09e275a72d05c90e, type: 3}
     - {fileID: 0}
     - {fileID: 21300000, guid: 9880bc32acb9cc9579e779516620377f, type: 3}
-  - <Kind>k__BackingField: 4
-    <IsOpen>k__BackingField: 1
-    <Shade>k__BackingField: {fileID: 21300000, guid: c827f151b4681ce91cda1c6bac5e5860, type: 3}
-    <Up>k__BackingField:
-    - {fileID: 21300000, guid: 7d527e8f19ebeec141ebab08cb6679ac, type: 3}
-    - {fileID: 0}
-    - {fileID: 21300000, guid: fa241c4dcc937e4781a77bff86711337, type: 3}
-    - {fileID: 21300000, guid: f71ce56be38017d6cefa73036f1d7d97, type: 3}
-    <Down>k__BackingField:
-    - {fileID: 21300000, guid: a5ea9ffdfb930ba8cdf8c4f76cb8cd64, type: 3}
-    - {fileID: 0}
-    - {fileID: 21300000, guid: 4c909fedee6d7be114e0f33fcac77fcf, type: 3}
-    <DownLast>k__BackingField:
-    - {fileID: 21300000, guid: 87442236ea706adfb4aaa4d94b56ccf9, type: 3}
-    - {fileID: 0}
-    - {fileID: 21300000, guid: 9a10337c2669dd2d76aa1c40871b8560, type: 3}
   <StairwellPaints>k__BackingField:
   - <Kind>k__BackingField: 0
     <Rail>k__BackingField: {r: 0.520, g: 0.373, b: 0.316, a: 1}
