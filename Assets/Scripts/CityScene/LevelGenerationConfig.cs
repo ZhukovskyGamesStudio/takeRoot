@@ -300,6 +300,14 @@ namespace LevelGeneration {
         public Sprite RoofPipe { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Воронка внутреннего водостока")]
+        public Sprite RoofDrain { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Листы рубероида для гаражей, сараев, будок и тамбуров. Раскладка — в felt.py")]
+        public List<Texture2D> FeltRoofs { get; private set; }
+
+        [field: SerializeField]
         public Sprite RoofHatch { get; private set; }
 
         [field: SerializeField]

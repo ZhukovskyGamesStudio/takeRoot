@@ -4,6 +4,7 @@
 Лист крыши режет RoofTiler.LaySheet, раскладка та же. Столбцы: левый край, середины с разной посыпкой,
 начало рулона, правый край. Строки сверху вниз: дальний парапет, по две на каждый тон рубероида (без шва и со швом), запасная, передний парапет.
 Масштаб крыши — клетки, 64 пикселя на метр. Образец — крыша девятиэтажки на улице Лацкова (Tools/CityReference/README.md)."""
+import math
 import os
 import random
 import guard  # не даёт писать поверх нарисованного
@@ -159,6 +160,9 @@ def sheets():
     sheet("flat_brick_red", "505154", "5f3a31", "brick", "84503f")
     sheet("flat_brick_yellow", "5f5a53", "7d5243", "brick", "84503f")
     sheet("flat_silicate", "5e5b59", "8f8d88", "brick", "98958c")
+    sheet("flat_low_brick", "595653", "6b4a40", "brick", "84503f")
+    sheet("flat_low_yellow", "57555a", "8f8a7c", "plain", "a08c5c")
+    sheet("flat_low_pink", "5c5a55", "8d8480", "plain", "9b7565")
     sheet("flat_market", "85878a", "b2b1ac", "plain", "a8a7a1")
 
 
@@ -280,6 +284,26 @@ def vent_pipe():
     on_roof(48, 84, 78, parts, "roof_pipe", back=40, skirt=26)
 
 
+def drain():
+    """Воронка внутреннего водостока: чугунный колпак 30 см с прорезями на прижимном кольце. Ковёр вокруг утоплен и всегда сырой."""
+    c = Canvas(76, 58)
+    for y in range(58):
+        for x in range(76):
+            t = math.atan2((y - 30) / 21, (x - 37) / 30)
+            edge = 1 + 0.07 * math.sin(3 * t + 1) + 0.05 * math.sin(5 * t + 4)
+            r = math.hypot((x - 37) / 30, (y - 30) / 21)
+            if r < edge:
+                c.im.putpixel((x, y), (0x14, 0x14, 0x16, 0x58 if r < edge * 0.62 else 0x2E))
+    s = Scene(76, 58, 40)
+
+    def slots(x, h, d, n):
+        a = np.arctan2(d - 11, x - 37)
+        return [((h > 3) & (h < 9) & (np.mod(a * 10 / (2 * np.pi), 1) < 0.42), "1b1a1b")]
+    s.add(post(37, 11, 13, 0, 2), TIN, -1.2)
+    s.add(post(37, 11, 9, 2, 10, 7), IRON_TONES, 0.4, picker(slots))
+    finish(c, s, "roof_drain", back=20, skirt=8)
+
+
 def hatch():
     """Выход на крышу пятиэтажки: короб метр на метр двадцать, обитая жестью крышка с отбортовкой."""
     def lid(x, h, d, n):
@@ -353,6 +377,7 @@ if __name__ == "__main__":
     patches()
     vent_shaft()
     vent_pipe()
+    drain()
     hatch()
     brick_chimney()
     air_unit()

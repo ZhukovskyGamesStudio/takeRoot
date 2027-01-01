@@ -1,9 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Что стоит и лежит на плоской крыше: вентшахты, трубы, будки, антенны и заплаты. У соседних домов набор разный
+    // Что стоит и лежит на плоской крыше: вентшахты, трубы, воронки, будки, антенны и заплаты. У соседних домов набор разный
     public class FlatRoofFurnisher {
         // Парапет и место у него, в клетках
         private const int Edge = 3;
@@ -19,61 +20,68 @@ namespace LevelGeneration {
 
         public void Furnish(Roof roof, PlacedHouse house) {
             Start(roof);
-            bool isEndOn = house.Plan.IsEndOn;
+            HousePlan plan = house.Plan;
             RectInt cells = roof.Cells;
-            // Шахты стоят над кухнями: по две на секцию, на всех секциях дома одинаково
-            bool isOldBrick = !house.Plan.IsTall && _random.Chance(0.4f);
-            int aside = _random.Range(10, 13), shift = _random.Range(-3, 3), hatch = _random.Next(100);
-            int start = isEndOn ? cells.yMin : house.Area.xMin, end = isEndOn ? cells.yMax : house.Area.xMax, across = isEndOn ? cells.xMin + cells.width / 2 : cells.yMin + cells.height / 2;
-            int sections = (end - start) / ApartmentSection.Length;
-            for (int i = 0; i < sections; i++) {
-                int along = start + i * ApartmentSection.Length + ApartmentSection.Length / 2;
-                if (house.Plan.IsTall) {
-                    Add(_config.MachineRoom, new Vector2Int(along - 3, across - 2), new Vector2Int(-1, -1), new Vector2Int(9, 11));
-                } else if (i == hatch % sections) {
-                    Add(_config.RoofHatch, At(along, across + 3), new Vector2Int(-2, 0), new Vector2Int(4, 4));
+            // В старых домах вместо шахт кирпичные трубы, а вода с крыши идёт по трубам снаружи
+            bool isOldBrick = !plan.IsTall && _random.Chance(0.4f);
+            List<RectInt> stairwells = plan.Rooms.Where(r => r.Type == RoomType.Stairwell).Select(r => r.Bounds).ToList();
+            int hatch = _random.Next(100) % Mathf.Max(1, stairwells.Count);
+            if (plan.IsTall) {
+                foreach (RectInt shaft in plan.Rooms.Where(r => r.Type == RoomType.LiftShaft).Select(r => r.Bounds)) {
+                    Add(_config.MachineRoom, ToRoof(shaft) + Vector2Int.left * 3, new Vector2Int(-1, -1), new Vector2Int(9, 11));
+                }
+            }
+
+            PlaceOverRisers(RoofRiser.Find(house, roof), isOldBrick);
+            for (int i = 0; i < stairwells.Count; i++) {
+                Vector2Int stairs = ToRoof(stairwells[i]), middle = plan.IsEndOn ? new Vector2Int(cells.xMin + cells.width / 2, stairs.y) : new Vector2Int(stairs.x, cells.yMin + cells.height / 2);
+                if (i == hatch && !plan.Rooms.Any(r => r.Type == RoomType.LiftShaft)) {
+                    AddNear(_config.RoofHatch, stairs, new Vector2Int(-2, 0), new Vector2Int(4, 4));
                 }
 
-                foreach (int side in new[] { -1, 1 }) {
-                    Vector2Int place = At(along + side * aside, across + side * shift);
-                    if (isOldBrick) {
-                        Add(_config.Chimney, place, new Vector2Int(-1, 0), new Vector2Int(3, 3));
-                    } else {
-                        Add(_config.RoofVent, place, new Vector2Int(-3, 0), new Vector2Int(6, 4));
-                    }
-
-                    TryAdd(_config.RoofPipe, along + side * _random.Range(5, 20), new Vector2Int(-1, 0), new Vector2Int(2, 3));
+                // Крыша уклоном к середине, воронка над лестницей: водосток внутри дома идёт по ней
+                if (!isOldBrick) {
+                    AddNear(_config.RoofDrain, middle + Vector2Int.right * _random.Range(-1, 1), new Vector2Int(-1, -1), new Vector2Int(3, 3));
                 }
 
-                TryAdd(_config.Antenna, along + _random.Range(-18, 18), new Vector2Int(-1, 0), new Vector2Int(3, 3));
+                Vector2Int antenna = plan.IsEndOn ? new Vector2Int(_random.Range(cells.xMin + Edge + 2, cells.xMax - Edge - 3), stairs.y + _random.Range(-18, 18)) : new Vector2Int(stairs.x + _random.Range(-18, 18), _random.Range(cells.yMin + Edge + 2, cells.yMax - Edge - 4));
+                TryAdd(_config.Antenna, antenna, new Vector2Int(-1, 0), new Vector2Int(3, 3));
             }
 
             AddPatches(cells.width * cells.height / _random.Range(300, 520));
 
-            Vector2Int At(int along, int other) => isEndOn ? new Vector2Int(other, along) : new Vector2Int(along, other);
-
-            void TryAdd(Sprite sprite, int along, Vector2Int from, Vector2Int size) {
-                int half = (isEndOn ? cells.width : cells.height) / 2 - Edge - 2;
-                Vector2Int place = At(along, across + _random.Range(-half, half - 1));
-                if (IsFree(new RectInt(place + from, size))) {
-                    Add(sprite, place, from, size);
-                }
-            }
+            Vector2Int ToRoof(RectInt room) => RoofRiser.Lift(Vector2Int.FloorToInt(room.center) + house.Position, roof);
         }
 
-        public void FurnishPublic(Roof roof) {
-            const int step = 28;
+        public void FurnishPublic(Roof roof, PlacedHouse house) {
             Start(roof);
-            RectInt cells = roof.Cells;
-            for (int x = cells.xMin + step / 2; x < cells.xMax - 5; x += step) {
-                Add(_config.RoofVent, new Vector2Int(x + _random.Range(-3, 3), (cells.yMin + cells.yMax) / 2 + _random.Range(-3, 3)), new Vector2Int(-3, 0), new Vector2Int(6, 4));
-                Vector2Int pipe = new(Mathf.Min(x + _random.Range(6, 16), cells.xMax - Edge - 2), cells.yMin + _random.Range(Edge + 2, cells.height - Edge - 4));
-                if (IsFree(new RectInt(pipe - Vector2Int.right, new Vector2Int(2, 3)))) {
-                    Add(_config.RoofPipe, pipe, Vector2Int.left, new Vector2Int(2, 3));
+            PlaceOverRisers(RoofRiser.Find(house, roof), false);
+            AddPatches(roof.Cells.width * roof.Cells.height / 450);
+        }
+
+        // Невысокая постройка под рубероидом: только заплаты
+        public void FurnishFelt(Roof roof) {
+            const int cellsPerPatch = 170, mostPatches = 3;
+            Start(roof);
+            int most = Mathf.Min(mostPatches, roof.Cells.width * roof.Cells.height / cellsPerPatch);
+            AddPatches(_random.Range(0, most));
+        }
+
+        // Шахта у кухонного стояка, труба над остальными. Стояк у самой стены, а шахте нужно место внутри парапета
+        private void PlaceOverRisers(List<RoofRiser> risers, bool isOldBrick) {
+            const int nearFar = 4;
+            RectInt cells = _roof.Cells;
+            foreach (RoofRiser riser in risers.OrderByDescending(r => r.IsKitchen)) {
+                int side = riser.IsKitchen ? Edge + 1 : Edge - 1;
+                Vector2Int place = new(Mathf.Clamp(riser.Position.x, cells.xMin + side, cells.xMax - 1 - side), Mathf.Clamp(riser.Position.y, cells.yMin + Edge - 1, cells.yMax - nearFar));
+                if (!riser.IsKitchen) {
+                    TryAdd(_config.RoofPipe, place, new Vector2Int(-1, 0), new Vector2Int(2, 2));
+                } else if (isOldBrick) {
+                    TryAdd(_config.Chimney, place, new Vector2Int(-1, 0), new Vector2Int(3, 3));
+                } else {
+                    TryAdd(_config.RoofVent, place, new Vector2Int(-2, 0), new Vector2Int(5, 4));
                 }
             }
-
-            AddPatches(cells.width * cells.height / 450);
         }
 
         // Блоки холодильных прилавков стоят рядом у дальнего края: с улицы их почти не видно
@@ -120,6 +128,26 @@ namespace LevelGeneration {
         }
 
         private bool IsFree(RectInt area) => !_taken.Exists(t => t.Overlaps(area));
+
+        private bool TryAdd(Sprite sprite, Vector2Int place, Vector2Int from, Vector2Int size) {
+            if (!IsFree(new RectInt(place + from, size))) {
+                return false;
+            }
+
+            Add(sprite, place, from, size);
+            return true;
+        }
+
+        // Если место занято, сдвигается вбок, пока не встанет
+        private void AddNear(Sprite sprite, Vector2Int place, Vector2Int from, Vector2Int size) {
+            const int farthest = 8;
+            for (int i = 0; i <= farthest * 2; i++) {
+                int aside = (i + 1) / 2 * (i % 2 == 0 ? 1 : -1);
+                if (TryAdd(sprite, place + Vector2Int.right * aside, from, size)) {
+                    return;
+                }
+            }
+        }
 
         private void Add(Sprite sprite, Vector2Int place, Vector2Int from, Vector2Int size) {
             _roof.AddDetail(sprite, place);

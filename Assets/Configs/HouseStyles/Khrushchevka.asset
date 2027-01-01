@@ -48,9 +48,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 5f36c15450b740a3b84dd4dcef38263b, type: 3}
   <HasPitchedRoof>k__BackingField: 0
   <HipRoof>k__BackingField:
-    Front: {fileID: 0}
-    EndOn: {fileID: 0}
-    Dormer: {fileID: 0}
+    Front: {fileID: 2800000, guid: d2af57a3f4f846a4b675d6eb053176d9, type: 3}
+    DeepFront: {fileID: 2800000, guid: 67218929a3fa4a1194c0a5ff2a3eaf83, type: 3}
+    EndOn: {fileID: 2800000, guid: af9c5374a7054b708e506be4e025c0b9, type: 3}
+    Dormer: {fileID: 21300000, guid: 24e95675a1d2487aaf7fc5eff377fe5d, type: 3}
   <Balconies>k__BackingField: []
   <Canopy>k__BackingField: {fileID: 21300000, guid: c192ae22dab396f43baef84b776616d2, type: 3}
   <Fence>k__BackingField:

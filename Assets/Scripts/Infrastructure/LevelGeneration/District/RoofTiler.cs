@@ -38,38 +38,7 @@ namespace LevelGeneration {
             }
         }
 
-        // Рубероид полосами в две клетки, внизу полосы шов. Куски: девять с краями (снизу вверх, слева направо), левый и правый край со швом,
-        // серединки без шва и со швом. Последняя серединка — поперечный стык рулонов
-        public static void LayFlat(Tilemap tilemap, RectInt cells, IReadOnlyList<Sprite> sprites) {
-            const int edges = 9, sides = 2, rollLength = 20, minJointShift = 4;
-            Random random = new(cells.x * 7919 + cells.y);
-            TileBase[] tiles = sprites.Select(CreateTile).ToArray();
-            int middles = (tiles.Length - edges - sides) / 2, joint = 0;
-            for (int y = 0; y < cells.height; y++) {
-                bool isSeam = y % 2 == 1;
-                if (isSeam) {
-                    joint = (joint + random.Range(minJointShift, rollLength - minJointShift)) % rollLength;
-                }
-
-                // Верхняя полоса уходит под край, на нём стыка нет
-                bool hasJoints = y > 0 && (isSeam ? y + 1 : y) < cells.height - 1;
-                int row = y == 0 ? 0 : y == cells.height - 1 ? 2 : 1;
-                for (int x = 0; x < cells.width; x++) {
-                    int column = x == 0 ? 0 : x == cells.width - 1 ? 2 : 1;
-                    int piece = row * 3 + column;
-                    if (row == 1 && column == 1) {
-                        bool isJoint = hasJoints && x % rollLength == joint;
-                        piece = edges + sides + (isSeam ? middles : 0) + (isJoint ? middles - 1 : random.Range(0, middles - 2));
-                    } else if (row == 1 && isSeam) {
-                        piece = edges + column / 2;
-                    }
-
-                    tilemap.SetTile(new Vector3Int(cells.xMin + x, cells.yMin + y), tiles[piece]);
-                }
-            }
-        }
-
-        // То же, но с парапетом и тремя тонами рубероида: соседние рулоны легли в разные годы. Лист и порядок кусков — в flatroofs.py
+        // Рубероид полосами в две клетки, внизу полосы шов, вокруг парапет. Тонов три: соседние рулоны легли в разные годы. Лист и порядок кусков — в flatroofs.py
         public static void LaySheet(Tilemap tilemap, RectInt cells, Texture2D sheet) {
             const int grits = 4, tones = 3, rollLength = 20, minShift = 5;
             const float baseTone = 0.55f;
@@ -110,8 +79,10 @@ namespace LevelGeneration {
 
         // Шатровая крыша нарисована одним листом на каждую ориентацию дома: углы и повторяемая середина. Размеры те же, что в lowrise.py
         public static void LayHip(Tilemap tilemap, RectInt cells, HipRoof roof, bool isEndOn) {
-            const int left = 16, middleColumns = 16, right = 15, near = 24, middleRows = 10, far = 9;
-            Texture2D sheet = isEndOn ? roof.EndOn : roof.Front;
+            const int lowRows = 29, middleColumns = 16, near = 24, middleRows = 10, far = 9;
+            Texture2D sheet = isEndOn ? roof.EndOn : cells.height > lowRows ? roof.DeepFront : roof.Front;
+            // У дома глубже боковые скаты длиннее
+            int deeper = isEndOn ? 0 : (cells.height - lowRows) / 2, left = 16 + deeper, right = 15 + deeper;
             Dictionary<Vector2Int, TileBase> tiles = new();
             foreach (Vector2Int cell in cells.allPositionsWithin) {
                 Vector2Int place = cell - cells.min;
@@ -167,7 +138,7 @@ namespace LevelGeneration {
             return level < 0 ? -1 : FirstWorn + (isNear ? 0 : WornLevels) + Mathf.Min(level, WornLevels - 1);
         }
 
-        private static TileBase CreateTile(Sprite sprite) {
+        public static TileBase CreateTile(Sprite sprite) {
             UnityEngine.Tilemaps.Tile tile = ScriptableObject.CreateInstance<UnityEngine.Tilemaps.Tile>();
             tile.sprite = sprite;
             // Иначе у тайла нельзя менять оттенок

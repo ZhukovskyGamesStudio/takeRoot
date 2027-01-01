@@ -22,6 +22,8 @@ CAP = 4
 # Клетки листов: начало, повторяемая середина и конец. Те же числа в RoofTiler
 FRONT_COLUMNS, FRONT_ROWS = (16, 16, 15), 29
 END_COLUMNS, END_ROWS = 31, (24, 10, 9)
+# Дом от четырёх этажей на две клетки глубже, и боковые скаты у него длиннее на клетку
+DEEP_COLUMNS, DEEP_ROWS = (17, 16, 16), 31
 FACES = FRONT_FACE, BACK_FACE, LEFT_FACE, RIGHT_FACE = 0, 1, 2, 3
 LIGHT = {FRONT_FACE: 1.0, BACK_FACE: 0.93, LEFT_FACE: 1.05, RIGHT_FACE: 0.86}
 
@@ -135,7 +137,8 @@ def hip_roof(name, w, h, cover):
 
 def roofs():
     sheets = [args for name, cover in (("slate", slate), ("iron", iron))
-              for args in ((f"hip_{name}", sum(FRONT_COLUMNS), FRONT_ROWS, cover), (f"hip_{name}_end", END_COLUMNS, sum(END_ROWS), cover))]
+              for args in ((f"hip_{name}", sum(FRONT_COLUMNS), FRONT_ROWS, cover), (f"hip_{name}_end", END_COLUMNS, sum(END_ROWS), cover),
+                           (f"hip_{name}_deep", sum(DEEP_COLUMNS), DEEP_ROWS, cover))]
     with Pool(len(sheets)) as pool:
         pool.starmap(hip_roof, sheets)
 

@@ -26,6 +26,9 @@ namespace Survival {
             ("porch_concrete", new Vector4[] { new(2, 66, 126, 79) }),
             ("porch", new Vector4[] { new(2, 38, 126, 56), new(18, 67, 112, 82) }),
             ("machine_room", new Vector4[] { new(2, 2, 190, 134) }),
+            ("roof_vent", new Vector4[] { new(5, 4, 119, 61) }),
+            ("roof_hatch", new Vector4[] { new(5, 8, 75, 68) }),
+            ("roof_unit", new Vector4[] { new(7, 12, 105, 65) }),
             ("trash_site", new Vector4[] { new(30, 94, 107, 124), new(132, 91, 214, 122), new(245, 92, 327, 122), new(8, 198, 344, 228) }),
             ("bus_stop", new Vector4[] { new(4, 2, 196, 87) }),
             ("kiosk", new Vector4[] { new(14, 20, 144, 136), new(144, 58, 206, 136) }),
@@ -40,6 +43,11 @@ namespace Survival {
         private static readonly string[] OnlyTops = { "barrel", "bench", "woodpile" };
         private const string Canopy = "canopy";
         private const float NoCap = 0.5f;
+
+        // Лежит на крыше плашмя, и снег его засыпает вместе с ней
+        private static readonly string[] Lying = { "roof_patch", "roof_felt", "roof_drain" };
+
+        public static bool IsLying(string sprite) => Lying.Any(sprite.StartsWith);
 
         // null, если всё, на что ложится снег, видно по силуэту
         public static Material Find(string sprite, Material usual, Dictionary<string, Material> found) {

@@ -97,7 +97,8 @@ namespace Survival {
                         continue;
                     }
 
-                    part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _roofParts;
+                    string name = part.sprite == null ? string.Empty : part.sprite.name;
+                    part.sharedMaterial = SnowyTops.IsLying(name) ? _roofs : SnowyTops.Find(name, _objects, _tops) ?? _roofParts;
                 }
             }
 

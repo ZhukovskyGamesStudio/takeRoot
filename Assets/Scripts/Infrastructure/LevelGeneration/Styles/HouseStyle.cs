@@ -45,7 +45,7 @@ namespace LevelGeneration {
         public bool HasPitchedRoof { get; private set; }
 
         [field: SerializeField]
-        [field: Tooltip("Только у двух-трёхэтажных домов")]
+        [field: Tooltip("Шатровая крыша старых кирпичных домов. Какой дом под ней, а какой под плоской, решает PitchedRoofs")]
         public HipRoof HipRoof { get; private set; }
 
         [field: SerializeField]
@@ -65,7 +65,7 @@ namespace LevelGeneration {
         public Sprite ClosedCurtains { get; private set; }
 
         [field: SerializeField]
-        [field: Tooltip("Лист плоской крыши с парапетом. Пусто — рубероид из кусков Roof, без парапета")]
+        [field: Tooltip("Лист плоской крыши с парапетом. Пусто — рубероид без парапета, общий для всех построек")]
         public Texture2D FlatRoof { get; private set; }
 
         [field: SerializeField]
@@ -95,6 +95,9 @@ namespace LevelGeneration {
     public class HipRoof {
         [Tooltip("Лист на дом длинной стороной к нам и на дом торцом")]
         public Texture2D Front, EndOn;
+
+        [Tooltip("Длинной стороной к нам, на две клетки глубже: для домов от четырёх этажей")]
+        public Texture2D DeepFront;
 
         [Tooltip("Слуховое окно")]
         public Sprite Dormer;
