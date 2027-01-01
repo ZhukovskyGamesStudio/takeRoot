@@ -25,7 +25,8 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     public float SpeedFactor { get; set; } = 1f;
 
     private Vector2 _targetPosition;
-    private const float HurryMultiplier = 2f, StepPause = 0.05f;
+    public const float HurryMultiplier = 2f;
+    private const float StepPause = 0.05f;
 
     private Vector2 _stepTarget;
     private bool _isMoving, _isHurrying;
@@ -39,13 +40,28 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     private Line _line;
 
     private Vector2 position => new(transform.position.x, transform.position.y);
-    public bool IsMoving => _isMoving;
+    public bool IsMoving => _isMoving || _follower is { IsWalking: true };
+
+    // Тело держит кто-то другой, например удар медведя. Шаги второму игроку в это время не нужны
+    public bool IsHeld {
+        get => _isHeld;
+        set {
+            _isHeld = value;
+            if (_follower != null) {
+                _follower.IsHeld = value;
+            }
+        }
+    }
 
     [SerializeField]
     private bool RotateWhileMove = true;
 
     private WorkerAnimator _workerAnimator;
     private StairsClimber _climber;
+
+    // Есть только у второго игрока: сам он никого не ведёт
+    private StepFollower _follower;
+    private bool _isHeld;
 
     public Vector2Int Cell => _climber?.Cell ?? Vector2Int.RoundToInt(transform.position);
 
@@ -54,6 +70,11 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         _pathfindService = ServiceLocator.Container.Single<IPathfindService>();
         _grid = ServiceLocator.Container.Single<IGridService>();
         _climber = new StairsClimber(transform);
+        if (!IsServer) {
+            _follower = new StepFollower(transform, _climber, GetComponentInChildren<WorkerAnimator>(), RotateToMoveDirection);
+            _follower.Began += to => _nextStep = _path?.IndexOf(to) ?? 0;
+        }
+
         _targetIconInstance = Instantiate(_targetIcon);
         _targetIconInstance.SetActive(false);
         _line = Instantiate(_linePrefab);
@@ -72,6 +93,10 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         base.OnDestroy();
     }
 
+    private void Update() {
+        _follower?.Update(Time.deltaTime);
+    }
+
     private void LateUpdate() {
         if (_linesShown) {
             UpdateLine();
@@ -81,14 +106,14 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     public void MoveTo(Vector2 targetPos) {
         if (_isMoving || _moveCoroutine != null) {
             if (_targetPosition != targetPos) {
-                RedirectClientRpc(targetPos);
+                Redirect(targetPos);
             }
 
             return;
         }
 
         if (_path == null || _targetPosition != targetPos || !CanFollowPath()) {
-            UpdatePathClientRpc(targetPos);
+            UpdatePath(targetPos);
         }
 
         if (_path == null) {
@@ -100,7 +125,7 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
             return;
         }
 
-        MoveToClientRpc(_path[indexOfNextStep]);
+        StepTo(_path[indexOfNextStep]);
     }
 
     // Путь устарел, если поселенца с него сдвинули или на следующей клетке что-то построили
@@ -109,29 +134,70 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         return current >= 0 && (current + 1 == _path.Count || !_grid.IsOccupiedPos(_path[current + 1]));
     }
 
-    [ClientRpc]
-    private void UpdatePathClientRpc(Vector2 targetPos) {
+    private void UpdatePath(Vector2 targetPos) {
+        bool hadPath = _path != null;
         _targetPosition = targetPos;
         _path = _pathfindService.FindPath(position, targetPos, this);
         _nextStep = 1;
+        // Недостижимую цель ищут каждый кадр
+        if (hadPath || _path != null) {
+            SetPathClientRpc(StepPath.Pack(_path), false);
+        }
     }
 
     // Новый приказ посреди шага: сразу показываем новый путь и быстрее заканчиваем шаг
-    [ClientRpc]
-    private void RedirectClientRpc(Vector2 targetPos) {
+    private void Redirect(Vector2 targetPos) {
         _targetPosition = targetPos;
         _path = _pathfindService.FindPath(_stepTarget, targetPos, this);
         _nextStep = _isMoving ? 0 : 1;
         _isHurrying = true;
+        SetPathClientRpc(StepPath.Pack(_path), true);
     }
 
+    // Второму игроку путь нужен только для линии, поэтому сам он его не ищет
     [ClientRpc]
-    private void MoveToClientRpc(Vector2 nextPos) {
+    private void SetPathClientRpc(byte[] path, bool isHurrying) {
+        if (_follower == null) {
+            return;
+        }
+
+        _path = StepPath.Unpack(path);
+        _nextStep = _path == null ? 0 : _follower.IsWalking ? Mathf.Max(_path.IndexOf(_follower.Target), 0) : 1;
+        _follower.IsHurrying |= isHurrying && _follower.IsWalking;
+    }
+
+    private void StepTo(Vector2 nextPos) {
         _nextStep = _path == null ? 0 : _path.IndexOf(nextPos);
         _stepTarget = nextPos;
         _isHurrying = false;
-        _moveCoroutine = StartCoroutine(MoveToCell(nextPos, _workerAnimator));
+        Vector3 from = transform.localPosition;
+        float duration = StairsClimber.GetDuration(from, nextPos, moveTime / SpeedFactor);
+        if (!IsHeld) {
+            StepClientRpc(from, nextPos, duration);
+        }
+
+        _moveCoroutine = StartCoroutine(MoveToCell(nextPos, duration, _workerAnimator));
     }
+
+    [ClientRpc]
+    private void StepClientRpc(Vector2 from, Vector2 to, float duration) => _follower?.Add(from, to, duration);
+
+    public void Place(Vector3 place) {
+        transform.position = place;
+        PlaceClientRpc(place);
+    }
+
+    [ClientRpc]
+    private void PlaceClientRpc(Vector3 place) => _follower?.Place(place);
+
+    // Где стоит тело, если стоит. Второй игрок сверяется с этим, когда его шаги кончились
+    public bool TryGetRest(out Vector2 place, out bool isLeft) {
+        place = position;
+        isLeft = transform.localScale.x < 0f;
+        return !_isMoving && _moveCoroutine == null && !IsHeld;
+    }
+
+    public void SetRest(Vector2 place, bool isLeft) => _follower?.Rest(place, isLeft);
 
     public bool IsAtPosition(Vector2 target) {
         return GetGridPosition(position) == GetGridPosition(target) && !_isMoving;
@@ -179,14 +245,14 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
         _targetIconInstance.transform.position = _path[^1];
     }
 
-    private IEnumerator MoveToCell(Vector2 target, WorkerAnimator workerAnimator = null) {
+    private IEnumerator MoveToCell(Vector2 target, float duration, WorkerAnimator workerAnimator = null) {
         Vector3 target3 = new(target.x, target.y);
         Vector3 diff = target3 - transform.localPosition;
 
         RotateToMoveDirection(diff);
-        workerAnimator?.PlayMove();
-        yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, StairsClimber.GetDuration(transform.localPosition, target3, moveTime / SpeedFactor), workerAnimator));
-        workerAnimator?.ResetToIdle();
+        workerAnimator?.ShowMove();
+        yield return StartCoroutine(LerpFromTo(transform.localPosition, target3 * gridSize, duration, workerAnimator));
+        workerAnimator?.ShowIdle();
         if (!_isHurrying) {
             yield return new WaitForSeconds(StepPause);
         }
@@ -244,11 +310,21 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
     }
 
     public void Stop() {
-        StopClientRpc();
+        StopHere();
+        if (!IsHeld) {
+            StopClientRpc();
+        }
     }
 
     [ClientRpc]
     private void StopClientRpc() {
+        if (_follower != null) {
+            _path = null;
+            _follower.Clear();
+        }
+    }
+
+    private void StopHere() {
         // Посреди лестницы остановиться негде
         if (_climber.Cell != null) {
             _path = null;

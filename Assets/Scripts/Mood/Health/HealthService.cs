@@ -4,10 +4,11 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 namespace Survival {
-    // Вред от места копится часами и в удобном месте проходит, поэтому игрок успевает заметить и увести поселенца. Считает только хост
+    // Вред от места копится часами и в удобном месте проходит, поэтому игрок успевает заметить и увести поселенца. Считает только хост, второй игрок получает шкалы
     public class HealthService : IHealthService, IUpdatable {
         private const float UpdateInterval = 1f;
         private const float MaxStep = 5f;
+        private const float ExposureStep = 0.01f;
 
         private readonly IUpdateService _updateService;
         private readonly INetworkService _network;
@@ -20,7 +21,7 @@ namespace Survival {
 
         public event Action<AI.Settler, Harm, bool> Worsened;
 
-        public HealthService(IUpdateService updateService, INetworkService network, SurvivalClock clock, MoodConfig config, SettlerComfort comfort, IClimateService climate) {
+        public HealthService(IUpdateService updateService, INetworkService network, SurvivalClock clock, MoodConfig config, SettlerComfort comfort, IClimateService climate, ISharingService sharing) {
             _updateService = updateService;
             _network = network;
             _clock = clock;
@@ -28,6 +29,7 @@ namespace Survival {
             _comfort = comfort;
             _climate = climate;
             _updateService.Register(this);
+            sharing.ShareEach("health", () => ActiveObjects<AI.Settler>.All, (writer, settler) => writer.WriteReference(settler), Write, SettlerSharing.FindReady, Read, 1f);
         }
 
         public float GetExposure(AI.Settler settler, Harm harm) => GetHealth(settler).Exposure[(int)harm];
@@ -150,6 +152,26 @@ namespace Survival {
             needs.Hp = Mathf.Max(0f, needs.Hp - hp);
             if (needs.Hp <= 0f && !AI.Settler.Immortal) {
                 settler.Die(cause);
+            }
+        }
+
+        private void Write(SharedWriter writer, AI.Settler settler) {
+            SettlerHealth health = GetHealth(settler);
+            for (int i = 0; i < SettlerHealth.Harms.Length; i++) {
+                writer.WriteRounded(health.Exposure[i], ExposureStep);
+                writer.Write((byte)health.Stage[i]);
+            }
+        }
+
+        private void Read(SharedReader reader, AI.Settler settler) {
+            SettlerHealth health = GetHealth(settler);
+            for (int i = 0; i < SettlerHealth.Harms.Length; i++) {
+                health.Exposure[i] = reader.ReadRounded(ExposureStep);
+                int stage = reader.ReadByte(), old = health.Stage[i];
+                health.Stage[i] = stage;
+                if (stage > old) {
+                    Worsened?.Invoke(settler, SettlerHealth.Harms[i], stage == 2);
+                }
             }
         }
 

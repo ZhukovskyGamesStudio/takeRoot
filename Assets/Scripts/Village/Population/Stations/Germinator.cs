@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace Survival {
     // Растит нового поселенца из семян. Быстро растёт в тепле, на свету и политый, на холоде и сухим чахнет.
-    // Считает только хост, клиенту рост не передаётся: город открыт лишь в соло
+    // Считает только хост, второй игрок получает итог
     [RequireComponent(typeof(CraftingStation), typeof(GridObject), typeof(Progress))]
     public class Germinator : MonoBehaviour, IStationProject {
         private const float ThirstyWater = 0.4f, WaterPerWork = 0.2f, WiltedHealth = 0.6f, HealingHours = 10f, WitheredTime = 30f;
@@ -35,7 +35,7 @@ namespace Survival {
         private IClimateService _climate;
         private GameClock _time;
         private OrderSwitch[] _switches;
-        private bool _isOrdered, _isThirsty;
+        private bool _isOrdered, _isThirsty, _isHost;
         private float _water, _health, _witheredLeft, _hour;
 
         public bool IsGrowing { get; private set; }
@@ -76,8 +76,28 @@ namespace Survival {
             _switches = new[] {
                 new OrderSwitch("прорастить ромашку", () => new RectInt(Cell, new Vector2Int(_grid.SizeX, _grid.SizeY)), GetState, () => !IsGrowing && (_isOrdered || _population.HasRoomFor(Race.Plants)), ToggleOrder, () => _isOrdered || IsGrowing, () => IsGrowing ? GetSpeed() > 0f : !_isOrdered || _station.HasRequired)
             };
+            _isHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _hour = _time.Hours;
             _sprout = CreateLayers(transform.Find("View").GetComponent<SpriteRenderer>());
+            Show();
+        }
+
+        public void Write(SharedWriter writer) {
+            writer.Write(_isOrdered);
+            writer.Write(IsGrowing);
+            writer.Write(_witheredLeft > 0f);
+            writer.WriteRounded(Growth, 0.01f);
+            writer.WriteRounded(_water, 0.02f);
+            writer.WriteRounded(_health, 0.05f);
+        }
+
+        public void Read(SharedReader reader) {
+            _isOrdered = reader.ReadBoolean();
+            IsGrowing = reader.ReadBoolean();
+            _witheredLeft = reader.ReadBoolean() ? WitheredTime : 0f;
+            Growth = reader.ReadRounded(0.01f);
+            _water = reader.ReadRounded(0.02f);
+            _health = reader.ReadRounded(0.05f);
             Show();
         }
 
@@ -101,14 +121,20 @@ namespace Survival {
 
         private void OnEnable() {
             ActiveObjects<Germinator>.Add(this);
+            ActiveObjects<IHouseSwitch>.Add(_switches[0]);
         }
 
         private void OnDisable() {
             ActiveObjects<Germinator>.Remove(this);
+            ActiveObjects<IHouseSwitch>.Remove(_switches[0]);
         }
 
         // Считаем по игровым часам: перемотка времени растит так же, как обычный ход
         private void Update() {
+            if (!_isHost) {
+                return;
+            }
+
             float hour = _time.Hours;
             float passed = hour - _hour;
             if (passed < 0.03f && passed >= 0f) {

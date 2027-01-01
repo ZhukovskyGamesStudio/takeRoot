@@ -21,22 +21,22 @@ namespace Survival {
         private readonly IGridService _grid;
         private readonly List<Sleeper> _sleepers = new();
         private Transform _root;
+        private int _lastNumber;
 
         public IReadOnlyList<Sleeper> All => _sleepers;
 
-        public SleeperService(PopulationConfig config, DistrictPlan plan, IRoomService rooms, IGridService grid) {
+        public SleeperService(PopulationConfig config, DistrictPlan plan, IRoomService rooms, IGridService grid, ISharingService sharing) {
             _config = config;
             _plan = plan;
             _rooms = rooms;
             _grid = grid;
+            sharing.Share("sleepers", Write, Read, 0.25f);
         }
 
         public void Place() {
             if (_plan == null) {
                 return;
             }
-
-            _root = new GameObject("Sleepers").transform;
 
             // Свой генератор: остальная карта от числа спящих не меняется
             System.Random random = new(_plan.StartHouse.Position.x * 73 + _plan.StartHouse.Position.y * 7919 + _plan.Houses.Count);
@@ -60,7 +60,13 @@ namespace Survival {
             }
         }
 
-        public Sleeper Add(Subrace subrace, Vector2Int cell) {
+        public Sleeper Add(Subrace subrace, Vector2Int cell) => Add(++_lastNumber, subrace, cell);
+
+        private Sleeper Add(int number, Subrace subrace, Vector2Int cell) {
+            if (_root == null) {
+                _root = new GameObject("Sleepers").transform;
+            }
+
             SpeciesConfig species = _config.Get(subrace);
             GameObject item = new($"Sleeper {subrace}");
             item.transform.SetParent(_root, false);
@@ -76,9 +82,40 @@ namespace Survival {
             SpriteRenderer icon = CreateRenderer("Icon", item.transform, sample);
             icon.sortingOrder++;
             Sleeper sleeper = item.AddComponent<Sleeper>();
-            sleeper.Init(species, _config, species.Race == Race.Robots ? _config.SleepingRobotInfo : _config.SleepingPlantInfo, view, icon);
+            sleeper.Init(number, species, _config, species.Race == Race.Robots ? _config.SleepingRobotInfo : _config.SleepingPlantInfo, view, icon);
             _sleepers.Add(sleeper);
             return sleeper;
+        }
+
+        public void Forget(Sleeper sleeper) => _sleepers.Remove(sleeper);
+
+        private void Write(SharedWriter writer) {
+            writer.Write((ushort)_sleepers.Count);
+            foreach (Sleeper sleeper in _sleepers) {
+                writer.Write((ushort)sleeper.Number);
+                writer.Write((byte)sleeper.Subrace);
+                // На руках клетка меняется с каждым шагом, а нужна, только когда положат
+                writer.Write(sleeper.IsCarried || sleeper.IsOnStand ? default : sleeper.Cell);
+                writer.WriteReference(sleeper.Carrier);
+                writer.WriteReference(sleeper.Target);
+                writer.Write(sleeper.IsOnStand);
+            }
+        }
+
+        private void Read(SharedReader reader) {
+            HashSet<int> numbers = new();
+            for (int i = reader.ReadUInt16(); i > 0; i--) {
+                int number = reader.ReadUInt16();
+                Subrace subrace = (Subrace)reader.ReadByte();
+                Vector2Int cell = reader.ReadCell();
+                numbers.Add(number);
+                Sleeper sleeper = _sleepers.Find(s => s.Number == number) ?? Add(number, subrace, cell);
+                sleeper.Follow(cell, reader.ReadReference<AI.Settler>(), reader.ReadReference<RepairStand>(), reader.ReadBoolean());
+            }
+
+            foreach (Sleeper sleeper in _sleepers.Where(s => !numbers.Contains(s.Number)).ToList()) {
+                Remove(sleeper);
+            }
         }
 
         public void Remove(Sleeper sleeper) {

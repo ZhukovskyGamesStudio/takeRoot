@@ -43,15 +43,6 @@ namespace AI.Node.Jobs {
                 Care.currentCare = Mathf.Clamp(Care.currentCare, 0, Care.maxCare);
             }
 
-            if (_settler.Data.needs.Value != null) {
-                if (!DevFlags.IsFakeOnline) {
-                    var v = _settler.Data.needs.Value;
-                    _settler.UpdateNeedsClientRpc(v.Hp, v.Energy, v.SatietyData, v.CareData, v.StressData);
-                }
-            } else {
-                Debug.Log("Needsvalue is null");
-            }
-
             return _state = BTNodeState.Success;
         }
     }

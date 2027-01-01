@@ -7,6 +7,9 @@ namespace Survival {
         public readonly List<Thought> Thoughts = new();
         public readonly Dictionary<string, Thought> Memories = new();
 
+        // Из чего сложилась скорость. Заполнено только у второго игрока, хост считает её сам
+        public readonly List<SpeedReason> SpeedReasons = new();
+
         public float Mood;
         public bool IsNew = true;
         public float? StepTime;

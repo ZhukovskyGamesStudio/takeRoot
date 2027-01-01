@@ -56,11 +56,12 @@ private void DoThingClientRpc(Race race) {
 
 ## ⚠️ Ловушка сериализации SettlerData
 
-`INetworkSerializable.NetworkSerialize` у `SettlerData` шлёт **только `curMovePos`**. Всё остальное реплицируемое состояние поселенца требует **явного `ClientRpc`** (паттерны `UpdateNeedsClientRpc` / `UpdateNamesDataClientRpc` / `SetTacticalClientRpc`), а не авто-синка `NetworkVariable`.
-- Ссылки на объекты **никогда** не реплицируются.
+`INetworkSerializable.NetworkSerialize` у `SettlerData` шлёт **только `curMovePos`**. Остальное состояние поселенца идёт общим каналом `ISharingService`, а не авто-синком `NetworkVariable`:
+- `SettlerSharing` (имя, нужды, сон, место стоящего), `MoodService` (настроение, срыв, мысли, причины скорости), `HealthService`, `TraitService`, `WorkPriorityService`. Новое поле дописывай туда же и в `write`, и в `read`.
+- **Ходьба:** хост шлёт каждый шаг с его длительностью (`Mover.StepTo`), у клиента его доигрывает `StepFollower`. Сам клиент пути не ищет, `moveTime` и `SpeedFactor` ему не нужны. Перенос без ходьбы только через `Mover.Place`.
+- **Анимации:** `WorkerAnimator` показывает у себя и шлёт RPC. Если тело у клиента ещё идёт, дело подождёт конца шага. Анимация ходьбы по сети не идёт.
+- Ссылки на объекты сами не реплицируются: `WriteReference`/`ReadReference`.
 - `Equals`/`GetHashCode` покрывают несериализуемые поля (детект «грязного» состояния расцеплён с реальным синком).
-
-При добавлении нового сетевого поля поселенца — заведи под него отдельный `ClientRpc`. См. `takeroot-ai-behavior-trees`.
 
 ## Реальность ownership
 

@@ -6,16 +6,27 @@ namespace Survival {
     // Поселенца отшвырнуло ударом: замирает под лапой, краснеет, отлетает и ещё миг приходит в себя
     public class KnockBack : MonoBehaviour {
         private const float HoldTime = 0.14f, FlyTime = 0.3f, DazedTime = 0.2f, Height = 0.6f, PainTime = 0.2f, Pixel = 1f / 32f, Recoil = 4f / 32f;
+        private const string Key = "knock back";
         private static readonly Color Pain = new(1f, 0.4f, 0.32f);
 
         private AI.Settler _settler;
-        private MonoBehaviour _mover;
+        private Mover _mover;
         private SpriteRenderer[] _parts;
         private Color[] _colors;
         private Vector3 _from, _to, _scale;
         private float _time;
         private bool _isInPain;
 
+        public static void Share(ISharingService sharing) {
+            sharing.Listen(Key, reader => {
+                AI.Settler settler = reader.ReadReference<AI.Settler>();
+                if (settler != null) {
+                    Begin(settler, reader.ReadCell(), reader.ReadCell());
+                }
+            });
+        }
+
+        // Зовёт хост, второй игрок увидит то же сам
         public static void Play(AI.Settler settler, Vector2Int direction, int distance) {
             if (settler.TryGetComponent(out KnockBack _)) {
                 return;
@@ -27,9 +38,18 @@ namespace Survival {
                 to += direction;
             }
 
+            Begin(settler, direction, to);
+            ServiceLocator.Container.Single<ISharingService>().Tell(Key, writer => {
+                writer.WriteReference(settler);
+                writer.Write(direction);
+                writer.Write(to);
+            });
+        }
+
+        private static void Begin(AI.Settler settler, Vector2Int direction, Vector2Int to) {
             KnockBack knock = settler.gameObject.AddComponent<KnockBack>();
             knock._settler = settler;
-            knock._mover = settler.Mover as MonoBehaviour;
+            knock._mover = settler.Mover as Mover;
             knock._from = settler.transform.position;
             knock._scale = settler.transform.localScale;
             knock._to = new Vector3(to.x, to.y, knock._from.z);
@@ -56,10 +76,16 @@ namespace Survival {
 
         // Одного Stop мало: начатый шаг доиграл бы сам и вернул поселенца туда, откуда он улетел
         private void Halt() {
-            _settler.Mover.Stop();
-            if (_mover != null) {
+            if (_mover == null) {
+                return;
+            }
+
+            if (ServiceLocator.Container.Single<INetworkService>().IsHost) {
+                _mover.Stop();
                 _mover.StopAllCoroutines();
             }
+
+            _mover.IsHeld = true;
         }
 
         private void ShowPain(bool isInPain) {
@@ -77,6 +103,12 @@ namespace Survival {
                 if (_parts[i] != null) {
                     _parts[i].color = isInPain ? _colors[i] * Pain : _colors[i];
                 }
+            }
+        }
+
+        private void OnDestroy() {
+            if (_mover != null) {
+                _mover.IsHeld = false;
             }
         }
 

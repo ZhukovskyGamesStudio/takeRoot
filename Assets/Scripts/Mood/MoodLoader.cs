@@ -19,10 +19,11 @@ namespace Survival {
             IClimateService climate = Single<IClimateService>();
             IWeatherService weather = Single<IWeatherService>();
 
-            TraitService traits = new();
+            ISharingService sharing = Single<ISharingService>();
+            TraitService traits = new(Single<INetworkService>(), sharing);
             _services.RegisterSingle<ITraitService>(traits);
             SettlerComfort comfort = new(traits, climate, weather, rooms);
-            HealthService health = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config, comfort, climate);
+            HealthService health = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config, comfort, climate, sharing);
             _services.RegisterSingle<IHealthService>(health);
 
             Neighbourhood neighbourhood = new(rooms);
@@ -31,7 +32,7 @@ namespace Survival {
             _services.RegisterSingle<IComfortService>(new ComfortService(comfort, rooms, climate, weather, traits, Single<IGridService>(), Single<IPathfindService>(), clutter,
                 neighbourhood, soil, clock, config));
 
-            MoodService mood = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config);
+            MoodService mood = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config, sharing);
             _services.RegisterSingle<IMoodService>(mood);
             _services.RegisterSingle<ISettlerSpirit>(mood);
             mood.AddSpeedSource((settler, reasons) => reasons.Add(new SpeedReason("самочувствие", health.GetSpeed(settler))));
@@ -49,7 +50,7 @@ namespace Survival {
             mood.AddSource(new SleepThoughts(neighbourhood, comfort, climate, weather, traits, mood, clock));
             mood.AddSource(new LeisureThoughts(rooms, mood));
 
-            _services.RegisterSingle<IWorkPriorityService>(new WorkPriorityService(config, traits));
+            _services.RegisterSingle<IWorkPriorityService>(new WorkPriorityService(config, traits, Single<INetworkService>(), sharing));
         }
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();
