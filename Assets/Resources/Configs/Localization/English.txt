@@ -197,7 +197,7 @@
 куст	bush
 просто куст	just a bush
 станция ухода	care station
-растениям - прополка, роботам - смазка	weeding for plants, grease for robots
+растениям нужна прополка, а роботам - смазка	plants need weeding, robots need oiling
 ковёр	carpet
 ну, эм, ковёр	well, um, a carpet
 стул	chair
@@ -236,7 +236,7 @@
 стол. стоит	a table. it stands
 стол. стоит. этот со скатертью	a table. it stands. this one has a tablecloth
 горшок для растений	plant pot
-кровать для растения	a bed for a plant
+корням нужен отдых	roots need rest
 комфортный горшок для растений	comfy plant pot
 любимым корням нужен отдых	beloved roots need rest
 опора ЛЭП	power pole
@@ -249,7 +249,7 @@
 знак. наверное, ему поклонялись, или вроде того	a sign. they probably worshipped it, or something
 знак. наверное, ему поклонялись, или вроде того. этот прилёг отдохнуть	a sign. they probably worshipped it, or something. this one lay down for a rest
 подставка для техники	device stand
-кровать для робота	a bed for a robot
+шестерёнкам нужен отдых	gears need rest
 комфортная подставка для техники	comfy device stand
 любимым шестерёнкам нужен отдых	beloved gears need rest
 душ	shower
@@ -618,8 +618,8 @@
 Своя вода	Own water
 бак	tank
 Досуг	Leisure
-ток из биотоплива и угля	power from biofuel and coal
-запас тока для роботов	spare power for robots
+производит электричество из разного мусора	makes electricity from all kinds of trash
+хранит электричество на тёмный день	stores electricity for a dark day
 радость пробуждения	joy of awakening
 хочет жить лучше	wants a better life
 засыхает без воды	withering without water
