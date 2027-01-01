@@ -17,6 +17,9 @@ namespace LevelGeneration {
         // Где вдоль улицы лежат зебры
         public readonly Dictionary<RoadLine, List<float>> Zebras = new();
 
+        // Стоп-линии: место вдоль улицы и куда едут те, кто перед ней стоит
+        public readonly Dictionary<RoadLine, List<(float along, int heading)>> StopLines = new();
+
         // Клетки, которых касается дорога вместе с обочиной и своими тротуарами
         public readonly HashSet<Vector2Int> RoadCells = new();
 
@@ -152,6 +155,20 @@ namespace LevelGeneration {
         }
 
         public void AddTrail(List<Vector2> points, float halfWidth = TrailLine.Narrow, bool isPaved = false) => Trails.Add(new TrailLine { Points = points, HalfWidth = halfWidth, IsPaved = isPaved });
+
+        // Прямоугольник плитки из узких полос: у одной широкой скруглённые концы торчали бы на газон
+        public void Pave(Vector2 from, Vector2 to, Vector2 across, float half) {
+            const float strip = 1f;
+            for (float shift = -half + strip; shift < half - strip + 0.5f; shift += 0.5f) {
+                AddTrail(new List<Vector2> { from + across * shift, to + across * shift }, strip, true);
+                Trails[^1].IsPatch = true;
+            }
+
+            RectInt cells = new() { min = Vector2Int.FloorToInt(Vector2.Min(from, to) - VectorAbs(across) * half), max = Vector2Int.CeilToInt(Vector2.Max(from, to) + VectorAbs(across) * half) + Vector2Int.one };
+            Paths.UnionWith(cells.GetCells().Where(c => Area.Contains(c) && !RoadCells.Contains(c)));
+        }
+
+        private static Vector2 VectorAbs(Vector2 value) => new(Mathf.Abs(value.x), Mathf.Abs(value.y));
 
         // Ни стены, ни забора, ни вещи: здесь ходят и ездят
         public bool IsWalkable(Vector2Int cell) => Area.Contains(cell) && !_built.Contains(cell) && !_occupied.Contains(cell);
@@ -308,6 +325,12 @@ namespace LevelGeneration {
         // Асфальт без бордюра с обочинами: улица частного сектора, подъезд к гаражам
         public bool IsRough;
         public bool HasMarking;
+
+        // С какой стороны тротуар у улицы без бордюров. Одна на всю улицу, в каждой клетке карты
+        public int WalkSide = 1;
+
+        // Улица старого центра: от бордюра до домов плитка
+        public bool IsCentral;
 
         // Сплошная площадка перед гаражами, без колеи
         public bool IsYard;

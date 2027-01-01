@@ -66,7 +66,7 @@ namespace LevelGeneration {
         public void PlanStreets() {
             MarkBusy();
             const float minLawn = 4f, step = 1f;
-            foreach (RoadLine street in _plan.Roads.Where(r => r.HasSidewalks && r.Lawn >= minLawn).ToList()) {
+            foreach (RoadLine street in _plan.Roads.Where(r => r.HasSidewalks && GetVerge(r) >= minLawn).ToList()) {
                 float length = CityCurve.GetLength(street.Points);
                 foreach (int side in new[] { -1, 1 }) {
                     float start = -1f;
@@ -205,16 +205,22 @@ namespace LevelGeneration {
                 return false;
             }
 
-            Vector2 aside = Vector2.Perpendicular(direction) * side, middle = point + aside * (street.Width / 2f + street.Lawn / 2f);
-            for (float away = street.Width / 2f + 1f; away <= street.Width / 2f + street.Lawn; away++) {
+            Vector2 aside = Vector2.Perpendicular(direction) * side, middle = point + aside * (street.Width / 2f + GetVerge(street) / 2f);
+            // Карман не пересекает границу клетки карты: вторую его половину никто бы не нарисовал
+            const float under = 3f;
+            for (float away = street.Width / 2f - under; away <= street.Width / 2f + GetVerge(street) + under; away++) {
                 Vector2Int cell = Vector2Int.RoundToInt(point + aside * away);
-                if (!_plan.Area.Contains(cell) || _busy[cell.x, cell.y]) {
+                bool isVerge = away > street.Width / 2f && away <= street.Width / 2f + GetVerge(street);
+                if (!_plan.Area.Contains(cell) || isVerge && _busy[cell.x, cell.y]) {
                     return false;
                 }
             }
 
             return !_plan.Roads.Any(r => r != street && !r.IsPocket && CityCurve.IsNear(r.Points, middle, r.Width / 2f + toCrossing)) && IsNearHouses(middle);
         }
+
+        // Сколько земли у бордюра можно занять машинами. В центре карман врезан в широкий тротуар
+        private static float GetVerge(RoadLine street) => street.IsCentral ? CarBay : street.Lawn;
 
         // За городом у обочины не паркуются
         private bool IsNearHouses(Vector2 point) {

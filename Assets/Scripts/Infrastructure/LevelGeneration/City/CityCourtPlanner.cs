@@ -138,8 +138,7 @@ namespace LevelGeneration {
                         continue;
                     }
 
-                    _houses.Add(new CourtHouse { Area = house, Storeys = storeys, Style = _style, Yard = Side.East });
-                    _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
+                    Build(new CourtHouse { Area = house, Storeys = storeys, Style = _style, Yard = Side.East });
                 }
 
                 Take(place, size.Overhang);
@@ -367,9 +366,42 @@ namespace LevelGeneration {
                     area.y += shift;
                 }
 
-                _houses.Add(new CourtHouse { Area = area, Storeys = size.Storeys, Style = _style, IsAtStreet = isAtStreet });
-                _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
+                Build(new CourtHouse { Area = area, Storeys = size.Storeys, Style = _style, IsAtStreet = isAtStreet });
             }
+        }
+
+        // Дом, который разрезала бы граница клетки, чуть отходит от неё, становится ниже или делится на два
+        private void Build(CourtHouse house) {
+            const int maxMove = 9;
+            bool isEndOn = house.Area.height > house.Area.width;
+            foreach (int storeys in new[] { house.Storeys, MaxEndOnStoreys }.Where(s => s <= house.Storeys).Distinct()) {
+                int overhang = CourtSize.GetOverhang(storeys), unit = isEndOn ? CourtSize.EndOnUnit : GetSize(storeys).Unit;
+                RectInt area = house.Area;
+                Vector2Int shift = CityCellFitter.GetShift(area, overhang);
+                int across = isEndOn ? shift.x : shift.y;
+                if (Mathf.Abs(across) > maxMove || across != 0 && !CanMove(area, isEndOn ? new Vector2Int(across, 0) : new Vector2Int(0, across), overhang)) {
+                    continue;
+                }
+
+                area.position += isEndOn ? new Vector2Int(across, 0) : new Vector2Int(0, across);
+                List<RectInt> parts = isEndOn ? CityCellFitter.SplitEndOn(area, unit, 1, overhang) : CityCellFitter.Split(area, unit, 1);
+                foreach (RectInt part in parts) {
+                    _houses.Add(new CourtHouse { Area = part, Storeys = storeys, Style = house.Style, Yard = house.Yard, IsAtStreet = house.IsAtStreet });
+                    _plan.Ground.DrawRect(part, GroundFlags.Building);
+                }
+
+                if (parts.Count > 0) {
+                    return;
+                }
+            }
+        }
+
+        // Полоса, в которую сдвигается дом, пуста, и перед подъездами остаётся проезд
+        private bool CanMove(RectInt area, Vector2Int shift, int overhang) {
+            RectInt moved = new(area.position + shift, area.size);
+            const int front = 6;
+            RectInt wide = new(moved.xMin, moved.yMin - (area.height > area.width ? 0 : front), moved.width, moved.height + (area.height > area.width ? 0 : front));
+            return _plan.Ground.IsFree(wide, Solid, _region.Id) && !_houses.Any(h => new RectInt(h.Area.position, h.Area.size + Vector2Int.up * CourtSize.GetOverhang(h.Storeys)).Overlaps(new RectInt(moved.position, moved.size + Vector2Int.up * overhang)));
         }
 
         // Сзади свободно, а улица остаётся у подъездов
@@ -395,8 +427,7 @@ namespace LevelGeneration {
                 }
 
                 int length = units * CourtSize.EndOnUnit + 1;
-                _houses.Add(new CourtHouse { Area = new RectInt(x, from, size.Depth, length), Storeys = size.Storeys, Style = _style, Yard = yard, IsAtStreet = !yard.HasValue });
-                _plan.Ground.DrawRect(_houses[^1].Area, GroundFlags.Building);
+                Build(new CourtHouse { Area = new RectInt(x, from, size.Depth, length), Storeys = size.Storeys, Style = _style, Yard = yard, IsAtStreet = !yard.HasValue });
                 from += length + gap;
             }
         }

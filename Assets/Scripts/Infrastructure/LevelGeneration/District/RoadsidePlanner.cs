@@ -90,24 +90,10 @@ namespace LevelGeneration {
             (left, right) = isBinRight ? (left, right + forBin) : (left - forBin, right);
             RectInt front = new(left, area.yMin - depth, right - left + 1, depth);
             if (front.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c))) {
-                Pave(new Vector2(left + 0.5f, area.yMin - depth / 2f), new Vector2(right - 0.5f, area.yMin - depth / 2f), Vector2.up, depth / 2f);
+                _plan.Pave(new Vector2(left + 0.5f, area.yMin - depth / 2f), new Vector2(right - 0.5f, area.yMin - depth / 2f), Vector2.up, depth / 2f);
                 TryAddBin(new Vector2Int(isBinRight ? area.xMax : area.xMin - 1, area.yMin - 1));
             }
         }
-
-        // Прямоугольник плитки из узких полос: у одной широкой скруглённые концы торчали бы на газон
-        private void Pave(Vector2 from, Vector2 to, Vector2 across, float half) {
-            const float strip = 1f;
-            for (float shift = -half + strip; shift < half - strip + 0.5f; shift += 0.5f) {
-                _plan.AddTrail(new List<Vector2> { from + across * shift, to + across * shift }, strip, true);
-                _plan.Trails[^1].IsPatch = true;
-            }
-
-            RectInt cells = new() { min = Vector2Int.FloorToInt(Vector2.Min(from, to) - VectorAbs(across) * half), max = Vector2Int.CeilToInt(Vector2.Max(from, to) + VectorAbs(across) * half) + Vector2Int.one };
-            _plan.Paths.UnionWith(cells.GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
-        }
-
-        private static Vector2 VectorAbs(Vector2 value) => new(Mathf.Abs(value.x), Mathf.Abs(value.y));
 
         private void TryAddBin(Vector2Int cell) {
             if (_plan.Area.Contains(cell) && _plan.IsWalkable(cell)) {
@@ -117,7 +103,7 @@ namespace LevelGeneration {
 
         // Знак виден только едущим вверх или вниз по экрану: ребром он не нарисован. Стоит справа по ходу, перед переходом
         public void AddSigns() {
-            const int crossing = 0, back = 5;
+            const int crossing = 0, back = 5, toLight = 7;
             const float maxSlant = 0.25f, toKerb = 1.6f, gap = 1.5f, minLawn = 3f;
             foreach ((RoadLine road, List<float> places) in _plan.Zebras) {
                 foreach (float along in places) {
@@ -131,12 +117,50 @@ namespace LevelGeneration {
                         Vector2 pole = point + side * (right * (road.Width / 2f + toKerb) - up * (ZebraPlanner.Width / 2f + gap));
                         // Столб посередине двух клеток
                         FurniturePlan sign = new() { Type = FurnitureType.StreetSign, Position = new Vector2Int(Mathf.RoundToInt(pole.x - 0.5f), Mathf.RoundToInt(pole.y)), View = side > 0 ? crossing : back };
-                        if (IsOnLawn(sign, road)) {
+                        if (IsOnLawn(sign, road) && !_plan.Objects.Any(o => o.Type == FurnitureType.TrafficLight && (o.Position - sign.Position).sqrMagnitude < toLight * toLight)) {
                             _plan.AddObject(sign);
                         }
                     }
                 }
             }
+        }
+
+        // Урны за тротуаром через равный шаг, по очереди с двух сторон. Над тротуаром рядом лавочка: спинкой к дороге она не нарисована
+        public void AddPavementBins() {
+            const float step = 46f, gap = 1f, slant = 0.1f, toHouse = 44f;
+            const int benchGap = 2, apart = 8;
+            foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks).ToList()) {
+                float length = CityCurve.GetLength(road.Points);
+                int side = 1;
+                for (float along = step / 2f; along < length; along += step) {
+                    TryAddBeside(road, along, side);
+                    side = -side;
+                }
+            }
+
+            void TryAddBeside(RoadLine road, float along, int side) {
+                for (float shift = 0f; shift < step / 2f; shift += 2f) {
+                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along + shift);
+                    Vector2 away = Vector2.Perpendicular(direction) * side;
+                    Vector2Int cell = Vector2Int.RoundToInt(point + away * (road.Reach + gap));
+                    PlacedHouse nearest = _plan.Houses.Where(h => !h.Plan.IsUtility).OrderBy(h => GetDistance(h.Area, cell)).FirstOrDefault();
+                    if (nearest == null || nearest.Plan.IsPrivate || GetDistance(nearest.Area, cell) > toHouse || !IsClear(new RectInt(cell, Vector2Int.one)) || _plan.Objects.Any(o => o.Type == FurnitureType.StreetBin && (o.Position - cell).sqrMagnitude < apart * apart)) {
+                        continue;
+                    }
+
+                    TryAddBin(cell);
+                    FurniturePlan bench = new() { Type = FurnitureType.Bench, Position = cell + Vector2Int.right * benchGap };
+                    if (away.y > 0f && Mathf.Abs(away.x) < slant && IsClear(bench.Footprint)) {
+                        _plan.AddObject(bench);
+                    }
+
+                    return;
+                }
+            }
+
+            bool IsClear(RectInt area) => _plan.IsFree(area) && !_plan.IsNearTrail(area, 0) && !_plan.Lots.Any(l => l.Overlaps(area)) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area));
+
+            static float GetDistance(RectInt area, Vector2Int cell) => new Vector2(Mathf.Max(area.xMin - cell.x, cell.x - area.xMax, 0), Mathf.Max(area.yMin - cell.y, cell.y - area.yMax, 0)).magnitude;
         }
 
         // Тумба слева от въезда во двор, стрела поперёк. Занята только клетка под тумбой, пройти можно и под стрелой
@@ -266,7 +290,7 @@ namespace LevelGeneration {
             Vector2 along = isAcross ? Vector2.right : Vector2.up, middle = area.center - Vector2.one / 2f;
             float half = (isAcross ? size.x : size.y) / 2f + binGap + 0.5f;
             Vector2 kerb = middle + away * (road.Width / 2f - under - Mathf.Abs(Vector2.Dot(middle - point, away)));
-            Pave(kerb, kerb + away * (under + road.Lawn + road.Sidewalk / 2f), along, half);
+            _plan.Pave(kerb, kerb + away * (under + road.Lawn + road.Sidewalk / 2f), along, half);
             // Урна со стороны, где нет таблички
             TryAddBin(isAcross ? new Vector2Int(area.xMin - binGap, area.yMin + 1) : new Vector2Int(item.IsMirrored ? area.xMax - 1 : area.xMin, area.yMin - binGap));
             return true;

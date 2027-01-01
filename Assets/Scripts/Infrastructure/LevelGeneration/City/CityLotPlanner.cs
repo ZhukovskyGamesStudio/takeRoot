@@ -18,14 +18,14 @@ namespace LevelGeneration {
 
         // Под нижним краем проезда у подъездов уже стоят машины кармана
         private const int LotGapBelow = 8, LotGapAbove = 5, ToHouse = 3;
-        private const float LotsPerHectare = 3f, LotDistance = 22f, MaxToHouse = 40f;
+        private const float LotsPerHectare = 3.5f, LotDistance = 22f, MaxToHouse = 40f;
 
         public static readonly Vector2Int ShopSize = new(12, 10);
         private const float ShopDistance = 120f, GardenDistance = 130f;
 
         // Гаражи одним рядом, перед воротами общий проезд
         private const int GarageDepth = 6, Box = 4;
-        private const float RowsPerHectare = 2f, RowDistance = 34f;
+        private const float RowsPerHectare = 1.2f, RowDistance = 48f;
         private static readonly Vector2Int BoothSize = new(6, 6);
         private const float BoothDistance = 75f;
 
@@ -77,10 +77,11 @@ namespace LevelGeneration {
             }
 
             new CityRingPlanner(_plan, _region, _finder).AddAll();
-            AddLots();
+            // Будке и гаражам нужно место у проезда, стоянка влезает почти везде
             AddShops();
             AddBooths();
             AddGarages();
+            AddLots();
             AddGreens();
         }
 
@@ -396,7 +397,7 @@ namespace LevelGeneration {
         private void AddGarages() {
             const int step = 5, stepAlong = 5, aside = 4, behind = 5, apron = 8, maxTries = 40;
             const float toDrive = 3.6f, maxExit = 45f, toClosed = 7f;
-            int[] boxes = { 13, 11, 9, 7, 5 };
+            int[] boxes = { 11, 8, 6, 5, 4 };
             int left = Mathf.Max(1, Mathf.RoundToInt(_region.Hectares * RowsPerHectare)), shortest = boxes[^1] * Box;
             List<RectInt> places = new();
             for (int y = Mathf.FloorToInt(_region.Min.y); y + GarageDepth < _region.Max.y; y += step) {

@@ -43,8 +43,10 @@ namespace LevelGeneration {
         private void AddAlong(List<Vector2> line) {
             float length = CityCurve.GetLength(line), start = 0f;
             Vector2? from = null;
-            bool isFromTrail = false, isBroken = true;
+            bool isBroken = true, isFromBorder = false;
             TrailLine last = null;
+            // Где в последний раз было занято и где стало занято впервые после границы клетки
+            float lastBroken = 0f, firstBroken = 0f;
             List<(List<Vector2> way, TrailLine from, TrailLine to)> ways = new();
             for (float along = 0f; along <= length; along++) {
                 Vector2 point = CityCurve.GetPoint(line, along).point;
@@ -53,7 +55,7 @@ namespace LevelGeneration {
                 if (met != null && FindCrossing(line, along, met) is { } crossing) {
                     // Дорожка от подъезда пересекает тротуар: стык точно на пересечении, и тротуар нигде не сужается
                     for (float before = along; before < crossing; before++) {
-                        isBroken |= !IsClear(CityCurve.GetPoint(line, before).point);
+                        Check(before);
                     }
 
                     along = crossing;
@@ -63,20 +65,42 @@ namespace LevelGeneration {
                 }
 
                 if (trail == null && !IsEnd(point)) {
-                    isBroken |= !IsClear(point);
+                    Check(along);
                     continue;
+                }
+
+                bool isBorder = !_plan.Area.Contains(Vector2Int.RoundToInt(point));
+                if (isBroken && along > 0f) {
+                    // По ту сторону границы тротуар идёт до неё, даже если здесь он упирается в дом или стоянку
+                    if (isFromBorder && from != null && firstBroken - start > Shortest) {
+                        ways.Add((CityCurve.Cut(line, start, firstBroken - 1f), null, null));
+                    }
+
+                    if (isBorder && along - lastBroken > Shortest) {
+                        ways.Add((CityCurve.Cut(line, lastBroken + 1f, along), null, null));
+                    }
                 }
 
                 if (from is { } first && !isBroken && along - start > Shortest) {
                     List<Vector2> way = CityCurve.Cut(line, start, along);
                     way.Insert(0, first);
                     way.Add(trail ?? point);
-                    if (!IsDouble(way)) {
+                    if (isBorder || isFromBorder || !IsDouble(way)) {
                         ways.Add((way, last, met));
                     }
                 }
 
-                (from, isFromTrail, start, isBroken, last) = (trail ?? point, trail != null, along, false, met);
+                (from, start, isBroken, isFromBorder, last) = (trail ?? point, along, false, isBorder, met);
+            }
+
+            void Check(float at) {
+                if (IsClear(CityCurve.GetPoint(line, at).point)) {
+                    return;
+                }
+
+                firstBroken = isBroken ? firstBroken : at;
+                lastBroken = at;
+                isBroken = true;
             }
 
             foreach ((List<Vector2> way, TrailLine first, TrailLine second) in ways) {

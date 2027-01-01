@@ -63,6 +63,7 @@ namespace LevelGeneration {
             TrimStreets();
             NameStreets();
             BuildOutskirts();
+            FindCentralStreets();
             _filler.AddRoadside();
             new CityUtilitiesPlanner(_plan).Create();
             return _plan;
@@ -550,6 +551,25 @@ namespace LevelGeneration {
         private Vector2 GetRandomOffset(float distance) {
             float angle = _random.Range(0f, 6.28f);
             return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+        }
+
+        // Улица целиком либо центральная, либо нет: в соседних клетках карты она одинаковая
+        private void FindCentralStreets() {
+            const float step = 10f, aside = 12f, most = 0.5f;
+            foreach (CityStreet street in _plan.Streets.Where(s => !s.IsRural)) {
+                CityWalk walk = new(street.Points);
+                int count = 0, central = 0;
+                for (float along = 0f; along < walk.Length; along += step) {
+                    (Vector2 point, Vector2 direction) = walk.GetPoint(along);
+                    foreach (int side in new[] { -1, 1 }) {
+                        BlockKind block = _plan.Ground.GetBlock(point + Vector2.Perpendicular(direction) * (side * (street.Width / 2f + aside)));
+                        count++;
+                        central += block is BlockKind.OldCenter or BlockKind.Square or BlockKind.Trade ? 1 : 0;
+                    }
+                }
+
+                street.IsCentral = central > count * most;
+            }
         }
 
         private void NameStreets() {

@@ -124,6 +124,7 @@ namespace LevelGeneration {
             AddRoadside();
             parking.PlanStreets();
             AddGreens();
+            new RuralWalkPlanner(_plan).PlanAll();
             new PlotPlanner(_plan).Divide();
             // Сарай ставят, когда участки уже поделены: на границе ему не место
             foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Shed && b.Area.Overlaps(_cityArea))) {
@@ -163,6 +164,8 @@ namespace LevelGeneration {
             AddGarbage();
             _plan.Gardens.RemoveRange(gardens, besideRoofs.Count);
             AddYardLamps();
+            new CenterPavingPlanner(_plan).PlanAll();
+            new LawnPlanner(_plan, IsWild).PlanAll();
             new TreePlanner(_random, _plan, IsWild).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);
@@ -196,7 +199,14 @@ namespace LevelGeneration {
                 };
                 // Между бордюром и тротуаром газон под ряд деревьев, а между дворами места мало: тротуар сразу за бордюром
                 (road.Lawn, road.Sidewalk) = street.Kind switch { StreetKind.Main => (8f, 4f), StreetKind.District => (6.5f, 4f), StreetKind.Local => (4.5f, 3.5f), _ => (0.5f, 3f) };
+                if (road.HasSidewalks && street.IsCentral) {
+                    // В старом центре газона у дороги нет, от бордюра до домов всё замощено
+                    const float lawn = 0.5f;
+                    (road.Lawn, road.Sidewalk, road.IsCentral) = (lawn, road.Sidewalk + road.Lawn - lawn, true);
+                }
 
+                // Чётность начала улицы случайна, но одна и та же для всех клеток
+                road.WalkSide = Mathf.RoundToInt(street.Points[0].x) % 2 == 0 ? 1 : -1;
                 _plan.Roads.Add(road);
                 _streets[street] = road;
             }
@@ -909,8 +919,10 @@ namespace LevelGeneration {
                 roadside.AddKiosk(ToTiles(kiosk.Area.center));
             }
 
+            new CrossroadPlanner(_plan).PlanAll();
             roadside.AddSigns();
             roadside.AddBarriers();
+            roadside.AddPavementBins();
         }
 
         // Вдоль улицы у самой обочины: столбы с одной стороны, фонари с другой

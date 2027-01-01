@@ -55,6 +55,7 @@ namespace LevelGeneration {
 
         // Середины пешеходных переходов вдоль каждой дороги
         private readonly Dictionary<int, List<float>> _zebras = new();
+        private readonly Dictionary<int, List<(float along, int heading)>> _stopLines = new();
 
         // Концы улиц на перекрёстках
         private readonly HashSet<(int road, bool isEnd)> _tees = new();
@@ -215,6 +216,10 @@ namespace LevelGeneration {
             for (int i = 0; i < _plan.Roads.Count; i++) {
                 if (_plan.Zebras.TryGetValue(_plan.Roads[i], out List<float> places)) {
                     _zebras[i] = places;
+                }
+
+                if (_plan.StopLines.TryGetValue(_plan.Roads[i], out List<(float along, int heading)> lines)) {
+                    _stopLines[i] = lines;
                 }
             }
 
@@ -935,12 +940,30 @@ namespace LevelGeneration {
         }
 
         private Color32 GetAsphalt(Nearest road) {
-            if (IsOnZebra(road)) {
+            if (IsOnZebra(road) || IsAtStopLine(road)) {
                 return Marking;
             }
 
             bool isDash = road.Aside < DashWidth && Mathf.Repeat(road.Along, DashStep) < DashLength && _dashes.Contains((road.Road, Mathf.FloorToInt(road.Along / DashStep)));
             return isDash ? Marking : GetWornAsphalt(road);
+        }
+
+        // Поперёк своей половины улицы, а перед ней осевая сплошная
+        private bool IsAtStopLine(Nearest road) {
+            const float thickness = 0.8f, margin = 0.6f, solid = 22f;
+            if (road.Edge > -margin || !_stopLines.TryGetValue(road.Road, out List<(float along, int heading)> lines)) {
+                return false;
+            }
+
+            foreach ((float along, int heading) in lines) {
+                float before = (along - road.Along) * heading;
+                // Едут по правой стороне
+                if (before >= 0f && before < (road.Side * heading < 0f && road.Aside > DashWidth ? thickness : road.Aside < DashWidth ? solid : 0f)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Полосы вдоль движения, у бордюра просвет
