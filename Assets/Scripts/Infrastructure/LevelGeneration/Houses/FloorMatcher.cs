@@ -7,7 +7,7 @@ namespace LevelGeneration {
     // Подходит ли пол к обоям и мебели комнаты. Обои и мебель к этому времени уже выбраны
     public class FloorMatcher {
         // Насколько близкие цвета сливаются: яркость и оттенок по шкале 0–255
-        private const float WallBrightness = 25f, WallHue = 9f, FurnitureBrightness = 25f, FurnitureHue = 10f;
+        private const float WallBrightness = 25f, WallHue = 9f, FurnitureBrightness = 25f, FurnitureHue = 12.5f;
 
         // Серо-чёрная мебель на сером полу сливается и при заметной разнице яркости
         private const float GreyHue = 7f, DarkGrey = 125f, PaleGrey = 160f;
