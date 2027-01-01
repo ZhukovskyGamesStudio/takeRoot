@@ -132,6 +132,12 @@ namespace LevelGeneration {
             }
 
             bool IsColumnFree(int at) {
+                // Проезд с карманом и тротуаром за ним целиком в этой клетке: соседняя о машинах не знает и провела бы между ними бордюр
+                const int walk = 3;
+                if (!_plan.Area.Contains(GetCell(at, 0)) || !_plan.Area.Contains(GetCell(at, far + walk))) {
+                    return false;
+                }
+
                 for (int away = near; away <= far; away++) {
                     Vector2Int cell = GetCell(at, away);
                     if (!_plan.Area.Contains(cell) || _busy[cell.x, cell.y] || _plan.RoadCells.Contains(cell)) {

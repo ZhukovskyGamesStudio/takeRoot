@@ -292,6 +292,7 @@ namespace LevelGeneration {
             JoinEnds(roads);
             TrimDrives(roads);
             LeadDrivesOn(roads);
+            RemoveTurnarounds(roads);
             CityReach reach = _plan.Ground.FindReach(_plan.Center);
             _plan.Streets.RemoveAll(s => !s.Points.Any(reach.Contains));
             _plan.Buildings.RemoveAll(b => b.Kind is BuildingKind.PrivateHouse or BuildingKind.Shed && !HasRoad(b, reach));
@@ -401,6 +402,30 @@ namespace LevelGeneration {
             }
         }
 
+        // Разворот остался от тупика, который потом соединили с соседним двором: теперь это огрызок в никуда
+        private void RemoveTurnarounds(CityRoadMap roads) {
+            const float longest = 14f, joint = 2.5f, shortestHost = 20f;
+            List<List<Vector2>> near = new(), others = new();
+            foreach (CityDrive drive in _plan.Drives.Where(d => CityCurve.GetLength(d.Points) <= longest).ToList()) {
+                List<Vector2> turn = drive.Points;
+                if (roads.IsNear(turn[0], joint, turn) && roads.IsNear(turn[^1], joint, turn)) {
+                    continue;
+                }
+
+                roads.Find(Vector2.Lerp(turn[0], turn[^1], 0.5f), longest, turn, near);
+                bool isAtDeadEnd = near.Any(r => CityCurve.GetLength(r) > shortestHost && new[] { r[0], r[^1] }.Any(e => CityCurve.IsNear(turn, e, joint) && IsAlone(e, r)));
+                if (!isAtDeadEnd) {
+                    _plan.Drives.Remove(drive);
+                    roads.Remove(turn);
+                }
+
+                bool IsAlone(Vector2 end, List<Vector2> road) {
+                    roads.Find(end, joint, road, others);
+                    return others.All(o => o == turn);
+                }
+            }
+        }
+
         // Проезд, которому немного не хватило до соседнего двора, доходит туда, можно чуть наискосок
         private void LeadDrivesOn(CityRoadMap roads) {
             const float maxLength = 45f, minLength = 14f, ahead = 0.95f, joint = 2.5f, width = 6f;
@@ -450,6 +475,15 @@ namespace LevelGeneration {
             bool isAlong = point.x > area.xMin - beside && point.x < area.xMax + beside;
             if (building.Kind == BuildingKind.Parking) {
                 return isAlong && point.y > area.yMin - toBuilding && point.y < area.yMax + toBuilding;
+            }
+
+            // К сараям, ларькам и чужому огороду проезд не ведут, а к гаражам подъезжают только спереди
+            if (building.Kind is BuildingKind.Shed or BuildingKind.PrivateHouse or BuildingKind.Kiosk or BuildingKind.BusStop) {
+                return false;
+            }
+
+            if (building.Kind == BuildingKind.Garage) {
+                return isAlong && point.y > area.yMin - toBuilding && point.y < area.yMin;
             }
 
             if (!CityCells.IsApartments(building)) {

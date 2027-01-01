@@ -18,7 +18,7 @@ namespace LevelGeneration {
 
         // Под нижним краем проезда у подъездов уже стоят машины кармана
         private const int LotGapBelow = 8, LotGapAbove = 5, ToHouse = 3;
-        private const float LotsPerHectare = 3.5f, LotDistance = 22f, MaxToHouse = 40f;
+        private const float LotsPerHectare = 3f, LotDistance = 22f, MaxToHouse = 40f;
 
         public static readonly Vector2Int ShopSize = new(12, 10);
         private const float ShopDistance = 120f, GardenDistance = 130f;

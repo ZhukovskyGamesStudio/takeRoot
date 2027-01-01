@@ -19,14 +19,14 @@ namespace LevelGeneration {
         private const int EntrancesDepth = 9, UtilityFront = 5;
 
         // Клеток между стволами в роще, в ряду вдоль улицы, на участке и на поляне
-        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f, TownStep = 26f;
+        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f, TownStep = 15f;
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
         private readonly List<FurniturePlan> _trees = new();
 
         // Что нельзя закрыть кроной, где не место стволу и середины троп
-        private CellCounter _open, _rooted, _trails, _paved;
+        private CellCounter _open, _asphalt, _rooted, _trails, _paved;
 
         // Где город уже кончился. Там растёт настоящий лес, а между домами только ряды вдоль дорог и отдельные деревья
         private readonly System.Func<Vector2Int, bool> _isWild;
@@ -40,7 +40,7 @@ namespace LevelGeneration {
         public void PlanAll() {
             CountCells();
             foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks)) {
-                AddRow(road, road.Reach + 2f, RowStep, 0.9f);
+                AddRow(road, road.Reach + 2f, RowStep, 0.95f);
             }
 
             foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsApartments || h.Plan.IsPublic)) {
@@ -48,7 +48,7 @@ namespace LevelGeneration {
             }
 
             foreach (RoadLine road in _plan.Roads.Where(r => !r.HasSidewalks && !r.IsYard && !r.IsTrack && CityCurve.GetLength(r.Points) > 30f)) {
-                AddRow(road, road.Reach + 3f, 10f, 0.6f);
+                AddRow(road, road.Reach + 3f, 10f, 0.9f);
             }
 
             foreach (RectInt garden in _plan.Gardens) {
@@ -64,11 +64,12 @@ namespace LevelGeneration {
             const int toRoad = 3, toFence = 3, toGround = 3, toTrash = 12, toLamp = 10, inLine = 3, poleHeight = 18, trunk = 5;
             RectInt area = _plan.Area;
             _open = new CellCounter(area);
+            _asphalt = new CellCounter(area);
             _rooted = new CellCounter(area);
             _trails = new CellCounter(area);
             _paved = new CellCounter(area);
             foreach (Vector2Int cell in _plan.RoadCells) {
-                _open.Add(cell);
+                _asphalt.Add(cell);
                 _rooted.Add(new RectInt(cell.x - toRoad + 1, cell.y - 1, 2 * toRoad - 1, toRoad + 1));
             }
 
@@ -138,6 +139,7 @@ namespace LevelGeneration {
             }
 
             _open.Sum();
+            _asphalt.Sum();
             _rooted.Sum();
             _trails.Sum();
             _paved.Sum();
@@ -362,7 +364,10 @@ namespace LevelGeneration {
             int trunk = GetTrunkHeight(type, view);
             RectInt leaves = new(crown.xMin, cell.y + trunk, crown.width, crown.height - trunk);
             bool isCut = Mathf.Min(crown.xMin, cell.x - shadow) < area.xMin || Mathf.Max(crown.xMax, cell.x + shadow + 2) > area.xMax || cell.y - shadow < area.yMin || crown.yMax >= area.yMax;
-            return isCut || _open.Has(leaves) || _paved.Has(leaves) || _trails.Count(leaves) > maxOnTrail;
+            // Крона заходит боком над проездом и машинами, но середину дороги не прячет
+            const int overRoad = 2;
+            RectInt core = type == FurnitureType.Birch || view >= Shrubs || crown.width <= 4 * overRoad ? leaves : new RectInt(leaves.xMin + overRoad, leaves.yMin, leaves.width - 2 * overRoad, leaves.height - overRoad);
+            return isCut || _open.Has(leaves) || _asphalt.Has(core) || _paved.Has(core) || _trails.Count(leaves) > maxOnTrail;
         }
 
         // Высота голого ствола: под такой кроной видно, что стоит за деревом

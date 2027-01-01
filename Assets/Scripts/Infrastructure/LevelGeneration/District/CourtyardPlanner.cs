@@ -106,8 +106,14 @@ namespace LevelGeneration {
             FurnitureType? last = _plan.Objects.Where(o => o.Type is FurnitureType.PlayTown or FurnitureType.Climber).OrderBy(o => (o.Position - house.Area.center).sqrMagnitude).Select(o => (FurnitureType?)o.Type).FirstOrDefault();
             bool isTown = last == null ? _random.Chance(0.5f) : last == FurnitureType.Climber;
             foreach (Vector2Int size in new[] { BigPlayground, SmallPlayground }) {
+                bool isBeside = true;
                 if (FindPlayground(house, size) is not { } place || _plan.Playgrounds.Any(p => (p.center - place.center).magnitude < sharedDistance)) {
-                    continue;
+                    // Перед самим домом тесно: сгодится газон сбоку или позади
+                    if (size != SmallPlayground || FindNearbyPlayground(house, size) is not { } nearby || _plan.Playgrounds.Any(p => (p.center - nearby.center).magnitude < sharedDistance)) {
+                        continue;
+                    }
+
+                    (place, isBeside) = (nearby, false);
                 }
 
                 _plan.Playgrounds.Add(place);
@@ -153,6 +159,11 @@ namespace LevelGeneration {
                 int shift = _random.Range(isBig ? -6 : -3, isBig ? 6 : 3);
                 Add(place, FurnitureType.Sandbox, size.x / 2 - 2 + shift, _random.Range(0, 1), isMirrored);
                 walked = walked.OrderBy(p => p.x).ToList();
+                // Дорожку к площадке в стороне проложит CommonGroundPlanner
+                if (!isBeside) {
+                    return;
+                }
+
                 if (house.Plan.IsEndOn) {
                     AddSideEntrance(place, GetOutside(house), walked);
                     return;
@@ -240,6 +251,28 @@ namespace LevelGeneration {
             return null;
         }
 
+        private RectInt? FindNearbyPlayground(PlacedHouse house, Vector2Int size) {
+            const int step = 3, farthest = 90, toWall = 4;
+            const float toStreet = 5f;
+            RectInt area = _plan.Area;
+            _court = default;
+            List<RectInt> places = new();
+            for (int x = Mathf.Max(area.xMin + step, house.Area.xMin - farthest); x < Mathf.Min(area.xMax - size.x - step, house.Area.xMax + farthest); x += step) {
+                for (int y = Mathf.Max(area.yMin + step, house.Area.yMin - farthest); y < Mathf.Min(area.yMax - size.y - step, house.Area.yMax + farthest); y += step) {
+                    places.Add(new RectInt(x, y, size.x, size.y));
+                }
+            }
+
+            foreach (RectInt place in places.OrderBy(p => (p.center - house.Area.center).sqrMagnitude)) {
+                RectInt wide = new(place.position - Vector2Int.one * toWall, place.size + Vector2Int.one * (2 * toWall));
+                if (!_plan.Houses.Any(h => h.Drawn.Overlaps(wide)) && IsPlaygroundFree(place, toStreet)) {
+                    return place;
+                }
+            }
+
+            return null;
+        }
+
         private RectInt? FindSidePlayground(PlacedHouse house, Vector2Int size) {
             int outside = GetOutside(house), near = GetSideDriveX(house) + outside * (HalfDrive + 1);
             for (int distance = 0; distance < MaxPlaygroundDistance; distance += 2) {
@@ -255,11 +288,10 @@ namespace LevelGeneration {
 
         private static RectInt GetSurface(RectInt playground) => new(playground.xMin - 1, playground.yMin - 1, playground.width + 2, playground.height + 1);
 
-        private bool IsPlaygroundFree(RectInt area) {
+        private bool IsPlaygroundFree(RectInt area, float toStreet = 12f) {
             RectInt wide = new(area.position - Vector2Int.one, area.size + Vector2Int.one * 2);
             bool isInside = _court.width == 0 || _court.Contains(area.min) && _court.Contains(area.max - Vector2Int.one);
             // Дети не играют у самой улицы и под стеной гаражей
-            const float toStreet = 12f;
             const int toSheds = 6;
             RectInt around = new(area.position - Vector2Int.one * toSheds, area.size + Vector2Int.one * (2 * toSheds));
             if (_plan.Houses.Any(h => h.Plan.IsUtility && h.Drawn.Overlaps(around)) || _plan.Roads.Any(r => r.IsStreet && new[] { area.min, area.max, new Vector2(area.xMin, area.yMax), new Vector2(area.xMax, area.yMin), area.center }.Any(p => CityCurve.GetNearest(r.Points, p).distance < r.Reach + toStreet))) {
