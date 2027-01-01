@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace LevelGeneration {
     // Где на кухне фартук: на стене за плитой и столом с мойкой, от края до края гарнитура
-    public static class ApronPlanner {
+    public static class KitchenApronPlanner {
         // y — ряд стены. Гарнитур у ближней к нам стены её не закрывает и не показывает, там фартука нет
         public static IEnumerable<RectInt> GetRuns(HousePlan plan, RoomPlan room) {
             RectInt? run = null;
