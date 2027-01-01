@@ -180,6 +180,7 @@ namespace LevelGeneration {
             AddYardLamps();
             new CenterPavingPlanner(_plan).PlanAll();
             new LawnPlanner(_plan, IsWild).PlanAll();
+            new BackyardPlanner(_plan, _seed).PlanAll();
             new TreePlanner(_random, _plan, IsWild).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);

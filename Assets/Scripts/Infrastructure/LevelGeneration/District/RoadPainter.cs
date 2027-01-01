@@ -1376,7 +1376,19 @@ namespace LevelGeneration {
             return new Vector2((left + 0.5f) * step, (bottom + 0.5f) * step);
         }
 
+        // В клетке, где много асфальта, один лист вышел бы выше, чем умеет видеокарта, поэтому листов бывает несколько
         private static Sprite[] CreateSprites(Color32[][] pictures, int pixelsPerCell, Vector2 pivot) {
+            const int maxHeight = 8192;
+            int onSheet = maxHeight / (pixelsPerCell * Block + 2 * Padding) * SlotsInRow;
+            List<Sprite> sprites = new(pictures.Length);
+            for (int from = 0; from < pictures.Length; from += onSheet) {
+                sprites.AddRange(CreateSheet(pictures[from..Mathf.Min(from + onSheet, pictures.Length)], pixelsPerCell, pivot));
+            }
+
+            return sprites.ToArray();
+        }
+
+        private static IEnumerable<Sprite> CreateSheet(Color32[][] pictures, int pixelsPerCell, Vector2 pivot) {
             int size = pixelsPerCell * Block, slot = size + 2 * Padding, rows = Mathf.Max(1, Mathf.CeilToInt(pictures.Length / (float)SlotsInRow)), width = SlotsInRow * slot;
             Color32[] atlas = new Color32[width * rows * slot];
             Parallel.For(0, pictures.Length, i => {
@@ -1393,7 +1405,7 @@ namespace LevelGeneration {
             texture.SetPixels32(atlas);
             texture.Apply(false, true);
             // Без контура для физики: он не нужен, а считается дольше всего остального
-            return Enumerable.Range(0, pictures.Length).Select(i => Sprite.Create(texture, new Rect(i % SlotsInRow * slot + Padding, i / SlotsInRow * slot + Padding, size, size), pivot, pixelsPerCell, 0, SpriteMeshType.FullRect, Vector4.zero, false)).ToArray();
+            return Enumerable.Range(0, pictures.Length).Select(i => Sprite.Create(texture, new Rect(i % SlotsInRow * slot + Padding, i / SlotsInRow * slot + Padding, size, size), pivot, pixelsPerCell, 0, SpriteMeshType.FullRect, Vector4.zero, false));
         }
     }
 }
