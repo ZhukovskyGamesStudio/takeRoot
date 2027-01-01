@@ -26,7 +26,7 @@ public class FarmingPlot : NetworkBehaviour {
     private Color _blueprintColor = Color.blue;
 
     [SerializeField]
-    private Color _witheredColor = new(0.78f, 0.5f, 0.28f);
+    private Color _witheredColor = new(1f, 0.5f, 0.3f);
 
     [HideInInspector]
     public FarmingPlantType PlantType;
@@ -128,7 +128,7 @@ public class FarmingPlot : NetworkBehaviour {
     }
 
     public void PlantFinished() {
-        PlantState = FarmingPlantState.Growing;
+        PlantState = GetGrowingState();
         Sync();
     }
 
@@ -173,14 +173,14 @@ public class FarmingPlot : NetworkBehaviour {
     private void OnWaterLevelChanged(float value) {
         UpdatePlotDrySprite();
 
-        if (PlantState == FarmingPlantState.Growing && WaterPercentage <= Needs.ThirstyWater) {
-            PlantState = FarmingPlantState.WaitingForWater;
-        } else if (PlantState == FarmingPlantState.WaitingForWater && WaterPercentage > Needs.ThirstyWater) {
-            PlantState = FarmingPlantState.Growing;
+        if (PlantState is FarmingPlantState.Growing or FarmingPlantState.WaitingForWater) {
+            PlantState = GetGrowingState();
         }
 
         Sync();
     }
+
+    private FarmingPlantState GetGrowingState() => WaterPercentage > Needs.ThirstyWater ? FarmingPlantState.Growing : FarmingPlantState.WaitingForWater;
 
     private void UpdatePlotDrySprite() {
         _plotView.sprite = WaterPercentage <= Needs.ThirstyWater ? _drySprite : _wateredSprite;
@@ -212,7 +212,7 @@ public class FarmingPlot : NetworkBehaviour {
             resourceManager.SpawnResource(transform.position, drop.type, drop.amount);
         }
 
-        PlantState = FarmingPlantState.Growing;
+        PlantState = GetGrowingState();
         ChangeGrow(-1);
     }
 
@@ -223,6 +223,7 @@ public class FarmingPlot : NetworkBehaviour {
 
     public string GetStateKey() => PlantState switch {
         FarmingPlantState.WaitingForPlanting when Needs.CanStart(Place) => "ждёт посадки",
+        FarmingPlantState.WaitingForPlanting => Place.Temperature > Needs.Temperatures.w ? "слишком жарко" : "холодно",
         FarmingPlantState.WaitingForWater => "сохнет",
         FarmingPlantState.ReadyToHarvest => "созрело",
         _ => Needs.GetStateKey(Place, 1f)
