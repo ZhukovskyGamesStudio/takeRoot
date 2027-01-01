@@ -9,6 +9,12 @@ namespace LevelGeneration {
         RubberTiles,
         FootballGreen,
         BasketballBlue,
-        BasketballAsphalt
+        BasketballAsphalt,
+
+        // Отмостка вокруг домов, рисует её ApronPaint
+        ApronOldConcrete,
+        ApronAsphalt,
+        ApronConcrete,
+        ApronTiles
     }
 }

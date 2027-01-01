@@ -32,15 +32,24 @@ public static class NetworkBootstrap {
     // Столько секунд стучимся к хосту, прежде чем признать, что его нет
     private const int ConnectAttempts = 10;
 
+    // Один игрок слушает только свой компьютер: иначе брандмауэр Windows спрашивает разрешение при первом запуске
+    private const string AnyAddress = "0.0.0.0", OwnComputer = "127.0.0.1";
+
     // Кто играет вторым
     private static string _partner;
 
-    public static bool StartHost(TransportKind kind) {
+    public static bool StartHost(TransportKind kind) => StartHost(kind, AnyAddress);
+
+    private static bool StartHost(TransportKind kind, string listenAddress) {
         DevFlags.IsFakeOnline = false;
         RunningGame.Close();
         _partner = null;
         SelectTransport(kind);
         NetworkManager network = NetworkManager.Singleton;
+        if (kind == TransportKind.Unity) {
+            network.GetComponent<UnityTransport>().ConnectionData.ServerListenAddress = listenAddress;
+        }
+
         network.NetworkConfig.ConnectionApproval = true;
         network.ConnectionApprovalCallback = Approve;
         return network.StartHost();
@@ -103,7 +112,7 @@ public static class NetworkBootstrap {
 
     // Solo is a regular host session: the one local player owns both races and switches between them.
     public static bool StartSolo(NetworkDataHolder networkDataHolderPrefab) {
-        if (!StartHost(TransportKind.Unity)) {
+        if (!StartHost(TransportKind.Unity, OwnComputer)) {
             return false;
         }
 

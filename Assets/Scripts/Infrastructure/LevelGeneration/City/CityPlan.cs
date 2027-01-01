@@ -48,6 +48,9 @@ namespace LevelGeneration {
         // В частном секторе и у заводов бордюров и тротуаров нет, а кое-где нет и асфальта
         public bool IsRural, IsDirt;
 
+        // Идёт по старому центру: газона у дороги нет, тротуары широкие
+        public bool IsCentral;
+
         public float Width => Widths[(int)Kind];
 
         // От забора до забора: проезжая часть, обочины и тротуары

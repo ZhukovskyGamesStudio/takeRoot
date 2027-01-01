@@ -4,7 +4,7 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Ничья земля вокруг домов с подъездами: тротуары вдоль подъездов, мощёные дорожки через двор и машины вдоль улиц
+    // Ничья земля вокруг домов с подъездами: тротуары вдоль подъездов, мощёные дорожки через двор
     public class CommonGroundPlanner {
         // Дорожка вдоль подъездов: от стены до середины
         public const float FootwayDistance = 4.85f, FootwayHalfWidth = 0.8f;
@@ -14,9 +14,6 @@ namespace LevelGeneration {
 
         // Полоса газона вокруг площадки
         private const int ToGround = 4, ToLot = 4;
-
-        // Машина боком к нам и вдоль экрана
-        private static readonly Vector2Int CarAcross = new(9, 3), CarAlong = new(4, 8);
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
@@ -64,7 +61,6 @@ namespace LevelGeneration {
             }
 
             AddWastelandTrails();
-            ParkAlongStreets();
             RemoveDoubles();
             RemoveScraps();
             TrimEnds();
@@ -75,7 +71,7 @@ namespace LevelGeneration {
 
         // Площадки с воротами и турниками на пустых газонах. Ворота нарисованы только анфас, поэтому поле всегда длинной стороной вглубь
         private void AddSportsGrounds() {
-            const int housesPerGround = 5, toWindows = 20;
+            const int housesPerGround = 1, toWindows = 20;
             for (int left = Mathf.CeilToInt(_houses.Count / (float)housesPerGround); left > 0; left--) {
                 SportsKind kind = PickSports();
                 // У ворот ширина нечётная, у щита чётная: так они встают на ось поля
@@ -99,7 +95,7 @@ namespace LevelGeneration {
 
         // Место на пустом газоне, к которому есть подход. Дорожку к нему прокладывает сразу
         private RectInt? FindGround(Vector2Int size, int toWindows, bool isPaved) {
-            const int step = 3, toHouse = 80, apart = 150, toWall = 6, tries = 20, besideGround = 8, open = 20;
+            const int step = 3, toHouse = 80, apart = 70, toWall = 6, tries = 20, besideGround = 8, open = 20;
             List<RectInt> drawn = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - toWall, h.Drawn.yMin - toWindows, h.Drawn.width + 2 * toWall, h.Drawn.height + toWindows + 4)).ToList();
             List<RectInt> places = new();
             for (int x = _plan.Area.xMin + step; x + size.x < _plan.Area.xMax; x += step) {
@@ -372,7 +368,8 @@ namespace LevelGeneration {
             const int across = 12;
             List<RoadLine> pockets = _plan.Roads.Where(r => r.IsPocket).ToList();
             HashSet<Vector2Int> open = new();
-            foreach (TrailLine trail in _plan.Trails) {
+            // Тротуар обходит карман, а не упирается в него
+            foreach (TrailLine trail in _plan.Trails.Where(t => !t.IsAtKerb)) {
                 float length = CityCurve.GetLength(trail.Points);
                 foreach ((float at, float before) in new[] { (0f, Mathf.Min(back, length)), (length, Mathf.Max(0f, length - back)) }) {
                     Vector2 end = CityCurve.GetPoint(trail.Points, at).point, way = (end - CityCurve.GetPoint(trail.Points, before).point).normalized;
@@ -630,38 +627,6 @@ namespace LevelGeneration {
         private static bool IsAlong(RoadLine road, Vector2 point, Vector2 way, float distance, float parallel) {
             (float aside, float along) = CityCurve.GetNearest(road.Points, point);
             return aside < road.Reach + distance && Mathf.Abs(Vector2.Dot(CityCurve.GetPoint(road.Points, along).direction, way)) > parallel;
-        }
-
-        // Вдоль бордюра там, где улица идёт почти ровно или почти прямо вглубь: наискось машины не нарисованы. С одной стороны, иначе между рядами не проехать
-        private void ParkAlongStreets() {
-            const float step = 13f, chance = 0.55f, maxSlope = 0.12f, toKerb = 2.4f, minWidth = 10f, toCrossing = 10f, toZebra = 10f;
-            foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks && r.Width > minWidth)) {
-                float length = CityCurve.GetLength(road.Points);
-                int side = _random.Chance(0.5f) ? 1 : -1;
-                FurniturePlan previous = null;
-                for (float along = step; along < length - step; along += step) {
-                    (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
-                    bool isAlong = Mathf.Abs(direction.x) <= maxSlope;
-                    if (!isAlong && Mathf.Abs(direction.y) > maxSlope || !_random.Chance(chance)) {
-                        continue;
-                    }
-
-                    Vector2Int size = isAlong ? CarAlong : CarAcross;
-                    Vector2 place = point + Vector2.Perpendicular(direction) * (side * (road.Width / 2f - toKerb));
-                    Vector2Int position = Vector2Int.RoundToInt(place - (Vector2)size / 2f);
-                    RectInt wide = new(position.x - 1, position.y - 1, size.x + 2, size.y + 3);
-                    bool isAtHouses = _plan.Houses.Any(h => (h.Area.center - place).magnitude < 60f), isAtStop = _plan.Pavilions.Any(p => (p.Footprint.center - place).magnitude < 26f);
-                    bool isAtCrossing = _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, place).distance < r.Reach + CarAcross.x / 2f + toCrossing);
-                    // Ближе пяти метров к переходу не ставят
-                    bool isAtZebra = _plan.Zebras.TryGetValue(road, out List<float> zebras) && zebras.Any(z => Mathf.Abs(z - along) < (ZebraPlanner.Width + (isAlong ? size.y : size.x)) / 2f + toZebra);
-                    if (isAtHouses && !isAtZebra && !isAtStop && !isAtCrossing && wide.GetCells().All(_plan.IsWalkable)) {
-                        // Движение правостороннее: у верхнего бордюра машина стоит капотом влево, у левого — носом к нам
-                        previous = isAlong ? CityCars.CreateAlong(_random, position, place.x < point.x, previous) : CityCars.CreateAcross(_random, position, previous);
-                        previous.IsMirrored = !isAlong && place.y > point.y;
-                        _plan.AddObject(previous);
-                    }
-                }
-            }
         }
     }
 }

@@ -155,7 +155,21 @@ namespace LevelGeneration {
 
         public void FillGarages(RectInt area) {
             for (int y = area.yMin + 2; y + 6 <= area.yMax; y += 14) {
-                Add(BuildingKind.Garage, area.xMin + 2, y, area.width - 4, 6);
+                AddGarages(new RectInt(area.xMin + 2, y, area.width - 4, 6));
+            }
+        }
+
+        // Ряд на границе клеток карты прерван проходом, а лежащий на ней поперёк чуть отодвинут
+        private void AddGarages(RectInt row) {
+            const int box = 4, fewest = 3, maxMove = 4;
+            int shift = CityCellFitter.GetShift(row, CityCells.GetOverhang(1)).y;
+            if (Mathf.Abs(shift) > maxMove) {
+                return;
+            }
+
+            row.y += shift;
+            foreach (RectInt part in CityCellFitter.Split(row, box, 0, fewest)) {
+                Add(BuildingKind.Garage, part.xMin, part.yMin, part.width, part.height);
             }
         }
 
@@ -384,7 +398,12 @@ namespace LevelGeneration {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(street.Points, along);
                         Vector2 normal = Vector2.Perpendicular(direction) * side;
                         RectInt area = GetPlaceAlong(point, normal, street.Width, new Vector2Int(_random.Range(8, 13), _random.Range(8, 12)), _random.Range(5f, 12f));
-                        if (!IsFree(area, 4, region.Id) || IsBehindBorderHouse(area)) {
+                        // Участок на границе клеток карты: дом отходит от неё в глубину или вбок
+                        const int maxMove = 9;
+                        bool isHigh = _random.Chance(0.12f);
+                        Vector2Int shift = CityCellFitter.GetShift(area, CityCells.GetOverhang(isHigh ? 2 : 1));
+                        area.position += shift;
+                        if (Mathf.Max(Mathf.Abs(shift.x), Mathf.Abs(shift.y)) > maxMove || !IsFree(area, 4, region.Id) || IsBehindBorderHouse(area)) {
                             continue;
                         }
 
@@ -393,10 +412,10 @@ namespace LevelGeneration {
                             continue;
                         }
 
-                        CityBuilding house = Add(BuildingKind.PrivateHouse, area.xMin, area.yMin, area.width, area.height, _random.Chance(0.12f) ? 2 : 1);
+                        CityBuilding house = Add(BuildingKind.PrivateHouse, area.xMin, area.yMin, area.width, area.height, isHigh ? 2 : 1);
                         house.Residents = _random.Range(1, 3);
                         RectInt shed = GetPlaceAlong(point + direction * _random.Range(-6f, 6f), normal, street.Width, new Vector2Int(6, 5), 26f);
-                        if (_random.Chance(0.8f) && IsFree(shed, 2, region.Id)) {
+                        if (_random.Chance(0.8f) && IsFree(shed, 2, region.Id) && CityCells.IsInOneCell(shed) && CityCells.GetCell(shed.center) == CityCells.GetCell(area.center)) {
                             Add(BuildingKind.Shed, shed.xMin, shed.yMin, shed.width, shed.height);
                         }
                     }
