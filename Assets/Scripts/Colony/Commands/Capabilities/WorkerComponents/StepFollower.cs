@@ -83,7 +83,8 @@ public class StepFollower {
         }
 
         _time += deltaTime * (IsHurrying ? Mover.HurryMultiplier : 1f) * (1f + _steps.Count * CatchUp);
-        while (_time >= _step.Duration) {
+        // Больше шага за кадр не проходит: после зависания окна кадр длинный, и тело перелетело бы всё отставание разом
+        if (_time >= _step.Duration) {
             float extra = _time - _step.Duration;
             _climber.End();
             _transform.position = _step.To;
@@ -92,7 +93,7 @@ public class StepFollower {
                 return;
             }
 
-            _time = extra;
+            _time = Mathf.Min(extra, _step.Duration / 2f);
         }
 
         Show(_time / _step.Duration);
