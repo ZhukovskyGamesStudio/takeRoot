@@ -65,6 +65,10 @@ public class SmoothMover : MonoBehaviour, IMovable, IPathfinderUser {
         return path != null;
     }
 
+    public void Place(Vector3 place) {
+        transform.position = place;
+    }
+
     public void SetMoveTime(float time) {
         moveTime = time;
     }
@@ -78,7 +82,7 @@ public class SmoothMover : MonoBehaviour, IMovable, IPathfinderUser {
         Vector3 direction = (targetPos - transform.localPosition).normalized;
 
         RotateToMoveDirection(targetPos - transform.localPosition);
-        workerAnimator?.PlayMove();
+        workerAnimator?.ShowMove();
 
         while (Vector3.Distance(transform.localPosition, targetPos) > 0.01f) {
             if (workerAnimator == null) {

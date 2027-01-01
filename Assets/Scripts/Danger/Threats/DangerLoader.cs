@@ -30,7 +30,8 @@ namespace Survival {
             DangerClock clock = new(Single<IIngameTimeService>(), Single<IConfigsProvider>());
             DangerNews news = new(Single<INotificationsService>());
             ThreatService threats = new(map);
-            WoundService wounds = new(update, mood, network, clock, news);
+            WoundService wounds = new(update, mood, network, clock, news, Single<ISharingService>());
+            KnockBack.Share(Single<ISharingService>());
             _services.RegisterSingle<IThreatService>(threats);
             _services.RegisterSingle<IWoundService>(wounds);
             _services.RegisterSingle<IShelterService>(new ShelterService(rooms, threats, Single<IInputService>(), update, map, news));

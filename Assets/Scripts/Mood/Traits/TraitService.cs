@@ -1,16 +1,28 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Survival {
-    // Характер достаётся поселенцу при первом вопросе о нём и больше не меняется
+    // Характер достаётся поселенцу при первом вопросе о нём и больше не меняется. Бросает кости хост
     public class TraitService : ITraitService {
         private const float SecondTraitChance = 0.45f;
 
+        private readonly INetworkService _network;
         private readonly Dictionary<AI.Settler, List<SettlerTrait>> _traits = new();
+
+        public TraitService(INetworkService network, ISharingService sharing) {
+            _network = network;
+            sharing.ShareEach("traits", () => ActiveObjects<AI.Settler>.All.Where(s => s.IsReady), (writer, settler) => writer.WriteReference(settler), Write, SettlerSharing.FindReady, Read, 1f);
+        }
 
         public IReadOnlyList<SettlerTrait> Get(AI.Settler settler) {
             if (!_traits.TryGetValue(settler, out List<SettlerTrait> traits)) {
+                if (!_network.IsHost) {
+                    return Array.Empty<SettlerTrait>();
+                }
+
                 _traits[settler] = traits = Roll(settler);
                 Apply(settler, traits);
             }
@@ -32,6 +44,19 @@ namespace Survival {
         public void Set(AI.Settler settler, IEnumerable<SettlerTrait> traits) {
             _traits[settler] = traits.ToList();
             Apply(settler, _traits[settler]);
+        }
+
+        private void Write(SharedWriter writer, AI.Settler settler) {
+            IReadOnlyList<SettlerTrait> traits = Get(settler);
+            writer.Write((byte)traits.Count);
+            foreach (SettlerTrait trait in traits) {
+                writer.Write((byte)trait);
+            }
+        }
+
+        // Тепло гудящего робота считает хост, поэтому здесь только список
+        private void Read(SharedReader reader, AI.Settler settler) {
+            _traits[settler] = Enumerable.Range(0, reader.ReadByte()).Select(_ => (SettlerTrait)reader.ReadByte()).ToList();
         }
 
         private static void Apply(AI.Settler settler, List<SettlerTrait> traits) {

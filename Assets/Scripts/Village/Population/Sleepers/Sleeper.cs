@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Survival {
     // Поселенец, который ещё не проснулся: лежит в доме, едет на руках или ждёт починки на стенде.
-    // По сети не передаётся: сгенерированный город открыт только в соло
+    // Ведёт его хост, второй игрок повторяет по состоянию из SleeperService
     [RequireComponent(typeof(Collider2D))]
     public class Sleeper : Selectable {
         // На руках его держат над головой, на стенде он лежит на столешнице
@@ -22,6 +22,9 @@ namespace Survival {
         private RepairStand _target;
         private PopulationConfig _config;
 
+        // Одинаковый у обоих игроков
+        public int Number { get; private set; }
+        public AI.Settler Carrier => _carrier;
         public Subrace Subrace { get; private set; }
         public Race Race { get; private set; }
         public Vector2Int Cell => Vector2Int.RoundToInt(transform.position);
@@ -41,7 +44,8 @@ namespace Survival {
         public bool IsOnStand { get; private set; }
         public override bool IsVisible => !IsCarried && !IsOnStand && _fog.IsOpened(Cell);
 
-        public void Init(SpeciesConfig species, PopulationConfig config, MainInfoData info, SpriteRenderer view, SpriteRenderer icon) {
+        public void Init(int number, SpeciesConfig species, PopulationConfig config, MainInfoData info, SpriteRenderer view, SpriteRenderer icon) {
+            Number = number;
             Subrace = species.Subrace;
             Race = species.Race;
             _config = config;
@@ -57,6 +61,35 @@ namespace Survival {
             _order = Race == Race.Robots
                 ? new OrderSwitch("отнести на стенд", GetArea, GetRobotState, () => Target == null && RepairStand.FindFree(transform.position) != null, () => RepairStand.FindFree(transform.position).Take(this))
                 : new OrderSwitch("полить и разбудить", GetArea, GetPlantState, () => IsWarm && _population.HasRoomFor(Race), Wake);
+            ActiveObjects<IHouseSwitch>.Add(_order);
+        }
+
+        private void OnDestroy() {
+            ActiveObjects<IHouseSwitch>.Remove(_order);
+            ServiceLocator.Container.Single<ISleeperService>().Forget(this);
+        }
+
+        // Второй игрок: где он сейчас у хоста
+        public void Follow(Vector2Int cell, AI.Settler carrier, RepairStand target, bool isOnStand) {
+            Target = target;
+            if (isOnStand) {
+                if (!IsOnStand && target != null) {
+                    target.Lay(this);
+                }
+
+                return;
+            }
+
+            if (carrier != _carrier) {
+                Drop();
+                if (carrier != null) {
+                    PickUp(carrier);
+                }
+            }
+
+            if (carrier == null) {
+                transform.position = new Vector3(cell.x, cell.y);
+            }
         }
 
         public override object GetData(Race race) => new InfoDataCombined { MainInfoData = _info, Switches = new IHouseSwitch[] { _order } };

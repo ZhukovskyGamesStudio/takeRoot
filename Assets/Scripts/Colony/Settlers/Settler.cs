@@ -175,7 +175,7 @@ namespace AI {
         // Прямой приказ. job == None — выбрать занятие по самому объекту: чертёж, станция исследований, верстак
         [ServerRpc(RequireOwnership = false)]
         public void GiveOrderServerRpc(NetworkObjectReference targetReference, JobType job) {
-            if (!Data.tactical.IsTactical || !targetReference.TryGet(out NetworkObject target)) {
+            if (Data.Dead || !Data.tactical.IsTactical || !targetReference.TryGet(out NetworkObject target)) {
                 return;
             }
 
@@ -268,7 +268,12 @@ namespace AI {
 
         [ClientRpc]
         private void DieClientRpc(DeathCause cause) {
+            if (IsServer) {
+                return;
+            }
+
             SetAsDead(cause);
+            ServiceLocator.Container.Single<Survival.IPopulationService>()?.ReportDeath(this, cause);
         }
 
         private void SetAsDead(DeathCause cause) {
@@ -282,15 +287,7 @@ namespace AI {
             gravestone.SetData(Data.names.Name, cause);
         }
 
-        public void TeleportToPos(Vector3 pos) {
-            transform.position = pos;
-            TeleportToPosClientRpc(pos);
-        }
-
-        [ClientRpc]
-        private void TeleportToPosClientRpc(Vector3 pos) {
-            transform.position = pos;
-        }
+        public void TeleportToPos(Vector3 pos) => Mover.Place(pos);
 
         public void Sleep() {
             Data.needs.Value.Energy.isSleeping = true;
@@ -327,19 +324,12 @@ namespace AI {
         Vector2 IInhabitant.Position => transform.position;
         bool IInhabitant.IsDead => Data.Dead;
 
-        [ClientRpc]
-        public void UpdateNamesDataClientRpc(string settlerName) {
-            Data.names.Name = settlerName;
-        }
-
-        [ClientRpc]
-        public void UpdateNeedsClientRpc(float hp, Settler_EnergyData energy, Settler_SatietyData satiety, Settler_CareData care,
-            Settler_StressData stress) {
-            Data.needs.Value.Hp = hp;
-            Data.needs.Value.Energy = energy;
-            Data.needs.Value.SatietyData = satiety;
-            Data.needs.Value.CareData = care;
-            Data.needs.Value.StressData = stress;
+        // Имя вернётся второму игроку вместе с остальным состоянием, см. SettlerSharing
+        [ServerRpc(RequireOwnership = false)]
+        public void RenameServerRpc(string settlerName) {
+            if (!string.IsNullOrWhiteSpace(settlerName)) {
+                Data.names.Name = settlerName;
+            }
         }
 
         private void OnEnable() {

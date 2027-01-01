@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
@@ -27,6 +28,10 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
 
     public bool OnContactPointWhileMove;
 
+    // Второй игрок ещё доигрывает шаги, а хост уже начал следующее дело: оно подождёт, пока дойдёт тело
+    public bool IsWalking { get; set; }
+    private readonly List<Action> _postponed = new();
+
     public void SetMood(Mood mood) => _changeMoodAnimator.SetMood(mood);
     
     
@@ -47,13 +52,55 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
     }
 
     // Состояние включаем напрямую: неиспользованный триггер Idle оставался взведённым и сбивал следующую анимацию
-    [ClientRpc]
-    private void PlayClientRpc(int stateHash) {
+    private void Show(int stateHash) {
         if (stateHash == _idleStateHash) {
             _animator.Play(stateHash);
         } else {
             _animator.Play(stateHash, 0, 0f);
         }
+    }
+
+    private void Play(int stateHash) {
+        Show(stateHash);
+        PlayClientRpc(stateHash);
+    }
+
+    [ClientRpc]
+    private void PlayClientRpc(int stateHash) => Repeat(() => Show(stateHash));
+
+    // У хоста всё уже сделано, повторяет только второй игрок
+    private void Repeat(Action action) {
+        if (IsServer) {
+            return;
+        }
+
+        if (IsWalking) {
+            _postponed.Add(action);
+        } else {
+            action();
+        }
+    }
+
+    // Ходьбу у каждого показывает его собственное тело, по сети она не идёт. Начался новый шаг — отложенное уже в прошлом
+    public void ShowMove() {
+        _postponed.Clear();
+        Show(_moveStateHash);
+        Straighten(0f);
+    }
+
+    public void ShowIdle() {
+        Show(_idleStateHash);
+        Straighten(StraightenDelay);
+        OnContactPointWhileMove = false;
+    }
+
+    public void FinishWalk() {
+        IsWalking = false;
+        foreach (Action action in _postponed) {
+            action();
+        }
+
+        _postponed.Clear();
     }
 
     // Поселенец стоит в центре клетки, а за работой придвигается к предмету и поворачивается к нему
@@ -64,11 +111,15 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
 
         Vector2Int cell = Vector2Int.RoundToInt(_body.position);
         Vector2 closest = grid.GetObjectPositions().Select(p => (Vector2)p).OrderBy(p => (p - cell).sqrMagnitude).First();
-        LeanClientRpc(new Vector2(Math.Sign(closest.x - cell.x), Math.Sign(closest.y - cell.y)) * LeanDistance);
+        Vector2 lean = new Vector2(Math.Sign(closest.x - cell.x), Math.Sign(closest.y - cell.y)) * LeanDistance;
+        Lean(lean);
+        LeanClientRpc(lean);
     }
 
     [ClientRpc]
-    private void LeanClientRpc(Vector2 lean) {
+    private void LeanClientRpc(Vector2 lean) => Repeat(() => Lean(lean));
+
+    private void Lean(Vector2 lean) {
         _targetLean = lean;
         _straightenTime = float.PositiveInfinity;
         if (lean.x != 0f) {
@@ -78,10 +129,12 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
     }
 
     // Не сразу: между ударами поселенец не должен отходить от предмета
-    [ClientRpc]
-    private void StraightenClientRpc(float delay) {
+    private void Straighten(float delay) {
         _straightenTime = Time.time + delay;
     }
+
+    [ClientRpc]
+    private void StraightenClientRpc(float delay) => Repeat(() => Straighten(delay));
 
     // Аниматор тоже пишет в этот объект, поэтому сдвигаем после него. Шаг — целый пиксель
     private void LateUpdate() {
@@ -101,42 +154,38 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
     private static float Snap(float value) => Mathf.Round(value / PixelSize) * PixelSize;
 
     public void PlayCraft() {
-        PlayClientRpc(_craftStateHash);
+        Play(_craftStateHash);
     }
     public void PlayBuild() {
-        PlayClientRpc(_hitStateHash);
+        Play(_hitStateHash);
     }
 
     public void PlayWater() {
-        PlayClientRpc(_waterStateHash);
+        Play(_waterStateHash);
     }
 
     public void PlaySearch() {
-        PlayClientRpc(_searchStateHash);
+        Play(_searchStateHash);
     }
 
     public void PlayHit() {
-        PlayClientRpc(_hitStateHash);
-    }
-
-    public void PlayMove() {
-        PlayClientRpc(_moveStateHash);
-        StraightenClientRpc(0f);
+        Play(_hitStateHash);
     }
 
     public void PlaySleep() {
-        PlayClientRpc(_sleepStateHash);
+        Play(_sleepStateHash);
+        Straighten(0f);
         StraightenClientRpc(0f);
     }
 
     public void ResetToIdle() {
+        ShowIdle();
         PlayClientRpc(_idleStateHash);
         StraightenClientRpc(StraightenDelay);
-        OnContactPointWhileMove = false;
     }
 
     public void DoJump() {
-        PlayClientRpc(_jumpStateHash);
+        Play(_jumpStateHash);
     }
 
     public void SetHitSpeedMultiplier(float multiplier) {

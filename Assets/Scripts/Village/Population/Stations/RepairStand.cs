@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 
 namespace Survival {
     // Чинит найденных роботов и собирает простейшего с нуля. Сначала детали, потом работа, потом заряд от ближайшего источника тока.
-    // Считает только хост, клиенту ход починки не передаётся: город открыт лишь в соло
+    // Считает только хост, второй игрок получает итог
     [RequireComponent(typeof(CraftingStation), typeof(GridObject), typeof(Progress))]
     public class RepairStand : MonoBehaviour, IStationProject {
         // Ступни на середине плиты, считая от опоры рисунка
@@ -23,7 +23,7 @@ namespace Survival {
         private Transform _view;
         private Sleeper _sleeper;
         private Stage _stage;
-        private bool _isAssembling;
+        private bool _isAssembling, _isHost;
         private int _points;
         private float _charge;
 
@@ -46,8 +46,24 @@ namespace Survival {
         }
 
         public void Put(Sleeper sleeper) {
-            sleeper.LieOn(_view, _lyingOffset);
+            Lay(sleeper);
             Begin(_config.RepairCost);
+        }
+
+        public void Lay(Sleeper sleeper) => sleeper.LieOn(_view, _lyingOffset);
+
+        public void Write(SharedWriter writer) {
+            writer.Write((byte)_stage);
+            writer.Write(_isAssembling);
+            writer.Write((ushort)_points);
+            writer.WriteRounded(_charge, 1f);
+        }
+
+        public void Read(SharedReader reader) {
+            _stage = (Stage)reader.ReadByte();
+            _isAssembling = reader.ReadBoolean();
+            _points = reader.ReadUInt16();
+            _charge = reader.ReadRounded(1f);
         }
 
         public void Work() {
@@ -74,6 +90,7 @@ namespace Survival {
             _config = ServiceLocator.Container.Single<IConfigsProvider>().Get<PopulationConfig>();
             _population = ServiceLocator.Container.Single<IPopulationService>();
             _sleepers = ServiceLocator.Container.Single<ISleeperService>();
+            _isHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _switches = new[] {
                 new OrderSwitch("починить найденного", GetArea, GetRepairState, () => _stage == Stage.Wait || IsFree && FindKnown() != null && _population.HasRoomFor(Race.Robots), OrderRepair, () => !IsFree && !_isAssembling, () => !IsFree && !_isAssembling || IsFree && FindKnown() != null),
                 new OrderSwitch("собрать тостер с нуля", GetArea, GetAssembleState, () => _isAssembling && _stage == Stage.Parts || IsFree && _population.HasRoomFor(Race.Robots), OrderAssembling, () => !IsFree && _isAssembling)
@@ -82,10 +99,18 @@ namespace Survival {
 
         private void OnEnable() {
             ActiveObjects<RepairStand>.Add(this);
+            foreach (OrderSwitch order in _switches) {
+                ActiveObjects<IHouseSwitch>.Add(order);
+            }
         }
 
         private void OnDisable() {
             ActiveObjects<RepairStand>.Remove(this);
+            foreach (OrderSwitch order in _switches) {
+                ActiveObjects<IHouseSwitch>.Remove(order);
+            }
+
+            // У второго игрока _sleeper всегда пуст: спящего снимет со стенда хост
             if (_sleeper != null) {
                 _sleeper.Target = null;
                 if (_sleeper.IsOnStand) {
@@ -96,7 +121,7 @@ namespace Survival {
         }
 
         private void Update() {
-            if (_stage == Stage.Charge) {
+            if (_isHost && _stage == Stage.Charge) {
                 Charge();
             }
 

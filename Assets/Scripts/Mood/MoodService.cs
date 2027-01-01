@@ -5,12 +5,13 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 namespace Survival {
-    // Настроение поселенцев. Считает хост: клиенту сгенерированный город пока не передаётся, поэтому и мысли по сети не идут
+    // Настроение поселенцев. Считает хост. Второму игроку идёт настроение всех, а мысли только его поселенцев: чужих не показывают
     public class MoodService : IMoodService, IUpdatable {
         private const float UpdateInterval = 1f;
         private const float MaxStep = 5f;
         private const string GriefKey = "погиб друг";
         private const float DeadCheckInterval = 2f;
+        private const float FactorStep = 0.01f;
 
         private readonly IUpdateService _updateService;
         private readonly INetworkService _network;
@@ -26,13 +27,15 @@ namespace Survival {
 
         public event Action<AI.Settler, AI.SettlerCondition> ConditionChanged;
 
-        public MoodService(IUpdateService updateService, INetworkService network, SurvivalClock clock, MoodConfig config) {
+        public MoodService(IUpdateService updateService, INetworkService network, SurvivalClock clock, MoodConfig config, ISharingService sharing) {
             _updateService = updateService;
             _network = network;
             _clock = clock;
             _config = config;
             _conditions = new MoodConditions(config, this);
             _updateService.Register(this);
+            sharing.ShareEach("mood", () => ActiveObjects<AI.Settler>.All, (writer, settler) => writer.WriteReference(settler), WriteMood, SettlerSharing.FindReady, ReadMood);
+            sharing.ShareEach("thoughts", GetPartnerSettlers, (writer, settler) => writer.WriteReference(settler), WriteThoughts, SettlerSharing.FindReady, ReadThoughts, 1f);
         }
 
         public float GetMood(AI.Settler settler) => GetMind(settler).Mood;
@@ -62,6 +65,11 @@ namespace Survival {
 
         public void GetSpeedReasons(AI.Settler settler, List<SpeedReason> reasons) {
             reasons.Clear();
+            if (!_network.IsHost) {
+                reasons.AddRange(GetMind(settler).SpeedReasons);
+                return;
+            }
+
             reasons.Add(new SpeedReason(settler.Data.Condition == AI.SettlerCondition.Inspiration ? "вдохновение" : "настроение", GetMoodSpeed(settler)));
             foreach (Action<AI.Settler, List<SpeedReason>> collect in _speedSources) {
                 collect(settler, reasons);
@@ -169,6 +177,58 @@ namespace Survival {
 
             settler.Data.Condition = condition;
             ConditionChanged?.Invoke(settler, condition);
+        }
+
+        private IEnumerable<AI.Settler> GetPartnerSettlers() {
+            Race race = _network.MyRace.Value.GetOther();
+            return ActiveObjects<AI.Settler>.All.Where(s => s.Race == race);
+        }
+
+        private void WriteMood(SharedWriter writer, AI.Settler settler) {
+            writer.WriteRounded(GetMood(settler), 1f);
+            writer.Write((byte)settler.Data.Condition);
+        }
+
+        private void ReadMood(SharedReader reader, AI.Settler settler) {
+            SettlerMind mind = GetMind(settler);
+            mind.Mood = reader.ReadRounded(1f);
+            ShowAsStress(mind);
+            SetCondition(settler, (AI.SettlerCondition)reader.ReadByte());
+        }
+
+        private void WriteThoughts(SharedWriter writer, AI.Settler settler) {
+            List<Thought> thoughts = GetMind(settler).Thoughts;
+            writer.Write((byte)thoughts.Count);
+            foreach (Thought thought in thoughts) {
+                writer.Write(thought.Key);
+                writer.Write(thought.Hint ?? string.Empty);
+                writer.Write((sbyte)Mathf.RoundToInt(thought.Value));
+                // Ноль — причина ещё на месте
+                writer.Write((byte)(thought.HoursLeft is { } hours ? Mathf.Clamp(Mathf.RoundToInt(hours), 1, byte.MaxValue) : 0));
+            }
+
+            GetSpeedReasons(settler, _speedReasons);
+            writer.Write((byte)_speedReasons.Count);
+            foreach (SpeedReason reason in _speedReasons) {
+                writer.Write(reason.Key);
+                writer.WriteRounded(reason.Factor, FactorStep);
+            }
+        }
+
+        private void ReadThoughts(SharedReader reader, AI.Settler settler) {
+            SettlerMind mind = GetMind(settler);
+            mind.Thoughts.Clear();
+            for (int i = reader.ReadByte(); i > 0; i--) {
+                string key = reader.ReadString(), hint = reader.ReadString();
+                float value = reader.ReadSByte();
+                byte hours = reader.ReadByte();
+                mind.Thoughts.Add(new Thought(key, value, hint.Length > 0 ? hint : null) { HoursLeft = hours > 0 ? hours : null });
+            }
+
+            mind.SpeedReasons.Clear();
+            for (int i = reader.ReadByte(); i > 0; i--) {
+                mind.SpeedReasons.Add(new SpeedReason(reader.ReadString(), reader.ReadRounded(FactorStep)));
+            }
         }
 
         private SettlerMind GetMind(AI.Settler settler) {

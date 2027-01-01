@@ -31,8 +31,10 @@ namespace Survival {
             new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
                 Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()));
             new SqueezeOut(Single<IUpdateService>(), Single<IGridService>(), Single<IPathfindService>(), Single<INetworkService>());
-            _services.RegisterSingle<IPopulationService>(new PopulationService(configs.Get<PopulationConfig>(), Single<INetworkService>()));
-            _services.RegisterSingle<ISleeperService>(new SleeperService(configs.Get<PopulationConfig>(), _district?.Plan, Single<IRoomService>(), Single<IGridService>()));
+            _services.RegisterSingle<IPopulationService>(new PopulationService(configs.Get<PopulationConfig>(), Single<INetworkService>(), Single<ISharingService>()));
+            _services.RegisterSingle<ISleeperService>(new SleeperService(configs.Get<PopulationConfig>(), _district?.Plan, Single<IRoomService>(), Single<IGridService>(), Single<ISharingService>()));
+            new SettlerSharing(Single<ISharingService>());
+            new PopulationSharing(Single<ISharingService>());
             ISleeperService sleepers = Single<ISleeperService>();
             Single<IWorkPriorityService>().AddWork(WorkType.Orders, s => new Job_CarrySleeper(s, sleepers), _ => { });
             _services.RegisterSingle<ICityDecayService>(new CityDecayService(configs.Get<CityDecayConfig>(), Single<IUpdateService>(), Single<INotificationsService>(), clock,

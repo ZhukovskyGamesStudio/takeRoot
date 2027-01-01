@@ -10,20 +10,24 @@ namespace Survival {
         // За игровой час, сверх того, что затягивается само в HealthService
         private const float HealAsleep = 0.01f, HealInCare = 0.1f;
         private const float LimpAtWorst = 0.55f;
+        private const string WoundedKey = "settler wounded";
 
         private readonly IUpdateService _update;
         private readonly IMoodService _mood;
         private readonly DangerClock _clock;
         private readonly DangerNews _news;
+        private readonly ISharingService _sharing;
         private float _time;
 
         public event Action<AI.Settler, string> Wounded;
 
-        public WoundService(IUpdateService update, IMoodService mood, INetworkService network, DangerClock clock, DangerNews news) {
+        public WoundService(IUpdateService update, IMoodService mood, INetworkService network, DangerClock clock, DangerNews news, ISharingService sharing) {
             _update = update;
             _mood = mood;
             _clock = clock;
             _news = news;
+            _sharing = sharing;
+            _sharing.Listen(WoundedKey, ReadWound);
             _mood.AddSource(this);
             if (network.IsHost) {
                 _update.Register(this);
@@ -49,6 +53,10 @@ namespace Survival {
             needs.Hp -= severity * needs.MaxHp;
             _mood.Remember(settler, cause, -8f, 12f);
             Wounded?.Invoke(settler, cause);
+            _sharing.Tell(WoundedKey, writer => {
+                writer.WriteReference(settler);
+                writer.Write(cause);
+            });
             if (needs.Hp <= 0f) {
                 return;
             }
@@ -57,6 +65,14 @@ namespace Survival {
             if (!wasWounded && IsWounded(settler)) {
                 _news.TellAt(settler.transform.position, "Поднимите приоритет ухода: лечат другие поселенцы", NotificationType.Warning, "{0}: {1}. Раненый хромает, на станции ухода заживёт быстрее",
                     Localization.Get(settler.Data.names.Name), Localization.Get(cause));
+            }
+        }
+
+        // Само здоровье приходит вместе с нуждами поселенца
+        private void ReadWound(SharedReader reader) {
+            AI.Settler settler = reader.ReadReference<AI.Settler>();
+            if (settler != null) {
+                Wounded?.Invoke(settler, reader.ReadString());
             }
         }
 

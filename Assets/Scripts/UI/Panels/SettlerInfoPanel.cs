@@ -120,6 +120,6 @@ public class SettlerInfoPanel : MonoBehaviour {
         }
 
         _nameText.SetLocalized(_nameInput.text);
-        _settlerData.names.Name = _nameInput.text;
+        _settlerObject.GetComponent<Settler>().RenameServerRpc(_nameInput.text);
     }
 }
