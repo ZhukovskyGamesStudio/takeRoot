@@ -23,12 +23,12 @@ namespace Survival {
         public SurvivalDialog Create() {
             bool hasPlanks = _effects.CountStored(ResourceType.Planks) >= _config.BreathPlanks;
             return new SurvivalDialog {
-                Title = Localization.Get("Тепло из-под пола"),
-                Text = Localization.Get("В подвале треснула стена, и оттуда дышит жаром, хотя котельная давно молчит. Печка могла бы отдохнуть двое суток.\n\nРастения: пускайте, это же лето!\nРоботы: у нас в комнате будет баня.")
-                    + "\n\n" + Localization.Get(hasPlanks ? "Можно отвести тепло коробом только к растениям, на это уйдёт досок: {0}." : "Отвести тепло коробом только к растениям не выйдет: нужно досок {0}.", _config.BreathPlanks),
+                Title = Phrase.Of("Тепло из-под пола"),
+                Text = Phrase.Join("\n\n", new Phrase[] { Phrase.Of("В подвале треснула стена, и оттуда дышит жаром, хотя котельная давно молчит. Печка могла бы отдохнуть двое суток.\n\nРастения: пускайте, это же лето!\nРоботы: у нас в комнате будет баня.")
+                    , Phrase.Of(hasPlanks ? "Можно отвести тепло коробом только к растениям, на это уйдёт досок: {0}." : "Отвести тепло коробом только к растениям не выйдет: нужно досок {0}.", _config.BreathPlanks) }),
                 Answers = hasPlanks
-                    ? new[] { Localization.Get("Впустить"), Localization.Get("Заделать"), Localization.Get("Сделать короб") }
-                    : new[] { Localization.Get("Впустить"), Localization.Get("Заделать") },
+                    ? new Phrase[] { Phrase.Of("Впустить"), Phrase.Of("Заделать"), Phrase.Of("Сделать короб") }
+                    : new Phrase[] { Phrase.Of("Впустить"), Phrase.Of("Заделать") },
                 OnAnswer = Apply
             };
         }

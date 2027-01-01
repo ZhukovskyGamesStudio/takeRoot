@@ -22,8 +22,8 @@ namespace Survival {
             IsOpen = _look(this);
         }
 
-        // Тексты уже переведены: в них числа и названия. Всегда true, чтобы проверка могла этим закончиться
-        public bool Show(string title, string step, string hint, Vector2 place, int progress = 0, int target = 1) {
+        // Всегда true, чтобы проверка могла этим закончиться
+        public bool Show(Phrase title, Phrase step, Phrase hint, Vector2 place, int progress = 0, int target = 1) {
             Goal.Title = title;
             Goal.Hint = hint;
             Goal.Place = place;

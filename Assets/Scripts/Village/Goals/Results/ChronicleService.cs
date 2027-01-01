@@ -4,7 +4,10 @@ using UniRx;
 
 namespace Survival {
     public class ChronicleService : IChronicleService, IDisposable {
+        private const string SharedKey = "chronicle";
+
         private readonly List<ChronicleLine> _lines = new();
+        private readonly INetworkService _network;
         private readonly GameClock _time;
         private readonly IPopulationService _population;
         private readonly IGoalService _goals;
@@ -14,7 +17,9 @@ namespace Survival {
 
         public IReadOnlyList<ChronicleLine> Lines => _lines;
 
-        public ChronicleService(GameClock time, IPopulationService population, IGoalService goals, IWeatherService weather, ICrowdService crowd, IDenService den) {
+        public ChronicleService(GameClock time, IPopulationService population, IGoalService goals, IWeatherService weather, ICrowdService crowd, IDenService den, INetworkService network, ISharingService sharing) {
+            _network = network;
+            sharing.Share(SharedKey, Write, Read);
             _time = time;
             _population = population;
             _goals = goals;
@@ -29,7 +34,25 @@ namespace Survival {
         }
 
         public void Record(string key, params object[] args) {
-            _lines.Add(new ChronicleLine { Day = _time.Day, Text = Localization.Get(key, args) });
+            if (_network.IsHost) {
+                _lines.Add(new ChronicleLine { Day = _time.Day, Text = Phrase.Of(key, args) });
+            }
+        }
+
+        private void Write(SharedWriter writer) {
+            writer.Write((ushort)_lines.Count);
+            foreach (ChronicleLine line in _lines) {
+                writer.Write((ushort)line.Day);
+                Phrase.Write(writer, line.Text);
+            }
+        }
+
+        private void Read(SharedReader reader) {
+            _lines.Clear();
+            int count = reader.ReadUInt16();
+            for (int i = 0; i < count; i++) {
+                _lines.Add(new ChronicleLine { Day = reader.ReadUInt16(), Text = Phrase.Read(reader) });
+            }
         }
 
         public void Dispose() {

@@ -14,9 +14,8 @@ namespace Survival {
     }
 
     public class Goal {
-        // Русский текст, он же ключ перевода
-        public string Title;
-        public string Hint;
+        public Phrase Title;
+        public Phrase Hint;
 
         // None — общая цель обоих игроков
         public Race Race;
@@ -30,7 +29,7 @@ namespace Survival {
     }
 
     public class GoalStep {
-        public string Title;
+        public Phrase Title;
         public int Progress, Target;
         public bool IsDone => Progress >= Target;
     }

@@ -14,9 +14,9 @@ namespace Survival {
         public bool CanOffer() => _weather.Season.Value == Season.Spring && !_weather.Weather.Value.IsStrange();
 
         public SurvivalDialog Create() => new() {
-            Title = Localization.Get("Медь в воздухе"),
-            Text = Localization.Get("Провода на крыше гудят: рядом ходит медный дождь. Роботы могут подманить его антенной или отогнать.\n\nРоботы: он заряжает и щекочет корпус!\nРастения: он прожигает листья. Все, кто на улице, пострадают."),
-            Answers = new[] { Localization.Get("Позвать"), Localization.Get("Отогнать") },
+            Title = Phrase.Of("Медь в воздухе"),
+            Text = Phrase.Of("Провода на крыше гудят: рядом ходит медный дождь. Роботы могут подманить его антенной или отогнать.\n\nРоботы: он заряжает и щекочет корпус!\nРастения: он прожигает листья. Все, кто на улице, пострадают."),
+            Answers = new Phrase[] { Phrase.Of("Позвать"), Phrase.Of("Отогнать") },
             OnAnswer = Apply
         };
 

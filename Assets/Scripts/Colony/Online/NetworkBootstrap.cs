@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Sockets;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using UnityEngine.SceneManagement;
 #if !DISABLESTEAMWORKS
 using Netcode.Transports;
 #endif
@@ -15,10 +16,29 @@ using Netcode.Transports;
 // connect target, and starts the host/client. Menu-phase code (PrepareGamePanel, AdminManager)
 // routes through here instead of touching NetworkManager.Singleton / UnityTransport directly.
 public static class NetworkBootstrap {
+    private const int MaxPlayers = 2;
+    private const string MenuScene = "MenuScene";
+
+    // Столько секунд стучимся к хосту, прежде чем признать, что его нет
+    private const int ConnectAttempts = 10;
+
     public static bool StartHost(TransportKind kind) {
         DevFlags.IsFakeOnline = false;
         SelectTransport(kind);
-        return NetworkManager.Singleton.StartHost();
+        NetworkManager network = NetworkManager.Singleton;
+        network.NetworkConfig.ConnectionApproval = true;
+        network.ConnectionApprovalCallback = Approve;
+        return network.StartHost();
+    }
+
+    // Играют вдвоём, и войти можно только до начала: идущую партию новому игроку никто не перескажет
+    private static void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response) {
+        bool isHost = request.ClientNetworkId == NetworkManager.ServerClientId;
+        bool isFull = DevFlags.IsFakeOnline || NetworkManager.Singleton.ConnectedClientsIds.Count >= MaxPlayers;
+        bool isStarted = SceneManager.GetActiveScene().name != MenuScene;
+        response.Approved = isHost || !isFull && !isStarted;
+        response.CreatePlayerObject = response.Approved;
+        response.Reason = response.Approved ? null : isStarted ? "Эта игра уже идёт, войти в неё нельзя" : "Там уже играют вдвоём";
     }
 
     // Solo is a regular host session: the one local player owns both races and switches between them.
@@ -37,11 +57,13 @@ public static class NetworkBootstrap {
         return true;
     }
 
-    public static void StartClient(ConnectTarget target) {
+    public static bool StartClient(ConnectTarget target) {
         DevFlags.IsFakeOnline = false;
         SelectTransport(target.Kind);
         ApplyConnectTarget(target);
-        NetworkManager.Singleton.StartClient();
+        // Настройки сети у обоих должны совпадать
+        NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
+        return NetworkManager.Singleton.StartClient();
     }
 
     private static void SelectTransport(TransportKind kind) {
@@ -64,7 +86,9 @@ public static class NetworkBootstrap {
     private static void ApplyConnectTarget(ConnectTarget target) {
         switch (target.Kind) {
             case TransportKind.Unity:
-                NetworkManager.Singleton.GetComponent<UnityTransport>().ConnectionData.Address = target.Ip;
+                UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+                transport.ConnectionData.Address = target.Ip;
+                transport.MaxConnectAttempts = ConnectAttempts;
                 break;
             case TransportKind.Steam:
 #if !DISABLESTEAMWORKS

@@ -47,17 +47,17 @@ namespace Survival {
             if (_den.StateText == Hibernation) {
                 List<LootContainer> inside = ActiveObjects<LootContainer>.All.Where(c => _den.Den.Cells.Contains(c.Cell)).ToList();
                 int left = inside.Count(c => c.CanSearch);
-                return left > 0 && goal.Show(Localization.Get("Медведь в спячке: берлогу можно обыскать"), Localization.Get("обыскать шкафы берлоги"),
-                    Localization.Get("До весны он не встанет сам, но шум его разбудит. Идите вдвоём-втроём, ничего там не ломайте и не разбирайте. Внутри уголь, ткань и микросхемы."), _den.MarkPosition, inside.Count - left, inside.Count);
+                return left > 0 && goal.Show(Phrase.Of("Медведь в спячке: берлогу можно обыскать"), Phrase.Of("обыскать шкафы берлоги"),
+                    Phrase.Of("До весны он не встанет сам, но шум его разбудит. Идите вдвоём-втроём, ничего там не ломайте и не разбирайте. Внутри уголь, ткань и микросхемы."), _den.MarkPosition, inside.Count - left, inside.Count);
             }
 
             if (_den.Attachment <= _config.WeakAttachment) {
-                return goal.Show(Localization.Get("Медведь готов уйти"), Localization.Get("держится за берлогу на {0}%", Mathf.RoundToInt(_den.Attachment)),
-                    Localization.Get("Ещё немного, и он уйдёт насовсем. Приманка подальше от магазина, свет внутри и шум по ночам отваживают быстрее всего."), _den.MarkPosition);
+                return goal.Show(Phrase.Of("Медведь готов уйти"), Phrase.Of("держится за берлогу на {0}%", Mathf.RoundToInt(_den.Attachment)),
+                    Phrase.Of("Ещё немного, и он уйдёт насовсем. Приманка подальше от магазина, свет внутри и шум по ночам отваживают быстрее всего."), _den.MarkPosition);
             }
 
-            return _weather.Season.Value == Season.Spring && goal.Show(Localization.Get("Медведь проснулся голодным"), Localization.Get("отвадить его: держится на {0}%", Mathf.RoundToInt(_den.Attachment)),
-                Localization.Get("Весной он бродит по всей округе. Уводите его приманкой прочь от дома, ставьте ловушки, а пока он ходит, обыскивайте берлогу."), _den.MarkPosition);
+            return _weather.Season.Value == Season.Spring && goal.Show(Phrase.Of("Медведь проснулся голодным"), Phrase.Of("отвадить его: держится на {0}%", Mathf.RoundToInt(_den.Attachment)),
+                Phrase.Of("Весной он бродит по всей округе. Уводите его приманкой прочь от дома, ставьте ловушки, а пока он ходит, обыскивайте берлогу."), _den.MarkPosition);
         }
 
         private bool LookAtArtifact(StateGoal goal) {
@@ -68,7 +68,7 @@ namespace Survival {
 
                 Vector2Int cell = Vector2Int.RoundToInt(resource.transform.position);
                 if (IsKnown(cell) && _rooms.Get(cell).IsOutdoors) {
-                    return goal.Show(Localization.Get("У аномалии лежит находка"), Localization.Get("принести домой: {0}", resource.Type.GetNameKey()), Localization.Get(GetArtifactHint(resource.Type)), cell);
+                    return goal.Show(Phrase.Of("У аномалии лежит находка"), Phrase.Of("принести домой: {0}", resource.Type.GetNameKey()), Phrase.Of(GetArtifactHint(resource.Type)), cell);
                 }
             }
 
@@ -84,9 +84,9 @@ namespace Survival {
 
         private bool LookAtKnownRobot(StateGoal goal) {
             Sleeper robot = _sleepers.FindKnownRobot(_houses.Home, Race.Robots);
-            return robot != null && goal.Show(Localization.Get("Найдена спящая техника: {0}", robot.Subrace.GetNameKey()),
-                Localization.Get(ActiveObjects<RepairStand>.All.Count == 0 ? "построить ремонтный стенд" : "отнести на ремонтный стенд"),
-                Localization.Get("Выберите находку и прикажите отнести её на стенд. Для починки нужны металлолом, провода и микросхема."), robot.transform.position);
+            return robot != null && goal.Show(Phrase.Of("Найдена спящая техника: {0}", robot.Subrace.GetNameKey()),
+                Phrase.Of(ActiveObjects<RepairStand>.All.Count == 0 ? "построить ремонтный стенд" : "отнести на ремонтный стенд"),
+                Phrase.Of("Выберите находку и прикажите отнести её на стенд. Для починки нужны металлолом, провода и микросхема."), robot.transform.position);
         }
 
         // Искру видно в окне, саму находку покажет только разведка
@@ -97,16 +97,16 @@ namespace Survival {
 
             PlacedHouse house = _sleepers.All.Where(s => s.Race == Race.Robots && s.Target == null && !IsKnown(s.Cell)).Select(s => _rooms.Get(s.Cell).House).Where(h => h != null && h != _den.Den?.House)
                 .OrderBy(_houses.GetDistance).FirstOrDefault();
-            return house != null && goal.Show(Localization.Get(house == _houses.HomeHouse ? "Где-то в доме мерцает искра" : "В окне соседнего дома мерцает искра"), Localization.Get("разведать дом и найти технику"),
-                Localization.Get("Там спит сломанный робот: после починки он станет поселенцем. Отметьте тёмные комнаты кнопкой «исследовать» (E). Лишний робот — это ещё и лишний потребитель тока."), HouseSearch.GetEntrance(house));
+            return house != null && goal.Show(Phrase.Of(house == _houses.HomeHouse ? "Где-то в доме мерцает искра" : "В окне соседнего дома мерцает искра"), Phrase.Of("разведать дом и найти технику"),
+                Phrase.Of("Там спит сломанный робот: после починки он станет поселенцем. Отметьте тёмные комнаты кнопкой «исследовать» (E). Лишний робот — это ещё и лишний потребитель тока."), HouseSearch.GetEntrance(house));
         }
 
         private bool LookAtHouse(StateGoal goal) {
             HouseSearch.Target target = _houses.FindNext(_den.Den?.House);
             return target != null && goal.Show(
-                Localization.Get(target.IsBasement ? target.House == _houses.HomeHouse ? "Свой подвал ещё не осмотрен" : "В доме рядом есть подвал" : "Дом рядом ещё не обыскан"),
-                Localization.Get("разведать комнаты"),
-                Localization.Get(target.IsBasement
+                Phrase.Of(target.IsBasement ? target.House == _houses.HomeHouse ? "Свой подвал ещё не осмотрен" : "В доме рядом есть подвал" : "Дом рядом ещё не обыскан"),
+                Phrase.Of("разведать комнаты"),
+                Phrase.Of(target.IsBasement
                     ? "В подвалах лежит уголь, зимой там теплее, чем на улице, а летом прохладно роботам. Растениям там темно: посылайте роботов."
                     : _weather.Season.Value == Season.Winter
                         ? "Своих запасов до весны не хватит: у соседей остались доски, ткань и еда. Выходите в ясный день, метель на улице растения не переживут."
