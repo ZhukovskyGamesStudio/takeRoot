@@ -65,13 +65,29 @@ namespace Survival {
 
             AI.Settler settler = _network.InstantiateAndSpawn(species.Prefab.GetComponent<AI.Settler>(), new Vector3(cell.x, cell.y));
             GiveName(settler);
+            Announce(settler, origin);
+            return settler;
+        }
+
+        public AI.Settler SpawnGuest(Subrace subrace, Vector2Int cell) {
+            AI.Settler guest = _network.InstantiateAndSpawn(_config.Get(subrace).Prefab.GetComponent<AI.Settler>(), new Vector3(cell.x, cell.y), s => s.SetGuest(true));
+            GiveName(guest);
+            return guest;
+        }
+
+        public void Accept(AI.Settler guest) {
+            guest.VisitPlace = null;
+            guest.SetGuest(false);
+            Announce(guest, SettlerOrigin.Guest);
+        }
+
+        private void Announce(AI.Settler settler, SettlerOrigin origin) {
             _sharing.Tell(ArrivedKey, writer => {
                 writer.WriteReference(settler);
                 writer.Write((byte)origin);
                 writer.Write(settler.Data.names.Name);
             });
             Welcome(settler, origin);
-            return settler;
         }
 
         private void Meet(SharedReader reader) {
@@ -96,6 +112,11 @@ namespace Survival {
         }
 
         public void ReportDeath(AI.Settler settler, AI.DeathCause cause) {
+            // Чужой: его смерть в счёт поселения не идёт
+            if (settler.IsGuest) {
+                return;
+            }
+
             DeathsCount++;
             Died?.Invoke(settler);
         }

@@ -10,10 +10,10 @@ namespace Survival {
 
         private readonly IClimateService _climate;
         private readonly SoilMap _soil;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly Dictionary<AI.Settler, Diary> _diaries = new();
 
-        public NatureThoughts(IClimateService climate, SoilMap soil, SurvivalClock clock) {
+        public NatureThoughts(IClimateService climate, SoilMap soil, GameClock clock) {
             _climate = climate;
             _soil = soil;
             _clock = clock;
@@ -25,7 +25,7 @@ namespace Survival {
             }
 
             Diary diary = GetDiary(settler);
-            float hours = (Time.time - diary.Time) / _clock.SecondsInHour;
+            float hours = _clock.ToHours(Time.time - diary.Time);
             diary.Time = Time.time;
             bool isOnSoil = _soil.IsSoil(settler.PosOnGrid);
             diary.Light = Mathf.Lerp(diary.Light, _climate.GetLight(settler.PosOnGrid), hours / MemoryHours);

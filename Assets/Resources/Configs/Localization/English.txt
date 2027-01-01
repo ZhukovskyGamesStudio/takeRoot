@@ -1116,6 +1116,9 @@
 Продолжайте: на нуле он уйдёт насовсем	Keep going: at zero it leaves for good
 Уведите своих в дом	Take your settlers inside
 Следующая цель уже в списке справа	The next goal is already in the list on the right
+{0} просится к вам	{0} asks to join you
+Принять	Accept
+Отказать	Refuse
 {0}: новый поселенец	{0}: a new settler
 Поставьте ему постель и проверьте таблицу приоритетов	Build a bed and check the priority table
 {0} больше нет с нами	{0} is no longer with us

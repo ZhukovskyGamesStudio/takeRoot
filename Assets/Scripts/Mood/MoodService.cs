@@ -15,7 +15,7 @@ namespace Survival {
 
         private readonly IUpdateService _updateService;
         private readonly INetworkService _network;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly MoodConfig _config;
         private readonly MoodConditions _conditions;
         private readonly List<IThoughtSource> _sources = new();
@@ -27,7 +27,7 @@ namespace Survival {
 
         public event Action<AI.Settler, AI.SettlerCondition> ConditionChanged;
 
-        public MoodService(IUpdateService updateService, INetworkService network, SurvivalClock clock, MoodConfig config, ISharingService sharing) {
+        public MoodService(IUpdateService updateService, INetworkService network, GameClock clock, MoodConfig config, ISharingService sharing) {
             _updateService = updateService;
             _network = network;
             _clock = clock;
@@ -112,7 +112,7 @@ namespace Survival {
         }
 
         private void UpdateMind(SettlerMind mind) {
-            float hours = Mathf.Min(Time.time - mind.LastUpdate, MaxStep) / _clock.SecondsInHour;
+            float hours = _clock.ToHours(Mathf.Min(Time.time - mind.LastUpdate, MaxStep));
             mind.LastUpdate = Time.time;
             mind.NextUpdate = Time.time + UpdateInterval * Random.Range(0.9f, 1.1f);
 
