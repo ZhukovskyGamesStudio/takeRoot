@@ -168,7 +168,7 @@ namespace AI {
         [ServerRpc(RequireOwnership = false)]
         public void SetTacticalTargetServerRpc(Vector3 pos) {
             StopCurrentOrder();
-            SetClosestZombieAsTarget(pos);
+            SetClosestTarget(pos);
             SetTacticalTargetClientRpc(pos);
         }
 
@@ -242,14 +242,13 @@ namespace AI {
 
         [ClientRpc]
         private void SetTacticalTargetClientRpc(Vector3 pos) {
-            SetClosestZombieAsTarget(pos);
+            SetClosestTarget(pos);
         }
 
-        private void SetClosestZombieAsTarget(Vector3 pos) {
-            var zombie = ActiveObjects<Zombie>.All
-                .OrderBy(z => Vector3.SqrMagnitude(z.Position - pos)).FirstOrDefault();
-            if (zombie != null) {
-                Data.tactical.Target = zombie;
+        private void SetClosestTarget(Vector3 pos) {
+            AttackTarget target = AttackTarget.All.OrderBy(t => Vector3.SqrMagnitude(t.Position - pos)).FirstOrDefault();
+            if (target != null) {
+                Data.tactical.Target = target;
             }
         }
 

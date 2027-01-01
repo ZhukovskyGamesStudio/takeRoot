@@ -11,9 +11,9 @@ namespace AI {
 			_animator = animator;
 		}
 		
-		public void Attack(Zombie zombie) {
+		public void Attack(AttackTarget target) {
 			if (_timer >= _cooldown) {
-				zombie.TakeDamage(_damage);
+				target.TakeDamage(_damage, GetComponentInParent<Settler>());
 				_timer = 0;
 			}
 		}

@@ -62,7 +62,7 @@ namespace Survival {
                 Loot(R.EmptyBottle, 1f, 4, 8), Loot(R.MetalScraps, 1f, 3, 6), Loot(R.Cloth, 0.9f, 2, 4), Loot(R.Wire, 0.8f, 1, 3), Loot(R.Microchip, 0.6f, 1, 2)),
 
             new SearchTable(new[] { F.ShopShelf }, Anywhere,
-                Loot(R.EmptyBottle, 0.4f, 1, 3), Loot(R.Beans, 0.4f, 1, 3), Loot(R.Oil, 0.3f, 1, 2), Loot(R.Seeds, 0.3f, 1, 2), Loot(R.Fertilizer, 0.1f)),
+                Loot(R.EmptyBottle, 0.4f, 1, 3), Loot(R.Beans, 0.4f, 1, 3), Loot(R.Oil, 0.3f, 1, 2), Loot(R.Seeds, 0.3f, 1, 2), Loot(R.Fertilizer, 0.1f), Loot(R.Cloth, 0.25f, 1, 2), Loot(R.Coal, 0.2f, 2, 4)),
             new SearchTable(new[] { F.ShopFridge, F.FreezerChest, F.ShopCooler }, Anywhere, Loot(R.EmptyBottle, 0.6f, 1, 3), Loot(R.Potato, 0.2f, 1, 3)),
             new SearchTable(new[] { F.VegetableStand }, Anywhere, Loot(R.Potato, 0.8f, 2, 5), Loot(R.SunflowerHead, 0.4f, 1, 2), Loot(R.Seeds, 0.4f, 1, 2)),
             new SearchTable(new[] { F.ShopCounter, F.ShopCheckout }, Anywhere, Loot(R.Microchip, 0.35f), Loot(R.Wire, 0.35f), Loot(R.Cloth, 0.2f))

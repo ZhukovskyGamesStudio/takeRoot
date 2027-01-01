@@ -11,16 +11,14 @@ namespace Survival {
         private readonly IWoundService _wounds;
         private readonly IMoodService _mood;
         private readonly SettlerTempo _tempo;
-        private readonly DenService _den;
-        private readonly CrowdService _crowd;
+        private readonly ICreatureService _creatures;
 
-        public AnomalyEffects(AnomalyConfig config, IWoundService wounds, IMoodService mood, SettlerTempo tempo, DenService den, CrowdService crowd) {
+        public AnomalyEffects(AnomalyConfig config, IWoundService wounds, IMoodService mood, SettlerTempo tempo, ICreatureService creatures) {
             _config = config;
             _wounds = wounds;
             _mood = mood;
             _tempo = tempo;
-            _den = den;
-            _crowd = crowd;
+            _creatures = creatures;
         }
 
         // Раз в полсекунды
@@ -39,12 +37,8 @@ namespace Survival {
                 }
             }
 
-            if (_den.Bear != null) {
-                _den.Bear.SpeedFactor = GetSpeed(Find(anomalies, _den.Bear.Cell));
-            }
-
-            foreach (MadHuman human in _crowd.Humans) {
-                human.SpeedFactor = GetSpeed(Find(anomalies, human.Cell));
+            foreach (Creature creature in _creatures.Creatures) {
+                creature.SpeedFactor = creature.IsInAir ? 1f : GetSpeed(Find(anomalies, creature.Cell));
             }
         }
 
@@ -96,13 +90,9 @@ namespace Survival {
                 }
             }
 
-            if (_den.Bear != null && anomaly.Contains(_den.Bear.Position)) {
-                _den.Bear.Stun();
-            }
-
-            foreach (MadHuman human in _crowd.Humans) {
-                if (anomaly.Contains(human.Position)) {
-                    human.Stun();
+            foreach (Creature creature in _creatures.Creatures) {
+                if (!creature.IsInAir && anomaly.Contains(creature.Position)) {
+                    creature.Mind.Stun();
                 }
             }
         }

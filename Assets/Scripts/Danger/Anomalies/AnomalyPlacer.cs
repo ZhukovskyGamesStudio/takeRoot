@@ -13,16 +13,16 @@ namespace Survival {
         private readonly IRoomService _rooms;
         private readonly GiantMap _map;
         private readonly IGridService _grid;
-        private readonly Room _den;
+        private readonly List<Room> _lairs;
         private readonly List<Anomaly> _placed = new();
 
-        public AnomalyPlacer(AnomalyConfig config, DistrictPlan plan, IRoomService rooms, GiantMap map, IGridService grid, Room den) {
+        public AnomalyPlacer(AnomalyConfig config, DistrictPlan plan, IRoomService rooms, GiantMap map, IGridService grid, List<Room> lairs) {
             _config = config;
             _plan = plan;
             _rooms = rooms;
             _map = map;
             _grid = grid;
-            _den = den;
+            _lairs = lairs;
         }
 
         // Все четыре вида есть всегда, остальные — как повезёт
@@ -40,10 +40,10 @@ namespace Survival {
         }
 
         private Vector2Int? FindInRoom(AnomalyType type) {
-            List<Room> rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey <= 0 && r.Type is not (RoomType.Stairwell or RoomType.Bathroom))
+            List<Room> rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && !IsLair(r.House) && r.Cells.Count >= RoomyCells && r.Storey <= 0 && r.Type is not (RoomType.Stairwell or RoomType.Bathroom))
                 .Where(r => type == AnomalyType.Jelly == r.Storey < 0).ToList();
             if (rooms.Count == 0) {
-                rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && r.House != _den?.House && r.Cells.Count >= RoomyCells && r.Storey == 0 && r.Type != RoomType.Stairwell).ToList();
+                rooms = _rooms.Rooms.Where(r => r.House != _plan.StartHouse && !IsLair(r.House) && r.Cells.Count >= RoomyCells && r.Storey == 0 && r.Type != RoomType.Stairwell).ToList();
             }
 
             for (int i = 0; i < Tries && rooms.Count > 0; i++) {
@@ -56,6 +56,8 @@ namespace Survival {
 
             return null;
         }
+
+        private bool IsLair(PlacedHouse house) => _lairs.Any(l => l.House == house);
 
         private Vector2Int? FindOutdoors() {
             RectInt area = _plan.Area;
@@ -139,8 +141,8 @@ namespace Survival {
         private bool IsApart(Vector2Int cell) {
             Vector2Int ground = new(cell.x, Storeys.GetGroundY(cell.y));
             bool isFarFromStart = _plan.StartHouse == null || Vector2.Distance(ground, _plan.StartHouse.Area.center) >= _config.StartDistance;
-            bool isFarFromDen = _den == null || Vector2.Distance(ground, _den.House.Area.center) >= _config.StartDistance;
-            return isFarFromStart && isFarFromDen && _placed.All(a => Vector2.Distance(ground, new Vector2Int(a.Center.x, Storeys.GetGroundY(a.Center.y))) >= _config.Gap);
+            bool isFarFromLairs = _lairs.All(l => Vector2.Distance(ground, l.House.Area.center) >= _config.StartDistance);
+            return isFarFromStart && isFarFromLairs && _placed.All(a => Vector2.Distance(ground, new Vector2Int(a.Center.x, Storeys.GetGroundY(a.Center.y))) >= _config.Gap);
         }
     }
 }

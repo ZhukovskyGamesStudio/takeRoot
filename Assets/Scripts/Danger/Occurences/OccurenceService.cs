@@ -42,11 +42,6 @@ public class OccurenceService : IOccurenceService, IUpdatable {
 
     private void TrySpawnOccurence() {
         foreach (var occurenceConfig in _occurencesConfigs) {
-            // В сгенерированном городе люди приходят толпами и бродят сами, их ведёт CrowdService
-            if (occurenceConfig.Type == OccurenceType.ZombieAttack && LevelGeneration.LevelBounds.Map != null) {
-                continue;
-            }
-
             if (_difficltyPoints >= occurenceConfig.DifficultyCost) {
                 SpawnOccurence(occurenceConfig);
                 _difficltyPoints -= occurenceConfig.DifficultyCost;

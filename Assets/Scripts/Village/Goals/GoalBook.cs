@@ -10,7 +10,6 @@ namespace Survival {
         private readonly ColonyState _colony;
         private readonly IPopulationService _population;
         private readonly IWeatherService _weather;
-        private readonly IDenService _den;
         private readonly IResearchService _research;
         private readonly GameClock _time;
         private bool _wasWinter;
@@ -18,12 +17,11 @@ namespace Survival {
         // Весна после зимы, а не та, с которой мог начаться год
         public bool HasSurvivedWinter { get; private set; }
 
-        public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IDenService den, IResearchService research, GameClock time) {
+        public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IResearchService research, GameClock time) {
             _config = config;
             _colony = colony;
             _population = population;
             _weather = weather;
-            _den = den;
             _research = research;
             _time = time;
         }
@@ -34,7 +32,7 @@ namespace Survival {
         }
 
         // Каждая цепочка показывает одну цель за раз
-        public List<List<GoalPlan>> CreateChains() => new() { CreatePlants(), CreateRobots(), CreateHome(), CreateWinter(), CreateDen() };
+        public List<List<GoalPlan>> CreateChains() => new() { CreatePlants(), CreateRobots(), CreateHome(), CreateWinter() };
 
         private List<GoalPlan> CreatePlants() => new() {
             new GoalPlan(Race.Plants, "Запасти воду")
@@ -80,12 +78,6 @@ namespace Survival {
             new GoalPlan(Race.None, "Пережить зиму")
                 .Count(GetWinterDays, GetWinterLength)
                 .OpenWhen(() => _wasWinter)
-        };
-
-        private List<GoalPlan> CreateDen() => new() {
-            new GoalPlan(Race.None, "Прогнать медведя")
-                .Count(() => _den.IsCleared)
-                .OpenWhen(() => _den.Den != null)
         };
 
         // Последний шаг закрывает только сама весна

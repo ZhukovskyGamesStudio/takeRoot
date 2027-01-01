@@ -1,0 +1,122 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 492a5b2f7efb48f4ba8d04cb3548b496, type: 3}
+  m_Name: Cat
+  m_EditorClassIdentifier: 
+  Kind: 3
+  Name: "\u041A\u043E\u0448\u043A\u0430"
+  Health: 40
+  WalkSpeed: 0.8
+  RunSpeed: 3.6
+  EntersHouses: 3
+  SightInLight: 14
+  SightInDark: 10
+  StillInLight: 5
+  StillInDark: 4
+  Hearing: 0.7
+  FearRadius: 5
+  Fears: 000000000100000004000000
+  FearOfKinds: 6
+  FleeDistance: {x: 10, y: 18}
+  Watches: 02000000
+  WatchesSettlers: 1
+  WakeHour: 5
+  SleepHour: 23
+  NapEvery: 6
+  NapHours: 3
+  IsWarmthLover: 1
+  Places: 0100000004000000
+  RoamRadius: 45
+  RestSeconds: {x: 5, y: 15}
+  EatChance: 0.25
+  Flocks: {x: 2, y: 3}
+  Icon: {fileID: 21300000, guid: 6d23e47363a64001ac96209f1c7075fd, type: 3}
+  ClickArea:
+    serializedVersion: 2
+    x: -0.8
+    y: 0
+    width: 1.6
+    height: 1.1
+  Material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  Coats:
+  - Animations:
+    - Anim: 0
+      Frames:
+      - {fileID: 21300000, guid: 6d23e47363a64001ac96209f1c7075fd, type: 3}
+      - {fileID: 21300000, guid: d842c84c08884c47bb0642b4b0b0f40a, type: 3}
+      FrameStep: 0.45
+    - Anim: 1
+      Frames:
+      - {fileID: 21300000, guid: 6d0786950fa043659d0d4ade47a4b945, type: 3}
+      - {fileID: 21300000, guid: e732424020d142aeb532f23ffdfe3c78, type: 3}
+      - {fileID: 21300000, guid: 82c3b96867364df7a6c1b382c290731a, type: 3}
+      - {fileID: 21300000, guid: c9e3cba7624645c5becc54e5e65ef167, type: 3}
+      - {fileID: 21300000, guid: a08c6245186445c9b01283fefb036615, type: 3}
+      - {fileID: 21300000, guid: a7e2dc40e7b641af8ee0e9f26d59423c, type: 3}
+      - {fileID: 21300000, guid: 3f9fd5aae546477cbad0382cf6cd110a, type: 3}
+      - {fileID: 21300000, guid: a671f1738ba5494c92cb264fdcde22c5, type: 3}
+      FrameStep: 0.05625
+    - Anim: 2
+      Frames:
+      - {fileID: 21300000, guid: 495cc44b414f4718a12878c2581276fa, type: 3}
+      - {fileID: 21300000, guid: b1697f9ded7e49349e5bb1bdb78fa01a, type: 3}
+      - {fileID: 21300000, guid: f4b5a3d3c03548dbbdb430513dc14742, type: 3}
+      - {fileID: 21300000, guid: a0f1de1476c7449f8099f8354b40c4b4, type: 3}
+      - {fileID: 21300000, guid: 6837a0eeb6e34dd89946481573373ee6, type: 3}
+      - {fileID: 21300000, guid: a7c2c7252920491195e5602ed171aa2b, type: 3}
+      FrameStep: 0.28
+    - Anim: 3
+      Frames:
+      - {fileID: 21300000, guid: 2695934a6a3b498fa12abbb8eeaa511f, type: 3}
+      - {fileID: 21300000, guid: 1216b5a53348492abeeb51a0e4e3aee7, type: 3}
+      FrameStep: 0.26
+    - Anim: 4
+      Frames:
+      - {fileID: 21300000, guid: d43974c4d1a74c53bf4528b0e2d3cb8e, type: 3}
+      - {fileID: 21300000, guid: 425f62344b2c48cfa0335842febeeeda, type: 3}
+      FrameStep: 0.8
+  - Animations:
+    - Anim: 0
+      Frames:
+      - {fileID: 21300000, guid: 115bfef4e3694250bdd843ef93589b3f, type: 3}
+      - {fileID: 21300000, guid: 2399da023126459db2c5fcc9ede83abe, type: 3}
+      FrameStep: 0.45
+    - Anim: 1
+      Frames:
+      - {fileID: 21300000, guid: a8a7ddb2d7544ae994a618021069e6d4, type: 3}
+      - {fileID: 21300000, guid: 35a33761b225469fbb551f86d57072bc, type: 3}
+      - {fileID: 21300000, guid: 82a2523246d5432d86f191a82b86e7f1, type: 3}
+      - {fileID: 21300000, guid: 9dc0bc6f29da4fb1b26b20d0191d85c6, type: 3}
+      - {fileID: 21300000, guid: 1cb859a579714631b56032f5624e132b, type: 3}
+      - {fileID: 21300000, guid: 013be06f9ce449da900147fc7e0406aa, type: 3}
+      - {fileID: 21300000, guid: fd4eb178aa5f439a9186bae8ed78c5a0, type: 3}
+      - {fileID: 21300000, guid: 810ccdbcaaf34765966312407e3e8000, type: 3}
+      FrameStep: 0.05625
+    - Anim: 2
+      Frames:
+      - {fileID: 21300000, guid: db31e0bdda1242f9b8e5b68f888050d3, type: 3}
+      - {fileID: 21300000, guid: 7339c87034a04839ae743c3d5a7213ed, type: 3}
+      - {fileID: 21300000, guid: 8392cb68da0e4b338f98eb1cac6214d7, type: 3}
+      - {fileID: 21300000, guid: 2fd8d611eb0d44a09650f6fd8f012932, type: 3}
+      - {fileID: 21300000, guid: 2667b818d7c645829487c2da729be0e6, type: 3}
+      - {fileID: 21300000, guid: 6f0b983c66fc4b4cb4ed44eb3dc3352d, type: 3}
+      FrameStep: 0.28
+    - Anim: 3
+      Frames:
+      - {fileID: 21300000, guid: 49bd26f43eb9491d819dbfcc400d1a4d, type: 3}
+      - {fileID: 21300000, guid: 1a971d99c12847d898de273651f4cf66, type: 3}
+      FrameStep: 0.26
+    - Anim: 4
+      Frames:
+      - {fileID: 21300000, guid: 33718ad2962645a6afde195746e906c5, type: 3}
+      - {fileID: 21300000, guid: 32c03755280c4461ba0ad0a885283e13, type: 3}
+      FrameStep: 0.8

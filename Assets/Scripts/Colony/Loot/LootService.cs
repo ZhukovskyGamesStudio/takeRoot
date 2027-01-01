@@ -72,19 +72,6 @@ namespace Survival {
             return places.Count > 0 ? places[0] : cell;
         }
 
-        public void Enrich(Room room, ResourceType type, int amount) {
-            List<LootContainer> containers = ActiveObjects<LootContainer>.All.Where(c => c.CanSearch && room.Cells.Contains(c.Cell)).ToList();
-            if (containers.Count == 0) {
-                Debug.LogWarning($"No furniture to hide {type} in room {room.Id}");
-                return;
-            }
-
-            Random random = GetRandom(containers[0].Cell, (int)type + DismantleSalt + 1);
-            for (int i = 0; i < amount; i++) {
-                containers[random.Next(containers.Count)].Hide(type, 1);
-            }
-        }
-
         // Содержимое решает место, а не случай в момент обыска: перезагрузкой находку не выбить
         public Dictionary<ResourceType, int> RollSearch(LootContainer container) {
             Dictionary<ResourceType, int> found = container.TakeHidden();

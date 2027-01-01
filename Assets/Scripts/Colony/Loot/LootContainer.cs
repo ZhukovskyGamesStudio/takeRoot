@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     // Мебель и прочие вещи людей: их обыскивают и разбирают на материалы. Компонент ставит DistrictBuilder
     public class LootContainer : MonoBehaviour {
-        // Добычу сверх таблицы кладут через ILootService.Enrich
+        // Положенное сверх таблицы
         private readonly Dictionary<ResourceType, int> _hidden = new();
 
         private SearchableObj _searchable;

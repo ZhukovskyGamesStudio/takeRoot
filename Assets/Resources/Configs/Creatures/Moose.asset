@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 492a5b2f7efb48f4ba8d04cb3548b496, type: 3}
+  m_Name: Moose
+  m_EditorClassIdentifier: 
+  Kind: 5
+  Name: "\u041B\u043E\u0441\u044C"
+  Health: 250
+  WalkSpeed: 1.1
+  RunSpeed: 4.5
+  IsHeavy: 1
+  IsBig: 1
+  SightInLight: 16
+  SightInDark: 10
+  StillInLight: 6
+  StillInDark: 4
+  FearRadius: 7
+  Fears: 0000000001000000
+  FearOfKinds: 10
+  FleeDistance: {x: 18, y: 30}
+  Watches: 04000000
+  WatchesSettlers: 1
+  Places: 0500000006000000
+  RoamRadius: 60
+  RestSeconds: {x: 12, y: 30}
+  EatChance: 0.85
+  Flocks: {x: 0, y: 1}
+  ArrivalHours: {x: 48, y: 120}
+  TrapHours: 5
+  Attack:
+    FightsBack: 1
+    AngryMenace: 10
+    LoseRadius: 16
+    ChaseSeconds: 8
+    CalmSeconds: 5
+    SatedSeconds: 30
+    Reach: 4
+    ReachHeight: {x: -1.3, y: 2}
+    StrikeDistance: 2.4
+    SwingSeconds: 0.2
+    StrikeSeconds: 0.6
+    Wound: 0.35
+    WoundCause: "\u043B\u044F\u0433\u043D\u0443\u043B \u043B\u043E\u0441\u044C"
+    KnockDistance: 2
+  ClickArea:
+    serializedVersion: 2
+    x: -2
+    y: 0
+    width: 4
+    height: 3.5
+  Material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  Coats: []

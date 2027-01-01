@@ -20,7 +20,7 @@ namespace Survival {
         private readonly GiantMap _map;
         private readonly DangerNews _news;
         private readonly AnomalyEffects _effects;
-        private readonly DenService _den;
+        private readonly ICreatureService _creatures;
         private readonly IFogOfWarService _fog;
         private readonly ISharingService _sharing;
         private readonly bool _isHost;
@@ -38,7 +38,7 @@ namespace Survival {
         public event Action<Anomaly> Discovered;
 
         public AnomalyService(AnomalyConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, IRoomService rooms, IGridService grid, GiantMap map,
-            DangerNews news, AnomalyEffects effects, DenService den, IFogOfWarService fog, ISharingService sharing) {
+            DangerNews news, AnomalyEffects effects, ICreatureService creatures, IFogOfWarService fog, ISharingService sharing) {
             _sharing = sharing;
             _isHost = network.IsHost;
             _config = config;
@@ -49,7 +49,7 @@ namespace Survival {
             _map = map;
             _news = news;
             _effects = effects;
-            _den = den;
+            _creatures = creatures;
             _fog = fog;
             _startTime = Time.time + StartDelay;
             _sharing.Share(AnomaliesKey, Write, Read);
@@ -136,7 +136,7 @@ namespace Survival {
                 return;
             }
 
-            _anomalies = new AnomalyPlacer(_config, _plan, _rooms, _map, _grid, _den.Den).Place();
+            _anomalies = new AnomalyPlacer(_config, _plan, _rooms, _map, _grid, _creatures.Lairs.ToList()).Place();
             foreach (Anomaly anomaly in _anomalies) {
                 Show(anomaly, UnityEngine.Random.value * _config.ElectraPeriod);
             }

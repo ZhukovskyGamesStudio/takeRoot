@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 492a5b2f7efb48f4ba8d04cb3548b496, type: 3}
+  m_Name: Pigeon
+  m_EditorClassIdentifier: 
+  Kind: 2
+  Name: "\u0413\u043E\u043B\u0443\u0431\u044C"
+  Health: 10
+  WalkSpeed: 0.7
+  RunSpeed: 6
+  IsFlying: 1
+  SightInLight: 10
+  SightInDark: 6
+  StillInLight: 3
+  StillInDark: 2
+  FearRadius: 4
+  Fears: 0000000001000000030000000400000005000000
+  FearOfKinds: 4
+  FleeDistance: {x: 15, y: 35}
+  WakeHour: 6
+  SleepHour: 20
+  Places: 000000000100000002000000
+  RoamRadius: 12
+  RestSeconds: {x: 4, y: 9}
+  EatChance: 0.8
+  FlockSize: {x: 4, y: 8}
+  Flocks: {x: 2, y: 3}
+  Icon: {fileID: 21300000, guid: b54f74b9df8246aa9187f6e2368cc527, type: 3}
+  ClickArea:
+    serializedVersion: 2
+    x: -0.4
+    y: 0
+    width: 0.8
+    height: 0.7
+  FlightShadow: {fileID: 21300000, guid: 8575654d232c4c04a6bffd3a5ba8e8e7, type: 3}
+  Material: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  Coats:
+  - Animations:
+    - Anim: 0
+      Frames:
+      - {fileID: 21300000, guid: b54f74b9df8246aa9187f6e2368cc527, type: 3}
+      - {fileID: 21300000, guid: 4e2a3a42b20c478aa77f4adaca06cf26, type: 3}
+      FrameStep: 0.45
+    - Anim: 1
+      Frames:
+      - {fileID: 21300000, guid: b50857aef998488c95514abcc40bfb54, type: 3}
+      - {fileID: 21300000, guid: f1a734cb65614d7f9bbe4af539f2817a, type: 3}
+      - {fileID: 21300000, guid: 77a33558720d46918a5321a891fddfbc, type: 3}
+      - {fileID: 21300000, guid: aa26221f1c5a4a1581680e60056a77e7, type: 3}
+      FrameStep: 0.078
+    - Anim: 3
+      Frames:
+      - {fileID: 21300000, guid: 37f840b97bec4579b387d1ffa36be94d, type: 3}
+      - {fileID: 21300000, guid: 18f47bb7cf1c4f77bf8d22b1d65a2be2, type: 3}
+      FrameStep: 0.26
+    - Anim: 5
+      Frames:
+      - {fileID: 21300000, guid: c93c1a56b15440f1b9f45be8ed576308, type: 3}
+      - {fileID: 21300000, guid: 92da8b6c322e4401b66270b90a4e4eff, type: 3}
+      - {fileID: 21300000, guid: b5501d55099f4a3d8f9f794f18298348, type: 3}
+      - {fileID: 21300000, guid: 038532741c6e47c4a49211161383e661, type: 3}
+      FrameStep: 0.07
+  - Animations:
+    - Anim: 0
+      Frames:
+      - {fileID: 21300000, guid: 18da9e0e9d294fb388a62aa38cb9aea2, type: 3}
+      - {fileID: 21300000, guid: b7232ae256ef49a88d30cf9f18747f69, type: 3}
+      FrameStep: 0.45
+    - Anim: 1
+      Frames:
+      - {fileID: 21300000, guid: 40a269dd5c0e48369b364c0785261b3d, type: 3}
+      - {fileID: 21300000, guid: 0ade90d7231547b7a178cbf419c96cfc, type: 3}
+      - {fileID: 21300000, guid: 828014d034164297b1374d5dbe74baea, type: 3}
+      - {fileID: 21300000, guid: c0b2c7f053a54e56a10311ea4aedb080, type: 3}
+      FrameStep: 0.078
+    - Anim: 3
+      Frames:
+      - {fileID: 21300000, guid: aa7ba5db32144dd4a7c44d6bc8e4c823, type: 3}
+      - {fileID: 21300000, guid: b78645e205f64de791c7382bd56b4613, type: 3}
+      FrameStep: 0.26
+    - Anim: 5
+      Frames:
+      - {fileID: 21300000, guid: 163480db74704bb9a2f4ffc808d39eb4, type: 3}
+      - {fileID: 21300000, guid: 4ce6bf387d664986aa430bbd77ecde0a, type: 3}
+      - {fileID: 21300000, guid: 6e8191b0cb5246db8d7b41f64870a2e9, type: 3}
+      - {fileID: 21300000, guid: 533c3f85098b456d818a89a91ab3b823, type: 3}
+      FrameStep: 0.07

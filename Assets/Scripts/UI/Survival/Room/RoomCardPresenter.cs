@@ -23,7 +23,6 @@ namespace Survival {
         private readonly INetworkService _network;
         private readonly IFogOfWarService _fog;
         private readonly IOverlayService _overlays;
-        private readonly IDenService _den;
         private readonly IAnomalyService _anomalies;
         private readonly RoomHighlight _highlight;
         private readonly List<Toggle> _panelToggles;
@@ -35,7 +34,7 @@ namespace Survival {
         private bool _isHovered;
 
         public RoomCardPresenter(RoomCardView view, SurvivalUiConfig config, RoomHighlight highlight, IRoomService rooms, IClimateService climate, IInputService input, ISelectionService selection,
-            INetworkService network, IFogOfWarService fog, IOverlayService overlays, IDenService den, IAnomalyService anomalies, IEnumerable<Toggle> panelToggles, IUpdateService updateService) : base(updateService, Interval) {
+            INetworkService network, IFogOfWarService fog, IOverlayService overlays, IAnomalyService anomalies, IEnumerable<Toggle> panelToggles, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
             _config = config;
             _highlight = highlight;
@@ -46,7 +45,6 @@ namespace Survival {
             _network = network;
             _fog = fog;
             _overlays = overlays;
-            _den = den;
             _anomalies = anomalies;
             _panelToggles = panelToggles.ToList();
             _view.Init(Close);
@@ -144,17 +142,10 @@ namespace Survival {
             _view.SetNotes(GetNotes());
         }
 
-        // Чем место опасно: медведь и замеченные аномалии
+        // Чем место опасно: замеченные аномалии
         private List<string> GetNotes() {
-            List<string> notes = new();
-            if (_den.Den == _room && !_den.IsCleared) {
-                notes.Add(Localization.Get("Здесь живёт медведь") + (string.IsNullOrEmpty(_den.StateText) ? "" : ": " + Localization.Get(_den.StateText)));
-                notes.Add(Localization.Get("Привязан к берлоге на {0} %. На нуле уйдёт насовсем", Mathf.CeilToInt(_den.Attachment)));
-            }
-
-            notes.AddRange(_anomalies.Anomalies.Where(a => a.IsKnown && (_room.IsOutdoors ? Vector2.Distance(a.Center, _cell) <= a.Radius : IsInRoom(a.Center)))
-                .Select(a => Localization.Get(_anomalies.GetName(a.Type))));
-            return notes;
+            return _anomalies.Anomalies.Where(a => a.IsKnown && (_room.IsOutdoors ? Vector2.Distance(a.Center, _cell) <= a.Radius : IsInRoom(a.Center)))
+                .Select(a => Localization.Get(_anomalies.GetName(a.Type))).ToList();
         }
 
         private RoomFitData GetFit(Race race, float temperature, float humidity) {

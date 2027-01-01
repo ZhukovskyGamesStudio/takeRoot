@@ -19,7 +19,6 @@ namespace LevelGeneration {
 
         // У домов выше пяти этажей плиты электрические
         private const int MaxWithGas = 5;
-        private const int ZombieDistance = 45;
 
         // Поселенцев каждой расы в начале
         private const int StartGroup = 3;
@@ -1030,10 +1029,6 @@ namespace LevelGeneration {
             Place(settlers.Where(s => s.Race == Race.Plants), Start.Plants);
             Place(settlers.Where(s => s.Race == Race.Robots), Start.Robots);
 
-            foreach (AI.Zombie zombie in Object.FindObjectsByType<AI.Zombie>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
-                zombie.transform.position = ToWorld(FindFarRoad(start.Area.center));
-            }
-
             Transform camera = Camera.main!.transform;
             bool isRobots = ServiceLocator.Container.Single<INetworkService>().MyRace.Value == Race.Robots;
             Vector2 center = Survival.StartPlaces.GetCenter(isRobots ? Start.Robots : Start.Plants);
@@ -1045,10 +1040,6 @@ namespace LevelGeneration {
             foreach (AI.Settler settler in settlers) {
                 settler.transform.position = ToWorld(cells[number++ % cells.Count]);
             }
-        }
-
-        private Vector2Int FindFarRoad(Vector2 from) {
-            return _plan.RoadCells.OrderBy(c => Mathf.Abs(Vector2.Distance(c, from) - ZombieDistance)).First();
         }
 
         private static Vector3 ToWorld(Vector2Int cell) => new(cell.x, cell.y);

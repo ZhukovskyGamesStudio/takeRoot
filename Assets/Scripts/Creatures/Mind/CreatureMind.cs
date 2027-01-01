@@ -42,7 +42,6 @@ namespace Survival {
         public float IgnoreUntil { get; private set; }
         public float NextNap { get; set; }
         public float Health { get; private set; }
-        public int Hurts { get; private set; }
         public bool IsLeaving { get; set; }
         public bool IsGone { get; set; }
 
@@ -238,7 +237,6 @@ namespace Survival {
         }
 
         public void Hurt(AI.Settler settler) {
-            Hurts++;
             World.Senses.Spare(settler, Config.Attack.SpareSeconds);
             World.Wounds.Wound(settler, Config.Attack.Wound, Config.Attack.WoundCause);
         }

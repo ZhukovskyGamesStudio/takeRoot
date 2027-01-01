@@ -21,7 +21,8 @@ namespace Survival {
 
         private Creature _creature;
         private CreatureConfig _config;
-        private SpriteRenderer _view, _snore, _claw;
+        private CreatureCoat _coat;
+        private SpriteRenderer _view, _snore, _claw, _shadow;
         private CreatureAnimation _animation;
         private float _time, _height, _hitTime = float.MaxValue, _runTime = float.MinValue;
         private Vector3 _last;
@@ -36,6 +37,7 @@ namespace Survival {
             CreatureBody body = root.AddComponent<CreatureBody>();
             body._creature = creature;
             body._config = config;
+            body._coat = config.GetCoat(creature.Number);
             body._last = position;
             body._view = body.AddRenderer("View", 0);
             if (config.Snore is { Length: > 0 }) {
@@ -46,6 +48,12 @@ namespace Survival {
                 body._claw = body.AddRenderer("Claw", 2);
                 body._claw.sprite = config.Claw;
                 body._claw.enabled = false;
+            }
+
+            if (config.FlightShadow != null) {
+                body._shadow = body.AddRenderer("Shadow", -1);
+                body._shadow.sprite = config.FlightShadow;
+                body._shadow.enabled = false;
             }
 
             BoxCollider2D click = root.AddComponent<BoxCollider2D>();
@@ -105,7 +113,11 @@ namespace Survival {
 
         // Нет своего рисунка — берёт похожий
         private CreatureAnimation Find(CreatureAnim anim) {
-            foreach (CreatureAnimation animation in _config.Animations) {
+            if (_coat == null) {
+                return null;
+            }
+
+            foreach (CreatureAnimation animation in _coat.Animations) {
                 if (animation.Anim == anim && animation.Frames.Length > 0) {
                     return animation;
                 }
@@ -153,6 +165,10 @@ namespace Survival {
 
             _height = Mathf.MoveTowards(_height, _creature.State == CreatureState.Flying ? FlightHeight : 0f, ClimbSpeed * Time.deltaTime);
             _view.sortingOrder = _height > 0f ? FlightOrder : 0;
+            if (_shadow != null) {
+                _shadow.enabled = _height > 0f;
+                _shadow.flipX = _view.flipX;
+            }
         }
 
         private void ShowClaw(float sinceHit) {

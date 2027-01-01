@@ -120,9 +120,9 @@ public class TacticalService : ITacticalService, IUpdatable {
 
 	private void OrderAtCursor(AI.Settler settler) {
 		Vector2 cursor = _input.GetWorldMousePosition();
-		AI.Zombie zombie = _physics.Raycast<AI.Zombie>(cursor, Vector2.zero);
-		if (zombie != null) {
-			settler.SetTacticalTargetServerRpc(zombie.Position);
+		AttackTarget enemy = _physics.Raycast<AttackTarget>(cursor, Vector2.zero);
+		if (enemy != null) {
+			settler.SetTacticalTargetServerRpc(enemy.Position);
 			OnOrderGiven?.Invoke(cursor, true);
 			return;
 		}

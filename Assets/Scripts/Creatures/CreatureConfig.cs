@@ -84,11 +84,11 @@ namespace Survival {
         public Vector2Int FlockSize = Vector2Int.one;
         public float FlockSpread = 2.5f;
 
-        [Header("Сколько стай держится на карте")]
+        // Сколько стай в городе сначала, больше верхнего не бывает
         public Vector2Int Flocks;
         public int FromDay = 1;
 
-        // Вместо ушедших приходят новые через столько часов
+        // Через столько часов с края карты приходят новые
         public Vector2 ArrivalHours = new(12f, 36f);
 
         [Header("Повадки")]
@@ -106,13 +106,20 @@ namespace Survival {
         [Header("Рисунки")]
         public Sprite Icon;
         public Material Material;
-        public List<CreatureAnimation> Animations = new();
         public bool IsDrawnLookingLeft;
         public Rect ClickArea = new(-0.5f, 0f, 1f, 1f);
         public Sprite Track, SideTrack, Claw;
         public Sprite[] Snore;
         public Vector2 Ear;
 
+        // Остаётся на земле, пока летит
+        public Sprite FlightShadow;
+
+        // Последним: этот список собирает Tools/ArtGeneration/creature_frames.py по именам файлов
+        public List<CreatureCoat> Coats = new();
+
+        // У каждого свой окрас, одинаковый у обоих игроков
+        public CreatureCoat GetCoat(int number) => Coats.Count == 0 ? null : Coats[number % Coats.Count];
         public bool IsSleeper => !Mathf.Approximately(WakeHour, SleepHour) || NapEvery > 0f;
     }
 

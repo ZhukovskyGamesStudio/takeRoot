@@ -34,7 +34,7 @@ public class SelectionServicePresenter : IDisposable, IUpdatable {
                 _infoPanelView.SetData((InfoDataCombined)data);
             }
           
-        } else if (selectable is CommandTargetSelectable or SwitchPanel or Survival.Sleeper) {
+        } else if (selectable is CommandTargetSelectable or SwitchPanel or Survival.Sleeper or Survival.CreatureSelectable) {
             _settlerPanel.gameObject.SetActive(false);
             _infoPanelView.gameObject.SetActive(selectable != null);
             _infoPanelView.SetData((InfoDataCombined)selectable.GetData(_networkService.MyRace.Value));
@@ -46,6 +46,14 @@ public class SelectionServicePresenter : IDisposable, IUpdatable {
 
     public void Update() {
         if(_settlerPanel.gameObject.activeSelf) _settlerPanel.UpdateData();
+        // Существо занято то одним, то другим, а пропав, уносит с собой и карточку
+        if (_selection.SelectedReactive.Value is Survival.CreatureSelectable creature) {
+            if (creature == null) {
+                _selection.SelectedReactive.Value = null;
+            } else if (creature.HasNews) {
+                _infoPanelView.SetData((InfoDataCombined)creature.GetData(_networkService.MyRace.Value));
+            }
+        }
     }
 
     public void Unselect() {

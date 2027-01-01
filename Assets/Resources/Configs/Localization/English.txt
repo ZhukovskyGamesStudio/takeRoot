@@ -106,7 +106,6 @@
 Нервный срыв	Breakdown
 Вдохновение	Inspiration
 Кто-то приближается!	Someone is coming!
-Зомби рядом: {0}	Zombies nearby: {0}
 Хотят пить	Thirsty
 Разряжаются	Running out of charge
 Валятся с ног	Exhausted
@@ -534,7 +533,6 @@
 запас воды	water supply
 запас заряда	charge supply
 Пережить зиму	Survive the winter
-Прогнать медведя	Drive the bear away
 Никого не осталось	Nobody is left
 Осмотреться	Look around
 Прожито дней: {0}	Days lived: {0}
@@ -776,54 +774,53 @@
 Затаиться (X)	Lie low (X)
 Толпа рядом	The crowd is near
 Толпа через {0}	Crowd in {0}
-Здесь живёт медведь	A bear lives here
-Привязан к берлоге на {0} %. На нуле уйдёт насовсем	Attached to the den by {0}%. At zero it leaves for good
+Толпа через {0} ч	Crowd in {0} h
+Толпа прошла	The crowd has passed
+Дверь выломана	A door was broken down
+{0} рядом	{0} nearby
+{0} рычит	{0} growls
+{0} в ловушке	{0} trapped
+Человек	Human
+Медведь	Bear
+Голубь	Pigeon
+Кошка	Cat
+Собака	Dog
+Лось	Moose
 ранен	wounded
 {0}: срыв	{0}: breakdown
 {0}: вдохновение	{0}: inspired
 Аномалия «{0}»	Anomaly: {0}
-Берлога рядом. Медведь спит: не шумите	The den is close. The bear is asleep: keep quiet
-Берлога рядом. Хозяин где-то поблизости	The den is close. Its owner is somewhere near
 Бродит	Roaming
+Отдыхает	Resting
+Идёт за своими	Following the others
+Прислушивается	Listening
+Идёт проверить	Going to check
+Осматривается	Looking around
+Учуял еду	Smells food
+Убегает	Running away
+Летит	Flying
+Бьёт	Striking
 В ловушке	Trapped
-Великан выломал дверь. Проём теперь открыт для всех	A giant broke the door. Anyone can walk in now
 Гонится	Chasing
 Ест	Eating
 Жарка	Scorcher
 Злится	Angry
 Зыбь	Ripple
-Идёт на шум	Heading for a noise
 Идёт спать	Going to sleep
-Медведь вышел из берлоги	The bear has left its den
-Медведь отстал	The bear gave up the chase
-Медведь попался в ловушку! Вырвется — уйдёт из этих мест	The bear is trapped! Once free, it will leave for good
-Медведь проснулся голодным и ищет еду по всей округе	The bear woke up hungry and searches the whole area for food
-Медведь рычит: уходите, пока он только предупреждает	The bear growls: leave while it is only a warning
-Медведь учуял приманку	The bear smells the bait
-Медведь ушёл насовсем. Берлога ваша!	The bear is gone for good. The den is yours!
-Медведю всё меньше нравится берлога: {0}. Держится на {1}%	The bear likes its den less and less: {0}. Attachment {1}%
 Оглушён	Stunned
 Отбой: можно выходить	All clear: you can come out
 У аномалии что-то появилось	Something appeared near an anomaly
-Принюхивается	Sniffing
-Рядом берлога медведя. Там много добра, но пока туда лучше не ходить	There is a bear den nearby. It is full of goods, but better stay away for now
 Спит	Asleep
 Спячка	Hibernating
-Толпа идёт. Сидите тихо, она пройдёт мимо	The crowd is here. Stay quiet and it will pass
-Толпа прошла мимо и никого не заметила	The crowd passed by and noticed no one
-Толпа прошла. Осмотрите раненых	The crowd has passed. Check the wounded
 Успокаивается	Calming down
 Уходит	Leaving
-Учуял приманку	Smells bait
-Через {0} ч мимо пройдёт толпа великанов. Спрячьтесь, погасите свет и не шумите	A crowd of giants will pass by in {0} h. Hide, put out the lights and keep quiet
-Шум разбудил медведя	Noise woke the bear
 Электра	Electra
 болит рана	wound hurts
 бусина успокаивает	the bead is calming
 вляпался в студень	stepped into the jelly
 время здесь тянется	time drags here
 задел медведь	hit by the bear
-здесь ловушки	there are traps here
+лягнул лось	kicked by a moose
 искра мешает спать	the spark keeps me awake
 искра подмигивает	the spark winks
 испугался великана	scared by a giant
@@ -833,12 +830,8 @@
 снится лёд	dreaming of ice
 снится пожар	dreaming of fire
 схватил великан	grabbed by a giant
-сытнее вдали от неё	food is better far from it
-там светло даже ночью	it is light there even at night
-там стало холодно	it got cold in there
 уголёк греет душу	the ember warms the soul
 ударило током	got an electric shock
-шумят и не дают спать	noise keeps it awake
 приманка	bait
 медведь уходит на запах	the bear follows the smell
 большая ловушка	big trap

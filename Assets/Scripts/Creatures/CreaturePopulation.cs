@@ -4,7 +4,7 @@ using LevelGeneration;
 using UnityEngine;
 
 namespace Survival {
-    // Кто живёт в городе. Первых расставляет по сиду города, вместо ушедших приходят новые с края карты
+    // Кто живёт в городе. Первых расставляет по сиду города, потом новые приходят с края карты
     public class CreaturePopulation {
         // Сцена и сеть поднимаются не сразу
         private const float StartDelay = 1.5f, CheckInterval = 2f;
@@ -101,7 +101,7 @@ namespace Survival {
         }
 
         private void Replenish(CreatureConfig config, List<Flock> flocks) {
-            if (flocks.Count >= config.Flocks.x) {
+            if (flocks.Count >= config.Flocks.y) {
                 _arrivals.Remove(config);
                 return;
             }

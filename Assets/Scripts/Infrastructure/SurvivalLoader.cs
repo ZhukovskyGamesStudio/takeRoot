@@ -67,7 +67,7 @@ namespace Survival {
             IConfigsProvider configs = Single<IConfigsProvider>();
             GameClock time = Single<GameClock>();
             ColonyState colony = new(configs.Get<GoalsConfig>(), Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse);
-            GoalBook book = _district == null ? null : new GoalBook(configs.Get<GoalsConfig>(), colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), Single<IResearchService>(), time);
+            GoalBook book = _district == null ? null : new GoalBook(configs.Get<GoalsConfig>(), colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IResearchService>(), time);
             _services.RegisterSingle<IGoalService>(new GoalService(book, Single<INetworkService>(), Single<IUpdateService>(), Single<ISharingService>()));
             _services.RegisterSingle<IGuestService>(new GuestService(configs.Get<PopulationConfig>(), Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>(), _district?.Start, time));
         }

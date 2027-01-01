@@ -6,9 +6,12 @@ namespace Survival {
     public class CreatureSelectable : Selectable {
         private Creature _creature;
         private MainInfoData _info;
+        private CreatureState _shown;
         private IFogOfWarService _fog;
 
         private Creature Creature => _creature ??= GetComponent<CreatureBody>().Creature;
+        // Занялся другим, чем написано на карточке
+        public bool HasNews => Creature.State != _shown;
         public override bool IsVisible => (_fog ??= ServiceLocator.Container.Single<IFogOfWarService>()).IsOpened(Creature.Cell);
 
         public override object GetData(Race race) {
@@ -18,7 +21,8 @@ namespace Survival {
                 _info.Icon = Creature.Config.Icon;
             }
 
-            _info.Description = Creature.State.GetText();
+            _shown = Creature.State;
+            _info.Description = _shown.GetText();
             return new InfoDataCombined { MainInfoData = _info };
         }
 

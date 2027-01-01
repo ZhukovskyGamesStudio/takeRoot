@@ -10,8 +10,5 @@ namespace Survival {
 
         // Что даст разборка: материалы зависят от мебели
         void Dismantle(GridObject target, AI.Settler settler);
-
-        // Добавить добычу в случайные ёмкости комнаты, например богатства берлоги
-        void Enrich(Room room, ResourceType type, int amount);
     }
 }

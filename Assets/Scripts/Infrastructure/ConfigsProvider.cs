@@ -17,6 +17,7 @@ public class ConfigsProvider : IConfigsProvider {
         AddAll<FarmingPlantConfig>("FarmingPlants");
         AddAll<BuildingRecipeConfig>("BuildingRecipes");
         AddAll<OccurenceConfig>("Occurencies");
+        AddAll<CreatureConfig>("Creatures");
 
         Add<ResourcesTable>();
         Add<ResourcesConfig>();
@@ -40,7 +41,6 @@ public class ConfigsProvider : IConfigsProvider {
         AddSurvival<LootConfig>();
         AddSurvival<CityDecayConfig>();
         AddSurvival<PopulationConfig>();
-        AddSurvival<DenConfig>();
         AddSurvival<CrowdConfig>();
         AddSurvival<AnomalyConfig>();
         AddSurvival<SurvivalUiConfig>();

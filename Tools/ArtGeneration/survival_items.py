@@ -441,33 +441,9 @@ def bear_claw():
     pixels.save(c.image(), f"{OUT}/Danger/bear_claw.png")
 
 
-def bear_mark():
-    """Значок берлоги: морда медведя на тёмной плашке с жёлтой каймой."""
-    c = Sheet(26, 26)
-    ring = c.fill(oval(13, 13, 12, 12), "e2b23c")
-    c.edge(ring, "2a2119", "2a2119")
-    c.fill(oval(13, 13, 10, 10), "2b2723")
-    fur, low, line = "9a6b41", "7c5232", "1d1511"
-    ears = any_of(oval(6.5, 7.2, 3, 3), oval(19.5, 7.2, 3, 3))
-    face = any_of(ears, oval(13, 13.5, 7.5, 6.8))
-    cells = c.fill(face, fur)
-    for x, y in cells:
-        if abs(x - 12.5) + (y - 13) * 1.2 > 8.5:
-            c.dot(x, y, low)
-    c.rect(6, 6, 7, 7, "4c3020")
-    c.rect(18, 6, 19, 7, "4c3020")
-    c.fill(oval(13, 16.8, 4, 3.2), "d3ac74")
-    c.rect(11, 14, 14, 15, line)
-    c.rect(12, 16, 13, 16, line)
-    c.dots(line, (12, 17), (13, 17), (11, 18), (14, 18))
-    c.rect(8, 11, 9, 12, line)
-    c.rect(16, 11, 17, 12, line)
-    pixels.save(c.image(), f"{OUT}/Danger/Bear/bear_mark.png")
-
-
 ITEMS = {"germinator": germinator, **{f"sprout_{i}": (lambda i=i: sprout(i)) for i in range(4)}, "sprout_withered": sprout_withered,
          "repair_stand": repair_stand, **{f"spark_{i}": (lambda i=i: spark(i)) for i in range(4)},
-         "bait": bait, "trap_set": lambda: trap(False), "trap_sprung": lambda: trap(True), "bear_track": bear_track, "bear_track_side": lambda: bear_track(True), "bear_mark": bear_mark, "bear_claw": bear_claw}
+         "bait": bait, "trap_set": lambda: trap(False), "trap_sprung": lambda: trap(True), "bear_track": bear_track, "bear_track_side": lambda: bear_track(True), "bear_claw": bear_claw}
 
 if __name__ == "__main__":
     for item in sys.argv[1:] or ITEMS:

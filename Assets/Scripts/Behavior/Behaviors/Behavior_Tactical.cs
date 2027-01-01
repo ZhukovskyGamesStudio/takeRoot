@@ -9,10 +9,6 @@ namespace AI.Behaviors {
 			var data = settler.Data.tactical;
 			var attack = new Sequence()
 				.AddChild(new Conditional(() => data.Target))
-				.AddChild(new Action_PickPosNearZombie(settler))
-				.AddChild(new ConditionalAction()
-					.Do(new Action_TacticalMove(settler))
-					.While(() => data.HasTacticalMovePos && data.Target && data.TacticalMovePos == data.Target.Position))
 				.AddChild(new Action_TacticalAttack(settler));
 
 			var move = new ConditionalAction()
