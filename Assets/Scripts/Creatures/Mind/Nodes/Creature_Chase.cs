@@ -65,7 +65,7 @@ namespace Survival {
                     Vector2Int cell = prey + new Vector2Int(x, y);
                     // Вплотную не подходит: морда легла бы на поселенца
                     int distance = x * x + y * y;
-                    if (Mathf.Abs(x) >= StrikePlaces[0].x && distance < bestDistance && Mind.Walker.CanStand(cell) && World.Map.IsOutdoors(cell)) {
+                    if (Mathf.Abs(x) >= StrikePlaces[0].x && distance < bestDistance && Mind.Walker.CanStand(cell) && (Mind.IsAnyHouse ? World.Map.IsReachable(cell) : World.Map.IsOutdoors(cell))) {
                         best = cell;
                         bestDistance = distance;
                     }
