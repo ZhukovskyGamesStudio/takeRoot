@@ -21,6 +21,16 @@ namespace LevelGeneration {
         public TileBase Floor { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Полы квартир, частных домов и подъездов. У остальных построек пол записан в стиле")]
+        public AYellowpaper.SerializedCollections.SerializedDictionary<FloorType, TileBase> Floors { get; private set; } = new();
+
+        [field: SerializeField]
+        public ThresholdTiles MetalThreshold { get; private set; }
+
+        [field: SerializeField]
+        public ThresholdTiles WoodenThreshold { get; private set; }
+
+        [field: SerializeField]
         public TileBase InnerWall { get; private set; }
 
         [field: SerializeField]

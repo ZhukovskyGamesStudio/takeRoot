@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3368430511757296118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Lintel
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 2b235aedb52c4cee9cd8f3e8ec79f63d, type: 3}
+  - {fileID: 21300000, guid: e1f1bb618c6d4fe1a90e72949b942aca, type: 3}
+  - {fileID: 21300000, guid: 22b11aaca6df4418bf7a6898fcad355d, type: 3}
+  - {fileID: 21300000, guid: 3ed2a8644a774ad78d252f48814c448a, type: 3}
+  _width: 4
+--- !u!114 &-693911672158957606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Wall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 6b35edf59bb44b44857b796d52dba54a, type: 3}
+  - {fileID: 21300000, guid: 9827dcbc951642eda521991b0349295f, type: 3}
+  - {fileID: 21300000, guid: 4f2cef9b749f4ecea4574558a4e7fd3e, type: 3}
+  - {fileID: 21300000, guid: 18e08b680d6b4a84ab2e62dc4085a5c0, type: 3}
+  _width: 4
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6d4d528fb7fde341bd67e2483567c3a, type: 3}
+  m_Name: paint_mint
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.Wallpaper
+  <Wall>k__BackingField: {fileID: -693911672158957606}
+  <Lintel>k__BackingField: {fileID: -3368430511757296118}
+  <UpperWall>k__BackingField: {fileID: 0}
+  <UpperLintel>k__BackingField: {fileID: 0}

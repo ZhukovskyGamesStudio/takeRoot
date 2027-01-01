@@ -7,16 +7,20 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace Survival {
-    // Числа в текстах берутся из настроек игры: {MoodConfig.Sad}, {MoodConfig.SadSpeed:0%}, у зверей и людей по виду: {Bear.TrapHours}. Поменялся баланс — поменялась и страница
+    // Числа в текстах берутся из настроек игры: {MoodConfig.Sad}, {MoodConfig.SadSpeed:0%}, у зверей, людей и растений грядки по виду: {Bear.TrapHours}, {Potato.Needs.WitherHours}. Поменялся баланс — поменялась и страница
     public class GuideValues {
         private static readonly Regex _pattern = new(@"\{(\w+)\.([\w.]+)(?::([^}]+))?\}");
 
         private readonly Dictionary<string, ScriptableObject> _configs;
 
-        public GuideValues(IEnumerable<CreatureConfig> creatures, params ScriptableObject[] configs) {
+        public GuideValues(IEnumerable<CreatureConfig> creatures, IEnumerable<FarmingPlantConfig> plants, params ScriptableObject[] configs) {
             _configs = configs.ToDictionary(c => c.GetType().Name);
             foreach (CreatureConfig creature in creatures) {
                 _configs[creature.Kind.ToString()] = creature;
+            }
+
+            foreach (FarmingPlantConfig plant in plants) {
+                _configs[plant.PlantType.ToString()] = plant;
             }
         }
 

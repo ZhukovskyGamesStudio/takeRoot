@@ -11,18 +11,35 @@ public class Storage : NetworkBehaviour, IServicedFurniture {
     [SerializeField]
     private int _slotCapacity = 50;
 
+    // Связка: меньше этого ради приоритета не переносят
+    private const int BundleShare = 10;
+
     private readonly Dictionary<ResourceType, int> _incoming = new();
     private readonly Dictionary<ResourceType, StoredResource> _sources = new();
 
     private GridObject _gridObject;
     private Health _health;
     private IStorageService _storages;
+    private IStorageFilter _filter;
+
+    // Выбор игроков. Меняют его через IStorageService, у нового ящика не запрещено ничего
+    public ResourceSet Forbidden { get; set; }
+    public StoragePriority Priority { get; set; } = StoragePriority.Normal;
+
+    // У станка хранилище своё, его не настраивают
+    public bool IsShared => _storages != null;
+    public int Bundle => Mathf.Max(1, _slotCapacity / BundleShare);
+    public IEnumerable<ResourceType> StoredTypes => StorageData.Resources.Where(s => s.Amount > 0).Select(s => s.ResourceType).Distinct();
 
     public override void OnNetworkSpawn() {
         base.OnNetworkSpawn();
         // Станки складывают в Storage сырьё под рецепт, общим складом они не являются
         if (TryGetComponent(out CraftingStation _)) {
             return;
+        }
+
+        if (TryGetComponent(out _filter)) {
+            Priority = _filter.DefaultPriority;
         }
 
         _gridObject = GetComponent<GridObject>();
@@ -43,8 +60,9 @@ public class Storage : NetworkBehaviour, IServicedFurniture {
         }
     }
 
-    // Склад нарочно для таких вещей: сначала несут в него
-    public bool IsMeantFor(ResourceType type) => TryGetComponent(out IStorageFilter filter) && filter.Accepts(type);
+    // Поместится ли такое сюда вообще, что бы игроки ни выбрали
+    public bool CanHold(ResourceType type) => _filter == null || _filter.Accepts(type);
+    public bool Accepts(ResourceType type) => CanHold(type) && !Forbidden.Contains(type);
 
     public Vector3? GetInteractPos(IMovable mover) {
         return _gridObject.GetNeighborFreeTile(pos => mover.HasPath(pos));
@@ -54,7 +72,7 @@ public class Storage : NetworkBehaviour, IServicedFurniture {
         return StorageData.Resources.Where(s => s.ResourceType == type).Sum(s => s.Amount);
     }
 
-    public IResourceSource GetSource(ResourceType type) {
+    public StoredResource GetSource(ResourceType type) {
         if (!_sources.TryGetValue(type, out StoredResource source)) {
             source = new StoredResource(this, type);
             _sources.Add(type, source);
@@ -65,7 +83,7 @@ public class Storage : NetworkBehaviour, IServicedFurniture {
 
     // Сколько ещё влезет с учётом того, что уже несут сюда
     public int GetFreeSpace(ResourceType type) {
-        if (TryGetComponent(out IStorageFilter filter) && !filter.Accepts(type)) {
+        if (!Accepts(type)) {
             return 0;
         }
 

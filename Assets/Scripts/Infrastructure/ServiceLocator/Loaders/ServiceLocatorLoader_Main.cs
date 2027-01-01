@@ -91,7 +91,7 @@ public class ServiceLocatorLoader_Main {
 
         _services.RegisterSingle<IRaceService>(new RaceService(_services.Single<INetworkService>()));
 
-        _services.RegisterSingle<IStorageService>(new StorageService());
+        _services.RegisterSingle<IStorageService>(new StorageService(_services.Single<ISharingService>()));
         _services.RegisterSingle<IResourceManager>(new ResourcesManager(_services.Single<IConfigsProvider>(), _services.Single<IGridService>(),_services.Single<INetworkService>(), _services.Single<IStorageService>()));
         _services.RegisterSingle<ILevelGenerationService>(new LevelGenerationService(_services.Single<INetworkService>(), _services.Single<IResourceManager>(), _services.Single<IGridService>(), district, _services.Single<IPartnerService>()));
         _services.RegisterSingle<ICraftingService>(new CraftingService());

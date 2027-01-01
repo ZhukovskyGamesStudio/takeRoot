@@ -26,7 +26,11 @@ namespace AI.Behaviors {
                 .AddChild(new Sequence()
                     .AddChild(new Action_TryFindTap(settler))
                     .AddChild(new ConditionalAction().Do(new Action_MoveToPos(settler)).While(() => settler.Data.targets.Tap != null))
-                    .AddChild(new Action_DrinkFromTap(settler)));
+                    .AddChild(new Action_DrinkFromTap(settler)))
+                .AddChild(new Sequence()
+                    .AddChild(new Action_TryFindOpenWater(settler))
+                    .AddChild(new ConditionalAction().Do(new Action_MoveToPos(settler)).While(() => settler.Data.targets.OpenWater != null))
+                    .AddChild(new Action_DrinkOpenWater(settler)));
 
             AddChild(drinkBehaviour);
         }

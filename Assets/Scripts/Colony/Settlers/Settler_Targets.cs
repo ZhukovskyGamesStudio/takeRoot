@@ -16,6 +16,8 @@ namespace AI {
 		[NonSerialized]
 		public IChargingPlace ElectricitySource;
 		public HouseTap Tap;
+		[NonSerialized]
+		public UnityEngine.Vector2Int? OpenWater;
 		public ResearchStation ResearchStation;
 	}
 }

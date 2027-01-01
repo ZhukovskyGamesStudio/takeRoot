@@ -180,9 +180,12 @@ public class WarningsService : IWarningsService, IUpdatable {
     private WarningData GetStorageProblem(List<AI.Settler> settlers) {
         // Без склада мешает только то, что велели отнести. Со складом носят и сами, всё подряд
         bool hasStorage = _storages.Storages.Count > 0;
-        Resource homeless = _resources.ResourcesOnGround.FirstOrDefault(r => r != null && (hasStorage ? _storages.Storages.All(s => s.GetFreeSpace(r.Type) == 0) : r.CommandTarget.Data.CurrentJob == JobType.Transport));
-        return homeless == null ? null : new WarningData { Message = hasStorage ? "На складе нет места" : "Нет склада", Position = homeless.transform.position };
+        Resource homeless = _resources.ResourcesOnGround.FirstOrDefault(r => r != null && (IsAccepted(r) ? _storages.Storages.All(s => s.GetFreeSpace(r.Type) == 0) : r.CommandTarget.Data.CurrentJob == JobType.Transport));
+        return homeless == null ? null : new WarningData { Message = !hasStorage ? "Нет склада" : IsAccepted(homeless) ? "На складе нет места" : "Нет ящика под эту вещь", Position = homeless.transform.position };
     }
+
+    // Игроки могли запретить такое во всех ящиках: тогда вещь лежит на полу по их же воле
+    private bool IsAccepted(Resource resource) => _storages.Storages.Any(s => s.Accepts(resource.Type));
 
     // Что уже принесли к чертежу, знает только хост
     private WarningData GetMissingMaterials(List<AI.Settler> settlers) {

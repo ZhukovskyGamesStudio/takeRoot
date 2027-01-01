@@ -19,7 +19,7 @@ namespace AI.Node.Jobs {
 			}
 
 			IResourceSource resourceOnGround = blueprint.GetMissingResources()
-				.Select(missing => _resourceManager.FindReachableResource(missing, _settler.Mover, blueprint.GetMissingAmount(missing)))
+				.Select(missing => _resourceManager.FindReachableResource(missing, _settler.Mover, blueprint.GetMissingAmount(missing), blueprint.transform.position))
 				.FirstOrDefault(resource => resource != null);
 			if (resourceOnGround == null) {
 				return BTNodeState.Failure;

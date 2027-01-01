@@ -215,7 +215,7 @@ namespace Survival {
 
         private void ChangeGround(float hours) {
             float temperature = OutdoorTemperature;
-            bool isRain = _weather.Value is WeatherType.Rain or WeatherType.Downpour or WeatherType.CopperRain;
+            bool isRain = _weather.Value.IsRain();
             float snow = temperature > FreezingSnow ? 0f : _weather.Value switch {
                 WeatherType.Snow => _config.SnowPerHour,
                 WeatherType.Blizzard => _config.BlizzardPerHour,

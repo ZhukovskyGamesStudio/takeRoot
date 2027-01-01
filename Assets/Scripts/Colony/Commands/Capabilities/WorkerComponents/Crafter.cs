@@ -36,6 +36,10 @@ public class Crafter : MonoBehaviour, ICrafter {
 				break;
 			}
 
+			if (craftingStation.NeedsWater && !GetComponent<IWaterer>().TryTake(craftingStation)) {
+				continue;
+			}
+
 			craftingStation.Craft();
 			MakeNoise(craftingStation);
 		}

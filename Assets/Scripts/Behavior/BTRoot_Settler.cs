@@ -150,7 +150,8 @@ namespace AI {
                 .Add(WorkType.Build, new Job_Build(settler, building))
                 .Add(WorkType.Craft, new Job_HaulResourceForCrafting(settler, crafting, resources))
                 .Add(WorkType.Build, new Job_HaulResourceForBuilding(settler, building, resources))
-                .Add(WorkType.Haul, new Job_HaulToStorage(settler, resources, storages, r => !r.CommandTarget.Data.Reserved));
+                .Add(WorkType.Haul, new Job_HaulToStorage(settler, resources, storages, r => !r.CommandTarget.Data.Reserved))
+                .Add(WorkType.Haul, Job_HaulToStorage.CreateSorting(settler, resources, storages, r => !r.CommandTarget.Data.Reserved));
         }
 
         public void SyncMode() {

@@ -16,6 +16,6 @@ namespace AI.Node.Jobs {
             AddChild(new Action_Plant(settler));
         }
 
-        private bool CanBePlanted(FarmingPlot plot) => plot && plot.PlantState == FarmingPlantState.WaitingForPlanting;
+        private bool CanBePlanted(FarmingPlot plot) => plot && plot.NeedsPlanting();
     }
 }

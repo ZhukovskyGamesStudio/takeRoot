@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using GameResources;
+using Survival;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "FarmingPlantConfig", menuName = "Scriptable Objects/FarmingPlantConfig", order = 0)]
@@ -19,6 +20,10 @@ public class FarmingPlantConfig : ScriptableObject {
     
     [field: SerializeField]
     public List<ResourcesData> DropOnHarvest { get; set; }
+
+    // Тепло, свет и вода, которых хочет растение
+    [field: SerializeField]
+    public PlantNeeds Needs { get; private set; } = new();
 
     public Sprite GetGrowthSpriteByLevel(float growthLevel) {
         int i = 0;

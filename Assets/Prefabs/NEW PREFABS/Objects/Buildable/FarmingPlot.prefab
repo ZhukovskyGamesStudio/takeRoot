@@ -337,13 +337,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22ceae3cbda7c5e4e8b1da001baa3f39, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  DryThreshold: 0.3
   GrowThreshold: 1
   _plotView: {fileID: 7016887509213591159}
   _plantView: {fileID: 1397815084482849624}
   _wateredSprite: {fileID: 21300000, guid: df6dadd0097b00c4080bec5e8e3dad7e, type: 3}
   _drySprite: {fileID: 21300000, guid: 4d1375bb5d67e08489bb29479d56d2a2, type: 3}
   _blueprintColor: {r: 0, g: 0, b: 1, a: 1}
+  _witheredColor: {r: 1, g: 0.5, b: 0.3, a: 1}
   PlantType: 0
   PlantState: 0
   GrowingLevel: 0

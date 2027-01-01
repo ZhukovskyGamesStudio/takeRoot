@@ -14,7 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.HouseStyle
   _wallpaper: {fileID: 0}
   _roomWallpapers:
-    _serializedList: []
+    _serializedList:
+    - Key: 13
+      Value: {fileID: 11400000, guid: 238439255a8148409ad9da15712369b3, type: 2}
+    - Key: 34
+      Value: {fileID: 11400000, guid: 238439255a8148409ad9da15712369b3, type: 2}
   _floor: {fileID: 11400000, guid: 82726aecbfad0524cb022ea020848966, type: 2}
   _roomFloors:
     _serializedList: []

@@ -59,7 +59,7 @@ namespace AI {
         }
 
         private bool IsGoingToEat() {
-            return Data.targets.Cooler || Data.targets.Tap || Data.targets.ElectricitySource.Exists();
+            return Data.targets.Cooler || Data.targets.Tap || Data.targets.OpenWater != null || Data.targets.ElectricitySource.Exists();
         }
 
         // Умирает от жажды или без заряда, а до воды или розетки дойти можно
@@ -71,7 +71,7 @@ namespace AI {
             }
 
             return _settler.Race == Race.Plants
-                ? Action_TryFindCoolerWithWater.TryFind(_settler, out _, out _) || Action_TryFindTap.TryFind(_settler, out _, out _)
+                ? Action_TryFindCoolerWithWater.TryFind(_settler, out _, out _) || Action_TryFindTap.TryFind(_settler, out _, out _) || Action_TryFindOpenWater.TryFind(_settler, out _)
                 : Action_TryFindElectricitySource.TryFind(_settler, out _, out _);
         }
 

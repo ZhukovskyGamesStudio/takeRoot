@@ -14,7 +14,7 @@ namespace LevelGeneration {
     // Заменяет нарисованный город сгенерированным районом. Работает до построения карты проходимости,
     // поэтому остальная игра не отличает такой уровень от обычного
     public class DistrictBuilder : IBuiltDistrict {
-        private const int HouseFloorOrder = -95, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
+        private const int HouseFloorOrder = -95, ThresholdOrder = -94, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
         private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
 
         // У домов выше пяти этажей плиты электрические
@@ -91,7 +91,8 @@ namespace LevelGeneration {
         private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
         private readonly Transform _grid;
         private readonly Transform _root;
-        private readonly Tilemap _houseFloors, _wallpapers;
+        private readonly Tilemap _houseFloors, _thresholds, _wallpapers;
+        private readonly WallpaperPlanner _wallpaperPlanner = new();
         private readonly YardBuilder _yards;
         private readonly UtilityNodesBuilder _nodes;
 
@@ -109,6 +110,8 @@ namespace LevelGeneration {
             _root = new GameObject("District").transform;
             _houseFloors = CreateTilemap("HouseFloors", TilemapType.Floor);
             _houseFloors.GetComponent<TilemapRenderer>().sortingOrder = HouseFloorOrder;
+            _thresholds = CreateTilemap("Thresholds", TilemapType.Floor);
+            _thresholds.GetComponent<TilemapRenderer>().sortingOrder = ThresholdOrder;
             _wallpapers = CreateWallpapers();
             _yards = new YardBuilder(config, _root);
             Utilities = new DistrictUtilities(_plan.Networks);
@@ -288,6 +291,7 @@ namespace LevelGeneration {
             HouseStyle style = GetStyle(house);
             bool isConcrete = !house.Plan.IsPrivate;
             GridObject stairs = isConcrete ? _config.ApartmentStairs : _config.Stairs, opening = isConcrete ? _config.ApartmentStairsOpening : _config.StairsOpening;
+            FloorPlanner.Plan(house, style.Age);
             DrawStorey(house.Plan, house, 0);
             _yards.SetOnGround(house);
             foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
@@ -775,12 +779,60 @@ namespace LevelGeneration {
 
         private void LayFloors(HousePlan plan, Vector2Int position, PlacedHouse house, IEnumerable<Vector2Int> cells) {
             foreach (Vector2Int cell in cells) {
-                RoomPlan room = plan.GetRoom(cell);
-                TileBase floor = room == null ? GetStyle(house, plan, FindRoomNear(plan, cell)).DefaultFloor : GetStyle(house, plan, room).GetFloor(room.Type);
-                if (floor != null) {
-                    _houseFloors.SetTile((Vector3Int)(cell + position), floor);
+                LayFloor(cell + position, GetFloor(house, plan, FindRoomNear(plan, cell)));
+            }
+
+            foreach (PassagePlan passage in plan.Passages) {
+                // Дверь стоит на ближнем краю клетки, поэтому до неё доходит пол дальней комнаты. В боковой стене так же идёт пол левой
+                Vector2Int side = passage.IsInHorizontalWall ? Vector2Int.up : Vector2Int.left;
+                RoomPlan room = plan.GetRoom(passage.Area.position + side), other = plan.GetRoom(passage.Area.position - side);
+                if (room == null) {
+                    continue;
+                }
+
+                TileBase floor = GetFloor(house, plan, room);
+                TileBase threshold = GetThreshold(house, plan, passage, room, other);
+                foreach (Vector2Int cell in passage.Area.GetCells()) {
+                    LayFloor(cell + position, floor);
+                    _thresholds.SetTile((Vector3Int)(cell + position), threshold);
                 }
             }
+        }
+
+        private void LayFloor(Vector2Int cell, TileBase floor) {
+            if (floor != null) {
+                _houseFloors.SetTile((Vector3Int)cell, floor);
+            }
+        }
+
+        private TileBase GetFloor(PlacedHouse house, HousePlan plan, RoomPlan room) {
+            return room != null && _config.Floors.TryGetValue(room.Floor, out TileBase floor) ? floor : GetStyle(house, plan, room).GetFloor(room?.Type ?? RoomType.Hall);
+        }
+
+        // null — порожка нет
+        private TileBase GetThreshold(PlacedHouse house, HousePlan plan, PassagePlan passage, RoomPlan room, RoomPlan other) {
+            if (plan.IsBasement || passage.IsToBalcony) {
+                return null;
+            }
+
+            bool isWooden;
+            if (other != null) {
+                if (GetFloor(house, plan, room) == GetFloor(house, plan, other)) {
+                    return null;
+                }
+
+                isWooden = FloorPlanner.HasWoodenThreshold(room.Floor, other.Floor);
+            } else {
+                // С улицы порог есть у всех, кроме гаражей, сараев и будок: там ворота
+                if (house.Plan.IsUtility && !house.Plan.IsShop) {
+                    return null;
+                }
+
+                isWooden = house.Plan.IsPrivate;
+            }
+
+            ThresholdTiles tiles = isWooden ? _config.WoodenThreshold : _config.MetalThreshold;
+            return passage.IsInHorizontalWall ? tiles.Across : tiles.Along;
         }
 
         // Стена видна из комнаты, которая перед ней, а наружная — с улицы
@@ -813,7 +865,7 @@ namespace LevelGeneration {
 
                 // Перед стеной может быть проём, тогда обои те же, что рядом с ним
                 RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
-                HangWallpaper(room == null ? null : GetStyle(house, plan, room).GetWallpaper(room.Type), cell + position, lintels.Contains(cell));
+                HangWallpaper(room == null ? null : _wallpaperPlanner.Get(house, room, GetStyle(house, plan, room)), cell + position, lintels.Contains(cell));
             }
         }
 

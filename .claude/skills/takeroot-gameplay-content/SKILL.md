@@ -36,7 +36,9 @@ description: >-
 ## Добавить растение
 
 Добавь в `enum FarmingPlantType`; создай `FarmingPlantConfig` (`PlantType`, `MainData`, `GrowthStages` float→Sprite, `DropOnHarvest`) в `Resources/Configs/FarmingPlants` → `IConfigsProvider.GetAll<FarmingPlantConfig>()`.
-- ⚠️ `DryRate`/`GrowRate` захардкожены в `FarmingService`.
+- Рост, жажда и гибель считаются одной формулой `PlantNeeds` (`Climate/Plants`) по `PlantPlace` клетки: тепло, свет, дождь, медный дождь. Числа у каждого растения свои, в `FarmingPlantConfig.Needs`; у проращивателя в `PopulationConfig.SproutNeeds`.
+- Погибшее (`FarmingPlot.Wither`) само ждёт тепла и сажается заново. Грядку не переносят, в доме строят новую.
+- Вода: `IWaterSupplyService.HasWater(cell)` и `TryTake(cell, …)` всегда с местом. Дождь и снег бесплатны только под открытым небом; в дом их приносит `Action_FetchWater` (запас в `Waterer`), умирающий от жажды пьёт на улице сам.
 - ⚠️ Харвест **не уничтожает** растение (сбрасывает в `Growing`).
 - ⚠️ Проверь инвертированную на вид семантику `NeedsWatering` перед правками ИИ.
 

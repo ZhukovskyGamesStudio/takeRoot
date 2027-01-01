@@ -10,6 +10,9 @@ public class InfoPanelView : MonoBehaviour {
     private StorageInfoPart _storageInfoPart;
 
     [SerializeField]
+    private StorageFilterPart _storageFilterPart;
+
+    [SerializeField]
     private CraftingInfoPart _craftingInfoPart;
     
     [SerializeField]
@@ -63,6 +66,12 @@ public class InfoPanelView : MonoBehaviour {
             _storageInfoPart.SetData(data.StorageData);
         } else {
             _storageInfoPart.Disable();
+        }
+
+        if (data.SharedStorage != null) {
+            _storageFilterPart.SetData(data.SharedStorage);
+        } else {
+            _storageFilterPart.Disable();
         }
 
         if (data.CraftingStation != null) {

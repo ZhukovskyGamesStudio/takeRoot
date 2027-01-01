@@ -183,6 +183,9 @@ namespace LevelGeneration {
         // Магазин на первом этаже жилого дома
         public bool IsInShop;
 
+        // Пол выбирает FloorPlanner. None — такой, как записано в стиле дома
+        public FloorType Floor;
+
         public RoomPlan(RoomType type, IReadOnlyCollection<RectInt> parts) {
             Type = type;
             Cells = parts.SelectMany(p => p.GetCells()).ToHashSet();

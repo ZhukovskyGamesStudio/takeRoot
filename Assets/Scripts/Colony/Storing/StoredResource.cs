@@ -4,6 +4,7 @@ using UnityEngine;
 public class StoredResource : IResourceSource {
     private readonly Storage _storage;
 
+    public Storage Storage => _storage;
     public ResourceType Type { get; }
     public int Amount => _storage.GetAmount(Type);
     public int Reserved { get; set; }
