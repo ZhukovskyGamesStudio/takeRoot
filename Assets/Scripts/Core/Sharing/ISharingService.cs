@@ -11,6 +11,12 @@ public interface ISharingService : IService {
     void ShareEach<T>(string key, Func<IEnumerable<T>> items, Action<SharedWriter, T> writeId, Action<SharedWriter, T> write, Func<SharedReader, T> readId,
         Action<SharedReader, T> read, float interval = 0.5f) where T : class;
 
+    // То, о чём в игре говорят только разовые сообщения. Уходит один раз, когда второй игрок вернулся в идущую партию и построил город заново.
+    // read ставит всё как есть: без звуков, новостей и анимаций, и повторное чтение ничего не портит
+    void CatchUp(string key, Action<SharedWriter> write, Action<SharedReader> read);
+    void CatchUpEach<T>(string key, Func<IEnumerable<T>> items, Action<SharedWriter, T> writeId, Action<SharedWriter, T> write, Func<SharedReader, T> readId,
+        Action<SharedReader, T> read) where T : class;
+
     // Случившееся один раз: звук, вспышка, сообщение. Хост зовёт Tell, handle сработает только у второго игрока
     void Listen(string key, Action<SharedReader> handle);
     void Tell(string key, Action<SharedWriter> write = null);

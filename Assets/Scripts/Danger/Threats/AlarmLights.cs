@@ -16,22 +16,30 @@ namespace Survival {
         }
 
         public void Update(bool isAlarm) {
-            if (Time.time < _next || !isAlarm && _dimmed.Count == 0) {
+            if (Time.unscaledTime < _next || !isAlarm && _dimmed.Count == 0) {
                 return;
             }
 
-            _next = Time.time + Interval;
+            _next = Time.unscaledTime + Interval;
             HashSet<Room> occupied = isAlarm ? ActiveObjects<AI.Settler>.All.Select(s => _rooms.Get(s.PosOnGrid)).Where(r => !r.IsOutdoors).ToHashSet() : new HashSet<Room>();
             foreach (LightSource source in ActiveObjects<LightSource>.All.Where(s => occupied.Contains(GetRoom(s)) && s.GetComponentInParent<AnomalyView>() == null).ToList()) {
-                source.gameObject.SetActive(false);
+                SetShining(source, false);
                 _dimmed.Add(source);
             }
 
             foreach (LightSource source in _dimmed.Where(s => s == null || !occupied.Contains(GetRoom(s))).ToList()) {
                 _dimmed.Remove(source);
                 if (source != null) {
-                    source.gameObject.SetActive(true);
+                    SetShining(source, true);
                 }
+            }
+        }
+
+        // Сам предмет не трогаем: его включает и выключает ток, и за время тревоги свет в доме мог пропасть
+        private static void SetShining(LightSource source, bool isShining) {
+            source.enabled = isShining;
+            foreach (Renderer glow in source.GetComponentsInChildren<Renderer>(true)) {
+                glow.enabled = isShining;
             }
         }
 

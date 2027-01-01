@@ -23,6 +23,7 @@ public class MenuEntryPoint : EntryPointBase {
 
     private Lobby _lobby;
     public MenuNotice Notice { get; private set; }
+    public GameEntrance Entrance { get; private set; }
 
     private void Awake() {
         if (TrySwitchToLoading()) {
@@ -32,12 +33,14 @@ public class MenuEntryPoint : EntryPointBase {
         Instance = this;
         PrepareGamePanel prepare = FindAnyObjectByType<PrepareGamePanel>(FindObjectsInactive.Include);
         Notice = new MenuNotice(prepare.CreateNoticeText());
+        Entrance = new GameEntrance(Notice);
         _lobby = new Lobby(prepare, prepare.RacePanel, _cityMap, Notice);
     }
 
     private void Update() {
         if (Instance == this) {
             Notice.Update();
+            Entrance.Update();
             _lobby.Update();
         }
     }
@@ -96,7 +99,7 @@ public class MenuEntryPoint : EntryPointBase {
     }
 
     public void JoinGame(string ip) {
-        NetworkBootstrap.StartClient(ConnectTarget.ForIp(ip));
+        Entrance.Enter(ConnectTarget.ForIp(ip));
     }
 
     // Только на хосте, когда второй игрок уже подключён

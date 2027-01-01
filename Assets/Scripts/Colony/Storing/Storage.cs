@@ -115,6 +115,20 @@ public class Storage : NetworkBehaviour, IServicedFurniture {
         }
     }
 
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<Storage>("storages", s => s._storages != null, (writer, storage) => {
+            foreach (ResourceData slot in storage.StorageData.Resources) {
+                writer.Write((int)slot.ResourceType);
+                writer.Write(slot.Amount);
+            }
+        }, (reader, storage) => {
+            foreach (ResourceData slot in storage.StorageData.Resources) {
+                slot.ResourceType = (ResourceType)reader.ReadInt32();
+                slot.Amount = reader.ReadInt32();
+            }
+        });
+    }
+
     private void ApplyAmount(ResourceType type, int amount) {
         foreach (ResourceData slot in StorageData.Resources.Where(s => s.ResourceType == type)) {
             slot.ResourceType = ResourceType.None;

@@ -1271,9 +1271,18 @@
 Не получилось подключиться, проверьте код	Could not connect, check the code
 Второй игрок вышел, ждём снова	The other player left, waiting again
 Связь с хостом пропала	Lost connection to the host
-Связь с хостом пропала, игра закончена	Lost connection to the host, the game is over
+Связь с хостом пропала. Вернуться в игру можно по тому же коду	Lost connection to the host. You can return to the game with the same code
 Эта игра уже идёт, войти в неё нельзя	This game has already started, you cannot join it
 Там уже играют вдвоём	That game already has two players
 Второй игрок вышел. Теперь обе расы ваши, переключиться можно клавишей tab	The other player left. Both races are yours now, press tab to switch
+Возвращаемся в игру...	Returning to the game...
+Игра уже идёт. Собираю город...	The game is already running. Building the city...
+Хост играет дальше один. Можно попробовать войти ещё раз	The host plays on alone. You can try to join again
+Он может вернуться по тому же коду	They can return with the same code
+Ждём второго	Waiting for the other player
+Второй игрок возвращается и строит у себя тот же город. Это займёт до минуты, время пока стоит	The other player is returning and building the same city on their side. It takes up to a minute, time is stopped
+Не ждать	Play on
+Второй игрок не вернулся. Обе расы по-прежнему ваши	The other player did not return. Both races are still yours
+Второй игрок снова в игре. Каждый опять управляет своими	The other player is back. Each of you controls your own race again
 второй игрок выбрал: {0}	the other player chose: {0}
 решаете вдвоём, ответ нужен одинаковый	you decide together, both must pick the same answer

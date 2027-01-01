@@ -1,14 +1,17 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
 using LevelGeneration;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
 public class LevelGenerationService : ILevelGenerationService {
     private const int START_DIRT_AMOUNT = 10;
     private const int START_DIRT_RADIUS = 4;
+    private const int SetupFrames = 3;
 
     private readonly INetworkService _networkService;
     private readonly IResourceManager _resources;
@@ -30,7 +33,8 @@ public class LevelGenerationService : ILevelGenerationService {
         bool hasPartner = _partner.HasPartner;
         if (hasPartner) {
             Time.timeScale = 0f;
-            await _partner.WaitUntilReady(CityMark);
+            _partner.SetCityMark(CityMark);
+            await _partner.WaitUntilReady();
         }
 
         _district?.Items.Spawn();
@@ -53,14 +57,33 @@ public class LevelGenerationService : ILevelGenerationService {
         if (hasPartner) {
             NetworkDataHolder.Instance.SetGameSpeedClientRpc(1f);
         }
+
+        _partner.SetCityMark(CityMark);
+        RunningGame.Open();
     }
 
-    public async UniTask Join() {
+    // cancellation — второй игрок ушёл в меню. Иначе начатый вход доложил бы о готовности уже в следующей попытке
+    public async UniTask Join(CancellationToken cancellation) {
         Time.timeScale = 0f;
-        await _partner.ReportReady(CityMark);
+        _partner.SetCityMark(CityMark);
+        if (RunningGame.IsReturning) {
+            await EnterRunning(cancellation);
+        }
+
+        await _partner.ReportReady(cancellation);
     }
 
-    private int CityMark => _district?.Items.GetMark() ?? 0;
+    // Предметы идущей партии сеть выдаёт разом, и тогда видно, чего из построенного города уже нет
+    private async UniTask EnterRunning(CancellationToken cancellation) {
+        await UniTask.WaitUntil(() => NetworkManager.Singleton.IsConnectedClient, cancellationToken: cancellation);
+        _district?.Items.RemoveGone();
+        NetworkDataHolder.Instance.ClearAndCombineTilemaps();
+        NetworkDataHolder.Instance.GenerateRandomDecor(Random.Range(0, 100000));
+        // Предметы заканчивают свою настройку на первом кадре после спавна
+        await UniTask.DelayFrame(SetupFrames, cancellationToken: cancellation);
+    }
+
+    private int CityMark => _district?.Items.Mark ?? 0;
 
     // Одна куча на ближайшей свободной клетке, до которой поселенцы могут дойти
     private void SpawnStartDirt() {

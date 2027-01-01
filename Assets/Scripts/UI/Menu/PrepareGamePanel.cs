@@ -25,11 +25,9 @@ public class PrepareGamePanel : MonoBehaviour {
     [SerializeField]
     private NetworkDataHolder _networkDataHolder;
 
-    private const string NoConnection = "Не получилось подключиться, проверьте код";
     private static readonly Vector2 NoticeSize = new(900f, 40f), NoticePosition = new(0f, -90f);
 
     private State _state = State.Choosing;
-    private bool _isConnecting;
 
     public ChooseRacePanel RacePanel => _chooseRacePanel;
 
@@ -76,7 +74,7 @@ public class PrepareGamePanel : MonoBehaviour {
 
     private void StopJoining() {
         _state = State.Choosing;
-        _isConnecting = false;
+        MenuEntryPoint.Instance.Entrance.Cancel();
         MenuEntryPoint.Instance.Notice.Hide();
         _animation.Play(_stopJoin.name);
         NetworkManager.Singleton.Shutdown();
@@ -119,25 +117,13 @@ public class PrepareGamePanel : MonoBehaviour {
         gameObject.SetActive(false);
     }
 
-    // Хост молчит или отказал: код можно ввести ещё раз
-    private void Update() {
-        if (!_isConnecting || NetworkManager.Singleton.IsListening) {
-            return;
-        }
-
-        _isConnecting = false;
-        // Своя причина в квадратных скобках у самой сети, игроку она ничего не скажет
-        string reason = NetworkManager.Singleton.DisconnectReason;
-        MenuEntryPoint.Instance.Notice.Show(string.IsNullOrEmpty(reason) || reason.StartsWith("[") ? NoConnection : reason);
-    }
-
     // Второй игрок вышел из лобби: снова показываем код
     public void ReturnToHosting() => Return(State.Hosting, _startServer);
 
     public void ReturnToChoice() => Return(State.Choosing, _show);
 
     private void Return(State state, AnimationClip clip) {
-        _isConnecting = false;
+        MenuEntryPoint.Instance.Entrance.Cancel();
         _state = state;
         gameObject.SetActive(true);
         _animation.Play(clip.name);
@@ -182,14 +168,7 @@ public class PrepareGamePanel : MonoBehaviour {
         Connect(ConnectTarget.ForSteam(hostSteamId));
     }
 
-    private void Connect(ConnectTarget target) {
-        if (NetworkManager.Singleton.IsListening) {
-            return;
-        }
-
-        _isConnecting = NetworkBootstrap.StartClient(target);
-        MenuEntryPoint.Instance.Notice.Show(_isConnecting ? "Подключаемся..." : NoConnection, _isConnecting);
-    }
+    private static void Connect(ConnectTarget target) => MenuEntryPoint.Instance.Entrance.Enter(target);
 
     private enum State {
         Choosing,

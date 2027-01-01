@@ -20,18 +20,28 @@ namespace Survival {
             _service.Shown += Show;
             _service.Closed += Hide;
             _service.AnswersChanged += ShowAnswers;
+            _partner.Returned += ShowAgain;
         }
 
         public void Dispose() {
             _service.Shown -= Show;
             _service.Closed -= Hide;
             _service.AnswersChanged -= ShowAnswers;
+            _partner.Returned -= ShowAgain;
         }
 
         private void Show(SurvivalDialog dialog) {
             _view = Object.Instantiate(_prefab, _root);
             _view.Show(dialog, _partner.HasPartner && !dialog.IsPersonal, _service.Choose);
             ShowAnswers();
+        }
+
+        // Открытый вопрос снова решают вдвоём, и окно теперь с ответом второго игрока
+        private void ShowAgain() {
+            if (_view != null) {
+                Hide();
+                Show(_service.Current);
+            }
         }
 
         private void ShowAnswers() {

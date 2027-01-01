@@ -13,8 +13,17 @@ public class Gravestone : NetworkBehaviour {
         UpdateMainData(settlerName, cause);
     }
 
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<Gravestone>("gravestones", _ => true, (writer, stone) => {
+            writer.Write(stone.MainInfo.Name ?? string.Empty);
+            writer.Write(stone.MainInfo.Description ?? string.Empty);
+        }, (reader, stone) => stone.UpdateMainData(reader.ReadString(), reader.ReadString()));
+    }
+
+    private MainInfoData MainInfo => GetComponent<CommandTarget>().Data.MainInfoData;
+
     private void UpdateMainData(string settlerName, string cause) {
-        GetComponent<CommandTarget>().Data.MainInfoData.Name = settlerName;
-        GetComponent<CommandTarget>().Data.MainInfoData.Description = cause;
+        MainInfo.Name = settlerName;
+        MainInfo.Description = cause;
     }
 }

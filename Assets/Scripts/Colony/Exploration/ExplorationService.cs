@@ -24,12 +24,27 @@ public class ExplorationService : IExplorationService, IDisposable {
 
     public Action<Vector2Int> OnOrderRefused { get; set; }
 
-    public ExplorationService(INetworkService network, ISettlersService settlers, IGridService grid, IConfigsProvider configs) {
+    public ExplorationService(INetworkService network, ISettlersService settlers, IGridService grid, IConfigsProvider configs, ISharingService sharing) {
         _network = network;
         _settlers = settlers;
         _grid = grid;
         _markPrefab = configs.Get<FogOfWarConfig>().ExploreMarkPrefab;
         _raceSubscription = _network.MyRace.Subscribe(_ => UpdateMarksVisibility());
+        sharing.CatchUp("explore marks", WriteMarks, ReadMarks);
+    }
+
+    private void WriteMarks(SharedWriter writer) {
+        writer.Write(_marks.Count);
+        foreach ((Race race, Vector2Int cell) in _marks.Keys) {
+            writer.Write((int)race);
+            writer.Write(cell);
+        }
+    }
+
+    private void ReadMarks(SharedReader reader) {
+        for (int i = reader.ReadInt32(); i > 0; i--) {
+            ShowMark((Race)reader.ReadInt32(), reader.ReadCell());
+        }
     }
 
     public bool HasMyOrder(Vector2Int cell) {

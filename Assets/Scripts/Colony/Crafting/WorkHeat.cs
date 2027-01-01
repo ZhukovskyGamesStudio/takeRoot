@@ -7,7 +7,8 @@ namespace Survival {
 
         private float _lastWorkTime = float.NegativeInfinity;
 
-        public Vector2Int Cell => Vector2Int.RoundToInt(transform.position);
+        // Запоминается: станок могут разобрать, пока климат ещё помнит о нём
+        public Vector2Int Cell { get; private set; }
         public float Heat => Time.time - _lastWorkTime < CoolingTime ? HeatOfWork : 0f;
         public float Moisture => 0f;
         public float Light => 0f;
@@ -21,6 +22,7 @@ namespace Survival {
         }
 
         private void OnEnable() {
+            Cell = Vector2Int.RoundToInt(transform.position);
             ActiveObjects<IClimateSource>.Add(this);
         }
 

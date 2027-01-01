@@ -22,6 +22,23 @@ namespace Survival {
             _network = network;
             _sharing = sharing;
             _sharing.Listen(ArrivedKey, Meet);
+            _sharing.CatchUp("population history", WriteHistory, ReadHistory);
+        }
+
+        private void WriteHistory(SharedWriter writer) {
+            writer.Write(DeathsCount);
+            writer.Write((byte)_arrived.Count);
+            foreach ((SettlerOrigin origin, int count) in _arrived) {
+                writer.Write((byte)origin);
+                writer.Write(count);
+            }
+        }
+
+        private void ReadHistory(SharedReader reader) {
+            DeathsCount = reader.ReadInt32();
+            for (int i = reader.ReadByte(); i > 0; i--) {
+                _arrived[(SettlerOrigin)reader.ReadByte()] = reader.ReadInt32();
+            }
         }
 
         public int Count(Race race) {

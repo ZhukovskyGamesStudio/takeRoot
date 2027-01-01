@@ -9,10 +9,14 @@ public class CityItems {
     private readonly List<NetworkObject> _items;
     private readonly List<NetworkObject> _prefabs = new();
 
+    // Одинаковы ли города: что, где и в каком порядке построено. Считается сразу: потом предметы ломают
+    public int Mark { get; }
+
     private static NetworkManager Network => NetworkManager.Singleton;
 
     public CityItems(Transform root) {
         _items = root.GetComponentsInChildren<NetworkObject>().ToList();
+        Mark = GetMark();
         foreach (NetworkPrefab prefab in Network.NetworkConfig.Prefabs.Prefabs) {
             if (prefab.Prefab == null || !prefab.Prefab.TryGetComponent(out NetworkObject networkObject)) {
                 continue;
@@ -42,12 +46,22 @@ public class CityItems {
         Network.LogLevel = logLevel;
     }
 
-    // Одинаковы ли города: что, где и в каком порядке построено
-    public int GetMark() {
+    // Второй игрок вошёл в идущую партию: что хост не назвал, того в городе уже нет
+    public void RemoveGone() {
+        foreach (NetworkObject item in _items.Where(i => i != null && !i.IsSpawned)) {
+            if (item.TryGetComponent(out IGoneItem gone)) {
+                gone.ShowGone();
+            }
+
+            Object.Destroy(item.gameObject);
+        }
+    }
+
+    private int GetMark() {
         int mark = _items.Count;
         foreach (NetworkObject item in _items) {
-            Vector3 position = item != null ? item.transform.position : Vector3.zero;
-            mark = mark * 31 + (item != null ? (int)item.PrefabIdHash : 0);
+            Vector3 position = item.transform.position;
+            mark = mark * 31 + (int)item.PrefabIdHash;
             mark = mark * 31 + Mathf.RoundToInt(position.x * 32f);
             mark = mark * 31 + Mathf.RoundToInt(position.y * 32f);
         }

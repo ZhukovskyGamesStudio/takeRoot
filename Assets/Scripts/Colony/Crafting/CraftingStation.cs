@@ -95,7 +95,9 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
     }
 
     [ClientRpc]
-    private void SetResourceClientRpc(ResourceType type, int amount) {
+    private void SetResourceClientRpc(ResourceType type, int amount) => SetResource(type, amount);
+
+    private void SetResource(ResourceType type, int amount) {
         StationData.ResourceStorage[type] = amount;
         List<ResourceData> cells = _storage.StorageData.Resources;
         ResourceData cell = cells.FirstOrDefault(r => r.ResourceType == type) ?? cells.FirstOrDefault(r => r.ResourceType == ResourceType.None);
@@ -187,7 +189,9 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
     }
 
     [ClientRpc]
-    private void SyncCraftingPointsClientRpc(int points) {
+    private void SyncCraftingPointsClientRpc(int points) => SetCraftingPoints(points);
+
+    private void SetCraftingPoints(int points) {
         StationData.CurrentRecipeCraftingPoints = points;
         _progressData.ProgressData.Progress.Value = points;
     }
@@ -229,10 +233,50 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
     }
 
     [ClientRpc]
-    private void SetProgressDataClientRpc(bool info, int needed, string title) {
+    private void SetProgressDataClientRpc(bool info, int needed, string title) => SetProgressData(info, needed, title);
+
+    private void SetProgressData(bool info, int needed, string title) {
         _progressData.ProgressData.InfoViewEnabled = info;
         _progressData.ProgressData.Needed = needed;
         _progressData.ProgressData.Title = title;
+    }
+
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<CraftingStation>("crafting stations", _ => true, (writer, station) => station.Write(writer), (reader, station) => station.Read(reader));
+    }
+
+    private void Write(SharedWriter writer) {
+        WriteAmounts(writer, StationData.RecipesToCraft);
+        WriteAmounts(writer, StationData.RequiredResources);
+        WriteAmounts(writer, StationData.ResourceStorage);
+        writer.Write(StationData.CurrentRecipeCraftingPoints);
+        ProgressData progress = _progressData.ProgressData;
+        writer.Write(progress.InfoViewEnabled);
+        writer.Write(progress.Needed);
+        writer.Write(progress.Title ?? string.Empty);
+    }
+
+    private static void WriteAmounts(SharedWriter writer, IEnumerable<KeyValuePair<ResourceType, int>> amounts) {
+        List<KeyValuePair<ResourceType, int>> present = amounts.Where(a => a.Value != 0).ToList();
+        writer.Write((byte)present.Count);
+        foreach ((ResourceType type, int amount) in present) {
+            writer.Write((int)type);
+            writer.Write(amount);
+        }
+    }
+
+    private void Read(SharedReader reader) {
+        ReadAmounts(reader, (type, amount) => StationData.RecipesToCraft[type] = amount);
+        ReadAmounts(reader, (type, amount) => StationData.RequiredResources[type] = amount);
+        ReadAmounts(reader, SetResource);
+        SetCraftingPoints(reader.ReadInt32());
+        SetProgressData(reader.ReadBoolean(), reader.ReadInt32(), reader.ReadString());
+    }
+
+    private static void ReadAmounts(SharedReader reader, Action<ResourceType, int> set) {
+        for (int i = reader.ReadByte(); i > 0; i--) {
+            set((ResourceType)reader.ReadInt32(), reader.ReadInt32());
+        }
     }
 
     public void AddRecipe(ResourceType recipeRes) {

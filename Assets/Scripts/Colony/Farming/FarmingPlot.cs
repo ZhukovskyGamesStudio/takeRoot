@@ -84,7 +84,17 @@ public class FarmingPlot : NetworkBehaviour {
     }
 
     [ClientRpc]
-    private void SyncPlantClientRpc(FarmingPlantType type, FarmingPlantState state, float growLevel) {
+    private void SyncPlantClientRpc(FarmingPlantType type, FarmingPlantState state, float growLevel) => Show(type, state, growLevel);
+
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<FarmingPlot>("farming plots", p => p.PlantType != FarmingPlantType.None, (writer, plot) => {
+            writer.Write((int)plot.PlantType);
+            writer.Write((int)plot.PlantState);
+            writer.Write(plot.GrowingLevel);
+        }, (reader, plot) => plot.Show((FarmingPlantType)reader.ReadInt32(), (FarmingPlantState)reader.ReadInt32(), reader.ReadSingle()));
+    }
+
+    private void Show(FarmingPlantType type, FarmingPlantState state, float growLevel) {
         if (type == FarmingPlantType.None) {
             _plantConfig = null;
         } else {

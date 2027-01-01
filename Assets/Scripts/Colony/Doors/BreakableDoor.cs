@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Survival {
     // Закрытая дверь. Поселенцы до ручки не достают и выламывают её, после этого проём открыт навсегда.
     // Все целые двери лежат в ActiveObjects<BreakableDoor>: нет её на клетке проёма — проём открыт
-    public class BreakableDoor : MonoBehaviour {
+    public class BreakableDoor : MonoBehaviour, IGoneItem {
         private const float ShakeStep = 0.03f, Pixel = 1f / 32f;
         private const string BrokenKey = "door broken";
         private static readonly int[] ShakeShifts = { 2, -1, 2, -1, 1, 0 };
@@ -50,7 +50,7 @@ namespace Survival {
 
         private void OnHit(float health) {
             ServiceLocator.Container.Single<INoiseService>().Make(Cell, _config.DoorHitNoise, _target.Data.AssignedSettler);
-            ShowCracks(1f - health / _table.Health);
+            ShowCracks(health);
             DoorChips.Play(Middle, _table.IsMetal, false);
             if (_shake != null) {
                 StopCoroutine(_shake);
@@ -59,7 +59,8 @@ namespace Survival {
             _shake = StartCoroutine(Shake());
         }
 
-        private void ShowCracks(float damage) {
+        public void ShowCracks(float health) {
+            float damage = 1f - health / _table.Health;
             int stage = Mathf.Min(Mathf.FloorToInt(damage * (_config.Cracks.Count + 1)), _config.Cracks.Count) - 1;
             if (stage < 0) {
                 return;
@@ -93,10 +94,17 @@ namespace Survival {
         // Второй игрок узнаёт о двери раньше, чем сеть её уберёт
         public static void ListenToBroken(ISharingService sharing) => sharing.Listen(BrokenKey, r => r.ReadReference<BreakableDoor>()?.ShowBroken());
 
+        // Игрок вернулся в партию, где дверь давно выломана
+        public void ShowGone() => CreateDoorway();
+
         private void ShowBroken() {
-            bool isFromStreet = ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
-            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet);
+            CreateDoorway();
             DoorChips.Play(Middle, _table.IsMetal, true);
+        }
+
+        private void CreateDoorway() {
+            bool isFromStreet = ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
+            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet).AddComponent<BrokenDoorway>();
         }
 
         private void OnEnable() {

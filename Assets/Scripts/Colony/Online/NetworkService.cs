@@ -15,6 +15,12 @@ public class NetworkService : INetworkService {
     public NetworkDataHolder NetworkDataHolder => NetworkDataHolder.Instance;
 
     public NetworkService(NetworkDataHolder networkDataHolderPrefab) {
+        // Общие данные идущей партии придут от хоста вместе со всеми предметами, уже после постройки города
+        if (RunningGame.IsReturning) {
+            MyRace.Value = RunningGame.Return.Race;
+            return;
+        }
+
         if (NetworkDataHolder.Instance == null) {
             NetworkDataHolder.Instance = Object.Instantiate(networkDataHolderPrefab);
         }
