@@ -55,27 +55,37 @@ namespace LevelGeneration {
             }
         }
 
-        // Вдоль задней стены от торца до торца и дальше до ближайшего тротуара или проезда
+        // Вдоль задней стены от торца до торца и дальше до ближайшего тротуара или проезда. Люк или столб на пути обходится другим рядом
         private void AddWay(RectInt yard) {
-            int y = yard.yMin + ToWay;
-            Vector2Int left = FindEnd(new Vector2Int(yard.xMin, y), Vector2Int.left) ?? new Vector2Int(yard.xMin, y), right = FindEnd(new Vector2Int(yard.xMax - 1, y), Vector2Int.right) ?? new Vector2Int(yard.xMax - 1, y);
-            if (Enumerable.Range(yard.xMin, yard.width).Any(x => !_plan.IsFree(new RectInt(x, y - 1, 1, 3)))) {
-                return;
-            }
-
-            if (left.x >= yard.xMin && right.x < yard.xMax) {
-                // По сторонам тесно: выход через двор назад, к проезду за домом
-                int middle = (yard.xMin + yard.xMax) / 2;
-                if (FindEnd(new Vector2Int(middle, y), Vector2Int.up, yard.height + MaxWay) is not { } back) {
+            const int tries = 4;
+            for (int y = yard.yMin + ToWay; y < yard.yMin + ToWay + tries; y++) {
+                if (Enumerable.Range(yard.xMin, yard.width).All(x => _plan.IsFree(new RectInt(x, y - 1, 1, 3))) && TryAddWay(yard, y)) {
                     return;
                 }
+            }
+        }
 
-                const int fromCorner = 4;
+        private bool TryAddWay(RectInt yard, int y) {
+            Vector2Int? west = FindEnd(new Vector2Int(yard.xMin, y), Vector2Int.left), east = FindEnd(new Vector2Int(yard.xMax - 1, y), Vector2Int.right);
+            Vector2Int left = west ?? new Vector2Int(yard.xMin, y), right = east ?? new Vector2Int(yard.xMax - 1, y);
+            if (west == null && east == null) {
+                // По сторонам тесно: выход через двор назад, к проезду за домом
+                const int fromCorner = 4, step = 3;
+                int middle = (yard.xMin + yard.xMax) / 2;
                 (left, right) = (left + Vector2Int.right * fromCorner, right + Vector2Int.left * fromCorner);
-                AddPaved(new Vector2(middle, y), back);
+                foreach (int x in Enumerable.Range(0, yard.width / step).Select(i => left.x + i * step).Where(x => x <= right.x).OrderBy(x => Mathf.Abs(x - middle))) {
+                    if (FindEnd(new Vector2Int(x, y), Vector2Int.up, yard.height + MaxWay) is { } back) {
+                        AddPaved(new Vector2(x, y), back);
+                        AddPaved(left, right);
+                        return true;
+                    }
+                }
+
+                return false;
             }
 
             AddPaved(left, right);
+            return true;
         }
 
         private void AddPaved(Vector2 from, Vector2 to) {
