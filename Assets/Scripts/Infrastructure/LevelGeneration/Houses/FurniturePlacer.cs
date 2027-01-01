@@ -37,7 +37,7 @@ namespace LevelGeneration {
             _random = random;
             _windows = new WindowPlacer(plan);
             foreach (PassagePlan passage in plan.Passages) {
-                _clear.UnionWith(GetCellsNearPassage(passage, GetClearDepth(passage)).Where(c => plan.GetRoom(c) != null));
+                _clear.UnionWith(GetCellsNearPassage(passage, GetClearDepth(passage)).Where(c => plan.GetRoom(c) is { } room && (room.Type != RoomType.Toilet || IsNextTo(passage, c))));
                 _passages.UnionWith(passage.Area.GetCells());
                 // Кровать поперёк входа выглядит так, будто ею заткнули дверь
                 _doorways.UnionWith(GetCellsNearPassage(passage, BedClearDepth));
@@ -263,6 +263,9 @@ namespace LevelGeneration {
                 Type = i.Type, Position = i.Position + position, Wall = i.Wall, IsMirrored = i.IsMirrored
             }).ToList();
         }
+
+        // Туалет бывает глубиной в метр: за порогом сразу унитаз
+        private static bool IsNextTo(PassagePlan passage, Vector2Int cell) => Neighbours.Any(n => passage.Area.Contains(cell + n));
 
         private static int GetClearDepth(PassagePlan passage) => passage.IsToBalcony ? BalconyClearDepth : passage.IsEntrance ? EntranceClearDepth : PassageClearDepth;
 
