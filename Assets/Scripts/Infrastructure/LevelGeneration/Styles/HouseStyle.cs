@@ -77,7 +77,9 @@ namespace LevelGeneration {
         [field: Tooltip("Некрашеная стена: потёки под окнами и крышей, до пяти этажей ещё и газовая труба по фасаду")]
         public bool IsWeathered { get; private set; }
 
-        public TileBase DefaultFloor => _floor;
+        [field: SerializeField]
+        [field: Tooltip("Когда построен дом с подъездами: от этого зависят полы")]
+        public HouseAge Age { get; private set; }
 
         // Туалет отделан так же, как ванная
         private static RoomType GetFinish(RoomType room) => room == RoomType.Toilet ? RoomType.Bathroom : room;
