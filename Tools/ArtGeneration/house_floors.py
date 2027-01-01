@@ -239,7 +239,7 @@ LAMINATE = 0.97, 0.985, 1, 1.01
 FLOORS = {
     "stair_concrete": stair_concrete, "terrazzo": terrazzo, "gres": gres,
     "metlakh": lambda: octagons("metlakh", "9c907b", "86715f", (0.98, 1, 1, 1.02)),
-    "metlakh_brown": lambda: squares("metlakh_brown", 8, "846551", (0.95, 0.98, 1, 1.03), 0.82, 1.04, 4),
+    "metlakh_brown": lambda: squares("metlakh_brown", 8, "846551", (0.98, 0.99, 1, 1.02), 0.82, 1.04, 4),
     "lino_parquet": lino_parquet, "lino_tile": lino_tile, "lino_nineties": lino_nineties,
     "lino_oak": lambda: boards("lino_oak", "a49681", 8, 64, (0.985, 1, 1.01, 1.02), 0.93, 0.95, 4, 4, 1),
     "lino_speck_green": lambda: lino_speck("lino_speck_green", "78826f"),
