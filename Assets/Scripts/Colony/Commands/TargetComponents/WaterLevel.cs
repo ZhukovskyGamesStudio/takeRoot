@@ -45,6 +45,13 @@ public class WaterLevel : NetworkBehaviour {
         TryUpdateLinkedProgress();
     }
 
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<WaterLevel>("water levels", l => l.CurrentWater.Value != 0f, (writer, level) => writer.Write(level.CurrentWater.Value), (reader, level) => {
+            level.CurrentWater.Value = reader.ReadSingle();
+            level.TryUpdateLinkedProgress();
+        });
+    }
+
     private void TryUpdateLinkedProgress() {
         if (_linkedProgress) {
             _linkedProgress.ProgressData.Needed = Mathf.RoundToInt(maxWater);

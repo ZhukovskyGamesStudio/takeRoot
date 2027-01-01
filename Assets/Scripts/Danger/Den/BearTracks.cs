@@ -21,7 +21,28 @@ namespace Survival {
             _ground = ground;
             _sharing = sharing;
             _sharing.Listen(StepKey, r => Step(r.ReadPosition(), r.ReadPosition(), r.ReadBoolean()));
+            _sharing.CatchUp("bear tracks", WriteTracks, ReadTracks);
             _root = new GameObject("BearTracks").transform;
+        }
+
+        private void WriteTracks(SharedWriter writer) {
+            writer.Write(_tracks.Count);
+            foreach (SpriteRenderer track in _tracks) {
+                writer.Write((Vector2)track.transform.position);
+                writer.Write(track.sprite == _config.SideTrack);
+                writer.Write(track.flipX);
+                writer.Write(track.flipY);
+            }
+        }
+
+        private void ReadTracks(SharedReader reader) {
+            for (int i = reader.ReadInt32(); i > 0; i--) {
+                SpriteRenderer track = GetFree();
+                track.transform.position = reader.ReadPosition();
+                track.sprite = reader.ReadBoolean() ? _config.SideTrack : _config.Track;
+                track.flipX = reader.ReadBoolean();
+                track.flipY = reader.ReadBoolean();
+            }
         }
 
         public void Follow(Vector2 position) {

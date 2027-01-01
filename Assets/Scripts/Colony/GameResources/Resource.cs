@@ -48,6 +48,18 @@ namespace GameResources {
             _amountText.text = amount.ToString();
         }
 
+        // Вместе с тем, видна ли цифра: у находок из аномалий её нет
+        public static void RegisterCatchUp(ISharingService sharing) {
+            sharing.CatchUpEach<Resource>("resources", _ => true, (writer, resource) => {
+                writer.Write(resource.Amount);
+                writer.Write(resource._amountText.enabled);
+            }, (reader, resource) => {
+                resource.Amount = reader.ReadInt32();
+                resource._amountText.text = resource.Amount.ToString();
+                resource._amountText.enabled = reader.ReadBoolean();
+            });
+        }
+
         public Vector3? GetPickUpPos(IMovable mover) {
             if (mover.HasPath(transform.position)) {
                 return transform.position;

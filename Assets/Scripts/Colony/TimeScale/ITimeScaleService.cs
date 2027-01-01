@@ -7,7 +7,8 @@ public interface ITimeScaleService : IService
     public void SetTimeScale(GameSpeedType type, Race race);
 
     // Открыт вопрос игрокам: время стоит, а выбранная в это время скорость пойдёт в дело после ответа
-    public void Hold();
+    // isPauseKept — после остановки вернётся и пауза, если игра на ней стояла
+    public void Hold(bool isPauseKept = false);
     public void Release();
     public ReactiveProperty<bool> IsReadyForPause { get; set; }
     public void SetReadyToPause();

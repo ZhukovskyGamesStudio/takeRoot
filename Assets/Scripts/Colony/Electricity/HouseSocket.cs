@@ -95,21 +95,36 @@ public class HouseSocket : MonoBehaviour, IChargingPlace {
 
     // Розетка в сети не живёт, второй игрок находит её по месту
     private void TellCable(AI.Settler settler) {
-        ServiceLocator.Container.Single<ISharingService>().Tell(CableKey, writer => {
-            writer.Write(Position);
-            writer.WriteReference(settler);
-        });
+        ServiceLocator.Container.Single<ISharingService>().Tell(CableKey, writer => WriteCable(writer, Position, settler));
     }
 
     public static void ListenToCables(ISharingService sharing) {
-        sharing.Listen(CableKey, reader => {
-            Vector2 position = reader.ReadPosition();
-            AI.Settler settler = reader.ReadReference<AI.Settler>();
-            HouseSocket socket = ActiveObjects<IChargingPlace>.All.OfType<HouseSocket>().FirstOrDefault(s => (s.Position - position).sqrMagnitude < 0.01f);
-            if (socket != null && !reader.IsIncomplete) {
-                socket.ShowCable(settler);
+        sharing.Listen(CableKey, ReadCable);
+        sharing.CatchUp("socket cables", writer => {
+            List<HouseSocket> connected = Sockets.Where(s => s._connected != null).ToList();
+            writer.Write(connected.Count);
+            connected.ForEach(s => WriteCable(writer, s.Position, s._connected));
+        }, reader => {
+            for (int i = reader.ReadInt32(); i > 0; i--) {
+                ReadCable(reader);
             }
         });
+    }
+
+    private static IEnumerable<HouseSocket> Sockets => ActiveObjects<IChargingPlace>.All.OfType<HouseSocket>();
+
+    private static void WriteCable(SharedWriter writer, Vector2 position, AI.Settler settler) {
+        writer.Write(position);
+        writer.WriteReference(settler);
+    }
+
+    private static void ReadCable(SharedReader reader) {
+        Vector2 position = reader.ReadPosition();
+        AI.Settler settler = reader.ReadReference<AI.Settler>();
+        HouseSocket socket = Sockets.FirstOrDefault(s => (s.Position - position).sqrMagnitude < 0.01f);
+        if (socket != null && !reader.IsIncomplete) {
+            socket.ShowCable(settler);
+        }
     }
 
     // Ток приходит с улицы, он не кончается

@@ -42,7 +42,7 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
     private WaterLevel _waterLevel;
     private GridObject _gridObject;
     private Coroutine _refusal;
-    private bool _isBlocked;
+    private bool _isBlocked, _isPerforming;
     private IFogOfWarService _fog;
     private IGridService _grid;
 
@@ -245,6 +245,7 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
     }
 
     private void UpdatePerforming(bool isPerforming) {
+        _isPerforming = isPerforming;
         if (isPerforming) {
             PerformingAnimator.SetTrigger(Work);
         } else {
@@ -284,6 +285,41 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
         Data.CurrentJob = job;
         Data.RacePlacedBy = race;
         PlannedJob.SetJob(job);
+    }
+
+    // Второй игрок вернулся посреди партии: рамки приказов, обысканное и работающие машины
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<CommandTarget>("command targets", t => t.Data.HasJob || t._isBlocked || t._isPerforming || t.WasSearched, (writer, target) => target.Write(writer),
+            (reader, target) => target.Read(reader));
+    }
+
+    private bool WasSearched => _searchable != null && _searchable.Searched;
+
+    private void Write(SharedWriter writer) {
+        writer.Write((int)Data.CurrentJob);
+        writer.Write((int)Data.RacePlacedBy);
+        writer.Write(_isBlocked);
+        writer.Write(_isPerforming);
+        writer.Write(WasSearched);
+    }
+
+    private void Read(SharedReader reader) {
+        Data.CurrentJob = (JobType)reader.ReadInt32();
+        Data.RacePlacedBy = (Race)reader.ReadInt32();
+        _isBlocked = reader.ReadBoolean();
+        bool isPerforming = reader.ReadBoolean();
+        if (PlannedJob != null) {
+            PlannedJob.SetJob(Data.CurrentJob);
+            PlannedJob.SetBlocked(_isBlocked);
+        }
+
+        if (isPerforming && !_isPerforming && PerformingAnimator != null) {
+            UpdatePerforming(true);
+        }
+
+        if (reader.ReadBoolean() && !WasSearched) {
+            _searchable.EndSearch();
+        }
     }
 
     public void CancelJob() {

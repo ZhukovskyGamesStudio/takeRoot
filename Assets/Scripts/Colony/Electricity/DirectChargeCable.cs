@@ -53,6 +53,14 @@ public class DirectChargeCable : NetworkBehaviour {
         DisconnectCable();
     }
 
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<DirectChargeCable>("charge cables", c => c._target != null, (writer, cable) => writer.WriteReference(cable._target), (reader, cable) => {
+            if (reader.ReadReference<AI.Settler>() is { } settler) {
+                cable.ConnectCable(settler);
+            }
+        });
+    }
+
     private void Awake() {
         _cable = new ChargeCable(_lineRenderer, _segments, _sagAmount, _speed, _pulseLength);
     }

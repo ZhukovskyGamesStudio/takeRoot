@@ -12,7 +12,7 @@ public class SharingService : ISharingService, IUpdatable, IDisposable {
 
     private readonly IPlayerService _player;
     private readonly IUpdateService _updateService;
-    private readonly List<SharedState> _states = new();
+    private readonly List<SharedState> _states = new(), _snapshots = new();
     private readonly Dictionary<string, Action<SharedReader>> _readers = new();
     private readonly Dictionary<string, Action<Race, SharedReader>> _answers = new();
     private readonly List<Waiting> _waiting = new();
@@ -41,7 +41,23 @@ public class SharingService : ISharingService, IUpdatable, IDisposable {
 
     public void ShareEach<T>(string key, Func<IEnumerable<T>> items, Action<SharedWriter, T> writeId, Action<SharedWriter, T> write,
         Func<SharedReader, T> readId, Action<SharedReader, T> read, float interval = 0.5f) where T : class {
-        _readers[key] = reader => {
+        _readers[key] = CreateItemReader(readId, read);
+        _states.Add(new SharedItems<T>(key, interval, items, writeId, write));
+    }
+
+    public void CatchUp(string key, Action<SharedWriter> write, Action<SharedReader> read) {
+        _readers[key] = read;
+        _snapshots.Add(new SharedWhole(key, 0f, write));
+    }
+
+    public void CatchUpEach<T>(string key, Func<IEnumerable<T>> items, Action<SharedWriter, T> writeId, Action<SharedWriter, T> write,
+        Func<SharedReader, T> readId, Action<SharedReader, T> read) where T : class {
+        _readers[key] = CreateItemReader(readId, read);
+        _snapshots.Add(new SharedItems<T>(key, 0f, items, writeId, write));
+    }
+
+    private static Action<SharedReader> CreateItemReader<T>(Func<SharedReader, T> readId, Action<SharedReader, T> read) where T : class {
+        return reader => {
             T item = readId(reader);
             if (item != null) {
                 read(reader, item);
@@ -49,7 +65,6 @@ public class SharingService : ISharingService, IUpdatable, IDisposable {
                 reader.MarkIncomplete();
             }
         };
-        _states.Add(new SharedItems<T>(key, interval, items, writeId, write));
     }
 
     public void Listen(string key, Action<SharedReader> handle) => _readers[key] = handle;
@@ -82,6 +97,17 @@ public class SharingService : ISharingService, IUpdatable, IDisposable {
         }
     }
 
+    public void StopSending() => _isPartnerReady = false;
+
+    // Второй игрок вошёл посреди партии: одним разом рассказываем ему то, что иначе знают только по разовым событиям
+    public void CatchUp() {
+        foreach (SharedState snapshot in _snapshots) {
+            snapshot.Forget();
+            SendChanges(snapshot);
+            snapshot.Forget();
+        }
+    }
+
     public void Update() {
         if (!_player.IsHost) {
             Retry();
@@ -98,19 +124,23 @@ public class SharingService : ISharingService, IUpdatable, IDisposable {
             }
 
             state.NextTime = Time.unscaledTime + state.Interval;
-            try {
-                state.CollectChanges(_writer, _outbox);
-            } catch (Exception e) {
-                Debug.LogError($"Shared state {state.Key} was not written: {e}");
-                _writer.Take();
-            }
-
-            foreach ((string key, string part, byte[] data) in _outbox) {
-                Send(key, part, data);
-            }
-
-            _outbox.Clear();
+            SendChanges(state);
         }
+    }
+
+    private void SendChanges(SharedState state) {
+        try {
+            state.CollectChanges(_writer, _outbox);
+        } catch (Exception e) {
+            Debug.LogError($"Shared state {state.Key} was not written: {e}");
+            _writer.Take();
+        }
+
+        foreach ((string key, string part, byte[] data) in _outbox) {
+            Send(key, part, data);
+        }
+
+        _outbox.Clear();
     }
 
     private void Send(string key, string part, byte[] data) {

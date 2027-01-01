@@ -97,7 +97,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     [ClientRpc]
-    public void InitClientRpc(string biuldingName, Race placedByRace) {
+    public void InitClientRpc(string biuldingName, Race placedByRace) => StartPlacing(biuldingName, placedByRace);
+
+    private void StartPlacing(string biuldingName, Race placedByRace) {
         _placedByRace = placedByRace;
         _buildingName = biuldingName;
         IsPlaced = false;
@@ -294,9 +296,53 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
             return;
         }
 
+        ShowAt(newPosition);
+    }
+
+    private void ShowAt(Vector3 newPosition) {
         transform.position = newPosition;
         if (_placement != null && _placement.TryFit(Vector2Int.RoundToInt(newPosition), out RectInt area)) {
             FitTo(area);
+        }
+    }
+
+    // Второй игрок вернулся: и стоящие чертежи, и тот, что хост сейчас держит в курсоре
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<BuildingBlueprint>("blueprints", b => b._buildingName != null && !b.WasBuilded, (writer, blueprint) => blueprint.Write(writer), (reader, blueprint) => blueprint.Read(reader));
+    }
+
+    private void Write(SharedWriter writer) {
+        writer.Write(_buildingName);
+        writer.Write((int)_placedByRace);
+        writer.Write((Vector2)transform.position);
+        writer.Write(IsPlaced);
+        writer.Write(_canPlace ?? true);
+        writer.Write(_buildPoints);
+        foreach (ResourceType type in RequiredResources.Keys) {
+            writer.Write(ResourceStorage[type]);
+        }
+    }
+
+    private void Read(SharedReader reader) {
+        string buildingName = reader.ReadString();
+        Race placedByRace = (Race)reader.ReadInt32();
+        if (_buildingName == null) {
+            StartPlacing(buildingName, placedByRace);
+        }
+
+        Vector2 position = reader.ReadPosition();
+        ShowAt(new Vector3(position.x, position.y, transform.position.z));
+        if (reader.ReadBoolean() && !IsPlaced) {
+            SetPlaced(transform.position);
+        }
+
+        SetCanPlace(reader.ReadBoolean());
+        _buildPoints = reader.ReadInt32();
+        _progressBar.ProgressData.Progress.Value = _buildPoints;
+        _shownBuildPoints = _buildPoints;
+        ShowBuiltPixels();
+        foreach (ResourceType type in RequiredResources.Keys) {
+            ResourceStorage[type] = reader.ReadInt32();
         }
     }
 
@@ -337,7 +383,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     [ClientRpc]
-    private void SetCanPlaceClientRpc(bool canPlace) {
+    private void SetCanPlaceClientRpc(bool canPlace) => SetCanPlace(canPlace);
+
+    private void SetCanPlace(bool canPlace) {
         _canPlace = canPlace;
         _sprite.color = canPlace ? _canPlaceColor : _cantPlaceColor;
     }
@@ -405,7 +453,9 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
     }
 
     [ClientRpc]
-    private void SetPlacedClientRpc(Vector3 position) {
+    private void SetPlacedClientRpc(Vector3 position) => SetPlaced(position);
+
+    private void SetPlaced(Vector3 position) {
         IsPlaced = true;
         _buildingService.PlaceBlueprint(this);
         // Поставить могли туда, где курсор был мгновение назад

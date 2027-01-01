@@ -44,6 +44,7 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
     private Vector3 _viewOrigin;
     private Vector2 _lean, _targetLean;
     private float _straightenTime = float.PositiveInfinity;
+    private int _shown;
 
     private void Awake() {
         _view = _animator.transform;
@@ -53,11 +54,23 @@ public class WorkerAnimator : NetworkBehaviour, IAnimationStateReader {
 
     // Состояние включаем напрямую: неиспользованный триггер Idle оставался взведённым и сбивал следующую анимацию
     private void Show(int stateHash) {
+        _shown = stateHash;
         if (stateHash == _idleStateHash) {
             _animator.Play(stateHash);
         } else {
             _animator.Play(stateHash, 0, 0f);
         }
+    }
+
+    // Спит, работает или стоит, придвинувшись к предмету. Идущего покажут его следующие шаги
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<WorkerAnimator>("poses", a => a._shown != 0 && a._shown != a._idleStateHash && a._shown != a._moveStateHash, (writer, animator) => {
+            writer.Write(animator._shown);
+            writer.Write(animator._targetLean);
+        }, (reader, animator) => {
+            animator.Show(reader.ReadInt32());
+            animator.Lean(reader.ReadPosition());
+        });
     }
 
     private void Play(int stateHash) {

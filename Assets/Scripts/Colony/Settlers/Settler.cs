@@ -260,7 +260,7 @@ namespace AI {
 
             // Освобождаем кровать, розетку и работу, иначе они навсегда остались бы за погибшим
             _root?.Interrupt();
-            SetAsDead(cause);
+            SetAsDead();
             DieClientRpc(cause);
             SpawnTombstone(cause);
             ServiceLocator.Container.Single<Survival.IPopulationService>()?.ReportDeath(this, cause);
@@ -272,13 +272,18 @@ namespace AI {
                 return;
             }
 
-            SetAsDead(cause);
+            SetAsDead();
             ServiceLocator.Container.Single<Survival.IPopulationService>()?.ReportDeath(this, cause);
         }
 
-        private void SetAsDead(DeathCause cause) {
+        private void SetAsDead() {
             gameObject.SetActive(false);
             Data.Dead = true;
+        }
+
+        // Погибшие остаются в сети выключенными, и вернувшийся игрок получает их снова живыми. Без новостей: это давно случилось
+        public static void RegisterCatchUp(ISharingService sharing) {
+            sharing.CatchUpEach<Settler>("dead settlers", s => s.Data.Dead, (_, _) => { }, (_, settler) => settler.SetAsDead());
         }
 
         private void SpawnTombstone(DeathCause cause) {

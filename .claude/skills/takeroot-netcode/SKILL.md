@@ -4,11 +4,12 @@ description: >-
   Сетевая модель Take Root (Netcode for GameObjects): строго host-authoritative,
   идентичность игрока через Race (а не ownership), канонический паттерн ServerRpc→ClientRpc,
   ловушка сериализации NetworkVariable<SettlerData> (только curMovePos), NetworkDataHolder,
-  spawn/despawn, лобби-флоу, мёртвый Steam-транспорт, AdminManager.IsFakeOnline. Используй
+  spawn/despawn, лобби-флоу, возврат второго игрока в идущую партию (Share и CatchUp), мёртвый Steam-транспорт, AdminManager.IsFakeOnline. Используй
   при любом сетевом коде: RPC, NetworkVariable, spawn/despawn, репликация состояния,
   отладка десинков и вопросов «кто это выполняет». Triggers: network, netcode, RPC,
   ServerRpc, ClientRpc, NetworkVariable, NetworkBehaviour, IsHost, IsOwner, spawn,
-  NetworkDataHolder, Race, десинк, сеть, репликация, host.
+  NetworkDataHolder, Race, десинк, сеть, репликация, host,
+  возврат, реконнект, CatchUp.
 ---
 
 # Take Root — сеть (NGO, host-authoritative)
@@ -85,10 +86,36 @@ private void DoThingClientRpc(Race race) {
 
 ## Транспорт и лобби
 
-- **Живое:** `UnityTransport` поверх LAN IP (`IpConnection` в `Assets/TestPrototype/Scripts`). Обработки ошибок/таймаутов при джойне нет.
+- **Живое:** `UnityTransport` поверх LAN IP (`IpConnection` в `Assets/TestPrototype/Scripts`). Вход ведёт `GameEntrance`, пускает `NetworkBootstrap.Approve`.
 - **Мёртвое:** `SteamNetworkTransport` (legacy P2P, AppId-заглушка 480) — **не предполагай**, что Steam P2P/лобби работают.
-- Лобби-флоу: `StartHost` + спавн `NetworkDataHolder` + named-message `OpenChooseRace` + пер-кадровый поллинг ready-флагов → host-only `SceneManager.LoadScene(CoreScene)`.
+- Лобби-флоу: `StartHost` + спавн `NetworkDataHolder` → `Lobby` открывает обоим выбор расы и карту по общему состоянию → планы города готовы у обоих → host-only `SceneManager.LoadScene(CoreScene)`.
 - ⚠️ Не копируй `PrepareGamePanel.SpawnDataHolder`: `[ServerRpc]` на не-`NetworkBehaviour` бессмысленен (выполнится локально).
+
+## Второй игрок вернулся в идущую партию
+
+Он может выйти или вылететь и войти снова сколько угодно раз, в ту же партию и за ту же расу. Город он строит заново из сида, поэтому **ничего из случившегося за игру у него нет, пока хост не расскажет**. Каждая новая система обязана это пережить.
+
+**Правило.** Всё, что длится дольше мгновения, должно уметь прийти целиком:
+1. **Состояние — через `Share` / `ShareEach`.** При возврате канал сам забывает отправленное и шлёт всё заново (`SharingService.StartSending`). Выбирай это по умолчанию, больше ничего писать не надо.
+2. **Состояние, о котором рассказывает `ClientRpc` или `Tell`, обязано иметь `CatchUp` / `CatchUpEach`.** Это снимок: он уходит один раз, только вернувшемуся. Для компонентов на предметах — статический `RegisterCatchUp(ISharingService)` и строка в `ItemsCatchUp`. Первым аргументом условие «уже не как после постройки города», чтобы не слать тысячи нетронутых предметов. Опрашивать тысячи предметов через `ShareEach` дорого, им подходит как раз это.
+3. **Без снимка можно оставить только мгновенное:** звук, вспышку, сообщение, дрожь.
+
+**Чтение** у вернувшегося:
+- ставит абсолютные значения и годится для чистого листа: ни «прибавь», ни «переключи»;
+- молчит: не поднимает новость, звук, обломки. Это случилось давно. Тихую часть отдели от показа события (`BreakableDoor.CreateDoorway` и `ShowBroken`, `Settler.SetAsDead` и `DieClientRpc`);
+- ссылается на предметы по номеру (`WriteReference`) или клетке, а не по порядку в списке;
+- не поднимает отдельных событий «появился», если их слушает летопись или счётчик: счётчик шли сам (`PopulationService`).
+
+**Предметы города.** Разобранное и съеденное сеть вернувшемуся не назовёт, и `CityItems.RemoveGone` уберёт это из построенного города. Если на месте предмета что-то остаётся (косяк, голое окно), компонент реализует `IGoneItem.ShowGone`. Часть города без `NetworkObject` сама не исчезнет: её изменения нужны в `Share` или `CatchUp`. Выключенный через `SetActive(false)` сетевой объект приходит снова включённым.
+
+**Чего не делать в конструкторе сервиса:**
+- не трогай `NetworkDataHolder.Instance`: у вернувшегося он появляется после постройки города. Раса уже есть в `INetworkService.MyRace`;
+- не запоминай `HasPartner` и «второй есть» навсегда: за партию это меняется много раз. Слушай `IPartnerService.Left` и `Returned`;
+- `IsHost` запоминать можно, хост всю партию один.
+
+**Как идёт возврат:** хост отвечает на первый стук отказом с `ReturnTicket` (сид, клетка, раса) → меню (`GameEntrance`) готовит план и стучится снова → хост ставит время на паузу (`IPartnerService.Arriving`), сам до конца играет один → сеть отдаёт предметы, `RemoveGone` убирает лишние → второй сообщает, что готов → `StartSending`, `CatchUp`, `Returned`. Вылетел раньше — `ArrivalFailed`, время идёт дальше. Игрока узнают по номеру из `ConnectionRequest`: если прежнее соединение ещё не признано потерянным, хост сбрасывает его сам. Нарисованный город (`LevelType.DrawnCity`) вернуться не даёт: сида у него нет.
+
+**Проверка:** поменять состояние до ухода и без второго, вернуться и сравнить окна. Вернуться дважды: второй раз ловит то, что осталось от первого.
 
 ## AdminManager.IsFakeOnline
 

@@ -17,8 +17,9 @@ public class TimeScaleService : ITimeScaleService, IDisposable {
 
     private Dictionary<Race, GameSpeedType> _selectedSpeeds = new();
 
-    // Скорость, которая вернётся после вопроса
+    // Скорость, которая вернётся после вопроса, и сколько причин сейчас держат время
     private float? _heldSpeed;
+    private int _holds;
 
     public TimeScaleService(IConfigsProvider configProvider, INetworkService network, IPartnerService partner, ISharingService sharing) {
         _network = network;
@@ -53,12 +54,19 @@ public class TimeScaleService : ITimeScaleService, IDisposable {
         }
     }
 
-    public void Hold() {
-        _heldSpeed = Mathf.Max(1f, Time.timeScale);
+    public void Hold(bool isPauseKept = false) {
+        _holds++;
+        float speed = _heldSpeed ?? Time.timeScale;
+        _heldSpeed = isPauseKept ? speed : Mathf.Max(1f, speed);
         Time.timeScale = 0f;
     }
 
     public void Release() {
+        if (--_holds > 0) {
+            return;
+        }
+
+        _holds = 0;
         Time.timeScale = _heldSpeed ?? 1f;
         _heldSpeed = null;
     }

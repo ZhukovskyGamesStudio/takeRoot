@@ -55,6 +55,13 @@ public class ElectricityLevel : NetworkBehaviour, IWorkplace, IChargingPlace {
         TryUpdateLinkedProgress();
     }
 
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<ElectricityLevel>("charge levels", l => l.CurrentElectricity.Value != 0f, (writer, level) => writer.Write(level.CurrentElectricity.Value), (reader, level) => {
+            level.CurrentElectricity.Value = reader.ReadSingle();
+            level.TryUpdateLinkedProgress();
+        });
+    }
+
     private void TryUpdateLinkedProgress() {
         if (_linkedProgress) {
             _linkedProgress.ProgressData.Needed = Mathf.RoundToInt(maxElectricity);

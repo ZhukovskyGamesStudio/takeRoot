@@ -12,16 +12,18 @@ public class PlayerSwitchService : IPlayerSwitchService, IUpdatable, IDisposable
     private readonly ISettlersService _settlers;
     private readonly IInputService _input;
     private readonly IUpdateService _updateService;
+    private readonly IPartnerService _partner;
 
     private readonly Dictionary<Race, Vector2> _cameraPositions = new();
 
     private bool _hasShownOwn;
 
-    public bool CanSwitch => DevFlags.IsFakeOnline;
+    public bool CanSwitch => DevFlags.IsFakeOnline && !_partner.IsArriving;
     public Race NextRace => _network.MyRace.Value.GetOther();
 
     public PlayerSwitchService(INetworkService network, ISelectionService selection, IJobCommandsInputHandlerService jobs,
-        ICameraMovementService camera, ISettlersService settlers, IInputService input, IUpdateService updateService) {
+        ICameraMovementService camera, ISettlersService settlers, IInputService input, IUpdateService updateService,
+        IPartnerService partner) {
         _network = network;
         _selection = selection;
         _jobs = jobs;
@@ -29,6 +31,7 @@ public class PlayerSwitchService : IPlayerSwitchService, IUpdatable, IDisposable
         _settlers = settlers;
         _input = input;
         _updateService = updateService;
+        _partner = partner;
         _updateService.Register(this);
     }
 
@@ -50,10 +53,18 @@ public class PlayerSwitchService : IPlayerSwitchService, IUpdatable, IDisposable
     }
 
     public void Switch() {
-        if (!CanSwitch) {
-            return;
+        if (CanSwitch) {
+            ShowOther();
         }
+    }
 
+    public void ReturnToOwn() {
+        if (_network.MyRace.Value != NetworkDataHolder.Instance.MainGameNetworkData.HostRace.Value) {
+            ShowOther();
+        }
+    }
+
+    private void ShowOther() {
         // Выделение и инструмент принадлежат прежнему игроку: сбрасываем, пока он ещё текущий
         _selection.Unselect();
         _jobs.OnJobChanged?.Invoke(JobType.None);

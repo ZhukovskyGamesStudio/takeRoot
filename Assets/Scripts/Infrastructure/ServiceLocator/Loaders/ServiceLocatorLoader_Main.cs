@@ -67,6 +67,7 @@ public class ServiceLocatorLoader_Main {
         SharingService sharing = new(_services.Single<INetworkService>(), _services.Single<IUpdateService>());
         _services.RegisterSingle<ISharingService>(sharing);
         HouseSocket.ListenToCables(sharing);
+        ItemsCatchUp.Register(sharing);
         _services.RegisterSingle<IPartnerService>(new PartnerService(_services.Single<INetworkService>(), sharing, _services.Single<IUpdateService>()));
         _services.RegisterSingle<IInputService>(new InputService(_services.Single<IUpdateService>()));
         _services.RegisterSingle<ICoroutineRunner>(_coroutineRunner);
@@ -97,7 +98,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<ICommandService>(new CommandService());
         _services.RegisterSingle<ISettlersService>(new SettlersService());
         _services.RegisterSingle<IExplorationService>(new ExplorationService(_services.Single<INetworkService>(),
-            _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<IConfigsProvider>()));
+            _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<IConfigsProvider>(), sharing));
         _services.RegisterSingle<IHouseSwitchService>(new HouseSwitchService(_services.Single<INetworkService>(),
             _services.Single<ISettlersService>(), _services.Single<IGridService>()));
         _services.RegisterSingle<IJobCommandsInputHandlerService>(new JobCommandsInputHandlerService(_services.Single<IInputService>(),
@@ -128,7 +129,7 @@ public class ServiceLocatorLoader_Main {
 
         _services.RegisterSingle<IPlayerSwitchService>(new PlayerSwitchService(_services.Single<INetworkService>(), _services.Single<ISelectionService>(),
             _services.Single<IJobCommandsInputHandlerService>(), _services.Single<ICameraMovementService>(), _services.Single<ISettlersService>(),
-            _services.Single<IInputService>(), _services.Single<IUpdateService>()));
+            _services.Single<IInputService>(), _services.Single<IUpdateService>(), _services.Single<IPartnerService>()));
 
         _services.RegisterSingle<IStoreySwitchService>(new StoreySwitchService(_services.Single<ICameraMovementService>(), _services.Single<IInputService>(),
             _services.Single<IUpdateService>()));

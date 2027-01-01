@@ -52,6 +52,16 @@ public class Health : NetworkBehaviour {
         }
     }
 
+    // Второй игрок вернулся посреди партии: начатое ломать видно и у него
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<Health>("health of things", h => h._grid != null && h.currentHealth < h.maxHealth, (writer, health) => writer.Write(health.currentHealth), (reader, health) => {
+            health.currentHealth = reader.ReadSingle();
+            if (health.TryGetComponent(out BreakableDoor door)) {
+                door.ShowCracks(health.currentHealth);
+            }
+        });
+    }
+
     public void Die() {
         OnDeath?.Invoke();
         DieClientRpc();

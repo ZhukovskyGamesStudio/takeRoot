@@ -5,6 +5,8 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
+using CodeBase.Services;
+using Cysharp.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine.SceneManagement;
@@ -25,12 +27,18 @@ public static class NetworkBootstrap {
 
     private const int MaxPlayers = 2;
     private const string MenuScene = "MenuScene";
+    private const string FullReason = "Там уже играют вдвоём";
 
     // Столько секунд стучимся к хосту, прежде чем признать, что его нет
     private const int ConnectAttempts = 10;
 
+    // Кто играет вторым
+    private static string _partner;
+
     public static bool StartHost(TransportKind kind) {
         DevFlags.IsFakeOnline = false;
+        RunningGame.Close();
+        _partner = null;
         SelectTransport(kind);
         NetworkManager network = NetworkManager.Singleton;
         network.NetworkConfig.ConnectionApproval = true;
@@ -38,14 +46,59 @@ public static class NetworkBootstrap {
         return network.StartHost();
     }
 
-    // Играют вдвоём, и войти можно только до начала: идущую партию новому игроку никто не перескажет
+    // Играют вдвоём. До начала входит любой, а в идущую партию только на свободное место
     private static void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response) {
         bool isHost = request.ClientNetworkId == NetworkManager.ServerClientId;
-        bool isFull = DevFlags.IsFakeOnline || NetworkManager.Singleton.ConnectedClientsIds.Count >= MaxPlayers;
-        bool isStarted = SceneManager.GetActiveScene().name != MenuScene;
-        response.Approved = isHost || !isFull && !isStarted;
-        response.CreatePlayerObject = response.Approved;
-        response.Reason = response.Approved ? null : isStarted ? "Эта игра уже идёт, войти в неё нельзя" : "Там уже играют вдвоём";
+        ConnectionRequest guest = ConnectionRequest.Read(request.Payload);
+        response.Reason = isHost ? null : SceneManager.GetActiveScene().name == MenuScene ? GetMenuRefusal() : GetGameRefusal(guest);
+        response.Approved = response.CreatePlayerObject = response.Reason == null;
+        if (response.Approved && !isHost) {
+            _partner = guest.Player;
+        }
+    }
+
+    // Почему хост отказал или выставил. null — причину знает только сама сеть, она пишет её в квадратных скобках
+    public static string HostReason {
+        get {
+            string reason = NetworkManager.Singleton.DisconnectReason;
+            return string.IsNullOrEmpty(reason) || reason.StartsWith("[") ? null : reason;
+        }
+    }
+
+    private static bool IsFull => NetworkManager.Singleton.ConnectedClientsIds.Count >= MaxPlayers;
+
+    private static string GetMenuRefusal() => DevFlags.IsFakeOnline || IsFull ? FullReason : null;
+
+    // Постройка города останавливает игру на полминуты, за это время соединение отвалилось бы. Поэтому сначала хост отказывает
+    // и называет город, игрок готовит его план и стучится снова
+    private static string GetGameRefusal(ConnectionRequest guest) {
+        if (!RunningGame.IsOpen) {
+            return "Эта игра уже идёт, войти в неё нельзя";
+        }
+
+        ReturnTicket ticket = RunningGame.CreateTicket();
+        if (!IsFull) {
+            if (!ticket.Matches(guest.Ticket)) {
+                return ticket.ToString();
+            }
+
+            NetworkDataHolder.Instance.MainGameNetworkData.ClientRace.Value = ticket.Race;
+            NetworkDataHolder.Instance.MainGameNetworkData.HostRace.Value = ticket.Race.GetOther();
+            return null;
+        }
+
+        if (guest.Player != _partner) {
+            return FullReason;
+        }
+
+        // Тот же игрок вернулся раньше, чем сеть заметила, что он вылетел
+        DropPartner().Forget();
+        return ticket.ToString();
+    }
+
+    private static async UniTask DropPartner() {
+        await UniTask.NextFrame();
+        ServiceLocator.Container.Single<IPartnerService>().Refuse();
     }
 
     // Solo is a regular host session: the one local player owns both races and switches between them.
@@ -64,8 +117,11 @@ public static class NetworkBootstrap {
         return true;
     }
 
-    public static bool StartClient(ConnectTarget target) {
+    // ticket — план города идущей партии готов, и игрок входит в неё
+    public static bool StartClient(ConnectTarget target, ReturnTicket ticket = null) {
         DevFlags.IsFakeOnline = false;
+        RunningGame.Close(ticket);
+        ConnectionRequest.Write(ticket);
         SelectTransport(target.Kind);
         ApplyConnectTarget(target);
         // Настройки сети у обоих должны совпадать

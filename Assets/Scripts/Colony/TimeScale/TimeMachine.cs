@@ -87,6 +87,16 @@ public class TimeMachine : NetworkBehaviour, IWorkplace {
         SetProgress(value);
     }
 
+    public static void RegisterCatchUp(ISharingService sharing) {
+        sharing.CatchUpEach<TimeMachine>("time machine", m => m._timeScaleService != null, (writer, machine) => {
+            writer.Write(machine._progress);
+            writer.Write(machine._timeScaleService.IsReadyForPause.Value);
+        }, (reader, machine) => {
+            machine.SetProgress(reader.ReadSingle());
+            machine._timeScaleService.IsReadyForPause.Value = reader.ReadBoolean();
+        });
+    }
+
     private void SetProgress(float value) {
         _progress = value;
         _progressBar.ProgressData.Progress.Value = Mathf.RoundToInt(_progress);
