@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Survival {
     // Тело любого существа: кадры по занятию, разворот, полёт и храп
     public class CreatureBody : AttackTarget {
-        private const float PixelSize = 1f / 32f;
+        private const float PixelSize = 1f / 32f, StepShift = 0.37f;
 
         // Взмах когтей висит у поселенца, пока лапа не опустилась
         private const float ClawTime = 0.16f, ClawHeight = 0.7f;
@@ -89,7 +89,8 @@ namespace Survival {
             CreatureAnimation animation = Find(GetAnim(state, isMoving));
             if (animation != _animation) {
                 _animation = animation;
-                _time = 0f;
+                // Идущие рядом шагают вразнобой, а не строем
+                _time = animation is { IsByDistance: true } ? _creature.Number * StepShift : 0f;
                 _hitTime = float.MaxValue;
             }
 
