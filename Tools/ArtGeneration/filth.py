@@ -14,7 +14,7 @@ draw.OUT = "Assets/Sprites/Generated/Ground"
 
 # Сухая земля светлее тёмного дерева и темнее светлой плитки: видна на обоих
 FILM, MUD, WET = (126, 104, 74, 80), (116, 92, 63, 118), (89, 69, 48, 136)
-PAW, PAW_SOFT = (66, 50, 36, 200), (94, 75, 54, 130)
+PAWS, PAWS_SOFT = ((66, 50, 36, 150), (66, 50, 36, 128), (72, 55, 40, 140)), ((94, 75, 54, 120), (94, 75, 54, 96), (94, 75, 54, 108))
 # Пыль темнее светлой плитки и светлее тёмного дерева, край у неё мягкий
 DUST_RIM, DUST, DUST_MID = (132, 124, 112, 42), (126, 118, 106, 84), (109, 101, 89, 132)
 CHIP, CRUMB, FLUFF = (80, 61, 46, 215), (88, 74, 60, 190), (154, 145, 131, 110)
@@ -72,7 +72,36 @@ def tidy(mask, least):
                 mask.add((x, y))
             if all(n in mask for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))):
                 mask.add((x, y))
-    return mask
+    return roughen(mask)
+
+
+def straight(mask):
+    """Самый длинный прямой отрезок края: пиксели вдоль него и шаг внутрь пятна."""
+    best = [], (0, 0)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        edge = {(x, y) for x, y in mask if (x + dx, y + dy) not in mask}
+        for x, y in edge:
+            if (x - abs(dy), y - abs(dx)) in edge:
+                continue
+            run = []
+            while (x, y) in edge:
+                run.append((x, y))
+                x, y = x + abs(dy), y + abs(dx)
+            if (len(run), run) > (len(best[0]), best[0]):
+                best = run, (-dx, -dy)
+    return best
+
+
+def roughen(mask, longest=7):
+    """Прямых срезов у грязи нет: длинный край надкусывается ступенькой."""
+    while True:
+        run, (dx, dy) = straight(mask)
+        if len(run) <= longest:
+            return mask
+        middle = len(run) // 2 + int(rnd("bite", run[0], len(run)) * 3) - 1
+        for depth, wide in enumerate((3, 2, 1)):
+            for x, y in run[middle - wide:middle + wide]:
+                mask.discard((x + dx * depth, y + dy * depth))
 
 
 def fill(c, ox, oy, f, limit, tone, least):
@@ -104,8 +133,8 @@ def blot(c, ox, oy, key, radius, film, *marks):
 
 
 def dirt(c, ox, oy, level, v):
-    # У четвёртого варианта с прежним числом мазок выходил ровной полоской
-    key = ("dirt", level, v + (10 if (level, v) == (1, 3) else 0))
+    # С прежними числами у этих двоих выходили ровная полоска и квадрат
+    key = ("dirt", level, v + (10 if (level, v) in ((1, 3), (2, 4)) else 0))
     if level == 0:
         blot(c, ox, oy, key, 15, FILM, (9, .68, MUD, 24))
     elif level == 1:
@@ -114,35 +143,34 @@ def dirt(c, ox, oy, level, v):
         blot(c, ox, oy, key, 27, FILM, (13, .5, MUD, 50), (14, .72, WET, 70))
 
 
-# Отпечаток лапы вверх и вправо: подушечка и три пальца порознь. Остальные два поворота — отражения
-PAW_UP = ("..XX..",
-          "X.XX.X",
-          "X....X",
-          "..XX..",
-          ".XXXX.",
-          ".XXXX.")
+# Отпечатки лапы вверх: целый, без пальца, смазанный по ходу, одна подушечка. Пальцы от подушечки отдельно
+STAMPS = (
+    ("..XX..", "X.XX.X", "X....X", "..XX..", ".XXXX.", ".XXXX."),
+    ("..XX..", "..XX.X", ".....X", "..XX..", ".XXXX.", "..XXX."),
+    (".XX...", "XXX.X.", "XX..XX", ".X.X.X", ".XXXX.", ".XXXX.", "..XX.."),
+    ("......", "......", "......", "..XX..", ".XXXX.", "..XXX."))
 
-# Куда шёл зверь: следы по обе стороны линии хода. x, y, поворот, бледный ли
-TRAILS = (
-    ((13, 32, 0, 0), (22, 21, 0, 0), (14, 9, 0, 1)), ((9, 15, 1, 0), (20, 24, 1, 0), (32, 16, 1, 1)),
-    ((12, 24, 0, 0), (4, 13, 0, 1)), ((33, 30, 3, 0), (21, 38, 3, 1)),
-    ((10, 8, 2, 0), (17, 19, 2, 0), (28, 26, 1, 1)), ((36, 16, 0, 0),))
-
-# На затоптанном месте ещё по два следа там, где пусто
-MORE = (
-    ((31, 30, 3, 0), (32, 11, 1, 1)), ((11, 32, 0, 1), (33, 31, 1, 0)), ((10, 31, 3, 1), (37, 21, 2, 0)),
-    ((8, 20, 0, 0), (17, 7, 2, 1)), ((34, 32, 1, 0), (6, 21, 0, 1)), ((9, 11, 2, 0), (9, 33, 1, 1)))
-
-# Там, где затоптали совсем, целых следов не остаётся
-WORN = {1: ((21, 24, 1, 1),), 4: ((16, 11, 2, 1), (29, 27, 2, 1))}
+# Путь зверя в каждом варианте: вправо ли идёт, бледный ли, где начало. В двух вариантах следов нет, только пятно.
+# Идёт он одной цепочкой в одну сторону: лапы вразнобой складываются в обои
+TRAILS = {0: (False, False, 17, 37), 1: (True, True, 3, 22), 3: (True, False, 4, 16), 5: (False, True, 26, 38)}
+STEP, SIDE = 11, 4
 
 
-def paw(c, ox, oy, x, y, turn, tone):
-    for j, row in enumerate(PAW_UP):
+def paw(c, ox, oy, x, y, is_right, stamp, tone):
+    for j, row in enumerate(STAMPS[stamp]):
         for i, sign in enumerate(row):
             if sign == "X":
-                dx, dy = ((i, j), (5 - j, i), (i, 5 - j), (j, i))[turn]
-                put(c, ox, oy, x + dx, y + dy, tone)
+                put(c, ox, oy, x + (5 - j if is_right else i), y + (i if is_right else j), tone)
+
+
+def trail(c, ox, oy, level, v):
+    is_right, is_pale, x, y = TRAILS[v]
+    for i in range((3, 4, 3)[level]):
+        side = SIDE * (i % 2) + int(rnd("side", level, v, i) * 2)
+        along = STEP * i + int(rnd("step", level, v, i) * 3) - 1
+        stamp = (0, 1, 0, 2, 3, 0)[int(rnd("stamp", level, v, i) * 6)]
+        tone = (PAWS_SOFT if is_pale else PAWS)[int(rnd("tone", level, v, i) * 3)]
+        paw(c, ox, oy, x + (along if is_right else side), y + (side if is_right else -along), is_right, stamp, tone)
 
 
 def prints(c, ox, oy, level, v):
@@ -153,25 +181,28 @@ def prints(c, ox, oy, level, v):
         blot(c, ox, oy, key, 20, FILM, (12, .7, MUD, 40))
     else:
         blot(c, ox, oy, key, 25, FILM, (13, .54, MUD, 50))
-    for x, y, turn, is_pale in (WORN.get(v) or TRAILS[v] + (MORE[v] if v % 3 == 0 else ())) if level == 2 else TRAILS[v]:
-        paw(c, ox, oy, x, y, turn, PAW_SOFT if is_pale else PAW)
+    if v in TRAILS:
+        trail(c, ox, oy, level, v)
 
 
 SPLINTER = {(0, 2), (1, 2), (1, 1), (2, 1), (3, 1), (3, 0), (4, 0), (5, 0)}
 LONG = {(0, 0), (1, 0), (2, 0), (2, 1), (3, 1), (4, 1), (5, 1), (6, 2), (7, 2)}
 WAD = {(2, 0), (3, 0), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (1, 3), (2, 3), (3, 3)}
 WISP = {(0, 1), (1, 0), (2, 0), (3, 0), (4, 1), (5, 1), (6, 1), (2, 1), (3, 1)}
+STICK = {(0, 4), (1, 3), (1, 2), (2, 1), (2, 0)}
+SHORT = {(0, 0), (1, 0), (2, 1), (3, 1)}
+DUSTING = {(0, 0), (3, 1), (3, 2), (1, 3), (6, 2)}
 CRUMBS = {(0, 0), (1, 0), (4, 1), (4, 2), (2, 4), (3, 4), (7, 4), (6, 0)}
 FEW = {(0, 1), (1, 1), (4, 0), (3, 3), (4, 3)}
 
 # Сор собран в одну-две кучки, остальное поле пустое. Вид и место, по порядку ступеней
 SCRAPS = (
-    ((WISP, 20, 22), (CRUMBS, 27, 17), (SPLINTER, 29, 27), (WAD, 12, 31), (FEW, 16, 36)),
-    ((SPLINTER, 22, 23), (FEW, 20, 29), (WAD, 29, 15), (WISP, 11, 18), (CRUMBS, 32, 30)),
-    ((FEW, 25, 21), (WAD, 19, 25), (LONG, 27, 29), (CRUMBS, 13, 13), (WISP, 9, 20)),
+    ((WISP, 20, 22), (CRUMBS, 27, 17), (STICK, 29, 27), (WAD, 12, 31), (FEW, 16, 36)),
+    ((SHORT, 22, 23), (FEW, 20, 29), (WAD, 29, 15), (WISP, 11, 18), (CRUMBS, 32, 30)),
+    ((FEW, 25, 21), (WAD, 19, 25), (LONG, 27, 29), (DUSTING, 13, 13), (WISP, 9, 20)),
     ((CRUMBS, 20, 20), (SPLINTER, 27, 28), (WISP, 15, 29), (WAD, 31, 13), (FEW, 37, 20)),
-    ((WISP, 20, 24), (CRUMBS, 24, 30), (WAD, 14, 16), (SPLINTER, 31, 17), (FEW, 33, 33)),
-    ((WAD, 22, 21), (FEW, 29, 26), (SPLINTER, 15, 29), (CRUMBS, 30, 12), (WISP, 9, 14)))
+    ((WISP, 20, 24), (DUSTING, 24, 30), (WAD, 14, 16), (SHORT, 31, 17), (FEW, 33, 33)),
+    ((WAD, 22, 21), (FEW, 29, 26), (STICK, 15, 29), (CRUMBS, 30, 12), (WISP, 9, 14)))
 
 
 # Сколько соринок в каждом варианте: поровну выходит ровная россыпь
@@ -188,7 +219,7 @@ def litter(c, ox, oy, level, v):
         inside = smudges(f, 13, (key, "mid"))
         fill(c, ox, oy, [[inside[y][x] if f[y][x] > .3 else 0 for x in range(CELL)] for y in range(CELL)], (0, .68, .5)[level], DUST_MID, 60)
     for shape, x, y in SCRAPS[v][:AMOUNTS[level][v]]:
-        piece(c, ox, oy, x, y, shape, CHIP if shape in (SPLINTER, LONG) else CRUMB if shape in (CRUMBS, FEW) else FLUFF)
+        piece(c, ox, oy, x, y, shape, CHIP if shape in (SPLINTER, LONG, STICK, SHORT) else CRUMB if shape in (CRUMBS, FEW, DUSTING) else FLUFF)
 
 
 def main():

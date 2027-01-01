@@ -5,9 +5,9 @@ using UnityEngine;
 namespace Survival {
     // Грязь на полу под предметами. У квадрата карты по сетке на каждый вид, и собираются они, только когда попадают в кадр
     public class FilthView {
-        // Над коврами и лужами, под мебелью. Каждый вид целиком поверх прошлого: пыль не ложится на землю, а следы видны всегда
-        private static readonly (FilthKind kind, int order)[] Layers = { (FilthKind.Litter, -62), (FilthKind.Dirt, -61), (FilthKind.Prints, -60) };
-        private const int PictureSize = 64, CellSize = 32, MaxShift = 5, MaxCameras = 8, ShiftSalt = 21, VariantSalt = 22;
+        // Над коврами (у них −50) и лужами, под мебелью. Каждый вид целиком поверх прошлого: пыль не ложится на землю, а следы видны всегда
+        private static readonly (FilthKind kind, int order)[] Layers = { (FilthKind.Litter, -48), (FilthKind.Dirt, -47), (FilthKind.Prints, -46) };
+        private const int PictureSize = 64, CellSize = 32, MaxShift = 5, MaxCameras = 8, ShiftSalt = 21, VariantSalt = 22, WaySalt = 23, WaySize = 4;
         private static readonly int MainTexture = Shader.PropertyToID("_MainTex");
 
         private readonly Dictionary<Vector2Int, FilthChunk> _chunks;
@@ -88,7 +88,7 @@ namespace Survival {
                 Vector2Int cell = chunk.GetCell(i);
                 int level = chunk.GetLevel(cell);
                 if (level > 0 && chunk.GetKind(cell) == kind) {
-                    AddPicture(cell, (int)kind * FilthChunk.MaxLevel + level - 1);
+                    AddPicture(cell, (int)kind * FilthChunk.MaxLevel + level - 1, kind == FilthKind.Prints);
                 }
             }
 
@@ -100,18 +100,20 @@ namespace Survival {
         }
 
         // Сдвиг на целые пиксели и отражения, чтобы сетка клеток не читалась
-        private void AddPicture(Vector2Int cell, int row) {
+        private void AddPicture(Vector2Int cell, int row, bool isTrail) {
             uint shift = CellHash.Get(cell, ShiftSalt), variant = CellHash.Get(cell, VariantSalt);
+            // Следы рядом ведут в одну сторону, поэтому отражаются вместе
+            uint flip = isTrail ? CellHash.Get(new Vector2Int(cell.x / WaySize, cell.y / WaySize), WaySalt) : shift >> 16;
             const int range = MaxShift * 2 + 1;
             Vector2 center = cell + new Vector2((int)(shift % range) - MaxShift, (int)(shift / range % range) - MaxShift) / CellSize;
             Vector2 half = Vector2.one * ((float)PictureSize / CellSize / 2f);
             // Строки на листе идут сверху вниз
             Vector2 min = new((int)(variant % (uint)_variants) * _picture.x, 1f - (row + 1) * _picture.y), max = min + _picture;
-            if ((shift >> 16 & 1) == 1) {
+            if ((flip & 1) == 1) {
                 (min.x, max.x) = (max.x, min.x);
             }
 
-            if ((shift >> 17 & 1) == 1) {
+            if ((flip >> 1 & 1) == 1) {
                 (min.y, max.y) = (max.y, min.y);
             }
 
