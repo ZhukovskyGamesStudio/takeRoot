@@ -296,7 +296,7 @@ def stain(name, w, h, seed, tones):
 
 def stains():
     dark, light = (0, 0, 0), (0xFF, 0xF6, 0xE6)
-    puddle = (1, dark + (0x22,)), (0.9, dark + (0x12,)), (0.62, light + (0x0A,))
+    puddle = (1, dark + (0x1A,)), (0.93, dark + (0x10,)), (0.74, dark + (0x09,)), (0.45, dark + (0x04,))
     faded = (1, light + (0x0C,)), (0.66, light + (0x16,))
     damp = (1, dark + (0x12,)), (0.58, dark + (0x1E,))
     # Нулевая ложится под воронку
