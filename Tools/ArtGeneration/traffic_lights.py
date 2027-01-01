@@ -9,9 +9,9 @@ OUT = os.path.join(ROOT, "Assets/Sprites/Generated/Street")
 WIDE, TALL, SKIRT = 64, 214, 6
 # Левый край светофора шириной 27: стойка встаёт ровно на середину двух клеток
 LEFT, POLE = 18, (27, 36)
-EDGE, TOP, FACE, SEAM, LIGHT, DARK, HOOD = (35, 33, 32, 255), (45, 50, 58, 255), (54, 59, 71, 255), (70, 75, 94, 255), (116, 117, 134, 255), (49, 54, 63, 255), (62, 67, 83, 255)
+EDGE, TOP, FACE, SEAM, LIGHT, HOOD = (35, 33, 32, 255), (45, 50, 58, 255), (54, 59, 71, 255), (70, 75, 94, 255), (116, 117, 134, 255), (62, 67, 83, 255)
 CLAMP, CLAMP_DARK = (95, 103, 112, 255), (69, 77, 82, 255)
-SECTIONS = (18, 42, 65)
+SECTIONS = (18, 42, 66)
 
 
 def source(name):
@@ -43,9 +43,12 @@ def pole(im, top=0):
 
 
 def head(d, x0, x1, top):
-    """Корпус: крышка сверху, три секции с рёбрами между ними."""
+    """Корпус: крышка сверху со скруглёнными углами, три секции с рёбрами между ними."""
     d.rectangle((x0, top, x1, top + 80), fill=EDGE)
+    d.rectangle((x0, top + 1, x1, top + 9), fill=TOP)
     d.rectangle((x0 + 1, top, x1 - 1, top), fill=TOP)
+    for x in (x0, x1):
+        d.point((x, top), fill=(0, 0, 0, 0))
     d.rectangle((x0 + 1, top + 1, x1 - 1, top + 8), fill=SEAM)
     d.rectangle((x0 + 1, top + 9, x1 - 1, top + 9), fill=LIGHT)
     d.rectangle((x0 + 1, top + 10, x1 - 1, top + 79), fill=FACE)
@@ -60,11 +63,15 @@ def back():
     head(d, LEFT, LEFT + 26, 8)
     # Крышки секций: плоские, с одной защёлкой
     for y in SECTIONS:
-        d.rectangle((LEFT + 3, y + 4, LEFT + 23, y + 17), outline=DARK)
+        d.rectangle((LEFT + 3, y + 4, LEFT + 23, y + 17), outline=EDGE)
+        d.line((LEFT + 3, y + 4, LEFT + 23, y + 4), fill=SEAM)
+        d.line((LEFT + 3, y + 4, LEFT + 3, y + 16), fill=SEAM)
+        d.rectangle((LEFT + 20, y + 9, LEFT + 21, y + 11), fill=CLAMP)
     pole(im)
     for y in (24, 74):
         d.rectangle((POLE[0] - 3, y, POLE[1] + 2, y + 5), fill=CLAMP_DARK)
-        d.rectangle((POLE[0] - 2, y + 1, POLE[1] + 1, y + 2), fill=CLAMP)
+        d.rectangle((POLE[0] - 1, y + 1, POLE[1], y + 2), fill=CLAMP)
+        d.line((POLE[0] + 1, y + 6, POLE[1] - 2, y + 6), fill=CLAMP)
     return im
 
 
@@ -77,7 +84,8 @@ def side():
     left = right - 11
     for y in (24, 74):
         d.rectangle((right, y, POLE[1] + 1, y + 5), fill=CLAMP_DARK)
-        d.rectangle((right, y + 1, POLE[1], y + 2), fill=CLAMP)
+        d.rectangle((right, y + 1, POLE[1] - 1, y + 2), fill=CLAMP)
+        d.line((POLE[0] + 1, y + 6, POLE[1] - 2, y + 6), fill=CLAMP)
     head(d, left, right, 8)
     for y in SECTIONS:
         # Козырёк — половина трубы: сверху длинный, книзу срезан наискось
@@ -86,11 +94,11 @@ def side():
             if reach <= 0:
                 break
             tone = LIGHT if i == 1 else SEAM if i < 4 else HOOD if i < 7 else FACE
-            d.line((left - reach, y + 2 + i, left, y + 2 + i), fill=EDGE if i == 0 else tone)
-            d.point((left - reach, y + 2 + i), fill=EDGE)
+            d.line((left - reach, y + i, left, y + i), fill=EDGE if i == 0 else tone)
+            d.point((left - reach, y + i), fill=EDGE)
     return im
 
 
 if __name__ == "__main__":
-    for name, im in (("front", front("traffic_light_sign.png")), ("back", back()), ("side", side())):
+    for name, im in (("front", front("traffic_light.png")), ("back", back()), ("side", side())):
         im.save(os.path.join(OUT, f"traffic_light_{name}.png"))
