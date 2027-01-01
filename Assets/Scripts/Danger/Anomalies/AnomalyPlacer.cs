@@ -123,7 +123,7 @@ namespace Survival {
         // Комья и опалины читаются на траве, а не на плитке
         private bool IsOnLawn(Vector2Int center) {
             RectInt place = GetPlace(center);
-            return !_plan.Surfaces.Concat(_plan.Lots).Any(s => s.Overlaps(place)) && !place.GetCells().Any(c => _plan.Paths.Contains(c) || _plan.RoadCells.Contains(c));
+            return !_plan.Surfaces.Concat(_plan.Lots).Any(s => s.Overlaps(place)) && !place.GetCells().Any(c => _plan.Paths.Contains(c) || _plan.ApronCells.Contains(c) || _plan.RoadCells.Contains(c));
         }
 
         private static RectInt GetPlace(Vector2Int center) => new(center - Vector2Int.one * ClearWidth, Vector2Int.one * (ClearWidth * 2 + 1));

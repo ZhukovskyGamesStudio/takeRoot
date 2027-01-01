@@ -60,6 +60,10 @@ namespace LevelGeneration {
         // Вид покрытия по площадке из Surfaces. Кого здесь нет, те красные
         public readonly Dictionary<RectInt, SurfaceKind> SurfaceKinds = new();
 
+        // Отмостка вокруг домов и клетки, которых она касается
+        public readonly List<ApronPlan> Aprons = new();
+        public readonly HashSet<Vector2Int> ApronCells = new();
+
         // Пустые места между домами: гуща деревьев и скверы с дорожками
         public readonly List<RectInt> Groves = new(), Gardens = new();
 
@@ -84,6 +88,14 @@ namespace LevelGeneration {
                 _built.Add(cell + house.Position);
             }
         }
+
+        public void AddApron(ApronPlan apron) {
+            Aprons.Add(apron);
+            ApronCells.UnionWith(apron.GetCells().Where(c => Area.Contains(c) && !RoadCells.Contains(c)));
+        }
+
+        // На сколько клеток от стены отступают растения и вещи
+        public int GetApronDepth(PlacedHouse house) => Aprons.Any(a => a.Blocks[0].Overlaps(house.Area)) ? ApronPlan.Depth : 0;
 
         public void AddFence(FencePlan fence) {
             Fences.Add(fence);
@@ -173,7 +185,7 @@ namespace LevelGeneration {
         // Ни стены, ни забора, ни вещи: здесь ходят и ездят
         public bool IsWalkable(Vector2Int cell) => Area.Contains(cell) && !_built.Contains(cell) && !_occupied.Contains(cell);
 
-        public bool IsBuilt(Vector2Int cell) => _built.Contains(cell) || RoadCells.Contains(cell) || Paths.Contains(cell) || Passes.Contains(cell);
+        public bool IsBuilt(Vector2Int cell) => _built.Contains(cell) || RoadCells.Contains(cell) || Paths.Contains(cell) || Passes.Contains(cell) || ApronCells.Contains(cell);
 
         public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
 

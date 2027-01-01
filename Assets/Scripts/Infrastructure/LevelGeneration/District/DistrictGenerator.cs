@@ -132,11 +132,14 @@ namespace LevelGeneration {
             parking.PlanDrives();
             new FootwayPlanner(_plan, _city.Buildings.Where(b => b.Area.Overlaps(around)).Select(GetDrawn).ToList()).PlanAll();
             new ZebraPlanner(_plan).PlanAll();
+            ApronPlanner aprons = new(_plan);
+            aprons.PlanAll();
             AddRoadside();
             parking.PlanStreets();
             AddGreens();
             new RuralWalkPlanner(_plan).PlanAll();
             new PlotPlanner(_plan).Divide();
+            aprons.PlanPrivate();
             // Сарай ставят, когда участки уже поделены: на границе ему не место
             foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Shed && b.Area.Overlaps(_cityArea))) {
                 AddUtility(building, courtyards);

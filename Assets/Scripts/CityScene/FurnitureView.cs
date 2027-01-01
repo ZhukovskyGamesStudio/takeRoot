@@ -24,10 +24,10 @@ namespace LevelGeneration {
             }
         }
 
-        public static void Shift(GridObject gridObject, float shift) {
+        public static void Shift(GridObject gridObject, float shift, float lift) {
             Transform view = gridObject.transform.Find(ViewName);
-            if (shift != 0f && view != null) {
-                view.position += new Vector3(shift, 0f);
+            if ((shift != 0f || lift != 0f) && view != null) {
+                view.position += new Vector3(shift, lift);
             }
         }
 
