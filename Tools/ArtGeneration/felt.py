@@ -13,6 +13,7 @@ import random
 import guard  # не даёт писать поверх нарисованного
 import numpy as np
 from PIL import Image
+import snow_marks as snow
 from yard import CELL, ROOFS, shade
 from draw import color
 
@@ -227,12 +228,12 @@ class Sheet:
         im[:, RIGHT_BAR], im[:, RIGHT_BAR + 1], im[:, RIGHT_BAR + 2] = color(shade(self.base, 0.9)), color(shade(self.base, 0.78)), color(LINE)
         # Стена между соседями чуть выше крыши: бортик обёрнут тем же полотном, свет слева, тень вправо
         for x, k in enumerate((0.7, 1.3, 1.16, 1.12, 1.12, 1.12, 1.06, 0.84, 0.5)):
-            im[:, JOINT_BAR + 3 + x] = color(shade(self.base, k))
+            im[:, JOINT_BAR + 3 + x] = color(shade(self.base, k))[:3] + (snow.CREST if x < 8 else snow.UNDER,)
         for _ in range(2):
             # Полотно на бортике кончилось, край отстал
             y = self.rnd.randrange(40, len(im) - 40)
-            im[y, JOINT_BAR + 4:JOINT_BAR + 11] = color(shade(self.base, 0.66))
-            im[y + 1:y + 3, JOINT_BAR + 8:JOINT_BAR + 10] = color(shade(self.base, 0.8))
+            im[y, JOINT_BAR + 4:JOINT_BAR + 11] = color(shade(self.base, 0.66))[:3] + (snow.CREST,)
+            im[y + 1:y + 3, JOINT_BAR + 8:JOINT_BAR + 10] = color(shade(self.base, 0.8))[:3] + (snow.CREST,)
         shadow = wave(self.rnd, len(im), 2, 3, (20, 50))
         for y in range(len(im)):
             im[y, JOINT_BAR + 12:JOINT_BAR + 12 + shadow[y]] = (0, 0, 0, 0x50)

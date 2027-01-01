@@ -15,7 +15,7 @@ namespace LevelGeneration {
         private const int Margin = 13, Far = 15;
 
         // По имени снег узнаёт, как ложиться на кусок: SnowyTops
-        private const string JointName = "roof_felt", EdgeName = "roof_edge";
+        private const string EdgeName = "roof_edge";
 
         // У ряда гаражей крыша общая, но кроет её каждый хозяин сам
         private const float OwnFelt = 0.45f;
@@ -106,7 +106,7 @@ namespace LevelGeneration {
             int height = cells.height * Cell - bottom - top;
             for (int y = 0; y < height; y += longest) {
                 int part = Mathf.Min(longest, height - y);
-                _roof.AddShadow(GetSprite(sheet, new RectInt(Bars * Cell + bar, 0, width, part), bar == JointBar ? JointName : EdgeName), new Vector2(x, cells.yMin - 0.5f + (float)(bottom + y) / Cell));
+                _roof.AddShadow(GetSprite(sheet, new RectInt(Bars * Cell + bar, 0, width, part), EdgeName), new Vector2(x, cells.yMin - 0.5f + (float)(bottom + y) / Cell));
             }
         }
 

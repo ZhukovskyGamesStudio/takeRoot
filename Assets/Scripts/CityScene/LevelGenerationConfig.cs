@@ -293,6 +293,10 @@ namespace LevelGeneration {
         public List<Sprite> RoofPatches { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Пятна сырости и выгоревшего рубероида. Нулевое — высохшая лужа, она лежит под воронкой")]
+        public List<Sprite> RoofStains { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Вентшахта под бетонной плитой, труба стояка, люк на крышу и наружный блок магазина")]
         public Sprite RoofVent { get; private set; }
 

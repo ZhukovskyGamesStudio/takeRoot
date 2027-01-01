@@ -41,7 +41,7 @@ namespace LevelGeneration {
 
                 // Крыша уклоном к середине, воронка над лестницей: водосток внутри дома идёт по ней
                 if (!isOldBrick) {
-                    AddNear(_config.RoofDrain, middle + Vector2Int.right * _random.Range(-1, 1), new Vector2Int(-1, -1), new Vector2Int(3, 3));
+                    AddDrain(middle + Vector2Int.right * _random.Range(-1, 1));
                 }
 
                 Vector2Int antenna = plan.IsEndOn ? new Vector2Int(_random.Range(cells.xMin + Edge + 2, cells.xMax - Edge - 3), stairs.y + _random.Range(-18, 18)) : new Vector2Int(stairs.x + _random.Range(-18, 18), _random.Range(cells.yMin + Edge + 2, cells.yMax - Edge - 4));
@@ -49,6 +49,7 @@ namespace LevelGeneration {
             }
 
             AddPatches(cells.width * cells.height / _random.Range(300, 520));
+            AddStains();
 
             Vector2Int ToRoof(RectInt room) => RoofRiser.Lift(Vector2Int.FloorToInt(room.center) + house.Position, roof);
         }
@@ -57,6 +58,7 @@ namespace LevelGeneration {
             Start(roof);
             PlaceOverRisers(RoofRiser.Find(house, roof), false);
             AddPatches(roof.Cells.width * roof.Cells.height / 450);
+            AddStains();
         }
 
         // Невысокая постройка под рубероидом: только заплаты
@@ -69,7 +71,7 @@ namespace LevelGeneration {
 
         // Шахта у кухонного стояка, труба над остальными. Стояк у самой стены, а шахте нужно место внутри парапета
         private void PlaceOverRisers(List<RoofRiser> risers, bool isOldBrick) {
-            const int nearFar = 4;
+            const int nearFar = 5;
             RectInt cells = _roof.Cells;
             foreach (RoofRiser riser in risers.OrderByDescending(r => r.IsKitchen)) {
                 int side = riser.IsKitchen ? Edge + 1 : Edge - 1;
@@ -96,6 +98,14 @@ namespace LevelGeneration {
 
             Add(_config.RoofUnit, new Vector2Int(cells.xMax - _random.Range(9, 14), cells.yMin + cells.height / 2), new Vector2Int(-2, 0), new Vector2Int(4, 5));
             Add(_config.RoofPipe, new Vector2Int(cells.xMin + cells.width / 2 + _random.Range(-4, 4), y - _random.Range(1, 6)), Vector2Int.left, new Vector2Int(2, 3));
+            // Ближняя к улице половина: воронки, люк из подсобки, вытяжка над ней
+            int low = cells.yMin + cells.height / 4, quarter = cells.width / 4;
+            AddDrain(new Vector2Int(cells.xMin + quarter + _random.Range(-3, 3), low + _random.Range(0, 3)));
+            AddDrain(new Vector2Int(cells.xMax - quarter + _random.Range(-3, 3), low + _random.Range(0, 3)));
+            AddNear(_config.RoofHatch, new Vector2Int(cells.xMin + _random.Range(7, 12), low + _random.Range(4, 7)), new Vector2Int(-2, 0), new Vector2Int(4, 4));
+            TryAdd(_config.RoofPipe, new Vector2Int(cells.xMin + cells.width / 2 + _random.Range(3, 8), low + _random.Range(1, 5)), Vector2Int.left, new Vector2Int(2, 3));
+            AddPatches(cells.width * cells.height / 450);
+            AddStains();
         }
 
         private void Start(Roof roof) {
@@ -127,6 +137,36 @@ namespace LevelGeneration {
             }
         }
 
+        // Вода стоит вокруг воронки дольше всего
+        private void AddDrain(Vector2Int place) {
+            const float behind = 0.3f;
+            if (AddNear(_config.RoofDrain, place, new Vector2Int(-1, -1), new Vector2Int(3, 3)) is { } found) {
+                _roof.AddShadow(_config.RoofStains[0], found + Vector2.up * behind);
+            }
+        }
+
+        // Ковёр на большой крыше неровный: лужи, выгоревшее, сырость. Без них она похожа на ламинат
+        private void AddStains() {
+            const int attempts = 6, cellsPerStain = 130;
+            const float pixelsPerCell = 32f;
+            RectInt cells = _roof.Cells;
+            int count = cells.width * cells.height / cellsPerStain, previous = 0;
+            for (int i = 0; i < count * attempts && count > 0; i++) {
+                int number = _random.Next(_config.RoofStains.Count);
+                Sprite stain = _config.RoofStains[number];
+                Vector2Int size = Vector2Int.CeilToInt(stain.rect.size / pixelsPerCell);
+                Vector2Int place = new(_random.Range(cells.xMin + 1, cells.xMax - 1 - size.x), _random.Range(cells.yMin + 1, cells.yMax - 2 - size.y));
+                if (number == previous || !IsFree(new RectInt(place, size))) {
+                    continue;
+                }
+
+                _roof.AddShadow(stain, place + stain.rect.size / pixelsPerCell / 2f);
+                _taken.Add(new RectInt(place, size));
+                previous = number;
+                count--;
+            }
+        }
+
         private bool IsFree(RectInt area) => !_taken.Exists(t => t.Overlaps(area));
 
         private bool TryAdd(Sprite sprite, Vector2Int place, Vector2Int from, Vector2Int size) {
@@ -139,14 +179,16 @@ namespace LevelGeneration {
         }
 
         // Если место занято, сдвигается вбок, пока не встанет
-        private void AddNear(Sprite sprite, Vector2Int place, Vector2Int from, Vector2Int size) {
+        private Vector2Int? AddNear(Sprite sprite, Vector2Int place, Vector2Int from, Vector2Int size) {
             const int farthest = 8;
             for (int i = 0; i <= farthest * 2; i++) {
                 int aside = (i + 1) / 2 * (i % 2 == 0 ? 1 : -1);
                 if (TryAdd(sprite, place + Vector2Int.right * aside, from, size)) {
-                    return;
+                    return place + Vector2Int.right * aside;
                 }
             }
+
+            return null;
         }
 
         private void Add(Sprite sprite, Vector2Int place, Vector2Int from, Vector2Int size) {

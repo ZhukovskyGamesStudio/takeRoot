@@ -9,6 +9,7 @@ from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageFilter
 import guard  # не даёт писать поверх нарисованного
+import snow_marks as snow
 from draw import Canvas, color
 from styles import WALLPAPERS
 from yard import CELL, ROOFS, WIDE, shade
@@ -81,10 +82,12 @@ def iron(face, u, t):
         k *= 0.88
     else:
         shifted = (t + 60 * (strip % 2)) % 120
-        if t > 8 and shifted < 1.4:
-            k *= 0.82
-        elif t > 8 and shifted < 2.8:
-            k *= 1.07
+        # Лежачих фальцев мало, и они слабее стоячих: иначе боковой скат похож на кирпичную кладку
+        is_joined = t > 8 and noise("joint", face, strip, int((t + 60 * (strip % 2)) // 120)) < 0.36
+        if is_joined and shifted < 1.4:
+            k *= 0.91
+        elif is_joined and shifted < 2.8:
+            k *= 1.035
         # Краска выгорела пятнами
         k *= 0.985 if noise("faded", face, strip, int((t + 60 * (strip % 2)) // 120)) < 0.3 else 1
     return "7b4e41", k
@@ -113,6 +116,7 @@ def hip_roof(name, w, h, cover):
             # Жесть гнутая: свет сверху и слева, другая сторона темнее
             is_lit, is_dark = not is_cap[y - 2, x] or not is_cap[y, x - 2], not is_cap[y + 3, x] or not is_cap[y, x + 3]
             paint(y, x, base, 0.62 if ring[y, x] else 1.24 if is_lit else 0.92 if is_dark else 1.1)
+            out[y, x, 3] = snow.UNDER if ring[y, x] and (not is_cap[y - 1, x] or is_cap[y, x - 1] and not is_cap[y, x + 1]) and not is_lit else snow.CREST
             continue
         tone, k = cover(f, u, t)
         if is_cap[y - 1, x] or is_cap[y - 2, x]:
@@ -122,6 +126,8 @@ def hip_roof(name, w, h, cover):
         if f != BACK_FACE and t < 3 or f == BACK_FACE and t < 5:
             k *= 1.12 if t > 1 else 0.6
         paint(y, x, tone, k)
+        is_under = is_cap[y - 1, x] or is_cap[y - 2, x] or is_cap[y, x - 1] or is_cap[y, x - 2]
+        out[y, x, 3] = snow.UNDER if is_under else snow.SHADED if f in (RIGHT_FACE, BACK_FACE) else 255
     # Подшитый доской свес спереди и тёмный край по бокам
     front = h * CELL - CELL + FRONT
     for x in range(SIDE, w * CELL - SIDE):
@@ -183,6 +189,9 @@ def dormer(name, cover):
                     tone, k = cover(2, d + 0.2, t)
                     k = shade(tone, k * (1.05 if x < 0 else 0.86))
                 c.dot(px, y, k)
+                if d >= 9:
+                    # Снег сполз с самой кромки
+                    c.im.putpixel((px, y), c.im.getpixel((px, y))[:3] + (snow.CREST if abs(x) < 3 else snow.UNDER if 0 < x < 6 else snow.PLAIN if x < 0 else snow.SHADED,))
     # Жестяной фартук на шифере под передком и тень от него
     left, end = int(middle) - half - 1, int(middle) + half
     c.rect(left, ground - 3, end, ground - 3, "8a9092")

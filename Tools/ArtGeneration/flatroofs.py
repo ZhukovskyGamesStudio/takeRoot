@@ -11,6 +11,7 @@ import guard  # не даёт писать поверх нарисованног
 import numpy as np
 from PIL import Image
 import draw
+import snow_marks as snow
 from courtyard import picker
 from draw import Canvas
 from solids import Scene, box, post
@@ -75,6 +76,22 @@ def face(c, kind, tone, left, right, corner=None):
         c.rect(corner, top, corner, FACE_END - 1, "343332")
 
 
+def mark(c, top, bottom, what, left=0, right=CELL):
+    """Чем эти пиксели станут под снегом: snow_marks."""
+    for y in range(top, bottom):
+        for x in range(left, right):
+            r, g, b, a = c.im.getpixel((x, y))
+            if a > 200:
+                c.im.putpixel((x, y), (r, g, b, what))
+
+
+def mark_side(c, is_left, top=0):
+    """Боковой парапет: шапка снега, внутри под левым тень, под правым узкая полоска."""
+    line = CELL - SIDE if is_left else SIDE - 1 - CAP
+    mark(c, top, CELL, snow.CREST, line, line + CAP + 1)
+    mark(c, top, CELL, snow.UNDER, *((line + CAP + 1, line + CAP + 4) if is_left else (line - 1, line)))
+
+
 def sheet(name, base, cap, kind, wall):
     rnd = random.Random(name)
     im = Image.new("RGBA", (COLUMNS * CELL, ROWS * CELL))
@@ -113,6 +130,10 @@ def sheet(name, base, cap, kind, wall):
             c.rect(line + (1 if is_left else -1), 1, line + (1 if is_left else -1), CELL - 1, shade(cap, 1.1))
             c.rect(min(line, line + (CAP - 1 if is_left else 1 - CAP)) + (2 if is_left else 0), CAP - 1, max(line, line + (CAP - 1 if is_left else 1 - CAP)) - (0 if is_left else 2), CAP, cap)
             c.rect(x0, 0, x1, 0, "343332")
+        mark(c, CAP + 1, CAP + 11, snow.UNDER)
+        mark(c, 0, CAP, snow.CREST)
+        if is_left or is_right:
+            mark_side(c, is_left, CAP + 1)
         put(c, column, 0)
         # Передний парапет: жесть и стена снаружи
         c = Canvas(CELL, CELL)
@@ -129,6 +150,8 @@ def sheet(name, base, cap, kind, wall):
         # Наружная стена на два пикселя уже жести: край жести свисает
         a, b = x0 + (2 if is_left else 0), x1 - (2 if is_right else 0)
         face(c, kind, wall, a, b, a if is_left else b if is_right else None)
+        mark(c, 0, CAP, snow.CREST)
+        mark(c, CAP, FACE_END, snow.BARE)
         put(c, column, ROWS - 1)
         for tone, k in enumerate(TONES):
             for is_seam in (False, True):
@@ -138,6 +161,7 @@ def sheet(name, base, cap, kind, wall):
                     shade_left(c, shade(base, k))
                 if is_left or is_right:
                     side_cap(c, cap, is_left)
+                    mark_side(c, is_left)
                 put(c, column, 1 + tone * 2 + is_seam)
         # Запасная строка: без неё к последнему шву издали подмешивалась бы светлая жесть
         put(c, column, ROWS - 2)
@@ -176,12 +200,17 @@ TIN = "2f3234", "5d6163", "707577", "828789", "989d9e", "adb1b1"
 def patch(name, w, h, seed, strips=1):
     """Заплата: куски рубероида внахлёст. Углы срезаны ножом, край кривой, из-под него местами вытек битум, один угол отстал.
 
-    Рисуется полупрозрачным тёмным: крыши разного цвета, а заплата на каждой темнее её на одну и ту же долю."""
+    Свежий рубероид почти чёрный на крыше любого цвета и закрывает старые швы. Полупрозрачны только битум вокруг и тень."""
     rnd = random.Random(seed)
     pad = 6
     c = Canvas(w + 2 * pad, h + 2 * pad)
     tar = (0x20, 0x1F, 0x20)
     share = h // strips
+
+    def put(x, y, over):
+        k = over[3] / 255
+        c.im.putpixel((x + pad, y + pad), tuple(round(v * k + q * (1 - k)) for v, q in zip(over, (0x50, 0x4F, 0x50))) + (255,))
+
     for i in range(strips):
         # Полосы нарезаны на глаз: разной длины и чуть разного тона
         dark = 0x30 + (0x0A * rnd.choice((-1, 0, 1)) if strips > 1 else 0)
@@ -223,27 +252,56 @@ def patch(name, w, h, seed, strips=1):
                 a = 0x18
             elif (x + 1, y) not in sheet:
                 a = 0x60
-            c.im.putpixel((x + pad, y + pad), (0, 0, 0, a))
+            put(x, y, (0, 0, 0, a))
         # Тень под краем
         for x, y in sheet:
             if (x, y + 1) not in sheet and i == strips - 1:
                 c.dot(x + pad, y + 1 + pad, tar + (0x50,))
         for _ in range(len(sheet) // 260):
             x, y = rnd.choice(sorted(sheet)[::7])
-            c.im.putpixel((x + pad, y + pad), (0, 0, 0, dark + rnd.choice((-0x12, 0x14))))
+            put(x, y, (0, 0, 0, dark + rnd.choice((-0x12, 0x14))))
         if i == strips - 1:
             # Отставший угол: светлая изнанка и тень от неё
             x0, y0 = right - 9, bottom - 9
             for a in range(10):
                 for b in range(10):
                     if (x0 + a, y0 + b) in sheet and a + b >= 10:
-                        c.im.putpixel((x0 + a + pad, y0 + b + pad), (0, 0, 0, 0x90) if a + b >= 13 else (0xC4, 0xC2, 0xBC, 0x38))
+                        put(x0 + a, y0 + b, (0, 0, 0, 0x90) if a + b >= 13 else (0xC4, 0xC2, 0xBC, 0x38))
     c.save(name, flat="лист рубероида на крыше")
 
 
 def patches():
     for i, (w, h, strips) in enumerate(((148, 60, 1), (84, 116, 2), (236, 64, 1), (72, 58, 1), (180, 122, 3))):
         patch(f"roof_patch_{i}", w, h, i + 3, strips)
+
+
+def stain(name, w, h, seed, tones):
+    """Пятно на ковре: где стояла вода, где выгорело. Полупрозрачное, потому что крыши разного цвета.
+
+    tones — от края внутрь: доля ширины, где пятно начинается, и тон. У высохшей лужи край темнее середины."""
+    rnd = random.Random(seed)
+    phase = [rnd.uniform(0, 6.28) for _ in range(4)]
+    c = Canvas(w, h)
+    for y in range(h):
+        for x in range(w):
+            u, v = (x + 0.5) / w * 2 - 1, (y + 0.5) / h * 2 - 1
+            t = math.atan2(v, u)
+            edge = 0.76 + 0.11 * math.sin(2 * t + phase[0]) + 0.07 * math.sin(3 * t + phase[1]) + 0.04 * math.sin(7 * t + phase[2]) + 0.015 * math.sin(17 * t + phase[3])
+            r = math.hypot(u, v) / edge
+            for start, tone in tones:
+                if r < start:
+                    c.im.putpixel((x, y), tone)
+    c.save(name, flat="пятно на рубероиде крыши")
+
+
+def stains():
+    dark, light = (0, 0, 0), (0xFF, 0xF6, 0xE6)
+    puddle = (1, dark + (0x22,)), (0.9, dark + (0x12,)), (0.62, light + (0x0A,))
+    faded = (1, light + (0x0C,)), (0.66, light + (0x16,))
+    damp = (1, dark + (0x12,)), (0.58, dark + (0x1E,))
+    # Нулевая ложится под воронку
+    for i, (w, h, tones) in enumerate(((132, 84, puddle), (168, 60, faded), (118, 52, damp), (92, 64, faded), (156, 74, puddle), (200, 56, damp), (128, 76, faded))):
+        stain(f"roof_stain_{i}", w, h, 40 + i, tones)
 
 
 def on_roof(w, h, ground, parts, name, **options):
@@ -380,6 +438,7 @@ if __name__ == "__main__":
     draw.OUT = "Assets/Sprites/Generated/Yard"
     sheets()
     patches()
+    stains()
     vent_shaft()
     vent_pipe()
     drain()
