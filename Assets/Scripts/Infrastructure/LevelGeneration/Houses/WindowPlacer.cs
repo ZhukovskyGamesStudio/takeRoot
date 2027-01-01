@@ -129,7 +129,7 @@ namespace LevelGeneration {
                 .Where(f => f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY > (KeptFromWindows.Contains(f.Type) ? 0f : SillHeight))
                 .ToList();
             return FindPlaces(room, wallY, Vector2Int.up)
-                .Where(x => !_plan.IsPublic || !_plan.AllStairs.Any(s => s.Area.yMax == wallY && s.Area.xMin < x + WindowPlan.Width && s.Area.xMax > x))
+                .Where(x => !_plan.IsPublic || !_plan.AllStairs.Any(s => s.IsHidingWall(wallY) && s.Area.xMin < x + WindowPlan.Width && s.Area.xMax > x))
                 .Where(x => !tall.Any(f => f.Footprint.xMin < x + WindowPlan.Width && f.Footprint.xMax > x))
                 .ToList();
         }

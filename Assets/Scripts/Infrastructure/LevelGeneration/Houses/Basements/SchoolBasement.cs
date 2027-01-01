@@ -7,9 +7,6 @@ namespace LevelGeneration {
         private const int LeftEnd = 1, RightEnd = 102, EndWidth = 11, FrontDepth = 14, FrontWall = FrontDepth + 1, BackWall = 22;
         private const int ClassWidth = 16, Middle = 47, MiddleWidth = 20, SwitchroomBay = 68, SwitchroomWidth = 10;
 
-        // Свободное место между туалетом и маршем наверх
-        private const int FlightY = 13;
-
         public SchoolBasement(HousePlan house, Random random) : base(house, random) { }
 
         public override void Build() {
@@ -30,7 +27,7 @@ namespace LevelGeneration {
         private void AddEnd(int x, int archX) {
             const int roomDepth = 7;
             AddRoom(RoomType.Stairwell, new RectInt(x, roomDepth + 2, EndWidth, BackWall - roomDepth - 2));
-            Plan.Stairs.Add(ApartmentSection.CreateFlight(new Vector2Int(x + 2, FlightY), -1));
+            Plan.Stairs.Add(ApartmentSection.CreateStairs(SchoolGenerator.GetStairs(x == RightEnd), x == RightEnd));
             AddArch(new RectInt(archX, FrontWall + 2, 1, ArchWidth));
             AddRoom(RoomType.BasementPassage, new RectInt(x, 1, EndWidth, roomDepth));
             AddDoor(new RectInt(x + EndWidth - DoorWidth, roomDepth + 1, DoorWidth, 1));

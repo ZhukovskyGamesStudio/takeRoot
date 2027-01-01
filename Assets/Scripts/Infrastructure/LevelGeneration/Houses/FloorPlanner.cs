@@ -68,7 +68,7 @@ namespace LevelGeneration {
             foreach (IGrouping<int, RoomPlan> flat in house.Plan.AllStoreys.SelectMany(p => p.Rooms).Where(r => !r.IsInShop).GroupBy(r => r.Flat)) {
                 Random random = new(house.Position.x * 73856093 ^ house.Position.y * 19349663 ^ flat.Key * 83492791);
                 if (house.Plan.IsApartments && flat.Key == 0) {
-                    PlanCommon(flat, age, random);
+                    PlanCommon(flat, age, house.Plan.IsTall, random);
                 } else {
                     Household household = flat.First().Household;
                     PlanHome(flat.ToList(), household, house.Plan.IsPrivate ? GetPrivateAge(household) : age, random);
@@ -88,12 +88,13 @@ namespace LevelGeneration {
             _ => Taste.Ordinary
         };
 
-        private static void PlanCommon(IEnumerable<RoomPlan> rooms, HouseAge age, Random random) {
+        // Тамбур за своей дверью жильцы отделывают сами, холл у лифта общий
+        private static void PlanCommon(IEnumerable<RoomPlan> rooms, HouseAge age, bool isHallOpen, Random random) {
             FloorType stairs = random.Pick(Stairs[age]);
             foreach (RoomPlan room in rooms) {
                 room.Floor = room.Type switch {
                     RoomType.LiftShaft => FloorType.Concrete,
-                    RoomType.Tambour when random.Chance(OwnTambourChance) => random.Pick(Tambours),
+                    RoomType.Tambour when !isHallOpen && random.Chance(OwnTambourChance) => random.Pick(Tambours),
                     _ => stairs
                 };
             }

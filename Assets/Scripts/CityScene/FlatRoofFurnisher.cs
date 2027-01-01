@@ -29,7 +29,8 @@ namespace LevelGeneration {
             for (int i = 0; i < sections; i++) {
                 int along = start + i * ApartmentSection.Length + ApartmentSection.Length / 2;
                 if (house.Plan.IsTall) {
-                    Add(_config.MachineRoom, new Vector2Int(along - 3, across - 2), new Vector2Int(-1, -1), new Vector2Int(9, 11));
+                    // Над шахтой, она правее середины секции
+                    Add(_config.MachineRoom, new Vector2Int(isEndOn ? along - 3 : along - 1, across - 2), new Vector2Int(-1, -1), new Vector2Int(9, 11));
                 } else if (i == hatch % sections) {
                     Add(_config.RoofHatch, At(along, across + 3), new Vector2Int(-2, 0), new Vector2Int(4, 4));
                 }

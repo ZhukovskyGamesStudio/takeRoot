@@ -31,9 +31,9 @@ namespace LevelGeneration {
                 return true;
             }
 
-            // Почтовые ящики на первом этаже каждого подъезда: на стене тамбура, у дальней стены, а если там двери и лестница, то стойкой у боковой
+            // Почтовые ящики на первом этаже каждого подъезда: на стене тамбура, у дальней стены, а если там двери и лестница, то стойкой у боковой. Рядом с лифтом тесно, там они в холле за лестницей
             if (Plan.Passages.Any(p => p.IsEntrance)) {
-                RoomPlan porch = Plan.Rooms.FirstOrDefault(r => r.Type == RoomType.Porch && IsBeside(r, room));
+                RoomPlan porch = Plan.Rooms.FirstOrDefault(r => r.Type == RoomType.Porch && IsBeside(r, room)) ?? FindHall(room);
                 FurnitureGroup atSide = new FurnitureGroup().Add(FurnitureType.MailboxesFloor, 0, 0, Side.West).KeepClear(0, -1, 3);
                 if (porch != null) {
                     int width = WallItemShapes.Get(WallItemType.Mailboxes).Width;
@@ -53,6 +53,10 @@ namespace LevelGeneration {
             Chance(PlantChance, room, FurnitureSets.AtBackWall(Random.Chance(0.5f) ? FurnitureType.Ficus : FurnitureType.Sansevieria));
             return true;
         }
+
+        private RoomPlan FindHall(RoomPlan stairwell) => Plan.LiftEntrances.Any(l => stairwell.Cells.Contains(l.position))
+            ? Plan.Rooms.Find(r => r.Type == RoomType.Tambour && r.Bounds.Contains(new Vector2Int(stairwell.Bounds.xMin, stairwell.Bounds.yMax + 1)))
+            : null;
 
         // Тамбур этого подъезда, а не соседнего
         private static bool IsBeside(RoomPlan porch, RoomPlan stairwell) => porch.Bounds.yMin < stairwell.Bounds.yMax && porch.Bounds.yMax > stairwell.Bounds.yMin;

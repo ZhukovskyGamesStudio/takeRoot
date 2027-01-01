@@ -48,6 +48,7 @@ namespace LevelGeneration {
                 doors.AddRange(area.GetCells().Where(room.Cells.Contains));
             }
 
+            doors.AddRange(house.LiftEntrances.SelectMany(l => l.GetCells()).Where(room.Cells.Contains));
             return doors;
         }
 

@@ -51,9 +51,7 @@ namespace LevelGeneration {
         private void AddEnd(HousePlan plan, int x, bool isRight, int storey) {
             const int roomDepth = 7;
             AddRoom(plan, RoomType.Stairwell, new RectInt(x, roomDepth + 2, EndWidth, BackWall - roomDepth - 2));
-            // Ближний марш отодвинут к передней стене, иначе он закрывал бы проём дальнего
-            int near = roomDepth + 2;
-            ApartmentSection.AddFlights(plan, new Vector2Int(x + 2, near), storey, storey == StoreysCount - 1, BackWall - near - 2 * StairsPlan.Depth);
+            ApartmentSection.AddStairs(plan, GetStairs(isRight), isRight, storey, storey == StoreysCount - 1);
             AddArch(plan, new RectInt(isRight ? x - 1 : x + EndWidth, FrontWall + 2, 1, ArchWidth));
             AddDoor(plan, storey == 0 ? x + 4 : x + EndWidth - DoorWidth, roomDepth + 1);
             RectInt room = new(x, 1, EndWidth, roomDepth);
@@ -72,6 +70,9 @@ namespace LevelGeneration {
                 Put(plan, FurnitureType.Sink, isRight ? x : room.xMax - 1, y, isRight ? Side.West : Side.East);
             }
         }
+
+        // В дальнем углу, с другой стороны остаётся проход от коридора
+        public static RectInt GetStairs(bool isRight) => new(isRight ? RightEnd + EndWidth - StairsPlan.WideWidth : LeftEnd, BackWall - StairsPlan.DoubleDepth, StairsPlan.WideWidth, StairsPlan.DoubleDepth);
 
         // Скамейки под окнами
         private void AddCorridor(HousePlan plan) {

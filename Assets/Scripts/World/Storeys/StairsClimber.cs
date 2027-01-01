@@ -3,8 +3,8 @@ using UnityEngine.Rendering;
 
 // Как существо идёт по лестнице: по дуге ступеней, поверх её рисунка, медленнее обычного шага
 public class StairsClimber {
-    private const float StepsInStairs = 8f;
-    private const int OrderOnStairs = 1;
+    private const float StepsInStairs = 8f, StepsInDouble = 12f;
+    public const int OrderOnStairs = 1;
 
     private readonly Transform _transform;
     private readonly SortingGroup _sorting;
@@ -19,7 +19,7 @@ public class StairsClimber {
         _sorting = transform.GetComponentInChildren<SortingGroup>();
     }
 
-    public static float GetDuration(Vector2 from, Vector2 to, float stepTime) => Storeys.IsStairsStep(from, to) ? stepTime * StepsInStairs : stepTime;
+    public static float GetDuration(Vector2 from, Vector2 to, float stepTime) => stepTime * (Storeys.IsDoubleStairs(from, to) ? StepsInDouble : Storeys.IsStairsStep(from, to) ? StepsInStairs : 1f);
 
     public void Begin(Vector2 from, Vector2 to) {
         End();
