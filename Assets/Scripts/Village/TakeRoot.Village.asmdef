@@ -1,0 +1,28 @@
+{
+    "name": "TakeRoot.Village",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "TakeRoot.City",
+        "TakeRoot.World",
+        "TakeRoot.Climate",
+        "TakeRoot.Colony",
+        "TakeRoot.Mood",
+        "TakeRoot.Danger",
+        "TakeRoot.Behavior",
+        "AYellowpaper.SerializedCollections",
+        "UniRx",
+        "Unity.Netcode.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

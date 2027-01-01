@@ -3562,7 +3562,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 8707196228383959543}
-        m_TargetAssemblyTypeName: BuildingsPanelView, Assembly-CSharp
+        m_TargetAssemblyTypeName: BuildingsPanelView, TakeRoot.Ui
         m_MethodName: Build
         m_Mode: 1
         m_Arguments:
@@ -4708,7 +4708,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 8707196228383959543}
-        m_TargetAssemblyTypeName: BuildingsPanelView, Assembly-CSharp
+        m_TargetAssemblyTypeName: BuildingsPanelView, TakeRoot.Ui
         m_MethodName: ShowResearch
         m_Mode: 0
         m_Arguments:

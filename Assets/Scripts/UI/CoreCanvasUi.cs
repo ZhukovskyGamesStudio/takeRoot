@@ -1,4 +1,3 @@
-using System;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -84,20 +83,6 @@ public class CoreCanvasUi : NetworkBehaviour {
         _selection.pivot = Vector2.zero;
         _selection.localPosition = Vector2.Min(start, end);
         _selection.sizeDelta = Vector2.Max(start, end) - Vector2.Min(start, end);
-    }
-
-    [Obsolete]
-    public void OpenInfoPanel(ISelectable selectable) {
-       /*
-        CloseInfoPanel();
-        _infoToggle.isOn = true;
-
-        if (selectable.GetGameObject().TryGetComponent(out CraftingStationable craftingStationable)) {
-            _infoPanel.Init(craftingStationable);
-            return;
-        }
-
-        _infoPanel.Init(selectable.GetInfoData());*/
     }
 
     public void CloseInfoPanel() {

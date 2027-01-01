@@ -7,6 +7,9 @@ public interface IBuiltDistrict {
     DistrictPlan Plan { get; }
     DistrictUtilities Utilities { get; }
 
+    // null, если своей проводки в доме нет
+    HouseElectricity GetPower(PlacedHouse house);
+
     Transform Root { get; }
     Material TileMaterial { get; }
     List<Renderer> Grass { get; }

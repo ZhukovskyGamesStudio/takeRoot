@@ -491,7 +491,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 6276214585417159520}
-        m_TargetAssemblyTypeName: FarmingPanelView, Assembly-CSharp
+        m_TargetAssemblyTypeName: FarmingPanelView, TakeRoot.Ui
         m_MethodName: Cut
         m_Mode: 1
         m_Arguments:

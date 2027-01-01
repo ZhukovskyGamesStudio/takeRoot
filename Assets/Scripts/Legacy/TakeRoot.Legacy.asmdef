@@ -1,0 +1,28 @@
+{
+    "name": "TakeRoot.Legacy",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "TakeRoot.World",
+        "TakeRoot.Colony",
+        "TakeRoot.Ui",
+        "UniRx",
+        "Unity.2D.Tilemap.Extras",
+        "Unity.Cinemachine",
+        "Unity.Netcode.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

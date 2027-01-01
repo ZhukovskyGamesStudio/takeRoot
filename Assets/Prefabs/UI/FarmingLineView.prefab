@@ -1577,7 +1577,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: -253348189037940967}
-        m_TargetAssemblyTypeName: FarmingLineView, Assembly-CSharp
+        m_TargetAssemblyTypeName: FarmingLineView, TakeRoot.Ui
         m_MethodName: Plant
         m_Mode: 1
         m_Arguments:

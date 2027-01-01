@@ -1,0 +1,22 @@
+{
+    "name": "TakeRoot.Mood",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "TakeRoot.City",
+        "TakeRoot.World",
+        "TakeRoot.Climate",
+        "TakeRoot.Colony",
+        "UniRx",
+        "Unity.Netcode.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

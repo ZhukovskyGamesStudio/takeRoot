@@ -1,0 +1,28 @@
+{
+    "name": "TakeRoot.Danger",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "TakeRoot.City",
+        "TakeRoot.World",
+        "TakeRoot.Climate",
+        "TakeRoot.Colony",
+        "TakeRoot.Mood",
+        "UniRx",
+        "Unity.Netcode.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime",
+        "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

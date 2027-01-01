@@ -185592,7 +185592,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1695421053}
-        m_TargetAssemblyTypeName: LayerManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: LayerManager, TakeRoot.Legacy
         m_MethodName: ChangeLayer
         m_Mode: 3
         m_Arguments:
@@ -185810,7 +185810,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1695421053}
-        m_TargetAssemblyTypeName: LayerManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: LayerManager, TakeRoot.Legacy
         m_MethodName: ChangeLayer
         m_Mode: 3
         m_Arguments:
@@ -196133,7 +196133,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1695421053}
-        m_TargetAssemblyTypeName: LayerManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: LayerManager, TakeRoot.Legacy
         m_MethodName: ChangeLayer
         m_Mode: 3
         m_Arguments:
@@ -196387,7 +196387,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1695421053}
-        m_TargetAssemblyTypeName: LayerManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: LayerManager, TakeRoot.Legacy
         m_MethodName: ChangeLayer
         m_Mode: 3
         m_Arguments:
@@ -196675,7 +196675,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1695421053}
-        m_TargetAssemblyTypeName: LayerManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: LayerManager, TakeRoot.Legacy
         m_MethodName: ChangeLayer
         m_Mode: 3
         m_Arguments:
@@ -197277,7 +197277,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1695421053}
-        m_TargetAssemblyTypeName: LayerManager, Assembly-CSharp
+        m_TargetAssemblyTypeName: LayerManager, TakeRoot.Legacy
         m_MethodName: ChangeLayer
         m_Mode: 3
         m_Arguments:

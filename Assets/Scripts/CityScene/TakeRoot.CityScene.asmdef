@@ -1,0 +1,25 @@
+{
+    "name": "TakeRoot.CityScene",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "TakeRoot.City",
+        "TakeRoot.World",
+        "TakeRoot.Climate",
+        "TakeRoot.Colony",
+        "TakeRoot.Village",
+        "AYellowpaper.SerializedCollections",
+        "UniRx",
+        "UniTask",
+        "Unity.Netcode.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

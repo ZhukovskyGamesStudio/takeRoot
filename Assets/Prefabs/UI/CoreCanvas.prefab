@@ -800,7 +800,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3001050645557573153}
-        m_TargetAssemblyTypeName: CoreCanvasUi, Assembly-CSharp
+        m_TargetAssemblyTypeName: CoreCanvasUi, TakeRoot.Ui
         m_MethodName: ExitCore
         m_Mode: 1
         m_Arguments:

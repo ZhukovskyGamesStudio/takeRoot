@@ -107,7 +107,7 @@ public class BuildingsPanelView : NetworkBehaviour {
     }
 
     private static bool IsAvailable(BuildingRecipeConfig config) {
-        return config.IsHumanBuilding == AdminManager.IsHumanBuildingsBuildable;
+        return config.IsHumanBuilding == DevFlags.IsHumanBuildingsBuildable;
     }
 
     private void UpdateBadges() {

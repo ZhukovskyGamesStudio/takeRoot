@@ -502,7 +502,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2330101439756554061}
-        m_TargetAssemblyTypeName: SettingsPanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: SettingsPanel, TakeRoot.Ui
         m_MethodName: Back
         m_Mode: 0
         m_Arguments:

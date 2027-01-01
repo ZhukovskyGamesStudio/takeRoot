@@ -1912,7 +1912,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2414390923967704115}
-        m_TargetAssemblyTypeName: ChooseRacePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: ChooseRacePanel, TakeRoot.Ui
         m_MethodName: ChooseRace
         m_Mode: 3
         m_Arguments:
@@ -2427,7 +2427,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2414390923967704115}
-        m_TargetAssemblyTypeName: ChooseRacePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: ChooseRacePanel, TakeRoot.Ui
         m_MethodName: ChooseRace
         m_Mode: 3
         m_Arguments:
@@ -3010,7 +3010,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2414390923967704115}
-        m_TargetAssemblyTypeName: ChooseRacePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: ChooseRacePanel, TakeRoot.Ui
         m_MethodName: SetReady
         m_Mode: 1
         m_Arguments:

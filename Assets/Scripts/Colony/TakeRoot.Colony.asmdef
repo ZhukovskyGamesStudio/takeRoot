@@ -1,0 +1,27 @@
+{
+    "name": "TakeRoot.Colony",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "TakeRoot.City",
+        "TakeRoot.World",
+        "TakeRoot.Climate",
+        "TakeRoot.Steam",
+        "AYellowpaper.SerializedCollections",
+        "UniRx",
+        "UniTask",
+        "Unity.InputSystem",
+        "Unity.Netcode.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

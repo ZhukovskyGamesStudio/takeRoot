@@ -1,0 +1,31 @@
+{
+    "name": "TakeRoot.Ui",
+    "rootNamespace": "",
+    "references": [
+        "TakeRoot.Core",
+        "TakeRoot.City",
+        "TakeRoot.World",
+        "TakeRoot.Climate",
+        "TakeRoot.Steam",
+        "TakeRoot.Colony",
+        "TakeRoot.Mood",
+        "TakeRoot.Danger",
+        "TakeRoot.Village",
+        "AYellowpaper.SerializedCollections",
+        "UniRx",
+        "Unity.InputSystem",
+        "Unity.Netcode.Runtime",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "com.rlabrecque.steamworks.net"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

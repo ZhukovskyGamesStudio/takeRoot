@@ -647,7 +647,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 7345949814474271015}
-        m_TargetAssemblyTypeName: HelloPopupView, Assembly-CSharp
+        m_TargetAssemblyTypeName: HelloPopupView, TakeRoot.Ui
         m_MethodName: GotIt
         m_Mode: 1
         m_Arguments:

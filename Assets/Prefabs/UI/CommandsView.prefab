@@ -3033,7 +3033,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1014305092426837787}
-        m_TargetAssemblyTypeName: Settlers.UI.Commands.TacticalView, Assembly-CSharp
+        m_TargetAssemblyTypeName: Settlers.UI.Commands.TacticalView, TakeRoot.Ui
         m_MethodName: Change
         m_Mode: 0
         m_Arguments:

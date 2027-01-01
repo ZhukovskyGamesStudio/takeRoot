@@ -422,7 +422,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3327226940473925874}
-        m_TargetAssemblyTypeName: PrepareGamePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: PrepareGamePanel, TakeRoot.Ui
         m_MethodName: Back
         m_Mode: 1
         m_Arguments:
@@ -573,7 +573,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3327226940473925874}
-        m_TargetAssemblyTypeName: PrepareGamePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: PrepareGamePanel, TakeRoot.Ui
         m_MethodName: OnCodeInputted
         m_Mode: 0
         m_Arguments:
@@ -1770,7 +1770,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3327226940473925874}
-        m_TargetAssemblyTypeName: PrepareGamePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: PrepareGamePanel, TakeRoot.Ui
         m_MethodName: CopyHostCode
         m_Mode: 1
         m_Arguments:
@@ -2053,7 +2053,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3327226940473925874}
-        m_TargetAssemblyTypeName: PrepareGamePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: PrepareGamePanel, TakeRoot.Ui
         m_MethodName: Join
         m_Mode: 1
         m_Arguments:
@@ -2186,7 +2186,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3327226940473925874}
-        m_TargetAssemblyTypeName: PrepareGamePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: PrepareGamePanel, TakeRoot.Ui
         m_MethodName: HostViaSteam
         m_Mode: 0
         m_Arguments:
@@ -2834,7 +2834,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3327226940473925874}
-        m_TargetAssemblyTypeName: PrepareGamePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: PrepareGamePanel, TakeRoot.Ui
         m_MethodName: Host
         m_Mode: 1
         m_Arguments:

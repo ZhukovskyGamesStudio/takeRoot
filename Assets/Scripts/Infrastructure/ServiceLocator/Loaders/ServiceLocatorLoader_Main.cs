@@ -104,7 +104,8 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<ISelectionService>(new SelectionService(_services.Single<IInputService>(), _services.Single<IPhysicsService>(),
             _services.Single<IUpdateService>(), _services.Single<ICommandService>()));
 
-        _services.RegisterSingle<IBuildingService>(new BuildingService(_services.Single<IConfigsProvider>(), _buildingsPanelView, _services.Single<INetworkService>()));
+        _services.RegisterSingle<IBuildingService>(new BuildingService(_services.Single<IConfigsProvider>(), _services.Single<INetworkService>()));
+        _buildingsPanelView.SetData(configs.GetAll<BuildingRecipeConfig>(), _services.Single<IBuildingService>().CreateBuildingBlueprint);
         
         _services.RegisterSingle<IOccurenceService>(
             new OccurenceService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<INetworkService>()));
@@ -115,10 +116,10 @@ public class ServiceLocatorLoader_Main {
         
         _services.RegisterSingle<ITacticalService>(new TacticalService(
             _services.Single<IGridService>(), _services.Single<ISelectionService>(), _services.Single<IUpdateService>(), _services.Single<IInputService>(), _services.Single<IPhysicsService>(),_services.Single<INetworkService>(), _services.Single<IJobCommandsInputHandlerService>()));
-        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(configs.FogOfWarConfig,_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>()));
-        _services.RegisterSingle<ILightingService>(new LightingService(configs.LightingConfig, configs.IngameTimeConfig, configs.FogOfWarConfig.MapRect, _services.Single<IUpdateService>(),
+        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(configs.Get<FogOfWarConfig>(),_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>()));
+        _services.RegisterSingle<ILightingService>(new LightingService(configs.Get<LightingConfig>(), configs.Get<IngameTimeConfig>(), configs.Get<FogOfWarConfig>().MapRect, _services.Single<IUpdateService>(),
             _services.Single<IGridService>(), _services.Single<IFogOfWarService>(), _services.Single<IIngameTimeService>(), _services.Single<ICameraMovementService>(), _globalDaynightLight));
-        _services.RegisterSingle<IOverlayService>(new OverlayService(configs.NetworksLensConfig, configs.WiresLensConfig, configs.PipesLensConfig, configs.FogOfWarConfig.MapRect, _services.Single<IUpdateService>(),
+        _services.RegisterSingle<IOverlayService>(new OverlayService(configs.Get<NetworksLensConfig>(), configs.Get<WiresLensConfig>(), configs.Get<PipesLensConfig>(), configs.Get<FogOfWarConfig>().MapRect, _services.Single<IUpdateService>(),
             _services.Single<INetworkService>(), _services.Single<IFogOfWarService>(), _services.Single<ICameraMovementService>(), district));
 
         _services.RegisterSingle<IPlayerSwitchService>(new PlayerSwitchService(_services.Single<INetworkService>(), _services.Single<ISelectionService>(),
@@ -129,6 +130,8 @@ public class ServiceLocatorLoader_Main {
             _services.Single<IUpdateService>()));
 
         _services.RegisterSingle<ICursorService>(new CursorService(_services.Single<IInputService>(), _cursorIcon));
+
+        _services.RegisterSingle<AI.ISettlerBrainFactory>(new AI.SettlerBrainFactory(_services));
 
         Survival = new Survival.SurvivalLoader(_services, district);
         Survival.RegisterServices();
@@ -147,7 +150,7 @@ public class ServiceLocatorLoader_Main {
         PreparedDistrict prepared = DistrictStorage.Take(seed, cell);
         DistrictPlan plan = prepared.Plan;
         LevelBounds.SetGenerated(plan.Area, plan.Houses.Max(h => h.Plan.AllStoreys.Count()), plan.Houses.Any(h => h.Plan.Basement != null));
-        DistrictBuilder district = new(_services.Single<IConfigsProvider>().LevelGenerationConfig, _services.Single<IConfigsProvider>().Survival.Loot, prepared);
+        DistrictBuilder district = new(_services.Single<IConfigsProvider>().Get<LevelGenerationConfig>(), _services.Single<IConfigsProvider>().Get<Survival.LootConfig>(), prepared);
         district.Build();
         return district;
     }

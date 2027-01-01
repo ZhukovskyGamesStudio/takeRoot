@@ -99,7 +99,7 @@ public class SettlerInfoPanel : MonoBehaviour {
         _typeText.SetLocalized(_settlerData.names.Subrace.GetNameKey());
         // «Нейтральное» ничего не говорит, а настроение видно и здесь
         bool isNeutral = _settlerData.Condition == SettlerCondition.Neutral;
-        _conditionText.SetLocalized(isNeutral ? Survival.MoodText.GetKey(ServiceLocator.Container.Single<IConfigsProvider>().Survival.Mood, stress * 100f) : _settlerData.Condition.GetNameKey());
+        _conditionText.SetLocalized(isNeutral ? Survival.MoodText.GetKey(ServiceLocator.Container.Single<IConfigsProvider>().Get<Survival.MoodConfig>(), stress * 100f) : _settlerData.Condition.GetNameKey());
 
         _conditionIcon.sprite = _conditionSprites[_settlerData.Condition];
     }

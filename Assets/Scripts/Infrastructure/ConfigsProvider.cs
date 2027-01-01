@@ -1,54 +1,68 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameResources;
 using LevelGeneration;
+using Survival;
 using UnityEngine;
 
+// Все настройки игры. Новый файл настроек добавляется одной строкой в конструкторе
 public class ConfigsProvider : IConfigsProvider {
-    public List<FarmingPlantConfig> FarmingConfigs { get; set; }
-    public List<BuildingRecipeConfig> BuildingsBlueprintsConfigs { get; set; }
-    public ResourcesTable ResourcesTable { get; set; }
-    public ResourcesConfig ResourcesConfig { get; set; }
-    public BuildingsConfig BuildingsConfig { get; set; }
-    public ResearchConfig ResearchConfig { get; set; }
-    public TimeScaleConfig TimeScaleConfig { get; set; }
-    public CameraMovementConfig CameraMovementConfig { get; set; }
-    public WorldConfig WorldConfig { get; set; }
-    public IngameTimeConfig IngameTimeConfig { get; set; }
-    public List<OccurenceConfig> OccurenceConfigs { get; set; }
-    public OccurenceMainConfig OccurenceMainConfig { get; set; }
-    public FogOfWarConfig FogOfWarConfig { get; set; }
-    public LevelGenerationConfig LevelGenerationConfig { get; set; }
-    public LightingConfig LightingConfig { get; set; }
-    public WiresLensConfig WiresLensConfig { get; set; }
-    public PipesLensConfig PipesLensConfig { get; set; }
-    public NetworksLensConfig NetworksLensConfig { get; set; }
+    private const string Root = "Configs";
 
-    public Survival.SurvivalConfigs Survival { get; } = new();
+    private readonly Dictionary<Type, ScriptableObject> _single = new();
+    private readonly Dictionary<Type, object> _lists = new();
 
     public ConfigsProvider() {
-        CacheConfigs();
+        AddAll<FarmingPlantConfig>("FarmingPlants");
+        AddAll<BuildingRecipeConfig>("BuildingRecipes");
+        AddAll<OccurenceConfig>("Occurencies");
+
+        Add<ResourcesTable>();
+        Add<ResourcesConfig>();
+        Add<BuildingsConfig>();
+        Add<ResearchConfig>();
+        Add<TimeScaleConfig>();
+        Add<CameraMovementConfig>();
+        Add<WorldConfig>();
+        Add<IngameTimeConfig>();
+        Add<FogOfWarConfig>();
+        Add<LevelGenerationConfig>();
+        Add<LightingConfig>();
+        Add<WiresLensConfig>();
+        Add<PipesLensConfig>();
+        Add<NetworksLensConfig>();
+        Add<OccurenceMainConfig>();
+
+        AddSurvival<ClimateConfig>();
+        AddSurvival<WeatherConfig>();
+        AddSurvival<MoodConfig>();
+        AddSurvival<LootConfig>();
+        AddSurvival<CityDecayConfig>();
+        AddSurvival<PopulationConfig>();
+        AddSurvival<DenConfig>();
+        AddSurvival<CrowdConfig>();
+        AddSurvival<AnomalyConfig>();
+        AddSurvival<SurvivalUiConfig>();
+        AddSurvival<GoalsConfig>();
+        AddSurvival<ChoicesConfig>();
     }
 
-    private void CacheConfigs() {
-        FarmingConfigs = Resources.LoadAll<FarmingPlantConfig>("Configs/FarmingPlants").ToList();
-        BuildingsBlueprintsConfigs = Resources.LoadAll<BuildingRecipeConfig>("Configs/BuildingRecipes").ToList();
-        ResourcesTable = Resources.LoadAll<ResourcesTable>("Configs").FirstOrDefault();
-        ResourcesConfig = Resources.LoadAll<ResourcesConfig>("Configs").FirstOrDefault();
-        BuildingsConfig = Resources.LoadAll<BuildingsConfig>("Configs").FirstOrDefault();
-        ResearchConfig = Resources.LoadAll<ResearchConfig>("Configs").FirstOrDefault();
-        TimeScaleConfig = Resources.LoadAll<TimeScaleConfig>("Configs").FirstOrDefault();
-        CameraMovementConfig = Resources.LoadAll<CameraMovementConfig>("Configs").FirstOrDefault();
-        WorldConfig = Resources.LoadAll<WorldConfig>("Configs").FirstOrDefault();
-        IngameTimeConfig = Resources.LoadAll<IngameTimeConfig>("Configs").FirstOrDefault();
-        FogOfWarConfig = Resources.LoadAll<FogOfWarConfig>("Configs").FirstOrDefault();
-        LevelGenerationConfig = Resources.LoadAll<LevelGenerationConfig>("Configs").FirstOrDefault();
-        LightingConfig = Resources.LoadAll<LightingConfig>("Configs").FirstOrDefault();
-        WiresLensConfig = Resources.LoadAll<WiresLensConfig>("Configs").FirstOrDefault();
-        PipesLensConfig = Resources.LoadAll<PipesLensConfig>("Configs").FirstOrDefault();
-        NetworksLensConfig = Resources.LoadAll<NetworksLensConfig>("Configs").FirstOrDefault();
+    public T Get<T>() where T : ScriptableObject => (T)_single[typeof(T)];
 
-        OccurenceMainConfig = Resources.LoadAll<OccurenceMainConfig>("Configs").FirstOrDefault();
-        OccurenceConfigs = Resources.LoadAll<OccurenceConfig>("Configs/Occurencies").ToList();
+    public List<T> GetAll<T>() where T : ScriptableObject => (List<T>)_lists[typeof(T)];
+
+    private void Add<T>() where T : ScriptableObject {
+        _single[typeof(T)] = Resources.LoadAll<T>(Root).FirstOrDefault();
+    }
+
+    private void AddAll<T>(string folder) where T : ScriptableObject {
+        _lists[typeof(T)] = Resources.LoadAll<T>($"{Root}/{folder}").ToList();
+    }
+
+    // Без файла работают значения по умолчанию из кода
+    private void AddSurvival<T>() where T : ScriptableObject {
+        T config = Resources.Load<T>($"{Root}/Survival/{typeof(T).Name}");
+        _single[typeof(T)] = config != null ? config : ScriptableObject.CreateInstance<T>();
     }
 }

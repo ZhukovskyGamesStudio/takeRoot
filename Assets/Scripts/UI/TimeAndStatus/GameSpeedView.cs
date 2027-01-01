@@ -55,7 +55,7 @@ public class GameSpeedView : NetworkBehaviour {
 
     private void SetFriendSelection(GameSpeedType type) {
         foreach (var kvp in _friendSelection) {
-            kvp.Value.SetActive(kvp.Key == type && !AdminManager.IsFakeOnline);
+            kvp.Value.SetActive(kvp.Key == type && !DevFlags.IsFakeOnline);
         }
     }
 }

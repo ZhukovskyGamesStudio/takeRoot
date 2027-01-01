@@ -1371,7 +1371,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 5981860208066485843}
-        m_TargetAssemblyTypeName: CraftingLineView, Assembly-CSharp
+        m_TargetAssemblyTypeName: CraftingLineView, TakeRoot.Ui
         m_MethodName: Add
         m_Mode: 1
         m_Arguments:
@@ -1891,7 +1891,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 5981860208066485843}
-        m_TargetAssemblyTypeName: CraftingLineView, Assembly-CSharp
+        m_TargetAssemblyTypeName: CraftingLineView, TakeRoot.Ui
         m_MethodName: Remove
         m_Mode: 1
         m_Arguments:

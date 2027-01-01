@@ -4077,7 +4077,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2564426259377497883}
-        m_TargetAssemblyTypeName: ResearchPanelView, Assembly-CSharp
+        m_TargetAssemblyTypeName: ResearchPanelView, TakeRoot.Ui
         m_MethodName: StartResearch
         m_Mode: 1
         m_Arguments:

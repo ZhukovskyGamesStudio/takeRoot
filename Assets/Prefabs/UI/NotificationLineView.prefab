@@ -400,7 +400,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: -6371113828070669930}
-        m_TargetAssemblyTypeName: NotificationLine, Assembly-CSharp
+        m_TargetAssemblyTypeName: NotificationLine, TakeRoot.Ui
         m_MethodName: Delete
         m_Mode: 1
         m_Arguments:

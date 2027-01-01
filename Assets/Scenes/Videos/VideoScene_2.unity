@@ -10989,7 +10989,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1889135758}
-        m_TargetAssemblyTypeName: VideoTimeScaler, Assembly-CSharp
+        m_TargetAssemblyTypeName: VideoTimeScaler, TakeRoot.Legacy
         m_MethodName: ChangeTimeScale
         m_Mode: 4
         m_Arguments:
@@ -16933,7 +16933,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1889135758}
-        m_TargetAssemblyTypeName: VideoTimeScaler, Assembly-CSharp
+        m_TargetAssemblyTypeName: VideoTimeScaler, TakeRoot.Legacy
         m_MethodName: ChangeTimeScale
         m_Mode: 4
         m_Arguments:
@@ -85439,7 +85439,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1889135758}
-        m_TargetAssemblyTypeName: VideoTimeScaler, Assembly-CSharp
+        m_TargetAssemblyTypeName: VideoTimeScaler, TakeRoot.Legacy
         m_MethodName: RevertTimeScale
         m_Mode: 1
         m_Arguments:
@@ -104101,7 +104101,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1889135758}
-        m_TargetAssemblyTypeName: VideoTimeScaler, Assembly-CSharp
+        m_TargetAssemblyTypeName: VideoTimeScaler, TakeRoot.Legacy
         m_MethodName: Pause
         m_Mode: 1
         m_Arguments:

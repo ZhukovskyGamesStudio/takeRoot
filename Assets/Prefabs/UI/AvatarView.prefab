@@ -471,7 +471,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2742164233151228586}
-        m_TargetAssemblyTypeName: AvatarView, Assembly-CSharp
+        m_TargetAssemblyTypeName: AvatarView, TakeRoot.Ui
         m_MethodName: Select
         m_Mode: 0
         m_Arguments:

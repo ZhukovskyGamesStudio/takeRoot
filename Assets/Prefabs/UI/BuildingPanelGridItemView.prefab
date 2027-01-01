@@ -742,7 +742,7 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
       - m_Target: {fileID: 8456580955413782065}
-        m_TargetAssemblyTypeName: BuildingPanelGridView, Assembly-CSharp
+        m_TargetAssemblyTypeName: BuildingPanelGridView, TakeRoot.Ui
         m_MethodName: Open
         m_Mode: 0
         m_Arguments:

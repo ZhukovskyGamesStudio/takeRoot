@@ -357,7 +357,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1103238644}
-        m_TargetAssemblyTypeName: MenuEntryPoint, Assembly-CSharp
+        m_TargetAssemblyTypeName: MenuEntryPoint, TakeRoot.Ui
         m_MethodName: OpenDiscord
         m_Mode: 1
         m_Arguments:
@@ -986,7 +986,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1103238644}
-        m_TargetAssemblyTypeName: MenuEntryPoint, Assembly-CSharp
+        m_TargetAssemblyTypeName: MenuEntryPoint, TakeRoot.Ui
         m_MethodName: OpenTG
         m_Mode: 1
         m_Arguments:
@@ -1853,7 +1853,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1103238644}
-        m_TargetAssemblyTypeName: MenuEntryPoint, Assembly-CSharp
+        m_TargetAssemblyTypeName: MenuEntryPoint, TakeRoot.Ui
         m_MethodName: OpenSteam
         m_Mode: 1
         m_Arguments:
@@ -2141,7 +2141,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1103238644}
-        m_TargetAssemblyTypeName: MenuEntryPoint, Assembly-CSharp
+        m_TargetAssemblyTypeName: MenuEntryPoint, TakeRoot.Ui
         m_MethodName: Exit
         m_Mode: 1
         m_Arguments:
@@ -2424,7 +2424,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1103238644}
-        m_TargetAssemblyTypeName: MenuEntryPoint, Assembly-CSharp
+        m_TargetAssemblyTypeName: MenuEntryPoint, TakeRoot.Ui
         m_MethodName: PlaySolo
         m_Mode: 0
         m_Arguments:
@@ -2844,7 +2844,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1103238644}
-        m_TargetAssemblyTypeName: MenuEntryPoint, Assembly-CSharp
+        m_TargetAssemblyTypeName: MenuEntryPoint, TakeRoot.Ui
         m_MethodName: OpenCityMap
         m_Mode: 0
         m_Arguments:
@@ -3414,7 +3414,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1597320604375632503}
-        m_TargetAssemblyTypeName: PrepareGamePanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: PrepareGamePanel, TakeRoot.Ui
         m_MethodName: Show
         m_Mode: 1
         m_Arguments:
@@ -3426,7 +3426,7 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
       - m_Target: {fileID: 1834131929}
-        m_TargetAssemblyTypeName: MainMenuPanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: MainMenuPanel, TakeRoot.Ui
         m_MethodName: Close
         m_Mode: 1
         m_Arguments:
@@ -3559,7 +3559,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1486991155983010409}
-        m_TargetAssemblyTypeName: SettingsPanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: SettingsPanel, TakeRoot.Ui
         m_MethodName: Show
         m_Mode: 0
         m_Arguments:
