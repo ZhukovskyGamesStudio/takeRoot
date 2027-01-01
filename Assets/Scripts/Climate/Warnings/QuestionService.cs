@@ -92,6 +92,15 @@ namespace Survival {
                 Phrase.Write(writer, question.Line);
                 Phrase.Write(writer, question.Title);
                 Phrase.Write(writer, question.Text);
+                writer.Write(question.Deadline);
+                writer.Write(question.Portrait);
+                writer.Write((byte)question.Marks.Count);
+                foreach (QuestionMark mark in question.Marks) {
+                    writer.Write(mark.Icon);
+                    Phrase.Write(writer, mark.Name);
+                    Phrase.Write(writer, mark.Hint);
+                }
+
                 writer.Write((byte)question.Answers.Count);
                 foreach (Phrase answer in question.Answers) {
                     Phrase.Write(writer, answer);
@@ -104,8 +113,10 @@ namespace Survival {
             _questions.Clear();
             for (int count = reader.ReadByte(); count > 0; count--) {
                 Question question = new() {
-                    Id = reader.ReadInt32(), To = (Race)reader.ReadByte(), Line = Phrase.Read(reader), Title = Phrase.Read(reader), Text = Phrase.Read(reader)
+                    Id = reader.ReadInt32(), To = (Race)reader.ReadByte(), Line = Phrase.Read(reader), Title = Phrase.Read(reader), Text = Phrase.Read(reader),
+                    Deadline = reader.ReadSingle(), Portrait = reader.ReadString()
                 };
+                question.Marks = Enumerable.Range(0, reader.ReadByte()).Select(_ => new QuestionMark { Icon = reader.ReadString(), Name = Phrase.Read(reader), Hint = Phrase.Read(reader) }).ToList();
                 question.Answers = Enumerable.Range(0, reader.ReadByte()).Select(_ => Phrase.Read(reader)).ToList();
                 _questions.Add(known.Find(q => q.Id == question.Id) ?? question);
             }

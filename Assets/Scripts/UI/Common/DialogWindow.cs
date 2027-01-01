@@ -6,7 +6,7 @@ using UnityEngine.UI;
 // Окно: заголовок, текст и кнопки в ряд. Что делает кнопка, решает тот, кто его открыл
 public class DialogWindow : MonoBehaviour {
     // Поля сверху и снизу текста и просвет между кнопками
-    private const float Margins = 204f, ButtonGap = 20f, SideMargin = 60f, MinHeight = 320f, ButtonBottom = 66f, AsideMinHeight = 230f;
+    private const float Margins = 204f, ButtonGap = 20f, SideMargin = 60f, MinHeight = 320f, ButtonBottom = 66f, AsideMinHeight = 262f;
 
     // Левее ленты уведомлений и над инструментами
     private static readonly Vector2 AsidePlace = new(-530f, 140f);
@@ -23,17 +23,20 @@ public class DialogWindow : MonoBehaviour {
     [SerializeField]
     private GameObject _shadow;
 
+    [field: SerializeField]
+    public Survival.QuestionPersonView Person { get; private set; }
+
     // По центру, игра под ним затемнена
     public void Show(Phrase title, Phrase text, params (Phrase label, Action onClick)[] buttons) => Fill(title, text, MinHeight, buttons);
 
     // Сбоку у ленты уведомлений: игре не мешает, закрыть можно без ответа
-    public void ShowAside(Phrase title, Phrase text, Action onClose, params (Phrase label, Action onClick)[] buttons) {
+    public void ShowAside(Phrase title, Action onClose, params (Phrase label, Action onClick)[] buttons) {
         _shadow.SetActive(false);
         _close.gameObject.SetActive(true);
         _close.onClick.AddListener(() => onClose());
         _window.anchorMin = _window.anchorMax = _window.pivot = Vector2.right;
         _window.anchoredPosition = AsidePlace;
-        Fill(title, text, AsideMinHeight, buttons);
+        Fill(title, string.Empty, AsideMinHeight, buttons);
     }
 
     private void Fill(Phrase title, Phrase text, float minHeight, (Phrase label, Action onClick)[] buttons) {

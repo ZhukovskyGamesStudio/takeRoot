@@ -54,12 +54,12 @@ namespace Survival {
             ShowHarms();
             ShowThoughts();
             _view.SetTraits(_traits.Get(_settler).Select(t => new TraitLineData {
-                Icon = _config.GetIcon(t), Name = Localization.Get(_traits.GetName(t)), Description = Localization.Get(_traits.GetDescription(t))
+                Icon = _config.GetIcon(t), Name = _traits.GetName(t), Effect = _traits.GetDescription(t)
             }).ToList());
         }
 
         private void ShowMood() {
-            _view.SetMood(_mood.GetMood(_settler));
+            _view.SetMood(Mathf.RoundToInt(_mood.GetMood(_settler)).ToString());
             _view.SetSpeed(GetSpeed());
         }
 

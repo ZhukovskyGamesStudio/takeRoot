@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Icon: {fileID: 21300000, guid: 584e7e2c8d334f60ae902b0312352632, type: 3}
   Name: "\u0444\u0438\u043A\u0443\u0441"
-  Description: "\u043B\u0438\u0441\u0442\u044C\u044F \u043F\u0440\u043E\u0442\u0438\u0440\u0430\u043B\u0438 \u043E\u0442 \u043F\u044B\u043B\u0438"
+  Description: 

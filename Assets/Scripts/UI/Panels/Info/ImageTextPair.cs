@@ -11,6 +11,8 @@ public class ImageTextPair : MonoBehaviour {
 
     public RectTransform Text => _text.rectTransform;
 
+    public void SetTextColor(Color color) => _text.color = color;
+
     public void SetData(Sprite sprite, string text) {
         _image.sprite = sprite;
         _text.SetLocalized(text);

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Survival {
     public struct WorkColumnData {
         public Sprite Icon;
-        public string Name;
+        public string NameKey;
     }
 
     // Клик по заголовку меняет приоритет сразу у всех
@@ -23,7 +23,7 @@ namespace Survival {
 
         public void Init(WorkColumnData data, int index, Action<int, int> onClick) {
             _icon.SetIcon(data.Icon);
-            _name.text = data.Name;
+            _name.SetLocalized(data.NameKey);
             _index = index;
             _onClick = onClick;
         }

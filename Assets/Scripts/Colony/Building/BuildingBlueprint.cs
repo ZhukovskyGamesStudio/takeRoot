@@ -446,7 +446,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         Survival.OrderReach reach = new(ServiceLocator.Container.Single<IPathfindService>(), ServiceLocator.Container.Single<ISettlersService>());
         reach.Refresh();
         if (!reach.CanReach(_commandTarget, _placedByRace)) {
-            ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, Localization.Get("Не дойти: {0}", Localization.Get(reach.GetObstacle(_commandTarget))), transform.position, _placedByRace);
+            ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, Phrase.Of("Не дойти: {0}", reach.GetObstacle(_commandTarget)), transform.position, _placedByRace);
         }
     }
 

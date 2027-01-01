@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2171986305502466416}
   - component: {fileID: 1168887434324552946}
   - component: {fileID: 926814548739556177}
+  - component: {fileID: 1043102455077526606}
   m_Layer: 5
   m_Name: JumpToFriend Button
   m_TagString: Untagged
@@ -381,7 +382,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
   m_AnchoredPosition: {x: 8, y: 0}
-  m_SizeDelta: {x: 230, y: 28}
+  m_SizeDelta: {x: 60, y: 28}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &2839407893363996312
 CanvasRenderer:
@@ -411,7 +412,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0438\u0433\u0440\u0430\u0442\u044C \u0437\u0430 \u0440\u043E\u0431\u043E\u0442\u043E\u0432 (tab)"
+  m_text: "(Tab)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e7898c32cffa5be449e08ef3446f8980, type: 2}
   m_sharedMaterial: {fileID: -7955209605551297342, guid: e7898c32cffa5be449e08ef3446f8980, type: 2}
@@ -959,7 +960,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
   m_AnchoredPosition: {x: 8, y: 0}
-  m_SizeDelta: {x: 230, y: 28}
+  m_SizeDelta: {x: 90, y: 28}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &9166128612692272615
 CanvasRenderer:
@@ -989,7 +990,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u0432\u0442\u043E\u0440\u043E\u0439 \u044D\u0442\u0430\u0436 (f)"
+  m_text: "1/2 (F)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e7898c32cffa5be449e08ef3446f8980, type: 2}
   m_sharedMaterial: {fileID: -7955209605551297342, guid: e7898c32cffa5be449e08ef3446f8980, type: 2}
@@ -1807,6 +1808,7 @@ GameObject:
   - component: {fileID: 2763004383466049725}
   - component: {fileID: 3544258134222885989}
   - component: {fileID: 5608448325167105462}
+  - component: {fileID: 4629095123008964784}
   m_Layer: 5
   m_Name: Storey Button
   m_TagString: Untagged
@@ -1832,7 +1834,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 350, y: -14.6}
+  m_AnchoredPosition: {x: 206, y: -14.6}
   m_SizeDelta: {x: 38, y: 28}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &213594764117688775
@@ -1934,6 +1936,7 @@ MonoBehaviour:
   _upIcon: {fileID: 21300000, guid: c2aac2f1f08a1764da67434eee54e5c6, type: 3}
   _downIcon: {fileID: 21300000, guid: afb41cdd2d1b6054295ab0505045a183, type: 3}
   _text: {fileID: 1382865906861550171}
+  _hint: {fileID: 4629095123008964784}
 --- !u!1 &7565398473181606019
 GameObject:
   m_ObjectHideFlags: 0
@@ -2336,7 +2339,7 @@ MonoBehaviour:
   _dayStatusView: {fileID: 293322219584646303}
   _colonyStatusView: {fileID: 5190653246976114568}
   _friendButton: {fileID: 926814548739556177}
-  _switchPlayerText: {fileID: 394564144265774860}
+  _friendHint: {fileID: 1043102455077526606}
   _storeyView: {fileID: 5608448325167105462}
 --- !u!1 &8403419064941988980
 GameObject:
@@ -3042,3 +3045,27 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1043102455077526606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 377473118929984223}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f0aa1f9944f499593651dc38d28f2b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &4629095123008964784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7354193871425312082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f0aa1f9944f499593651dc38d28f2b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

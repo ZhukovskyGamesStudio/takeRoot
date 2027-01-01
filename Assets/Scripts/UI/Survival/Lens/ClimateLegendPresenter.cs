@@ -25,7 +25,8 @@ namespace Survival {
             bool isTemperature = current == OverlayType.Temperature, isLens = isTemperature || current == OverlayType.Humidity;
             if (current != _shown) {
                 _shown = current;
-                _view.gameObject.SetActive(isLens);
+                _view.gameObject.SetActive(current != OverlayType.None);
+                _view.SetTitle(LensName.GetKey(current), isLens);
                 if (isLens) {
                     ShowScale(isTemperature);
                 }
@@ -53,7 +54,7 @@ namespace Survival {
                 from = band.Max;
             }
 
-            _view.SetScale(Localization.Get(isTemperature ? "Температура" : "Влажность"), bands);
+            _view.SetScale(bands);
         }
     }
 }

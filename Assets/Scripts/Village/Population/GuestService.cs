@@ -81,7 +81,9 @@ namespace Survival {
                 To = race,
                 Line = Phrase.Of("{0} просится к вам", (Phrase)subrace.GetNameKey()),
                 Title = settler.Data.names.Name,
-                Text = Phrase.Join("\n", new Phrase[] { subrace.GetNameKey(), Phrase.Join(", ", _traits.Get(settler).Select(t => (Phrase)_traits.GetName(t))) }),
+                Text = subrace.GetNameKey(),
+                Portrait = subrace.ToString(),
+                Marks = _traits.Get(settler).Select(t => new QuestionMark { Icon = "trait_" + t, Name = _traits.GetName(t), Hint = _traits.GetDescription(t) }).ToList(),
                 Answers = new Phrase[] { "Принять", "Отказать" },
                 DefaultAnswer = Refuse,
                 OnAnswered = answer => OnAnswered(visit, answer)

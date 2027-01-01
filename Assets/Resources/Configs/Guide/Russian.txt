@@ -261,7 +261,7 @@
 открывается: map_substation, map_water_intake, map_heat_plant, map_gas_gate, map_sewage_works
 Городские сети отказывают одна за другой: сначала перебои на несколько часов, потом отключение навсегда.
 Ток пропадает насовсем около 9 дня, отопление около 12, газ около 13, вода около 14. Сроки плавают на {CityDecayConfig.SpreadHours} часа.
-О каждом отключении известно за {CityDecayConfig.WarningHours} часов.
+О каждом отключении известно за {CityDecayConfig.WarningHours} часа.
 После них нужны своя печка, генератор и бак с водой.
 ссылки: power, water, warm
 

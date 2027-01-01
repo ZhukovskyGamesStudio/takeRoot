@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survival {
-    // Беды выживания в общем списке предупреждений: кому плохо от места, где он стоит, и кто грустит
+    // Беды выживания в общем списке предупреждений: кому плохо от места, где он стоит, и кто вот-вот сорвётся
     public class SurvivalWarnings {
         // С этой доли шкалы вред уже заметен
         private const float WarningHarm = 0.25f;
@@ -12,7 +12,7 @@ namespace Survival {
         private readonly MoodConfig _moodConfig;
         private int _starters;
 
-        public SurvivalWarnings(IWarningsService warnings, INotificationsService notifications, IHealthService health, IMoodService mood, MoodConfig moodConfig, IGoalService goals, IPopulationService population) {
+        public SurvivalWarnings(IWarningsService warnings, INotificationsService notifications, IHealthService health, IMoodService mood, MoodConfig moodConfig, IPopulationService population) {
             _health = health;
             _mood = mood;
             _moodConfig = moodConfig;
@@ -20,7 +20,7 @@ namespace Survival {
                 warnings.AddNeed(settlers => GetHarmed(harm, settlers));
             }
 
-            warnings.Add(NotificationType.Warning, GetSad);
+            warnings.Add(NotificationType.Warning, GetBroken);
             mood.ConditionChanged += (settler, condition) => {
                 Vector2 place = settler.transform.position;
                 if (condition == AI.SettlerCondition.Breakdown) {
@@ -29,7 +29,6 @@ namespace Survival {
                     notifications.Show(NotificationType.Info, Phrase.Of("{0}: вдохновение", settler.Data.names.Name), place, settler.Race);
                 }
             };
-            goals.Completed += goal => notifications.Show(NotificationType.Info, Phrase.Of("Цель достигнута: {0}", goal.Title), onlyFor: goal.Race);
             population.Arrived += settler => {
                 // С кем начали партию, те не новенькие
                 int starters = population.CountArrived(SettlerOrigin.Start);
@@ -46,8 +45,8 @@ namespace Survival {
             return WarningData.Of(HarmText.GetManyKey(harm), settlers, s => _health.GetExposure(s, harm) >= WarningHarm);
         }
 
-        private WarningData GetSad(List<AI.Settler> settlers) {
-            return WarningData.Of("Грустят", settlers, s => _mood.GetMood(s) < _moodConfig.Sad);
+        private WarningData GetBroken(List<AI.Settler> settlers) {
+            return WarningData.Of("На грани срыва", settlers, s => _mood.GetMood(s) < _moodConfig.Broken);
         }
     }
 }

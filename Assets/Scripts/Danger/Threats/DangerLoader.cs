@@ -55,7 +55,7 @@ namespace Survival {
             _services.RegisterSingle<IAnomalyService>(anomalies);
             Single<IComfortService>().AvoidCells(c => anomalies.Get(c) != null);
             _services.RegisterSingle(new ArtifactService(configs.Get<AnomalyConfig>(), update, network, anomalies, weather, rooms, mood, Single<IResourceManager>(), Single<IStorageService>(), grid,
-                Single<IConfigsProvider>(), clock, news, sharing));
+                Single<IConfigsProvider>(), clock, sharing));
         }
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();

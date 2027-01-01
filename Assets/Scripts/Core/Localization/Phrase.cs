@@ -12,6 +12,8 @@ public class Phrase {
         Phrase
     }
 
+    private const string SubjectStart = "{0}: ";
+
     private readonly string _key;
     private readonly object[] _args;
 
@@ -26,6 +28,14 @@ public class Phrase {
 
     public static implicit operator Phrase(string key) => key == null ? null : new Phrase(key, Array.Empty<object>(), null);
     public static Phrase Of(string key, params object[] args) => new(key, args, null);
+    public static bool IsSame(Phrase one, Phrase other) => one?.ToString() == other?.ToString();
+
+    // О ком строка вида «Аня: вдохновение». null — начинается не с имени
+    public string Subject => _args is { Length: > 0 } && _key.StartsWith(SubjectStart) ? _args[0] as string : null;
+
+    // Та же строка о других
+    public Phrase WithSubject(Phrase subject) => new(_key, _args.Skip(1).Prepend(subject).ToArray(), null);
+
     public static Phrase Join(string separator, IEnumerable<Phrase> parts) => new(separator, null, parts.ToArray());
 
     public override string ToString() => _parts == null ? Localization.Get(_key, _args) : string.Join(_key, _parts.Select(p => p.ToString()));

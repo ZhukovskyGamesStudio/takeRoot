@@ -10,6 +10,9 @@ namespace Survival {
         // Как он лежит, пока не проснулся
         public Sprite SleepingSprite;
 
+        // Лицо в панелях
+        public Sprite Portrait;
+
         // Растение можно вырастить из семени, робота — собрать из деталей. Остальных только находят
         public bool CanCreate;
         public Race Race => Subrace is Subrace.Chamomile or Subrace.Succulent ? Race.Plants : Race.Robots;

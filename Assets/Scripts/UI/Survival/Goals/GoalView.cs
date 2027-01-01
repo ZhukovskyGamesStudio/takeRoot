@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,10 +7,12 @@ namespace Survival {
         // Чья цель: растений, роботов. У общей нет
         public Sprite RaceIcon;
         public string Title;
-        public List<GoalStepData> Steps;
+        public bool IsDone;
     }
 
     public class GoalView : MonoBehaviour {
+        private const float DoneAlpha = 0.7f;
+
         [SerializeField]
         private Image _raceIcon;
 
@@ -19,16 +20,14 @@ namespace Survival {
         private TextMeshProUGUI _title;
 
         [SerializeField]
-        private GoalStepView _stepSample;
-
-        private LineList<GoalStepView> _steps;
+        private GameObject _tick;
 
         public void SetData(GoalData data) {
-            _steps ??= new LineList<GoalStepView>(_stepSample);
             _raceIcon.sprite = data.RaceIcon;
             _raceIcon.gameObject.SetActive(data.RaceIcon != null);
             _title.text = data.Title;
-            _steps.Show(data.Steps, (view, step) => view.SetData(step));
+            _title.alpha = data.IsDone ? DoneAlpha : 1f;
+            _tick.SetActive(data.IsDone);
         }
     }
 }

@@ -2803,6 +2803,8 @@ MonoBehaviour:
   _farmingInfoPart: {fileID: 8038910537109076770}
   _panelInfoPart: {fileID: 5777772031238854748}
   _openResearchButton: {fileID: 2967647409719374038}
+  _body: {fileID: 6591544362264051103}
+  _emptyShift: 390
 --- !u!1 &5584606142330177232
 GameObject:
   m_ObjectHideFlags: 0

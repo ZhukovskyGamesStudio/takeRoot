@@ -370,7 +370,7 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
                 Select(null);
             }
 
-            _description.text = Localization.Get(facility.Name);
+            _description.SetLocalized(facility.Name);
         }
     }
 

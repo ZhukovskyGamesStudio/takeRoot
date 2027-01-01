@@ -11,6 +11,8 @@ public static class LocalizationExtensions {
         localized.Set(key, args);
     }
 
+    public static void SetLocalized(this TMP_Text text, Phrase phrase) => text.SetLocalized("{0}", phrase);
+
     public static string GetNameKey(this ResourceType type) {
         return type switch {
             ResourceType.Planks => "доски",

@@ -92,8 +92,8 @@ namespace Survival {
             _sleepers = ServiceLocator.Container.Single<ISleeperService>();
             _isHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _switches = new[] {
-                new OrderSwitch("починить найденного", GetArea, GetRepairState, () => _stage == Stage.Wait || IsFree && FindKnown() != null && _population.HasRoomFor(Race.Robots), OrderRepair, () => !IsFree && !_isAssembling, () => !IsFree && !_isAssembling || IsFree && FindKnown() != null),
-                new OrderSwitch("собрать тостер", GetArea, GetAssembleState, () => _isAssembling && _stage == Stage.Parts || IsFree && _population.HasRoomFor(Race.Robots), OrderAssembling, () => !IsFree && _isAssembling)
+                new OrderSwitch("починить найденного", GetArea, GetRepairState, () => _stage == Stage.Wait || IsFree && FindKnown() != null && _population.HasRoomFor(Race.Robots), OrderRepair, () => !IsFree && !_isAssembling, () => !IsFree && !_isAssembling || IsFree && FindKnown() != null, () => GetCost(false, _config.RepairCost)),
+                new OrderSwitch("собрать тостер", GetArea, GetAssembleState, () => _isAssembling && _stage == Stage.Parts || IsFree && _population.HasRoomFor(Race.Robots), OrderAssembling, () => !IsFree && _isAssembling, getCost: () => GetCost(true, _config.AssembleCost))
             };
         }
 
@@ -202,12 +202,16 @@ namespace Survival {
 
         private RectInt GetArea() => new(Vector2Int.RoundToInt(transform.position), new Vector2Int(_grid.SizeX, _grid.SizeY));
 
+        // Вложенные детали больше не цена
+        private IReadOnlyList<ResourceData> GetCost(bool isAssembling, List<ResourceData> cost) => _isAssembling == isAssembling && _stage is Stage.Work or Stage.Charge ? null : cost;
+
+        // null — ничто не мешает
         private string GetRepairState() {
             if (!IsFree) {
                 return _isAssembling ? "стенд занят" : GetStageState();
             }
 
-            return !_population.HasRoomFor(Race.Robots) ? "нет места" : FindKnown() == null ? "никого не нашли" : "готов";
+            return !_population.HasRoomFor(Race.Robots) ? "нет места" : FindKnown() == null ? "никого не нашли" : null;
         }
 
         private string GetAssembleState() {
@@ -215,7 +219,7 @@ namespace Survival {
                 return _isAssembling ? GetStageState() : "стенд занят";
             }
 
-            return _population.HasRoomFor(Race.Robots) ? "готов" : "нет места";
+            return _population.HasRoomFor(Race.Robots) ? null : "нет места";
         }
 
         private string GetStageState() => _stage switch {

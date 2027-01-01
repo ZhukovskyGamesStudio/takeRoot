@@ -36,8 +36,9 @@ namespace Survival {
         public void Init(UnityAction onHide) => _hideButton.onClick.AddListener(onHide);
 
         // Общий сигнал: все по домам
-        public void SetHiding(string text, Color color) {
-            _hideText.SetText(text, color);
+        public void SetHiding(string key, Color color) {
+            _hideText.SetLocalized(key);
+            _hideText.color = color;
         }
 
         public void SetWeather(Sprite icon, string temperature, Color temperatureColor, string weather, Color weatherColor, string hint) {

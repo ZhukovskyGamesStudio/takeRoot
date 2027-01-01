@@ -4,7 +4,7 @@ using UnityEngine;
 [Serializable]
 public class NotificationData {
     public NotificationType Type;
-    public string Message;
+    public Phrase Message;
     public bool IsDeletable;
 
     // Куда ведёт клик

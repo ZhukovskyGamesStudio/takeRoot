@@ -17,6 +17,9 @@ public class StoreyView : MonoBehaviour {
     [SerializeField]
     private TextMeshProUGUI _text;
 
+    [SerializeField]
+    private Survival.HintTarget _hint;
+
     public void Init(IStoreySwitchService storeys) {
         gameObject.SetActive(storeys.CanSwitch);
         _button.onClick.AddListener(storeys.Switch);
@@ -26,13 +29,7 @@ public class StoreyView : MonoBehaviour {
     private void OnStoreyChanged(int storey) {
         int next = Storeys.GetNext(storey);
         _icon.sprite = next < storey ? _downIcon : _upIcon;
-        if (Storeys.Count <= 2) {
-            // Этажей мало: кнопка называет тот, который покажет
-            _text.SetLocalized(next switch { Storeys.Basement => "подвал (f)", 0 => "первый этаж (f)", _ => "второй этаж (f)" });
-        } else if (storey == Storeys.Basement) {
-            _text.SetLocalized("подвал (f)");
-        } else {
-            _text.SetLocalized("этаж {0} из {1} (f)", storey + 1, Storeys.Count);
-        }
+        _text.text = storey == Storeys.Basement ? $"{Storeys.Basement} (F)" : $"{storey + 1}/{Storeys.Count} (F)";
+        _hint.Set(next switch { Storeys.Basement => "подвал (f)", 0 => "первый этаж (f)", 1 => "второй этаж (f)", _ => Phrase.Of("этаж {0} из {1} (f)", next + 1, Storeys.Count) });
     }
 }

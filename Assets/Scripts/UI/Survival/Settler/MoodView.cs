@@ -1,22 +1,12 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Survival {
     // Настроение выбранного поселенца, справа от его панели
     public class MoodView : MonoBehaviour {
         [SerializeField]
         private TextMeshProUGUI _value, _speed;
-
-        [SerializeField]
-        private Slider _bar;
-
-        [SerializeField]
-        private Image _fill;
-
-        [SerializeField]
-        private Gradient _gradient;
 
         [SerializeField]
         private WarningLineView _harmSample;
@@ -40,12 +30,7 @@ namespace Survival {
             _traits = new LineList<TraitLineView>(_traitSample);
         }
 
-        // mood 0…100
-        public void SetMood(float mood) {
-            _value.text = Mathf.RoundToInt(mood).ToString();
-            _bar.value = mood / 100f;
-            _fill.color = _gradient.Evaluate(mood / 100f);
-        }
+        public void SetMood(string mood) => _value.text = mood;
 
         public void SetSpeed(string speed) => _speed.text = speed;
 

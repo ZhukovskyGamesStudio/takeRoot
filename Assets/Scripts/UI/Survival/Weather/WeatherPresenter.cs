@@ -8,23 +8,25 @@ namespace Survival {
         private const float Interval = 0.5f;
         private const int Cells = 4;
 
-        // За столько часов до отключения строка краснеет
+        // За столько часов до беды строка краснеет
         private const float UrgentHours = 12f;
 
         private readonly WeatherView _view;
         private readonly SurvivalUiConfig _config;
         private readonly IWeatherService _weather;
         private readonly ICityDecayService _decay;
+        private readonly CityDecayConfig _decayConfig;
         private readonly ICrowdService _crowd;
         private readonly IShelterService _shelter;
         private readonly INetworkService _network;
         private readonly List<WarningLineData> _warnings = new();
 
-        public WeatherPresenter(WeatherView view, SurvivalUiConfig config, IWeatherService weather, ICityDecayService decay, ICrowdService crowd, IShelterService shelter, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
+        public WeatherPresenter(WeatherView view, SurvivalUiConfig config, IWeatherService weather, ICityDecayService decay, CityDecayConfig decayConfig, ICrowdService crowd, IShelterService shelter, INetworkService network, IUpdateService updateService) : base(updateService, Interval) {
             _view = view;
             _config = config;
             _weather = weather;
             _decay = decay;
+            _decayConfig = decayConfig;
             _crowd = crowd;
             _shelter = shelter;
             _network = network;
@@ -61,14 +63,14 @@ namespace Survival {
                 Icon = _config.GetIcon(forecast.Weather),
                 Temperature = forecast.Temperature.ToDegrees(),
                 Color = _config.GetComfortColor(comfort.GetTemperature(Mathf.Round(forecast.Temperature))),
-                Hours = Localization.Get("через {0} ч", forecast.Hours),
+                Hours = Localization.Get("{0} ч", forecast.Hours),
                 IsStrange = forecast.Weather.IsStrange(),
                 Hint = Localization.Get(forecast.Weather.GetNameKey())
             };
         }
 
         private void ShowHiding(bool isAlarm) {
-            _view.SetHiding(Localization.Get(isAlarm ? "Отбой тревоги (X)" : "Затаиться (X)"), isAlarm ? _config.Bad : _config.Text);
+            _view.SetHiding(isAlarm ? "Отбой тревоги (X)" : "Затаиться (X)", isAlarm ? _config.Bad : _config.Text);
         }
 
         private void AddCrowd() {
@@ -83,17 +85,11 @@ namespace Survival {
             });
         }
 
+        // По каждой сети только ближайшее
         private void AddDecay() {
-            List<CityDecayStep> steps = _decay.Upcoming.OrderBy(s => s.HoursLeft).ToList();
-            if (steps.Count == 0) {
-                return;
+            foreach (CityDecayStep step in _decay.Upcoming.Where(s => s.HoursLeft <= _decayConfig.WarningHours).GroupBy(s => DecayText.GetNameKey(s.Kind)).Select(g => g.OrderBy(s => s.HoursLeft).First()).OrderBy(s => s.HoursLeft)) {
+                _warnings.Add(new WarningLineData { Text = DecayText.Get(step), Color = step.HoursLeft < UrgentHours ? _config.Bad : _config.Text });
             }
-
-            _warnings.Add(new WarningLineData {
-                Text = DecayText.Get(steps[0]),
-                Color = steps[0].HoursLeft < UrgentHours ? _config.Bad : _config.Text,
-                Hint = string.Join("\n", steps.Select(DecayText.Get))
-            });
         }
     }
 }

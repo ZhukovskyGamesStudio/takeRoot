@@ -1,15 +1,11 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class FarmingLineView : MonoBehaviour {
     [SerializeField]
     private ImageTextPair _result;
-
-    [SerializeField]
-    private TextMeshProUGUI _explainText;
 
     [SerializeField]
     private List<Image> _gainImages, _gainImagesBack;
@@ -20,7 +16,6 @@ public class FarmingLineView : MonoBehaviour {
     public void Set(FarmingPlantConfig config, Action<FarmingPlantConfig> onPlant) {
         _config = config;
         _onPlant = onPlant;
-        _explainText.SetLocalized(config.MainData.Description);
         _result.SetData(config.MainData.Icon, config.MainData.Name);
 
         UpdateSpritesList(config);

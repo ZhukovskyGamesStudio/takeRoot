@@ -4200,6 +4200,7 @@ MonoBehaviour:
   _layoutGroups:
   - {fileID: 5940741038127777804}
   _selectedPanel: {fileID: 8563759168406984909}
+  _currentPanel: {fileID: 4440858784917148460}
   _progressSlider: {fileID: 6268435067489938000}
   _researchButton: {fileID: 11177742397408541}
   _rewardPrefab: {fileID: 4970309136550446538, guid: 96d837bda316b0f43ad416c8895d02a2, type: 3}

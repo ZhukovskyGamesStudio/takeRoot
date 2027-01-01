@@ -6,13 +6,15 @@ using UnityEngine;
 
 namespace Survival {
     // Приказ из окна предмета: ближайший поселенец подходит к нему и делает action. Идёт той же дорогой, что автоматы и краны
-    public class OrderSwitch : IHouseSwitch {
+    public class OrderSwitch : IHouseSwitch, IResourceSwitch {
         private readonly Func<string> _getState;
         private readonly Func<bool> _canOrder, _isOn, _isLive;
         private readonly Func<RectInt> _getArea;
+        private readonly Func<IReadOnlyList<ResourceData>> _getCost;
         private readonly Action _action;
 
         public string NameKey { get; }
+        public IReadOnlyList<ResourceData> Resources => _getCost?.Invoke() ?? Array.Empty<ResourceData>();
         public string StateKey => _getState();
         public int Number => 0;
         public bool IsOn => _isOn();
@@ -32,11 +34,12 @@ namespace Survival {
             }
         }
 
-        public OrderSwitch(string nameKey, Func<RectInt> getArea, Func<string> getState, Func<bool> canOrder, Action action, Func<bool> isOn = null, Func<bool> isLive = null) {
+        public OrderSwitch(string nameKey, Func<RectInt> getArea, Func<string> getState, Func<bool> canOrder, Action action, Func<bool> isOn = null, Func<bool> isLive = null, Func<IReadOnlyList<ResourceData>> getCost = null) {
             NameKey = nameKey;
             _getArea = getArea;
             _getState = getState;
             _canOrder = canOrder;
+            _getCost = getCost;
             _action = action;
             _isOn = isOn ?? (() => false);
             _isLive = isLive ?? canOrder;

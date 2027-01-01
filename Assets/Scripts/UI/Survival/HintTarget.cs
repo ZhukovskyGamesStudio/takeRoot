@@ -6,17 +6,15 @@ namespace Survival {
     public class HintTarget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
         private HintView _view;
         private bool _isShown;
+        private Phrase _text;
 
-        // Уже переведённый текст. Пусто — подсказки нет
-        public string Text { get; private set; }
+        // Пусто — подсказки нет
+        public string Text => _text?.ToString();
 
-        public void Set(string text) {
-            if (Text == text) {
-                return;
-            }
-
-            Text = text;
-            if (_isShown) {
+        public void Set(Phrase text) {
+            bool isSame = Text == text?.ToString();
+            _text = text;
+            if (_isShown && !isSame) {
                 Show();
             }
         }
