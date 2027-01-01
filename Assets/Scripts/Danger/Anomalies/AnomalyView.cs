@@ -24,7 +24,11 @@ namespace Survival {
             GameObject body = new("Anomaly" + anomaly.Type);
             body.transform.position = new Vector3(anomaly.Center.x, anomaly.Center.y);
             AnomalyView view = body.AddComponent<AnomalyView>();
+            // Лунки и опалины зависят только от места, поэтому у обоих игроков они одни и те же
+            Random.State state = Random.state;
+            Random.InitState(anomaly.Center.x * 1000 + anomaly.Center.y);
             view.Init(anomaly, config);
+            Random.state = state;
             return view;
         }
 

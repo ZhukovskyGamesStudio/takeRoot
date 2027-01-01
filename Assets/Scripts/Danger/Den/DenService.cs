@@ -7,6 +7,8 @@ using Object = UnityEngine.Object;
 
 namespace Survival {
     public class DenService : IDenService, IUpdatable {
+        private const string DenKey = "den", LeapKey = "bear leap", HitKey = "bear hit", TrapsKey = "traps";
+
         // Перед самым входом тоже не прячутся
         private const int Porch = 2;
         private const float WarnDistance = 14f, SlowInterval = 1f;
@@ -30,21 +32,26 @@ namespace Survival {
         private readonly Func<DenHeart, Vector2Int, Bear> _createBear;
 
         private readonly IFogOfWarService _fog;
+        private readonly ISharingService _sharing;
+        private readonly bool _isHost;
+        private RemoteBear _remoteBear;
         private DenMark _mark;
-        private float _startTime, _nextSlow;
-        private bool _isWarned;
+        private float _startTime, _nextSlow, _remoteAttachment;
+        private bool _isWarned, _isShown;
 
         public Room Den { get; }
         public bool IsCleared { get; private set; }
         public Bear Bear { get; private set; }
         public Vector2 MarkPosition { get; }
-        public float Attachment => IsCleared ? 0f : _heart.Attachment;
-        public string StateText => Bear?.StateText ?? string.Empty;
-        public Vector2 BearPosition => Bear?.Position ?? MarkPosition;
+        public float Attachment => IsCleared ? 0f : _isHost ? _heart.Attachment : _remoteAttachment;
+        public string StateText => Bear?.StateText ?? _remoteBear?.StateText ?? string.Empty;
+        public Vector2 BearPosition => Bear?.Position ?? _remoteBear?.Position ?? MarkPosition;
         public event Action Cleared;
 
         public DenService(DenConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, IRoomService rooms, IWeatherService weather, ILootService loot,
-            INoiseService noise, IThreatService threats, IWoundService wounds, IGridService grid, GiantMap map, DangerClock clock, DangerNews news, IFogOfWarService fog) {
+            INoiseService noise, IThreatService threats, IWoundService wounds, IGridService grid, GiantMap map, DangerClock clock, DangerNews news, IFogOfWarService fog, ISharingService sharing) {
+            _sharing = sharing;
+            _isHost = network.IsHost;
             _fog = fog;
             _config = config;
             _plan = plan;
@@ -59,15 +66,57 @@ namespace Survival {
             _doors = new DoorBreaker(grid);
             _heart = new DenHeart(config, news, () => MarkPosition);
             Den = plan == null ? null : new DenPicker(plan, rooms).Pick();
-            if (Den == null || !network.IsHost) {
+            // Ловушки ставят и там, где берлоги нет: в них падают и обезумевшие
+            _sharing.ShareEach(TrapsKey, () => ActiveObjects<Trap>.All, (w, t) => w.WriteReference(t), (w, t) => w.Write(t.IsSet), r => r.ReadReference<Trap>(), ReadTrap, RemoteWalk.Interval);
+            if (Den == null) {
                 return;
             }
 
             MarkPosition = GetEntrance();
             BearGround ground = new(plan, map, Den.House);
-            _createBear = (heart, bed) => new Bear(config, clock, map, weather, wounds, news, heart, new BearRoute(config, map, ground, plan, Den.House), ground, Den.House, bed);
+            BearTracks tracks = new(config, ground, sharing);
+            _createBear = (heart, bed) => new Bear(config, clock, map, weather, wounds, news, heart, new BearRoute(config, map, ground, plan, Den.House), ground, tracks, Den.House, bed);
             _startTime = Time.time + StartDelay;
+            _sharing.Share(DenKey, WriteDen, ReadDen, RemoteWalk.Interval);
+            _sharing.Listen(LeapKey, r => _remoteBear?.Leap(r.ReadPosition(), _config.SwingSeconds));
+            _sharing.Listen(HitKey, r => _remoteBear?.Hit(r.ReadPosition(), r.ReadPosition()));
             _update.Register(this);
+        }
+
+        private static void ReadTrap(SharedReader reader, Trap trap) {
+            if (!reader.ReadBoolean() && trap.IsSet) {
+                trap.Spring();
+            }
+        }
+
+        private void WriteDen(SharedWriter writer) {
+            writer.Write(_isShown);
+            writer.Write(IsCleared);
+            writer.WriteRounded(Attachment, 1f);
+            writer.Write(Bear != null);
+            if (Bear != null) {
+                RemoteBear.Write(writer, Bear);
+            }
+        }
+
+        private void ReadDen(SharedReader reader) {
+            if (reader.ReadBoolean() && !_isShown) {
+                ShowDen();
+            }
+
+            bool isCleared = reader.ReadBoolean();
+            _remoteAttachment = reader.ReadRounded(1f);
+            if (reader.ReadBoolean()) {
+                _remoteBear = RemoteBear.Read(reader, _remoteBear, _config);
+            } else {
+                _remoteBear?.Remove();
+                _remoteBear = null;
+            }
+
+            if (isCleared && !IsCleared) {
+                FreeDen();
+                Cleared?.Invoke();
+            }
         }
 
         private Vector2 GetEntrance() {
@@ -76,6 +125,11 @@ namespace Survival {
         }
 
         public void Update() {
+            if (!_isHost) {
+                UpdateRemote();
+                return;
+            }
+
             if (Bear == null) {
                 if (!IsCleared && Time.time >= _startTime) {
                     Settle();
@@ -100,21 +154,41 @@ namespace Survival {
             }
         }
 
+        private void UpdateRemote() {
+            _remoteBear?.Update();
+            if (_isShown && !IsCleared && Time.time >= _nextSlow) {
+                _nextSlow = Time.time + SlowInterval;
+                ShowMark();
+            }
+        }
+
         private void Settle() {
             // Вход медведь выломал, а кладовая так и осталась за дверью
             _doors.BreakAll(Den.House.Plan.Passages.Where(p => p.IsEntrance).SelectMany(p => p.Area.GetCells()).Select(c => c + Den.House.Position).ToHashSet());
             Bear = _createBear(_heart, FindBed());
+            Bear.Changed += () => _sharing.Tell(DenKey, WriteDen);
+            Bear.Leaped += place => _sharing.Tell(LeapKey, w => w.Write(place));
+            Bear.Struck += victim => _sharing.Tell(HitKey, w => {
+                w.Write(Bear.Position);
+                w.Write(victim);
+            });
             _threats.Add(Bear);
             _noise.Made += OnNoise;
             foreach (DenLoot loot in _config.Loot) {
                 _loot.Enrich(Den, loot.Type, loot.Amount);
             }
 
+            ShowDen();
+            _news.TellAt(MarkPosition, "Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью", NotificationType.Warning, "Рядом берлога медведя. Там много добра, но пока туда лучше не ходить");
+        }
+
+        // Одинаково у обоих игроков
+        private void ShowDen() {
+            _isShown = true;
             ChillStoreroom();
             PathHazards.Set(this, new RectInt(Den.House.Area.position + Vector2Int.down * Porch, Den.House.Area.size + Vector2Int.up * Porch).GetCells());
             Sprite mark = _config.Mark != null ? _config.Mark : _config.Track;
             _mark = DenMark.Create(mark, _config.MarkMaterial, MarkPosition);
-            _news.TellAt(MarkPosition, "Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью", NotificationType.Warning, "Рядом берлога медведя. Там много добра, но пока туда лучше не ходить");
         }
 
         // Самое просторное место зала
@@ -156,8 +230,10 @@ namespace Survival {
             }
 
             WarnNearby();
-            _mark.SetVisible(_fog.OpaqueRoofs.Any(r => r.Contains(Den.House.Area.center)));
+            ShowMark();
         }
+
+        private void ShowMark() => _mark.SetVisible(_fog.OpaqueRoofs.Any(r => r.Contains(Den.House.Area.center)));
 
         // Зимой холод ему нипочём, а чужой свет мешает всегда
         private void DisturbSleep(float hours) {
@@ -186,14 +262,18 @@ namespace Survival {
         }
 
         private void Clear() {
-            IsCleared = true;
             _noise.Made -= OnNoise;
             _threats.Remove(Bear);
-            PathHazards.Remove(this);
-            Object.Destroy(_mark.gameObject);
+            FreeDen();
             Bear.GoAway();
             _news.TellAt(MarkPosition, "Обыщите её: внутри запасы и холодная кладовая", NotificationType.Info, "Медведь ушёл насовсем. Берлога ваша!");
             Cleared?.Invoke();
+        }
+
+        private void FreeDen() {
+            IsCleared = true;
+            PathHazards.Remove(this);
+            Object.Destroy(_mark.gameObject);
         }
 
         private void OnNoise(Noise noise) {
