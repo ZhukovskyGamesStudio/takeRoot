@@ -1,0 +1,282 @@
+"""Кухонные фартуки: полоса плитки, панелей или стекла на стене от столешницы до навесных шкафов.
+
+Масштаб стен: 64 пикселя на метр, плитка 15 см — 10 пикселей вместе со швом. На листе снизу вверх лежат готовые полосы
+на плиту со столом (8 клеток), один стол (6) и одну плиту (2): у каждой свои края, поэтому резать и растягивать их не нужно.
+Запуск из корня: python Tools/ArtGeneration/aprons.py [имя ...]"""
+import os
+import random
+import sys
+import guard  # не даёт писать поверх нарисованного
+from PIL import Image
+from styles import rgb
+from wallcovers import CELL, mix, shade
+
+APRONS = "Assets/Sprites/Generated/Wallpapers/Aprons"
+RUNS = 8, 6, 2
+# Низ спрятан за столешницей, её задний край в FLOOR пикселях над низом рисунка. Выше 62 см плитки
+HEIGHT, FLOOR, TILED = 46, 4, 40
+
+
+class Strip:
+    """Одна полоса. Ноль внизу слева, как на стене."""
+
+    def __init__(self, cells):
+        self.w = cells * CELL
+        self.im = Image.new("RGBA", (self.w, HEIGHT))
+
+    def dot(self, x, y, color, alpha=255):
+        if 0 <= x < self.w and 0 <= y < HEIGHT:
+            self.im.putpixel((x, HEIGHT - 1 - y), rgb(color) + (alpha,))
+
+    def box(self, x, y, w, h, color, alpha=255):
+        for j in range(h):
+            for i in range(w):
+                self.dot(x + i, y + j, color, alpha)
+
+    def stamp(self, x, y, rows, colors):
+        """x, y — левый нижний угол рисунка."""
+        for j, row in enumerate(rows[::-1]):
+            for i, mark in enumerate(row):
+                if mark in colors:
+                    self.dot(x + i, y + j, colors[mark])
+
+    def frame(self, left, right, edge, light):
+        """Торец: светлая кромка сверху, тёмные края по бокам, справа тонкая тень на обоях."""
+        top = FLOOR + TILED
+        self.box(left, top, right - left, 1, light)
+        for x in (left, right - 1):
+            self.box(x, 0, 1, top + 1, edge)
+        self.box(right, 0, 1, top, "2b2622", 70)
+
+
+def fit(strip, pitch):
+    """Целые плитки посередине, по краям остаётся место под торец."""
+    count = (strip.w - 2) // pitch
+    left = (strip.w - count * pitch) // 2
+    return count, left
+
+
+# ---------- Плитка 15 на 15 ----------
+
+FLOWER = ("..pp...",
+          ".pdpp..",
+          ".ppdp..",
+          "..pp.l.",
+          "..s.ll.",
+          ".ls.l..",
+          ".lls...",
+          "..s....")
+CHERRY = ("...s...",
+          "..ss.l.",
+          "..s.sll",
+          ".s...s.",
+          ".pp..s.",
+          "phdp.pp",
+          "pddphdp",
+          ".pp..dp")
+
+
+def square(name, tile, light, seam, tones, decor=None, colors=None, places=(), mottle=None):
+    """Глазурованный кафель. places: на каких плитках рисунок, ряд и место — для каждой ширины свои."""
+    def draw(s, cells):
+        rnd = random.Random(f"{name}{cells}")
+        count, left = fit(s, 10)
+        s.box(left - 1, 0, count * 10 + 1, FLOOR + TILED, seam)
+        for row in range(-1, 4):
+            for n in range(count):
+                x, y = left + n * 10, FLOOR + row * 10
+                tone = shade(tile, rnd.choice(tones))
+                s.box(x, y, 9, 9, tone)
+                s.box(x, y + 8, 9, 1, mix(tone, light, 0.75))
+                s.box(x, y, 1, 8, mix(tone, light, 0.35))
+                s.box(x, y, 9, 1, shade(tone, 0.96))
+                if mottle and rnd.random() < 0.45:
+                    # Бледный развод «под мрамор»: не на каждой плитке и разной длины
+                    i, j, vein = rnd.randint(1, 3), rnd.randint(2, 5), mix(tone, mottle, 0.3)
+                    s.box(x + i, y + j, rnd.randint(3, 5), 1, vein)
+                    s.box(x + i + 2, y + j + 1, rnd.randint(2, 3), 1, vein)
+                if (row, n) in dict(places).get(cells, ()):
+                    s.stamp(x + 1, y, decor, colors)
+        s.frame(left - 1, left + count * 10, shade(seam, 0.86), light)
+    return draw
+
+
+# ---------- Кабанчик ----------
+
+def metro(name, tile, light, seam, tones):
+    """Плитка 7,5 на 15 вразбежку, с фаской."""
+    def draw(s, cells):
+        rnd = random.Random(f"{name}{cells}")
+        count, left = fit(s, 10)
+        right = left + count * 10 - 1
+        s.box(left - 1, 0, right - left + 2, FLOOR + TILED, seam)
+        for row in range(-1, 8):
+            y = FLOOR + row * 5
+            for n in range(-1, count):
+                x = left + n * 10 + (5 if row % 2 else 0)
+                a, b = max(left, x), min(right, x + 9)
+                if a >= b:
+                    continue
+                tone = shade(tile, rnd.choice(tones))
+                s.box(a, y, b - a, 4, tone)
+                s.box(a, y + 3, b - a, 1, mix(tone, light, 0.8))
+                s.box(a, y, b - a, 1, shade(tone, 0.93))
+        s.frame(left - 1, right + 1, shade(seam, 0.86), light)
+    return draw
+
+
+# ---------- Мозаика ----------
+
+def mosaic(name, seam, light, chips):
+    """Квадратики 5 см на сетке. Сосед редко того же цвета, но и узора нет."""
+    def draw(s, cells):
+        rnd = random.Random(f"{name}{cells}")
+        count, left = fit(s, 4)
+        s.box(left - 1, 0, count * 4 + 1, FLOOR + TILED, seam)
+        last = {}
+        for row in range(-1, 10):
+            for n in range(count):
+                color = rnd.choice([c for c in chips if c != last.get(n)] if rnd.random() < 0.6 else chips)
+                last[n] = color
+                s.box(left + n * 4, FLOOR + row * 4, 3, 3, color)
+                s.box(left + n * 4, FLOOR + row * 4 + 2, 3, 1, shade(color, 1.05))
+        s.frame(left - 1, left + count * 4, shade(seam, 0.86), light)
+    return draw
+
+
+# ---------- Плитка 20 на 30 с бордюром ----------
+
+def bordered(name, tile, light, seam, band, pattern):
+    """Двухтысячные: крупная плитка лёжа и узкий бордюр над нижним рядом."""
+    def draw(s, cells):
+        rnd = random.Random(f"{name}{cells}")
+        count, left = fit(s, 19)
+        width = count * 19 - 1
+        s.box(left - 1, 0, width + 2, FLOOR + TILED, seam)
+        for y, high in ((-9, 12), (4, 12), (22, 12), (35, 9)):
+            for n in range(count):
+                x = left + n * 19
+                tone = shade(tile, rnd.choice((0.985, 1, 1, 1.015)))
+                s.box(x, y, 18, high, tone)
+                s.box(x, y + high - 1, 18, 1, mix(tone, light, 0.75))
+                s.box(x, y, 18, 1, shade(tone, 0.96))
+        for n in range(count):
+            x = left + n * 19
+            s.box(x, 17, 18, 4, band)
+            s.box(x, 20, 18, 1, shade(band, 1.14))
+            for i in range(1, 17, 4):
+                s.box(x + i, 18, 2, 1, pattern)
+                s.dot(x + i + 2, 19, pattern)
+        s.frame(left - 1, left + width + 1, shade(seam, 0.86), light)
+    return draw
+
+
+# ---------- Листовые ----------
+
+SPRIG = ("...l...",
+         ".l.l.l.",
+         ".ll.ll.",
+         "..lsl..",
+         "l..s..l",
+         "ll.s.ll",
+         ".ll.ll.",
+         "...s...",
+         "...s...",
+         "...s...",
+         "...s...")
+
+
+def plastic(name, tile, light, joint, sprig):
+    """Панели ПВХ шириной 25 см, сверху и по бокам белый уголок. Бледная веточка не на каждой."""
+    def draw(s, cells):
+        s.box(0, 0, s.w - 1, FLOOR + TILED, tile)
+        for n, x in enumerate(range(0, s.w, 16)):
+            s.box(x + 15, 0, 1, FLOOR + TILED, joint)
+            s.box(x, 0, 1, FLOOR + TILED, mix(tile, light, 0.6))
+            if n % 3 == 1:
+                s.stamp(x + 5, 16 if n % 2 else 11, SPRIG, {"l": mix(tile, sprig, 0.5), "s": mix(tile, sprig, 0.7)})
+        corner = mix(light, "c2beb6", 0.5)
+        s.box(0, FLOOR + TILED - 2, s.w - 1, 2, corner)
+        s.box(0, FLOOR + TILED - 3, s.w - 1, 1, shade(tile, 0.88))
+        for x in (0, s.w - 3):
+            s.box(x, 0, 2, FLOOR + TILED, corner)
+        s.frame(0, s.w - 1, shade(joint, 0.9), shade(corner, 1.05))
+    return draw
+
+
+def glass(name, tone, light, edge):
+    """Закалённое стекло, крашенное с изнанки: ровный цвет, косой отблеск, стык листов и держатели по углам."""
+    def draw(s, cells):
+        top = FLOOR + TILED
+        s.box(0, 0, s.w - 1, top, tone)
+        sheets = [(0, s.w - 1)] if cells < 8 else [(0, 128), (128, s.w - 1)]
+        for a, b in sheets:
+            for x, wide in ((a + (b - a) // 4, 9), (a + (b - a) // 4 + 13, 3)):
+                for y in range(0, top):
+                    s.box(x + y // 2, y, wide, 1, mix(tone, light, 0.22)) if x + y // 2 + wide < b else None
+            if b < s.w - 1:
+                s.box(b - 1, 0, 1, top, edge)
+                s.box(b, 0, 1, top, mix(tone, light, 0.5))
+        s.box(0, top - 1, s.w - 1, 1, mix(tone, light, 0.45))
+        for a, b in sheets:
+            for x in (a + 4, b - 6):
+                s.box(x, top - 6, 2, 2, "b0aeab")
+                s.box(x, top - 7, 2, 1, shade(tone, 0.8))
+        s.frame(0, s.w - 1, edge, light)
+    return draw
+
+
+def stone(name, tone, light, cloud, edge):
+    """Плита под цвет столешницы: пологие размытые разводы в ступень тона. Тонкие жилы читаются трещинами."""
+    clouds = ((0, 30, 46, 3), (22, 27, 38, 2), (58, 12, 52, 4), (84, 9, 40, 2), (118, 33, 44, 3), (140, 30, 30, 2), (150, 15, 58, 3), (186, 11, 34, 3), (206, 36, 48, 3), (226, 22, 30, 2))
+
+    def draw(s, cells):
+        top = FLOOR + TILED
+        s.box(0, 0, s.w - 1, top, tone)
+        for n, (x, y, wide, high) in enumerate(clouds):
+            color = mix(tone, light if n % 3 == 2 else cloud, 0.28)
+            for j in range(high):
+                # Каждая строка сдвинута: развод идёт наискось и сходит на нет
+                cut = abs(j - high // 2) * 5
+                for i in range(cut, wide - cut):
+                    if x + i + j * 3 < s.w - 2:
+                        s.dot(x + i + j * 3, y + j + i // 11, color)
+        s.box(0, top - 1, s.w - 1, 1, mix(tone, light, 0.6))
+        s.frame(0, s.w - 1, edge, light)
+    return draw
+
+
+ROSE = {"p": "96665f", "d": "7b4c49", "l": "6f7f5c", "s": "66744f"}
+BERRY = {"p": "8e4a44", "d": "73383a", "h": "b98a80", "l": "6f7f5c", "s": "6c6a4a"}
+PLAIN = (0.985, 1, 1, 1.01)
+# Рисунок на редких плитках: ряд от столешницы и номер слева. Соседние не на одной линии
+ROSES = {8: ((1, 4), (0, 11), (1, 17), (0, 23)), 6: ((1, 3), (0, 9), (1, 15)), 2: ((1, 2),)}
+CHERRIES = {8: ((0, 2), (1, 8), (0, 15), (1, 21)), 6: ((0, 2), (1, 8), (0, 14)), 2: ((1, 3),)}
+KINDS = {
+    "apron_white": lambda n: square(n, "aaa8a3", "b9b7b3", "8b8883", PLAIN, FLOWER, ROSE, ROSES),
+    "apron_beige": lambda n: square(n, "a8977c", "b8a98f", "83745d", (0.96, 1, 1, 1.03), mottle="8f7b5e"),
+    "apron_cherry": lambda n: square(n, "aea48f", "bdb4a1", "8c826e", PLAIN, CHERRY, BERRY, CHERRIES),
+    "apron_blue": lambda n: square(n, "8399a6", "9db0ba", "b0aea8", (0.96, 1, 1, 1.025)),
+    "apron_green": lambda n: square(n, "7f967f", "9aae98", "aeada3", (0.96, 1, 1, 1.025)),
+    "apron_metro": lambda n: metro(n, "aeaca8", "bebcb9", "85827e", PLAIN),
+    "apron_mosaic": lambda n: mosaic(n, "a89c89", "b9ae9c", ("9a8468", "b0a086", "8a7258", "a8927a", "b5a894", "95826c")),
+    "apron_border": lambda n: bordered(n, "b0a590", "bfb5a3", "91866f", "7a5c47", "a98c6c"),
+    "apron_plastic": lambda n: plastic(n, "aca89f", "bbb7ae", "95918a", "7d8a72"),
+    "apron_glass": lambda n: glass(n, "8b9a90", "c3cbc4", "66746b"),
+    "apron_stone": lambda n: stone(n, "a19d98", "b8b5b0", "8a8580", "7b7672"),
+}
+
+
+def draw(name, folder=APRONS):
+    sheet = Image.new("RGBA", (RUNS[0] * CELL, HEIGHT * len(RUNS)))
+    for i, cells in enumerate(RUNS):
+        strip = Strip(cells)
+        KINDS[name](name)(strip, cells)
+        sheet.paste(strip.im, (0, HEIGHT * (len(RUNS) - 1 - i)))
+    sheet.save(f"{folder}/{name}.png")
+
+
+if __name__ == "__main__":
+    os.makedirs(APRONS, exist_ok=True)
+    for apron in sys.argv[1:] or KINDS:
+        draw(apron)

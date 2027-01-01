@@ -20,3 +20,5 @@ MonoBehaviour:
     - {fileID: 11400000, guid: a193756c0d504358a17a0bede87a1692, type: 2}
     InPrivateHouses: []
   <Kids>k__BackingField: []
+  <Aprons>k__BackingField: []
+  <Washable>k__BackingField: []

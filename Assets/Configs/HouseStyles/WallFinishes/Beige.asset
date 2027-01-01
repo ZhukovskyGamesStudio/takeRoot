@@ -27,8 +27,9 @@ MonoBehaviour:
     InPrivateHouses: []
   - Room: 2
     Wallpapers:
-    - {fileID: 11400000, guid: d50be1327c8146b28b1016b5248930bb, type: 2}
-    - {fileID: 11400000, guid: 09fbb68503014f5fa2ebd16a79e838b1, type: 2}
+    - {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
+    - {fileID: 11400000, guid: 1b4c1aca78eb47d1b968022d894b915e, type: 2}
+    - {fileID: 11400000, guid: dba3041b09f5411ba857a26740ac818d, type: 2}
     InPrivateHouses: []
   - Room: 0
     Wallpapers:
@@ -66,3 +67,11 @@ MonoBehaviour:
   <Kids>k__BackingField:
   - {fileID: 11400000, guid: b915cb92640a4e64991a1b8c3595af46, type: 2}
   - {fileID: 11400000, guid: 3a9d9f4d363e4d5aa0ee428fa31ed605, type: 2}
+  <Aprons>k__BackingField:
+  - {fileID: 11400000, guid: 47f2eed80f4b4322a5b11917ee5fa142, type: 2}
+  - {fileID: 11400000, guid: 140c364749574227b374c3560d58fcc8, type: 2}
+  - {fileID: 11400000, guid: 95ce604e80b943c7a7a510f4db9007d2, type: 2}
+  - {fileID: 11400000, guid: cd24aacee86d44bab6d51e299fec32bd, type: 2}
+  <Washable>k__BackingField:
+  - {fileID: 11400000, guid: d50be1327c8146b28b1016b5248930bb, type: 2}
+  - {fileID: 11400000, guid: 09fbb68503014f5fa2ebd16a79e838b1, type: 2}

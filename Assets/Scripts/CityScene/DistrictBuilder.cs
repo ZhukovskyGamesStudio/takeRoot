@@ -15,7 +15,7 @@ namespace LevelGeneration {
     // поэтому остальная игра не отличает такой уровень от обычного
     public class DistrictBuilder : IBuiltDistrict {
         private const int HouseFloorOrder = -95, ThresholdOrder = -94, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
-        private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
+        private const float WallpaperShift = 0.1f, ApronShift = 0.12f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
 
         // У домов выше пяти этажей плиты электрические
         private const int MaxWithGas = 5;
@@ -91,7 +91,7 @@ namespace LevelGeneration {
         private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
         private readonly Transform _grid;
         private readonly Transform _root;
-        private readonly Tilemap _houseFloors, _thresholds, _wallpapers;
+        private readonly Tilemap _houseFloors, _thresholds, _wallpapers, _aprons;
         private readonly WallpaperPlanner _wallpaperPlanner = new();
         private readonly YardBuilder _yards;
         private readonly UtilityNodesBuilder _nodes;
@@ -112,7 +112,8 @@ namespace LevelGeneration {
             _houseFloors.GetComponent<TilemapRenderer>().sortingOrder = HouseFloorOrder;
             _thresholds = CreateTilemap("Thresholds", TilemapType.Floor);
             _thresholds.GetComponent<TilemapRenderer>().sortingOrder = ThresholdOrder;
-            _wallpapers = CreateWallpapers();
+            _wallpapers = CreateWallCover("Wallpapers", WallpaperShift);
+            _aprons = CreateWallCover("Aprons", ApronShift);
             _yards = new YardBuilder(config, _root);
             Utilities = new DistrictUtilities(_plan.Networks);
             _nodes = new UtilityNodesBuilder(config, _plan, Utilities, _root);
@@ -540,6 +541,7 @@ namespace LevelGeneration {
 
             LayFloors(plan, position, house, floor);
             HangWallpapers(plan, position, house, storey > 0);
+            HangAprons(plan, position, house);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
                 GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
@@ -869,6 +871,22 @@ namespace LevelGeneration {
             }
         }
 
+        private void HangAprons(HousePlan plan, Vector2Int position, PlacedHouse house) {
+            foreach (RoomPlan room in plan.Rooms.Where(r => r.Type == RoomType.Kitchen)) {
+                HouseStyle style = GetStyle(house, plan, room);
+                Apron apron = style.WallFinishes == null ? null : _wallpaperPlanner.GetApron(house, room, style);
+                if (apron == null) {
+                    continue;
+                }
+
+                foreach (RectInt run in ApronPlanner.GetRuns(plan, room).Where(r => Apron.IsFit(r.width))) {
+                    for (int x = 0; x < run.width; x++) {
+                        _aprons.SetTile((Vector3Int)(run.position + Vector2Int.right * x + position), apron.GetTile(run.width, x));
+                    }
+                }
+            }
+        }
+
         // Плиты стыкуются на поперечных стенах. Комнаты с балконами на первом этаже того же цвета, что и над ним
         private static Wallpaper GetFacade(HousePlan plan, Vector2Int cell, Wallpaper facade) {
             bool HasWallBehind(int x) => plan.Walls.Contains(new Vector2Int(x, cell.y + 1));
@@ -923,11 +941,11 @@ namespace LevelGeneration {
             return tilemap;
         }
 
-        private Tilemap CreateWallpapers() {
-            Tilemap tilemap = CreateTilemap("Wallpapers", TilemapType.Other);
+        private Tilemap CreateWallCover(string name, float shift) {
+            Tilemap tilemap = CreateTilemap(name, TilemapType.Other);
             tilemap.gameObject.AddComponent<WallCover>();
             // Чуть ближе к камере, чем стена, но дальше, чем окна и двери
-            tilemap.transform.localPosition = Vector3.down * WallpaperShift;
+            tilemap.transform.localPosition = Vector3.down * shift;
             TilemapRenderer walls = _tilemaps[TilemapType.Other].GetComponent<TilemapRenderer>();
             TilemapRenderer renderer = tilemap.GetComponent<TilemapRenderer>();
             renderer.mode = walls.mode;

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bcdc488f1454a63a494357efb6b581a, type: 3}
+  m_Name: blue
+  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.Apron
+  _sheet: {fileID: 2800000, guid: 31f093b5ac6c4a73aa19603b893d2a01, type: 3}
+  <ClashingWallpapers>k__BackingField:
+  - {fileID: 11400000, guid: 3ab3e322423a44afb6999f55b438fc2c, type: 2}
+  - {fileID: 11400000, guid: d50be1327c8146b28b1016b5248930bb, type: 2}
+  - {fileID: 11400000, guid: 4da9f360b28140a58993683aebc745e5, type: 2}
+  - {fileID: 11400000, guid: f8374fe7f0594f728e713d48e7b683a1, type: 2}
+  - {fileID: 11400000, guid: 6e56fb321e2c408a85e4407d1823e411, type: 2}
+  - {fileID: 11400000, guid: d57db4c21c35a02449758355143672ca, type: 2}
+  - {fileID: 11400000, guid: 9004a1c930c38e44f9d4633f914b4da0, type: 2}
+  <ClashingFloors>k__BackingField: 36000000

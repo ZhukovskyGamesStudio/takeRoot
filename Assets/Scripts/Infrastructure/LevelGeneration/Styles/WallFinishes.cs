@@ -13,6 +13,14 @@ namespace LevelGeneration {
         [field: Tooltip("Спальня, в которой живут дети")]
         public List<Wallpaper> Kids { get; private set; } = new();
 
+        [field: SerializeField]
+        [field: Tooltip("Кухонные фартуки")]
+        public List<Apron> Aprons { get; private set; } = new();
+
+        [field: SerializeField]
+        [field: Tooltip("Чем оклеена кухня без фартука: то, что можно мыть")]
+        public List<Wallpaper> Washable { get; private set; } = new();
+
         public RoomFinish Get(RoomType room) => _rooms.Find(r => r.Room == room);
     }
 

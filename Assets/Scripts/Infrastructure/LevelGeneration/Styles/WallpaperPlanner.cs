@@ -9,7 +9,11 @@ namespace LevelGeneration {
         // Раздельный туалет отделывают вместе с ванной или просто красят
         private const float SameToiletChance = 0.6f;
 
+        // У тех, кто ремонта давно не делал, фартука может и не быть. Пока ремонт идёт, его нет ни у кого
+        private const float ApronChance = 0.97f, OldApronChance = 0.78f;
+
         private readonly Dictionary<RoomPlan, Wallpaper> _planned = new();
+        private readonly Dictionary<RoomPlan, Apron> _aprons = new();
 
         public Wallpaper Get(PlacedHouse house, RoomPlan room, HouseStyle style) {
             if (style.WallFinishes == null) {
@@ -21,6 +25,12 @@ namespace LevelGeneration {
             }
 
             return _planned[room];
+        }
+
+        // null — фартука нет
+        public Apron GetApron(PlacedHouse house, RoomPlan room, HouseStyle style) {
+            Get(house, room, style);
+            return _aprons.GetValueOrDefault(room);
         }
 
         // Сразу вся квартира или весь подъезд: комнаты должны сочетаться
@@ -35,6 +45,10 @@ namespace LevelGeneration {
                 Wallpaper paint = random.Pick(style.WallFinishes.Get(RoomType.Stairwell).Wallpapers);
                 rooms.ForEach(r => _planned[r] = paint);
                 return;
+            }
+
+            foreach (RoomPlan kitchen in rooms.Where(r => r.Type == RoomType.Kitchen)) {
+                _aprons[kitchen] = PickApron(kitchen, style.WallFinishes, new Random(house.Position.x * 19349663 ^ house.Position.y * 83492791 ^ number * 73856093));
             }
 
             Dictionary<RoomType, Wallpaper> first = new();
@@ -56,6 +70,10 @@ namespace LevelGeneration {
 
                 RoomFinish finish = style.WallFinishes.Get(next.Type);
                 IEnumerable<Wallpaper> suitable = IsForKids(next, storey) && style.WallFinishes.Kids.Count > 0 ? style.WallFinishes.Kids : finish?.Wallpapers ?? Enumerable.Empty<Wallpaper>();
+                if (next.Type == RoomType.Kitchen) {
+                    suitable = GetForKitchen(suitable.ToList(), _aprons[next], style.WallFinishes);
+                }
+
                 if (plan.IsPrivate && finish != null) {
                     suitable = suitable.Concat(finish.InPrivateHouses);
                 }
@@ -67,6 +85,22 @@ namespace LevelGeneration {
             bool IsForKids(RoomPlan next, HousePlan storey) {
                 return next.Type == RoomType.Bedroom && next.Household == Household.Family && storey.Furniture.All(f => f.Type != FurnitureType.BedDouble || !next.Cells.Contains(f.Position));
             }
+        }
+
+        private static Apron PickApron(RoomPlan kitchen, WallFinishes finishes, Random random) {
+            bool isOld = kitchen.Household is Household.Pensioners or Household.Students or Household.Vacant;
+            if (finishes.Aprons.Count == 0 || kitchen.Household == Household.Renovation || !random.Chance(isOld ? OldApronChance : ApronChance)) {
+                return null;
+            }
+
+            List<Apron> suitable = finishes.Aprons.Where(a => !a.ClashingFloors.Contains(kitchen.Floor)).ToList();
+            return random.Pick(suitable.Count > 0 ? suitable : finishes.Aprons);
+        }
+
+        // Без фартука стены моют, поэтому обои там не всякие
+        private static List<Wallpaper> GetForKitchen(List<Wallpaper> wallpapers, Apron apron, WallFinishes finishes) {
+            List<Wallpaper> suitable = apron == null ? finishes.Washable : wallpapers.Where(w => !apron.ClashingWallpapers.Contains(w)).ToList();
+            return suitable.Count > 0 ? suitable : wallpapers;
         }
 
         // С чем комнату отделывают заодно

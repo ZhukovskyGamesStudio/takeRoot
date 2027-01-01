@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bcdc488f1454a63a494357efb6b581a, type: 3}
+  m_Name: metro
+  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.Apron
+  _sheet: {fileID: 2800000, guid: f179e00b738745acb97751030cd245d0, type: 3}
+  <ClashingWallpapers>k__BackingField:
+  - {fileID: 11400000, guid: 3ab3e322423a44afb6999f55b438fc2c, type: 2}
+  - {fileID: 11400000, guid: d50be1327c8146b28b1016b5248930bb, type: 2}
+  <ClashingFloors>k__BackingField: 

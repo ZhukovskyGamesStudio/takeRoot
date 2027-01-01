@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2bcdc488f1454a63a494357efb6b581a, type: 3}
+  m_Name: glass
+  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.Apron
+  _sheet: {fileID: 2800000, guid: f42042a3711d4a2786e2f956adefc4bf, type: 3}
+  <ClashingWallpapers>k__BackingField:
+  - {fileID: 11400000, guid: 0cadce0e96064aaf8c5df206ceb513a7, type: 2}
+  - {fileID: 11400000, guid: a71c66fc26165444faf8102a310e1f69, type: 2}
+  <ClashingFloors>k__BackingField: 160000003200000036000000
