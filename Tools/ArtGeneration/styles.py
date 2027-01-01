@@ -115,7 +115,7 @@ def wallpapers():
     wallpaper("tiles_blue", wall_tiles("7f93a3", "8fa2b1", "687b8b", "8e8d86", "55697c"))
     wallpaper("tiles_sand", wall_tiles("a89f90", "b4ab9d", "8f8678", "97928a", "6d5c4f"))
     # Во время ремонта обои содраны, стена ровно загрунтована
-    wallpaper("plaster", lambda x, y: "85827d")
+    wallpaper("plaster", lambda x, y: "a89e8c")
 
 
 # ---------- Полы ----------

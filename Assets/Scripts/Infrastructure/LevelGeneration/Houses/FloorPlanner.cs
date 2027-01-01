@@ -3,7 +3,7 @@ using System.Linq;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Какой пол в какой комнате. Зависит только от места дома и номера квартиры, поэтому у обоих игроков одинаков
+    // Какой пол в какой комнате. Зависит только от места дома, номера квартиры и того, какие в ней обои и мебель, поэтому у обоих игроков одинаков
     public static class FloorPlanner {
         private enum Taste {
             Dated,
@@ -12,7 +12,10 @@ namespace LevelGeneration {
         }
 
         private const float OwnTambourChance = 0.35f, SameToiletChance = 0.75f, HallLikeKitchenChance = 0.35f, OtherLinoChance = 0.6f, LaidThroughChance = 0.85f;
-        private const float ParquetInHallChance = 0.35f, LaminateInHallChance = 0.5f;
+        private const float ParquetInHallChance = 0.35f, LaminateInHallChance = 0.5f, OtherPrivateChance = 0.5f, LaidAtRepairChance = 0.6f;
+
+        // Такая доля мебели в цвет пола ещё не бросается в глаза
+        private const float SmallClash = 0.3f;
 
         // Чаще встречается то, что записано несколько раз
         private static readonly Dictionary<HouseAge, FloorType[]> Stairs = new() {
@@ -21,8 +24,8 @@ namespace LevelGeneration {
             { HouseAge.New, new[] { FloorType.StairConcrete, FloorType.StairConcrete, FloorType.Gres } }
         };
 
-        // В тамбуре на две квартиры жильцы стелют своё
-        private static readonly FloorType[] Tambours = { FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile, FloorType.TileTerracotta };
+        // Общее место за дверью с лестницы: там ходят в уличной обуви
+        private static readonly FloorType[] Tambours = { FloorType.StairConcrete, FloorType.Terrazzo, FloorType.TileTerracotta };
 
         private static readonly Dictionary<(Taste, HouseAge), FloorType[]> Living = new() {
             { (Taste.Dated, HouseAge.Old), new[] { FloorType.HerringboneOak, FloorType.HerringboneDark, FloorType.BoardsBrown, FloorType.BoardsBrown, FloorType.BoardsOchre } },
@@ -48,11 +51,17 @@ namespace LevelGeneration {
             { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.Gres } }
         };
 
+        // С улицы сразу в дом, без подъезда
+        private static readonly FloorType[] PrivateHalls = { FloorType.TileTerracotta, FloorType.TileTerracotta, FloorType.BoardsBrown, FloorType.BoardsOchre, FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile };
+
         private static readonly Dictionary<Taste, FloorType[]> Bathrooms = new() {
             { Taste.Dated, new[] { FloorType.MetlakhBrown, FloorType.MetlakhBrown, FloorType.Metlakh, FloorType.TileBlue } },
             { Taste.Ordinary, new[] { FloorType.TileBlue, FloorType.TileWhite, FloorType.TileSand, FloorType.MetlakhBrown } },
             { Taste.Renovated, new[] { FloorType.TileWhite, FloorType.TileGraphite, FloorType.TileSand } }
         };
+
+        // Что уже успели постелить там, где ремонт
+        private static readonly FloorType[] Laid = { FloorType.LaminateOak, FloorType.LinoOak, FloorType.PlanksOak };
 
         private static readonly FloorType[] RoomLino = { FloorType.LinoParquet, FloorType.LinoNineties, FloorType.LinoOak, FloorType.LinoTile };
 
@@ -60,7 +69,7 @@ namespace LevelGeneration {
         public static bool HasWoodenThreshold(FloorType a, FloorType b) => IsWooden(a) && (IsWooden(b) || IsLino(b)) || IsWooden(b) && IsLino(a);
 
         // age — для домов с подъездами. Магазины, школы и будки берут пол из своего стиля
-        public static void Plan(PlacedHouse house, HouseAge age) {
+        public static void Plan(PlacedHouse house, HouseAge age, FloorMatcher matcher) {
             if (!house.Plan.IsApartments && !house.Plan.IsPrivate) {
                 return;
             }
@@ -68,10 +77,10 @@ namespace LevelGeneration {
             foreach (IGrouping<int, RoomPlan> flat in house.Plan.AllStoreys.SelectMany(p => p.Rooms).Where(r => !r.IsInShop).GroupBy(r => r.Flat)) {
                 Random random = new(house.Position.x * 73856093 ^ house.Position.y * 19349663 ^ flat.Key * 83492791);
                 if (house.Plan.IsApartments && flat.Key == 0) {
-                    PlanCommon(flat, age, random);
+                    PlanCommon(house.Plan, flat.ToHashSet(), age, random);
                 } else {
                     Household household = flat.First().Household;
-                    PlanHome(flat.ToList(), household, house.Plan.IsPrivate ? GetPrivateAge(household) : age, random);
+                    PlanHome(flat.ToList(), household, house.Plan.IsPrivate ? GetPrivateAge(household) : age, house.Plan.IsPrivate, matcher, random);
                 }
             }
         }
@@ -88,31 +97,47 @@ namespace LevelGeneration {
             _ => Taste.Ordinary
         };
 
-        private static void PlanCommon(IEnumerable<RoomPlan> rooms, HouseAge age, Random random) {
+        private static void PlanCommon(HousePlan house, HashSet<RoomPlan> rooms, HouseAge age, Random random) {
             FloorType stairs = random.Pick(Stairs[age]);
-            foreach (RoomPlan room in rooms) {
-                room.Floor = room.Type switch {
-                    RoomType.LiftShaft => FloorType.Concrete,
-                    RoomType.Tambour when random.Chance(OwnTambourChance) => random.Pick(Tambours),
-                    _ => stairs
-                };
+            foreach (HousePlan storey in house.AllStoreys) {
+                // На этаже все тамбуры одинаковые
+                FloorType tambour = !Tambours.Contains(stairs) || random.Chance(OwnTambourChance) ? random.Pick(Tambours) : stairs;
+                foreach (RoomPlan room in storey.Rooms.Where(rooms.Contains)) {
+                    room.Floor = room.Type switch {
+                        RoomType.LiftShaft => FloorType.Concrete,
+                        RoomType.Tambour => tambour,
+                        _ => stairs
+                    };
+                }
             }
         }
 
-        private static void PlanHome(List<RoomPlan> rooms, Household household, HouseAge age, Random random) {
-            // Старые полы сняты, новые ещё не постелены
+        private static void PlanHome(List<RoomPlan> rooms, Household household, HouseAge age, bool isPrivate, FloorMatcher matcher, Random random) {
+            // Старые полы сняты, новый постелен разве что в одной комнате
             if (household == Household.Renovation) {
                 rooms.ForEach(r => r.Floor = FloorType.Concrete);
+                List<RoomPlan> dry = rooms.Where(r => r.Type is RoomType.LivingRoom or RoomType.Bedroom or RoomType.Study).ToList();
+                if (dry.Count > 0 && random.Chance(LaidAtRepairChance)) {
+                    RoomPlan done = random.Pick(dry);
+                    done.Floor = Pick(Laid, Laid, done);
+                }
+
                 return;
             }
 
             Taste taste = GetTaste(household);
-            FloorType living = random.Pick(Living[(taste, age)]), kitchen = PickOther(Kitchens[taste], random, living), bathroom = random.Pick(Bathrooms[taste]);
+            RoomPlan[] GetAll(params RoomType[] types) => rooms.Where(r => types.Contains(r.Type)).ToArray();
+            RoomPlan[] halls = GetAll(RoomType.Hall, RoomType.Pantry), kitchens = GetAll(RoomType.Kitchen), bathrooms = GetAll(RoomType.Bathroom), toilets = GetAll(RoomType.Toilet);
+            RoomPlan[] dwelling = rooms.Except(halls.Concat(kitchens).Concat(bathrooms).Concat(toilets)).Where(r => r.Type is not (RoomType.Workshop or RoomType.Porch)).ToArray();
+
+            FloorType[] anyLiving = Living.Where(l => l.Key.Item2 == age).SelectMany(l => l.Value).ToArray();
+            FloorType living = PickOther(Living[(taste, age)], anyLiving, dwelling), kitchen = PickOther(Kitchens[taste], GetAny(Kitchens), kitchens, living);
+            FloorType bathroom = PickOther(Bathrooms[taste], GetAny(Bathrooms), bathrooms);
             bool isLaminate = living is FloorType.LaminateOak or FloorType.LaminateGrey, isLino = IsLino(living);
-            FloorType hall = !isLino && random.Chance(isLaminate ? LaminateInHallChance : ParquetInHallChance) ? living
-                : IsLino(kitchen) && random.Chance(HallLikeKitchenChance) ? kitchen
-                : PickOther(Halls[taste], random, living, kitchen, bathroom);
-            FloorType toilet = random.Chance(SameToiletChance) ? bathroom : PickOther(Bathrooms[taste], random, bathroom, hall);
+            FloorType hall = PickHall();
+            FloorType toilet = random.Chance(SameToiletChance) ? bathroom : PickOther(Bathrooms[taste], GetAny(Bathrooms), toilets, bathroom, hall);
+            FloorType[] others = isPrivate ? Living[(taste, age)].Concat(RoomLino).ToArray() : RoomLino;
+            float otherChance = isLino ? OtherLinoChance : isPrivate ? OtherPrivateChance : 1f - LaidThroughChance;
             bool isFirst = true;
             foreach (RoomPlan room in rooms) {
                 switch (room.Type) {
@@ -136,17 +161,47 @@ namespace LevelGeneration {
                         break;
                     default:
                         // Паркет и ламинат идут по всем комнатам сразу, а линолеум в каждой свой
-                        room.Floor = isFirst || !random.Chance(isLino ? OtherLinoChance : 1f - LaidThroughChance) ? living : PickOther(RoomLino, random, living, hall);
+                        bool isOther = !isFirst && random.Chance(otherChance) || GetClash(living, room) > SmallClash;
+                        room.Floor = isOther ? PickOther(others, anyLiving, new[] { room }, hall) : living;
                         isFirst = false;
                         break;
                 }
             }
+
+            FloorType PickHall() {
+                if (isPrivate) {
+                    return PickOther(PrivateHalls, PrivateHalls, halls, kitchen, bathroom);
+                }
+
+                bool isThrough = !isLino && random.Chance(isLaminate ? LaminateInHallChance : ParquetInHallChance), isLikeKitchen = IsLino(kitchen) && random.Chance(HallLikeKitchenChance);
+                if (isThrough && halls.All(r => GetClash(living, r) <= SmallClash)) {
+                    return living;
+                }
+
+                return isLikeKitchen && halls.All(r => GetClash(kitchen, r) <= SmallClash) ? kitchen : PickOther(Halls[taste], GetAny(Halls), halls, living, kitchen, bathroom);
+            }
+
+            float GetClash(FloorType floor, RoomPlan room) => matcher.GetClash(floor, room);
+
+            FloorType Pick(FloorType[] floors, FloorType[] spare, RoomPlan room) => PickOther(floors, spare, new[] { room });
+
+            // Сначала из своего, потом из того, что стелят другие. Ничего не подошло — что сливается меньше всего
+            FloorType PickOther(FloorType[] floors, FloorType[] spare, RoomPlan[] where, params FloorType[] taken) {
+                foreach (FloorType[] set in new[] { floors, spare }) {
+                    FloorType[] fitting = set.Where(f => !taken.Contains(f) && where.All(r => GetClash(f, r) <= SmallClash)).ToArray();
+                    if (fitting.Length > 0) {
+                        return random.Pick(fitting);
+                    }
+                }
+
+                return floors.Concat(spare).Where(f => !taken.Contains(f)).OrderBy(f => where.Sum(r => GetClash(f, r))).First();
+            }
         }
+
+        private static FloorType[] GetAny(Dictionary<Taste, FloorType[]> floors) => floors.Values.SelectMany(f => f).ToArray();
 
         private static bool IsWooden(FloorType floor) => floor is >= FloorType.Parquet and <= FloorType.BoardsOchre;
 
         private static bool IsLino(FloorType floor) => floor is >= FloorType.LinoParquet and <= FloorType.LinoSpeckGrey;
-
-        private static FloorType PickOther(FloorType[] floors, Random random, params FloorType[] taken) => random.Pick(floors.Except(taken).ToArray());
     }
 }

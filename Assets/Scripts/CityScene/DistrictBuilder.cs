@@ -15,7 +15,7 @@ namespace LevelGeneration {
     // поэтому остальная игра не отличает такой уровень от обычного
     public class DistrictBuilder : IBuiltDistrict {
         private const int HouseFloorOrder = -95, ThresholdOrder = -94, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
-        private const float WallpaperShift = 0.1f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
+        private const float WallpaperShift = 0.1f, WallpaperEdgeShift = 0.01f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
 
         // У домов выше пяти этажей плиты электрические
         private const int MaxWithGas = 5;
@@ -91,7 +91,7 @@ namespace LevelGeneration {
         private readonly Dictionary<TilemapType, Tilemap> _tilemaps;
         private readonly Transform _grid;
         private readonly Transform _root;
-        private readonly Tilemap _houseFloors, _thresholds, _wallpapers;
+        private readonly Tilemap _houseFloors, _thresholds, _wallpapers, _wallpaperEdges;
         private readonly WallpaperPlanner _wallpaperPlanner = new();
         private readonly YardBuilder _yards;
         private readonly UtilityNodesBuilder _nodes;
@@ -112,7 +112,8 @@ namespace LevelGeneration {
             _houseFloors.GetComponent<TilemapRenderer>().sortingOrder = HouseFloorOrder;
             _thresholds = CreateTilemap("Thresholds", TilemapType.Floor);
             _thresholds.GetComponent<TilemapRenderer>().sortingOrder = ThresholdOrder;
-            _wallpapers = CreateWallpapers();
+            _wallpapers = CreateWallpapers("Wallpapers", WallpaperShift);
+            _wallpaperEdges = CreateWallpapers("WallpaperEdges", WallpaperShift + WallpaperEdgeShift);
             _yards = new YardBuilder(config, _root);
             Utilities = new DistrictUtilities(_plan.Networks);
             _nodes = new UtilityNodesBuilder(config, _plan, Utilities, _root);
@@ -291,7 +292,7 @@ namespace LevelGeneration {
             HouseStyle style = GetStyle(house);
             bool isConcrete = !house.Plan.IsPrivate;
             GridObject stairs = isConcrete ? _config.ApartmentStairs : _config.Stairs, opening = isConcrete ? _config.ApartmentStairsOpening : _config.StairsOpening;
-            FloorPlanner.Plan(house, style.Age);
+            FloorPlanner.Plan(house, style.Age, new FloorMatcher(house.Plan, _config.Colors, r => _wallpaperPlanner.Get(house, r, GetStyle(house, r)), r => GetStyle(house, r)));
             DrawStorey(house.Plan, house, 0);
             _yards.SetOnGround(house);
             foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
@@ -839,6 +840,7 @@ namespace LevelGeneration {
         private void HangWallpapers(HousePlan plan, Vector2Int position, PlacedHouse house, bool isUpper) {
             HouseStyle style = GetStyle(house);
             HashSet<Vector2Int> lintels = plan.Passages.Where(p => p.IsInHorizontalWall).SelectMany(p => p.Area.GetCells()).ToHashSet();
+            Dictionary<Vector2Int, Wallpaper> hung = new();
             foreach (Vector2Int cell in plan.Walls.Concat(lintels)) {
                 Vector2Int front = cell + Vector2Int.down;
                 if (!plan.IsInside(front) && plan.IsBasement) {
@@ -865,7 +867,17 @@ namespace LevelGeneration {
 
                 // Перед стеной может быть проём, тогда обои те же, что рядом с ним
                 RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
-                HangWallpaper(room == null ? null : _wallpaperPlanner.Get(house, room, GetStyle(house, plan, room)), cell + position, lintels.Contains(cell));
+                hung[cell] = room == null ? null : _wallpaperPlanner.Get(house, room, GetStyle(house, plan, room));
+                HangWallpaper(hung[cell], cell + position, lintels.Contains(cell));
+            }
+
+            // В проёме боковой стены обои двух комнат встречаются на одной стене: между ними виден её угол
+            foreach ((Vector2Int cell, Wallpaper wallpaper) in hung) {
+                Vector2Int next = cell + Vector2Int.right;
+                if (wallpaper != null && hung.TryGetValue(next, out Wallpaper other) && other != null && other != wallpaper) {
+                    bool isLintel = lintels.Contains(cell) || lintels.Contains(next);
+                    _wallpaperEdges.SetTile((Vector3Int)(cell + position), isLintel ? _config.WallpaperEdge.Lintel : _config.WallpaperEdge.Wall);
+                }
             }
         }
 
@@ -923,11 +935,11 @@ namespace LevelGeneration {
             return tilemap;
         }
 
-        private Tilemap CreateWallpapers() {
-            Tilemap tilemap = CreateTilemap("Wallpapers", TilemapType.Other);
+        private Tilemap CreateWallpapers(string name, float shift) {
+            Tilemap tilemap = CreateTilemap(name, TilemapType.Other);
             tilemap.gameObject.AddComponent<WallCover>();
             // Чуть ближе к камере, чем стена, но дальше, чем окна и двери
-            tilemap.transform.localPosition = Vector3.down * WallpaperShift;
+            tilemap.transform.localPosition = Vector3.down * shift;
             TilemapRenderer walls = _tilemaps[TilemapType.Other].GetComponent<TilemapRenderer>();
             TilemapRenderer renderer = tilemap.GetComponent<TilemapRenderer>();
             renderer.mode = walls.mode;
