@@ -93,7 +93,7 @@ namespace LevelGeneration {
         // В заднем ряду высокое и лавочка лицом к песочнице, в переднем низкое: оно ничего не закрывает
         public void AddPlayground(PlacedHouse house) {
             // Площадка одна на несколько домов
-            const float sharedDistance = 100f;
+            const float sharedDistance = 76f;
             if (_plan.Playgrounds.Any(p => (p.center - house.Area.center).magnitude < sharedDistance)) {
                 return;
             }

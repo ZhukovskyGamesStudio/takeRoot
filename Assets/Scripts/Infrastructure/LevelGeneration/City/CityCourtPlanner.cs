@@ -372,12 +372,14 @@ namespace LevelGeneration {
 
         // Дом, который разрезала бы граница клетки, чуть отходит от неё, становится ниже или делится на два
         private void Build(CourtHouse house) {
-            const int maxMove = 9;
+            const int maxMove = 9, front = 7;
             bool isEndOn = house.Area.height > house.Area.width;
-            foreach (int storeys in new[] { house.Storeys, MaxEndOnStoreys }.Where(s => s <= house.Storeys).Distinct()) {
+            int[] heights = new[] { house.Storeys, MaxEndOnStoreys }.Where(s => s <= house.Storeys).Distinct().ToArray();
+            // Сначала так, чтобы дорожка и проезд у подъездов попали в ту же клетку, если не вышло — вплотную к границе
+            foreach ((int storeys, int toBorder) in heights.SelectMany(s => isEndOn ? new[] { (s, CityCellFitter.Margin) } : new[] { (s, front), (s, CityCellFitter.Margin) })) {
                 int overhang = CourtSize.GetOverhang(storeys), unit = isEndOn ? CourtSize.EndOnUnit : GetSize(storeys).Unit;
                 RectInt area = house.Area;
-                Vector2Int shift = CityCellFitter.GetShift(area, overhang);
+                Vector2Int shift = CityCellFitter.GetShift(area, overhang, toBorder);
                 int across = isEndOn ? shift.x : shift.y;
                 if (Mathf.Abs(across) > maxMove || across != 0 && !CanMove(area, isEndOn ? new Vector2Int(across, 0) : new Vector2Int(0, across), overhang)) {
                     continue;

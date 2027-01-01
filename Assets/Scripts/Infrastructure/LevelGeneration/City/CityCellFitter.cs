@@ -38,10 +38,11 @@ namespace LevelGeneration {
         }
 
         // На сколько отодвинуть здание, чтобы оно вместе с нарисованным верхом оказалось в одной клетке
-        public static Vector2Int GetShift(RectInt area, int overhang) => new(GetShift(area.xMin, area.xMax), GetShift(area.yMin, area.yMax + overhang));
+        // front — сколько места нужно перед подъездами
+        public static Vector2Int GetShift(RectInt area, int overhang, int front = Margin) => new(GetShift(area.xMin, area.xMax, Margin), GetShift(area.yMin, area.yMax + overhang, front));
 
-        private static int GetShift(int from, int to) {
-            int cell = Mathf.FloorToInt((from + to) / 2f / CityCells.Size), min = cell * CityCells.Size + Margin, max = (cell + 1) * CityCells.Size - Margin;
+        private static int GetShift(int from, int to, int before) {
+            int cell = Mathf.FloorToInt((from + to) / 2f / CityCells.Size), min = cell * CityCells.Size + before, max = (cell + 1) * CityCells.Size - Margin;
             return from < min ? min - from : to > max ? max - to : 0;
         }
     }

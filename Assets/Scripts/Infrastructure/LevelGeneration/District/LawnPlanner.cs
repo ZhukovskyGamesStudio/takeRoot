@@ -10,9 +10,9 @@ namespace LevelGeneration {
 
         // Площадка отдыха и сколько травы вокруг неё
         private static readonly Vector2Int Square = new(20, 11);
-        private const int SquareLawn = 32, MaxSquares = 3;
-        private const float SquaresApart = 64f, ToHouse = 90f;
-        private const float WayWidth = 1.5f, WaysApart = 44f;
+        private const int SquareLawn = 32, MaxSquares = 2;
+        private const float SquaresApart = 110f, ToHouse = 90f;
+        private const float WayWidth = 1.5f, WaysApart = 64f;
 
         private readonly DistrictPlan _plan;
         private readonly System.Func<Vector2Int, bool> _isWild;

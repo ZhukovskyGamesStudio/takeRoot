@@ -71,7 +71,7 @@ namespace LevelGeneration {
 
         // Площадки с воротами и турниками на пустых газонах. Ворота нарисованы только анфас, поэтому поле всегда длинной стороной вглубь
         private void AddSportsGrounds() {
-            const int housesPerGround = 2, toWindows = 20;
+            const int housesPerGround = 1, toWindows = 20;
             for (int left = Mathf.CeilToInt(_houses.Count / (float)housesPerGround); left > 0; left--) {
                 SportsKind kind = PickSports();
                 // У ворот ширина нечётная, у щита чётная: так они встают на ось поля
@@ -95,7 +95,7 @@ namespace LevelGeneration {
 
         // Место на пустом газоне, к которому есть подход. Дорожку к нему прокладывает сразу
         private RectInt? FindGround(Vector2Int size, int toWindows, bool isPaved) {
-            const int step = 3, toHouse = 80, apart = 90, toWall = 6, tries = 20, besideGround = 8, open = 20;
+            const int step = 3, toHouse = 80, apart = 70, toWall = 6, tries = 20, besideGround = 8, open = 20;
             List<RectInt> drawn = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - toWall, h.Drawn.yMin - toWindows, h.Drawn.width + 2 * toWall, h.Drawn.height + toWindows + 4)).ToList();
             List<RectInt> places = new();
             for (int x = _plan.Area.xMin + step; x + size.x < _plan.Area.xMax; x += step) {

@@ -9,11 +9,20 @@ namespace LevelGeneration {
         public const float ToDrive = 5.15f;
 
         private const float Shortest = 4f, Contact = 3f;
+
+        // Тротуар, который идёт рядом с границей клетки с той стороны, заходит сюда краем
+        private const int Outside = 3;
         private const float HalfWidth = CommonGroundPlanner.FootwayHalfWidth;
 
         private readonly DistrictPlan _plan;
 
-        public FootwayPlanner(DistrictPlan plan) => _plan = plan;
+        // Здания вокруг клетки: тротуар у самой границы решается по обе стороны одинаково
+        private readonly List<RectInt> _buildings;
+
+        public FootwayPlanner(DistrictPlan plan, List<RectInt> buildings) {
+            _plan = plan;
+            _buildings = buildings;
+        }
 
         public void PlanAll() {
             foreach (RoadLine drive in _plan.Roads.Where(r => r.IsDrive && !r.IsPocket).ToList()) {
@@ -69,7 +78,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                bool isBorder = !_plan.Area.Contains(Vector2Int.RoundToInt(point));
+                bool isBorder = IsOutside(point);
                 if (isBroken && along > 0f) {
                     // По ту сторону границы тротуар идёт до неё, даже если здесь он упирается в дом или стоянку
                     if (isFromBorder && from != null && firstBroken - start > Shortest) {
@@ -85,7 +94,7 @@ namespace LevelGeneration {
                     List<Vector2> way = CityCurve.Cut(line, start, along);
                     way.Insert(0, first);
                     way.Add(trail ?? point);
-                    if (isBorder || isFromBorder || !IsDouble(way)) {
+                    if (isBorder || isFromBorder || IsAtBorder(way) || !IsDouble(way)) {
                         ways.Add((way, last, met));
                     }
                 }
@@ -177,12 +186,18 @@ namespace LevelGeneration {
         }
 
         // Уже на тротуаре улицы или за краем клетки
-        private bool IsEnd(Vector2 point) => !_plan.Area.Contains(Vector2Int.RoundToInt(point)) || _plan.Roads.Any(r => r.HasSidewalks && CityCurve.IsNear(r.Points, point, r.Reach - r.Sidewalk / 2f));
+        private bool IsEnd(Vector2 point) => IsOutside(point) || _plan.Roads.Any(r => r.HasSidewalks && CityCurve.IsNear(r.Points, point, r.Reach - r.Sidewalk / 2f));
+
+        private bool IsOutside(Vector2 point) => !GetWider(Outside).Contains(Vector2Int.RoundToInt(point));
+
+        private bool IsAtBorder(List<Vector2> way) => way.Any(p => !GetWider(-Outside).Contains(Vector2Int.RoundToInt(p)));
+
+        private RectInt GetWider(int by) => new(_plan.Area.position - Vector2Int.one * by, _plan.Area.size + 2 * by * Vector2Int.one);
 
         // Через чужой проезд и въезд на стоянку перейти можно, через карман с машинами нельзя. За краем клетки проверять нечего
         private bool IsClear(Vector2 point) {
             RectInt cells = new(Vector2Int.RoundToInt(point) - Vector2Int.one, Vector2Int.one * 3);
-            return cells.GetCells().All(c => !_plan.Area.Contains(c) || _plan.IsWalkable(c)) && !_plan.Lots.Any(cells.Overlaps) && !_plan.Roads.Any(r => r.IsPocket && r.Width != CourtyardPlanner.DriveWidth && CityCurve.IsNear(r.Points, point, r.Width / 2f + HalfWidth));
+            return cells.GetCells().All(c => _plan.Area.Contains(c) ? _plan.IsWalkable(c) : !_buildings.Any(b => b.Contains(c))) && !_plan.Lots.Any(cells.Overlaps) && !_plan.Roads.Any(r => r.IsPocket && r.Width != CourtyardPlanner.DriveWidth && CityCurve.IsNear(r.Points, point, r.Width / 2f + HalfWidth));
         }
     }
 }

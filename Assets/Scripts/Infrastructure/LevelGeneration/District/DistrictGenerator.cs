@@ -7,6 +7,12 @@ using Random = System.Random;
 namespace LevelGeneration {
     // Превращает клетку города в план района: дома стоят там же, где на карте города, но уже с комнатами и участками
     public class DistrictGenerator {
+        // Ширина колонны стоянки: два ряда машин и проезд
+        private const int LotColumn = 34;
+
+        // Метров за границей клетки, в пределах которых дороги ещё нужны: въезды к соседям те же, что у них самих
+        private const int RoadMargin = 32;
+
         private const int Tiles = CityCells.TilesPerMeter;
 
         // Пока не прошли все стили, ни один не повторяется
@@ -105,6 +111,11 @@ namespace LevelGeneration {
                 AddParking(building);
             }
 
+            RectInt around = new(_cityArea.min - Vector2Int.one * RoadMargin, _cityArea.size + 2 * RoadMargin * Vector2Int.one);
+            foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Parking && !b.Area.Overlaps(_cityArea) && b.Area.Overlaps(around))) {
+                AddForeignLotEntry(building);
+            }
+
             foreach (PlacedHouse house in _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop)) {
                 AddPaths(house);
                 foreach (PassagePlan door in house.Plan.Passages.Where(p => p.IsToShop && !p.IsMirrored)) {
@@ -119,7 +130,7 @@ namespace LevelGeneration {
 
             ParkingPlanner parking = new(_plan, _seed ^ 0x51ab);
             parking.PlanDrives();
-            new FootwayPlanner(_plan).PlanAll();
+            new FootwayPlanner(_plan, _city.Buildings.Where(b => b.Area.Overlaps(around)).Select(GetDrawn).ToList()).PlanAll();
             new ZebraPlanner(_plan).PlanAll();
             AddRoadside();
             parking.PlanStreets();
@@ -187,7 +198,7 @@ namespace LevelGeneration {
         private Vector2 ToTiles(Vector2 point) => (point - _cityArea.min) * Tiles;
 
         private void AddRoads() {
-            RectInt near = new(_cityArea.min - Vector2Int.one * 20, _cityArea.size + Vector2Int.one * 40);
+            RectInt near = new(_cityArea.min - Vector2Int.one * RoadMargin, _cityArea.size + 2 * RoadMargin * Vector2Int.one);
             foreach (CityStreet street in _city.Streets) {
                 if (!IsNear(street.Points, near)) {
                     continue;
@@ -415,8 +426,54 @@ namespace LevelGeneration {
         private static bool Contains(RectInt area, RectInt inner) => inner.xMin >= area.xMin && inner.xMax <= area.xMax && inner.yMin >= area.yMin && inner.yMax <= area.yMax;
 
         // Машины по обе стороны от проезда, выезд вверх или вниз до ближайшей дороги
+        // Въезд на чужую стоянку сразу за границей клетки: сама она там, а дорога к ней здесь
+        private void AddForeignLotEntry(CityBuilding building) {
+            RectInt lot = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
+            if (FindLotEntry(lot) is { } entry && (_plan.Area.Contains(Vector2Int.RoundToInt(entry.to)) || _plan.Area.Contains(Vector2Int.RoundToInt(entry.to - (entry.to - entry.from).normalized * CourtyardPlanner.DriveWidth)))) {
+                AddRoad(new RoadLine { Points = new List<Vector2> { entry.from, entry.to }, Width = CourtyardPlanner.DriveWidth, IsDrive = true, IsPocket = true });
+            }
+        }
+
+        private static (int columns, int margin) GetLotColumns(RectInt lot) => (lot.width / LotColumn, lot.width % LotColumn / 2);
+
+        // Самый короткий въезд от середины стоянки до асфальта. Мешают только здания города, поэтому обе соседние клетки находят один и тот же
+        private (Vector2 from, Vector2 to)? FindLotEntry(RectInt lot) {
+            const int maxLane = 60, aside = 4;
+            (int columns, int margin) = GetLotColumns(lot);
+            RectInt around = new(lot.xMin, lot.yMin - maxLane, lot.width, lot.height + 2 * maxLane);
+            List<RectInt> walls = _city.Buildings.Where(b => b.Kind != BuildingKind.Parking).Select(GetDrawn).Where(around.Overlaps).ToList();
+            (Vector2 from, Vector2 to)? best = null;
+            foreach ((int x, Vector2Int step) in Enumerable.Range(0, columns).SelectMany(i => new[] { Vector2Int.up, Vector2Int.down }.Select(s => (lot.xMin + margin + i * LotColumn + LotColumn / 2, s)))) {
+                Vector2Int start = new(x, step.y > 0 ? lot.yMax : lot.yMin - 1);
+                for (int i = 0; i < maxLane; i++) {
+                    Vector2Int cell = start + step * i;
+                    if (walls.Any(w => w.Overlaps(new RectInt(cell.x - aside, cell.y, 2 * aside, 1)))) {
+                        break;
+                    }
+
+                    if (!_plan.Roads.Any(r => r.IsPaved && !r.IsPocket && CityCurve.GetNearest(r.Points, cell).distance < 1f)) {
+                        continue;
+                    }
+
+                    if (best is not { } found || Mathf.Abs(cell.y - lot.center.y) < Mathf.Abs(found.to.y - found.from.y)) {
+                        best = (new Vector2(x, lot.center.y), cell);
+                    }
+
+                    break;
+                }
+            }
+
+            return best;
+        }
+
+        // Участок школы занят целиком, у остальных мешает и нарисованный верх
+        private RectInt GetDrawn(CityBuilding building) {
+            RectInt area = CityCells.IsPublic(building) ? building.Plot : building.Area;
+            return new RectInt(Vector2Int.RoundToInt(ToTiles(area.min)), (area.size + Vector2Int.up * CityCells.GetOverhang(building.Storeys)) * Tiles);
+        }
+
         private void AddParking(CityBuilding building) {
-            const int maxLane = 60, stall = 6, minRows = 30, aside = 4, columnWidth = 34, laneMargin = 1;
+            const int stall = 6, minRows = 30, aside = 4, columnWidth = LotColumn, laneMargin = 1;
             const float carChance = 0.85f;
             RectInt lot = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
             RectInt wide = new(lot.position - Vector2Int.one * 2, lot.size + Vector2Int.one * 4);
@@ -424,29 +481,13 @@ namespace LevelGeneration {
                 return;
             }
 
-            // На большой стоянке несколько проездов, вдоль ближнего края они соединены
-            int columns = lot.width / columnWidth, margin = (lot.width - columns * columnWidth) / 2, connection = columns > 1 ? stall : 0;
-            List<(Vector2 from, Vector2 to)> lanes = new();
-            foreach ((int x, Vector2Int step) in Enumerable.Range(0, columns).SelectMany(i => new[] { Vector2Int.up, Vector2Int.down }.Select(s => (lot.xMin + margin + i * columnWidth + columnWidth / 2, s)))) {
-                Vector2Int start = new(x, step.y > 0 ? lot.yMax : lot.yMin - 1);
-                for (int i = 0; i < maxLane; i++) {
-                    Vector2Int cell = start + step * i;
-                    if (_plan.Houses.Any(h => h.Drawn.Overlaps(new RectInt(cell.x - aside, cell.y, 2 * aside, 1)) || h.Grounds.Contains(cell))) {
-                        break;
-                    }
-
-                    if (_plan.Roads.Any(r => r.IsPaved && CityCurve.GetNearest(r.Points, cell).distance < 1f)) {
-                        lanes.Add((new Vector2(x, lot.center.y), cell));
-                        break;
-                    }
-                }
-            }
-
-            if (lanes.Count == 0) {
+            if (FindLotEntry(lot) is not { } entry) {
                 return;
             }
 
-            (Vector2 from, Vector2 to) = lanes.OrderBy(l => (l.from - l.to).sqrMagnitude).First();
+            (int columns, int margin) = GetLotColumns(lot);
+            (Vector2 from, Vector2 to) = entry;
+            int connection = columns > 1 ? stall : 0;
             _plan.Lots.Add(lot);
             _plan.RoadCells.UnionWith(lot.GetCells());
             AddRoad(new RoadLine { Points = new List<Vector2> { from, to }, Width = CourtyardPlanner.DriveWidth, IsDrive = true, IsPocket = true });
