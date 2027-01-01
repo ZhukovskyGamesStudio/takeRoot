@@ -17,8 +17,8 @@ namespace LevelGeneration {
         // Чаще встречается то, что записано несколько раз
         private static readonly Dictionary<HouseAge, FloorType[]> Stairs = new() {
             { HouseAge.Old, new[] { FloorType.Metlakh, FloorType.Metlakh, FloorType.Terrazzo, FloorType.StairConcrete } },
-            { HouseAge.Soviet, new[] { FloorType.StairConcrete, FloorType.StairConcrete, FloorType.StairConcrete, FloorType.StairConcrete, FloorType.Terrazzo } },
-            { HouseAge.New, new[] { FloorType.Gres, FloorType.Gres, FloorType.StairConcrete } }
+            { HouseAge.Soviet, new[] { FloorType.StairConcrete, FloorType.StairConcrete, FloorType.StairConcrete, FloorType.StairConcrete, FloorType.StairConcrete, FloorType.Terrazzo } },
+            { HouseAge.New, new[] { FloorType.StairConcrete, FloorType.StairConcrete, FloorType.Gres } }
         };
 
         // В тамбуре на две квартиры жильцы стелют своё
