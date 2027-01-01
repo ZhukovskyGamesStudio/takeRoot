@@ -219,7 +219,7 @@ def rust(name, size, seed, is_side):
     rnd = random.Random(seed)
     w, h = (size, 32 + size // 2) if is_side else (32, size)
     c = Canvas(w, h)
-    reach = [rnd.uniform(0.35, 1) for _ in range(9)]
+    reach = [rnd.uniform(0.5, 0.95) for _ in range(5)]
     for y in range(h):
         for x in range(w):
             if is_side:
@@ -230,8 +230,8 @@ def rust(name, size, seed, is_side):
                 rise = (d - (SIDE / 2 + CELL / 4 - (CELL - FRONT)) // 32 * 32 - 4) / 27
             else:
                 along, rise = (y + 0.5) / h, (31.5 - x) / 27
-            i = along * 8
-            a, b = reach[int(i)], reach[min(8, int(i) + 1)]
+            i = along * 4
+            a, b = reach[int(i)], reach[min(4, int(i) + 1)]
             wide = (a + (b - a) * (i - int(i))) * min(1, min(along, 1 - along) * 4) ** 0.6
             if rise < 0 or rise > wide:
                 continue

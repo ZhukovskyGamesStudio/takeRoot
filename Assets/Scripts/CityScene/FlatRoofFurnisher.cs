@@ -15,13 +15,14 @@ namespace LevelGeneration {
         private readonly List<RectInt> _taken = new();
         private Random _random;
         private Roof _roof;
+        private Color _patchTint;
 
         public FlatRoofFurnisher(LevelGenerationConfig config) {
             _config = config;
         }
 
-        public void Furnish(Roof roof, PlacedHouse house) {
-            Start(roof);
+        public void Furnish(Roof roof, PlacedHouse house, Texture2D sheet) {
+            Start(roof, sheet);
             HousePlan plan = house.Plan;
             RectInt cells = roof.Cells;
             // В старых домах вместо шахт кирпичные трубы, а вода с крыши идёт по трубам снаружи
@@ -56,17 +57,17 @@ namespace LevelGeneration {
             Vector2Int ToRoof(RectInt room) => RoofRiser.Lift(Vector2Int.FloorToInt(room.center) + house.Position, roof);
         }
 
-        public void FurnishPublic(Roof roof, PlacedHouse house) {
-            Start(roof);
+        public void FurnishPublic(Roof roof, PlacedHouse house, Texture2D sheet) {
+            Start(roof, sheet);
             PlaceOverRisers(RoofRiser.Find(house, roof), false);
             AddPatches(roof.Cells.width * roof.Cells.height / 450);
             AddStains();
         }
 
         // Невысокая постройка под рубероидом: только заплаты
-        public void FurnishFelt(Roof roof) {
+        public void FurnishFelt(Roof roof, Texture2D sheet) {
             const int cellsPerPatch = 170, mostPatches = 3;
-            Start(roof);
+            Start(roof, sheet);
             int most = Mathf.Min(mostPatches, roof.Cells.width * roof.Cells.height / cellsPerPatch);
             AddPatches(_random.Range(0, most));
         }
@@ -89,9 +90,11 @@ namespace LevelGeneration {
         }
 
         // Блоки холодильных прилавков стоят рядом у дальнего края: с улицы их почти не видно
-        public void FurnishMarket(Roof roof) {
+        public void FurnishMarket(Roof roof, Texture2D sheet) {
             const int step = 5;
-            Start(roof);
+            Start(roof, sheet);
+            // Вывеска стоит на краю, под ней ничего не кладём
+            _taken.AddRange(roof.DetailCells);
             RectInt cells = roof.Cells;
             int left = cells.xMin + _random.Range(6, 10), y = cells.yMax - _random.Range(9, 11), count = _random.Range(2, 3);
             for (int i = 0; i < count; i++) {
@@ -110,13 +113,23 @@ namespace LevelGeneration {
             AddStains();
         }
 
-        private void Start(Roof roof) {
+        private void Start(Roof roof, Texture2D sheet = null) {
             _roof = roof;
+            _patchTint = sheet == null ? Color.white : GetPatchTint(sheet);
             _random = new Random(roof.Cells.x * 397 ^ roof.Cells.y);
             _taken.Clear();
         }
 
         // Каждый рисунок заплаты на крыше один, и в ряд они не лежат: повтор виден сразу
+        // Заплата из того же рубероида, что и крыша, только темнее: рисунок сделан под светлую крышу супермаркета
+        private static Color GetPatchTint(Texture2D sheet) {
+            const int side = 64;
+            const float drawnFor = 135f / 255f;
+            Color[] middle = sheet.GetPixels((sheet.width - side) / 2, (sheet.height - side) / 2, side, side);
+            Color tone = new(middle.Average(c => c.r), middle.Average(c => c.g), middle.Average(c => c.b));
+            return new Color(Mathf.Min(1f, tone.r / drawnFor), Mathf.Min(1f, tone.g / drawnFor), Mathf.Min(1f, tone.b / drawnFor));
+        }
+
         private void AddPatches(int count) {
             const int attempts = 8, gap = 4, rowGap = 3;
             const float pixelsPerCell = 32f;
@@ -131,7 +144,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                _roof.AddShadow(patch, place + patch.rect.size / pixelsPerCell / 2f);
+                _roof.AddPart(patch, place + patch.rect.size / pixelsPerCell / 2f, 1, _patchTint, int.MaxValue - 1);
                 _taken.Add(new RectInt(place, size));
                 left.Remove(patch);
                 rows.Add(place.y);

@@ -31,7 +31,7 @@ namespace LevelGeneration {
         }
 
         // joined — сторона, которой крыша упирается в стену дома: там у неё нет ни свеса, ни кромки
-        public void Lay(Roof roof, PlacedHouse house, Side joined = Side.None) {
+        public Texture2D Lay(Roof roof, PlacedHouse house, Side joined = Side.None) {
             _roof = roof;
             RectInt cells = roof.Cells;
             _random = new Random(cells.x * 7919 ^ cells.y * 104729);
@@ -53,6 +53,8 @@ namespace LevelGeneration {
             if (isRightOpen) {
                 AddBar(bays[^1].sheet, RightBar, EdgeWidth, last - 0.5f - (float)(Margin + EdgeWidth) / Cell, cells, 2, Far);
             }
+
+            return bays[0].sheet;
         }
 
         private List<(int from, Texture2D sheet)> GetBays(PlacedHouse house, int first) {

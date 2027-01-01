@@ -283,12 +283,12 @@ Shader "TakeRoot/SeasonSprite"
                 {
                     // Со ската снег сползает вниз языками, на скате к нам отвесными
                     float slid = mark == 8 ? Noise(p * float2(1.25, 0.5) + 13.7) : Noise(p * float2(0.5, 1.1) + 13.7);
-                    return slid - lerp(0.12, 0.93, saturate(_SnowCover * 1.25));
+                    return slid - lerp(0.12, 0.965, saturate(_SnowCover * 1.25));
                 }
 
                 // Пятна редкие и крупные: мелочь с высоты читается сором
                 float bare = Noise(p * float2(0.42, 0.75) + 13.7) * 0.88 + Noise(p * float2(2.1, 3.4) + 2.9) * 0.12;
-                return bare - lerp(0.12, 0.88, saturate(_SnowCover * 1.25));
+                return bare - lerp(0.12, 0.92, saturate(_SnowCover * 1.25));
             }
 
             half3 PaintRoof(half3 c, float2 uv, float2 texel, float2 p, int mark)
@@ -435,8 +435,11 @@ Shader "TakeRoot/SeasonSprite"
                 half4 unmoved = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, still);
                 main = main.a < unmoved.a - 0.01 ? unmoved : main;
                 main.rgb = lerp(main.rgb, half3(0.95, 0.9, 0.78), glint);
-                int mark = GetMark(main.a);
-                main.a = mark > 0 ? 1 : main.a;
+                // Метка читается с одного пикселя: смесь двух соседних дала бы чужую
+                float2 markSize;
+                _MainTex.GetDimensions(markSize.x, markSize.y);
+                int mark = GetMark(_MainTex.Load(int3(input.uv * markSize, 0)).a);
+                main.a = _Marked > 0.5 && main.a > 0.951 ? 1 : main.a;
                 bool isLeaf = _Leaves > 0 && IsLeaf(main.rgb);
                 half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p, TransformObjectToWorld(float3(0, 0, 0)).xy) : main.rgb;
                 bool isSnow = false;

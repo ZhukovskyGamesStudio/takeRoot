@@ -47,13 +47,14 @@ namespace LevelGeneration {
                 bool isMain = block.Equals(blocks[0]);
                 roof.Init(new RectInt(block.position + house.Position, block.size), isMain || house.Plan.IsPrivate ? house.Lift : 0);
                 if (!house.Plan.IsPrivate && !style.HasPitchedRoof) {
+                    Texture2D sheet = style.FlatRoof;
                     bool isHip = isMain && PitchedRoofs.Has(house, style);
                     if (isHip) {
                         RoofTiler.LayHip(roof.Tilemap, roof.Cells, style.HipRoof, house.Plan.IsEndOn);
                     } else if (isMain && style.FlatRoof != null) {
                         RoofTiler.LaySheet(roof.Tilemap, roof.Cells, style.FlatRoof);
                     } else {
-                        _felt.Lay(roof, house, isMain ? Side.None : IsOnLeft(roof, roofs[0]) ? Side.East : Side.West);
+                        sheet = _felt.Lay(roof, house, isMain ? Side.None : IsOnLeft(roof, roofs[0]) ? Side.East : Side.West);
                     }
 
                     roof.LowerShadow(FasciaHeight);
@@ -62,16 +63,16 @@ namespace LevelGeneration {
                             AddHipDetails(roof, house, style.HipRoof.Dormer);
                             _roofs.AddRust(roof, style.HipRoof.Rust);
                         } else if (house.Plan.IsApartments) {
-                            _roofs.Furnish(roof, house);
+                            _roofs.Furnish(roof, house, sheet);
                         } else if (house.Plan.IsPublic) {
-                            _roofs.FurnishPublic(roof, house);
+                            _roofs.FurnishPublic(roof, house, sheet);
                         } else if (house.Plan.IsSupermarket) {
                             // Посередине между створками
                             RectInt door = house.Plan.Passages.First(p => p.IsEntrance).Area;
                             roof.AddShadow(_config.SupermarketSign, new Vector2(house.Position.x + door.xMax - 0.5f, roof.Cells.yMin));
-                            _roofs.FurnishMarket(roof);
+                            _roofs.FurnishMarket(roof, sheet);
                         } else {
-                            _roofs.FurnishFelt(roof);
+                            _roofs.FurnishFelt(roof, sheet);
                             if (house.Plan.IsShop) {
                                 HangOverEdge(roof);
                             }

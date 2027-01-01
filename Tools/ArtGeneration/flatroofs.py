@@ -200,7 +200,7 @@ TIN = "2f3234", "5d6163", "707577", "828789", "989d9e", "adb1b1"
 def patch(name, w, h, seed, strips=1):
     """Заплата: куски рубероида внахлёст. Углы срезаны ножом, край кривой, из-под него местами вытек битум, один угол отстал.
 
-    Свежий рубероид почти чёрный на крыше любого цвета и закрывает старые швы. Полупрозрачны только битум вокруг и тень."""
+    Нарисована для самой светлой крыши, под остальные её красит FlatRoofFurnisher. Старые швы закрывает. Полупрозрачны только битум вокруг и тень."""
     rnd = random.Random(seed)
     pad = 6
     c = Canvas(w + 2 * pad, h + 2 * pad)
@@ -209,7 +209,7 @@ def patch(name, w, h, seed, strips=1):
 
     def put(x, y, over):
         k = over[3] / 255
-        c.im.putpixel((x + pad, y + pad), tuple(round(v * k + q * (1 - k)) for v, q in zip(over, (0x5F, 0x5D, 0x5A))) + (255,))
+        c.im.putpixel((x + pad, y + pad), tuple(round(v * k + q * (1 - k)) for v, q in zip(over, (0x93, 0x91, 0x8E))) + (255,))
 
     for i in range(strips):
         # Полосы нарезаны на глаз: разной длины и чуть разного тона
