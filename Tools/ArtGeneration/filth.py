@@ -133,7 +133,7 @@ def blot(c, ox, oy, key, radius, film, *marks):
 
 
 # Варианты, у которых пятно складывалось во что-то узнаваемое: рыбу, полоску, кольцо, звезду
-RESOWN = {("dirt", 1, 3): 4, ("dirt", 1, 8): 9, ("dirt", 1, 11): 8, ("dirt", 2, 4): 8, ("prints", 2, 9): 7}
+RESOWN = {("dirt", 2, 0): 8, ("dust", 2, 3): 5, ("dirt", 1, 3): 4, ("dirt", 1, 8): 9, ("dirt", 1, 11): 8, ("dirt", 2, 4): 8, ("prints", 2, 9): 7}
 
 
 def dirt(c, ox, oy, level, v):
@@ -221,7 +221,7 @@ AMOUNTS = (1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1), (2, 1, 3, 0, 2, 1, 0, 2, 1, 1, 0
 
 def litter(c, ox, oy, level, v):
     radius = (15, 22, 26)[level]
-    key = ("dust", level, v)
+    key = ("dust", level, v + 20 * RESOWN.get(("dust", level, v), 0))
     blot(c, ox, oy, key, radius, DUST_RIM)
     f = spread(MIDDLE + (rnd(key, "x") - .5) * 6, MIDDLE + (rnd(key, "y") - .5) * 6, radius, key)
     fill(c, ox, oy, f, .24, DUST, 30)
