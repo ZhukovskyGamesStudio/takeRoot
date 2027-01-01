@@ -13,7 +13,7 @@ namespace Survival {
         private const float MildHarm = 0.25f;
 
         // Игровые часы при полном свете и в тепле
-        public float GrowHours = 6.5f;
+        public float GrowHours = 9.5f;
         public float DryHours = 4f;
         public float HealHours = 10f;
 

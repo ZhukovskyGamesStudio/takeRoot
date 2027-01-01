@@ -34,7 +34,7 @@ MonoBehaviour:
   - type: 22
     amount: 1
   <Needs>k__BackingField:
-    GrowHours: 6.5
+    GrowHours: 9.5
     DryHours: 4
     HealHours: 10
     WitherHours: 16
