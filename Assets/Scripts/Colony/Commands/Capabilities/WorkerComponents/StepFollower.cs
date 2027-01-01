@@ -5,14 +5,14 @@ using UnityEngine;
 // Второй игрок повторяет шаги, сделанные у хоста. Каждый приходит со своей длительностью, начинается оттуда, где тело стоит сейчас,
 // и кончается ровно в клетке, поэтому расхождение не копится. Отстал — идёт быстрее, пока не догонит
 public class StepFollower {
-    private const int MaxBacklog = 4;
+    private const int MaxBacklog = 12;
     private const float CatchUp = 0.5f, MaxGap = 1.5f, Noticeable = 0.05f;
 
     private readonly Transform _transform;
     private readonly StairsClimber _climber;
     private readonly WorkerAnimator _animator;
     private readonly Action<Vector3> _turn;
-    private readonly Queue<Step> _steps = new();
+    private readonly LinkedList<Step> _steps = new();
     private Step _step;
     private Vector2 _from, _shown;
     private float _time;
@@ -36,12 +36,12 @@ public class StepFollower {
 
     public void Add(Vector2 from, Vector2 to, float duration) {
         _rest = null;
-        _steps.Enqueue(new Step { From = from, To = to, Duration = duration });
-        // Окно второго игрока зависало: догонять по клетке уже поздно
+        _steps.AddLast(new Step { From = from, To = to, Duration = duration });
+        // Окно второго игрока зависло надолго: бежать через полдома уже поздно. После короткой заминки тело догоняет само
         if (_steps.Count > MaxBacklog) {
             _climber.End();
             while (_steps.Count > 1) {
-                _steps.Dequeue();
+                _steps.RemoveFirst();
             }
 
             TryBegin();
@@ -50,6 +50,20 @@ public class StepFollower {
 
     // Где стоит тело у хоста. Когда шаги кончатся, оно встанет туда же
     public void Rest(Vector2 place, bool isLeft) => _rest = (place, isLeft);
+
+    // У хоста шаг бросили на полпути. Всё пройденное до этого тело проходит, иначе после заминки окна оно перескакивало бы эти клетки
+    public void Stop(Vector2 place) {
+        _rest = null;
+        if (_steps.Count == 0) {
+            Clear();
+            return;
+        }
+
+        Step last = _steps.Last.Value;
+        last.Duration *= Mathf.Clamp(Vector2.Distance(last.From, place) / Mathf.Max(Vector2.Distance(last.From, last.To), Noticeable), 0.1f, 1f);
+        last.To = place;
+        _steps.Last.Value = last;
+    }
 
     public void Place(Vector3 place) {
         Clear();
@@ -90,7 +104,8 @@ public class StepFollower {
             return false;
         }
 
-        _step = _steps.Dequeue();
+        _step = _steps.First.Value;
+        _steps.RemoveFirst();
         _from = _transform.position;
         if (Storeys.IsStairsStep(_step.From, _step.To) || (_from - _step.From).sqrMagnitude > MaxGap * MaxGap) {
             _transform.position = _from = _step.From;
