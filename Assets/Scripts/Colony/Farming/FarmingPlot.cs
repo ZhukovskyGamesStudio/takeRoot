@@ -224,9 +224,8 @@ public class FarmingPlot : NetworkBehaviour {
     public string GetStateKey() => PlantState switch {
         FarmingPlantState.WaitingForPlanting when Needs.CanStart(Place) => "ждёт посадки",
         FarmingPlantState.WaitingForPlanting => Place.Temperature > Needs.Temperatures.w ? "слишком жарко" : "холодно",
-        FarmingPlantState.WaitingForWater => "сохнет",
         FarmingPlantState.ReadyToHarvest => "созрело",
-        _ => Needs.GetStateKey(Place, 1f)
+        _ => Needs.GetStateKey(Place, WaterPercentage)
     };
     public bool CanBeHarvested() => PlantState == FarmingPlantState.ReadyToHarvest;
 

@@ -57,16 +57,17 @@ namespace Survival {
         }
 
         public string GetStateKey(PlantPlace place, float water) {
-            if (water < ThirstyWater) {
-                return "сохнет";
-            }
-
+            // Сначала то, от чего полив не спасёт
             if (place.IsBurned) {
                 return "медный дождь";
             }
 
             if (GetWarmth(place) <= 0f) {
                 return place.Temperature > Temperatures.w ? "слишком жарко" : place.Temperature < Bearable.x ? "мёрзнет" : "холодно";
+            }
+
+            if (water <= ThirstyWater) {
+                return "сохнет";
             }
 
             return place.Light < FullLight * DimShare ? "темно" : GetSpeed(place, water) < SlowSpeed ? "медленно" : "растёт";
