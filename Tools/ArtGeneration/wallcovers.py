@@ -538,7 +538,7 @@ COVERS = {
     # Ванная и туалет
     "tiles_full_white": lambda n: tiles(n, "a9a7a3", "b6b4b1", "8f8d8a", tones=(0.985, 1, 1, 1.01)),
     "tiles_full_blue": lambda n: tiles(n, "8b9da9", "9aabb6", "748691", tones=(0.975, 1, 1, 1.015)),
-    "tiles_full_peach": lambda n: tiles(n, "ae9a86", "b9a795", "95816d", (16, 20), decor=((4, "9a7b66"),)),
+    "tiles_full_peach": lambda n: tiles(n, "ae9a86", "b9a795", "95816d", (16, 20), decor=((4, "846250"),)),
     "tiles_half_green": lambda n: tiles(n, "86998a", "95a798", "6f8173", top=96, paint="a09e95", trim="5f7767", tones=(0.98, 1, 1, 1.015)),
     "tiles_half_white": lambda n: tiles(n, "a9a7a3", "b6b4b1", "8f8d8a", top=96, paint="8d9a9e", trim="6e85a2", tones=(0.985, 1, 1, 1.01)),
     "mosaic_grey": lambda n: mosaic(n, "969491", "a19f9c", "838180", ("6f7f86", "8b989c", "a8a69f", "5f6b72")),
