@@ -8,9 +8,6 @@ namespace Survival {
         IReadOnlyList<Goal> Current { get; }
         event Action Changed;
         event Action<Goal> Completed;
-
-        // Партия кончилась: true — победа. Играть дальше можно
-        event Action<bool> Finished;
     }
 
     public class Goal {

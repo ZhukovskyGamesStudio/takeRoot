@@ -21,7 +21,7 @@ public class CursorService : ICursorService {
 	public void SetToolCursor(JobType tool) {
 		CursorManager.ChangeCursor(tool switch {
 			JobType.Search => CursorType.Search,
-			JobType.Destroy or JobType.BreakDoor => CursorType.Destroy,
+			JobType.Destroy => CursorType.Destroy,
 			JobType.Water => CursorType.Water,
 			JobType.Transport or JobType.Clean => CursorType.Transport,
 			JobType.Explore => CursorType.Explore,

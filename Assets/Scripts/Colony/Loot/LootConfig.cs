@@ -40,8 +40,8 @@ namespace Survival {
         [Tooltip("Трещины поверх двери: чем дальше, тем ближе она к тому, чтобы вылететь")]
         public List<Sprite> Cracks = new();
 
-        [Tooltip("Значки инструментов «выломать» и «убрать хлам»")]
-        public Sprite BreakIcon, CleanIcon;
+        [Tooltip("Значок инструмента «убрать хлам»")]
+        public Sprite CleanIcon;
 
         // Темнота за проёмом в две клетки. Воротам гаража она мала
         public Sprite DoorwayShade;

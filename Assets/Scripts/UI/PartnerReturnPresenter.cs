@@ -10,11 +10,11 @@ public class PartnerReturnPresenter : IDisposable {
     private readonly IPlayerSwitchService _switch;
     private readonly INotificationsService _notifications;
     private readonly INetworkService _network;
-    private readonly SurvivalDialogView _prefab;
+    private readonly DialogWindow _prefab;
     private readonly Transform _root;
-    private SurvivalDialogView _view;
+    private DialogWindow _view;
 
-    public PartnerReturnPresenter(IPartnerService partner, ITimeScaleService time, IPlayerSwitchService playerSwitch, INotificationsService notifications, INetworkService network, SurvivalDialogView prefab, Transform root) {
+    public PartnerReturnPresenter(IPartnerService partner, ITimeScaleService time, IPlayerSwitchService playerSwitch, INotificationsService notifications, INetworkService network, DialogWindow prefab, Transform root) {
         _partner = partner;
         _time = time;
         _switch = playerSwitch;
@@ -37,11 +37,7 @@ public class PartnerReturnPresenter : IDisposable {
         _time.Hold(true);
         _switch.ReturnToOwn();
         _view = Object.Instantiate(_prefab, _root);
-        _view.Show(new SurvivalDialog {
-            Title = "Ждём второго",
-            Text = "Второй игрок возвращается и строит у себя тот же город. Это займёт до минуты, время пока стоит",
-            Answers = new Phrase[] { "Не ждать" }
-        }, false, _ => _partner.Refuse());
+        _view.Show("Ждём второго", "Второй игрок возвращается и строит у себя тот же город. Это займёт до минуты, время пока стоит", ("Не ждать", _partner.Refuse));
     }
 
     private void OnFailed() {

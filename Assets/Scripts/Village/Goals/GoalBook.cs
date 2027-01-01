@@ -17,7 +17,6 @@ namespace Survival {
 
         // Весна после зимы, а не та, с которой мог начаться год
         public bool HasSurvivedWinter { get; private set; }
-        public bool IsDenCleared => _den.Den == null || _den.IsCleared;
 
         public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IDenService den, IResearchService research, GameClock time) {
             _config = config;

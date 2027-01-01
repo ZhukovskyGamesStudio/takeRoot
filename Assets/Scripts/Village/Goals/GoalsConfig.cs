@@ -3,9 +3,6 @@ using UnityEngine;
 namespace Survival {
     [CreateAssetMenu(fileName = "GoalsConfig", menuName = "Scriptable Objects/Survival/GoalsConfig")]
     public class GoalsConfig : ScriptableObject {
-        [field: SerializeField]
-        public SurvivalDialogView DialogPrefab { get; private set; }
-
         // Комнат стартового дома, которые надо обойти
         [field: SerializeField]
         public int RoomsToExplore { get; private set; } = 6;

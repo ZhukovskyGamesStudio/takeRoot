@@ -3,11 +3,10 @@ using System.Linq;
 using UnityEngine;
 
 namespace Survival {
-    // Раз в несколько дней к дому выходит чужой поселенец и просится жить. Решает игрок
+    // Раз в несколько дней к дому выходит чужой поселенец и остаётся жить
     public class GuestService : IGuestService, IUpdatable {
         private readonly PopulationConfig _config;
         private readonly IPopulationService _population;
-        private readonly IDialogService _dialogs;
         private readonly INetworkService _network;
         private readonly IUpdateService _update;
         private readonly StartPlaces _places;
@@ -15,10 +14,9 @@ namespace Survival {
         private int _nextDay;
 
         // places == null на нарисованной карте: там гостей присылает OccurenceService
-        public GuestService(PopulationConfig config, IPopulationService population, IDialogService dialogs, INetworkService network, IUpdateService update, StartPlaces places, GameClock time) {
+        public GuestService(PopulationConfig config, IPopulationService population, INetworkService network, IUpdateService update, StartPlaces places, GameClock time) {
             _config = config;
             _population = population;
-            _dialogs = dialogs;
             _network = network;
             _update = update;
             _places = places;
@@ -48,19 +46,7 @@ namespace Survival {
 
             List<SpeciesConfig> species = _config.Species.Where(s => s.Race == race).ToList();
             Subrace subrace = species[Random.Range(0, species.Count)].Subrace;
-            string text = race == Race.Plants
-                ? "К дому вышло одинокое растение: {0}. Просится жить с вами.\n\nЛишние руки пригодятся, но каждому растению нужны вода, тёплое место и кровать."
-                : "К дому пришёл одинокий робот: {0}. Просится жить с вами.\n\nЛишние руки пригодятся, но каждому роботу нужны ток, прохлада и место для сна.";
-            _dialogs.Show(new SurvivalDialog {
-                Title = Phrase.Of("Гость"),
-                Text = Phrase.Of(text, subrace.GetNameKey()),
-                Answers = new Phrase[] { Phrase.Of("Принять"), Phrase.Of("Отказать") },
-                OnAnswer = answer => {
-                    if (answer == 0) {
-                        _population.Spawn(subrace, _places.Approach[Random.Range(0, _places.Approach.Count)], SettlerOrigin.Guest);
-                    }
-                }
-            });
+            _population.Spawn(subrace, _places.Approach[Random.Range(0, _places.Approach.Count)], SettlerOrigin.Guest);
         }
 
         public void Dispose() {
