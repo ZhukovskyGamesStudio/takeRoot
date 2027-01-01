@@ -55,7 +55,7 @@ namespace Survival {
             new DialogPresenter(Single<IDialogService>(), Single<INetworkService>(), Single<IPartnerService>(), Single<IConfigsProvider>().Get<GoalsConfig>().DialogPrefab, canvas.transform);
             new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), Single<IDenService>(), Single<GameClock>(), canvas.ExitCore);
             new PartnerLeftPresenter(Single<IPartnerService>(), Single<INetworkService>(), Single<INotificationsService>(), canvas.ExitCore);
-            new PartnerReturnPresenter(Single<IPartnerService>(), Single<ITimeScaleService>(), Single<IPlayerSwitchService>(), Single<INotificationsService>(), Single<IConfigsProvider>().Get<GoalsConfig>().DialogPrefab, canvas.transform);
+            new PartnerReturnPresenter(Single<IPartnerService>(), Single<ITimeScaleService>(), Single<IPlayerSwitchService>(), Single<INotificationsService>(), Single<INetworkService>(), Single<IConfigsProvider>().Get<GoalsConfig>().DialogPrefab, canvas.transform);
             new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Get<SurvivalUiConfig>()).Init();
             new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
             // На нарисованной карте города нет плана, по которому ложится снег

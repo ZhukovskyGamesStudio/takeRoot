@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
 using LevelGeneration;
@@ -61,24 +62,25 @@ public class LevelGenerationService : ILevelGenerationService {
         RunningGame.Open();
     }
 
-    public async UniTask Join() {
+    // cancellation — второй игрок ушёл в меню. Иначе начатый вход доложил бы о готовности уже в следующей попытке
+    public async UniTask Join(CancellationToken cancellation) {
         Time.timeScale = 0f;
         _partner.SetCityMark(CityMark);
         if (RunningGame.IsReturning) {
-            await EnterRunning();
+            await EnterRunning(cancellation);
         }
 
-        await _partner.ReportReady();
+        await _partner.ReportReady(cancellation);
     }
 
     // Предметы идущей партии сеть выдаёт разом, и тогда видно, чего из построенного города уже нет
-    private async UniTask EnterRunning() {
-        await UniTask.WaitUntil(() => NetworkManager.Singleton.IsConnectedClient);
+    private async UniTask EnterRunning(CancellationToken cancellation) {
+        await UniTask.WaitUntil(() => NetworkManager.Singleton.IsConnectedClient, cancellationToken: cancellation);
         _district?.Items.RemoveGone();
         NetworkDataHolder.Instance.ClearAndCombineTilemaps();
         NetworkDataHolder.Instance.GenerateRandomDecor(Random.Range(0, 100000));
         // Предметы заканчивают свою настройку на первом кадре после спавна
-        await UniTask.DelayFrame(SetupFrames);
+        await UniTask.DelayFrame(SetupFrames, cancellationToken: cancellation);
     }
 
     private int CityMark => _district?.Items.Mark ?? 0;

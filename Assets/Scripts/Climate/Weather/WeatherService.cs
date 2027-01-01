@@ -131,6 +131,10 @@ namespace Survival {
             writer.WriteRounded(Wind, ShareStep);
             writer.WriteRounded(SnowCover, ShareStep);
             writer.WriteRounded(Wetness, ShareStep);
+            WriteColor(writer, Sky.Tint);
+            WriteColor(writer, Sky.Glow);
+            writer.WriteRounded(Sky.Sunrise, ShareStep);
+            writer.WriteRounded(Sky.Sunset, ShareStep);
         }
 
         private void Read(SharedReader reader) {
@@ -150,11 +154,6 @@ namespace Survival {
             _planner.Follow(_now);
             _weather.Value = _planner.Current.Weather;
             _season.Value = _calendar.GetSeason(_now).season.Season;
-            if (isJump) {
-                // Небо не передаётся, оно догоняет погоду само
-                Blend(1f);
-            }
-
             _temperature = reader.ReadRounded(TemperatureStep);
             _humidity = reader.ReadRounded(HumidityStep);
             _sun = reader.ReadRounded(ShareStep);
@@ -162,11 +161,21 @@ namespace Survival {
             Wind = reader.ReadRounded(ShareStep);
             SnowCover = reader.ReadRounded(ShareStep);
             Wetness = reader.ReadRounded(ShareStep);
+            Sky = new SkyLook { Tint = ReadColor(reader), Glow = ReadColor(reader), Sunrise = reader.ReadRounded(ShareStep), Sunset = reader.ReadRounded(ShareStep) };
             if (isJump) {
                 Blend(0f);
                 Jumped?.Invoke();
             }
         }
+
+        private static void WriteColor(SharedWriter writer, Color color) {
+            writer.WriteRounded(color.r, ShareStep);
+            writer.WriteRounded(color.g, ShareStep);
+            writer.WriteRounded(color.b, ShareStep);
+            writer.WriteRounded(color.a, ShareStep);
+        }
+
+        private static Color ReadColor(SharedReader reader) => new(reader.ReadRounded(ShareStep), reader.ReadRounded(ShareStep), reader.ReadRounded(ShareStep), reader.ReadRounded(ShareStep));
 
         private float ReadTime() => (_time.IngameTimeData.Day.Value - 1) * GameCalendar.HoursInDay + _time.IngameTimeData.TimeOfDayInSeconds.Value / _secondsInHour;
 

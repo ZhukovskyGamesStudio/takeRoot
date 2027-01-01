@@ -9,15 +9,17 @@ public class PartnerReturnPresenter : IDisposable {
     private readonly ITimeScaleService _time;
     private readonly IPlayerSwitchService _switch;
     private readonly INotificationsService _notifications;
+    private readonly INetworkService _network;
     private readonly SurvivalDialogView _prefab;
     private readonly Transform _root;
     private SurvivalDialogView _view;
 
-    public PartnerReturnPresenter(IPartnerService partner, ITimeScaleService time, IPlayerSwitchService playerSwitch, INotificationsService notifications, SurvivalDialogView prefab, Transform root) {
+    public PartnerReturnPresenter(IPartnerService partner, ITimeScaleService time, IPlayerSwitchService playerSwitch, INotificationsService notifications, INetworkService network, SurvivalDialogView prefab, Transform root) {
         _partner = partner;
         _time = time;
         _switch = playerSwitch;
         _notifications = notifications;
+        _network = network;
         _prefab = prefab;
         _root = root;
         _partner.Arriving += OnArriving;
@@ -36,9 +38,9 @@ public class PartnerReturnPresenter : IDisposable {
         _switch.ReturnToOwn();
         _view = Object.Instantiate(_prefab, _root);
         _view.Show(new SurvivalDialog {
-            Title = "Второй игрок возвращается",
-            Text = "Он строит у себя тот же город, это займёт до минуты. Время пока стоит, ничего не случится",
-            Answers = new Phrase[] { "Играть дальше без него" }
+            Title = "Ждём второго",
+            Text = "Второй игрок возвращается и строит у себя тот же город. Это займёт до минуты, время пока стоит",
+            Answers = new Phrase[] { "Не ждать" }
         }, false, _ => _partner.Refuse());
     }
 
@@ -49,7 +51,7 @@ public class PartnerReturnPresenter : IDisposable {
 
     private void OnReturned() {
         Resume();
-        _notifications.Show(NotificationType.Info, "Второй игрок снова в игре. Каждый опять управляет своими");
+        _notifications.Show(NotificationType.Info, "Второй игрок снова в игре. Каждый опять управляет своими", onlyFor: _network.MyRace.Value);
     }
 
     private void Resume() {

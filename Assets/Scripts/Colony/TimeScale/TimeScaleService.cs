@@ -39,12 +39,14 @@ public class TimeScaleService : ITimeScaleService, IDisposable {
         writer.WriteRounded(Time.timeScale, SpeedStep);
         writer.Write((byte)_selectedSpeeds[Race.Plants]);
         writer.Write((byte)_selectedSpeeds[Race.Robots]);
+        writer.Write(IsReadyForPause.Value);
     }
 
     private void Read(SharedReader reader) {
         Time.timeScale = reader.ReadRounded(SpeedStep);
         _selectedSpeeds[Race.Plants] = (GameSpeedType)reader.ReadByte();
         _selectedSpeeds[Race.Robots] = (GameSpeedType)reader.ReadByte();
+        IsReadyForPause.Value = reader.ReadBoolean();
     }
 
     // Его выбор больше никого не держит
@@ -75,7 +77,8 @@ public class TimeScaleService : ITimeScaleService, IDisposable {
         if (_heldSpeed.HasValue) {
             _heldSpeed = speed;
         } else {
-            NetworkDataHolder.Instance.SetGameSpeedClientRpc(speed);
+            // Второй игрок узнает из общего состояния. Отдельная рассылка обгоняла бы его, и пауза сразу после смены скорости терялась
+            Time.timeScale = speed;
         }
     }
 

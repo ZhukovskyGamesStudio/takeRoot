@@ -63,7 +63,7 @@ public class CoreEntryPoint : EntryPointBase {
         if (Single<INetworkService>().IsHost) {
             GenerateLevel().Forget();
         } else {
-            Single<ILevelGenerationService>().Join().Forget();
+            Single<ILevelGenerationService>().Join(destroyCancellationToken).Forget();
         }
     }
 

@@ -17,7 +17,8 @@ public class IngameTimeService : IIngameTimeService, IUpdatable {
         _updateService = updateService;
         _player = player;
         _sharing = sharing;
-        _sharing.Listen(TimeKey, reader => CatchUp(reader.ReadInt32(), reader.ReadSingle()));
+        // Вернувшемуся часы нужны раньше погоды: она начинается с того, сколько сейчас времени
+        _sharing.CatchUp(TimeKey, WriteTime, reader => Follow(reader.ReadInt32(), reader.ReadSingle()));
         InitTimeData();
         _updateService.Register(this);
     }
@@ -56,13 +57,15 @@ public class IngameTimeService : IIngameTimeService, IUpdatable {
         }
 
         _timeToSync = SyncInterval;
-        _sharing.Tell(TimeKey, w => {
-            w.Write(IngameTimeData.Day.Value);
-            w.Write(IngameTimeData.TimeOfDayInSeconds.Value);
-        });
+        _sharing.Tell(TimeKey, WriteTime);
     }
 
-    private void CatchUp(int day, float timeOfDayInSeconds) {
+    private void WriteTime(SharedWriter writer) {
+        writer.Write(IngameTimeData.Day.Value);
+        writer.Write(IngameTimeData.TimeOfDayInSeconds.Value);
+    }
+
+    private void Follow(int day, float timeOfDayInSeconds) {
         _lag = (day - IngameTimeData.Day.Value) * _config.IngameDayInMinutes * 60 + timeOfDayInSeconds - IngameTimeData.TimeOfDayInSeconds.Value;
         if (Mathf.Abs(_lag) > LargestLag) {
             SetTime(day, timeOfDayInSeconds);

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Unity.Netcode;
 using UnityEngine;
@@ -144,11 +145,11 @@ public class PartnerService : IPartnerService, IUpdatable, IDisposable {
         }
     }
 
-    public async UniTask ReportReady() {
+    public async UniTask ReportReady(CancellationToken cancellation) {
         // Хост сам мог ещё не догрузиться и просьбу не услышать
         while (!_isAccepted) {
             _sharing.Ask(ReadyKey, w => w.Write(_cityMark));
-            await UniTask.WaitForSeconds(AskInterval, true);
+            await UniTask.WaitForSeconds(AskInterval, true, cancellationToken: cancellation);
         }
     }
 }
