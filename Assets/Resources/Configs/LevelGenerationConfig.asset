@@ -650,6 +650,72 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 0e68241a12e24b61a2b4c469bfac2d8d, type: 3}
     - {fileID: 21300000, guid: 3d1b4577c54b4b138bd684de13c6a9b6, type: 3}
   <Floor>k__BackingField: {fileID: 11400000, guid: 59de3d83ee9c64446a4268bef892a07c, type: 2}
+  <Floors>k__BackingField:
+    _serializedList:
+    - Key: 1
+      Value: {fileID: 11400000, guid: 82726aecbfad0524cb022ea020848966, type: 2}
+    - Key: 10
+      Value: {fileID: 11400000, guid: 753885a443fc42c99a099d5153b07fa6, type: 2}
+    - Key: 11
+      Value: {fileID: 11400000, guid: d584ec5af4894c3fb6a56035b3531bd5, type: 2}
+    - Key: 12
+      Value: {fileID: 11400000, guid: cd7e44f362c1472c87e2791687eb3f17, type: 2}
+    - Key: 13
+      Value: {fileID: 11400000, guid: d831c7cb7c554d4cadafd0fa2cd5011b, type: 2}
+    - Key: 20
+      Value: {fileID: 11400000, guid: eb35827add294138872b25d40180e12d, type: 2}
+    - Key: 21
+      Value: {fileID: 11400000, guid: 62bbc699b0f741e494cd05b153f9cb05, type: 2}
+    - Key: 22
+      Value: {fileID: 11400000, guid: 5398eba630064b3ebc17a171f4914bef, type: 2}
+    - Key: 23
+      Value: {fileID: 11400000, guid: 986cf6b6bc3d4829a60a5bcbcfcdb0c9, type: 2}
+    - Key: 24
+      Value: {fileID: 11400000, guid: 82d6688038ef4d29bbddf524abf1f584, type: 2}
+    - Key: 25
+      Value: {fileID: 11400000, guid: ec10ac088aa349d28e73402b2d870bdf, type: 2}
+    - Key: 30
+      Value: {fileID: 11400000, guid: 6345ea18d30752c408df5eaf39913fac, type: 2}
+    - Key: 31
+      Value: {fileID: 11400000, guid: 4bbde127abfd468181f970af1e1c18e7, type: 2}
+    - Key: 32
+      Value: {fileID: 11400000, guid: 929c686c5b154c2792899f1f48e4a6f3, type: 2}
+    - Key: 33
+      Value: {fileID: 11400000, guid: ba37cdffae1d48218476016f0feb8e23, type: 2}
+    - Key: 34
+      Value: {fileID: 11400000, guid: 68df03c6391c45a5b9eeebabc641a0f0, type: 2}
+    - Key: 35
+      Value: {fileID: 11400000, guid: 9cf46c85ff224192bc19014c6e941d2e, type: 2}
+    - Key: 36
+      Value: {fileID: 11400000, guid: dad06e2b202d47ba85e6aae8d64d3b52, type: 2}
+    - Key: 37
+      Value: {fileID: 11400000, guid: 50a90c304ef0458989e01f88a96e0ab4, type: 2}
+    - Key: 38
+      Value: {fileID: 11400000, guid: b8f778201abc45569dc01d9028e92eb7, type: 2}
+    - Key: 40
+      Value: {fileID: 11400000, guid: 32bce8bf925c49a8b8f4758bc81d01e4, type: 2}
+    - Key: 41
+      Value: {fileID: 11400000, guid: a1651c5b5fc349ddb2bb85e63bc31dae, type: 2}
+    - Key: 50
+      Value: {fileID: 11400000, guid: 92dc88a11994476b868aaf3383fc8eab, type: 2}
+    - Key: 51
+      Value: {fileID: 11400000, guid: cbbb73165d29475cabdca2b3a5a6009d, type: 2}
+    - Key: 52
+      Value: {fileID: 11400000, guid: ef4b91425b934472a1e3af48c19f1cb4, type: 2}
+    - Key: 53
+      Value: {fileID: 11400000, guid: d0c19e3ab79f42818df9c87945fe3a64, type: 2}
+    - Key: 54
+      Value: {fileID: 11400000, guid: f7bcd4b235b54b8383a4fdb9983e467c, type: 2}
+    - Key: 55
+      Value: {fileID: 11400000, guid: 138e60e8f1224a789ee2d95c703784df, type: 2}
+    - Key: 56
+      Value: {fileID: 11400000, guid: cc251adfce7e45fcb44a1a7933817db6, type: 2}
+  <MetalThreshold>k__BackingField:
+    Across: {fileID: 11400000, guid: 0e310c98915b457986cc43813bd514ca, type: 2}
+    Along: {fileID: 11400000, guid: b13a482ae6f84b4e9d089ab5f1753db7, type: 2}
+  <WoodenThreshold>k__BackingField:
+    Across: {fileID: 11400000, guid: 9e595a62c063416dbb5745b2cdc12cd8, type: 2}
+    Along: {fileID: 11400000, guid: d38a7cdef07e4973a016de92fdf99891, type: 2}
   <InnerWall>k__BackingField: {fileID: 11400000, guid: 5651b40702ea2c7429b2aeedf10c54de, type: 2}
   <StreetWall>k__BackingField: {fileID: 11400000, guid: 130d6e7eed5badc41810e40624754107, type: 2}
   <InnerLintel>k__BackingField: {fileID: 11400000, guid: 3fa3a880c8ad0554e9acf08aa8c7e71d, type: 2}

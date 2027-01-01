@@ -31,29 +31,31 @@ MonoBehaviour:
       Value: {fileID: 11400000, guid: 9d56014493ff4e346ad1edd55631cb20, type: 2}
     - Key: 24
       Value: {fileID: 11400000, guid: 5a7cc24378d10b84fb4eb92f3cea0976, type: 2}
-  _floor: {fileID: 11400000, guid: 7ac045d10f61f0f4fab16dc795a6130e, type: 2}
+  _floor: {fileID: 11400000, guid: cd7e44f362c1472c87e2791687eb3f17, type: 2}
   _roomFloors:
     _serializedList:
-    - Key: 9
-      Value: {fileID: 11400000, guid: 82726aecbfad0524cb022ea020848966, type: 2}
-    - Key: 19
-      Value: {fileID: 11400000, guid: c40ccae635206fc45bd7f2852f51bac8, type: 2}
-    - Key: 21
-      Value: {fileID: 11400000, guid: 88b054b61d268064fa58d272b8ea7ddd, type: 2}
-    - Key: 23
-      Value: {fileID: 11400000, guid: 88b054b61d268064fa58d272b8ea7ddd, type: 2}
-    - Key: 22
-      Value: {fileID: 11400000, guid: c40ccae635206fc45bd7f2852f51bac8, type: 2}
-    - Key: 20
-      Value: {fileID: 11400000, guid: 186f919409b08eb47b4aacfedd9d00a3, type: 2}
-    - Key: 24
-      Value: {fileID: 11400000, guid: e7aaef05b0a367042ab1f137006f05e6, type: 2}
-    - Key: 16
-      Value: {fileID: 11400000, guid: 6345ea18d30752c408df5eaf39913fac, type: 2}
     - Key: 4
-      Value: {fileID: 11400000, guid: 6345ea18d30752c408df5eaf39913fac, type: 2}
+      Value: {fileID: 11400000, guid: eb35827add294138872b25d40180e12d, type: 2}
+    - Key: 9
+      Value: {fileID: 11400000, guid: 753885a443fc42c99a099d5153b07fa6, type: 2}
+    - Key: 16
+      Value: {fileID: 11400000, guid: eb35827add294138872b25d40180e12d, type: 2}
+    - Key: 20
+      Value: {fileID: 11400000, guid: 82d6688038ef4d29bbddf524abf1f584, type: 2}
+    - Key: 21
+      Value: {fileID: 11400000, guid: 92dc88a11994476b868aaf3383fc8eab, type: 2}
+    - Key: 22
+      Value: {fileID: 11400000, guid: d831c7cb7c554d4cadafd0fa2cd5011b, type: 2}
+    - Key: 23
+      Value: {fileID: 11400000, guid: d0c19e3ab79f42818df9c87945fe3a64, type: 2}
+    - Key: 24
+      Value: {fileID: 11400000, guid: b8f778201abc45569dc01d9028e92eb7, type: 2}
+    - Key: 25
+      Value: {fileID: 11400000, guid: 92dc88a11994476b868aaf3383fc8eab, type: 2}
     - Key: 26
       Value: {fileID: 11400000, guid: 6345ea18d30752c408df5eaf39913fac, type: 2}
+    - Key: 31
+      Value: {fileID: 11400000, guid: cbbb73165d29475cabdca2b3a5a6009d, type: 2}
   _furniture:
     _serializedList: []
   _wallItems:

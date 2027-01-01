@@ -17,13 +17,13 @@ MonoBehaviour:
     _serializedList:
     - Key: 15
       Value: {fileID: 0}
-  _floor: {fileID: 11400000, guid: 88b054b61d268064fa58d272b8ea7ddd, type: 2}
+  _floor: {fileID: 11400000, guid: d831c7cb7c554d4cadafd0fa2cd5011b, type: 2}
   _roomFloors:
     _serializedList:
     - Key: 15
       Value: {fileID: 11400000, guid: 82726aecbfad0524cb022ea020848966, type: 2}
     - Key: 16
-      Value: {fileID: 11400000, guid: 7ac045d10f61f0f4fab16dc795a6130e, type: 2}
+      Value: {fileID: 11400000, guid: ec10ac088aa349d28e73402b2d870bdf, type: 2}
   _furniture:
     _serializedList:
     - Key: 31
