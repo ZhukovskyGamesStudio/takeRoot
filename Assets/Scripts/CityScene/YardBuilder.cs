@@ -346,6 +346,7 @@ namespace LevelGeneration {
                 WallDecor band = Object.Instantiate(_config.ShopSign, new Vector3(house.Position.x + x, house.Position.y + entrance.Area.yMin), Quaternion.identity, _root);
                 SpriteRenderer view = band.GetComponentInChildren<SpriteRenderer>();
                 view.sprite = Sprite.Create(sprite.texture, piece, new Vector2(0f, sprite.pivot.y / piece.height), sprite.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                view.sprite.name = sprite.name;
                 view.transform.localPosition += new Vector3(-1f, behind);
                 _shopFront.Add(view);
             }

@@ -8,14 +8,14 @@ namespace LevelGeneration {
     // Рубероид на гаражах, сараях, будках и тамбурах. Полотнища нарисованы длинными лентами, каждое кладётся со случайного места,
     // поэтому двух одинаковых крыш нет. Раскладка листа — в felt.py
     public class FeltRoofs {
-        private const int Cell = 32, Length = 32, Strips = 6, FrontRow = 2 * Strips + 1, BackRow = 2 * Strips + 2, Bars = Length + 1;
+        private const int Cell = 32, Length = 32, Strips = 6, FrontRow = 2 * Strips + 2, BackRow = 2 * Strips + 3, Bars = Length + 1;
         private const int LeftBar = 0, RightBar = 4, JointBar = 8, EdgeWidth = 3, JointWidth = 16, FrontHeight = 15, BackHeight = 3;
 
         // Сколько пустого места в крайних клетках: по бокам и у дальнего края, столько же закрывает сверху передний
         private const int Margin = 13, Far = 15;
 
-        // По имени снег узнаёт, что кусок лежит на крыше плашмя: SnowyTops.IsLying
-        private const string FlatName = "roof_felt";
+        // По имени снег узнаёт, как ложиться на кусок: SnowyTops
+        private const string JointName = "roof_felt", EdgeName = "roof_edge";
 
         // У ряда гаражей крыша общая, но кроет её каждый хозяин сам
         private const float OwnFelt = 0.45f;
@@ -94,7 +94,7 @@ namespace LevelGeneration {
         private void AddBand(Texture2D sheet, int row, int height, float from, float to, float y) {
             for (float x = from; x < to; x += Length) {
                 int width = Mathf.RoundToInt(Mathf.Min(Length, to - x) * Cell);
-                _roof.AddShadow(GetSprite(sheet, new RectInt(0, row * Cell, width, height), row == FrontRow ? sheet.name : FlatName), new Vector2(x, y));
+                _roof.AddShadow(GetSprite(sheet, new RectInt(0, row * Cell, width, height), row == FrontRow ? sheet.name : EdgeName), new Vector2(x, y));
             }
         }
 
@@ -104,7 +104,7 @@ namespace LevelGeneration {
             int height = cells.height * Cell - bottom - top;
             for (int y = 0; y < height; y += longest) {
                 int part = Mathf.Min(longest, height - y);
-                _roof.AddShadow(GetSprite(sheet, new RectInt(Bars * Cell + bar, 0, width, part), FlatName), new Vector2(x, cells.yMin - 0.5f + (float)(bottom + y) / Cell));
+                _roof.AddShadow(GetSprite(sheet, new RectInt(Bars * Cell + bar, 0, width, part), bar == JointBar ? JointName : EdgeName), new Vector2(x, cells.yMin - 0.5f + (float)(bottom + y) / Cell));
             }
         }
 

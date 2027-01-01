@@ -47,7 +47,15 @@ namespace Survival {
         // Лежит на крыше плашмя, и снег его засыпает вместе с ней
         private static readonly string[] Lying = { "roof_patch", "roof_felt", "roof_drain" };
 
+        // Доска с надписью: обычная шапка закрыла бы буквы
+        private static readonly string[] Boards = { "shop_sign", "shop_band" };
+
         public static bool IsLying(string sprite) => Lying.Any(sprite.StartsWith);
+
+        // Кромка крыши: снег на ней такой же, как на самой крыше
+        public static bool IsEdge(string sprite) => sprite.StartsWith("roof_edge");
+
+        public static bool IsBoard(string sprite) => Boards.Any(sprite.StartsWith);
 
         // null, если всё, на что ложится снег, видно по силуэту
         public static Material Find(string sprite, Material usual, Dictionary<string, Material> found) {
