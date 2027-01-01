@@ -8,8 +8,12 @@ public class Stairs : MonoBehaviour {
     public Vector2Int Foot { get; private set; }
     public Vector2Int Top { get; private set; }
 
-    public void Init(Vector2Int foot, Vector2Int top) {
+    // Где на экране площадка между маршами, сразу за клетками лестницы
+    public RectInt Landing { get; private set; }
+
+    public void Init(Vector2Int foot, Vector2Int top, RectInt landing = default) {
         Foot = foot;
         Top = top;
+        Landing = landing;
     }
 }

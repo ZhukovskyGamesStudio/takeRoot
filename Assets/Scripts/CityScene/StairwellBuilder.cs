@@ -30,16 +30,17 @@ namespace LevelGeneration {
         };
 
         // house — место дома на земле, position — место нижнего этажа на карте. lower и upper — этажи, которые лестница соединяет
-        public void Add(StairsPlan plan, Vector2Int house, Vector2Int position, HousePlan lower, HousePlan upper, StairwellKind kind) {
+        public void Add(StairsPlan plan, Vector2Int house, Vector2Int position, HousePlan lower, HousePlan upper, StairwellKind kind, StairwellKind paintKind) {
             Vector2Int up = Vector2Int.up * Storeys.MapOffset;
-            StairwellPaint paint = PickPaint(kind, plan.Area.position + house);
+            StairwellPaint paint = PickPaint(paintKind, plan.Area.position + house);
             StairwellView view = Find(kind, plan, lower);
             GridObject flight = Spawn("Stairs", view.Up, plan, position, paint, 0f);
             if (!HasFlight(lower.StairsBelow, plan)) {
                 AddLayer(flight.transform.Find("View"), view.Shade, ShadeOrder, Color.white, plan);
             }
 
-            flight.gameObject.AddComponent<Stairs>().Init(plan.Foot + position, plan.Top + position + up);
+            flight.gameObject.AddComponent<Stairs>().Init(plan.Foot + position, plan.Top + position + up,
+                new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height / 2));
             WallDecor decor = flight.gameObject.AddComponent<WallDecor>();
             decor.Init(plan.Area.width, null);
             // Просвечивает, только пока за площадкой кто-то есть

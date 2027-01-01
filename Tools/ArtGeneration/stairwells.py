@@ -47,10 +47,11 @@ def level(step):
 
 class Kind:
     """Чем один вид отличается от другого. tread и riser — бетон ступеней, side — ширина краски у краёв, 0 — не крашено."""
-    def __init__(self, name, width, tread, riser, side=7, speck=0.0, tile=0, strip=None, grille="bars", rail=6, wall="6f6a63", worn=0.05, chips=False):
+    def __init__(self, name, width, tread, riser, side=7, speck=0.0, tile=0, strip=None, grille="bars", rail=6, wall="6f6a63", worn=0.05, chips=False, curb=None):
         self.name, self.width = name, width * CELL
         self.tread, self.riser, self.side = rgb(tread), rgb(riser), side
         self.speck, self.tile, self.strip, self.grille, self.rail = speck, tile, rgb(strip) if strip else None, grille, rail
+        self.curb = rgb(curb) if curb else None
         self.wall, self.worn, self.chips = rgb(wall), worn, chips
         self.gap = 20 if width == 5 else 24
         self.lane = (self.width - self.gap) // 2
@@ -174,6 +175,9 @@ def add_landing(v, base):
         if k.side and (d >= DEPTH - k.side or x < k.side or x >= v.w - k.side):
             inner = d == DEPTH - k.side or x in (k.side - 1, v.w - k.side)
             return np.full(3, PAINT * light * (0.86 if inner else 1)), SIDE
+        if k.curb is not None and d >= DEPTH - 6:
+            # Плинтус отделяет площадку от пола за ней
+            return k.curb * (0.8 if d == DEPTH - 6 else 1.1 if d == DEPTH - 1 else 1)
         c = concrete(k, k.tread, x, d, (k.name, "landing")) * light
         return c * 0.86 if k.tile and d % k.tile == 0 else c
 
@@ -336,10 +340,6 @@ def down(k, is_open, is_last):
     return v
 
 
-SCROLL = ("...####o..", "..#o..#o..", ".#o...#o..", ".#o.###o..", ".#o.......", ".##o......", "..##o.....", "...##o....", "....##o...", ".....##o..", "......##o.",
-          ".......#o.", "..###..#o.", "..#o...#o.", "..#o..#o..", "..#####o..")
-
-
 def add_guard(v, x0, x1):
     """Ограждение от стены до второго марша: первого на верхнем этаже уже нет. Единственное место, где решётка видна анфас."""
     k = v.k
@@ -356,17 +356,22 @@ def add_guard(v, x0, x1):
                 dot(x, y + i, 70 if x == x0 else c)
 
     low, high = 7, RAIL - 5
-    count = round((x1 - x0 - 8) / (11 if k.grille == "bars" else 15 if k.grille == "scrolls" else 9))
+    count = round((x1 - x0 - 8) / (11 if k.grille == "bars" else 15 if k.grille == "rhombs" else 9))
     places = [x0 + 3 + round((x1 - x0 - 8) * i / count) for i in range(count + 1)]
+    if k.grille == "rhombs":
+        # Просветы с ромбами одинаковы, остаток уходит в последний
+        places = [x0 + 3 + 16 * i for i in range(count)] + places[-1:]
     for i, x in enumerate(places):
         bar(x, 0 if i % 4 == 0 or i == count else low, high)
-    if k.grille == "scrolls":
-        # В двух средних просветах буква S: у крайней стойки и перед поручнем нижнего марша она теряется
+    if k.grille == "rhombs":
+        # В двух средних просветах ромб, приваренный к соседним пруткам
         for a, b in list(zip(places, places[1:]))[1:3]:
-            for i, row in enumerate(SCROLL):
-                for j, mark in enumerate(row):
-                    if mark != ".":
-                        dot((a + b + 4 - len(row)) // 2 + j, (low + high) // 2 + len(SCROLL) // 2 - i, 128 if mark == "#" else 84)
+            left, right, middle = a + 1, b, (low + high - 5) // 2
+            for x in range(left, right + 1):
+                rise = 2 * min(x - left, right - x)
+                for y in (middle + rise, middle + rise + 1, middle - rise - 1, middle - rise):
+                    if left < x < right:
+                        dot(x, y, 138)
     across(low - 2, (70, 120))
     if k.grille != "bars":
         across(high - 5, (70, 120))
@@ -376,15 +381,15 @@ def add_guard(v, x0, x1):
 KINDS = [
     # Пятиэтажки и девятиэтажки шестидесятых — восьмидесятых: мозаичный бетон, прутки, узкий поручень
     Kind("panel", 5, "92908a", "6a6762", speck=0.05, wall="7d8478"),
-    # Дома 1950-х: светлая мраморная крошка, решётка с завитками, толстый деревянный поручень
-    Kind("stalin", 5, "a39a8b", "766d60", side=9, speck=0.04, grille="scrolls", rail=8, wall="9a8b6c"),
+    # Дома 1950-х: светлая мраморная крошка, решётка с ромбами, толстый деревянный поручень
+    Kind("stalin", 5, "a39a8b", "766d60", side=9, speck=0.04, grille="rhombs", rail=8, wall="9a8b6c"),
     # Новостройки: плитка с тёмной полосой от скольжения, краёв не красят, поручень из нержавейки
-    Kind("modern", 5, "a5a29c", "8b8883", side=0, tile=23, strip="77736d", wall="a9a59c"),
+    Kind("modern", 5, "a5a29c", "8b8883", side=0, tile=23, strip="77736d", wall="a9a59c", curb="555452"),
     # Школа и детский сад: широкие марши, частые прутки с двумя перекладинами
     Kind("school", 7, "96948d", "6c6a65", side=8, speck=0.07, grille="dense", rail=7, wall="8a9a92"),
     # Спуск в подвал: голый бетон
-    Kind("basement", 5, "77746f", "504d49", side=0, speck=0.03, chips=True, worn=0.07, wall="5e5954"),
-    Kind("basement_wide", 7, "77746f", "504d49", side=0, speck=0.03, chips=True, worn=0.07, wall="5e5954"),
+    Kind("basement", 5, "77746f", "504d49", side=0, speck=0.03, chips=True, worn=0.07, wall="5e5954", curb="3c3834"),
+    Kind("basement_wide", 7, "77746f", "504d49", side=0, speck=0.03, chips=True, worn=0.07, wall="5e5954", curb="3c3834"),
 ]
 # Слева от марша проход, а не стена: лестница стоит посреди клетки
 OPEN = ("stalin", "basement")
@@ -404,7 +409,6 @@ PAINTS = {
     "stalin": (("966242", "704236"), ("764c36", "5a5042"), ("684034", "545c50")),
     "modern": (("969aa0", "808080"), ("54565a", "808080"), ("807a6e", "808080")),
     "school": (("be965c", "46685c"), ("966044", "546476"), ("b08450", "704a3e")),
-    "basement": (("6e7876", "808080"), ("705c4a", "808080")),
 }
 NAMES = ("panel", "stalin", "modern", "school", "basement")
 CONFIG = "Assets/Resources/Configs/LevelGenerationConfig.asset"

@@ -312,7 +312,7 @@ namespace LevelGeneration {
                 foreach (StairsPlan flight in storeys[i - 1].Stairs) {
                     Vector2Int below = GetPosition(house, i - 1);
                     if (flight.IsDouble) {
-                        _stairwells.Add(flight, house.Position, below, storeys[i - 1], storeys[i], stairwell);
+                        _stairwells.Add(flight, house.Position, below, storeys[i - 1], storeys[i], stairwell, stairwell);
                     } else {
                         AddStairs(flight, below, _config.Stairs, _config.StairsOpening);
                     }
@@ -326,12 +326,12 @@ namespace LevelGeneration {
             }
 
             if (house.Plan.Basement != null) {
-                DrawBasement(house, house.Plan.Basement);
+                DrawBasement(house, house.Plan.Basement, stairwell);
             }
         }
 
         // После первого этажа: ток, вода и связь приходят в дом там
-        private void DrawBasement(PlacedHouse house, HousePlan plan) {
+        private void DrawBasement(PlacedHouse house, HousePlan plan, StairwellKind stairwell) {
             const int coverOrder = 900;
             Vector2Int position = GetPosition(house, Storeys.Basement);
             DrawStorey(plan, house, Storeys.Basement);
@@ -343,7 +343,7 @@ namespace LevelGeneration {
 
             foreach (StairsPlan flight in plan.Stairs) {
                 if (flight.IsDouble) {
-                    _stairwells.Add(flight, house.Position, position, plan, house.Plan, StairwellKind.Basement);
+                    _stairwells.Add(flight, house.Position, position, plan, house.Plan, StairwellKind.Basement, stairwell);
                 } else {
                     AddStairs(flight, position, _config.CellarLadder, _config.CellarHatch);
                 }

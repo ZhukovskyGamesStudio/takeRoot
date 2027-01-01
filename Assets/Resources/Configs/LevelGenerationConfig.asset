@@ -1306,12 +1306,6 @@ MonoBehaviour:
   - <Kind>k__BackingField: 3
     <Rail>k__BackingField: {r: 0.994, g: 0.745, b: 0.452, a: 1}
     <Side>k__BackingField: {r: 0.632, g: 0.418, b: 0.350, a: 1}
-  - <Kind>k__BackingField: 4
-    <Rail>k__BackingField: {r: 0.621, g: 0.678, b: 0.666, a: 1}
-    <Side>k__BackingField: {r: 0.723, g: 0.723, b: 0.723, a: 1}
-  - <Kind>k__BackingField: 4
-    <Rail>k__BackingField: {r: 0.632, g: 0.520, b: 0.418, a: 1}
-    <Side>k__BackingField: {r: 0.723, g: 0.723, b: 0.723, a: 1}
   <ApartmentPorch>k__BackingField: {fileID: 6403613896147599788, guid: f63886dfa53e86146ab18bd2becf5f30, type: 3}
   <BalconyDoor>k__BackingField: {fileID: 7759664520943668333, guid: 0ec0627b713c20c41b6037888cfbaac2, type: 3}
   <Balconies>k__BackingField:
