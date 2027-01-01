@@ -78,7 +78,7 @@ namespace Survival {
             }
 
             if (TrySpawn() is { } place) {
-                _news.TellAt(place, "Отнесите находку в комнату, где она нужнее", NotificationType.Info, isAfterStrange ? "После странной погоды у аномалии что-то появилось" : "У одной из аномалий что-то блестит");
+                _news.TellAt(place, NotificationType.Info, "У аномалии что-то появилось");
             }
         }
 

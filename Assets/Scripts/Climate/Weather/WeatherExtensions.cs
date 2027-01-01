@@ -24,22 +24,5 @@ namespace Survival {
             WeatherType.CopperRain => "медный дождь",
             _ => "обратный снег"
         };
-
-        // Чем погода полезна и опасна расам
-        public static string GetHintKey(this WeatherType weather) => weather switch {
-            WeatherType.Clear => "Растениям хватает света.",
-            WeatherType.Cloudy => "Света меньше, растения растут медленнее.",
-            WeatherType.Rain => "Роботы под дождём ржавеют, растения не хотят пить.",
-            WeatherType.Downpour => "Роботам пора под крышу: ржавчина.",
-            WeatherType.Fog => "Сыро и темно: роботам лучше в сухую комнату.",
-            WeatherType.Heat => "Роботы перегреваются, в подвале прохладно.",
-            WeatherType.Frost => "Растениям нужна тёплая комната.",
-            WeatherType.Snow => "Растениям на улице не выжить. Роботам холод приятен.",
-            WeatherType.Blizzard => "Дома быстро остывают, нужна печка.",
-            WeatherType.QuietHour => "Ни звука, ни ветра. Спится плохо.",
-            WeatherType.SecondMoon => "Ночью светло, растения не спят и растут.",
-            WeatherType.CopperRain => "Роботам приятно, растения обжигает.",
-            _ => "Снег летит вверх, в домах теплее."
-        };
     }
 }

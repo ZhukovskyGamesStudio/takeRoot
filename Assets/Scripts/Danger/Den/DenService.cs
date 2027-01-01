@@ -179,7 +179,7 @@ namespace Survival {
             }
 
             ShowDen();
-            _news.TellAt(MarkPosition, "Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью", NotificationType.Warning, "Рядом берлога медведя. Там много добра, но пока туда лучше не ходить");
+            _news.TellAt(MarkPosition, NotificationType.Warning, "Рядом берлога медведя. Там много добра, но пока туда лучше не ходить");
         }
 
         // Одинаково у обоих игроков
@@ -255,7 +255,7 @@ namespace Survival {
         private void WarnNearby() {
             bool isNear = ActiveObjects<AI.Settler>.All.Any(s => s.Mover != null && Vector2.Distance(s.PosOnGrid, MarkPosition) < WarnDistance);
             if (isNear && !_isWarned) {
-                _news.TellAt(MarkPosition, "Обыскивайте берлогу, когда хозяина нет", NotificationType.Warning, Bear.IsAsleep ? "Берлога рядом. Медведь спит: не шумите" : "Берлога рядом. Хозяин где-то поблизости");
+                _news.TellAt(MarkPosition, NotificationType.Warning, Bear.IsAsleep ? "Берлога рядом. Медведь спит: не шумите" : "Берлога рядом. Хозяин где-то поблизости");
             }
 
             _isWarned = isNear;
@@ -266,7 +266,7 @@ namespace Survival {
             _threats.Remove(Bear);
             FreeDen();
             Bear.GoAway();
-            _news.TellAt(MarkPosition, "Обыщите её: внутри запасы и холодная кладовая", NotificationType.Info, "Медведь ушёл насовсем. Берлога ваша!");
+            _news.TellAt(MarkPosition, NotificationType.Info, "Медведь ушёл насовсем. Берлога ваша!");
             Cleared?.Invoke();
         }
 

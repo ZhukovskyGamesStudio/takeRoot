@@ -74,8 +74,7 @@ namespace Survival {
         }
 
         private WorkColumnData GetColumn(WorkType work) {
-            string name = Localization.Get(work.GetNameKey());
-            return new WorkColumnData { Icon = _config.GetIcon(work), Name = name, Hint = Localization.Get("{0}: клик меняет сразу у всех", name) };
+            return new WorkColumnData { Icon = _config.GetIcon(work), Name = Localization.Get(work.GetNameKey()) };
         }
 
         private WorkRowData GetRow(AI.Settler settler) {

@@ -37,17 +37,17 @@ public class PartnerReturnPresenter : IDisposable {
         _time.Hold(true);
         _switch.ReturnToOwn();
         _view = Object.Instantiate(_prefab, _root);
-        _view.Show("Ждём второго", "Второй игрок возвращается и строит у себя тот же город. Это займёт до минуты, время пока стоит", ("Не ждать", _partner.Refuse));
+        _view.Show("Ждём второго", "Второй игрок загружает город", ("Не ждать", _partner.Refuse));
     }
 
     private void OnFailed() {
         Resume();
-        _notifications.Show(NotificationType.Warning, "Второй игрок не вернулся. Обе расы по-прежнему ваши");
+        _notifications.Show(NotificationType.Warning, "Второй игрок не вернулся");
     }
 
     private void OnReturned() {
         Resume();
-        _notifications.Show(NotificationType.Info, "Второй игрок снова в игре. Каждый опять управляет своими", onlyFor: _network.MyRace.Value);
+        _notifications.Show(NotificationType.Info, "Второй игрок снова в игре", onlyFor: _network.MyRace.Value);
     }
 
     private void Resume() {

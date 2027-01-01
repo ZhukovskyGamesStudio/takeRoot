@@ -8,7 +8,6 @@ namespace Settlers.UI.Commands {
         public GameObject TacticalContainer;
 
         public Toggle TacticalToggle;
-        public TextMeshProUGUI TacticalDescription;
 
         public TextMeshProUGUI TacticalText;
         public Image TacticalIcon;

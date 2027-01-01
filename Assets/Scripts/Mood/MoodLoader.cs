@@ -41,10 +41,10 @@ namespace Survival {
             mood.AddSource(new ColonyThoughts(clock, config));
             mood.AddSource(new NeedThoughts());
             mood.AddSource(new HealthThoughts(health, config));
-            mood.AddSource(new ClimateThoughts(comfort, climate, traits, new ClimateAdvice(rooms, climate)));
+            mood.AddSource(new ClimateThoughts(comfort, climate, traits));
             mood.AddSource(new WeatherThoughts(weather, rooms, traits, mood, clock));
             mood.AddSource(new NatureThoughts(climate, soil, clock));
-            mood.AddSource(new RoomThoughts(rooms, clutter, neighbourhood, traits, Single<IStorageService>()));
+            mood.AddSource(new RoomThoughts(rooms, clutter, neighbourhood, traits));
             mood.AddSource(new NeighbourThoughts(neighbourhood, traits));
             mood.AddSource(new DarkThoughts(climate, traits));
             mood.AddSource(new SleepThoughts(neighbourhood, comfort, climate, weather, traits, mood, clock));

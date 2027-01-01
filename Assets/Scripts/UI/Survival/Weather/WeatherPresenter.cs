@@ -45,13 +45,10 @@ namespace Survival {
         private void ShowNow(Comfort comfort) {
             WeatherType weather = _weather.Weather.Value;
             Season season = _weather.Season.Value;
-            // Цвет и слова — по тому же целому числу, что на экране
-            float temperature = Mathf.Round(_weather.OutdoorTemperature), humidity = _weather.OutdoorHumidity;
-            string forUs = _network.MyRace.Value == Race.Plants ? "Растениям на улице {0}" : "Роботам на улице {0}";
-            string hint = Localization.Get(weather.GetHintKey()) + "\n" + Localization.Get(forUs, ComfortText.Get(comfort, temperature, humidity)) + "\n" +
-                Localization.Get("Влажность {0} %", Mathf.RoundToInt(humidity));
+            // Цвет — по тому же целому числу, что на экране
+            float temperature = Mathf.Round(_weather.OutdoorTemperature);
             _view.SetWeather(_config.GetIcon(weather), temperature.ToDegrees(), _config.GetComfortColor(comfort.GetTemperature(temperature)), Localization.Get(weather.GetNameKey()),
-                weather.IsStrange() ? _config.Strange : _config.Text, hint);
+                weather.IsStrange() ? _config.Strange : _config.Text, Localization.Get("Влажность {0} %", Mathf.RoundToInt(_weather.OutdoorHumidity)));
             _view.SetSeason(_config.GetIcon(season), Localization.Get("{0}, день {1} из {2}", season.GetNameKey(), _weather.DayOfSeason, _weather.DaysInSeason));
         }
 
@@ -60,20 +57,18 @@ namespace Survival {
         }
 
         private ForecastData GetCell(WeatherForecast forecast, Comfort comfort) {
-            int hours = forecast.Hours;
             return new ForecastData {
                 Icon = _config.GetIcon(forecast.Weather),
                 Temperature = forecast.Temperature.ToDegrees(),
                 Color = _config.GetComfortColor(comfort.GetTemperature(Mathf.Round(forecast.Temperature))),
-                Hours = Localization.Get("через {0} ч", hours),
+                Hours = Localization.Get("через {0} ч", forecast.Hours),
                 IsStrange = forecast.Weather.IsStrange(),
-                Hint = Localization.Get("Через {0} ч: {1}, {2}", hours, forecast.Weather.GetNameKey(), forecast.Temperature.ToDegrees()) + "\n" + Localization.Get(forecast.Weather.GetHintKey())
+                Hint = Localization.Get(forecast.Weather.GetNameKey())
             };
         }
 
         private void ShowHiding(bool isAlarm) {
-            _view.SetHiding(Localization.Get(isAlarm ? "Отбой тревоги (X)" : "Затаиться (X)"), isAlarm ? _config.Bad : _config.Text,
-                Localization.Get("Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя"));
+            _view.SetHiding(Localization.Get(isAlarm ? "Отбой тревоги (X)" : "Затаиться (X)"), isAlarm ? _config.Bad : _config.Text);
         }
 
         private void AddCrowd() {
@@ -83,9 +78,8 @@ namespace Survival {
 
             float hours = _crowd.HoursToCrowd ?? 0f;
             _warnings.Add(new WarningLineData {
-                Text = _crowd.IsPassing ? Localization.Get(_shelter.IsAlarm.Value ? "Толпа рядом, все прячутся" : "Толпа рядом, прячьтесь") : Localization.Get("Толпа людей через {0}", DecayText.GetTime(hours)),
-                Color = _crowd.IsPassing || hours < UrgentHours ? _config.Bad : _config.Text,
-                Hint = Localization.Get("Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь")
+                Text = _crowd.IsPassing ? Localization.Get("Толпа рядом") : Localization.Get("Толпа через {0}", DecayText.GetTime(hours)),
+                Color = _crowd.IsPassing || hours < UrgentHours ? _config.Bad : _config.Text
             });
         }
 
@@ -98,7 +92,7 @@ namespace Survival {
             _warnings.Add(new WarningLineData {
                 Text = DecayText.Get(steps[0]),
                 Color = steps[0].HoursLeft < UrgentHours ? _config.Bad : _config.Text,
-                Hint = string.Join("\n", steps.Select(DecayText.Get)) + "\n" + Localization.Get(DecayText.GetAdviceKey(steps[0].Kind))
+                Hint = string.Join("\n", steps.Select(DecayText.Get))
             });
         }
     }

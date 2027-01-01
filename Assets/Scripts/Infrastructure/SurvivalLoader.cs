@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using AI.Node.Jobs;
 using CodeBase.Services;
 using LevelGeneration;
@@ -57,7 +56,7 @@ namespace Survival {
             new PartnerLeftPresenter(Single<IPartnerService>(), Single<INetworkService>(), Single<INotificationsService>(), canvas.ExitCore);
             new PartnerReturnPresenter(Single<IPartnerService>(), Single<ITimeScaleService>(), Single<IPlayerSwitchService>(), Single<INotificationsService>(), Single<INetworkService>(), dialog, canvas.transform);
             new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Get<SurvivalUiConfig>()).Init();
-            new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
+            new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>());
             // На нарисованной карте города нет плана, по которому ложится снег
             if (_district != null) {
                 new SkyWeatherView(Single<IWeatherService>(), Single<ILightingService>(), Single<IUpdateService>(), _district, Single<IFogOfWarService>());
@@ -67,17 +66,10 @@ namespace Survival {
         private void RegisterGoals() {
             IConfigsProvider configs = Single<IConfigsProvider>();
             GameClock time = Single<GameClock>();
-            ColonyState colony = new(configs.Get<GoalsConfig>(), Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse, configs.Get<PopulationConfig>().SproutCost, time);
+            ColonyState colony = new(configs.Get<GoalsConfig>(), Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse);
             GoalBook book = _district == null ? null : new GoalBook(configs.Get<GoalsConfig>(), colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), Single<IResearchService>(), time);
-            _services.RegisterSingle<IGoalService>(new GoalService(book, _district == null ? null : CreateStateGoals(configs.Get<GoalsConfig>(), colony, time), Single<INetworkService>(), Single<IUpdateService>(), Single<ISharingService>()));
+            _services.RegisterSingle<IGoalService>(new GoalService(book, Single<INetworkService>(), Single<IUpdateService>(), Single<ISharingService>()));
             _services.RegisterSingle<IGuestService>(new GuestService(configs.Get<PopulationConfig>(), Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>(), _district?.Start, time));
-        }
-
-        private StateGoals CreateStateGoals(GoalsConfig config, ColonyState colony, GameClock time) {
-            HouseSearch houses = new(colony, Single<IRoomService>(), Single<IFogOfWarService>(), _district.Plan.StartHouse);
-            return new StateGoals(config, time,
-                new HomeGoals(config, colony, Single<IWeatherService>(), Single<IRoomService>(), Single<IClimateService>(), Single<IPopulationService>(), Single<ICityDecayService>(), Single<IResearchService>(), houses),
-                new MapGoals(config, colony, Single<IWeatherService>(), Single<IRoomService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), Single<IDenService>(), Single<ISleeperService>(), houses));
         }
 
         private TService Single<TService>() where TService : IService => _services.Single<TService>();

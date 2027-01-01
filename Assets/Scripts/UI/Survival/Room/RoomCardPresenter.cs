@@ -153,7 +153,7 @@ namespace Survival {
             }
 
             notes.AddRange(_anomalies.Anomalies.Where(a => a.IsKnown && (_room.IsOutdoors ? Vector2.Distance(a.Center, _cell) <= a.Radius : IsInRoom(a.Center)))
-                .Select(a => Localization.Get(_anomalies.GetName(a.Type)) + ": " + Localization.Get(_anomalies.GetDescription(a.Type))));
+                .Select(a => Localization.Get(_anomalies.GetName(a.Type))));
             return notes;
         }
 
@@ -171,7 +171,7 @@ namespace Survival {
         private string GetPeople() {
             int people = ActiveObjects<AI.Settler>.All.Count(s => IsInRoom(s.PosOnGrid));
             int beds = ActiveObjects<Bed>.All.Count(b => IsInRoom(Vector2Int.RoundToInt(b.transform.position)));
-            return Localization.Get("сейчас здесь: {0}, спальных мест: {1}", people, beds);
+            return Localization.Get("здесь {0}, постелей {1}", people, beds);
         }
 
         private bool IsInRoom(Vector2Int cell) => _rooms.Get(cell) == _room;

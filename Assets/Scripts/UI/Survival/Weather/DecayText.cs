@@ -21,15 +21,6 @@ namespace Survival {
             };
         }
 
-        public static string GetAdviceKey(NetworkKind kind) {
-            return kind switch {
-                NetworkKind.HighVoltage or NetworkKind.MidVoltage or NetworkKind.LowVoltage => "Роботам понадобится свой ток: генератор и зарядные места",
-                NetworkKind.Heat or NetworkKind.HotWater => "Растениям понадобится своё тепло: печка, занавес в проём, утеплённые окна",
-                NetworkKind.Gas or NetworkKind.Lighting or NetworkKind.Telecom or NetworkKind.Sewer or NetworkKind.Storm => "Проживём и без этого",
-                _ => "Растениям понадобится запас воды: наполните баки и кулеры"
-            };
-        }
-
         public static string GetTime(float hours) {
             return hours >= 2f * HoursInDay ? Localization.Get("{0} дн", Mathf.FloorToInt(hours / HoursInDay)) : Localization.Get("{0} ч", Mathf.Max(1, Mathf.RoundToInt(hours)));
         }

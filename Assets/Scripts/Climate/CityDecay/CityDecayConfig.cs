@@ -23,10 +23,6 @@ namespace Survival {
         [field: SerializeField]
         [field: Tooltip("На сколько часов событие может сдвинуться в обе стороны, чтобы партии не были одинаковыми")]
         public float SpreadHours { get; private set; } = 4f;
-
-        [field: SerializeField]
-        [field: Tooltip("За сколько часов предупреждают")]
-        public float WarningHours { get; private set; } = 14f;
     }
 
     [Serializable]

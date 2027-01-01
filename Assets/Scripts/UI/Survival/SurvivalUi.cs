@@ -18,7 +18,7 @@ namespace Survival {
             NameLensButtons();
             MoodConfig mood = Single<IConfigsProvider>().Get<MoodConfig>();
             new StoveWarning(Single<IWarningsService>(), Single<IResourceManager>());
-            new JellyWarning(Single<IWarningsService>(), Single<ArtifactService>(), Single<IResourceManager>(), Single<IStorageService>());
+            new JellyWarning(Single<IWarningsService>(), Single<IResourceManager>(), Single<IStorageService>());
             new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<IGoalService>(), Single<IPopulationService>());
 
             SurvivalUiView view = Object.Instantiate(_config.View, _canvas.transform, false);
@@ -29,9 +29,8 @@ namespace Survival {
             IUpdateService update = Single<IUpdateService>();
             new WeatherPresenter(view.Weather, _config, Single<IWeatherService>(), Single<ICityDecayService>(), Single<ICrowdService>(), Single<IShelterService>(), Single<INetworkService>(), update);
             IConfigsProvider configs = Single<IConfigsProvider>();
-            GoalPing ping = GoalPing.Create(configs.Get<FogOfWarConfig>().ExploreMarkPrefab.sprite, configs.Get<DenConfig>().MarkMaterial);
-            new GoalsPresenter(view.Goals, _config, Single<IGoalService>(), Single<INetworkService>(), Single<ICameraMovementService>(), ping, update);
-            new MoodPresenter(view.Mood, _config, mood, Single<IMoodService>(), Single<IHealthService>(), Single<IWoundService>(), Single<ITraitService>(), Single<ISelectionService>(), Single<INetworkService>(), update);
+            new GoalsPresenter(view.Goals, _config, Single<IGoalService>(), Single<INetworkService>(), update);
+            new MoodPresenter(view.Mood, _config, Single<IMoodService>(), Single<IHealthService>(), Single<IWoundService>(), Single<ITraitService>(), Single<ISelectionService>(), Single<INetworkService>(), update);
             new RoomCardPresenter(view.RoomCard, _config, new RoomHighlight(_config.LensMaterial, Single<IFogOfWarService>()), Single<IRoomService>(), Single<IClimateService>(), Single<IInputService>(),
                 Single<ISelectionService>(), Single<INetworkService>(), Single<IFogOfWarService>(), Single<IOverlayService>(), Single<IDenService>(), Single<IAnomalyService>(), _canvas.PanelTogglesView.Toggles.Values, update);
             new WorkTablePresenter(view.WorkTable, _config, mood, _canvas.PanelTogglesView.Toggles[PanelType.Priorities], Single<IWorkPriorityService>(), Single<IMoodService>(), Single<ISettlersService>(),
@@ -43,14 +42,14 @@ namespace Survival {
         private void NameLensButtons() {
             foreach ((OverlayType type, UnityEngine.UI.Toggle toggle) in _canvas.OverlaysView.Toggles) {
                 toggle.gameObject.AddComponent<HintTarget>().Set(Localization.Get(type switch {
-                    OverlayType.Electricity => "Показать провода",
-                    OverlayType.Plumbing => "Показать водопровод",
-                    OverlayType.Heating => "Показать отопление",
-                    OverlayType.Sewer => "Показать стоки",
-                    OverlayType.Gas => "Показать газ",
-                    OverlayType.Telecom => "Показать связь",
-                    OverlayType.Temperature => "Температура комнат: где тепло растениям, где прохладно роботам",
-                    _ => "Влажность комнат: где сыро растениям, где сухо роботам"
+                    OverlayType.Electricity => "Провода",
+                    OverlayType.Plumbing => "Водопровод",
+                    OverlayType.Heating => "Отопление",
+                    OverlayType.Sewer => "Стоки",
+                    OverlayType.Gas => "Газ",
+                    OverlayType.Telecom => "Связь",
+                    OverlayType.Temperature => "Температура",
+                    _ => "Влажность"
                 }));
             }
         }

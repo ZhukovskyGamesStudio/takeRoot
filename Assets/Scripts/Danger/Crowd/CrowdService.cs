@@ -98,7 +98,7 @@ namespace Survival {
         }
 
         private void ShowPassing(bool isPassing) {
-            _passing.Show(isPassing ? Localization.Get("Толпа идёт. Сидите тихо, она пройдёт мимо") : null, "Затаитесь: клавиша X", _entry);
+            _passing.Show(isPassing ? Localization.Get("Толпа идёт. Сидите тихо, она пройдёт мимо") : null, _entry);
         }
 
         // Человек, поставленный в сцену ещё для нарисованной карты: в городе они ходят по своим привычкам.
@@ -158,7 +158,7 @@ namespace Survival {
 
             if (!_isWarned && left <= _config.WarningHours) {
                 _isWarned = true;
-                _news.Tell("Заберите своих с улицы и занавесьте проёмы. Когда толпа подойдёт, нажмите «Затаиться»", NotificationType.Warning, "Через {0} ч мимо пройдёт толпа великанов. Спрячьтесь, погасите свет и не шумите", Mathf.CeilToInt(left));
+                _news.Tell(NotificationType.Warning, "Через {0} ч мимо пройдёт толпа великанов. Спрячьтесь, погасите свет и не шумите", Mathf.CeilToInt(left));
             }
 
             if (left > 0f) {
@@ -241,7 +241,7 @@ namespace Survival {
             _passes++;
             ShowPassing(false);
             bool isUnharmed = _senses.Hurts == _hurtsBefore;
-            _news.Tell(isUnharmed ? "Можно выходить: на дороге могли остаться вещи" : "Раненых лечат на станции ухода", NotificationType.Info, isUnharmed ? "Толпа прошла мимо и никого не заметила" : "Толпа прошла. Осмотрите раненых");
+            _news.Tell(NotificationType.Info, isUnharmed ? "Толпа прошла мимо и никого не заметила" : "Толпа прошла. Осмотрите раненых");
             Plan();
             Passed?.Invoke(isUnharmed);
             _sharing.Tell(PassedKey, w => w.Write(isUnharmed));
