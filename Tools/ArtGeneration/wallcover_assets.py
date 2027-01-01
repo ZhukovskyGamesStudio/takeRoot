@@ -62,7 +62,7 @@ CLASHES = {
     "white": (FLORAL + TILED, ()), "cherry": (FLORAL + TILED + ("check_blue", "garland_cream"), ()), "beige": (TILED + ("leaves_beige",), ()),
     "blue": (TILED + ("daisies_yellow", "daisies_green", "stripes_yellow", "check_green", "check_yellow"), (TERRACOTTA,)), "green": (TILED + ("check_blue", "stripes_blue"), (TERRACOTTA,)),
     "metro": (TILED, ()), "mosaic": (TILED + ("leaves_beige", "check_green"), ()), "border": (TILED + ("teapots_yellow",), ()), "plastic": ((), ()),
-    "glass": (("check_blue", "stripes_blue"), (LINO_NINETIES, METLAKH_BROWN, TERRACOTTA)), "stone": (("check_green",), (LINO_NINETIES, METLAKH_BROWN)),
+    "glass": (("check_blue", "stripes_blue"), (LINO_NINETIES, METLAKH_BROWN, TERRACOTTA)), "stone": (("check_green", "paint_grey"), (LINO_NINETIES, METLAKH_BROWN)),
 }
 APRON_ASSETS = f"{STYLES}/Aprons"
 
