@@ -27,9 +27,9 @@ namespace Survival {
             _services.RegisterSingle<IPipeLeakService>(new PipeLeakService(configs.Get<ClimateConfig>(), Single<IClimateService>(), Single<IRoomService>(), Single<IWeatherService>(), Single<INetworkService>(),
                 Single<ISettlersService>(), Single<IHouseSwitchService>(), Single<INotificationsService>(), Single<IUpdateService>(), _district?.Utilities));
             new MoodLoader(_services, _district?.Plan).RegisterServices();
-            _services.RegisterSingle<ILootService>(new LootService(configs.Get<LootConfig>(), Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), _district?.Plan));
+            _services.RegisterSingle<ILootService>(new LootService(configs.Get<LootConfig>(), Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), Single<ISharingService>(), _district?.Plan));
             new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
-                Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()));
+                Single<IJobCommandsInputHandlerService>(), new OrderReach(Single<IPathfindService>(), Single<ISettlersService>()), Single<ISharingService>());
             new SqueezeOut(Single<IUpdateService>(), Single<IGridService>(), Single<IPathfindService>(), Single<INetworkService>());
             _services.RegisterSingle<IPopulationService>(new PopulationService(configs.Get<PopulationConfig>(), Single<INetworkService>()));
             _services.RegisterSingle<ISleeperService>(new SleeperService(configs.Get<PopulationConfig>(), _district?.Plan, Single<IRoomService>(), Single<IGridService>()));

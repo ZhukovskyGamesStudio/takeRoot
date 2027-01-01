@@ -33,10 +33,28 @@ public class Health : NetworkBehaviour {
     public void TakeDamage(float damage) {
         currentHealth = Mathf.Max(0f, currentHealth - damage);
         OnHealthChanged?.Invoke(currentHealth);
+        SyncHealthClientRpc(currentHealth);
+    }
+
+    [ClientRpc]
+    private void SyncHealthClientRpc(float health) {
+        if (!IsHost) {
+            currentHealth = health;
+            OnHealthChanged?.Invoke(health);
+        }
+    }
+
+    // Сам предмет у второго игрока убирает сеть, здесь только то, что меняется вокруг него
+    [ClientRpc]
+    private void DieClientRpc() {
+        if (!IsHost) {
+            OnDeath?.Invoke();
+        }
     }
 
     public void Die() {
         OnDeath?.Invoke();
+        DieClientRpc();
         _grid.FreeTiles();
         if (TryGetComponent(out BreakableDoor door)) {
             door.Break();

@@ -4,6 +4,9 @@ using System.Linq;
 using UnityEngine;
 
 public class ResearchService : IResearchService {
+    private const string StateKey = "research", SelectKey = "select research";
+
+    private readonly ISharingService _sharing;
     private ResearchSaveData _researchSaveData;
     private ResearchConfig _researchConfig;
     private List<ResearchStation> _researchStations = new List<ResearchStation>();
@@ -13,12 +16,43 @@ public class ResearchService : IResearchService {
     public Action OnResearchFinished { get; set; }
     public bool HasStation => _researchStations.Count > 0;
 
-    public ResearchService(IConfigsProvider configsProvider) {
+    public ResearchService(IConfigsProvider configsProvider, ISharingService sharing) {
+        _sharing = sharing;
         _researchConfig = configsProvider.Get<ResearchConfig>();
 
         CreateMockResearchData();
         LoadResearchData();
         UpdateResearchable();
+
+        _sharing.Share(StateKey, WriteState, ReadState);
+        _sharing.Answer(SelectKey, (_, reader) => StartResearch((Research)reader.ReadInt32()));
+    }
+
+    private void WriteState(SharedWriter writer) {
+        writer.Write((int)_researchSaveData.CurrentResearch);
+        foreach (ResearchData research in _researchConfig.Researches) {
+            writer.Write(_researchSaveData.ResearchProgress[research.Id]);
+        }
+    }
+
+    private void ReadState(SharedReader reader) {
+        // Сам выбор идёт сетевой переменной и может чуть отстать, столы без него покажут прошлое исследование
+        if ((Research)reader.ReadInt32() != _researchSaveData.CurrentResearch) {
+            reader.MarkIncomplete();
+        }
+
+        bool isFinished = false;
+        foreach (ResearchData research in _researchConfig.Researches) {
+            bool wasResearched = IsResearched(research.Id);
+            _researchSaveData.ResearchProgress[research.Id] = reader.ReadInt32();
+            isFinished |= !wasResearched && IsResearched(research.Id);
+        }
+
+        UpdateResearchable();
+        UpdateStationsData();
+        if (isFinished) {
+            OnResearchFinished?.Invoke();
+        }
     }
 
     public bool IsResearched(Research research) {
@@ -46,7 +80,9 @@ public class ResearchService : IResearchService {
         return _researchSaveData;
     }
 
-    public void SelectResearch(Research research) {
+    public void SelectResearch(Research research) => _sharing.Ask(SelectKey, w => w.Write((int)research));
+
+    private void StartResearch(Research research) {
         if (_researchSaveData.ResearchProgress[research] == _researchData[research].Price) return;
         if (!_researchData[research].Researchable) return;
         NetworkDataHolder.Instance.ResearchNetworkData.SelectResearch(research);

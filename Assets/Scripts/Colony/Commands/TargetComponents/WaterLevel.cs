@@ -14,13 +14,15 @@ public class WaterLevel : NetworkBehaviour {
     [SerializeField]
     private Progress _linkedProgress;
 
+    private RoughLevel _sent;
+
     public bool EnoughWater => Mathf.Approximately(CurrentWater.Value, maxWater);
 
     [ServerRpc]
     public void DryServerRpc(float amount) {
         CurrentWater.Value -= amount;
         TryUpdateLinkedProgress();
-        SyncWaterClientRpc(CurrentWater.Value);
+        Sync();
     }
 
     [ServerRpc]
@@ -28,8 +30,13 @@ public class WaterLevel : NetworkBehaviour {
         CurrentWater.Value += amount;
         CurrentWater.Value = Math.Clamp(CurrentWater.Value, 0, maxWater);
         TryUpdateLinkedProgress();
+        Sync();
+    }
 
-        SyncWaterClientRpc(CurrentWater.Value);
+    private void Sync() {
+        if (_sent.TrySend(CurrentWater.Value, maxWater)) {
+            SyncWaterClientRpc(CurrentWater.Value);
+        }
     }
 
     [ClientRpc]

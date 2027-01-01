@@ -30,7 +30,8 @@ public class ResourcesManager : IResourceManager {
         ResourcesPrefabs = _config.ResourcesPrefabs;
     }
 
-    public IEnumerable<Resource> ResourcesOnGround => ExistingResourcesOnGround.Values;
+    // Кучи по клеткам раскладывает хост, у второго игрока они появляются из сети
+    public IEnumerable<Resource> ResourcesOnGround => _networkService.IsHost ? ExistingResourcesOnGround.Values : ActiveObjects<Resource>.All;
 
     public void SpawnResource(Vector3 at, ResourceType type, int amount) {
         Resource prefab = GetPrefabByType(type);
@@ -100,9 +101,9 @@ public class ResourcesManager : IResourceManager {
     //TODO optimize this
     public Dictionary<ResourceType, int> TotalResources() {
         Dictionary<ResourceType, int> totalResources = new();
-        foreach (KeyValuePair<Vector3, Resource> resource in ExistingResourcesOnGround) {
-            if (!totalResources.TryAdd(resource.Value.Type, resource.Value.Amount)) {
-                totalResources[resource.Value.Type] += resource.Value.Amount;
+        foreach (Resource resource in ResourcesOnGround) {
+            if (!totalResources.TryAdd(resource.Type, resource.Amount)) {
+                totalResources[resource.Type] += resource.Amount;
             }
         }
 

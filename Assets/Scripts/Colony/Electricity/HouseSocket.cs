@@ -12,6 +12,7 @@ public class HouseSocket : MonoBehaviour, IChargingPlace {
 
     // Наискосок от розетки или дальше: вплотную робот закрывает собой и её, и кабель
     private const float ClearViewDistance = 1.4f;
+    private const string CableKey = "socket cable";
 
     [SerializeField]
     private LineRenderer _line;
@@ -76,12 +77,39 @@ public class HouseSocket : MonoBehaviour, IChargingPlace {
     }
 
     public void Connect(AI.Settler settler) {
-        _connected = settler;
+        ShowCable(settler);
+        TellCable(settler);
     }
 
     public void Disconnect() {
-        _connected = null;
-        _cable.Hide();
+        ShowCable(null);
+        TellCable(null);
+    }
+
+    private void ShowCable(AI.Settler settler) {
+        _connected = settler;
+        if (settler == null) {
+            _cable.Hide();
+        }
+    }
+
+    // Розетка в сети не живёт, второй игрок находит её по месту
+    private void TellCable(AI.Settler settler) {
+        ServiceLocator.Container.Single<ISharingService>().Tell(CableKey, writer => {
+            writer.Write(Position);
+            writer.WriteReference(settler);
+        });
+    }
+
+    public static void ListenToCables(ISharingService sharing) {
+        sharing.Listen(CableKey, reader => {
+            Vector2 position = reader.ReadPosition();
+            AI.Settler settler = reader.ReadReference<AI.Settler>();
+            HouseSocket socket = ActiveObjects<IChargingPlace>.All.OfType<HouseSocket>().FirstOrDefault(s => (s.Position - position).sqrMagnitude < 0.01f);
+            if (socket != null && !reader.IsIncomplete) {
+                socket.ShowCable(settler);
+            }
+        });
     }
 
     // Ток приходит с улицы, он не кончается

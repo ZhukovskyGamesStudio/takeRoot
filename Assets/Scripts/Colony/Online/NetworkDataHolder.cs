@@ -51,6 +51,11 @@ public class NetworkDataHolder : NetworkBehaviour {
         return NetworkManager.Singleton.IsHost ? Instance.MainGameNetworkData.ClientRace.Value : Instance.MainGameNetworkData.HostRace.Value;
     }
 
+    // Чья это просьба. Сам хост просит и за поселенцев второго игрока, а в соло за обе расы, поэтому ему верим на слово
+    public static Race GetRaceOf(ServerRpcParams rpc, Race claimed) {
+        return rpc.Receive.SenderClientId == NetworkManager.ServerClientId ? claimed : Instance.MainGameNetworkData.ClientRace.Value;
+    }
+
     // Оба игрока строят город сами, по сети идут только его номер и клетка
     [ClientRpc]
     public void SelectCellClientRpc(int citySeed, Vector2Int cell) {
@@ -79,7 +84,8 @@ public class NetworkDataHolder : NetworkBehaviour {
     }
 
     [ServerRpc(RequireOwnership = false)]
-    public void OrderExploreServerRpc(Race race, Vector2Int cell) {
+    public void OrderExploreServerRpc(Race race, Vector2Int cell, ServerRpcParams rpc = default) {
+        race = GetRaceOf(rpc, race);
         if (ServiceLocator.Container.Single<IExplorationService>().TryAddOrder(race, cell)) {
             ShowExploreMarkClientRpc(race, cell);
         } else {
@@ -93,7 +99,8 @@ public class NetworkDataHolder : NetworkBehaviour {
     }
 
     [ServerRpc(RequireOwnership = false)]
-    public void CancelExploreServerRpc(Race race, Vector2Int cell) {
+    public void CancelExploreServerRpc(Race race, Vector2Int cell, ServerRpcParams rpc = default) {
+        race = GetRaceOf(rpc, race);
         if (ServiceLocator.Container.Single<IExplorationService>().RemoveOrder(race, cell)) {
             HideExploreMarkClientRpc(race, cell);
         }

@@ -66,13 +66,14 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<INetworkService>(new NetworkService(_networkDataHolder));
         SharingService sharing = new(_services.Single<INetworkService>(), _services.Single<IUpdateService>());
         _services.RegisterSingle<ISharingService>(sharing);
+        HouseSocket.ListenToCables(sharing);
         _services.RegisterSingle<IPartnerService>(new PartnerService(_services.Single<INetworkService>(), sharing));
         _services.RegisterSingle<IInputService>(new InputService(_services.Single<IUpdateService>()));
         _services.RegisterSingle<ICoroutineRunner>(_coroutineRunner);
         _services.RegisterSingle<IPathfindService>(new MockPathfindService());
         _services.RegisterSingle<IIdentifierService>(new IdentifierService());
         _services.RegisterSingle<IAsyncRunner>(new UniTaskAsyncRunner());
-        _services.RegisterSingle<IResearchService>(new ResearchService(_services.Single<IConfigsProvider>()));
+        _services.RegisterSingle<IResearchService>(new ResearchService(_services.Single<IConfigsProvider>(), sharing));
         _services.RegisterSingle<ICameraMovementService>(new CameraMovementService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>()));
         _services.RegisterSingle<IFarmingService>(new FarmingService(_services.Single<IUpdateService>(), _services.Single<IConfigsProvider>(),
             _services.Single<IInputService>(), _services.Single<INetworkService>()));
@@ -112,7 +113,7 @@ public class ServiceLocatorLoader_Main {
         
         _services.RegisterSingle<IOccurenceService>(
             new OccurenceService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<INetworkService>()));
-        _services.RegisterSingle<INotificationsService>(new NotificationsService(_services.Single<IOccurenceService>()));
+        _services.RegisterSingle<INotificationsService>(new NotificationsService(_services.Single<IOccurenceService>(), _services.Single<INetworkService>()));
         _services.RegisterSingle<IWarningsService>(new WarningsService(_services.Single<IUpdateService>(), _services.Single<INotificationsService>(),
             _services.Single<INetworkService>(), _services.Single<ISettlersService>(), _services.Single<IStorageService>(),
             _services.Single<IResourceManager>(), _services.Single<IBuildingService>(), _services.Single<IResearchService>()));
