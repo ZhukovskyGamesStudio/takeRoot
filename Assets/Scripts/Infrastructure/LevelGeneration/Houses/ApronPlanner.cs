@@ -30,5 +30,11 @@ namespace LevelGeneration {
                 yield return run.Value;
             }
         }
+
+        // Окно стоит у самого края гарнитура: сбоку от него осталась бы полоска у́же плитки, поэтому фартук кончается за рамой
+        public static bool EndsBehindWindow(HousePlan plan, RectInt run, int x) {
+            return plan.Windows.Any(w => w.Position.y == run.y
+                && (w.Position.x <= run.xMin && x < w.Position.x + WindowPlan.Width - 1 || w.Position.x + WindowPlan.Width >= run.xMax && x > w.Position.x));
+        }
     }
 }

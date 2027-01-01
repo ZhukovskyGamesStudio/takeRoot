@@ -40,9 +40,9 @@ STYLE_FINISHES = {
     "Beige": dict(living=("leaves_beige", "damask_beige", "linen_sand"), bedroom=("paint_warm", "damask_rose", "garland_cream"), kitchen=("linen_sand", "paint_warm", "leaves_beige"),
                   hall=("border_peach", "linen_sand", "leaves_beige"), bathroom=("tiles_sand", "tiles_full_peach", "mosaic_sand"), toilet=("paint_warm", "linen_sand"), kids=("kids_bears", "kids_stars"),
                   washable=("vinyl_cream", "tiles_sand"), aprons=("border", "mosaic", "beige", "metro")),
-    "Rental": dict(living=("stripes_yellow", "damask_beige", "garland_cream"), bedroom=("flowers_cream", "garland_blue", "daisies_yellow"), kitchen=("check_blue", "stripes_yellow", "daisies_yellow", "vinyl_blue"),
+    "Rental": dict(living=("stripes_yellow", "damask_beige", "garland_cream"), bedroom=("flowers_cream", "garland_blue", "daisies_yellow"), kitchen=("check_blue", "stripes_yellow", "daisies_yellow", "linen_sand"),
                    hall=("stripes_brown", "paint_warm"), bathroom=("tiles_blue", "tiles_half_white", "bath_paint_blue"), toilet=PAINTED_BATH, kids=("kids_clouds", "daisies_yellow"),
-                   washable=("vinyl_blue", "kitchen_green"), aprons=("white", "blue", "plastic", "border")),
+                   washable=("vinyl_blue", "kitchen_green"), aprons=("white", "beige", "plastic", "border")),
     "Mint": dict(living=("paint_mint", "damask_green", "linen_sand"), bedroom=("stripes_sage", "linen_sage", "twigs_white"), kitchen=("check_green", "paint_mint", "daisies_green", "linen_sand"),
                  hall=("paint_mint", "paint_white", "linen_sand"), bathroom=("tiles_green", "tiles_half_green", "tiles_full_white"), toilet=("paint_mint", "bath_paint_green"), kids=("kids_clouds", "kids_bears"),
                  washable=("vinyl_cream", "tiles_green"), aprons=("metro", "plastic", "white", "glass")),
@@ -60,9 +60,9 @@ TILED = "vinyl_blue", "vinyl_cream"
 LINO_NINETIES, METLAKH_BROWN, TERRACOTTA = 22, 50, 54
 CLASHES = {
     "white": (FLORAL + TILED, ()), "cherry": (FLORAL + TILED + ("check_blue", "garland_cream"), ()), "beige": (TILED + ("leaves_beige",), ()),
-    "blue": (TILED + ("daisies_yellow", "daisies_green", "stripes_yellow", "check_green", "check_yellow"), (TERRACOTTA,)), "green": (TILED + ("check_blue", "stripes_blue"), (TERRACOTTA,)),
-    "metro": (TILED, ()), "mosaic": (TILED + ("leaves_beige", "check_green"), ()), "border": (TILED + ("teapots_yellow",), ()), "plastic": ((), ()),
-    "glass": (("check_blue", "stripes_blue"), (LINO_NINETIES, METLAKH_BROWN, TERRACOTTA)), "stone": (("check_green", "paint_grey"), (LINO_NINETIES, METLAKH_BROWN)),
+    "blue": (TILED + ("daisies_yellow", "daisies_green", "stripes_yellow", "check_green", "check_yellow", "check_blue", "stripes_blue"), (TERRACOTTA,)), "green": (TILED + ("check_blue", "stripes_blue", "check_green", "sprigs_green", "daisies_green"), (TERRACOTTA,)),
+    "metro": (TILED, ()), "mosaic": (TILED + ("leaves_beige", "check_green"), ()), "border": (TILED + ("teapots_yellow",), ()), "plastic": (TILED, ()),
+    "glass": (("check_blue", "stripes_blue", "check_green", "paint_mint"), (LINO_NINETIES, METLAKH_BROWN, TERRACOTTA)), "stone": (("check_green", "paint_grey", "paint_white"), (LINO_NINETIES, METLAKH_BROWN)),
 }
 APRON_ASSETS = f"{STYLES}/Aprons"
 

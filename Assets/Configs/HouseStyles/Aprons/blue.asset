@@ -21,4 +21,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6e56fb321e2c408a85e4407d1823e411, type: 2}
   - {fileID: 11400000, guid: d57db4c21c35a02449758355143672ca, type: 2}
   - {fileID: 11400000, guid: 9004a1c930c38e44f9d4633f914b4da0, type: 2}
+  - {fileID: 11400000, guid: 0cadce0e96064aaf8c5df206ceb513a7, type: 2}
+  - {fileID: 11400000, guid: a71c66fc26165444faf8102a310e1f69, type: 2}
   <ClashingFloors>k__BackingField: 36000000

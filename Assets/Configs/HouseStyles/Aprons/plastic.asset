@@ -13,5 +13,7 @@ MonoBehaviour:
   m_Name: plastic
   m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.Apron
   _sheet: {fileID: 2800000, guid: 69bccf5a450d4c16805a22aac05d1c75, type: 3}
-  <ClashingWallpapers>k__BackingField: []
+  <ClashingWallpapers>k__BackingField:
+  - {fileID: 11400000, guid: 3ab3e322423a44afb6999f55b438fc2c, type: 2}
+  - {fileID: 11400000, guid: d50be1327c8146b28b1016b5248930bb, type: 2}
   <ClashingFloors>k__BackingField: 

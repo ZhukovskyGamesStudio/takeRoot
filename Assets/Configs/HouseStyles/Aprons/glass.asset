@@ -16,4 +16,6 @@ MonoBehaviour:
   <ClashingWallpapers>k__BackingField:
   - {fileID: 11400000, guid: 0cadce0e96064aaf8c5df206ceb513a7, type: 2}
   - {fileID: 11400000, guid: a71c66fc26165444faf8102a310e1f69, type: 2}
+  - {fileID: 11400000, guid: d57db4c21c35a02449758355143672ca, type: 2}
+  - {fileID: 11400000, guid: 352fce8d3376480bad28d94972eae357, type: 2}
   <ClashingFloors>k__BackingField: 160000003200000036000000

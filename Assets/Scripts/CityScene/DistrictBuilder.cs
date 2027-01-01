@@ -881,7 +881,9 @@ namespace LevelGeneration {
 
                 foreach (RectInt run in ApronPlanner.GetRuns(plan, room).Where(r => Apron.IsFit(r.width))) {
                     for (int x = 0; x < run.width; x++) {
-                        _aprons.SetTile((Vector3Int)(run.position + Vector2Int.right * x + position), apron.GetTile(run.width, x));
+                        if (!ApronPlanner.EndsBehindWindow(plan, run, run.xMin + x)) {
+                            _aprons.SetTile((Vector3Int)(run.position + Vector2Int.right * x + position), apron.GetTile(run.width, x));
+                        }
                     }
                 }
             }
