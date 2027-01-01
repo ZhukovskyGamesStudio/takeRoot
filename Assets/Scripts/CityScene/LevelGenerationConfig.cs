@@ -28,8 +28,7 @@ namespace LevelGeneration {
         public RoomColors Colors { get; private set; }
 
         [field: SerializeField]
-        [field: Tooltip("Грань между обоями двух комнат, у правого края клетки")]
-        public Wallpaper WallpaperEdge { get; private set; }
+        public WallpaperEdges WallpaperEdges { get; private set; }
 
         [field: SerializeField]
         public ThresholdTiles MetalThreshold { get; private set; }

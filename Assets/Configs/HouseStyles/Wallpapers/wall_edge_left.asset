@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: Lintel
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: b9b5b84f0d71403b916c651b7235f3b5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: e5eff644e3764be29b6eae84dccc8576, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1
@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 13312, guid: 0000000000000000e000000000000000, type: 0}
   m_Name: Wall
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.Tilemaps.Tile
-  m_Sprite: {fileID: 21300000, guid: 9c8e6de7064f4bd788b0f7f6f9dfef5b, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f28b88c4ad7a4b7f82eae6ac312ebd1c, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_Transform:
     e00: 1
@@ -78,7 +78,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6d4d528fb7fde341bd67e2483567c3a, type: 3}
-  m_Name: wall_edge
+  m_Name: wall_edge_left
   m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.Wallpaper
   <Wall>k__BackingField: {fileID: -4417624519636059282}
   <Lintel>k__BackingField: {fileID: -6475185010227884482}

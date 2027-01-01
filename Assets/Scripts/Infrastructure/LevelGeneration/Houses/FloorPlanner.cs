@@ -47,9 +47,12 @@ namespace LevelGeneration {
 
         private static readonly Dictionary<Taste, FloorType[]> Halls = new() {
             { Taste.Dated, new[] { FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile } },
-            { Taste.Ordinary, new[] { FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile, FloorType.LinoSpeckGrey, FloorType.TileTerracotta } },
-            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.Gres } }
+            { Taste.Ordinary, new[] { FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile, FloorType.TileTerracotta } },
+            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite } }
         };
+
+        // Серого здесь нет: рядом с бетоном подъезда прихожая казалась бы его продолжением
+        private static readonly FloorType[] SpareHalls = { FloorType.TileTerracotta, FloorType.MetlakhBrown, FloorType.TileGraphite, FloorType.BoardsBrown };
 
         // С улицы сразу в дом, без подъезда
         private static readonly FloorType[] PrivateHalls = { FloorType.TileTerracotta, FloorType.TileTerracotta, FloorType.BoardsBrown, FloorType.BoardsOchre, FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile };
@@ -178,7 +181,7 @@ namespace LevelGeneration {
                     return living;
                 }
 
-                return isLikeKitchen && halls.All(r => GetClash(kitchen, r) <= SmallClash) ? kitchen : PickOther(Halls[taste], GetAny(Halls), halls, living, kitchen, bathroom);
+                return isLikeKitchen && halls.All(r => GetClash(kitchen, r) <= SmallClash) ? kitchen : PickOther(Halls[taste], SpareHalls, halls, living, kitchen, bathroom);
             }
 
             float GetClash(FloorType floor, RoomPlan room) => matcher.GetClash(floor, room);

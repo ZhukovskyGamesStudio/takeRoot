@@ -871,14 +871,18 @@ namespace LevelGeneration {
                 HangWallpaper(hung[cell], cell + position, lintels.Contains(cell));
             }
 
-            // В проёме боковой стены обои двух комнат встречаются на одной стене: между ними виден её угол
             foreach ((Vector2Int cell, Wallpaper wallpaper) in hung) {
-                Vector2Int next = cell + Vector2Int.right;
-                if (wallpaper != null && hung.TryGetValue(next, out Wallpaper other) && other != null && other != wallpaper) {
-                    bool isLintel = lintels.Contains(cell) || lintels.Contains(next);
-                    _wallpaperEdges.SetTile((Vector3Int)(cell + position), isLintel ? _config.WallpaperEdge.Lintel : _config.WallpaperEdge.Wall);
+                Vector2Int left = cell + Vector2Int.left, right = cell + Vector2Int.right;
+                // В проёме боковой стены обои двух комнат встречаются на одной стене
+                bool isChanging = hung.TryGetValue(right, out Wallpaper other) && other != null && other != wallpaper;
+                Wallpaper edge = wallpaper == null ? null : _config.WallpaperEdges.Get(IsBeyondEnd(left), isChanging || IsBeyondEnd(right));
+                if (edge != null) {
+                    _wallpaperEdges.SetTile((Vector3Int)(cell + position), lintels.Contains(cell) || isChanging && lintels.Contains(right) ? edge.Lintel : edge.Wall);
                 }
             }
+
+            // Стена кончилась: дальше видно комнату за ней
+            bool IsBeyondEnd(Vector2Int cell) => plan.IsFloor(cell) && !hung.ContainsKey(cell);
         }
 
         // Плиты стыкуются на поперечных стенах. Комнаты с балконами на первом этаже того же цвета, что и над ним

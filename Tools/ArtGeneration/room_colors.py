@@ -13,6 +13,8 @@ SCRIPT = "Assets/Scripts/Infrastructure/LevelGeneration/Styles/RoomColors.cs"
 # Светлая кромка в два пикселя и тёмный контур в два, как у срезов стен
 EDGE = "897b60", "897b60", "524739", "524739"
 
+EDGES = "left", "right", "both"
+
 
 def read(path):
     return open(path, encoding="utf-8").read()
@@ -88,17 +90,23 @@ def pairs(text, start, end):
 
 
 def draw_edge():
-    image = Image.new("RGBA", (32, WALLPAPER_HEIGHT))
-    for i, color in enumerate(EDGE):
-        image.paste(rgb(color) + (255,), (28 + i, 0, 29 + i, WALLPAPER_HEIGHT))
-    image.save(f"{WALLPAPERS}/wall_edge.png")
-    image.crop((0, 0, 32, LINTEL_HEIGHT)).save(f"{WALLPAPERS}/wall_edge_lintel.png")
-    wallpaper("wall_edge")
+    for name in EDGES:
+        image = Image.new("RGBA", (32, WALLPAPER_HEIGHT))
+        for i, color in enumerate(EDGE):
+            for x in (28 + i,) * (name != "left") + (3 - i,) * (name != "right"):
+                image.paste(rgb(color) + (255,), (x, 0, x + 1, WALLPAPER_HEIGHT))
+        image.save(f"{WALLPAPERS}/wall_edge_{name}.png")
+        image.crop((0, 0, 32, LINTEL_HEIGHT)).save(f"{WALLPAPERS}/wall_edge_{name}_lintel.png")
+        wallpaper(f"wall_edge_{name}")
 
 
-def connect(field, path):
-    line = f"  <{field}>k__BackingField: {{fileID: 11400000, guid: {guid(path)}, type: 2}}\n"
-    text = re.sub(rf"  <{field}>k__BackingField: .*\n", "", read(CONFIG))
+def reference(path):
+    return f"{{fileID: 11400000, guid: {guid(path)}, type: 2}}"
+
+
+def connect(field, value):
+    line = f"  <{field}>k__BackingField:{value}\n"
+    text = re.sub(rf"  <{field}>k__BackingField:.*\n(?:    .*\n)*", "", read(CONFIG))
     assert "  <MetalThreshold>k__BackingField:" in text
     open(CONFIG, "w", encoding="utf-8", newline="\n").write(text.replace("  <MetalThreshold>k__BackingField:", line + "  <MetalThreshold>k__BackingField:", 1))
 
@@ -127,6 +135,6 @@ if __name__ == "__main__":
     text += entries("Floors", floors) + entries("Wallpapers", walls) + entries("Furniture", furniture) + entries("PlainFurniture", plain)
     open(TARGET, "w", encoding="utf-8", newline="\n").write(text)
     copy_meta(f"{STYLES}/Floors/concrete.asset", TARGET)
-    connect("Colors", TARGET)
-    connect("WallpaperEdge", f"{STYLES}/Wallpapers/wall_edge.asset")
+    connect("Colors", " " + reference(TARGET))
+    connect("WallpaperEdges", "".join(f"\n    {n.capitalize()}: {reference(f'{STYLES}/Wallpapers/wall_edge_{n}.asset')}" for n in EDGES))
     print(len(floors), "полов,", len(walls), "обоев,", len(furniture), "и", len(plain), "рисунков мебели")
