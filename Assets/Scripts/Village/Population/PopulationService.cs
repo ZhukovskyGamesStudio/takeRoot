@@ -70,14 +70,14 @@ namespace Survival {
         }
 
         public AI.Settler SpawnGuest(Subrace subrace, Vector2Int cell) {
-            AI.Settler guest = _network.InstantiateAndSpawn(_config.Get(subrace).Prefab.GetComponent<AI.Settler>(), new Vector3(cell.x, cell.y), s => s.SetGuest(true));
+            AI.Settler guest = _network.InstantiateAndSpawn(_config.Get(subrace).Prefab.GetComponent<AI.Settler>(), new Vector3(cell.x, cell.y), s => s.ComeAsGuest());
             GiveName(guest);
             return guest;
         }
 
         public void Accept(AI.Settler guest) {
             guest.VisitPlace = null;
-            guest.SetGuest(false);
+            guest.StopBeingGuest();
             Announce(guest, SettlerOrigin.Guest);
         }
 

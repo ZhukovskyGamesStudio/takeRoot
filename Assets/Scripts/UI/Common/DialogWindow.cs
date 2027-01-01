@@ -9,7 +9,7 @@ public class DialogWindow : MonoBehaviour {
     private const float Margins = 204f, ButtonGap = 20f, SideMargin = 60f, MinHeight = 320f, ButtonBottom = 66f, AsideMinHeight = 230f;
 
     // Левее ленты уведомлений и над инструментами
-    private static readonly Vector2 AsidePlace = new(-450f, 140f);
+    private static readonly Vector2 AsidePlace = new(-530f, 140f);
 
     [SerializeField]
     private RectTransform _window;

@@ -55,10 +55,18 @@ namespace AI {
         // Все части на месте, поселенец живёт
         public bool IsReady => _isInited;
 
-        public void SetGuest(bool isGuest) => _isGuest.Value = isGuest;
+        // До появления в сети переменная ещё не пишется, её ставит OnNetworkSpawn
+        private bool _comesAsGuest;
+
+        public void ComeAsGuest() => _comesAsGuest = true;
+        public void StopBeingGuest() => _isGuest.Value = false;
 
         public override void OnNetworkSpawn() {
             base.OnNetworkSpawn();
+            if (_comesAsGuest) {
+                _isGuest.Value = true;
+            }
+
             _isGuest.OnValueChanged += OnGuestChanged;
             Enlist();
         }
