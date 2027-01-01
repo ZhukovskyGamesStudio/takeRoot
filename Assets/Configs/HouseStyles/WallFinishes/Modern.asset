@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d33dad1bb034422e9ad9de3fa53d882b, type: 3}
+  m_Name: Modern
+  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.WallFinishes
+  _rooms:
+  - Room: 1
+    Wallpapers:
+    - {fileID: 11400000, guid: 8985b2a41f5c4850b5f2946a31a74c6e, type: 2}
+    - {fileID: 11400000, guid: 87a4c51f4ada4110951db598bfb6181f, type: 2}
+    - {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
+    InPrivateHouses: []
+  - Room: 3
+    Wallpapers:
+    - {fileID: 11400000, guid: 1b4c1aca78eb47d1b968022d894b915e, type: 2}
+    - {fileID: 11400000, guid: ae479e6a9bfb4c0a8c68551093f17989, type: 2}
+    - {fileID: 11400000, guid: c54b9d3288b14259a60709dbe9784c34, type: 2}
+    InPrivateHouses: []
+  - Room: 2
+    Wallpapers:
+    - {fileID: 11400000, guid: 9c86c85f0668b404a8cd74eca495d4f0, type: 2}
+    - {fileID: 11400000, guid: 3ab3e322423a44afb6999f55b438fc2c, type: 2}
+    InPrivateHouses: []
+  - Room: 0
+    Wallpapers:
+    - {fileID: 11400000, guid: 87a4c51f4ada4110951db598bfb6181f, type: 2}
+    - {fileID: 11400000, guid: 43fdf333d6104573ba3be7a02cbef303, type: 2}
+    - {fileID: 11400000, guid: 5fd29b9df12d4639b76bfc9df0e828c6, type: 2}
+    InPrivateHouses: []
+  - Room: 5
+    Wallpapers:
+    - {fileID: 11400000, guid: 9c86c85f0668b404a8cd74eca495d4f0, type: 2}
+    - {fileID: 11400000, guid: 956b81a5510845d2bc0b008457dbbef8, type: 2}
+    - {fileID: 11400000, guid: c59065dac1af438b8ff6a321b823db13, type: 2}
+    InPrivateHouses: []
+  - Room: 250
+    Wallpapers:
+    - {fileID: 11400000, guid: 43fdf333d6104573ba3be7a02cbef303, type: 2}
+    - {fileID: 11400000, guid: c54b9d3288b14259a60709dbe9784c34, type: 2}
+    InPrivateHouses: []
+  - Room: 4
+    Wallpapers:
+    - {fileID: 11400000, guid: 8985b2a41f5c4850b5f2946a31a74c6e, type: 2}
+    - {fileID: 11400000, guid: 87a4c51f4ada4110951db598bfb6181f, type: 2}
+    - {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
+    InPrivateHouses: []
+  - Room: 7
+    Wallpapers:
+    - {fileID: 11400000, guid: 238439255a8148409ad9da15712369b3, type: 2}
+    - {fileID: 11400000, guid: 01c24748649f499dab91190c83641ae7, type: 2}
+    InPrivateHouses: []
+  - Room: 11
+    Wallpapers:
+    - {fileID: 11400000, guid: ca2824db9afc43278a8965241213cd10, type: 2}
+    - {fileID: 11400000, guid: 5467162165fe46eca3a294ea193449c5, type: 2}
+    InPrivateHouses: []
+  <Kids>k__BackingField:
+  - {fileID: 11400000, guid: 3a9d9f4d363e4d5aa0ee428fa31ed605, type: 2}
+  - {fileID: 11400000, guid: 5fd29b9df12d4639b76bfc9df0e828c6, type: 2}

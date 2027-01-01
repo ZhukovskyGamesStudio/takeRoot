@@ -25,6 +25,7 @@ MonoBehaviour:
       Value: {fileID: 0}
     - Key: 7
       Value: {fileID: 0}
+  <WallFinishes>k__BackingField: {fileID: 11400000, guid: acc14c6e282748d4aa23e8df47cc246f, type: 2}
   _floor: {fileID: 11400000, guid: 6345ea18d30752c408df5eaf39913fac, type: 2}
   _roomFloors:
     _serializedList:

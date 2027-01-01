@@ -15,6 +15,7 @@ MonoBehaviour:
   _wallpaper: {fileID: 11400000, guid: 8f52d4cd1e99d7d49a787c9c9e9ef358, type: 2}
   _roomWallpapers:
     _serializedList: []
+  <WallFinishes>k__BackingField: {fileID: 11400000, guid: 625cc5701be24cc3990e11bcde50e627, type: 2}
   _floor: {fileID: 11400000, guid: 753885a443fc42c99a099d5153b07fa6, type: 2}
   _roomFloors:
     _serializedList: []

@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-3368430511757296118
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Lintel
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 341c50a649b245c58df4c73a2402b8ae, type: 3}
+  - {fileID: 21300000, guid: 4646698f339b4c4b909a60159dc221c0, type: 3}
+  - {fileID: 21300000, guid: 962b9f80371645f2bf4fa56f1feafe3d, type: 3}
+  - {fileID: 21300000, guid: 2df39385a9e04851902351f25f31a4ef, type: 3}
+  - {fileID: 21300000, guid: d4511a2a802946f9ab6c5803c2672b38, type: 3}
+  _width: 5
+--- !u!114 &-693911672158957606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cc5020940b727b458b7baaf5dd90bc9, type: 3}
+  m_Name: Wall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.PatternTile
+  _sprites:
+  - {fileID: 21300000, guid: 8a94c3a6ed7a4bc18b52aac7fdb5e862, type: 3}
+  - {fileID: 21300000, guid: 34999425faf843eda17bc9490d292370, type: 3}
+  - {fileID: 21300000, guid: 93473e603187431dbd5ff563d7dc16ef, type: 3}
+  - {fileID: 21300000, guid: f0611852b848460d98ab1b01369e1567, type: 3}
+  - {fileID: 21300000, guid: cc955a8eeeb843a68f6cdaac5183a1c9, type: 3}
+  _width: 5
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6d4d528fb7fde341bd67e2483567c3a, type: 3}
+  m_Name: tiles_full_blue
+  m_EditorClassIdentifier: Assembly-CSharp::LevelGeneration.Wallpaper
+  <Wall>k__BackingField: {fileID: -693911672158957606}
+  <Lintel>k__BackingField: {fileID: -3368430511757296118}
+  <UpperWall>k__BackingField: {fileID: 0}
+  <UpperLintel>k__BackingField: {fileID: 0}

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d33dad1bb034422e9ad9de3fa53d882b, type: 3}
+  m_Name: EntranceNew
+  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.WallFinishes
+  _rooms:
+  - Room: 9
+    Wallpapers:
+    - {fileID: 11400000, guid: a193756c0d504358a17a0bede87a1692, type: 2}
+    - {fileID: 11400000, guid: fb786073effc4bde8b0f5cfacfcbc4a3, type: 2}
+    InPrivateHouses: []
+  <Kids>k__BackingField: []

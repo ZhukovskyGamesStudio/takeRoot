@@ -92,6 +92,7 @@ namespace LevelGeneration {
         private readonly Transform _grid;
         private readonly Transform _root;
         private readonly Tilemap _houseFloors, _thresholds, _wallpapers;
+        private readonly WallpaperPlanner _wallpaperPlanner = new();
         private readonly YardBuilder _yards;
         private readonly UtilityNodesBuilder _nodes;
 
@@ -864,7 +865,7 @@ namespace LevelGeneration {
 
                 // Перед стеной может быть проём, тогда обои те же, что рядом с ним
                 RoomPlan room = plan.GetRoom(front) ?? plan.GetRoom(front + Vector2Int.left) ?? plan.GetRoom(front + Vector2Int.right);
-                HangWallpaper(room == null ? null : GetStyle(house, plan, room).GetWallpaper(room.Type), cell + position, lintels.Contains(cell));
+                HangWallpaper(room == null ? null : _wallpaperPlanner.Get(house, room, GetStyle(house, plan, room)), cell + position, lintels.Contains(cell));
             }
         }
 
