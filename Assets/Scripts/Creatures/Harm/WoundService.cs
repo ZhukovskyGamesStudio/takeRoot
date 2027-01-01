@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Survival {
@@ -14,14 +15,14 @@ namespace Survival {
 
         private readonly IUpdateService _update;
         private readonly IMoodService _mood;
-        private readonly DangerClock _clock;
+        private readonly GameClock _clock;
         private readonly DangerNews _news;
         private readonly ISharingService _sharing;
         private float _time;
 
         public event Action<AI.Settler, string> Wounded;
 
-        public WoundService(IUpdateService update, IMoodService mood, INetworkService network, DangerClock clock, DangerNews news, ISharingService sharing) {
+        public WoundService(IUpdateService update, IMoodService mood, INetworkService network, GameClock clock, DangerNews news, ISharingService sharing) {
             _update = update;
             _mood = mood;
             _clock = clock;
@@ -88,9 +89,9 @@ namespace Survival {
 
             float hours = _clock.ToHours(_time);
             _time = 0f;
-            IReadOnlyList<AI.Settler> settlers = ActiveObjects<AI.Settler>.All;
-            for (int i = settlers.Count - 1; i >= 0; i--) {
-                Heal(settlers[i], hours);
+            // Умерший уходит из списка прямо во время обхода
+            foreach (AI.Settler settler in Residents.All.ToList()) {
+                Heal(settler, hours);
             }
         }
 

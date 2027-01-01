@@ -10,6 +10,9 @@ public class NotificationData {
     // Куда ведёт клик
     public Vector2? Position;
 
+    // Клик делает это вместо показа места
+    public Action OnClick;
+
     // Сколько одинаковых сложено в одну строку
     public int Count = 1;
 

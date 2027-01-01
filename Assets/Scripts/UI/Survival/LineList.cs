@@ -10,6 +10,8 @@ namespace Survival {
         private readonly Transform _parent;
         private readonly List<T> _lines = new();
 
+        public T this[int index] => _lines[index];
+
         // Образец лежит в самом префабе панели
         public LineList(T sample) {
             _sample = sample;

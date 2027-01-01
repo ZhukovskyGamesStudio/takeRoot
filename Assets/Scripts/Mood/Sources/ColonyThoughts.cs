@@ -6,10 +6,10 @@ namespace Survival {
     public class ColonyThoughts : IThoughtSource {
         private const float Noticeable = 0.5f;
 
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly MoodConfig _config;
 
-        public ColonyThoughts(SurvivalClock clock, MoodConfig config) {
+        public ColonyThoughts(GameClock clock, MoodConfig config) {
             _clock = clock;
             _config = config;
         }

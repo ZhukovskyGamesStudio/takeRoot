@@ -2,6 +2,7 @@ using System;
 using CodeBase.Services;
 using Cysharp.Threading.Tasks;
 using Settlers.UI.Commands;
+using Survival;
 using UnityEngine;
 
 public class CoreEntryPoint : EntryPointBase {
@@ -56,6 +57,7 @@ public class CoreEntryPoint : EntryPointBase {
 
         InitPresenters();
         loader.Survival.InitPresenters(_coreCanvasUi);
+        new GuideUi(_services, _coreCanvasUi).Init();
     }
 
     protected override void OnNetworkPostSpawn() {

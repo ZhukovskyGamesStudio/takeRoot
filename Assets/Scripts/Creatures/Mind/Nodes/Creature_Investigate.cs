@@ -44,7 +44,7 @@ namespace Survival {
         }
 
         private void Knock() {
-            foreach (AI.Settler settler in ActiveObjects<AI.Settler>.All) {
+            foreach (AI.Settler settler in Residents.All) {
                 if (Vector2.Distance(settler.PosOnGrid, Mind.Position) < NearDoor * 2f) {
                     World.Mood.Remember(settler, "кто-то стучал в дверь", -4f, 8f);
                 }

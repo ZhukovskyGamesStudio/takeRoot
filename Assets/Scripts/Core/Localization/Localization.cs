@@ -58,7 +58,7 @@ public static class Localization {
     }
 
     // В пиксельном шрифте нет ёлочек, тире и знака минуса: на экране вместо них оставалась пустота
-    private static string ToFont(string text) => text.Replace('«', '"').Replace('»', '"').Replace('—', '-').Replace('−', '-');
+    public static string ToFont(string text) => text.Replace('«', '"').Replace('»', '"').Replace('—', '-').Replace('−', '-');
 
     private static Language LoadLanguage() {
         if (PlayerPrefs.HasKey(SaveKey)) {

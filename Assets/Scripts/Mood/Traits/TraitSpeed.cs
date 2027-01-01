@@ -6,10 +6,10 @@ namespace Survival {
         private const float Fast = 1.2f, Slow = 0.85f, Bright = 0.35f, BrightSpeed = 1.12f;
 
         private readonly ITraitService _traits;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly IClimateService _climate;
 
-        public TraitSpeed(ITraitService traits, SurvivalClock clock, IClimateService climate) {
+        public TraitSpeed(ITraitService traits, GameClock clock, IClimateService climate) {
             _traits = traits;
             _clock = clock;
             _climate = climate;

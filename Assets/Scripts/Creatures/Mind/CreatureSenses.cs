@@ -25,7 +25,7 @@ namespace Survival {
         // Ближайший, кого видно: тихо сидящего в темноте не замечают, даже проходя мимо
         public AI.Settler FindVisible(Vector2Int from, CreatureConfig config, float limit = float.MaxValue) {
             AI.Settler nearest = null;
-            foreach (AI.Settler settler in ActiveObjects<AI.Settler>.All) {
+            foreach (AI.Settler settler in Residents.All) {
                 if (!IsNoticeable(settler)) {
                     continue;
                 }
@@ -87,7 +87,7 @@ namespace Survival {
             }
 
             HashSet<Room> occupied = new();
-            foreach (AI.Settler settler in ActiveObjects<AI.Settler>.All) {
+            foreach (AI.Settler settler in Residents.All) {
                 if (Storeys.GetStorey(settler.PosOnGrid.y) == 0) {
                     occupied.Add(_rooms.Get(settler.PosOnGrid));
                 }

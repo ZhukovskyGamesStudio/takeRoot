@@ -111,6 +111,10 @@ namespace Survival {
         [field: SerializeField]
         public Vector2Int DaysBetweenGuests { get; private set; } = new(3, 5);
 
+        // Столько игровых часов гость ждёт ответа, потом уходит
+        [field: SerializeField]
+        public float GuestWaitHours { get; private set; } = 24f;
+
         public SpeciesConfig Get(Subrace subrace) => Species.Find(s => s.Subrace == subrace);
     }
 }

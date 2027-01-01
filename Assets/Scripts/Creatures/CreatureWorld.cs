@@ -1,7 +1,7 @@
 namespace Survival {
     // Всё, что существу нужно знать о городе
     public class CreatureWorld {
-        public DangerClock Clock;
+        public GameClock Clock;
         public GiantMap Map;
         public CreatureGround Ground;
         public CreaturePlaces Places;

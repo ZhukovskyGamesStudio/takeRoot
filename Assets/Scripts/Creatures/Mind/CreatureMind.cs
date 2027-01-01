@@ -129,7 +129,7 @@ namespace Survival {
         }
 
         private void Sense() {
-            _isNear = ActiveObjects<AI.Settler>.All.Any(s => Vector2.Distance(s.transform.position, Position) < FarAway);
+            _isNear = Residents.All.Any(s => Vector2.Distance(s.transform.position, Position) < FarAway);
             if (Creature.State is CreatureState.Trapped or CreatureState.Stunned || Creature.IsInAir || IsLeaving) {
                 return;
             }

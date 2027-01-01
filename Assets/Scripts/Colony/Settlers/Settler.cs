@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Profiling;
 
 namespace AI {
-    public class Settler : NetworkBehaviour, IInhabitant {
+    public class Settler : NetworkBehaviour, IInhabitant, IVisitor {
         [SerializeField]
         private Gravestone _gravestonePrefab;
 
@@ -17,6 +17,14 @@ namespace AI {
         private BTNode _stateBt;
         public NetworkVariable<SettlerData> NetworkData;
         public SettlerData Data => NetworkData.Value;
+
+        // Пришёл к дому и ждёт, примут ли его. Своим становится, когда хост снимет отметку
+        private readonly NetworkVariable<bool> _isGuest = new();
+        public bool IsGuest => _isGuest.Value;
+        Settler IVisitor.Settler => this;
+
+        // Куда гость идёт и где стоит. Знает только хост
+        public Vector2Int? VisitPlace { get; set; }
 
         public Race Race => Data.names.Race;
 
@@ -46,6 +54,47 @@ namespace AI {
 
         // Все части на месте, поселенец живёт
         public bool IsReady => _isInited;
+
+        // До появления в сети переменная ещё не пишется, её ставит OnNetworkSpawn
+        private bool _comesAsGuest;
+
+        public void ComeAsGuest() => _comesAsGuest = true;
+        public void StopBeingGuest() => _isGuest.Value = false;
+
+        public override void OnNetworkSpawn() {
+            base.OnNetworkSpawn();
+            if (_comesAsGuest) {
+                _isGuest.Value = true;
+            }
+
+            _isGuest.OnValueChanged += OnGuestChanged;
+            Enlist();
+        }
+
+        public override void OnNetworkDespawn() {
+            _isGuest.OnValueChanged -= OnGuestChanged;
+            base.OnNetworkDespawn();
+        }
+
+        private void OnGuestChanged(bool was, bool isGuest) => Enlist();
+
+        private void Enlist() {
+            Leave();
+            if (!isActiveAndEnabled) {
+                return;
+            }
+
+            if (IsGuest) {
+                ActiveObjects<IVisitor>.Add(this);
+            } else {
+                ActiveObjects<Settler>.Add(this);
+            }
+        }
+
+        private void Leave() {
+            ActiveObjects<Settler>.Remove(this);
+            ActiveObjects<IVisitor>.Remove(this);
+        }
 
         protected override void OnNetworkPostSpawn() {
             base.OnNetworkPostSpawn();
@@ -107,6 +156,10 @@ namespace AI {
             Profiler.BeginSample("Evaluate Settler Action BT");
             _root?.Evaluate();
             Profiler.EndSample();
+            if (IsGuest) {
+                return;
+            }
+
             Profiler.BeginSample("Evaluate Settler State change BT");
             _stateBt?.Evaluate();
             Profiler.EndSample();
@@ -336,13 +389,8 @@ namespace AI {
             }
         }
 
-        private void OnEnable() {
-            ActiveObjects<Settler>.Add(this);
-        }
-
-        private void OnDisable() {
-            ActiveObjects<Settler>.Remove(this);
-        }
+        private void OnEnable() => Enlist();
+        private void OnDisable() => Leave();
     }
 
     public enum DeathCause {

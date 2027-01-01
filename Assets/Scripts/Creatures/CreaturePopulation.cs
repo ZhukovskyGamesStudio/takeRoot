@@ -107,8 +107,8 @@ namespace Survival {
             }
 
             if (!_arrivals.TryGetValue(config, out float arrival)) {
-                _arrivals[config] = _world.Clock.Now + Random.Range(config.ArrivalHours.x, config.ArrivalHours.y);
-            } else if (_world.Clock.Now >= arrival) {
+                _arrivals[config] = _world.Clock.Hours + Random.Range(config.ArrivalHours.x, config.ArrivalHours.y);
+            } else if (_world.Clock.Hours >= arrival) {
                 _arrivals.Remove(config);
                 Arrive(config, flocks);
             }

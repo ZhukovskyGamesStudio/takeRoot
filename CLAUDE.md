@@ -70,7 +70,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 | `TakeRoot.Creatures` | `Creatures/` | люди и звери города: одна система на все виды | Mood |
 | `TakeRoot.Danger` | `Danger/` | толпы, аномалии, тревога, явления | Creatures |
 | `TakeRoot.Behavior` | `Behavior/` | что поселенец делает: узлы `Action_`, `Job_`, `Behavior_`, корень дерева | Danger |
-| `TakeRoot.Village` | `Village/` | печки и приборы, новые поселенцы, цели, общие решения | Behavior |
+| `TakeRoot.Village` | `Village/` | печки и приборы, новые поселенцы, гости, цели | Behavior |
 | `TakeRoot.CityScene` | `CityScene/` | постройка сгенерированного города в сцене | Village |
 | `TakeRoot.Ui` | `UI/` | весь интерфейс, меню, выделение, камера | Village, Steam |
 | `TakeRoot.Legacy` | `Legacy/` | старый слой под снос | Ui |

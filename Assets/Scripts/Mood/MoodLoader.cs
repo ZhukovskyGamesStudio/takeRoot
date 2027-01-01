@@ -14,7 +14,7 @@ namespace Survival {
 
         public void RegisterServices() {
             MoodConfig config = Single<IConfigsProvider>().Get<MoodConfig>();
-            SurvivalClock clock = new(Single<IIngameTimeService>(), Single<IConfigsProvider>());
+            GameClock clock = Single<GameClock>();
             IRoomService rooms = Single<IRoomService>();
             IClimateService climate = Single<IClimateService>();
             IWeatherService weather = Single<IWeatherService>();

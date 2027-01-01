@@ -29,7 +29,7 @@ namespace Survival {
             ISharingService sharing = Single<ISharingService>();
 
             GiantMap map = new(grid, rooms, _plan?.Area ?? configs.Get<FogOfWarConfig>().MapRect);
-            DangerClock clock = new(Single<IIngameTimeService>(), Single<IConfigsProvider>());
+            GameClock clock = Single<GameClock>();
             DangerNews news = new(Single<INotificationsService>());
             ThreatService threats = new(map);
             WoundService wounds = new(update, mood, network, clock, news, Single<ISharingService>());

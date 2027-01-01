@@ -34,6 +34,7 @@ public class ConfigsProvider : IConfigsProvider {
         Add<PipesLensConfig>();
         Add<NetworksLensConfig>();
         Add<OccurenceMainConfig>();
+        Add<GuideConfig>();
 
         AddSurvival<ClimateConfig>();
         AddSurvival<WeatherConfig>();

@@ -37,6 +37,12 @@ public class CoreCanvasUi : NetworkBehaviour {
     [field: SerializeField]
     public NotificationsView NotificationsView { get; private set; }
 
+    [field: SerializeField]
+    public Toggle MenuToggle { get; private set; }
+
+    [field: SerializeField]
+    public Button GuideButton { get; private set; }
+
     [SerializeField]
     private RectTransform _selection;
 

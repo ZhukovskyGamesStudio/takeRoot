@@ -9,9 +9,9 @@ namespace Survival {
         private readonly IRoomService _rooms;
         private readonly ITraitService _traits;
         private readonly IMoodService _mood;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
 
-        public WeatherThoughts(IWeatherService weather, IRoomService rooms, ITraitService traits, IMoodService mood, SurvivalClock clock) {
+        public WeatherThoughts(IWeatherService weather, IRoomService rooms, ITraitService traits, IMoodService mood, GameClock clock) {
             _weather = weather;
             _rooms = rooms;
             _traits = traits;

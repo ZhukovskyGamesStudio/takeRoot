@@ -20,7 +20,7 @@ namespace Survival {
         private readonly IStorageService _storages;
         private readonly IGridService _grid;
         private readonly IConfigsProvider _configs;
-        private readonly DangerClock _clock;
+        private readonly GameClock _clock;
         private readonly DangerNews _news;
         private readonly ISharingService _sharing;
         private readonly bool _isHost;
@@ -31,7 +31,7 @@ namespace Survival {
         private bool _wasStrange;
 
         public ArtifactService(AnomalyConfig config, IUpdateService update, INetworkService network, IAnomalyService anomalies, IWeatherService weather, IRoomService rooms,
-            IMoodService mood, IResourceManager resources, IStorageService storages, IGridService grid, IConfigsProvider configs, DangerClock clock, DangerNews news, ISharingService sharing) {
+            IMoodService mood, IResourceManager resources, IStorageService storages, IGridService grid, IConfigsProvider configs, GameClock clock, DangerNews news, ISharingService sharing) {
             _sharing = sharing;
             _isHost = network.IsHost;
             _config = config;
@@ -69,12 +69,12 @@ namespace Survival {
             bool isStrange = (int)_weather.Weather.Value >= FirstStrangeWeather;
             bool isAfterStrange = _wasStrange && !isStrange;
             _wasStrange = isStrange;
-            if (!isAfterStrange && _clock.Now < _nextBirth) {
+            if (!isAfterStrange && _clock.Hours < _nextBirth) {
                 return;
             }
 
             if (!isAfterStrange) {
-                _nextBirth = _clock.Now + _config.ArtifactEveryDays * 24f * Random.Range(0.8f, 1.2f);
+                _nextBirth = _clock.Hours + _config.ArtifactEveryDays * 24f * Random.Range(0.8f, 1.2f);
             }
 
             if (TrySpawn() is { } place) {

@@ -15,7 +15,7 @@ namespace Survival {
         private readonly IConfigsProvider _configs;
         private readonly IGridService _grid;
         private readonly GiantMap _map;
-        private readonly DangerClock _clock;
+        private readonly GameClock _clock;
         private readonly DangerNews _news;
         private readonly StickyNotification _passing;
         private readonly CrowdRoads _roads;
@@ -29,10 +29,10 @@ namespace Survival {
         private int _passes;
 
         public bool IsPassing => _isHost ? _crowd.Count > 0 : _isPassingAtHost;
-        public float? HoursToCrowd => !IsPassing && _isWarned ? Mathf.Max(0f, _arrival - _clock.Now) : null;
+        public float? HoursToCrowd => !IsPassing && _isWarned ? Mathf.Max(0f, _arrival - _clock.Hours) : null;
 
         public CrowdService(CrowdConfig config, DistrictPlan plan, IUpdateService update, INetworkService network, ICreatureService creatures, IResourceManager resources, IConfigsProvider configs,
-            IGridService grid, GiantMap map, DangerClock clock, DangerNews news, ISharingService sharing) {
+            IGridService grid, GiantMap map, GameClock clock, DangerNews news, ISharingService sharing) {
             _isHost = network.IsHost;
             _config = config;
             _update = update;
@@ -83,7 +83,7 @@ namespace Survival {
 
         public void Summon() {
             _isWarned = true;
-            _arrival = _clock.Now;
+            _arrival = _clock.Hours;
         }
 
         public void Update() {
@@ -105,7 +105,7 @@ namespace Survival {
         }
 
         private void Await() {
-            float left = _arrival - _clock.Now;
+            float left = _arrival - _clock.Hours;
             // Время перескочило вперёд: толпа давно прошла без нас
             if (!_isWarned && left < 0f) {
                 Plan();
