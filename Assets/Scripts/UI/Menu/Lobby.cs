@@ -63,7 +63,7 @@ public class Lobby {
     private void Close() {
         HidePanels();
         if (Network != null && Network.IsHost && !Network.ShutdownInProgress) {
-            _notice.Show("Второй игрок вышел, ждём снова");
+            _notice.Show("Второй игрок вышел");
             _prepare.ReturnToHosting();
         } else {
             _notice.Show("Связь с хостом пропала");
