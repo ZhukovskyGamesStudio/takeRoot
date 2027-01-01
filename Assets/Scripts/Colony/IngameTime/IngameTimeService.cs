@@ -1,18 +1,23 @@
 using UnityEngine;
 
 public class IngameTimeService : IIngameTimeService, IUpdatable {
-    // Часы идут у каждого игрока сами, а хост время от времени их сверяет
-    private const float SyncInterval = 5f;
+    // Часы идут у каждого игрока сами, а хост время от времени их сверяет. Небольшую разницу второй игрок нагоняет
+    // понемногу, чтобы время у него не прыгало и не шло назад
+    private const string TimeKey = "time";
+    private const float SyncInterval = 1f, LargestLag = 10f, CatchUpShare = 0.5f;
 
     private readonly IUpdateService _updateService;
-    private readonly INetworkService _networkService;
-    private float _timeToSync;
+    private readonly IPlayerService _player;
+    private readonly ISharingService _sharing;
+    private float _timeToSync, _lag;
     private IngameTimeConfig _config;
 
-    public IngameTimeService(IConfigsProvider configsProvider, IUpdateService updateService, INetworkService networkService) {
+    public IngameTimeService(IConfigsProvider configsProvider, IUpdateService updateService, IPlayerService player, ISharingService sharing) {
         _config = configsProvider.Get<IngameTimeConfig>();
         _updateService = updateService;
-        _networkService = networkService;
+        _player = player;
+        _sharing = sharing;
+        _sharing.Listen(TimeKey, reader => CatchUp(reader.ReadInt32(), reader.ReadSingle()));
         InitTimeData();
         _updateService.Register(this);
     }
@@ -20,6 +25,9 @@ public class IngameTimeService : IIngameTimeService, IUpdatable {
     public void SetTime(int day, float timeOfDayInSeconds) {
         IngameTimeData.Day.Value = day;
         IngameTimeData.TimeOfDayInSeconds.Value = timeOfDayInSeconds;
+        // Часы перевели: второму игроку ждать сверки незачем
+        _timeToSync = 0f;
+        _lag = 0f;
     }
 
     private void InitTimeData() {
@@ -31,7 +39,7 @@ public class IngameTimeService : IIngameTimeService, IUpdatable {
     }
 
     public void Update() {
-        IngameTimeData.TimeOfDayInSeconds.Value += Time.deltaTime;
+        IngameTimeData.TimeOfDayInSeconds.Value += Time.deltaTime + TakeLag();
         if(IngameTimeData.TimeOfDayInSeconds.Value >= _config.IngameDayInMinutes * 60) {
             IngameTimeData.TimeOfDayInSeconds.Value = 0;
             IngameTimeData.Day.Value++;
@@ -43,13 +51,28 @@ public class IngameTimeService : IIngameTimeService, IUpdatable {
 
     private void SyncTime() {
         _timeToSync -= Time.unscaledDeltaTime;
-        NetworkDataHolder network = NetworkDataHolder.Instance;
-        if (_timeToSync > 0f || !_networkService.IsHost || network == null || !network.IsSpawned) {
+        if (_timeToSync > 0f || !_player.IsHost) {
             return;
         }
 
         _timeToSync = SyncInterval;
-        network.SetTimeOfDayClientRpc(IngameTimeData.Day.Value, IngameTimeData.TimeOfDayInSeconds.Value);
+        _sharing.Tell(TimeKey, w => {
+            w.Write(IngameTimeData.Day.Value);
+            w.Write(IngameTimeData.TimeOfDayInSeconds.Value);
+        });
+    }
+
+    private void CatchUp(int day, float timeOfDayInSeconds) {
+        _lag = (day - IngameTimeData.Day.Value) * _config.IngameDayInMinutes * 60 + timeOfDayInSeconds - IngameTimeData.TimeOfDayInSeconds.Value;
+        if (Mathf.Abs(_lag) > LargestLag) {
+            SetTime(day, timeOfDayInSeconds);
+        }
+    }
+
+    private float TakeLag() {
+        float taken = Mathf.Clamp(_lag, -Time.deltaTime * CatchUpShare, Time.deltaTime * CatchUpShare);
+        _lag -= taken;
+        return taken;
     }
 
     private bool IsNowDaytime => IngameTimeData.TimeOfDayInSeconds.Value >= DaytimeStartInSeconds &&

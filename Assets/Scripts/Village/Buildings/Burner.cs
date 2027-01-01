@@ -41,6 +41,9 @@ namespace Survival {
         private GridObject _gridObject;
         private bool _isWarmEnough, _wasLit;
 
+        // Топливо и холод второму игроку передаются десятыми долями часа
+        private const float SharedStep = 0.1f;
+
         public float HoursLeft { get; private set; }
 
         // Огня осталось всего ничего, а в комнате без него замёрзнут
@@ -82,6 +85,22 @@ namespace Survival {
             Refresh();
         }
 
+        public override void Write(SharedWriter writer) {
+            base.Write(writer);
+            writer.Write(_isWarmEnough);
+            // Вверх, как и на полоске: почти погасшая печка ещё не погасла
+            writer.Write((short)Mathf.CeilToInt(HoursLeft / SharedStep));
+            writer.WriteRounded(HoursCold, SharedStep);
+        }
+
+        public override void Read(SharedReader reader) {
+            base.Read(reader);
+            _isWarmEnough = reader.ReadBoolean();
+            HoursLeft = reader.ReadInt16() * SharedStep;
+            HoursCold = reader.ReadRounded(SharedStep);
+            ShowFuel();
+        }
+
         protected override void Awake() {
             base.Awake();
             _progress = GetComponent<Progress>();
@@ -107,6 +126,11 @@ namespace Survival {
         }
 
         protected override void Update() {
+            if (!IsHost) {
+                base.Update();
+                return;
+            }
+
             if (_enoughWarmth > 0f) {
                 // По комнате, а не по своей клетке: у самой печки жарко, даже когда в комнате зябко
                 float temperature = _climate.GetTemperature(_rooms.Get(Cell));

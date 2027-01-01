@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 
 namespace Survival {
     // Мороз рвёт трубы только в обжитых домах: про чужие игрок не узнает, а чинить их некому.
-    // Всё решает хост, клиенту район не передаётся
+    // Всё решает хост, второй игрок видит те же течи и предупреждения
     public class PipeLeakService : IPipeLeakService, IUpdatable {
         private const float CheckHours = 0.25f, HoursToSettleIn = 1f, RetryHours = 0.5f, FarthestStanding = 2.5f, ReachCheckHours = 2f;
 
@@ -32,13 +32,17 @@ namespace Survival {
         private readonly HashSet<PipeLeak> _ordered = new();
         private readonly PipeLeakViews _views;
         private float _left, _retry;
+        private int _lastId;
+
+        // Самая холодная из комнат с водой, когда трубы вот-вот замёрзнут
+        private Room _coldest;
 
         public IReadOnlyList<PipeLeak> Leaks => _leaks;
         public event Action<PipeLeak> Appeared;
         public event Action<PipeLeak> Repaired;
 
         public PipeLeakService(ClimateConfig config, IClimateService climate, IRoomService rooms, IWeatherService weather, INetworkService network, ISettlersService settlers,
-            IHouseSwitchService switches, INotificationsService notifications, IUpdateService updateService, DistrictUtilities utilities) {
+            IHouseSwitchService switches, INotificationsService notifications, IUpdateService updateService, DistrictUtilities utilities, ISharingService sharing) {
             _config = config;
             _climate = climate;
             _rooms = rooms;
@@ -51,37 +55,44 @@ namespace Survival {
             _warning = new StickyNotification(notifications, NotificationType.Warning);
             _alarm = new StickyNotification(notifications, NotificationType.Alarm);
             _views = new PipeLeakViews();
+            sharing.Share("pipe leaks", Write, Read);
             _updateService.Register(this);
         }
 
         public void Update() {
             _left += _weather.HoursPassed;
-            if (_left < CheckHours || !_network.IsHost || _utilities == null) {
+            if (_left < CheckHours || _utilities == null) {
+                return;
+            }
+
+            if (!_network.IsHost) {
+                _left = 0f;
+                ShowNews();
                 return;
             }
 
             FindLivedIn(_left);
-            Room coldest = null;
+            _coldest = null;
             foreach ((PlacedHouse house, float hours) in _livedIn) {
                 if (hours >= HoursToSettleIn && _utilities.Watch(house, NetworkKind.ColdWater).Value) {
-                    Freeze(house, _left, ref coldest);
+                    Freeze(house, _left, ref _coldest);
                 }
             }
 
-            _warning.Show(coldest == null ? null : Localization.Get("Трубы замерзают: {0} гр. Согрейте комнаты с водой", Mathf.RoundToInt(_climate.GetTemperature(coldest))),
-                "Растопите рядом печку или занавесьте проёмы: в мороз трубы лопаются и дом остаётся без воды", coldest?.Cells.First());
-            _alarm.Show(_leaks.Count == 0 ? null : Localization.Get("Лопнула труба: в доме нет воды. Течей: {0}", _leaks.Count),
-                "Починка уже поручена. Освободите проход к трубе и проверьте приоритет «Вода и ток»", _leaks.Count == 0 ? null : _leaks[0].Cell);
+            ShowNews();
             OrderRepairs(_left);
             _left = 0f;
         }
 
         public void Burst(Room room) {
             PipeRoom pipes = GetPipes(room.House).Find(p => p.Room == room);
-            PipeLeak leak = CreateLeak(room, pipes != null ? pipes.Pipes[Random.Range(0, pipes.Pipes.Count)] : room.Cells.First());
+            Add(CreateLeak(room, pipes != null ? pipes.Pipes[Random.Range(0, pipes.Pipes.Count)] : room.Cells.First(), ++_lastId));
+        }
+
+        private void Add(PipeLeak leak) {
             _leaks.Add(leak);
             ActiveObjects<IClimateSource>.Add(leak);
-            _utilities.SetBroken(room.House, NetworkKind.ColdWater, true);
+            _utilities.SetBroken(leak.Room.House, NetworkKind.ColdWater, true);
             _views.Add(leak);
             Appeared?.Invoke(leak);
         }
@@ -93,9 +104,53 @@ namespace Survival {
             }
         }
 
-        private PipeLeak CreateLeak(Room room, Vector2Int place) {
+        private void ShowNews() {
+            _warning.Show(_coldest == null ? null : Localization.Get("Трубы замерзают: {0} гр. Согрейте комнаты с водой", Mathf.RoundToInt(_climate.GetTemperature(_coldest))),
+                "Растопите рядом печку или занавесьте проёмы: в мороз трубы лопаются и дом остаётся без воды", _coldest?.Cells.First());
+            _alarm.Show(_leaks.Count == 0 ? null : Localization.Get("Лопнула труба: в доме нет воды. Течей: {0}", _leaks.Count),
+                "Починка уже поручена. Освободите проход к трубе и проверьте приоритет «Вода и ток»", _leaks.Count == 0 ? null : _leaks[0].Cell);
+        }
+
+        private void Write(SharedWriter writer) {
+            writer.Write((short)(_coldest?.Id ?? 0));
+            writer.Write((byte)_leaks.Count);
+            foreach (PipeLeak leak in _leaks) {
+                writer.Write(leak.Id);
+                writer.Write((short)leak.Room.Id);
+                writer.Write(leak.Place);
+                writer.Write((byte)leak.StepsDone);
+            }
+        }
+
+        private void Read(SharedReader reader) {
+            int coldest = reader.ReadInt16();
+            _coldest = coldest == 0 ? null : _rooms.Rooms[coldest - 1];
+            List<PipeLeak> gone = new(_leaks);
+            for (int count = reader.ReadByte(); count > 0; count--) {
+                int id = reader.ReadInt32();
+                Room room = _rooms.Rooms[reader.ReadInt16() - 1];
+                Vector2Int place = reader.ReadCell();
+                int steps = reader.ReadByte();
+                PipeLeak leak = gone.Find(l => l.Id == id);
+                if (leak == null) {
+                    Add(leak = CreateLeak(room, place, id));
+                }
+
+                leak.ShowSteps(steps);
+                gone.Remove(leak);
+            }
+
+            foreach (PipeLeak leak in gone) {
+                leak.ShowSteps(_config.RepairSteps);
+                Remove(leak);
+            }
+
+            ShowNews();
+        }
+
+        private PipeLeak CreateLeak(Room room, Vector2Int place, int id = 0) {
             List<Vector2Int> standing = room.Cells.Where(c => (c - place).magnitude <= FarthestStanding).OrderBy(c => (c - place).sqrMagnitude).ToList();
-            return new PipeLeak(room, place, standing, _config.LeakMoisture, _config.RepairSteps, OnRepairStep);
+            return new PipeLeak(id, room, place, standing, _config.LeakMoisture, _config.RepairSteps, OnRepairStep);
         }
 
         private bool IsReachable(PipeRoom pipes) {
@@ -162,8 +217,12 @@ namespace Survival {
                 return;
             }
 
-            _leaks.Remove(leak);
             _ordered.Remove(leak);
+            Remove(leak);
+        }
+
+        private void Remove(PipeLeak leak) {
+            _leaks.Remove(leak);
             ActiveObjects<IClimateSource>.Remove(leak);
             _views.Remove(leak);
             if (_leaks.All(l => l.Room.House != leak.Room.House)) {

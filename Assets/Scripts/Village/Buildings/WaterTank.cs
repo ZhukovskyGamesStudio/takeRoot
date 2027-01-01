@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace Survival {
     // Бак: пока водопровод жив, наполняется из него, под открытым небом собирает дождь и снег. В мороз вода замерзает,
-    // поэтому на зиму ему нужно тёплое место. Поит кулеры и грядки и держит воду в кранах дома
-    public class WaterTank : MonoBehaviour, IServicedFurniture {
-        private const float Interval = 1f, FreezingPoint = -1f;
+    // поэтому на зиму ему нужно тёплое место. Поит кулеры и грядки и держит воду в кранах дома. Сколько в нём воды, считает хост
+    public class WaterTank : MonoBehaviour, IServicedFurniture, ISharedBuilding {
+        private const float Interval = 1f, FreezingPoint = -1f, SharedStep = 0.1f;
 
         [SerializeField]
         private float _capacity = 280f;
@@ -24,7 +24,7 @@ namespace Survival {
         private ICityDecayService _city;
         private Vector2Int _cell;
         private float _amount, _nextTime;
-        private bool _isFrozen, _isFeeding;
+        private bool _isFrozen, _isFeeding, _isHost;
 
         // Замёрзшая не в счёт
         public float Water => _isFrozen ? 0f : _amount;
@@ -38,7 +38,20 @@ namespace Survival {
             Show();
         }
 
+        public void Write(SharedWriter writer) {
+            writer.Write(_isFrozen);
+            // Вниз: меньше единицы — бак пуст
+            writer.Write((short)Mathf.FloorToInt(_amount / SharedStep));
+        }
+
+        public void Read(SharedReader reader) {
+            _isFrozen = reader.ReadBoolean();
+            _amount = reader.ReadInt16() * SharedStep;
+            Show();
+        }
+
         private void Awake() {
+            _isHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _progress = GetComponent<Progress>();
             _clock = ServiceLocator.Container.Single<GameClock>();
             _home = ServiceLocator.Container.Single<IHomeGridService>();
@@ -55,10 +68,12 @@ namespace Survival {
 
         private void OnEnable() {
             ActiveObjects<WaterTank>.Add(this);
+            ActiveObjects<ISharedBuilding>.Add(this);
         }
 
         private void OnDisable() {
             ActiveObjects<WaterTank>.Remove(this);
+            ActiveObjects<ISharedBuilding>.Remove(this);
         }
 
         private void Update() {
@@ -67,6 +82,16 @@ namespace Survival {
             }
 
             _nextTime = Time.time + Interval;
+            if (_isHost) {
+                Fill();
+            }
+
+            if (HasWater != _isFeeding) {
+                Feed(HasWater);
+            }
+        }
+
+        private void Fill() {
             _isFrozen = _climate.GetTemperature(_cell) < FreezingPoint;
             float income = 0f;
             if (_city.IsRunning(NetworkKind.ColdWater) && _home.FindHouse(_cell) != null) {
@@ -79,9 +104,6 @@ namespace Survival {
 
             _amount = Mathf.Min(_capacity, _amount + income * _clock.ToHours(Interval));
             Show();
-            if (HasWater != _isFeeding) {
-                Feed(HasWater);
-            }
         }
 
         private void OnDestroy() {

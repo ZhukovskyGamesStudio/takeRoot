@@ -4,7 +4,7 @@ using LevelGeneration;
 using UnityEngine;
 
 // Автомат в щитке
-public class Breaker : IHouseSwitch {
+public class Breaker : IHouseToggle {
     // Перед щитком может стоять мебель
     private static readonly Vector2Int[] Places = { new(0, -1), new(-1, -1), new(1, -1), new(0, -2), new(-1, -2), new(1, -2) };
 

@@ -3,7 +3,7 @@ using LevelGeneration;
 using UnityEngine;
 
 // Рубильник или задвижка городской сети: в будке, тепловом пункте, шкафу, колодце или на вводе в дом
-public class UtilitySwitch : IHouseSwitch {
+public class UtilitySwitch : IHouseToggle {
     private readonly DistrictUtilities _utilities;
     private readonly NetworkNode _node;
     private readonly NetworkKind _kind;
