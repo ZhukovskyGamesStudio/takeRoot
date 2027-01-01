@@ -92,7 +92,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 | `Colony/Settlers`, `Colony/Zombie`, `Behavior/` | поселенцы, зомби, нужды, деревья поведения | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
 | `Colony/Commands` | `JobType`/`CommandTarget`/capabilities | живое | `takeroot-commands` |
 | `Colony/` остальное, `Danger/Occurences` | постройка, крафт, грядки, ток, ресурсы, явления | живое | `takeroot-gameplay-content` |
-| `Climate/` `Mood/` `Danger/` `Village/` | погода, настроение, опасности, приборы, цели | живое, только соло | `takeroot-survival` |
+| `Climate/` `Mood/` `Danger/` `Village/` | погода, настроение, опасности, приборы, цели | живое | `takeroot-survival` |
 | `UI/` | uGUI + MVP | живое | `takeroot-ui-mvp` |
 | `Legacy/` | **LEGACY** — не расширять | мёртвое | `takeroot-project-context` |
 
@@ -101,7 +101,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 ## Сборка / запуск / тесты
 
 - Открывать проект в **Unity 6** из корня репозитория.
-- **Билд под Windows:** `Unity.exe -batchmode -quit -projectPath . -buildTarget Win64 -executeMethod BuildScript.BuildWindows [-buildOutput папка]`, по умолчанию в `Builds/Windows`. После каждой пачки правок собирать билд: Гоша играет в нём, а не в редакторе. `TakeRoot.exe -solo` сразу открывает соло-игру. `TakeRoot.exe -cell сид x y` открывает клетку сгенерированного города (в меню — «карта города»), сид пишется в лог.
+- **Билд под Windows:** `Unity.exe -batchmode -quit -projectPath . -buildTarget Win64 -executeMethod BuildScript.BuildWindows [-buildOutput папка]`, по умолчанию в `Builds/Windows`. После каждой пачки правок собирать билд: Гоша играет в нём, а не в редакторе. `TakeRoot.exe -solo` сразу открывает соло-игру. `TakeRoot.exe -cell сид x y` открывает клетку сгенерированного города (в меню — «карта города»), сид пишется в лог. Вдвоём: `-host сид x y` и `-join адрес`.
 - Боевые сцены: `Scenes/MenuScene` → `Scenes/LoadingScene` → `Scenes/CoreScene` (вход через `MenuScene`).
 - **Соло-игра:** кнопка «играть одному» в меню (`MenuEntryPoint.PlaySolo` → `NetworkBootstrap.StartSolo`) поднимает хост и ставит `AdminManager.IsFakeOnline`. Tab или кнопка в верхней панели переключает между растениями и роботами (`IPlayerSwitchService`): меняется `INetworkService.MyRace`, на него подписан весь зависящий от расы UI и туман. F или кнопка рядом показывает следующий этаж дома (`IStoreySwitchService`).
 - **Тест сети на двоих:** клоны через **ParrelSync** (хост входит по кнопке Play; клиент подключается по IP и едет за хостом через сетевую загрузку сцены).
@@ -113,7 +113,9 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 Детали — в `takeroot-netcode`. Главное:
 1. **Host-authoritative.** Клиент только шлёт `ServerRpc(RequireOwnership=false)`; хост меняет состояние и рассылает `ClientRpc`. Host-only работу гейти на `INetworkService.IsHost` (он же OR'ится с `AdminManager.IsFakeOnline`).
 2. **Идентичность игрока = `Race`** (`Plants`/`Robots`) через `NetworkDataHolder`, **никогда** `OwnerClientId`. Хост — условно клиент 1, присоединившийся — клиент 2.
-3. **`NetworkVariable<SettlerData>` сериализует только `curMovePos`.** Любое новое реплицируемое состояние поселенца требует явного `ClientRpc`, а не авто-синка.
+3. **Состояние — через общий канал `ISharingService`** (`Core/Sharing`): `Share`/`ShareEach` для состояния, `Tell` для случившегося один раз, `Ask` для просьбы второго игрока. Сервис сам шлёт только изменившееся. `NetworkVariable<SettlerData>` сериализует только `curMovePos`, новые данные поселенца дописывай в `SettlerSharing`.
+
+**Кооператив — основа игры.** Любая новая система сразу делается общей для двоих и проверяется запуском вдвоём, а не только в соло.
 
 ## Скиллы (что когда читать)
 
@@ -136,8 +138,8 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - ⚠️ `IGameFactory` потребляется (`ResourceSpawnPoint`, `TacticalMergable`), но **не зарегистрирован** — недописанный/заброшенный путь (`TacticalMergable` — legacy ECS), а не активный краш. См. `takeroot-bootstrap-and-di`.
 - `ServiceLocator` — статический и **никогда не сбрасывается** между сессиями/перезагрузкой сцены: стейл-сервисы переживают возврат в меню. См. `takeroot-bootstrap-and-di`.
 - `IPathfindService` регистрируется дважды (`MockPathfindService`, затем int3 `AStar` — актуальный). См. `takeroot-grid-pathfinding`.
-- Сгенерированный город открыт **только в соло и не весь**: войти можно в клетки, где лишь частные дома, малоэтажки с магазинами внизу, пятиэтажки, девятиэтажки, супермаркеты, стоянки, гаражи, сараи, трансформаторные будки, магазины «Продукты», остановки, ларьки, школы и детские сады (`CityCells.FindOpen`). Клиенту по сети район не передаётся, вылазок между клетками ещё нет. См. `takeroot-grid-pathfinding`.
-- Коммуникации (ток, вода, отопление, стоки, газ, связь) проложены от станций города до квартир и отключаются, но здания ТЭЦ и станций не построены: на карте только их места. По сети состояние не передаётся. См. `takeroot-gameplay-content`, «Сети района».
+- Сгенерированный город открыт **не весь**: войти можно в клетки, где лишь частные дома, малоэтажки с магазинами внизу, пятиэтажки, девятиэтажки, супермаркеты, стоянки, гаражи, сараи, трансформаторные будки, магазины «Продукты», остановки, ларьки, школы и детские сады (`CityCells.FindOpen`). Вдвоём оба строят его из одного сида. Вылазок между клетками ещё нет. См. `takeroot-grid-pathfinding`.
+- Коммуникации (ток, вода, отопление, стоки, газ, связь) проложены от станций города до квартир и отключаются, но здания ТЭЦ и станций не построены: на карте только их места. См. `takeroot-gameplay-content`, «Сети района».
 - ⚠️ `WorldState.GlobalEnergyChangeMultiplier` всегда 0 (строка-потребитель закомментирована) — проверить. См. `takeroot-gameplay-content`.
 
 ## Память
