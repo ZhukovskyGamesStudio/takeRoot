@@ -38,7 +38,6 @@ namespace LevelGeneration {
         TileBlue = 52,
         TileSand = 53,
         TileTerracotta = 54,
-        TileGraphite = 55,
-        TileChecker = 56
+        TileGraphite = 55
     }
 }

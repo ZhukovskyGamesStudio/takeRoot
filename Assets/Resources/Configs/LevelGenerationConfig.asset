@@ -708,8 +708,6 @@ MonoBehaviour:
       Value: {fileID: 11400000, guid: f7bcd4b235b54b8383a4fdb9983e467c, type: 2}
     - Key: 55
       Value: {fileID: 11400000, guid: 138e60e8f1224a789ee2d95c703784df, type: 2}
-    - Key: 56
-      Value: {fileID: 11400000, guid: cc251adfce7e45fcb44a1a7933817db6, type: 2}
   <MetalThreshold>k__BackingField:
     Across: {fileID: 11400000, guid: 0e310c98915b457986cc43813bd514ca, type: 2}
     Along: {fileID: 11400000, guid: b13a482ae6f84b4e9d089ab5f1753db7, type: 2}

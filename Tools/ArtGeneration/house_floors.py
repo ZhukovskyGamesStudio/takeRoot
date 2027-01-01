@@ -104,13 +104,13 @@ def terrazzo():
 
 # ---------- Плитка ----------
 
-def squares(name, step, field, tones, joint, light, cells=6, second=None):
-    """Квадратная плитка: шов справа и снизу, свет по верхнему и левому краю. second — второй цвет в шахматном порядке."""
+def squares(name, step, field, tones, joint, light, cells=6):
+    """Квадратная плитка: шов справа и снизу, свет по верхнему и левому краю."""
     f, rnd = Floor(cells, cells, field), random.Random(name)
     for ty in range(f.height // step):
         for tx in range(f.width // step):
             x, y = tx * step, ty * step
-            f.rect(x, y, x + step - 1, y + step - 1, rnd.choice(tones), second if second and (tx + ty) % 2 else None)
+            f.rect(x, y, x + step - 1, y + step - 1, rnd.choice(tones))
             f.rect(x, y, x + step - 2, y, light)
             f.rect(x, y + 1, x, y + step - 2, light)
     f.px[step - 1::step] = f.px[:, step - 1::step] = rgb(field) * joint
@@ -259,7 +259,6 @@ FLOORS = {
     "tile_sand": lambda: squares("tile_sand", 16, "ab9c86", (0.97, 1, 1.02), 0.84, 1.05),
     "tile_terracotta": lambda: squares("tile_terracotta", 16, "866553", (0.97, 0.985, 1, 1.02), 0.8, 1.05),
     "tile_graphite": lambda: squares("tile_graphite", CELL, "65676a", (0.985, 1, 1.015), 0.79, 1.05),
-    "tile_checker": lambda: squares("tile_checker", 16, "96948d", (0.985, 1, 1.015), 0.9, 1.03, 6, "7c7d76"),
 }
 
 
