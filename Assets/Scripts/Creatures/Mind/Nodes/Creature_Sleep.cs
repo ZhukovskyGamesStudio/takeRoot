@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Survival {
     // Спит в своём логове, в тепле или где застала ночь. Домой идёт уже сонный: дойдёт — уляжется
     public class Creature_Sleep : CreatureAction {
-        private const float Reached = 1.6f, WarmthRadius = 35f, SafeDistance = 3f;
+        private const float Reached = 1.6f, ReachedAmongOwn = 0.5f, WarmthRadius = 35f, SafeDistance = 3f;
         private const int WarmPlaces = 8, PathLimit = 6000;
 
         private bool _isNap;
@@ -27,7 +27,7 @@ namespace Survival {
             _isNap = !IsNight && !IsHibernating;
             Mind.Enter(CreatureState.GoingToSleep);
             Mind.Stop();
-            _bed = Mind.Home?.Bed ?? (Config.IsWarmthLover ? FindWarmPlace() : null);
+            _bed = Mind.Home?.Bed ?? (Mind.Flock.Leader != Mind ? Mind.Flock.PickPlace(World.Places, Mind.Flock.Leader.Position, Mind) : Config.IsWarmthLover ? FindWarmPlace() : null);
         }
 
         // Печка в открытом доме лучше двора, а у людей под боком не уснёшь
@@ -61,7 +61,7 @@ namespace Survival {
 
         protected override bool Tick() {
             if (!Mind.Creature.IsAsleep) {
-                if (_bed is { } bed && Vector2.Distance(Mind.Position, bed) > Reached) {
+                if (_bed is { } bed && Vector2.Distance(Mind.Position, bed) > (Mind.Flock.Leader == Mind ? Reached : ReachedAmongOwn)) {
                     if (Mind.Walker.IsMoving || Mind.GoTo(bed, Config.WalkSpeed, false, Mind.Home == null ? PathLimit : int.MaxValue)) {
                         return true;
                     }

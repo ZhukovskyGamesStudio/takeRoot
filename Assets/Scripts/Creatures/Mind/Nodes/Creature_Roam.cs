@@ -21,7 +21,7 @@ namespace Survival {
 
         private Vector2Int? Pick() {
             if (Mind != Mind.Flock.Leader) {
-                return World.Places.PickAround(Mind.Flock.Leader.Position, Config.FlockSpread, Mind.Walker.Avoided);
+                return Mind.Flock.PickPlace(World.Places, Mind.Flock.Leader.Position, Mind);
             }
 
             float shy = World.Clock.Day <= Config.ShyDays ? Config.ShyDistance : 0f;

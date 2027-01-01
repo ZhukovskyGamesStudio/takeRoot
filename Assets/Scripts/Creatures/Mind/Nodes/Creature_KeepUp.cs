@@ -17,7 +17,7 @@ namespace Survival {
             }
 
             _nextTry = Time.time + RetrySeconds;
-            return World.Places.PickAround(leader.Position, Config.FlockSpread, Mind.Walker.Avoided) is { } place && Mind.GoTo(place, Config.WalkSpeed * Hurry, false, PathLimit);
+            return Mind.Flock.PickPlace(World.Places, leader.Position, Mind) is { } place && Mind.GoTo(place, Config.WalkSpeed * Hurry, false, PathLimit);
         }
 
         protected override void Begin() {

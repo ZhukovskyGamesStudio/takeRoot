@@ -39,7 +39,7 @@ namespace Survival {
                 Mind.Flock.Anchor = PickLanding(danger);
             }
 
-            Vector2Int place = World.Places.PickAround(Mind.Flock.Anchor, Config.FlockSpread, null) ?? Vector2Int.RoundToInt(Mind.Flock.Anchor);
+            Vector2Int place = Mind.Flock.PickPlace(World.Places, Mind.Flock.Anchor, Mind) ?? Vector2Int.RoundToInt(Mind.Flock.Anchor);
             Mind.Fly(place, Config.RunSpeed * Random.Range(0.85f, 1.1f));
         }
 
