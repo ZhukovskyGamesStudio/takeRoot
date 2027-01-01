@@ -343,7 +343,7 @@ def down(k, is_open, is_last):
 def add_guard(v, x0, x1):
     """Ограждение от стены до второго марша: первого на верхнем этаже уже нет. Единственное место, где решётка видна анфас."""
     k = v.k
-    dot = lambda x, y, c: v.put(x, y, RAIL + 30 + y / 100 - 200 * (x >= k.width - k.lane - 2), np.full(3, float(c)), RAILS)
+    dot = lambda x, y, c: v.put(x, y, RAIL + 30 + y / 100 - 200 * (x > k.width - k.lane - 2), np.full(3, float(c)), RAILS)
 
     def bar(x, y0, y1):
         for y in range(y0, y1):
@@ -351,7 +351,8 @@ def add_guard(v, x0, x1):
             dot(x + 1, y, 70)
 
     def across(y, tones):
-        for x in range(x0, x1):
+        # Под муфтой стойка уже поручня на пиксель, тонкая перекладина доходит до неё
+        for x in range(x0, k.width - k.lane - 1 if len(tones) == 2 else k.width - k.lane - 2):
             for i, c in enumerate(tones):
                 dot(x, y + i, 70 if x == x0 else c)
 
@@ -359,10 +360,10 @@ def add_guard(v, x0, x1):
     count = round((x1 - x0 - 8) / (11 if k.grille == "bars" else 15 if k.grille == "rhombs" else 9))
     places = [x0 + 3 + round((x1 - x0 - 8) * i / count) for i in range(count + 1)]
     if k.grille == "rhombs":
-        # Просветы с ромбами одинаковы, остаток уходит в последний
-        places = [x0 + 3 + 16 * i for i in range(count)] + places[-1:]
+        # Узор посередине, а прутки не совпадают со стойкой нижнего марша
+        places = [(x0 + x1) // 2 - 32 + 16 * i for i in range(5)]
     for i, x in enumerate(places):
-        bar(x, 0 if i % 4 == 0 or i == count else low, high)
+        bar(x, 0 if i % 4 == 0 or i == len(places) - 1 else low, high)
     if k.grille == "rhombs":
         # В двух средних просветах ромб, приваренный к соседним пруткам
         for a, b in list(zip(places, places[1:]))[1:3]:
@@ -374,6 +375,8 @@ def add_guard(v, x0, x1):
                 for y in range(middle - rise - 1 - tip, middle + rise + 2 + tip):
                     if left < x < right and (is_corner or abs(y - middle - 0.5) > rise - 1):
                         dot(x, y, 138)
+                if left < x < right and not is_corner and not tip:
+                    dot(x, middle - rise - 2, 70)
     across(low - 2, (70, 120))
     if k.grille != "bars":
         across(high - 5, (70, 120))
