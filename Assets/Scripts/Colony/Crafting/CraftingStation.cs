@@ -45,6 +45,7 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
         _project = GetComponent<Survival.IStationProject>();
         _gridObject.UpdatePosition();
         _craftingService.AddCraftingStation(this);
+        ActiveObjects<CraftingStation>.Add(this);
         Crafters = new() {
             { Race.Plants, null },
             { Race.Robots, null }
@@ -64,6 +65,7 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
     public override void OnNetworkDespawn() {
         base.OnNetworkDespawn();
         _craftingService.RemoveCraftingStation(this);
+        ActiveObjects<CraftingStation>.Remove(this);
     }
 
     public IEnumerable<(Transform point, RaceFlags races)> GetWorkplaces() {

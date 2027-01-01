@@ -9,7 +9,7 @@ namespace Survival {
         public List<DismantleTable> Dismantle = LootDefaults.GetDismantle();
         public List<DoorTable> Doors = LootDefaults.GetDoors();
 
-        [Tooltip("Этот хлам мешает порядку в комнате, его выносит инструмент «убрать хлам»")]
+        [Tooltip("Этот хлам мешает порядку в комнате")]
         public List<FurnitureType> Junk = new() { FurnitureType.Boxes, FurnitureType.BasementJunk, FurnitureType.Mattress, FurnitureType.Stroller };
 
         [Tooltip("Обыск длится столько раз по полторы секунды")]
@@ -40,7 +40,7 @@ namespace Survival {
         [Tooltip("Трещины поверх двери: чем дальше, тем ближе она к тому, чтобы вылететь")]
         public List<Sprite> Cracks = new();
 
-        [Tooltip("Значок инструмента «убрать хлам»")]
+        [Tooltip("Значок инструмента «убрать»")]
         public Sprite CleanIcon;
 
         // Темнота за проёмом в две клетки. Воротам гаража она мала

@@ -61,7 +61,7 @@ namespace Survival {
         public Sprite GetIcon(WeatherType weather) => GetIcon("weather_" + weather);
         public Sprite GetIcon(Season season) => GetIcon("season_" + season);
         public Sprite GetIcon(SettlerTrait trait) => GetIcon("trait_" + trait);
-        public Sprite GetIcon(WorkType work) => GetIcon("work_" + work);
+        public Sprite GetIcon(WorkType work) => work == WorkType.Clean ? GetIcon(SettlerTrait.Tidy) : GetIcon("work_" + work);
 
         public Sprite GetRaceIcon(Race race) => GetIcon(race == Race.Plants ? "icon_colony_plants" : "icon_colony_robots");
 

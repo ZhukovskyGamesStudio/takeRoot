@@ -105,3 +105,5 @@ MonoBehaviour:
       - {fileID: 21300000, guid: 4a5f3b78cece4658a811b9f9c5625d34, type: 3}
       - {fileID: 21300000, guid: 8dea1c9e87f64d88add2a164fc9dfe92, type: 3}
       FrameStep: 0.25
+  Filth: 1
+  Untidiness: 4

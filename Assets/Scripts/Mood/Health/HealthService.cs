@@ -16,18 +16,22 @@ namespace Survival {
         private readonly MoodConfig _config;
         private readonly SettlerComfort _comfort;
         private readonly IClimateService _climate;
+        private readonly IFilthService _filth;
+        private readonly IRoomService _rooms;
         private readonly Dictionary<AI.Settler, SettlerHealth> _healths = new();
         private readonly List<(AI.Settler settler, float hp, AI.DeathCause cause)> _dying = new();
 
         public event Action<AI.Settler, Harm, bool> Worsened;
 
-        public HealthService(IUpdateService updateService, INetworkService network, GameClock clock, MoodConfig config, SettlerComfort comfort, IClimateService climate, ISharingService sharing) {
+        public HealthService(IUpdateService updateService, INetworkService network, GameClock clock, MoodConfig config, SettlerComfort comfort, IClimateService climate, IFilthService filth, IRoomService rooms, ISharingService sharing) {
             _updateService = updateService;
             _network = network;
             _clock = clock;
             _config = config;
             _comfort = comfort;
             _climate = climate;
+            _filth = filth;
+            _rooms = rooms;
             _updateService.Register(this);
             sharing.ShareEach("health", () => ActiveObjects<AI.Settler>.All, (writer, settler) => writer.WriteReference(settler), Write, SettlerSharing.FindReady, Read, 1f);
         }
@@ -98,7 +102,7 @@ namespace Survival {
                 _dying.Add((settler, loss * hours, cause));
             } else {
                 Settler_Needs needs = settler.Data.needs.Value;
-                needs.Hp = Mathf.Min(needs.MaxHp, needs.Hp + _config.HpRecoveryPerHour * hours);
+                needs.Hp = Mathf.Min(needs.MaxHp, needs.Hp + _config.HpRecoveryPerHour * hours * Mathf.Lerp(_config.DirtyHpRecovery, 1f, _filth.GetCleanliness(_rooms.Get(settler.PosOnGrid))));
             }
         }
 

@@ -76,3 +76,5 @@ MonoBehaviour:
       Frames:
       - {fileID: 21300000, guid: f35f26ef33eeebf4ea34166ed8a13ca6, type: 3}
       FrameStep: 1
+  Filth: 0
+  Untidiness: 1.5

@@ -166,15 +166,6 @@ public class CommandTarget : NetworkBehaviour, ICommandable {
         }
     }
 
-    // Какую работу инструмент даёт этому предмету: у хлама своя для каждого вида
-    public JobType GetJobFor(JobType tool) {
-        return tool switch {
-            JobType.Clean when CanPerform(JobType.Transport) && TryGetComponent(out GameResources.Resource _) => JobType.Transport,
-            JobType.Clean when TryGetComponent(out LootContainer container) && container.IsJunk => JobType.Destroy,
-            _ => tool
-        };
-    }
-
     // Ломать можно, но сначала предмет надо обыскать: вместе с ним пропали бы находки
     public bool NeedsSearchBefore(JobType job) {
         return job == JobType.Destroy && !Data.HasJob && _health != null && CanPerform(JobType.Search);
