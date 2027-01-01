@@ -64,6 +64,9 @@ public class ServiceLocatorLoader_Main {
        
         _services.RegisterSingle<IUpdateService>(_updateService);
         _services.RegisterSingle<INetworkService>(new NetworkService(_networkDataHolder));
+        SharingService sharing = new(_services.Single<INetworkService>(), _services.Single<IUpdateService>());
+        _services.RegisterSingle<ISharingService>(sharing);
+        _services.RegisterSingle<IPartnerService>(new PartnerService(_services.Single<INetworkService>(), sharing));
         _services.RegisterSingle<IInputService>(new InputService(_services.Single<IUpdateService>()));
         _services.RegisterSingle<ICoroutineRunner>(_coroutineRunner);
         _services.RegisterSingle<IPathfindService>(new MockPathfindService());
@@ -88,7 +91,7 @@ public class ServiceLocatorLoader_Main {
 
         _services.RegisterSingle<IStorageService>(new StorageService());
         _services.RegisterSingle<IResourceManager>(new ResourcesManager(_services.Single<IConfigsProvider>(), _services.Single<IGridService>(),_services.Single<INetworkService>(), _services.Single<IStorageService>()));
-        _services.RegisterSingle<ILevelGenerationService>(new LevelGenerationService(_services.Single<INetworkService>(), _services.Single<IResourceManager>(), _services.Single<IGridService>(), district));
+        _services.RegisterSingle<ILevelGenerationService>(new LevelGenerationService(_services.Single<INetworkService>(), _services.Single<IResourceManager>(), _services.Single<IGridService>(), district, _services.Single<IPartnerService>()));
         _services.RegisterSingle<ICraftingService>(new CraftingService());
         _services.RegisterSingle<ICommandService>(new CommandService());
         _services.RegisterSingle<ISettlersService>(new SettlersService());

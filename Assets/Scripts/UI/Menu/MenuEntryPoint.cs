@@ -1,12 +1,13 @@
 using System;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using LevelGeneration;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 public class MenuEntryPoint : EntryPointBase {
-    private const string SoloArgument = "-solo", CellArgument = "-cell";
+    private const string SoloArgument = "-solo", CellArgument = "-cell", HostArgument = "-host", JoinArgument = "-join";
     private static bool _isSoloArgumentUsed;
 
     public static MenuEntryPoint Instance;
@@ -31,7 +32,15 @@ public class MenuEntryPoint : EntryPointBase {
     // Запуск билда с -solo или -cell [номер города, x, y] сразу открывает игру: так сборку можно проверить без мыши
     private void Start() {
         string[] arguments = Environment.GetCommandLineArgs();
-        int cell = Array.IndexOf(arguments, CellArgument);
+        int join = Array.IndexOf(arguments, JoinArgument);
+        if (Instance == this && !_isSoloArgumentUsed && join >= 0 && join + 1 < arguments.Length) {
+            _isSoloArgumentUsed = true;
+            JoinGame(arguments[join + 1]);
+            return;
+        }
+
+        bool isOnline = arguments.Contains(HostArgument);
+        int cell = Array.IndexOf(arguments, isOnline ? HostArgument : CellArgument);
         if (Instance != this || _isSoloArgumentUsed || cell < 0 && !arguments.Contains(SoloArgument)) {
             return;
         }
@@ -44,11 +53,41 @@ public class MenuEntryPoint : EntryPointBase {
 
         int[] numbers = arguments.Skip(cell + 1).Take(3).Select(a => int.TryParse(a, out int number) ? number : -1).ToArray();
         if (numbers.Length < 3 || numbers.Any(n => n < 0)) {
-            Debug.LogError($"{CellArgument} needs three numbers: city seed, cell x, cell y");
+            Debug.LogError($"{arguments[cell]} needs three numbers: city seed, cell x, cell y");
             return;
         }
 
-        PlayCell(numbers[0], new Vector2Int(numbers[1], numbers[2]));
+        Vector2Int place = new(numbers[1], numbers[2]);
+        if (isOnline) {
+            HostCell(numbers[0], place).Forget();
+        } else {
+            PlayCell(numbers[0], place);
+        }
+    }
+
+    // Игра вдвоём без меню: хост за растений ждёт второго игрока и сразу открывает клетку
+    public async UniTask HostCell(int citySeed, Vector2Int cell) {
+        NetworkBootstrap.StartHost(TransportKind.Unity);
+        NetworkDataHolder holder = NetworkDataHolder.Instance;
+        if (holder == null) {
+            NetworkManager.Singleton.SpawnManager.InstantiateAndSpawn(_networkDataHolderPrefab.GetComponent<NetworkObject>());
+            holder = NetworkDataHolder.Instance;
+        }
+
+        holder.MainGameNetworkData.HostRace.Value = Race.Plants;
+        holder.MainGameNetworkData.ClientRace.Value = Race.Robots;
+        await UniTask.WaitUntil(() => NetworkManager.Singleton.ConnectedClientsIds.Count > 1);
+        PlayOnline(citySeed, cell);
+    }
+
+    public void JoinGame(string ip) {
+        NetworkBootstrap.StartClient(ConnectTarget.ForIp(ip));
+    }
+
+    // Только на хосте, когда второй игрок уже подключён
+    public void PlayOnline(int citySeed, Vector2Int cell) {
+        NetworkDataHolder.Instance.SelectCellClientRpc(citySeed, cell);
+        Play();
     }
 
     public void Play() {

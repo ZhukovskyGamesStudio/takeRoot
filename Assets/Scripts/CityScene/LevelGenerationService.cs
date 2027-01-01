@@ -14,22 +14,31 @@ public class LevelGenerationService : ILevelGenerationService {
     private readonly IResourceManager _resources;
     private readonly IGridService _grid;
     private readonly DistrictBuilder _district;
+    private readonly IPartnerService _partner;
 
     public LevelGenerationService(INetworkService networkService, IResourceManager resources, IGridService grid,
-        DistrictBuilder district) {
+        DistrictBuilder district, IPartnerService partner) {
         _networkService = networkService;
         _resources = resources;
         _grid = grid;
         _district = district;
+        _partner = partner;
     }
 
+    // Пока второй игрок строит свой город, время стоит: иначе он пропустил бы начало
     public async UniTask Generate() {
-        _district?.SpawnOverNetwork();
+        bool hasPartner = _partner.HasPartner;
+        if (hasPartner) {
+            Time.timeScale = 0f;
+            await _partner.WaitUntilReady(CityMark);
+        }
+
+        _district?.Items.Spawn();
         float seed = Random.Range(0, 100000);
         NetworkDataHolder.Instance.ClearAndCombineTilemaps();
         NetworkDataHolder.Instance.GenerateRandomDecor(seed);
         //TODO refactor this with proper init waiting
-        await UniTask.WaitForSeconds(0.5f);
+        await UniTask.WaitForSeconds(0.5f, true);
         
         NetworkDataHolder.Instance.ClearAndCombineTilemapsClientRpc();
         NetworkDataHolder.Instance.GenerateRandomDecorClientRpc(seed);
@@ -40,7 +49,18 @@ public class LevelGenerationService : ILevelGenerationService {
         } else {
             SpawnStartDirt();
         }
+
+        if (hasPartner) {
+            NetworkDataHolder.Instance.SetGameSpeedClientRpc(1f);
+        }
     }
+
+    public async UniTask Join() {
+        Time.timeScale = 0f;
+        await _partner.ReportReady(CityMark);
+    }
+
+    private int CityMark => _district?.Items.GetMark() ?? 0;
 
     // Одна куча на ближайшей свободной клетке, до которой поселенцы могут дойти
     private void SpawnStartDirt() {

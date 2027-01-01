@@ -66,6 +66,9 @@ namespace LevelGeneration {
 
         public DistrictPlan Plan => _plan;
 
+        // Всё построенное, что живёт в сети
+        public CityItems Items { get; private set; }
+
         // Где стоят поселенцы в начале партии
         public Survival.StartPlaces Start { get; private set; }
 
@@ -140,6 +143,7 @@ namespace LevelGeneration {
 
             DrawPowerLines();
             MoveCreatures();
+            Items = new CityItems(_root);
         }
 
         // Провода висят выше крыш и деревьев, но под туманом
@@ -192,19 +196,6 @@ namespace LevelGeneration {
             }
 
             return step / (float)steps;
-        }
-
-        public void SpawnOverNetwork() {
-            // На каждый предмет сеть пишет в лог предупреждение, а их тысячи: это заметная доля загрузки
-            NetworkManager network = NetworkManager.Singleton;
-            LogLevel logLevel = network.LogLevel;
-            network.LogLevel = LogLevel.Error;
-            foreach (NetworkObject networkObject in _root.GetComponentsInChildren<NetworkObject>()) {
-                networkObject.enabled = true;
-                networkObject.Spawn(true);
-            }
-
-            network.LogLevel = logLevel;
         }
 
         private void ClearCity() {

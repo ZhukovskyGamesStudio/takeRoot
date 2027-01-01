@@ -62,6 +62,8 @@ public class CoreEntryPoint : EntryPointBase {
         base.OnNetworkPostSpawn();
         if (Single<INetworkService>().IsHost) {
             GenerateLevel().Forget();
+        } else {
+            Single<ILevelGenerationService>().Join().Forget();
         }
     }
 

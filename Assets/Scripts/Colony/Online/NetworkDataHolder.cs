@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CodeBase.Services;
+using LevelGeneration;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -48,6 +49,13 @@ public class NetworkDataHolder : NetworkBehaviour {
 
     public static Race GetOtherRace() {
         return NetworkManager.Singleton.IsHost ? Instance.MainGameNetworkData.ClientRace.Value : Instance.MainGameNetworkData.HostRace.Value;
+    }
+
+    // Оба игрока строят город сами, по сети идут только его номер и клетка
+    [ClientRpc]
+    public void SelectCellClientRpc(int citySeed, Vector2Int cell) {
+        LevelSelection.SelectCell(citySeed, cell);
+        DistrictStorage.Prepare(citySeed, cell);
     }
 
     [ClientRpc]

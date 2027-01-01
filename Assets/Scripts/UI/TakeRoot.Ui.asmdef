@@ -13,6 +13,7 @@
         "TakeRoot.Village",
         "AYellowpaper.SerializedCollections",
         "UniRx",
+        "UniTask",
         "Unity.InputSystem",
         "Unity.Netcode.Runtime",
         "Unity.TextMeshPro",
