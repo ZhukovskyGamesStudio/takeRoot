@@ -257,7 +257,7 @@ def up(k, is_open):
     add_rail_turn(v, left, right + k.rail, HALF)
     for x, base, goes_away in [(k.width - k.rail, HALF, False)] + [(0, 0, True)] * is_open:
         add_rail(v, x, base, goes_away)
-        add_rail(v, x, HALF, True, RUN, DEPTH, True, False)
+        add_rail(v, x, HALF, True, RUN - 1, DEPTH, True, False)
     return v
 
 
@@ -328,7 +328,7 @@ def down(k, is_open, is_last):
     if is_open:
         add_rail(v, 0, 0, True, 0, DEPTH - 12, True)
     if is_last:
-        add_guard(v, 0, left + k.rail)
+        add_guard(v, 0, right + 1)
         return v
     # Сверху нависает второй марш этого этажа
     for image in v.images.values():
@@ -341,9 +341,9 @@ SCROLL = ("...####o..", "..#o..#o..", ".#o...#o..", ".#o.###o..", ".#o.......", 
 
 
 def add_guard(v, x0, x1):
-    """Ограждение над первым маршем, которого на верхнем этаже уже нет. Единственное место, где решётка видна анфас."""
+    """Ограждение от стены до второго марша: первого на верхнем этаже уже нет. Единственное место, где решётка видна анфас."""
     k = v.k
-    dot = lambda x, y, c: v.put(x, y, RAIL + 30 + y / 100, np.full(3, float(c)), RAILS)
+    dot = lambda x, y, c: v.put(x, y, RAIL + 30 + y / 100 - 200 * (x >= k.width - k.lane - 2), np.full(3, float(c)), RAILS)
 
     def bar(x, y0, y1):
         for y in range(y0, y1):
@@ -353,20 +353,20 @@ def add_guard(v, x0, x1):
     def across(y, tones):
         for x in range(x0, x1):
             for i, c in enumerate(tones):
-                dot(x, y + i, 70 if x in (x0, x1 - 1) else c)
+                dot(x, y + i, 70 if x == x0 else c)
 
     low, high = 7, RAIL - 5
-    count = round((x1 - x0 - 8) / (11 if k.grille == "bars" else 14 if k.grille == "scrolls" else 9))
+    count = round((x1 - x0 - 8) / (11 if k.grille == "bars" else 15 if k.grille == "scrolls" else 9))
     places = [x0 + 3 + round((x1 - x0 - 8) * i / count) for i in range(count + 1)]
     for i, x in enumerate(places):
         bar(x, 0 if i % 4 == 0 or i == count else low, high)
     if k.grille == "scrolls":
-        # В каждом втором просвете буква S из полосы в два пикселя, концами к пруткам
-        for a, b in list(zip(places, places[1:]))[::2]:
+        # В двух средних просветах буква S: у крайней стойки и перед поручнем нижнего марша она теряется
+        for a, b in list(zip(places, places[1:]))[1:3]:
             for i, row in enumerate(SCROLL):
                 for j, mark in enumerate(row):
                     if mark != ".":
-                        dot(a + 2 + j, (low + high) // 2 + len(SCROLL) // 2 - i, 128 if mark == "#" else 84)
+                        dot((a + b + 4 - len(row)) // 2 + j, (low + high) // 2 + len(SCROLL) // 2 - i, 128 if mark == "#" else 84)
     across(low - 2, (70, 120))
     if k.grille != "bars":
         across(high - 5, (70, 120))
