@@ -80,7 +80,7 @@ namespace LevelGeneration {
             foreach (IGrouping<int, RoomPlan> flat in house.Plan.AllStoreys.SelectMany(p => p.Rooms).Where(r => !r.IsInShop).GroupBy(r => r.Flat)) {
                 Random random = new(house.Position.x * 73856093 ^ house.Position.y * 19349663 ^ flat.Key * 83492791);
                 if (house.Plan.IsApartments && flat.Key == 0) {
-                    PlanCommon(house.Plan, flat.ToHashSet(), age, random);
+                    PlanCommon(house.Plan, flat.ToHashSet(), age, matcher, random);
                 } else {
                     Household household = flat.First().Household;
                     PlanHome(flat.ToList(), household, house.Plan.IsPrivate ? GetPrivateAge(household) : age, house.Plan.IsPrivate, matcher, random);
@@ -100,12 +100,14 @@ namespace LevelGeneration {
             _ => Taste.Ordinary
         };
 
-        private static void PlanCommon(HousePlan house, HashSet<RoomPlan> rooms, HouseAge age, Random random) {
+        private static void PlanCommon(HousePlan house, HashSet<RoomPlan> rooms, HouseAge age, FloorMatcher matcher, Random random) {
             FloorType stairs = random.Pick(Stairs[age]);
             foreach (HousePlan storey in house.AllStoreys) {
+                RoomPlan[] common = storey.Rooms.Where(rooms.Contains).ToArray(), tambours = common.Where(r => r.Type == RoomType.Tambour).ToArray();
                 // На этаже все тамбуры одинаковые
-                FloorType tambour = !Tambours.Contains(stairs) || random.Chance(OwnTambourChance) ? random.Pick(Tambours) : stairs;
-                foreach (RoomPlan room in storey.Rooms.Where(rooms.Contains)) {
+                FloorType[] fitting = Tambours.Where(f => tambours.All(r => matcher.GetClash(f, r) <= SmallClash)).ToArray();
+                FloorType tambour = fitting.Length == 0 ? FloorType.StairConcrete : !fitting.Contains(stairs) || random.Chance(OwnTambourChance) ? random.Pick(fitting) : stairs;
+                foreach (RoomPlan room in common) {
                     room.Floor = room.Type switch {
                         RoomType.LiftShaft => FloorType.Concrete,
                         RoomType.Tambour => tambour,
@@ -186,16 +188,19 @@ namespace LevelGeneration {
 
             float GetClash(FloorType floor, RoomPlan room) => matcher.GetClash(floor, room);
 
-            // Сначала из своего, потом из того, что стелят другие. Ничего не подошло — что сливается меньше всего
+            // Сначала из своего, потом из того, что стелят другие, потом такой же, как в соседней комнате. Ничего не подошло — что сливается меньше всего
             FloorType PickOther(FloorType[] floors, FloorType[] spare, RoomPlan[] where, params FloorType[] taken) {
-                foreach (FloorType[] set in new[] { floors, spare }) {
-                    FloorType[] fitting = set.Where(f => !taken.Contains(f) && where.All(r => GetClash(f, r) <= SmallClash)).ToArray();
+                FloorType[] all = floors.Concat(spare).ToArray();
+                foreach (IEnumerable<FloorType> set in new[] { floors.Where(IsFree), spare.Where(IsFree), all }) {
+                    FloorType[] fitting = set.Where(f => where.All(r => GetClash(f, r) <= SmallClash)).ToArray();
                     if (fitting.Length > 0) {
                         return random.Pick(fitting);
                     }
                 }
 
-                return floors.Concat(spare).Where(f => !taken.Contains(f)).OrderBy(f => where.Sum(r => GetClash(f, r))).First();
+                return all.OrderBy(f => where.Max(r => GetClash(f, r))).ThenByDescending(IsFree).First();
+
+                bool IsFree(FloorType floor) => !taken.Contains(floor);
             }
         }
 

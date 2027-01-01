@@ -871,6 +871,11 @@ namespace LevelGeneration {
                 HangWallpaper(hung[cell], cell + position, lintels.Contains(cell));
             }
 
+            // В подвале стены голые, обоев на них нет
+            if (plan.IsBasement) {
+                return;
+            }
+
             foreach ((Vector2Int cell, Wallpaper wallpaper) in hung) {
                 Vector2Int left = cell + Vector2Int.left, right = cell + Vector2Int.right;
                 // В проёме боковой стены обои двух комнат встречаются на одной стене

@@ -127,6 +127,9 @@ if __name__ == "__main__":
             for _, file, key in pairs(read(f"{STYLES}/{name}"), "_furniture:", "_wallItems:"):
                 image = opened((file, key))
                 if image:
+                    # Сверху на вешалке висят куртки, а с полом сливается стойка
+                    if "clothes_hanger" in ASSETS[key]:
+                        image = image.crop((0, image.height // 2, image.width, image.height))
                     furniture[f"{{fileID: {file}, guid: {key}, type: 3}}"] = mean([image])
     used = config[config.index("  <Prefabs>"):]
     plain = {k: get_prefab(g) for k, _, g in re.findall(r"    - Key: (\d+)\n      Value: \{fileID: (-?\d+), guid: (\w+)", used[:used.index("\n  <", 5)]) if g in ASSETS}
