@@ -402,30 +402,28 @@ def hatch():
     on_roof(92, 118, 112, parts, "roof_hatch", back=90, skirt=26)
 
 
-def brick_chimney():
+def brick_chimney(name, tones, joints, sooty):
     """Толстая труба дома 1950-х: 120 на 70 см, кирпич, наверху выпуск в полкирпича и четыре канала."""
-    from yard import BRICK_LINE
-    red = BRICK_LINE, "5a3a32", "6b463c", "7d5449", "8a5f52", "96695b"
 
     def bond(x, h, d, n):
         row = np.floor(h / 5)
         joint = (np.mod(np.floor(h), 5) == 0) | (np.mod(np.floor(x + np.mod(row, 2) * 7), 14) == 0)
         # Кирпич разного обжига, каждый восьмой заметно темнее или светлее
         brick = np.mod(np.floor((x + np.mod(row, 2) * 7) / 14) * 37 + row * 23, 17)
-        return [((brick == 3) & (n[2] < -0.5), "8a5f52"), ((brick == 11) & (n[2] < -0.5), "6b463c"), (joint & (n[2] < -0.5), "5d3d34")]
+        return [((brick == 3) & (n[2] < -0.5), tones[4]), ((brick == 11) & (n[2] < -0.5), tones[2]), (joint & (n[2] < -0.5), joints)]
 
     def flues(x, h, d, n):
         inside = lambda edge: np.logical_or.reduce([(x > a + edge) & (x < a + 14 - edge) for a in (10, 28, 46, 64)]) & (d > 12 + edge) & (d < 36 - edge) & (n[1] > 0.7)
         # Верх закопчён вокруг каналов, внутри видна дальняя стенка
         soot = (n[1] > 0.7) & (np.hypot((x - 44) / 2.1, d - 26 + 2 * np.sin(x / 5)) < 17.5)
-        return [*bond(x, h, d, n), (soot, "6b4a41"), (inside(0), "8a8179"), (inside(2), "3f2c27"), (inside(2) & (d < 28), "151213")]
+        return [*bond(x, h, d, n), (soot, sooty), (inside(0), "8a8179"), (inside(2), "3f2c27"), (inside(2) & (d < 28), "151213")]
 
     def parts(s):
-        s.add(box(8, 80, 0, 62, 4, 46), red, 0, picker(bond))
-        s.add(box(4, 84, 62, 74, 0, 50), red, 0.3, picker(flues))
+        s.add(box(8, 80, 0, 62, 4, 46), tones, 0, picker(bond))
+        s.add(box(4, 84, 62, 74, 0, 50), tones, 0.3, picker(flues))
         # Жестяной фартук там, где труба выходит из шифера
         s.add(box(4, 84, 0, 5, 1, 48), TIN, -0.6)
-    on_roof(108, 126, 120, parts, "chimney_wide", back=70, skirt=40)
+    on_roof(108, 126, 120, parts, name, back=70, skirt=40)
 
 
 def air_unit():
@@ -461,5 +459,8 @@ if __name__ == "__main__":
     vent_pipe()
     drain()
     hatch()
-    brick_chimney()
+    from yard import BRICK_LINE
+    brick_chimney("chimney_wide", (BRICK_LINE, "5a3a32", "6b463c", "7d5449", "8a5f52", "96695b"), "5d3d34", "6b4a41")
+    # На красном железе красный кирпич пропадает, там труба силикатная
+    brick_chimney("chimney_wide_grey", ("38332e", "6d675d", "827b6f", "978f82", "a8a092", "b6ae9f"), "736c61", "77705f")
     air_unit()

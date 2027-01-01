@@ -60,7 +60,7 @@ namespace LevelGeneration {
                     roof.LowerShadow(FasciaHeight);
                     if (isMain) {
                         if (isHip) {
-                            AddHipDetails(roof, house, style.HipRoof.Dormer);
+                            AddHipDetails(roof, house, style.HipRoof);
                             _roofs.AddRust(roof, style.HipRoof.Rust);
                         } else if (house.Plan.IsApartments) {
                             _roofs.Furnish(roof, house, sheet);
@@ -112,7 +112,8 @@ namespace LevelGeneration {
         }
 
         // Слуховое окно над каждым подъездом, трубы у конька
-        private void AddHipDetails(Roof roof, PlacedHouse house, Sprite dormer) {
+        private void AddHipDetails(Roof roof, PlacedHouse house, HipRoof style) {
+            Sprite dormer = style.Dormer, chimney = style.Chimney != null ? style.Chimney : _config.WideChimney;
             const int dormerHeight = 6, ridgeFromTop = 8, ridgeEnd = 17, nearRidge = 2, betweenChimneys = 12;
             RectInt cells = roof.Cells;
             if (house.Plan.IsEndOn) {
@@ -120,7 +121,7 @@ namespace LevelGeneration {
                 const int chimneyHeight = 17;
                 int middle = (cells.xMin + cells.xMax) / 2;
                 roof.AddDetail(dormer, new Vector2Int(middle, cells.yMin + dormerHeight));
-                roof.AddDetail(_config.WideChimney, new Vector2Int(middle, cells.yMin + chimneyHeight));
+                roof.AddDetail(chimney, new Vector2Int(middle, cells.yMin + chimneyHeight));
                 return;
             }
 
@@ -133,7 +134,7 @@ namespace LevelGeneration {
             int first = cells.xMin + ridgeEnd + 2, last = cells.xMax - ridgeEnd - 2, previous = int.MinValue / 2;
             foreach (int x in RoofRiser.Find(house, roof).Where(r => r.IsKitchen).Select(r => r.Position.x).Where(x => x >= first && x <= last)) {
                 if (x - previous >= betweenChimneys) {
-                    roof.AddDetail(_config.WideChimney, new Vector2Int(x, ridge - nearRidge));
+                    roof.AddDetail(chimney, new Vector2Int(x, ridge - nearRidge));
                     previous = x;
                 }
             }
@@ -156,7 +157,7 @@ namespace LevelGeneration {
             porch.AddShadow(shadow, new Vector2((isOnLeft ? house.xMin : house.xMax) - 0.5f, porch.House.yMin - 0.5f));
         }
 
-        // Крыша дома свешивается за стену на полклетки и лежит выше пристройки: её край рисуем ещё раз, поверх
+        // Крыша дома свешивается за стену на полклетки и лежит выше пристройки, а пристройка стоит ближе к нам и закрывала бы её край
         private static void CoverWithEdge(Roof annex, Roof main) {
             const int overAnnex = 2;
             RectInt cells = main.Cells, low = annex.Cells;
@@ -167,7 +168,7 @@ namespace LevelGeneration {
                 if (tile != null) {
                     Sprite edge = Sprite.Create(tile.texture, tile.rect, Vector2.one / 2f, PixelsPerCell, 0, SpriteMeshType.FullRect);
                     edge.name = FeltRoofs.EdgeName;
-                    main.AddPart(edge, main.Tilemap.GetCellCenterWorld(cell), overAnnex, Color.white, int.MaxValue - 1);
+                    annex.AddPart(edge, main.Tilemap.GetCellCenterWorld(cell), overAnnex, Color.white, int.MaxValue - 1);
                 }
             }
         }

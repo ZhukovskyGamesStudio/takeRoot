@@ -50,6 +50,7 @@ MonoBehaviour:
     Front: {fileID: 2800000, guid: b14f2ac1f31e422082f1e572998b3b9d, type: 3}
     EndOn: {fileID: 2800000, guid: 0415075070c8485b8e27382008c463d5, type: 3}
     Dormer: {fileID: 21300000, guid: abc4e9593a3948778c7cd61cec6049be, type: 3}
+    Chimney: {fileID: 21300000, guid: 72eb11278c144e74acbec1fd4860538e, type: 3}
     Rust:
     - {fileID: 21300000, guid: 88f877e29e304a82b2af6459c26661b6, type: 3}
     - {fileID: 21300000, guid: 535e6b02116342b6a319dae5e3cf0dab, type: 3}

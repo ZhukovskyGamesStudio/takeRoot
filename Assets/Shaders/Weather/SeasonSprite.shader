@@ -281,9 +281,9 @@ Shader "TakeRoot/SeasonSprite"
 
                 if (mark > 0)
                 {
-                    // Со ската снег сползает вниз языками, на скате к нам отвесными
-                    float slid = mark == 8 ? Noise(p * float2(1.25, 0.5) + 13.7) : Noise(p * float2(0.5, 1.1) + 13.7);
-                    return slid - lerp(0.12, 0.965, saturate(_SnowCover * 1.25));
+                    // На скате проталины круглые и рваные: вытянутые читаются палками и царапинами
+                    float slid = Noise(p * 0.8 + 13.7) * 0.85 + Noise(p * 3.1 + 2.9) * 0.15;
+                    return slid - lerp(0.12, 0.92, saturate(_SnowCover * 1.25));
                 }
 
                 // Пятна редкие и крупные: мелочь с высоты читается сором
