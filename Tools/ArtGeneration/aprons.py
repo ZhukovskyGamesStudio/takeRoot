@@ -168,17 +168,18 @@ def bordered(name, tile, light, seam, band, pattern):
 
 # ---------- Листовые ----------
 
-SPRIG = ("...l...",
-         ".l.s.l.",
-         ".llsll.",
-         "..lsl..",
-         "l..s..l",
-         "ll.s.ll",
-         ".llsll.",
+SPRIG = ("....l..",
+         "...sll.",
+         ".ll.s..",
+         "..lss..",
+         "....sll",
+         "....sl.",
+         ".ll.s..",
+         "..lss..",
          "...s...",
          "...s...",
-         "...s...",
-         "...s...")
+         "..ss...",
+         "..s....")
 
 
 def plastic(name, tile, light, joint, sprig):
@@ -189,7 +190,7 @@ def plastic(name, tile, light, joint, sprig):
             s.box(x + 15, 0, 1, FLOOR + TILED, joint)
             s.box(x, 0, 1, FLOOR + TILED, mix(tile, light, 0.6))
             if n % 3 == 1:
-                s.stamp(x + 5, 16 if n % 2 else 11, SPRIG, {"l": mix(tile, sprig, 0.5), "s": mix(tile, sprig, 0.7)})
+                s.stamp(x + 5, 16 if n % 2 else 11, SPRIG, {"l": mix(tile, sprig, 0.5), "s": mix(tile, sprig, 0.75)})
         corner = mix(light, "c2beb6", 0.5)
         s.box(0, FLOOR + TILED - 2, s.w - 1, 2, corner)
         s.box(0, FLOOR + TILED - 3, s.w - 1, 1, shade(tile, 0.88))
@@ -223,24 +224,27 @@ def glass(name, tone, light, edge):
 
 
 def stone(name, tone, light, vein, edge):
-    """Плита под цвет столешницы, длинная из двух листов. Прожилка идёт через весь лист и мягкая: сбоку от тёмной линии светлая."""
-    veins = (((-4, 8), (14, 15), (33, 19), (52, 31), (70, 45)), ((33, 19), (50, 17), (66, 9), (78, 0)), ((86, 45), (97, 33), (112, 27), (127, 15)),
-             ((129, 38), (150, 31), (166, 19), (189, 13), (205, 0)), ((166, 19), (176, 30), (196, 36), (212, 45)), ((222, 0), (236, 12), (256, 20)))
+    """Плита под цвет столешницы, длинная из двух листов. Рисунок лежит внутри гладкого камня: прожилка мягкая, то шире, то гаснет.
+    Светлая кромка вдоль неё делает из прожилки трещину."""
+    veins = (((-6, 6), (14, 15), (33, 19), (52, 31), (72, 48)), ((33, 19), (50, 17), (66, 9), (82, -4)), ((84, 48), (97, 33), (112, 27), (134, 12)),
+             ((124, 41), (150, 31), (166, 19), (189, 13), (209, -4)), ((166, 19), (176, 30), (196, 36), (214, 48)), ((218, -4), (236, 12), (262, 22)))
 
     def draw(s, cells):
         top = FLOOR + TILED
         s.box(0, 0, s.w - 1, top, tone)
-        for x, y, wide in ((6, 33, 26), (88, 12, 30), (168, 38, 24), (208, 20, 28)):
-            s.box(x, y, wide, 2, mix(tone, light, 0.18))
-            s.box(x + 6, y - 2, wide - 4, 2, mix(tone, light, 0.18))
         for n, line in enumerate(veins):
+            sheet, way = (0, 128) if n < 3 else (128, 256), 0
             for (x0, y0), (x1, y1) in zip(line, line[1:]):
                 steps = max(abs(x1 - x0), abs(y1 - y0))
                 for i in range(steps):
                     x, y = round(x0 + (x1 - x0) * i / steps), round(y0 + (y1 - y0) * i / steps)
-                    if 0 < x < s.w - 2 and y < top:
-                        s.dot(x, y, mix(tone, vein, 0.55 if n in (1, 4) else 0.9))
-                        s.dot(x, y + 1, mix(tone, light, 0.35))
+                    way += 1
+                    # Густые, бледные и широкие места чередуются неровными кусками
+                    part = (way + n * 9) % 41
+                    dark, wide = (0.75, 1) if part < 15 else (0.45, 2) if part < 27 else (0.3, 3) if part < 36 else (0.55, 1)
+                    for j in range(wide):
+                        if sheet[0] <= x < min(sheet[1], s.w - 1) and 0 <= y + j < top:
+                            s.dot(x, y + j, mix(tone, vein, dark if j == 0 else 0.25))
         if cells == 8:
             s.box(128, 0, 1, top, edge)
             s.box(129, 0, 1, top, mix(tone, light, 0.55))
