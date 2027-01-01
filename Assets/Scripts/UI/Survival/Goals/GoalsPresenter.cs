@@ -33,7 +33,6 @@ namespace Survival {
             RefreshNow();
         }
 
-        // Шаги набирают счёт и без события
         protected override void Refresh() {
             Race race = _network.MyRace.Value;
             List<Goal> goals = _goals.Current.Where(g => g.Race is Race.None or Race.Both || g.Race == race).ToList();
@@ -42,18 +41,11 @@ namespace Survival {
         }
 
         private GoalData GetData(Goal goal) {
-            bool isSingle = goal.Steps.Count == 1;
             return new GoalData {
                 RaceIcon = goal.Race is Race.Plants or Race.Robots ? _config.GetRaceIcon(goal.Race) : null,
-                Title = isSingle ? goal.Title + GetCount(goal.Steps[0]) : goal.Title.ToString(),
-                Steps = isSingle ? new List<GoalStepData>() : goal.Steps.Select(GetStep).ToList()
+                Title = goal.Target > 1 ? $"{goal.Title} {goal.Progress}/{goal.Target}" : goal.Title.ToString(),
+                IsDone = goal.IsDone
             };
         }
-
-        private static GoalStepData GetStep(GoalStep step) {
-            return new GoalStepData { Text = step.Title + GetCount(step), IsDone = step.IsDone };
-        }
-
-        private static string GetCount(GoalStep step) => step.Target > 1 ? $" {Mathf.Min(step.Progress, step.Target)}/{step.Target}" : string.Empty;
     }
 }

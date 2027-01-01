@@ -16,18 +16,22 @@ MonoBehaviour:
   - Subrace: 0
     Prefab: {fileID: 6293949615691963799, guid: b9bb48e1c3656e54fa6804f742a6a6a4, type: 3}
     SleepingSprite: {fileID: 1426095686, guid: cb3180f8814d4364b8d4a4ecc1e5b66a, type: 3}
+    Portrait: {fileID: 21300000, guid: 83d356dcb467c984380c1c563492f0e8, type: 3}
     CanCreate: 1
   - Subrace: 1
     Prefab: {fileID: 4533058694567805243, guid: 56a0824975662204986cc0e2b1d1c3a1, type: 3}
     SleepingSprite: {fileID: 777913292, guid: 73154bc09d36a9f44863741c0d504cbd, type: 3}
+    Portrait: {fileID: 21300000, guid: 8b6f411396b395a4ba65fc48b085c102, type: 3}
     CanCreate: 0
   - Subrace: 2
     Prefab: {fileID: 7229172842780547479, guid: 1018123144f7360469ab44e2e6dcc5a0, type: 3}
     SleepingSprite: {fileID: 1670501910, guid: e40a06040c3afd04d92194668fe0c611, type: 3}
+    Portrait: {fileID: 21300000, guid: cd622b42f22e49d397700e43559202f0, type: 3}
     CanCreate: 1
   - Subrace: 3
     Prefab: {fileID: 7229172842780547479, guid: e6683a887455ced498aa0122d29cde59, type: 3}
     SleepingSprite: {fileID: 871312910, guid: c704852d2a543fb4aa7228b73d61d408, type: 3}
+    Portrait: {fileID: 21300000, guid: 26bac6afea3f953449487049017a85d5, type: 3}
     CanCreate: 0
   <SleepIcons>k__BackingField:
   - {fileID: 1873586393834186220, guid: b3632594204163f438aff04e9e12a6f8, type: 3}

@@ -193,12 +193,12 @@ namespace Survival {
         private void Restore(NetworkKind kind) {
             SetSupplied(kind, true);
             ForgetAlarm(kind);
-            Notify(NotificationType.Info, Localization.Get(kind switch {
+            Notify(NotificationType.Info, kind switch {
                 NetworkKind.LowVoltage => "Ток снова есть",
                 NetworkKind.ColdWater => "Вода снова есть",
                 NetworkKind.Gas => "Газ снова есть",
                 _ => "Отопление снова есть"
-            }));
+            });
         }
 
         private void SetSupplied(NetworkKind kind, bool isSupplied) {
@@ -217,7 +217,7 @@ namespace Survival {
             }
         }
 
-        private static string GetHappenedText(CityDecayStep step) => Localization.Get((step.Kind, step.IsOutage) switch {
+        private static string GetHappenedText(CityDecayStep step) => (step.Kind, step.IsOutage) switch {
             (NetworkKind.LowVoltage, true) => "Ток пропал",
             (NetworkKind.LowVoltage, false) => "Ток отключён навсегда",
             (NetworkKind.ColdWater, true) => "Вода пропала",
@@ -225,7 +225,7 @@ namespace Survival {
             (NetworkKind.Heat, true) => "Отопление встало",
             (NetworkKind.Heat, false) => "Отопление отключено навсегда",
             _ => "Газ кончился"
-        });
+        };
 
         private NotificationData Notify(NotificationType type, string text) {
             NotificationData notification = new() { Type = type, Message = text, IsDeletable = true };

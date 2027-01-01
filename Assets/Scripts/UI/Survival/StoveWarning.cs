@@ -22,7 +22,7 @@ namespace Survival {
             Dictionary<ResourceType, int> stock = _resources.TotalResources();
             bool hasFuel = cold.Fuels.Any(f => stock.GetValueOrDefault(f) > 0);
             return new WarningData {
-                Message = Localization.Get(hasFuel ? "Печка погасла" : "Печка погасла: нет топлива"),
+                Message = hasFuel ? "Печка погасла" : "Печка погасла: нет топлива",
                 Position = cold.transform.position
             };
         }

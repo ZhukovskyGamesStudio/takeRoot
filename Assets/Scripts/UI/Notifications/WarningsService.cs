@@ -124,7 +124,7 @@ public class WarningsService : IWarningsService, IUpdatable {
         }
 
         warning.Shown.Position = data.Position;
-        if (warning.Shown.Message != data.Message) {
+        if (!Phrase.IsSame(warning.Shown.Message, data.Message)) {
             warning.Shown.Message = data.Message;
             _notifications.NotificationChanged?.Invoke(warning.Shown);
         }
@@ -132,12 +132,12 @@ public class WarningsService : IWarningsService, IUpdatable {
 
     private WarningData GetChase(List<AI.Settler> settlers) {
         Survival.Creature hunter = ActiveObjects<Survival.Creature>.All.FirstOrDefault(c => c.State == Survival.CreatureState.Chasing);
-        return hunter == null ? null : new WarningData { Message = Localization.Get("{0} гонится", Localization.Get(hunter.Config.Name)), Position = hunter.Position };
+        return hunter == null ? null : new WarningData { Message = Phrase.Of("{0} гонится", hunter.Config.Name), Position = hunter.Position };
     }
 
     private WarningData GetNeeds(List<AI.Settler> settlers) {
         List<WarningData> troubles = _needs.Select(get => get(settlers)).Where(d => d != null).ToList();
-        return troubles.Count == 0 ? null : new WarningData { Message = string.Join(". ", troubles.Select(t => t.Message)), Position = troubles[0].Position };
+        return troubles.Count == 0 ? null : new WarningData { Message = Phrase.Join(". ", troubles.Select(t => t.Message)), Position = troubles[0].Position };
     }
 
     private WarningData GetHungry(List<AI.Settler> settlers) {
@@ -153,6 +153,11 @@ public class WarningsService : IWarningsService, IUpdatable {
     }
 
     private WarningData GetNoFoodSource(List<AI.Settler> settlers) {
+        // О том же уже кричит строка с именами
+        if (GetHungry(settlers) != null) {
+            return null;
+        }
+
         if (IsPlants) {
             List<Cooler> coolers = FindAll<Cooler>().ToList();
             if (coolers.Any(c => c.HasWater)) {
@@ -160,8 +165,8 @@ public class WarningsService : IWarningsService, IUpdatable {
             }
 
             return coolers.Count == 0
-                ? new WarningData { Message = Localization.Get("Нет воды") }
-                : new WarningData { Message = Localization.Get("Кулер пуст"), Position = coolers[0].transform.position };
+                ? new WarningData { Message = "Нет воды" }
+                : new WarningData { Message = "Кулер пуст", Position = coolers[0].transform.position };
         }
 
         List<IChargingPlace> places = ActiveObjects<IChargingPlace>.All.Where(p => p.IsKnownTo(Race.Robots)).ToList();
@@ -169,16 +174,14 @@ public class WarningsService : IWarningsService, IUpdatable {
             return null;
         }
 
-        return new WarningData { Message = Localization.Get(places.Any(p => p is HouseSocket) ? "В розетках нет тока" : "Негде зарядиться") };
+        return new WarningData { Message = places.Any(p => p is HouseSocket) ? "В розетках нет тока" : "Негде зарядиться" };
     }
 
     private WarningData GetStorageProblem(List<AI.Settler> settlers) {
-        if (_storages.Storages.Count == 0) {
-            return new WarningData { Message = Localization.Get("Нет склада") };
-        }
-
-        bool hasNoSpace = FindAll<Resource>().Any(r => _storages.Storages.All(s => s.GetFreeSpace(r.Type) == 0));
-        return hasNoSpace ? new WarningData { Message = Localization.Get("На складе нет места") } : null;
+        // Без склада мешает только то, что велели отнести. Со складом носят и сами, всё подряд
+        bool hasStorage = _storages.Storages.Count > 0;
+        Resource homeless = _resources.ResourcesOnGround.FirstOrDefault(r => r != null && (hasStorage ? _storages.Storages.All(s => s.GetFreeSpace(r.Type) == 0) : r.CommandTarget.Data.CurrentJob == JobType.Transport));
+        return homeless == null ? null : new WarningData { Message = hasStorage ? "На складе нет места" : "Нет склада", Position = homeless.transform.position };
     }
 
     // Что уже принесли к чертежу, знает только хост
@@ -193,7 +196,7 @@ public class WarningsService : IWarningsService, IUpdatable {
             .Select(b => b.Name)
             .Distinct()
             .ToList();
-        return names.Count == 0 ? null : new WarningData { Message = Localization.Get("Не хватает материалов: {0}", string.Join(", ", names.Select(Localization.Get))) };
+        return names.Count == 0 ? null : new WarningData { Message = Phrase.Of("Не хватает материалов: {0}", Phrase.Join(", ", names.Select(n => (Phrase)n))) };
     }
 
     private WarningData GetNoResearch(List<AI.Settler> settlers) {
@@ -202,7 +205,7 @@ public class WarningsService : IWarningsService, IUpdatable {
         }
 
         bool canResearch = _researches.GetInitResearchData().Values.Any(r => r.Researchable && !r.IsDisabled && !_researches.IsResearched(r.Id));
-        return canResearch ? new WarningData { Message = Localization.Get("Не выбрано исследование") } : null;
+        return canResearch ? new WarningData { Message = "Не выбрано исследование" } : null;
     }
 
     private bool IsPlants => _network.MyRace.Value == Race.Plants;

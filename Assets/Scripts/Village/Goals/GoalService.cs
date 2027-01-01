@@ -6,7 +6,7 @@ namespace Survival {
     // Ведёт обоих игроков по партии. Считает только хост, второй игрок получает готовый список
     public class GoalService : IGoalService, IUpdatable {
         private const string GoalsKey = "goals", ProgressKey = "goals progress";
-        private const float Interval = 1f;
+        private const float Interval = 1f, DoneTime = 10f;
 
         private readonly GoalBook _book;
         private readonly List<List<GoalPlan>> _chains = new();
@@ -20,7 +20,6 @@ namespace Survival {
 
         public IReadOnlyList<Goal> Current => _current;
         public event Action Changed;
-        public event Action<Goal> Completed;
 
         // book == null на нарисованной карте: там целей нет
         public GoalService(GoalBook book, INetworkService network, IUpdateService update, ISharingService sharing) {
@@ -58,10 +57,6 @@ namespace Survival {
             foreach (Goal goal in _current) {
                 writer.Write((byte)goal.Race);
                 Phrase.Write(writer, goal.Title);
-                writer.Write((byte)goal.Steps.Count);
-                foreach (GoalStep step in goal.Steps) {
-                    Phrase.Write(writer, step.Title);
-                }
             }
         }
 
@@ -69,13 +64,7 @@ namespace Survival {
             _current.Clear();
             int count = reader.ReadByte();
             for (int i = 0; i < count; i++) {
-                Goal goal = new() { Race = (Race)reader.ReadByte(), Title = Phrase.Read(reader) };
-                int steps = reader.ReadByte();
-                for (int j = 0; j < steps; j++) {
-                    goal.Steps.Add(new GoalStep { Title = Phrase.Read(reader), Target = 1 });
-                }
-
-                _current.Add(goal);
+                _current.Add(new Goal { Race = (Race)reader.ReadByte(), Title = Phrase.Read(reader) });
             }
 
             ApplyProgress();
@@ -83,23 +72,16 @@ namespace Survival {
         }
 
         private void WriteProgress(SharedWriter writer) {
-            int count = 0;
+            writer.Write((byte)_current.Count);
             foreach (Goal goal in _current) {
-                count += goal.Steps.Count;
-            }
-
-            writer.Write((ushort)count);
-            foreach (Goal goal in _current) {
-                foreach (GoalStep step in goal.Steps) {
-                    writer.Write(step.Progress);
-                    writer.Write(step.Target);
-                }
+                writer.Write(goal.Progress);
+                writer.Write(goal.Target);
             }
         }
 
         private void ReadProgress(SharedReader reader) {
             _progress.Clear();
-            int count = reader.ReadUInt16();
+            int count = reader.ReadByte();
             for (int i = 0; i < count; i++) {
                 _progress.Add((reader.ReadInt32(), reader.ReadInt32()));
             }
@@ -108,19 +90,14 @@ namespace Survival {
             Changed?.Invoke();
         }
 
-        // Счёт идёт подряд по всем шагам показанных целей. Счёт от другого списка не подходит, свой придёт следом
+        // Счёт идёт подряд по всем показанным целям. Счёт от другого списка не подходит, свой придёт следом
         private void ApplyProgress() {
-            List<GoalStep> steps = new();
-            foreach (Goal goal in _current) {
-                steps.AddRange(goal.Steps);
-            }
-
-            if (steps.Count != _progress.Count) {
+            if (_current.Count != _progress.Count) {
                 return;
             }
 
-            for (int i = 0; i < steps.Count; i++) {
-                (steps[i].Progress, steps[i].Target) = _progress[i];
+            for (int i = 0; i < _current.Count; i++) {
+                (_current[i].Progress, _current[i].Target) = _progress[i];
             }
         }
 
@@ -128,28 +105,25 @@ namespace Survival {
             _update.Unregister(this);
         }
 
-        // Сделанное наперёд закрывается сразу, поэтому цепочка может проскочить несколько целей.
-        // Цель, чьё время прошло, пропускаем: к зиме готовиться поздно, когда она уже идёт
+        // Сделанное наперёд закрывается сразу, поэтому цепочка может проскочить несколько целей. Показанная ещё постоит с отметкой
         private bool Advance(List<GoalPlan> chain) {
             bool hasChanged = false;
-            while (chain.Count > 0) {
+            while (chain.Count > 0 && chain[0].IsOpen) {
                 GoalPlan plan = chain[0];
-                if (!plan.IsOpen) {
-                    if (chain.Count == 1 || !chain[1].IsOpen) {
+                if (!plan.IsDone) {
+                    hasChanged |= plan.Measure();
+                    if (!plan.IsDone) {
                         break;
                     }
 
-                    chain.RemoveAt(0);
-                    continue;
+                    plan.HideTime = _current.Contains(plan.Goal) ? Time.time + DoneTime : 0f;
                 }
 
-                hasChanged |= plan.Measure();
-                if (!plan.IsDone) {
+                if (Time.time < plan.HideTime) {
                     break;
                 }
 
                 chain.RemoveAt(0);
-                Completed?.Invoke(plan.Goal);
             }
 
             return hasChanged;

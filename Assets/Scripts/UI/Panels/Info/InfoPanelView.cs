@@ -24,6 +24,16 @@ public class InfoPanelView : MonoBehaviour {
     [SerializeField]
     private Button _openResearchButton;
 
+    [SerializeField]
+    private Image _body;
+
+    // На столько опускается одна шапка
+    [SerializeField]
+    private float _emptyShift = 390f;
+
+    private InfoDataCombined _data;
+    private Vector2? _place;
+
     public event Action OnOpenResearch;
 
     private void Awake() {
@@ -31,6 +41,7 @@ public class InfoPanelView : MonoBehaviour {
     }
 
     public void SetData(InfoDataCombined data) {
+        _data = data;
         _openResearchButton.gameObject.SetActive(data.IsResearchStation);
         if (data.FarmingPlot != null) {
             _farmingInfoPart.SetData(data.FarmingPlot);
@@ -44,7 +55,7 @@ public class InfoPanelView : MonoBehaviour {
             _panelInfoPart.Disable();
         }
 
-        _mainInfoPart.SetData(data.MainInfoData);
+        _mainInfoPart.SetData(data.MainInfoData, !data.IsBuilt);
 
         if (data.Blueprint != null) {
             _storageInfoPart.SetData(data.Blueprint);
@@ -66,5 +77,23 @@ public class InfoPanelView : MonoBehaviour {
         } else {
             _progressInfoPart.Disable();
         }
+
+        ShowBody();
+    }
+
+    // Ход работы появляется и при открытой карточке
+    private void Update() {
+        if (_data != null) {
+            ShowBody();
+        }
+    }
+
+    private void ShowBody() {
+        bool hasBody = _data.IsResearchStation || _data.FarmingPlot != null || _data.Switches != null || _data.Blueprint != null || _data.StorageData != null || _data.CraftingStation != null
+            || _data.ProgressData is { InfoViewEnabled: true };
+        RectTransform rect = (RectTransform)transform;
+        _place ??= rect.anchoredPosition;
+        _body.enabled = hasBody;
+        rect.anchoredPosition = hasBody ? _place.Value : _place.Value + Vector2.down * _emptyShift;
     }
 }

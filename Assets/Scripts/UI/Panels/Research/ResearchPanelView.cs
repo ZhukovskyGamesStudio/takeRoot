@@ -14,7 +14,7 @@ public class ResearchPanelView : MonoBehaviour {
     private List<LayoutGroup> _layoutGroups;
 
     [SerializeField]
-    private GameObject _selectedPanel;
+    private GameObject _selectedPanel, _currentPanel;
 
     [SerializeField]
     private Slider _progressSlider;
@@ -72,15 +72,14 @@ public class ResearchPanelView : MonoBehaviour {
             _researchButtonText.SetLocalized(researchCompleted ? "изучено" : isCurrent ? "изучается" : _selectedResearch.Researchable ? "изучить" : "закрыто");
         }
         
-        if (_saveData.CurrentResearch != Research.None) UpdateCurrentResearchData();
-        else {
-            _progressSlider.gameObject.SetActive(false);
-            _selectedText.SetLocalized("Не выбрана");
+        bool isResearching = _saveData.CurrentResearch != Research.None;
+        _currentPanel.SetActive(isResearching);
+        if (isResearching) {
+            UpdateCurrentResearchData();
         }
     }
 
     private void UpdateCurrentResearchData() {
-        _progressSlider.gameObject.SetActive(true);
         ResearchData selectedResearchData = _presenter.GetResearchData(_saveData.CurrentResearch);
         
         int progress = _saveData.ResearchProgress[_saveData.CurrentResearch];
@@ -117,7 +116,7 @@ public class ResearchPanelView : MonoBehaviour {
             newReq.Init(researchData.DisplayName, _saveData.ResearchProgress[requirement] == researchData.Price);
         }
         // Очки изучения дают только за столом, а он строится
-        Instantiate(_requirementPrefab, _requirementsContainer).Init("стол исследований", _presenter.HasStation);
+        Instantiate(_requirementPrefab, _requirementsContainer).Init("стол для исследований", _presenter.HasStation);
         
         UpdateLayoutGroups();
     }

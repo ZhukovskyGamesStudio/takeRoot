@@ -18,7 +18,7 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
     private ResourcesTable _resourcesTable;
 
     [SerializeField]
-    private GameObject _notSelectedState, _selectedState, _lockedState;
+    private GameObject _selectedState, _lockedState;
 
     [SerializeField]
     private TextMeshProUGUI _lockedHeader, _lockedText;
@@ -27,7 +27,7 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
     private Color? _countColor;
 
     public void SetEmptyData() {
-        ShowState(_notSelectedState);
+        ShowState(null);
     }
 
     public void SetLockedData(BuildingRecipeConfig recipeConfig, string researchName) {
@@ -37,7 +37,6 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
     }
 
     private void ShowState(GameObject state) {
-        _notSelectedState.SetActive(state == _notSelectedState);
         _selectedState.SetActive(state == _selectedState);
         _lockedState.SetActive(state == _lockedState);
     }

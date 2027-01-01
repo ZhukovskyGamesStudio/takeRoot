@@ -20,6 +20,9 @@ namespace Survival {
             _owner = owner;
             _text.text = text;
             _panel.gameObject.SetActive(true);
+            // Поверх окон, которые открылись позже
+            _panel.SetParent(GetComponentInParent<Canvas>().rootCanvas.transform, false);
+            _panel.SetAsLastSibling();
             LayoutRebuilder.ForceRebuildLayoutImmediate(_panel);
             Place(target);
         }

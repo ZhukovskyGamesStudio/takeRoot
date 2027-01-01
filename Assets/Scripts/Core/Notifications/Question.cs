@@ -13,10 +13,16 @@ public class Question {
 
     // Панель, которая открывается по клику
     public Phrase Title, Text;
+
+    // О ком спрашивают: имя его портрета и приметы
+    public string Portrait;
+    public IReadOnlyList<QuestionMark> Marks;
     public IReadOnlyList<Phrase> Answers;
+
+    // Час партии, когда ответ выберется сам
+    public float Deadline;
 
     // Есть только у хоста
     public int DefaultAnswer;
-    public float Deadline;
     public Action<int> OnAnswered;
 }

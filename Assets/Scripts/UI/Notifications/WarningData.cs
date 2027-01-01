@@ -7,8 +7,8 @@ using UnityEngine;
 public class WarningData {
     private const int MaxNames = 3;
 
-    // Уже переведённый текст: что случилось
-    public string Message;
+    // Что случилось
+    public Phrase Message;
 
     public Vector2? Position;
 
@@ -20,8 +20,12 @@ public class WarningData {
         }
 
         // При полусотне поселенцев все имена в строку не влезут
-        string names = string.Join(", ", troubled.Take(MaxNames).Select(s => Localization.Get(s.Data.names.Name)));
-        string left = troubled.Count > MaxNames ? " " + Localization.Get("и ещё {0}", troubled.Count - MaxNames) : string.Empty;
-        return new WarningData { Message = $"{Localization.Get(titleKey)}: {names}{left}", Position = troubled[0].transform.position };
+        Phrase names = Phrase.Join(", ", troubled.Take(MaxNames).Select(s => (Phrase)s.Data.names.Name));
+        Phrase message = Phrase.Of("{0}: {1}", titleKey, names);
+        if (troubled.Count > MaxNames) {
+            message = Phrase.Join(" ", new[] { message, Phrase.Of("и ещё {0}", troubled.Count - MaxNames) });
+        }
+
+        return new WarningData { Message = message, Position = troubled[0].transform.position };
     }
 }

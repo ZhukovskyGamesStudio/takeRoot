@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Survival {
     // Печка: горит, пока есть топливо, и сама прикрывает заслонку, когда в комнате тепло. Топливо подносят поселенцы
-    public class Burner : Appliance {
+    public class Burner : Appliance, IResourceSwitch {
         [Serializable]
         private class Fuel {
             public ResourceType Type;
@@ -34,6 +34,7 @@ namespace Survival {
         // Чтобы заслонка не дёргалась на границе
         private const float Hysteresis = 1.5f;
 
+        private List<ResourceData> _resources;
         private Progress _progress;
         private GameClock _clock;
         private IClimateService _climate;
@@ -60,6 +61,7 @@ namespace Survival {
 
         public bool NeedsFuel => IsOn && Stoker == null && HoursLeft < _capacityHours * _lowThreshold;
         public IEnumerable<ResourceType> Fuels => _fuels.Select(f => f.Type);
+        public IReadOnlyList<ResourceData> Resources => _resources ??= _fuels.Select(f => new ResourceData { ResourceType = f.Type, Amount = 0 }).ToList();
 
         public override string NameKey => "топка";
         protected override string WorkingKey => "горит";

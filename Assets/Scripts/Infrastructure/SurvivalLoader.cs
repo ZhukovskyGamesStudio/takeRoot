@@ -54,7 +54,7 @@ namespace Survival {
         public void InitPresenters(CoreCanvasUi canvas) {
             DialogWindow dialog = Single<IConfigsProvider>().Get<SurvivalUiConfig>().Dialog;
             new ColonyLostPresenter(Single<IPopulationService>(), Single<GameClock>(), dialog, canvas.transform, canvas.ExitCore);
-            new QuestionPresenter(Single<IQuestionService>(), Single<INotificationsService>(), dialog, canvas.transform);
+            new QuestionPresenter(Single<IQuestionService>(), Single<INotificationsService>(), canvas.transform, Single<IConfigsProvider>().Get<PopulationConfig>(), Single<IConfigsProvider>().Get<SurvivalUiConfig>(), Single<GameClock>());
             new PartnerLeftPresenter(Single<IPartnerService>(), Single<INetworkService>(), Single<INotificationsService>(), canvas.ExitCore);
             new PartnerReturnPresenter(Single<IPartnerService>(), Single<ITimeScaleService>(), Single<IPlayerSwitchService>(), Single<INotificationsService>(), Single<INetworkService>(), dialog, canvas.transform);
             new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Get<SurvivalUiConfig>()).Init();
@@ -68,8 +68,8 @@ namespace Survival {
         private void RegisterGoals() {
             IConfigsProvider configs = Single<IConfigsProvider>();
             GameClock time = Single<GameClock>();
-            ColonyState colony = new(configs.Get<GoalsConfig>(), Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse);
-            GoalBook book = _district == null ? null : new GoalBook(configs.Get<GoalsConfig>(), colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IResearchService>(), time);
+            ColonyState colony = new(Single<IRoomService>(), Single<IFogOfWarService>(), _district?.Plan.StartHouse);
+            GoalBook book = _district == null ? null : new GoalBook(configs.Get<GoalsConfig>(), colony, Single<IPopulationService>(), Single<IWeatherService>(), time);
             _services.RegisterSingle<IGoalService>(new GoalService(book, Single<INetworkService>(), Single<IUpdateService>(), Single<ISharingService>()));
             _services.RegisterSingle<IGuestService>(new GuestService(configs.Get<PopulationConfig>(), Single<IPopulationService>(), Single<IQuestionService>(), Single<ITraitService>(), Single<INetworkService>(), Single<IPathfindService>(), Single<IGridService>(),
                 Single<IUpdateService>(), _district?.Start, time));

@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using CodeBase.Services;
 using UniRx;
-using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,13 +21,14 @@ public class TimeStatusUI : NetworkBehaviour {
     private Button _friendButton;
 
     [SerializeField]
-    private TextMeshProUGUI _switchPlayerText;
+    private Survival.HintTarget _friendHint;
 
     [SerializeField]
     private StoreyView _storeyView;
 
     private Action<GameSpeedType, Race> _onChangeSpeed;
     private IPlayerSwitchService _playerSwitch;
+    private Vector2 _storeyPlace;
 
     public void SetData(IngameTimeData data, Action<GameSpeedType,Race> onChangeSpeed, ReactiveProperty<bool> isReadyToPause) {
         _onChangeSpeed = onChangeSpeed;
@@ -38,23 +38,21 @@ public class TimeStatusUI : NetworkBehaviour {
 
         _playerSwitch = ServiceLocator.Container.Single<IPlayerSwitchService>();
         _friendButton.onClick.AddListener(JumpToFriend);
+        _storeyPlace = ((RectTransform)_storeyView.transform).anchoredPosition;
         _storeyView.Init(ServiceLocator.Container.Single<IStoreySwitchService>());
         ServiceLocator.Container.Single<INetworkService>().MyRace.Subscribe(OnRaceChanged).AddTo(this);
     }
 
     private void OnRaceChanged(Race race) {
         _colonyStatusView.SetRace(race);
-        UpdateSwitchPlayerText();
-    }
-
-    private void UpdateSwitchPlayerText() {
-        _switchPlayerText.SetLocalized(_playerSwitch.NextRace == Race.Robots ? "играть за роботов (tab)" : "играть за растения (tab)");
+        _friendHint.Set(_playerSwitch.NextRace == Race.Robots ? "играть за роботов (tab)" : "играть за растения (tab)");
     }
 
     private void Update() {
         // Вдвоём переключаться не на кого, а если второй вышел, его раса достаётся хосту
-        _switchPlayerText.gameObject.SetActive(_playerSwitch.CanSwitch);
-        _friendButton.gameObject.SetActive(_playerSwitch.CanSwitch);
+        bool canSwitch = _playerSwitch.CanSwitch;
+        _friendButton.gameObject.SetActive(canSwitch);
+        ((RectTransform)_storeyView.transform).anchoredPosition = canSwitch ? _storeyPlace : ((RectTransform)_friendButton.transform).anchoredPosition;
         var settlers = ServiceLocator.Container.Single<ISettlersService>().MySettlers(ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
         if (settlers.Count == 0) {
             return;

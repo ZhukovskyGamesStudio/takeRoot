@@ -13,8 +13,8 @@ namespace Survival {
         }
 
         // null убирает строку
-        public void Show(string message, Vector2? place = null) {
-            if (_shown?.Message == message) {
+        public void Show(Phrase message, Vector2? place = null) {
+            if (Phrase.IsSame(_shown?.Message, message)) {
                 if (_shown != null) {
                     _shown.Position = place;
                 }

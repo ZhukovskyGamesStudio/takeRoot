@@ -74,7 +74,7 @@ namespace Survival {
             _climate = ServiceLocator.Container.Single<IClimateService>();
             _time = ServiceLocator.Container.Single<GameClock>();
             _switches = new[] {
-                new OrderSwitch("прорастить ромашку", () => new RectInt(Cell, new Vector2Int(_grid.SizeX, _grid.SizeY)), GetState, () => !IsGrowing && (_isOrdered || _population.HasRoomFor(Race.Plants)), ToggleOrder, () => _isOrdered || IsGrowing, () => IsGrowing ? GetSpeed() > 0f : !_isOrdered || _station.HasRequired)
+                new OrderSwitch("прорастить ромашку", () => new RectInt(Cell, new Vector2Int(_grid.SizeX, _grid.SizeY)), GetState, () => !IsGrowing && (_isOrdered || _population.HasRoomFor(Race.Plants)), ToggleOrder, () => _isOrdered || IsGrowing, () => IsGrowing ? GetSpeed() > 0f : !_isOrdered || _station.HasRequired, () => IsGrowing ? null : _config.SproutCost)
             };
             _isHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _hour = _time.Hours;
@@ -187,13 +187,14 @@ namespace Survival {
             return warmth * Mathf.Clamp01(_climate.GetLight(Cell) / _config.FullLight);
         }
 
+        // null — ничто не мешает
         private string GetState() {
             if (!IsGrowing) {
                 if (_isOrdered) {
                     return _station.HasRequired ? "сажают" : "нужны семена";
                 }
 
-                return _witheredLeft > 0f ? "завял" : _population.HasRoomFor(Race.Plants) ? "готов" : "нет места";
+                return _witheredLeft > 0f ? "завял" : _population.HasRoomFor(Race.Plants) ? null : "нет места";
             }
 
             if (_water <= 0f) {

@@ -17,7 +17,7 @@ public class Breaker : IHouseToggle {
     public int Number => Circuit == Circuits.Street ? Mathf.Abs(_house.Flat) : _storey;
     public bool IsOn => _house.IsOn(Circuit);
     public bool IsLive => _house.IsLive(Circuit);
-    public string StateKey => !IsOn ? "выключен" : IsLive ? "включён" : "нет тока";
+    public string StateKey => !IsOn ? "выкл" : IsLive ? "вкл" : "нет тока";
 
     public string NameKey => Circuit switch {
         // Автомат квартиры в щите на площадке

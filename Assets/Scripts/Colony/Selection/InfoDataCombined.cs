@@ -9,4 +9,7 @@ public class InfoDataCombined {
     public FarmingPlot FarmingPlot;
     public IReadOnlyList<IHouseSwitch> Switches;
     public bool IsResearchStation;
+
+    // Построена поселенцами: что это, читали в меню стройки
+    public bool IsBuilt;
 }

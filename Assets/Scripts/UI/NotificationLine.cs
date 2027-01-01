@@ -25,11 +25,11 @@ public class NotificationLine : MonoBehaviour, IPointerClickHandler {
     private Action<NotificationData> _onDelete;
     private NotificationData _data;
 
-    public void SetData(NotificationData data, Action<NotificationData> onDelete, Action<Vector2> onFocus, string hidden = null) {
+    public void SetData(NotificationData data, Action<NotificationData> onDelete, Action<Vector2> onFocus, Phrase hidden = null) {
         _data = data;
         _onDelete = onDelete;
         _onFocus = onFocus;
-        _text.text = Localization.Get(data.Message) + (data.Count > 1 ? $" (x{data.Count})" : string.Empty);
+        _text.SetLocalized(data.Count > 1 ? Phrase.Of("{0} (x{1})", data.Message, data.Count) : data.Message);
         _hint.Set(hidden);
         SetNotificationColor(data);
         _deleteButton.gameObject.SetActive(data.IsDeletable);

@@ -93,10 +93,10 @@ namespace Survival {
                 _sharing.Tell(UnreachableKey, w => WriteTargets(w, unreachable));
             }
 
-            string reason = Localization.Get(_reach.GetObstacle(unreachable[0]));
-            string message = ordered.Count == 1
-                ? Localization.Get("Не дойти: {0}", reason)
-                : Localization.Get("Не дойти до {0} из {1}: {2}", unreachable.Count, ordered.Count, reason);
+            string reason = _reach.GetObstacle(unreachable[0]);
+            Phrase message = ordered.Count == 1
+                ? Phrase.Of("Не дойти: {0}", reason)
+                : Phrase.Of("Не дойти до {0} из {1}: {2}", unreachable.Count, ordered.Count, reason);
             _notifications.Show(NotificationType.Warning, message, unreachable[0].transform.position, race);
         }
 

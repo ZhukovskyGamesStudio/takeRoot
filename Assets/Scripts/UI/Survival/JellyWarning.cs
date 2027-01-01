@@ -18,7 +18,7 @@ namespace Survival {
         private WarningData GetHomeless(List<AI.Settler> settlers) {
             Resource jelly = FindLying().FirstOrDefault(r => r.CommandTarget.Data.CurrentJob == JobType.Transport);
             bool isHomeless = jelly != null && _storages.Storages.Count > 0 && _storages.Storages.All(s => _storages.IsTaboo(jelly.Type, s));
-            return !isHomeless ? null : new WarningData { Message = Localization.Get("Студень некуда положить"), Position = jelly.transform.position };
+            return !isHomeless ? null : new WarningData { Message = "Студень некуда положить", Position = jelly.transform.position };
         }
 
         private IEnumerable<Resource> FindLying() => _resources.ResourcesOnGround.Where(r => r != null && r.Type == ResourceType.ArtifactFrost);

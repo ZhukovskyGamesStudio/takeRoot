@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 public class CommandTargetSelectable : Selectable {
@@ -51,6 +52,7 @@ public class CommandTargetSelectable : Selectable {
             res.CraftingStation = null;
         }
 
+        res.IsBuilt = CodeBase.Services.ServiceLocator.Container.Single<IConfigsProvider>().GetAll<BuildingRecipeConfig>().Any(b => b.mainInfo == res.MainInfoData && !b.IsHumanBuilding);
         res.IsResearchStation = TryGetComponent(out ResearchStation _);
 
         return res;

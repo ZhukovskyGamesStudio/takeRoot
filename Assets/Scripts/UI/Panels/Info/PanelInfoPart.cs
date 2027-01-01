@@ -4,6 +4,8 @@ using UnityEngine;
 
 // Автоматы или краны: какие включены, доходит ли до них ток или вода и к каким уже идёт поселенец
 public class PanelInfoPart : MonoBehaviour {
+    private const float StockInterval = 0.5f;
+
     [SerializeField]
     private BreakerLineView _linePrefab;
 
@@ -13,6 +15,8 @@ public class PanelInfoPart : MonoBehaviour {
     private readonly List<BreakerLineView> _lines = new();
     private IHouseSwitchService _service;
     private IReadOnlyList<IHouseSwitch> _switches;
+    private Dictionary<ResourceType, int> _stock;
+    private float _nextStockTime;
 
     public void SetData(IReadOnlyList<IHouseSwitch> switches) {
         _service ??= ServiceLocator.Container.Single<IHouseSwitchService>();
@@ -48,8 +52,13 @@ public class PanelInfoPart : MonoBehaviour {
     }
 
     private void UpdateData() {
+        if (Time.unscaledTime >= _nextStockTime) {
+            _nextStockTime = Time.unscaledTime + StockInterval;
+            _stock = ServiceLocator.Container.Single<IResourceManager>().TotalResources();
+        }
+
         for (int i = 0; i < _switches.Count; i++) {
-            _lines[i].UpdateState(_switches[i], _service.IsOrdered(_switches[i]));
+            _lines[i].UpdateState(_switches[i], _service.IsOrdered(_switches[i]), _stock);
         }
     }
 }

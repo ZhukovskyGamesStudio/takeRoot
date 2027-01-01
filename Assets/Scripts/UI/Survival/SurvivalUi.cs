@@ -15,11 +15,15 @@ namespace Survival {
 
         public void Init() {
             AddLenses();
-            NameLensButtons();
+            // Мелкие значки линз без слов не прочесть
+            foreach ((OverlayType type, UnityEngine.UI.Toggle toggle) in _canvas.OverlaysView.Toggles) {
+                toggle.gameObject.AddComponent<HintTarget>().Set(LensName.GetKey(type));
+            }
+
             MoodConfig mood = Single<IConfigsProvider>().Get<MoodConfig>();
             new StoveWarning(Single<IWarningsService>(), Single<IResourceManager>());
             new JellyWarning(Single<IWarningsService>(), Single<IResourceManager>(), Single<IStorageService>());
-            new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<IGoalService>(), Single<IPopulationService>());
+            new SurvivalWarnings(Single<IWarningsService>(), Single<INotificationsService>(), Single<IHealthService>(), Single<IMoodService>(), mood, Single<IPopulationService>());
 
             SurvivalUiView view = Object.Instantiate(_config.View, _canvas.transform, false);
             // Под панелями и всплывающими окнами игры, а подсказка над всеми
@@ -27,7 +31,7 @@ namespace Survival {
             view.Hint.transform.SetParent(_canvas.transform, false);
 
             IUpdateService update = Single<IUpdateService>();
-            new WeatherPresenter(view.Weather, _config, Single<IWeatherService>(), Single<ICityDecayService>(), Single<ICrowdService>(), Single<IShelterService>(), Single<INetworkService>(), update);
+            new WeatherPresenter(view.Weather, _config, Single<IWeatherService>(), Single<ICityDecayService>(), Single<IConfigsProvider>().Get<CityDecayConfig>(), Single<ICrowdService>(), Single<IShelterService>(), Single<INetworkService>(), update);
             IConfigsProvider configs = Single<IConfigsProvider>();
             new GoalsPresenter(view.Goals, _config, Single<IGoalService>(), Single<INetworkService>(), update);
             new MoodPresenter(view.Mood, _config, Single<IMoodService>(), Single<IHealthService>(), Single<IWoundService>(), Single<ITraitService>(), Single<ISelectionService>(), Single<INetworkService>(), update);
@@ -36,22 +40,6 @@ namespace Survival {
             new WorkTablePresenter(view.WorkTable, _config, mood, _canvas.PanelTogglesView.Toggles[PanelType.Priorities], Single<IWorkPriorityService>(), Single<IMoodService>(), Single<ISettlersService>(),
                 Single<ISelectionService>(), Single<INetworkService>(), Single<ICameraMovementService>(), update);
             new ClimateLegendPresenter(view.Legend, _config, Single<IOverlayService>(), Single<IWeatherService>(), update);
-        }
-
-        // Мелкие значки линз без слов не прочесть
-        private void NameLensButtons() {
-            foreach ((OverlayType type, UnityEngine.UI.Toggle toggle) in _canvas.OverlaysView.Toggles) {
-                toggle.gameObject.AddComponent<HintTarget>().Set(Localization.Get(type switch {
-                    OverlayType.Electricity => "Провода",
-                    OverlayType.Plumbing => "Водопровод",
-                    OverlayType.Heating => "Отопление",
-                    OverlayType.Sewer => "Стоки",
-                    OverlayType.Gas => "Газ",
-                    OverlayType.Telecom => "Связь",
-                    OverlayType.Temperature => "Температура",
-                    _ => "Влажность"
-                }));
-            }
         }
 
         private void AddLenses() {

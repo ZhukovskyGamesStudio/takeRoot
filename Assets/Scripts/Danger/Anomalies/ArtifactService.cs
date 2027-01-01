@@ -21,7 +21,6 @@ namespace Survival {
         private readonly IGridService _grid;
         private readonly IConfigsProvider _configs;
         private readonly GameClock _clock;
-        private readonly DangerNews _news;
         private readonly ISharingService _sharing;
         private readonly bool _isHost;
 
@@ -31,7 +30,7 @@ namespace Survival {
         private bool _wasStrange;
 
         public ArtifactService(AnomalyConfig config, IUpdateService update, INetworkService network, IAnomalyService anomalies, IWeatherService weather, IRoomService rooms,
-            IMoodService mood, IResourceManager resources, IStorageService storages, IGridService grid, IConfigsProvider configs, GameClock clock, DangerNews news, ISharingService sharing) {
+            IMoodService mood, IResourceManager resources, IStorageService storages, IGridService grid, IConfigsProvider configs, GameClock clock, ISharingService sharing) {
             _sharing = sharing;
             _isHost = network.IsHost;
             _config = config;
@@ -44,7 +43,6 @@ namespace Survival {
             _grid = grid;
             _configs = configs;
             _clock = clock;
-            _news = news;
             _nextBirth = config.ArtifactEveryDays * 24f * Random.Range(0.6f, 1f);
             mood.AddSource(this);
             storages.AddTaboo((type, storage) => IsChilling(type, Vector2Int.RoundToInt(storage.transform.position)));
@@ -77,9 +75,7 @@ namespace Survival {
                 _nextBirth = _clock.Hours + _config.ArtifactEveryDays * 24f * Random.Range(0.8f, 1.2f);
             }
 
-            if (TrySpawn() is { } place) {
-                _news.TellAt(place, NotificationType.Info, "У аномалии что-то появилось");
-            }
+            TrySpawn();
         }
 
         public Vector2Int? TrySpawn(Anomaly at = null) {

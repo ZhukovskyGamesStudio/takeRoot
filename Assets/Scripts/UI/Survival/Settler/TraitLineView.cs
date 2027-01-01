@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Survival {
     public struct TraitLineData {
         public Sprite Icon;
-        public string Name, Description;
+        public Phrase Name, Effect;
     }
 
     public class TraitLineView : MonoBehaviour {
@@ -13,12 +13,16 @@ namespace Survival {
         private Image _icon;
 
         [SerializeField]
-        private TextMeshProUGUI _name, _description;
+        private TextMeshProUGUI _name;
+
+        // Числа характера
+        [SerializeField]
+        private HintTarget _hint;
 
         public void SetData(TraitLineData data) {
             _icon.SetIcon(data.Icon);
-            _name.text = data.Name;
-            _description.text = data.Description;
+            _name.SetLocalized(data.Name);
+            _hint.Set(data.Effect);
         }
     }
 }

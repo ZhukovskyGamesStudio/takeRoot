@@ -59,7 +59,7 @@ public class NotificationsService : INotificationsService, IDisposable {
     }
 
     private void Add(NotificationType type, Phrase message, Vector2? position) {
-        NotificationData data = new() { Type = type, Message = message.ToString(), IsDeletable = true, Position = position };
+        NotificationData data = new() { Type = type, Message = message, IsDeletable = true, Position = position };
         if (_feed.FindRepeat(data) is { } repeated) {
             NotificationChanged?.Invoke(repeated);
         } else {
