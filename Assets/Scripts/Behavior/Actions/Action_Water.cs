@@ -1,3 +1,5 @@
+using CodeBase.Services;
+
 namespace AI.Node.Jobs {
     public class Action_Water : BTNode {
         private readonly Settler _settler;
@@ -8,7 +10,7 @@ namespace AI.Node.Jobs {
 
         public override BTNodeState Evaluate() {
             CommandTarget target = _settler.Data.currTarget;
-            if (target.EnoughWater || !_settler.Waterer.CanGetWater(target)) {
+            if (target.EnoughWater || !CanContinue(target)) {
                 _settler.Waterer.Cancel();
                 _settler.Data.currTarget.CancelJob();
                 return _state = BTNodeState.Success;
@@ -23,5 +25,8 @@ namespace AI.Node.Jobs {
             _settler.Waterer.Water(target);
             return _state = BTNodeState.Running;
         }
+
+        // Под дождь, который жжёт, за водой не ходят, и приказ без неё не держат
+        private bool CanContinue(CommandTarget target) => _settler.Waterer.HasWater(target) || ServiceLocator.Container.Single<IWaterSupplyService>().TryFindOpenWater(_settler, out _);
     }
 }
