@@ -9,7 +9,7 @@ namespace Survival {
     public class FilthSeed {
         // Грязь лежит пятнами примерно такой ширины, у стен её больше
         private const int PatchSize = 5, HouseSalt = 11, PatchSalt = 12, CellSalt = 13, KindSalt = 14;
-        private const float PatchWeight = 0.65f, NearWall = 0.08f, LevelStep = 0.07f, MinHouse = 0.5f, MaxHouse = 1.5f;
+        private const float PatchWeight = 0.65f, NearWall = 0.08f, Middle = 0.52f, Spread = 0.155f, LevelStep = 0.07f, MinHouse = 0.5f, MaxHouse = 1.5f;
 
         private static readonly Vector2Int[] Sides = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
 
@@ -46,8 +46,8 @@ namespace Survival {
             }
         }
 
-        // Сумма двух случайностей колоколом вокруг половины: выше этого порога оказывается примерно нужная доля клеток
-        private static float GetThreshold(float share) => 0.54f + 0.17f * Mathf.Sqrt(-2f * Mathf.Log(Mathf.Clamp(share * 2f, 0.001f, 0.99f)));
+        // Сумма случайностей лежит колоколом: выше этого порога оказывается примерно нужная доля клеток
+        private static float GetThreshold(float share) => Middle + Spread * (Mathf.Sqrt(0.514f - 1.664f * Mathf.Log(Mathf.Clamp(share * 2f, 0.001f, 1f))) - 0.717f) / 0.832f;
 
         // Плавный рисунок пятен: между случайными числами в узлах сетки
         private static float GetPatch(Vector2Int cell) {

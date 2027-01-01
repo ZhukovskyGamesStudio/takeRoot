@@ -9,7 +9,7 @@ namespace Survival {
     // Вся грязь города. Пачкает и убирает хост, второй игрок получает изменившиеся квадраты. Начальную оба делают сами из плана
     public class FilthService : IFilthService, IUpdatable {
         private const string OrderKey = "order cleaning";
-        private const float ShareInterval = 0.3f, LitterChance = 0.6f;
+        private const float ShareInterval = 0.3f, MarksInterval = 0.5f, LitterChance = 0.6f;
 
         // Больше за раз не обвести: на общем виде помещается меньше
         private const int MaxOrderSide = 200;
@@ -26,7 +26,7 @@ namespace Survival {
         private readonly Dictionary<Vector2Int, FilthChunk> _chunks = new();
         private readonly List<FilthChunk> _changed = new();
         private readonly Dictionary<Room, int> _amounts = new();
-        private readonly HashSet<Vector2Int> _ordered = new(), _hinted = new();
+        private readonly HashSet<Vector2Int> _ordered = new(), _marked = new(), _hinted = new();
 
         // Проёмы: комнатой они не считаются, но пол в них есть
         private readonly HashSet<Vector2Int> _doorways = new();
@@ -34,6 +34,7 @@ namespace Survival {
         private readonly FilthView _view;
         private readonly CleaningMarks _marks, _hint;
         private bool _areMarksOutdated;
+        private float _nextMarksTime;
         private RectInt? _hintArea;
 
         public IReadOnlyCollection<Vector2Int> Ordered => _ordered;
@@ -97,10 +98,23 @@ namespace Survival {
             }
 
             _view.Update();
-            if (_areMarksOutdated) {
-                _areMarksOutdated = false;
-                _marks.Show(_ordered, _ordered.Contains);
+            if (_areMarksOutdated || _ordered.Count > 0 && Time.unscaledTime >= _nextMarksTime) {
+                UpdateMarks();
             }
+        }
+
+        // Приказ второго игрока под своим туманом не виден. Разведанное меняется и само, поэтому время от времени заново
+        private void UpdateMarks() {
+            _areMarksOutdated = false;
+            _nextMarksTime = Time.unscaledTime + MarksInterval;
+            _marked.Clear();
+            foreach (Vector2Int cell in _ordered) {
+                if (_fog.IsExplored(_player.MyRace.Value, cell)) {
+                    _marked.Add(cell);
+                }
+            }
+
+            _marks.Show(_marked);
         }
 
         public float GetCleanliness(Room room) {
@@ -224,7 +238,7 @@ namespace Survival {
                 _hinted.UnionWith(rect.GetCells().Where(c => CanOrder(c, _player.MyRace.Value, true)));
             }
 
-            _hint.Show(_hinted, _hinted.Contains);
+            _hint.Show(_hinted);
         }
 
         public void Dispose() => _update.Unregister(this);

@@ -24,10 +24,10 @@ namespace Survival {
         [Header("Сколько её остаётся на полу")]
         [Tooltip("Шанс испачкать клетку при единице земли на ногах")]
         [Range(0f, 1f)]
-        public float DropChance = 0.1f;
+        public float DropChance = 0.18f;
 
         [Range(0f, 1f)]
-        public float LeftAfterDrop = 0.6f, LeftAfterStep = 0.94f;
+        public float LeftAfterDrop = 0.65f, LeftAfterStep = 0.95f;
 
         [Tooltip("Животные пачкают и с чистыми лапами")]
         [Range(0f, 1f)]
@@ -50,7 +50,7 @@ namespace Survival {
 
         [Header("Чужие дома к началу игры: доля грязных клеток")]
         [Range(0f, 1f)]
-        public float Abandoned = 0.13f;
+        public float Abandoned = 0.12f;
 
         [Range(0f, 1f)]
         public float StartHome = 0.07f;
@@ -58,7 +58,7 @@ namespace Survival {
         [Tooltip("Общие места и хозяйственные помещения грязнее комнат во столько раз")]
         public float CommonPlaces = 1.6f;
         public List<RoomType> CommonRooms = new() {
-            RoomType.Hall, RoomType.Stairwell, RoomType.Landing, RoomType.Tambour, RoomType.Vestibule, RoomType.Garage, RoomType.Workshop, RoomType.Shed, RoomType.Storeroom, RoomType.Transformer,
+            RoomType.Stairwell, RoomType.Landing, RoomType.Tambour, RoomType.Vestibule, RoomType.Garage, RoomType.Workshop, RoomType.Shed, RoomType.Storeroom, RoomType.Transformer,
             RoomType.HeatPoint, RoomType.BasementPassage, RoomType.BasementUtility, RoomType.BasementStorage, RoomType.BasementSwitchroom
         };
 

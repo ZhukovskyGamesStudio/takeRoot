@@ -1,11 +1,10 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survival {
     // Клетки, которые приказано убрать: общая рамка вокруг всех соседних и лёгкая заливка
     public class CleaningMarks {
-        // Над предметами, под туманом
+        // Над предметами
         private const int Order = 499;
         private const float Line = 2f / 32f, Fill = 0.16f, Edge = 0.85f;
         private static readonly (Vector2Int side, Rect line)[] Edges = {
@@ -29,14 +28,14 @@ namespace Survival {
             renderer.sortingOrder = Order;
         }
 
-        public void Show(IReadOnlyCollection<Vector2Int> cells, Func<Vector2Int, bool> isMarked) {
+        public void Show(HashSet<Vector2Int> cells) {
             _vertices.Clear();
             _colors.Clear();
             _triangles.Clear();
             foreach (Vector2Int cell in cells) {
                 Add(cell, new Rect(-0.5f, -0.5f, 1f, 1f), Fill);
                 foreach ((Vector2Int side, Rect line) in Edges) {
-                    if (!isMarked(cell + side)) {
+                    if (!cells.Contains(cell + side)) {
                         Add(cell, line, Edge);
                     }
                 }
