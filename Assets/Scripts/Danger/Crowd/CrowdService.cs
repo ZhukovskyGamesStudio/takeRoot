@@ -143,10 +143,12 @@ namespace Survival {
             }
 
             int size = Random.Range(_config.Size.x, _config.Size.y + 1) + _passes * _config.GrowthPerPass;
-            Vector2 side = Vector2.zero;
+            Vector2 side = Vector2.zero, ahead = Vector2.zero;
+            float delay = 0f;
             for (int i = 0; i < size; i++) {
-                side = PickSide(side);
-                _crowd.Add(_creatures.Spawn(CreatureKind.Human, road[0], new CrowdRoad(_map, road, side, i * DelayBetween * Random.Range(0.8f, 1.2f), _config.WalkSpeed)));
+                (side, ahead) = (PickSide(side, ahead), side);
+                _crowd.Add(_creatures.Spawn(CreatureKind.Human, road[0], new CrowdRoad(_map, road, side, delay, _config.WalkSpeed)));
+                delay += DelayBetween * Random.Range(0.8f, 1.2f);
             }
 
             _entry = road[0];
@@ -154,12 +156,12 @@ namespace Survival {
             return true;
         }
 
-        // Не за спиной у предыдущего, иначе оба слились бы в одного
-        private static Vector2 PickSide(Vector2 previous) {
+        // Не за спиной у двоих впереди, иначе слились бы в одного
+        private static Vector2 PickSide(Vector2 previous, Vector2 ahead) {
             Vector2 side;
             do {
                 side = Random.insideUnitCircle * SideOfRoad;
-            } while (Vector2.Distance(side, previous) < Shoulder);
+            } while (Vector2.Distance(side, previous) < Shoulder || Vector2.Distance(side, ahead) < Shoulder);
 
             return side;
         }
