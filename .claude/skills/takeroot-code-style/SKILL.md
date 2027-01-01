@@ -44,7 +44,7 @@ Namespace объявлены лишь в ~25% файлов — это **дрей
 ## Форматирование
 
 - **K&R / египетские скобки** — твёрдое правило: `{` на той же строке, что и объявление. Блоки **всегда в скобках**, даже однострочные `if`.
-- **Отступ — 4 пробела.** ~66 старых файлов (в `AI/Node/Actions`, `AI/Behaviors`, `PanelsPresenter`) на табах — это дрейф; новый код пиши пробелами.
+- **Отступ — 4 пробела.** ~66 старых файлов (в `Behavior/Actions`, `Behavior/Behaviors`, `PanelsPresenter`) на табах — это дрейф; новый код пиши пробелами.
 - `else` обычно на своей строке после `}` (`} else {`).
 - **Guard-clause / ранний return** — предпочитаемый стиль (`if (!inProgress) { return; }`).
 - Длинные списки параметров/`new(...)` переносятся на строки-продолжения с отступом.
@@ -108,7 +108,7 @@ PascalCase-файлы в PascalCase-папках по доменам: `Building`
 
 ## ScriptableObject-конфиги — РАЗДЕЛЕНИЕ ХРАНЕНИЯ ⚠️
 
-Классы SO лежат рядом с кодом фичи (`Scripts/Building/BuildingsConfig.cs`). Меню — **`Scriptable Objects/<TypeName>`** (несколько выбиваются: `World Config`, `Quests/QuestConfig`, `GameResources/ResourcesConfig` — для нового следуй общему паттерну).
+Классы SO лежат рядом с кодом фичи (`Scripts/Colony/Building/BuildingsConfig.cs`). Меню — **`Scriptable Objects/<TypeName>`** (несколько выбиваются: `World Config`, `Quests/QuestConfig`, `GameResources/ResourcesConfig` — для нового следуй общему паттерну).
 
 **Где хранить `.asset` — зависит от способа загрузки:**
 - Грузится в рантайме через `Resources.Load(All)` → **`Assets/Resources/Configs/...`** по **точному** подпути из кода: `Configs/FarmingPlants`, `Configs/BuildingRecipes` (+`HumanRecipes`), `Configs/Occurencies`; синглтоны прямо в `Configs` (`BuildingsConfig`, `ResearchConfig`, `ResourcesTable`, `WorldConfig`, `TimeScaleConfig` и т.д.).

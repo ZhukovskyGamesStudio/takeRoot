@@ -34,34 +34,35 @@ description: >-
 **Живое:**
 - Класс реализует `IService` и регистрируется в `ServiceLocatorLoader_Main.RegisterServices()`.
 - Резолвится через `ServiceLocator.Container.Single<IXxx>()`.
-- ИИ — через `BTNode` (`AI/Node`), команды игрока — через `JobType` (`AI/Node/Jobs/Jobs.cs`), контент — через `ScriptableObject` + `IConfigsProvider`.
+- ИИ — через `BTNode` (`Core/BehaviorTree`, `Behavior/`), команды игрока — через `JobType` (`Colony/Commands/JobType.cs`), контент — через `ScriptableObject` + `IConfigsProvider`.
 
 **Legacy (НЕ расширять, кандидаты на удаление):**
 - `[Obsolete]` `ObsoleteCoreEntryPoint` (статический, ~20 manager-ссылок, топо-сортировка `IInitableInstance`).
-- Папка `Managers/` (статические синглтоны-менеджеры) — **кроме `AdminManager`, см. ниже**.
-- `GameEvents/` (`GameEventsManager`, `WorldObjectsEvents`) — старая шина событий.
-- Кастомный «ECS»: `ECSEntity` / `ECSComponent` (`WorldObjects/EcsSystem/`).
+- Всё в `Scripts/Legacy/` (часть `TakeRoot.Legacy`): живые части её не видят, ссылка на неё не скомпилируется.
+- Папка `Legacy/Managers/` (статические синглтоны-менеджеры).
+- `Legacy/GameEvents/` (`GameEventsManager`, `WorldObjectsEvents`) — старая шина событий.
+- Кастомный «ECS»: `ECSEntity` / `ECSComponent` (`Legacy/WorldObjects/EcsSystem/`).
 - Старая система команд: `BaseCommand`, `ConcreteCommands/*`, `Worker`, `WorkerAssigner`.
-- `Power/` (сеть проводов flood-fill), `Video/` (демо-сцены).
+- `Legacy/Power/` (сеть проводов flood-fill), `Legacy/Video/` (демо-сцены).
 
 ### Карта «живое ↔ мёртвый двойник»
 
 | Система | Живое | Мёртвый двойник |
 |---|---|---|
-| Электричество | `Electricity/` (per-object `ElectricityLevel` заряд) | `Power/` (сеть проводов, `PowerManager`) |
-| Ресурсы | `GameResources/ResourcesManager` (`IResourceManager`) | `Managers/ResourceManager` (статик) |
+| Электричество | `Colony/Electricity/` (per-object `ElectricityLevel` заряд) | `Legacy/Power/` (сеть проводов, `PowerManager`) |
+| Ресурсы | `Colony/GameResources/ResourcesManager` (`IResourceManager`) | `Legacy/Managers/ResourceManager` (статик) |
 | Строительство | `BuildingService` / `BuildingBlueprint` / `BuildingRecipeConfig` | `BuildingManager` / `BuildingPlan` |
 | Крафт | `CraftingService` / `CraftingStation` / `CraftingRecipeConfig` | `CraftingManager` / `CraftingStationable` |
-| Поселенцы | `AI.Settler` + дерево поведения | `WorldObjects/Creatures/Settler` (ECS) |
+| Поселенцы | `AI.Settler` + дерево поведения | `Legacy/WorldObjects/Creatures/Settler` (ECS) |
 | Команды | `JobType` + `CommandTarget` + capabilities | `BaseCommand` / `ConcreteCommands` / `Worker` / `CommandType` |
 | Транспорт сети | `UnityTransport` (прямой IP) | `SteamNetworkTransport` (legacy P2P, AppId-заглушка 480) |
-| Квесты | — | `Quests/` целиком на legacy (`QuestManager` = `IInitableInstance` через `ObsoleteCoreEntryPoint`/`GameEventsManager`) |
+| Квесты | — | `Legacy/Quests/` целиком на legacy (`QuestManager` = `IInitableInstance` через `ObsoleteCoreEntryPoint`/`GameEventsManager`) |
 
 > Решение Гоши: всё перечисленное в правой колонке считается **мёртвым и под снос** — не расширять, при возможности удалять. Квесты пока живут на старом стеке: новые квесты тоже идут через legacy, пока миграция не запланирована (см. «Открытые вопросы»).
 
 ## AdminManager — мост между стеками
 
-`Managers/AdminManager.cs` лежит в legacy-папке, но это **живой** и важный объект:
+`Infrastructure/AdminManager.cs` — **живой** и важный объект. Остальной код его не видит и читает флаги из `DevFlags`:
 - Флаг **`IsFakeOnline`** — соло-игра без второго клиента: обычная host-сессия, `HostRace=Plants`/`ClientRace=Robots`, флаг **OR'ится в `IsHost`/`IsOwner`**. Ставит его только `NetworkBootstrap.StartSolo`. Текущий игрок — `INetworkService.MyRace`, он меняется на ходу (`IPlayerSwitchService`): новый UI, зависящий от расы, должен подписываться на него, а не читать один раз.
 - Любой сетевой код должен корректно работать при `IsFakeOnline`.
 - Есть и другие дев-шорткаты: `IsInstaBuild`, `IsGodmode` и т.п.
@@ -69,11 +70,11 @@ description: >-
 ## Одноимённые типы — как не перепутать
 
 Есть несколько типов с одинаковыми именами в разных namespace/папках. **Активен `AI.*`:**
-- `Settler` — живой `AI.Settler`; мёртвый `WorldObjects/Creatures/Settler`.
+- `Settler` — живой `AI.Settler`; мёртвый `Legacy/WorldObjects/Creatures/Settler`.
 - `Zombie`, `SettlerData` — аналогично, ориентируйся по namespace/папке.
 - `ResourceManager` — живой `GameResources` (`IResourceManager`); мёртвый `Managers`.
 
-Различай по **namespace и папке**. Если файл без namespace и лежит в `Managers/`/`WorldObjects/EcsSystem/`/`GameEvents/`/`Power/` — почти наверняка legacy.
+Различай по **namespace и папке**. Всё в `Scripts/Legacy/` — legacy.
 
 ## Словарь терминов
 
@@ -109,7 +110,7 @@ description: >-
 Часть разрешена по коду/истории коммитов (июнь 2026); часть Гоша после года перерыва не помнит — помечено как требующее изучения. Не домысливай по непомеченному.
 
 **Разрешено:**
-- **Актуальный пасфайндер** — int3 `AStar` (`IPathfindService`), самый свежий (создан июль, работа до сен 2025); `GridHelpers/AStarPathfinding(Vertical)` — legacy через `ObsoleteCoreEntryPoint`. Вертикальность пока только в legacy-вертикальном. См. `takeroot-grid-pathfinding`.
+- **Актуальный пасфайндер** — int3 `AStar` (`IPathfindService`), самый свежий (создан июль, работа до сен 2025); `Legacy/GridHelpers/AStarPathfinding(Vertical)` — legacy через `ObsoleteCoreEntryPoint`. Вертикальность пока только в legacy-вертикальном. См. `takeroot-grid-pathfinding`.
 - **Генерация уровня** — настоящей нет, текущий `LevelGenerationService` — плейсхолдер. Писать с нуля; модель: хост генерит → реплика клиенту. См. `takeroot-grid-pathfinding`.
 - **`Power/` vs `Electricity/`** — `Electricity/` активно дорабатывается (последняя работа сен 2025), `Power/` трогали только mass-format → `Power/` считаем мёртвым (Гоша точно не помнит — ревью при удалении).
 
@@ -118,5 +119,5 @@ description: >-
 - **Полный план удаления legacy** и миграция квестов — Гоша не помнит (год перерыва); перед удалением чего-либо крупного нужно изучение кода. До ревью legacy **не расширять, но и не удалять массово вслепую**.
 - **`IGameFactory`** — недописанный/заброшенный путь (см. индекс выше); замысел Гоша не помнит.
 - **Steam** — транспорт/лобби в роадмапе или прямой IP UTP? Не решено.
-- **Локализация** — решено: `Scripts/Localization`, русский и английский. Ключ — русский текст, перевод — в `Resources/Configs/Localization/English.txt` (TSV). В коде `text.SetLocalized(...)` / `Localization.Get(...)`, статичным текстам в префабах — компонент `LocalizedText`. Новую строку сразу добавляй в таблицу.
+- **Локализация** — решено: `Scripts/Core/Localization`, русский и английский. Ключ — русский текст, перевод — в `Resources/Configs/Localization/English.txt` (TSV). В коде `text.SetLocalized(...)` / `Localization.Get(...)`, статичным текстам в префабах — компонент `LocalizedText`. Новую строку сразу добавляй в таблицу.
 - **`WorldState.GlobalEnergyChangeMultiplier == 0`, `ResearchStation.StopWorking`** — Гоша не помнит; проверить при работе с электричеством/исследованиями.

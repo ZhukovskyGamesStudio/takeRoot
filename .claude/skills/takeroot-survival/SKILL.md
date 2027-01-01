@@ -1,7 +1,7 @@
 ---
 name: takeroot-survival
 description: >-
-  Системы выживания Take Root в Assets/Scripts/Survival и Assets/Scripts/Climate: климат и влажность комнат, погода и сезоны,
+  Системы выживания Take Root (Assets/Scripts/Climate, Mood, Danger, Village, Colony/Loot, UI/Survival): климат и влажность комнат, погода и сезоны,
   настроение, мысли, характеры, приоритеты работ, обыск, разборка и выламывание дверей, печки и приборы,
   сеть дома, отмирание города, берлога медведя, толпы, аномалии, артефакты, цели, новые поселенцы и их
   интерфейс. Используй при добавлении или правке любой из этих систем, балансе и съёмке игры ботом.
@@ -13,7 +13,11 @@ description: >-
 
 > Замысел и решения Гоши — в `Docs/survival-design.md`. Здесь только то, на чём спотыкаются в коде.
 
-Сервисы собирает `SurvivalLoader` в конце `ServiceLocatorLoader_Main`, части — `MoodLoader` и `DangerLoader`. Настройки: `Resources/Configs/Survival/*.asset` через `IConfigsProvider.Survival`. Работает только в соло: по сети состояние этих систем **не передаётся**.
+Сервисы собирает `SurvivalLoader` в конце `ServiceLocatorLoader_Main`, части — `MoodLoader` и `DangerLoader`. Настройки: `Resources/Configs/Survival/*.asset` через `IConfigsProvider.Get<MoodConfig>()`. Работает только в соло: по сети состояние этих систем **не передаётся**.
+
+Где что лежит (каждая папка — своя часть кода): `Climate/` погода и тепло; `Mood/` настроение, характеры, болезни, приоритеты работ; `Danger/` медведь, толпы, аномалии, тревога; `Village/` печки и приборы, новые поселенцы, цели, решения; `Colony/Loot` и `Colony/Doors` обыск и двери; `Behavior/Behaviors/Behavior_Shelter` укрытие; `UI/Survival` окна.
+
+Опасные места сообщают о себе отдыху через `IComfortService.AvoidCells`/`AvoidRooms`: настроение о медведе и аномалиях не знает.
 
 Время считай по `GameClock.Hours`, а не по `Time.deltaTime`: тогда перемотка работает сама.
 
@@ -56,7 +60,7 @@ description: >-
 - Приказ в окне постройки: реализуй `IStationProject`, верни `OrderSwitch`. Состояние до 14 знаков, иначе вылезает из кнопки.
 - Новая цель — строка в `GoalBook` с измерением из `ColonyState`. Выполненное назад не отнимается.
 
-## Интерфейс (`Survival/Ui`)
+## Интерфейс (`UI/Survival`)
 - Пассивный View, презентер от `TimedPresenter` (раз в 0,25–0,5 с), сборка в `SurvivalUi`. Повторяющиеся строки — `LineList<T>`, подсказка — `HintTarget`.
 - Новый `Selectable` со своим окном добавь в `SelectionServicePresenter.ShowPanel`, иначе окно молча не откроется.
 - Уведомление шли через `Show` с местом и советом, постоянную беду — через `IWarningsService.Add`.

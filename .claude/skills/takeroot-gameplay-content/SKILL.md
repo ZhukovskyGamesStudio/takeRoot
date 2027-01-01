@@ -20,14 +20,14 @@ description: >-
 | Building | `BuildingService` / `BuildingBlueprint` / `BuildingRecipeConfig` | `BuildingManager` / `BuildingPlan` |
 | Crafting | `CraftingService` / `CraftingStation` / `CraftingRecipeConfig` | `CraftingManager` / `CraftingStationable` |
 | Farming | весь новый стек | — |
-| Электричество | `Electricity/` (per-object `ElectricityLevel`) | `Power/` (сеть проводов) |
-| Ресурсы | `GameResources/ResourcesManager` | `Managers/ResourceManager` |
+| Электричество | `Colony/Electricity/` (per-object `ElectricityLevel`) | `Legacy/Power/` (сеть проводов) |
+| Ресурсы | `Colony/GameResources/ResourcesManager` | `Legacy/Managers/ResourceManager` |
 | Quests | — | целиком legacy (`QuestManager`/`GameEventsManager`) |
 | Shoot/Tactical | — | legacy ECS (`ECSEntity`, привязка к `ObsoleteCoreEntryPoint`) |
 
 ## Добавить здание
 
-Создай `BuildingRecipeConfig` (меню `Scriptable Objects/BuildingRecipeConfig`) в `Resources/Configs/BuildingRecipes`: `mainInfo`, `BuildingPrefab` (префаб с `CommandTarget`), `Footprint`, `RequiredBuildPoints`, `Ingridients`, `RequiredResearch`. Убедись, что попадает в `IConfigsProvider.BuildingsBlueprintsConfigs`. Размещение **host-authoritative** (early-return при `!IsHost`). Шорткат: `AdminManager.IsInstaBuild`.
+Создай `BuildingRecipeConfig` (меню `Scriptable Objects/BuildingRecipeConfig`) в `Resources/Configs/BuildingRecipes`: `mainInfo`, `BuildingPrefab` (префаб с `CommandTarget`), `Footprint`, `RequiredBuildPoints`, `Ingridients`, `RequiredResearch`. Убедись, что попадает в `IConfigsProvider.GetAll<BuildingRecipeConfig>()`. Размещение **host-authoritative** (early-return при `!IsHost`). Шорткат: `AdminManager.IsInstaBuild`.
 
 ## Добавить рецепт крафта
 
@@ -35,18 +35,18 @@ description: >-
 
 ## Добавить растение
 
-Добавь в `enum FarmingPlantType`; создай `FarmingPlantConfig` (`PlantType`, `MainData`, `GrowthStages` float→Sprite, `DropOnHarvest`) в `Resources/Configs/FarmingPlants` → `IConfigsProvider.FarmingConfigs`.
+Добавь в `enum FarmingPlantType`; создай `FarmingPlantConfig` (`PlantType`, `MainData`, `GrowthStages` float→Sprite, `DropOnHarvest`) в `Resources/Configs/FarmingPlants` → `IConfigsProvider.GetAll<FarmingPlantConfig>()`.
 - ⚠️ `DryRate`/`GrowRate` захардкожены в `FarmingService`.
 - ⚠️ Харвест **не уничтожает** растение (сбрасывает в `Growing`).
 - ⚠️ Проверь инвертированную на вид семантику `NeedsWatering` перед правками ИИ.
 
 ## Добавить тип ресурса
 
-Добавь в `enum ResourceType` (`WorldObjects/ResourceType.cs`); префаб `Resource` в `ResourcesConfig.ResourcesPrefabs`; иконку в `ResourcesTable`; вес в `ResourcesConfig.ResourceWeights` (если спавнится случайно). Многие системы итерируют `Enum.GetValues` (пропуская `None`), поэтому потребители подхватят автоматически. Стандартная карта количеств — `SerializedDictionary<ResourceType,int>`.
+Добавь в `enum ResourceType` (`Core/Items/ResourceType.cs`); префаб `Resource` в `ResourcesConfig.ResourcesPrefabs`; иконку в `ResourcesTable`; вес в `ResourcesConfig.ResourceWeights` (если спавнится случайно). Многие системы итерируют `Enum.GetValues` (пропуская `None`), поэтому потребители подхватят автоматически. Стандартная карта количеств — `SerializedDictionary<ResourceType,int>`.
 
 ## Добавить occurence (явление)
 
-Occurence = **режиссёр эмерджентных угроз** (не путать с Quest). Добавь `OccurenceType` (если новая категория); создай `OccurenceConfig` (`Type`, `DifficultyCost`, `RandomPrefabToSpawn` с `NetworkBehaviour`) → `IConfigsProvider.OccurenceConfigs`. Host-only режиссёр на бюджете сложности спавнит **первый по порядку** доступный конфиг — **порядок в списке важен**. ⚠️ `PickSpawnPos` может зациклиться; LINQ `Max`/`Min` бросают на пустом списке поселенцев.
+Occurence = **режиссёр эмерджентных угроз** (не путать с Quest). Добавь `OccurenceType` (если новая категория); создай `OccurenceConfig` (`Type`, `DifficultyCost`, `RandomPrefabToSpawn` с `NetworkBehaviour`) → `IConfigsProvider.GetAll<OccurenceConfig>()`. Host-only режиссёр на бюджете сложности спавнит **первый по порядку** доступный конфиг — **порядок в списке важен**. ⚠️ `PickSpawnPos` может зациклиться; LINQ `Max`/`Min` бросают на пустом списке поселенцев.
 
 ## Добавить квест/шаг (LEGACY-стек)
 
@@ -66,14 +66,14 @@ Occurence = **режиссёр эмерджентных угроз** (не пу�
 
 ## Вода в домах
 
-`HouseWater` (`Scripts/HouseSwitches`) — один на дом со всеми этажами: вводной кран у водомера, кран перед котлом и по крану (`WaterValve`) у каждого прибора. `HasCold`/`HasHot` — есть ли вода в трубах; без холодной нет и горячей. Кран прибора: компонент `HouseTap`, его ставит `DistrictBuilder.DrawStorey`; есть ли вода, говорит `HouseTap.Valve.IsLive`.
+`HouseWater` (`Scripts/Colony/HouseSwitches`) — один на дом со всеми этажами: вводной кран у водомера, кран перед котлом и по крану (`WaterValve`) у каждого прибора. `HasCold`/`HasHot` — есть ли вода в трубах; без холодной нет и горячей. Кран прибора: компонент `HouseTap`, его ставит `DistrictBuilder.DrawStorey`; есть ли вода, говорит `HouseTap.Valve.IsLive`.
 - Перекрывает поселенец. Кран прибора — в окне прибора. Ввод и котёл — в окне котла и водомера. Водомер спрятан в стене и выбирается только в линзе воды (`SwitchPanel._lens`, префаб `Prefabs/Structures/WaterMeter`).
 - Приказ отклоняется, если дойти нельзя: закрытая дверь непроходима, пока её не сломают.
 - Приборы пока только знают, сухие ли они: из кранов не пьют, вода не расходуется.
 
 ## Сети района
 
-`DistrictUtilities` (`Scripts/HouseSwitches`) — живое состояние всех сетей клетки поверх `NetworkFlow`: дошла ли сеть до узла. `GetInlet(дом, сеть)` даёт ввод, `Watch(дом, сеть)` — поток «есть ли она». Дом живёт от своего ввода: погасла будка — гаснут все её дома и фонари.
+`DistrictUtilities` (`Scripts/Colony/HouseSwitches`) — живое состояние всех сетей клетки поверх `NetworkFlow`: дошла ли сеть до узла. `GetInlet(дом, сеть)` даёт ввод, `Watch(дом, сеть)` — поток «есть ли она». Дом живёт от своего ввода: погасла будка — гаснут все её дома и фонари.
 - Отключается: будка и киоск (линии к домам, фонари), теплообменник и насосы (отопление, горячая вода), газовый шкаф, задвижки в водопроводных колодцах и тепловых камерах. Каждый выключатель — `UtilitySwitch : IHouseSwitch`, приказ идёт той же дорогой, что автомат щитка. У будки, теплообменника и насосов компонент `HouseTap`, у шкафов, щитов и люков — `SwitchPanel`.
 - Горячую воду тепловой пункт делает из холодной и тепла: пропало одно — нет и её. Правила перехода сетей — `NetworkFlow.CanFeed`.
 - **Новая постройка с сетями:** добавь её вводы в `InletPlacer`, планировщик дома в `HouseNetworksPlanner`, а если она сама раздаёт сеть — узел в `NetworkPlanner.AddBuildings`.

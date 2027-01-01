@@ -68,7 +68,7 @@ private void DoThingClientRpc(Race race) {
 - Сетевая инициализация — в `OnNetworkPostSpawn`.
 - Перед обращением к `NetworkDataHolder` гарди через `NetworkDataHolder.IsCreated` / `OnCreated`.
 
-## NetworkDataHolder (`Online/NetworkDataHolder.cs`)
+## NetworkDataHolder (`Colony/Online/NetworkDataHolder.cs`)
 
 `DontDestroyOnLoad`-синглтон, агрегирует `MainGameNetworkData` / `SelectRaceNetworkData` / `ResearchNetworkData`.
 - ⚠️ Часть `NetworkVariable` объявлена **без инициализатора** (`HostRace`/`ClientRace`/`HostReady`/`ClientReady`) → NRE-ловушка, должны быть проставлены через инспектор; `ResearchNetworkData` использует `= new()`.

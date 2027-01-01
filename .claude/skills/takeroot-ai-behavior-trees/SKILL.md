@@ -12,15 +12,15 @@ description: >-
 
 # Take Root — деревья поведения ИИ
 
-> Сначала `takeroot-project-context`. Живой ИИ — `AI.*`. Legacy `WorldObjects/Creatures/Settler` (ECS) **не трогать**.
+> Сначала `takeroot-project-context`. Живой ИИ — `AI.*`. Legacy `Legacy/WorldObjects/Creatures/Settler` (ECS) **не трогать**.
 
 ## Что это
 
-**Кастомный код-авторский BT** (`AI/Node`) — **не пакет** и не ScriptableObject-авторинг. Деревья собираются в конструкторах `BTRoot_*` / `Behavior_*` / `Job_*` флюентом и **пересоздаются при каждом спавне** в `Settler.CreateRootBt`.
+**Кастомный код-авторский BT** (движок в `Core/BehaviorTree`, узлы в `Behavior/`) — **не пакет** и не ScriptableObject-авторинг. Деревья собираются в конструкторах `BTRoot_*` / `Behavior_*` / `Job_*` флюентом и **пересоздаются при каждом спавне** в `Settler.CreateRootBt`.
 
 ## База узлов
 
-`AI/Node/Node.cs`:
+`Core/BehaviorTree/Node.cs`:
 ```csharp
 public abstract class BTNode {
     public abstract BTNodeState Evaluate();   // override это
@@ -43,7 +43,7 @@ AddChild(new Selector().AddChild(build).AddChild(clear));
 
 ## Как добавить Action
 
-1. `Action_X.cs` в `AI/Node/Actions[/<домен>]`, наследуй `BTNode`.
+1. `Action_X.cs` в `Behavior/Actions[/<домен>]`, наследуй `BTNode`.
 2. Конструктор берёт `Settler` (+ нужный сервис).
 3. В `Evaluate()` читай/пиши `settler.Data` и вызывай capability-интерфейсы; верни `BTNodeState`.
 4. Добавь узел в нужный `Behavior_`/`Job_` `Sequence`.
@@ -51,11 +51,11 @@ AddChild(new Selector().AddChild(build).AddChild(clear));
 
 ## Как добавить Condition
 
-Либо оберни `Func<bool>` в инлайн-условие (`.While(...)` / `Conditional`), либо добавь leaf-`BTNode` в `AI/Node/Conditions` (пример — `IsTacticalMode`).
+Либо оберни `Func<bool>` в инлайн-условие (`.While(...)` / `Conditional`), либо добавь leaf-`BTNode` в `Behavior/Conditions` (пример — `IsTacticalMode`).
 
 ## Как добавить Job (два механизма!)
 
-- **Реестровый** (через команды игрока): добавь значение в `JobType [Flags]` (`AI/Node/Jobs/Jobs.cs`), `CommandTarget.AddCapability`, регистрация в `ICommandService`, добавь `Job_X` в селектор-агрегатор джоб. Полный end-to-end — в `takeroot-commands`.
+- **Реестровый** (через команды игрока): добавь значение в `JobType [Flags]` (`Colony/Commands/JobType.cs`), `CommandTarget.AddCapability`, регистрация в `ICommandService`, добавь `Job_X` в селектор-агрегатор джоб. Полный end-to-end — в `takeroot-commands`.
 - **Сервисный** (без участия игрока): `Job_X : Sequence`, берущий цели из доменного сервиса, добавь напрямую в `BTRoot_Settler`.
 - На провал/завершение чисть состояние: `ResetJobOnSettler` / `CompleteJob`.
 
@@ -86,4 +86,4 @@ AddChild(new Selector().AddChild(build).AddChild(clear));
 
 ## Дебаг
 
-`AI/Editor/SettlerEditor` (рефлексия по `_root`/`_state`/`_children`). ⚠️ `BTDebug`-логирование по умолчанию закомментировано.
+`SettlerEditor` в `Editor/BehaviorTreeDebugger.cs` (рефлексия по `_root`/`_state`/`_children`). ⚠️ `BTDebug`-логирование по умолчанию закомментировано.

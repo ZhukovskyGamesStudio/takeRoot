@@ -13,13 +13,13 @@
 В репозитории **параллельно живут две архитектуры**: актуальная и большой ещё-подключённый **legacy-слой**, который под снос. У многих систем есть «мёртвый двойник». Расширять legacy вместо живой системы — самая дорогая ошибка здесь.
 
 - **Живое** = реализует `IService`, регистрируется в `ServiceLocatorLoader_Main`, резолвится через `ServiceLocator.Container.Single<T>()`.
-- **Legacy** = `[Obsolete]` `ObsoleteCoreEntryPoint` + `Managers/` (синглтоны) + `GameEventsManager` + кастомный «ECS» (`ECSEntity`/`ECSComponent`) + старые `BaseCommand`/`Worker` + `IInitableInstance`.
+- **Legacy** = папка `Legacy/`: `[Obsolete]` `ObsoleteCoreEntryPoint` + `Managers/` (синглтоны) + `GameEventsManager` + кастомный «ECS» (`ECSEntity`/`ECSComponent`) + старые `BaseCommand`/`Worker` + `IInitableInstance`.
 
 Полная карта live-vs-legacy и как различать одноимённые типы — в скилле **`takeroot-project-context`**. Читай его **первым** перед работой над любой подсистемой.
 
 ## Стек
 
-- **Unity 6** (`6000.6.0f1`), **URP 17** (2D). Код собирается пятью частями, см. «Части кода».
+- **Unity 6** (`6000.6.0f1`), **URP 17** (2D). Код собирается четырнадцатью частями, см. «Части кода».
 - **Сеть:** Netcode for GameObjects (NGO) поверх `UnityTransport` (прямой IP). Модель строго **host-authoritative**.
 - **Async:** Cysharp **UniTask** (через `IAsyncRunner`). **Реактивность:** **UniRx** `ReactiveProperty` (вендорится в `Assets/Plugins/UniRx`).
 - **Инспектор-словари:** AYellowpaper `SerializedDictionary`.
@@ -56,35 +56,45 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 
 ## Части кода (`.asmdef`)
 
-Каждая часть собирается отдельно и видит только те, что ниже. Ссылка вверх не скомпилируется.
+Каждая часть собирается отдельно и видит только те, что выше по таблице. Ссылка в обратную сторону не скомпилируется.
 
 | Часть | Папка | Что внутри | Видит |
 |---|---|---|---|
-| `TakeRoot.Core` | `Core/` | `ServiceLocator`, тик-цикл, async, ввод, локализация, общие слова игры (`Race`, `ResourceType`, …) | — |
+| `TakeRoot.Core` | `Core/` | `ServiceLocator`, тик-цикл, async, ввод, локализация, движок деревьев поведения, `IConfigsProvider`, общие слова игры (`Race`, `ResourceType`, …) | — |
 | `TakeRoot.City` | `Infrastructure/LevelGeneration/` | генератор города: только планы, без объектов сцены | Core |
 | `TakeRoot.World` | `World/` | сетка, поиск пути, туман, свет, этажи, сети дома, линзы | City |
 | `TakeRoot.Climate` | `Climate/` | погода, сезоны, тепло, комнаты, отмирание города | World |
-| `Assembly-CSharp` | остальное | поселенцы, команды, выживание, UI, legacy | всё |
+| `TakeRoot.Steam` | `Steam/` | мёртвый Steam-транспорт | — |
+| `TakeRoot.Colony` | `Colony/` | поселенец и его данные, команды, постройка, крафт, грядки, склад, ресурсы, двери, добыча, зомби, сеть | Climate, Steam |
+| `TakeRoot.Mood` | `Mood/` | настроение, характеры, болезни, удобство комнат, приоритеты работ | Colony |
+| `TakeRoot.Danger` | `Danger/` | медведь, толпы, аномалии, тревога, явления | Mood |
+| `TakeRoot.Behavior` | `Behavior/` | что поселенец делает: узлы `Action_`, `Job_`, `Behavior_`, корень дерева | Danger |
+| `TakeRoot.Village` | `Village/` | печки и приборы, новые поселенцы, цели, общие решения | Behavior |
+| `TakeRoot.CityScene` | `CityScene/` | постройка сгенерированного города в сцене | Village |
+| `TakeRoot.Ui` | `UI/` | весь интерфейс, меню, выделение, камера | Village, Steam |
+| `TakeRoot.Legacy` | `Legacy/` | старый слой под снос | Ui |
+| `Assembly-CSharp` | `Infrastructure/` | сборка игры из частей: `CoreEntryPoint`, `ServiceLocatorLoader_Main`, `ConfigsProvider` | всё |
 
-- Нижней части нужно что-то сверху → узкий интерфейс внизу, реализация наверху: `IInhabitant` (поселенец глазами тумана и климата), `IPlayerService`, `IBuiltDistrict`, `ICommandable`. Нужны настройки → передай сам конфиг, а не `IConfigsProvider`.
-- Нижние части не ссылаются на Netcode: сеть живёт наверху.
-- Новую систему начинай в той части, где хватает её зависимостей, чем ниже, тем лучше.
+- Нижней части нужно что-то сверху → узкий интерфейс внизу, реализация наверху: `IInhabitant` (поселенец глазами тумана и климата), `ISettlerBrain` и `ISettlerSpirit` (дерево и настроение глазами поселенца), `IBuiltDistrict`, `ICommandable`.
+- Настройки: `IConfigsProvider.Get<ТипНастройки>()` и `GetAll<Тип>()`. Отладочные флаги: `DevFlags`.
+- Из живых частей `Legacy` не видна: сослаться на старый слой случайно нельзя.
+- Новую систему начинай в той части, где хватает её зависимостей, чем ниже, тем лучше. Не нашлось подходящей — заведи свою папку с `.asmdef`.
+- Переносишь класс, на который ссылается кнопка в префабе, — поправь имя части в `m_TargetAssemblyTypeName`.
 
 ## Ключевые директории (`Assets/Scripts/`)
 
 | Папка | Назначение | Статус | Скилл |
 |---|---|---|---|
-| `Core/` | сервисы, тик-цикл, async, общие типы | живое | `takeroot-bootstrap-and-di` |
-| `Infrastructure/` | boot, композиционный корень, конфиги, генератор города (`LevelGeneration`) и его постройка в сцене (`LevelBuilding`) | живое (+ подмножество `[Obsolete]`) | `takeroot-bootstrap-and-di` |
-| `Online/`, `Steam/` | сеть | `Online` живое (UTP); `Steam` мёртв | `takeroot-netcode` |
-| `AI/`, `Settlers/` | деревья поведения, поселенцы, зомби, нужды | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
-| `Commands/` | `JobType`/`CommandTarget`/capabilities | живое; `BaseCommand`/`Worker` мёртвы | `takeroot-commands` |
-| `Building` `Crafting` `Farming` `Electricity` `GameResources` `Occurences` `Quests` `Tactical` | геймплей-контент | **смешанное** — см. карту в скилле | `takeroot-gameplay-content` |
-| `Climate/` | погода, сезоны, тепло комнат | живое, только соло | `takeroot-survival` |
-| `Survival/` | настроение, добыча, приборы, опасности, цели | живое, только соло | `takeroot-survival` |
-| `World/` `GridHelpers/` `Layers/` | пространство, A*, туман, свет, линзы | живое + legacy-пасфайндеры | `takeroot-grid-pathfinding` |
-| `UI/`, `Menu/` | uGUI + MVP | живое | `takeroot-ui-mvp` |
-| `Managers/` `GameEvents/` `Power/` `WorldObjects/EcsSystem/` `Video/` | **LEGACY** — не расширять | мёртвое | `takeroot-project-context` |
+| `Core/` | сервисы, тик-цикл, async, общие типы, движок деревьев поведения | живое | `takeroot-bootstrap-and-di` |
+| `Infrastructure/` | boot, композиционный корень, настройки, генератор города (`LevelGeneration`) | живое | `takeroot-bootstrap-and-di` |
+| `World/`, `CityScene/` | пространство, A*, туман, свет, линзы; постройка города в сцене | живое | `takeroot-grid-pathfinding` |
+| `Colony/Online`, `Steam/` | сеть | `Online` живое (UTP); `Steam` мёртв | `takeroot-netcode` |
+| `Colony/Settlers`, `Colony/Zombie`, `Behavior/` | поселенцы, зомби, нужды, деревья поведения | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
+| `Colony/Commands` | `JobType`/`CommandTarget`/capabilities | живое | `takeroot-commands` |
+| `Colony/` остальное, `Danger/Occurences` | постройка, крафт, грядки, ток, ресурсы, явления | живое | `takeroot-gameplay-content` |
+| `Climate/` `Mood/` `Danger/` `Village/` | погода, настроение, опасности, приборы, цели | живое, только соло | `takeroot-survival` |
+| `UI/` | uGUI + MVP | живое | `takeroot-ui-mvp` |
+| `Legacy/` | **LEGACY** — не расширять | мёртвое | `takeroot-project-context` |
 
 Корни ассетов: `Assets/Resources` (грузится по пути — `Resources.Load(All)`), `Assets/Configs` (SO по GUID-ссылкам), `Assets/Prefabs`, `Assets/Sprites`, `Assets/Scenes`. Правила организации ассетов — в `takeroot-code-style`.
 
@@ -95,7 +105,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - Боевые сцены: `Scenes/MenuScene` → `Scenes/LoadingScene` → `Scenes/CoreScene` (вход через `MenuScene`).
 - **Соло-игра:** кнопка «играть одному» в меню (`MenuEntryPoint.PlaySolo` → `NetworkBootstrap.StartSolo`) поднимает хост и ставит `AdminManager.IsFakeOnline`. Tab или кнопка в верхней панели переключает между растениями и роботами (`IPlayerSwitchService`): меняется `INetworkService.MyRace`, на него подписан весь зависящий от расы UI и туман. F или кнопка рядом показывает следующий этаж дома (`IStoreySwitchService`).
 - **Тест сети на двоих:** клоны через **ParrelSync** (хост входит по кнопке Play; клиент подключается по IP и едет за хостом через сетевую загрузку сцены).
-- **Автотестов как источника истины нет.** `Scenes/Tests/*` — ручные тестовые сцены. Юнит-тесты есть только в `Commands/CommandsSystem/Tests`.
+- **Автотестов как источника истины нет.** `Scenes/Tests/*` — ручные тестовые сцены. Юнит-тесты есть только в `Legacy/Commands/Tests`.
 - Доступен **Unity MCP** для автоматизации редактора — см. скилл `unity-mcp-skill`.
 
 ## Сеть: три правила (кратко)
@@ -115,7 +125,7 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - **`takeroot-ai-behavior-trees`** — поведение поселенцев/зомби: новые `Action_`/`Job_`/`Behavior_`, capability-компоненты, нужды.
 - **`takeroot-commands`** — как клик игрока превращается в работу поселенца: новый `JobType`, `CommandTarget`, capability.
 - **`takeroot-gameplay-content`** — добавить здание/рецепт/растение/ресурс/явление/квест и понять data-driven паттерн `IConfigsProvider`.
-- **`takeroot-survival`** — всё в `Assets/Scripts/Survival`: климат, погода, настроение, характеры, обыск и двери, печки и генератор, медведь, аномалии, цели. Замысел — `Docs/survival-design.md`.
+- **`takeroot-survival`** — всё выживание (`Climate`, `Mood`, `Danger`, `Village`): климат, погода, настроение, характеры, обыск и двери, печки и генератор, медведь, аномалии, цели. Замысел — `Docs/survival-design.md`.
 - **`takeroot-grid-pathfinding`** — проходимость/occupancy, выбор пасфайндера, тайлмап, туман войны, слои, генерация уровня, детерминизм по сети.
 - **`takeroot-ui-mvp`** — любая UI-панель/презентер/вью, выделение, инфо-панели, нотификации, контролы времени/исследований.
 

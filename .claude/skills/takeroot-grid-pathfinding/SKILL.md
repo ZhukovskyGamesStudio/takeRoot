@@ -32,8 +32,8 @@ description: >-
 **Живой и самый свежий — int3 `AStar`** (`World/Pathfinder/AStar/AStar.cs`, `SimpleGraph`/`int3`): создан 2025-07-04, реальная работа до 2025-09-01, зарегистрирован как DI `IPathfindService`. **Это источник истины вперёд.**
 
 Legacy (подключены через `ObsoleteCoreEntryPoint`, реальной работы нет — только mass-format 2025-08-26):
-- `GridHelpers/AStarPathfinding` (`Vector2Int`, создан 2025-01-11) — зомби/мульти-таргет.
-- `GridHelpers/AStarPathfindingVertical` (`Point`/3D, слои+варпы, создан 2025-05-27) — движение поселенца/зомби/зданий.
+- `Legacy/GridHelpers/AStarPathfinding` (`Vector2Int`, создан 2025-01-11) — зомби/мульти-таргет.
+- `Legacy/GridHelpers/AStarPathfindingVertical` (`Point`/3D, слои+варпы, создан 2025-05-27) — движение поселенца/зомби/зданий.
 - `World/Pathfinder/AStar/IterativeDeepeningAStar` — не зарегистрирован, мёртв.
 
 > ⚠️ **Нюанс вертикальности:** этажи/слои добавлялись в мае (`AStarPathfindingVertical`), но июльский int3 `AStar` (новее) их **не несёт** — `GridService` хардкодит `z=0`. Сейчас вертикальность живёт только в legacy-вертикальном пасфайндере. Понадобится вперёд — переносить в int3-стек (Гоша: «решим по ходу»).
@@ -63,7 +63,7 @@ Mock `IPathfindService` → затем `AStar` (после `CreateMap`/`CreateSi
 
 ## Освещение
 
-`LightingService` (`Assets/Scripts/Lighting`), клиент-локальный, на геймплей не влияет. `LightMap` считает свет на полу: улица это клетки без тайла `TilemapType.Floor`, стены и двери (`BlocksView`) свет не пускают, окна (`WallDecor.IsWindow`) и пустые проёмы пускают внутрь. `LightView` переводит его на экран двумя `Light2D` типа Sprite (день и лампы): целая стена освещена как пол перед ней, стекло как то, что за ним. Прибор светит, пока включён объект с компонентом `LightSource` (его же включает анимация работы). Числа в `Resources/Configs/LightingConfig`. `AutoLamp` на корне предмета включает его `Glow` (рисунок свечения неосвещаемым материалом плюс `LightSource`) в сумерках или на весь день; работает ли лампа, решает её клетка, а не `Random`, чтобы у игроков горели одни и те же. Цвет неба берётся из `IngameTimeConfig.DaynightLightColorGradient`. Темнее `LightingConfig.Darkest` не бывает нигде. Стёкла прозрачные: `SpriteMask` в префабе окна вырезает под ними стену (`VisibleOutsideMask` у тайлмапов стен и обоев), поэтому видно настоящую комнату или улицу. Ночью стёкла уличных окон (`WallDecor.Glow`) светятся цветом самой яркой лампы, которую видно из окна. Часы (`IngameTimeService`) тикают у каждого игрока сами, хост раз в 5 секунд сверяет их через `NetworkDataHolder.SetTimeOfDayClientRpc`. Новый предмет со светом, скопированный из другого префаба, должен получить свой `GlobalObjectIdHash` и попасть в `DefaultNetworkPrefabs`. Туман освещается только цветом неба (`_DaylightColor`).
+`LightingService` (`Assets/Scripts/World/Lighting`), клиент-локальный, на геймплей не влияет. `LightMap` считает свет на полу: улица это клетки без тайла `TilemapType.Floor`, стены и двери (`BlocksView`) свет не пускают, окна (`WallDecor.IsWindow`) и пустые проёмы пускают внутрь. `LightView` переводит его на экран двумя `Light2D` типа Sprite (день и лампы): целая стена освещена как пол перед ней, стекло как то, что за ним. Прибор светит, пока включён объект с компонентом `LightSource` (его же включает анимация работы). Числа в `Resources/Configs/LightingConfig`. `AutoLamp` на корне предмета включает его `Glow` (рисунок свечения неосвещаемым материалом плюс `LightSource`) в сумерках или на весь день; работает ли лампа, решает её клетка, а не `Random`, чтобы у игроков горели одни и те же. Цвет неба берётся из `IngameTimeConfig.DaynightLightColorGradient`. Темнее `LightingConfig.Darkest` не бывает нигде. Стёкла прозрачные: `SpriteMask` в префабе окна вырезает под ними стену (`VisibleOutsideMask` у тайлмапов стен и обоев), поэтому видно настоящую комнату или улицу. Ночью стёкла уличных окон (`WallDecor.Glow`) светятся цветом самой яркой лампы, которую видно из окна. Часы (`IngameTimeService`) тикают у каждого игрока сами, хост раз в 5 секунд сверяет их через `NetworkDataHolder.SetTimeOfDayClientRpc`. Новый предмет со светом, скопированный из другого префаба, должен получить свой `GlobalObjectIdHash` и попасть в `DefaultNetworkPrefabs`. Туман освещается только цветом неба (`_DaylightColor`).
 
 ## Этажи домов (живое, `Scripts/World/Storeys/`)
 
@@ -113,7 +113,7 @@ Mock `IPathfindService` → затем `AStar` (после `CreateMap`/`CreateSi
 
 > Клетка города строится только в соло. Намеченная модель: **хост генерирует уровень и реплицирует клиенту**.
 
-Что есть сейчас (`Infrastructure/LevelBuilding/LevelGenerationService.cs`) — для нарисованного города, вызывается host-only из `CoreEntryPoint.OnNetworkPostSpawn`:
+Что есть сейчас (`CityScene/LevelGenerationService.cs`) — для нарисованного города, вызывается host-only из `CoreEntryPoint.OnNetworkPostSpawn`:
 - комбинирует **пред-нарисованные** тайлмапы (`ClearAndCombineTilemaps` + `…ClientRpc`);
 - рандомит декор по сиду (`GenerateRandomDecor(seed)` → `decor.Init(seed)`, host + `…ClientRpc`);
 - рандомит имена поселенцев (`GenerateSettlers`) — host-only, имена **реплицируются** через `UpdateNamesDataClientRpc` (т.е. имена синхронны, десинка нет — поправка к аудиту);

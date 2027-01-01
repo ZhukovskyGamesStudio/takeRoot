@@ -13,7 +13,7 @@ description: >-
 
 # Take Root — бутстрап и DI
 
-> Сначала прочти `takeroot-project-context` (live vs legacy). Здесь — живой стек. Legacy-бутстрап (`ObsoleteCoreEntryPoint` + `IInitableInstance` + `Managers/`) **не использовать**.
+> Сначала прочти `takeroot-project-context` (live vs legacy). Здесь — живой стек. Legacy-бутстрап (`ObsoleteCoreEntryPoint` + `IInitableInstance` + `Legacy/Managers/`) **не использовать**.
 
 ## Boot-флоу
 
@@ -52,6 +52,7 @@ CoreEntryPoint.OnNetworkPostSpawn → GenerateLevel().Forget() ТОЛЬКО пр
    _services.RegisterSingle<IXxx>(new Xxx(_services.Single<IDep>(), ...));
    ```
    **строго ПОСЛЕ** регистрации всех зависимостей (`_services.Single<IDep>()` резолвит уже зарегистрированное).
+   Код разделён на части (`CLAUDE.md`, «Части кода»): интерфейс и реализация ложатся в самую нижнюю часть, где хватает зависимостей, регистрация остаётся в `Infrastructure`.
 3. Если сервису нужны scene-рефы — прокинь их в конструктор `ServiceLocatorLoader_Main` из `CoreEntryPoint`.
 4. Резолв в рантайме: `ServiceLocator.Container.Single<IXxx>()` (или ctor-инъекция в plain-классах).
 
@@ -62,7 +63,7 @@ CoreEntryPoint.OnNetworkPostSpawn → GenerateLevel().Forget() ТОЛЬКО пр
 - `IPathfindService` регистрируется **дважды**: сначала `MockPathfindService`, затем (после `CreateMap`/`CreateSimpleGraph`) перезаписывается на `AStar`. Резолв до перезаписи даст mock. См. `takeroot-grid-pathfinding`.
 - `IWorldReader` и `IWorldWriter` указывают на **один** инстанс `WorldState` (намеренное разделение чтение/запись).
 - Карта (`MapFromSceneObjects.CreateMap`) строится **до** `AStar`/`GridService`.
-- ⚠️ **`IGameFactory` НЕ регистрируется**, хотя потребляется (`ResourceSpawnPoint` и `TacticalMergable` — последний в legacy ECS `WorldObjects/EcsSystem/Tactical`). Оба потребителя и сам `GameFactory` не дорабатывались (только mass-format 2025-08-26) → это **недописанный/заброшенный код**, а не активный краш. Будешь оживлять потребителя — сначала добавь регистрацию `IGameFactory` в `RegisterServices`.
+- ⚠️ **`IGameFactory` НЕ регистрируется**, хотя потребляется (`ResourceSpawnPoint` и `TacticalMergable` — последний в legacy ECS `Legacy/WorldObjects/EcsSystem/Tactical`). Оба потребителя и сам `GameFactory` не дорабатывались (только mass-format 2025-08-26) → это **недописанный/заброшенный код**, а не активный краш. Будешь оживлять потребителя — сначала добавь регистрацию `IGameFactory` в `RegisterServices`.
 
 ## Тик-цикл
 
@@ -79,11 +80,11 @@ CoreEntryPoint.OnNetworkPostSpawn → GenerateLevel().Forget() ТОЛЬКО пр
 
 ## Загрузка конфигов и ассетов
 
-- `ConfigsProvider` (`Infrastructure/ConfigsProvider.cs`): в конструкторе синхронно кэширует все SO через `Resources.LoadAll`. ⚠️ Использует `FirstOrDefault` — дубликат типа SO в `Configs/` даёт недетерминированный выбор. Это единая точка доступа ко всем спискам контента (см. `takeroot-gameplay-content`).
+- `ConfigsProvider` (`Infrastructure/ConfigsProvider.cs`): в конструкторе синхронно кэширует все SO через `Resources.LoadAll`. Одиночная настройка берётся `Get<MoodConfig>()`, список — `GetAll<BuildingRecipeConfig>()`; новую впиши там же через `Add<T>()` или `AddAll<T>(папка)`. ⚠️ Использует `FirstOrDefault` — дубликат типа SO в `Configs/` даёт недетерминированный выбор. Это единая точка доступа ко всем спискам контента (см. `takeroot-gameplay-content`).
 - `AssetProvider` (`Core/Assets/AssetProvider.cs`): `Resources.Load` + `Instantiate` (⚠️ без null-проверки). Пути — в `AssetPath`.
 - **Не Addressables.** Разделение хранения SO (`Resources/Configs` vs `Assets/Configs`) — в `takeroot-code-style`.
 
 ## Factory и идентификаторы
 
-- `GameFactory` (`Infrastructure/Factory/GameFactory.cs`): `CreateSettler`/`CreateResource`. ⚠️ Аудит отметил баги (пустое тело инициализации `Worker`, `CreateCommand` бросает `NotImplementedException`, часть ctor-зависимостей игнорируется) — проверь перед использованием.
+- `GameFactory` (`Legacy/Factory/GameFactory.cs`): `CreateSettler`/`CreateResource`. ⚠️ Аудит отметил баги (пустое тело инициализации `Worker`, `CreateCommand` бросает `NotImplementedException`, часть ctor-зависимостей игнорируется) — проверь перед использованием.
 - `IdentifierService` (`IIdentifierService`): ⚠️ id **локальные, не сетевые** — `Next()` нельзя использовать для кросс-пир идентичности (см. `takeroot-netcode`).

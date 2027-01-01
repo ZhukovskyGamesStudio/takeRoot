@@ -12,7 +12,7 @@ description: >-
 
 # Take Root — система команд
 
-> Сначала `takeroot-project-context`. ⚠️ Двухголовая система: **строй на `JobType`/`CommandTarget`**, а **НЕ** на `BaseCommand`/`ConcreteCommands`/`Worker`/`WorkerAssigner`/`CommandType` — всё это `[Obsolete]`/мёртвое. `JobType` (`AI/Node/Jobs/Jobs.cs`) живой; `CommandType` — мёртв и с другим бит-лейаутом.
+> Сначала `takeroot-project-context`. ⚠️ Двухголовая система: **строй на `JobType`/`CommandTarget`**, а **НЕ** на `BaseCommand`/`ConcreteCommands`/`Worker`/`WorkerAssigner`/`CommandType` — всё это `[Obsolete]`/мёртвое. `JobType` (`Colony/Commands/JobType.cs`) живой; `CommandType` — мёртв и с другим бит-лейаутом.
 
 ## Поток
 
@@ -26,12 +26,12 @@ description: >-
   → capability WorkerComponent выполняет; эффект-состояние реплицируется своими RPC
 ```
 
-Исполняющая половина живёт в **другой папке** — `AI/Node/Jobs` (см. `takeroot-ai-behavior-trees`).
+Исполняющая половина живёт в **другой папке** — `Behavior/Jobs` (см. `takeroot-ai-behavior-trees`).
 
 ## End-to-end: добавить команду
 
-1. **JobType** — добавь значение в `[Flags] enum JobType` (`AI/Node/Jobs/Jobs.cs`).
-2. **TargetComponent** — в `Commands/.../TargetComponents` создай компонент со state + методами-эффектами; обычно `NetworkBehaviour` с `ServerRpc`/`ClientRpc` для реплицируемого состояния эффекта.
+1. **JobType** — добавь значение в `[Flags] enum JobType` (`Colony/Commands/JobType.cs`).
+2. **TargetComponent** — в `Colony/Commands/TargetComponents` создай компонент со state + методами-эффектами; обычно `NetworkBehaviour` с `ServerRpc`/`ClientRpc` для реплицируемого состояния эффекта.
 3. **CommandTarget.Start()** — `TryGetComponent` + `AddCapability(JobType.X)`; выстави методы-эффекты и предикат «готово».
 4. **Capability-интерфейс** — `IX : IPerformerComponent { Init(WorkerAnimator); Cancel(); }` + реализация-`WorkerComponent` (UniTask perform-цикл + хук `WorkerAnimator` + `Cancel` через `CancellationTokenSource`).
 5. **Settler** — добавь поле интерфейса в `AI.Settler` и проводку `GetComponent` + `Init` в `SelfInit`.
