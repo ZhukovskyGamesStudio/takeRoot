@@ -61,7 +61,7 @@ namespace LevelGeneration {
         };
 
         // Что уже успели постелить там, где ремонт
-        private static readonly FloorType[] Laid = { FloorType.LaminateOak, FloorType.LinoOak, FloorType.PlanksOak };
+        private static readonly FloorType[] Laid = { FloorType.LaminateOak, FloorType.LinoOak, FloorType.PlanksOak }, LaidDark = { FloorType.PlanksWalnut, FloorType.Parquet };
 
         private static readonly FloorType[] RoomLino = { FloorType.LinoParquet, FloorType.LinoNineties, FloorType.LinoOak, FloorType.LinoTile };
 
@@ -119,7 +119,7 @@ namespace LevelGeneration {
                 List<RoomPlan> dry = rooms.Where(r => r.Type is RoomType.LivingRoom or RoomType.Bedroom or RoomType.Study).ToList();
                 if (dry.Count > 0 && random.Chance(LaidAtRepairChance)) {
                     RoomPlan done = random.Pick(dry);
-                    done.Floor = Pick(Laid, Laid, done);
+                    done.Floor = PickOther(Laid, LaidDark, new[] { done });
                 }
 
                 return;
@@ -182,8 +182,6 @@ namespace LevelGeneration {
             }
 
             float GetClash(FloorType floor, RoomPlan room) => matcher.GetClash(floor, room);
-
-            FloorType Pick(FloorType[] floors, FloorType[] spare, RoomPlan room) => PickOther(floors, spare, new[] { room });
 
             // Сначала из своего, потом из того, что стелят другие. Ничего не подошло — что сливается меньше всего
             FloorType PickOther(FloorType[] floors, FloorType[] spare, RoomPlan[] where, params FloorType[] taken) {
