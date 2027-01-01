@@ -79,7 +79,7 @@ class Sheet:
         im[:] = color(tone)
         # Вода стоит у шва: там темнее, а посередине выгорело
         self.blot(im, shade(tone, self.fade[0]), (40, 90), 2)
-        self.blot(im, shade(tone, self.fade[1]), (50, 120), 2)
+        self.blot(im, shade(tone, self.fade[1]), (50, 120), 2 if self.fade[1] < 1.05 else number % 3)
         if self.dust:
             self.blot(im, self.dust, (26, 64), 2)
         for _ in range(self.grit):
@@ -99,20 +99,26 @@ class Sheet:
         """Посыпка: крошку намыло к шву, у самого края она лежит слоем, выше редеет кучками по два-три камешка."""
         rnd = self.rnd
         for _ in range(rnd.randint(1, 3)):
-            cx, a, b = rnd.randrange(W), rnd.randint(40, 130), rnd.randint(14, 30)
-            rag, low = wave(rnd, 2 * a + 1, -2, 2, (1, 5)), wave(rnd, 2 * a + 1, -2, 1, (2, 6))
+            for _ in range(60):
+                # Под отставшим краем крошке не удержаться
+                cx, a, b = rnd.randrange(W), rnd.randint(34, 110), rnd.randint(14, 30)
+                if all(self.high[x % W] < 3 for x in range(cx - a - 2, cx + a + 3)):
+                    break
+            else:
+                continue
+            rag, low = wave(rnd, 2 * a + 1, -3, 1, (3, 9)), wave(rnd, 2 * a + 1, 0, 2, (4, 10))
             for x in range(-a, a + 1):
-                layer = round(6 * (1 - abs(x / a) ** 3)) + rag[x + a]
-                for y in range(-1 - low[x + a], layer):
-                    self.dot(im, cx + x, ROLL - 3 - y, self.gravel[0 if rnd.random() < 0.75 else 1])
-            for _ in range(a * b // 14):
+                layer = round((6 + rag[x + a]) * min(1, (a - abs(x)) / 18))
+                # Где крошки мало, шов виден целиком
+                for y in range(low[x + a] - 2, layer + 2 if layer > 1 else 0):
+                    self.dot(im, cx + x, ROLL - 3 - y, self.gravel[0])
+            for _ in range(a * b // 22):
                 x = round(rnd.gauss(0, 0.42) * a)
-                y = ROLL - 6 - int(b * (1 - min(1, abs(x / a)) ** 2) * rnd.random() ** 2)
-                tone = rnd.choice((0, 0, 1, 2))
-                for dx in range(rnd.choice((1, 2, 2, 3))):
-                    self.dot(im, cx + x + dx, y, self.gravel[tone])
-                    if tone == 2:
-                        self.dot(im, cx + x + dx, y + 1, self.gravel[0], 0.82)
+                y = ROLL - 5 - int(b * (1 - min(1, abs(x / a)) ** 2) * rnd.random() ** 2)
+                for dx in range(2):
+                    for dy in range(rnd.choice((1, 1, 2))):
+                        self.dot(im, cx + x + dx, y - dy, self.gravel[1])
+                    self.dot(im, cx + x + dx, y + 1, self.gravel[0], 0.8)
 
     def end_joint(self, im, x0, tone):
         """Конец рулона: шов поперёк, слабее длинного. У каждого третьего уголок отстал и промазан клином."""
@@ -136,6 +142,7 @@ class Sheet:
             for i in range(-a, b + 1):
                 x = (x0 + i) % W
                 high[x] = max(high[x], round(1 + (most - 1) * (1 - abs(i) / (a if i < 0 else b)) ** 0.6))
+        self.high = high
         for x in range(W):
             line = ROLL - 3
             self.dot(im, x, line - high[x], tone, 1.14)
@@ -241,8 +248,8 @@ class Sheet:
 def sheets():
     # Старый выгоревший, свежий чёрный, с посыпкой, замшелый
     Sheet("old", "66625e", "333132", (1, 0.96, 1.04, 0.98, 1.06, 0.93), grit=160, dust="716c64").draw()
-    Sheet("black", "474747", "272728", (1, 1.06, 0.95, 1.1, 0.97, 1.03), grit=60, fade=(0.9, 1.13)).draw()
-    Sheet("gravel", "6a6864", "353334", (1, 0.97, 1.03, 1, 0.95, 1.02), grit=80, gravel=("76726b", "807b72", "969085")).draw()
+    Sheet("black", "474747", "272728", (1, 1.06, 0.95, 1.1, 0.97, 1.03), grit=60, fade=(0.94, 1.065)).draw()
+    Sheet("gravel", "6a6864", "353334", (1, 0.97, 1.03, 1, 0.95, 1.02), grit=80, gravel=("76726b", "969085")).draw()
     Sheet("mossy", "5c5c55", "31312f", (1, 1.05, 0.95, 1.02, 0.97, 1.04), grit=110, moss="46503c", dust="66645a").draw()
 
 
