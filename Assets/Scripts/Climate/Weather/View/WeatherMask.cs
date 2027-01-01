@@ -120,7 +120,7 @@ namespace Survival {
         // Мельче клетки: край косой дороги иначе шёл бы ступенями мимо бордюра
         private Texture2D CreatePaved(DistrictPlan plan) {
             Color32[] pixels = new Color32[_pixels.Length * PavedDetail * PavedDetail];
-            foreach (Vector2Int cell in plan.Paths) {
+            foreach (Vector2Int cell in plan.Paths.Concat(plan.ApronCells)) {
                 Pave(new RectInt(cell, Vector2Int.one), false);
             }
 

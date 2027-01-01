@@ -294,7 +294,7 @@ namespace LevelGeneration {
             GridObject stairs = isConcrete ? _config.ApartmentStairs : _config.Stairs, opening = isConcrete ? _config.ApartmentStairsOpening : _config.StairsOpening;
             FloorPlanner.Plan(house, style.Age);
             DrawStorey(house.Plan, house, 0);
-            _yards.SetOnGround(house);
+            _yards.SetOnGround(house, _plan.GetApronDepth(house) > 0);
             foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance)) {
                 int built = _root.childCount;
                 _yards.AddPorch(house, entrance, style, null);
@@ -1028,7 +1028,7 @@ namespace LevelGeneration {
             }
 
             FurnitureView.Align(spawned, item, shape.Width);
-            FurnitureView.Shift(spawned, item.Shift);
+            FurnitureView.Shift(spawned, item.Shift, item.Lift);
             return spawned;
         }
 

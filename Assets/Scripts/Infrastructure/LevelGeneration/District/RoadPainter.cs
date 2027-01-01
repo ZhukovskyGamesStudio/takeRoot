@@ -55,6 +55,7 @@ namespace LevelGeneration {
 
         // Середины пешеходных переходов вдоль каждой дороги
         private readonly Dictionary<int, List<float>> _zebras = new();
+        private readonly Dictionary<int, List<(float along, int heading)>> _stopLines = new();
 
         // Концы улиц на перекрёстках
         private readonly HashSet<(int road, bool isEnd)> _tees = new();
@@ -211,10 +212,15 @@ namespace LevelGeneration {
         }
 
         private (Vector2Int[] cells, Color32[][] pictures) PaintCells() {
+            new ApronPlanner(_plan).FindJoined();
             FindSegments();
             for (int i = 0; i < _plan.Roads.Count; i++) {
                 if (_plan.Zebras.TryGetValue(_plan.Roads[i], out List<float> places)) {
                     _zebras[i] = places;
+                }
+
+                if (_plan.StopLines.TryGetValue(_plan.Roads[i], out List<(float along, int heading)> lines)) {
+                    _stopLines[i] = lines;
                 }
             }
 
@@ -233,7 +239,12 @@ namespace LevelGeneration {
                 touched.Add(cell);
             }
 
+            touched.UnionWith(_plan.ApronCells);
             HashSet<Vector2Int> houses = new(_plan.Houses.SelectMany(h => h.Plan.GetBlocks().SelectMany(b => new RectInt(b.position + h.Position, b.size).GetCells())));
+            // Полоса чуть заходит под стены
+            HashSet<Vector2Int> walls = new(_plan.Aprons.SelectMany(a => a.Blocks).SelectMany(b => b.GetCells().Where(c => c.x == b.xMin || c.y == b.yMin || c.x == b.xMax - 1 || c.y == b.yMax - 1)));
+            walls.ExceptWith(touched);
+            touched.UnionWith(walls);
             // Скруглённый угол у кармана шире самих дорог
             foreach (RoadLine pocket in _plan.Roads.Where(r => r.IsPocket)) {
                 Vector2 reach = Vector2.one * (pocket.Width / 2f + YardCorner);
@@ -252,7 +263,7 @@ namespace LevelGeneration {
             FindCracks();
             Vector2Int[] cells = touched.ToArray();
             Color32[][] pictures = new Color32[cells.Length][];
-            Parallel.For(0, cells.Length, i => pictures[i] = PaintCell(cells[i]));
+            Parallel.For(0, cells.Length, i => pictures[i] = walls.Contains(cells[i]) ? PaintUnderWall(cells[i]) : PaintCell(cells[i]));
             return (cells, pictures);
         }
 
@@ -524,6 +535,16 @@ namespace LevelGeneration {
             }
         }
 
+        private Color32[] PaintUnderWall(Vector2Int cell) {
+            ApronPlan[] aprons = _plan.Aprons.Where(a => a.Blocks.Any(b => b.Contains(cell))).ToArray();
+            Color32[] pixels = new Color32[Pixels * Pixels];
+            for (int i = 0; i < pixels.Length; i++) {
+                pixels[i] = ApronPaint.GetColor(cell + new Vector2((i % Pixels + 0.5f) * Pixel - 0.5f, (i / Pixels + 0.5f) * Pixel - 0.5f), aprons);
+            }
+
+            return pixels;
+        }
+
         // null — в клетке ничего не видно
         private Color32[] PaintCell(Vector2Int cell) {
             const float half = 0.75f, straight = 0.01f;
@@ -544,7 +565,8 @@ namespace LevelGeneration {
             RectInt[] surfaces = _plan.Surfaces.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToArray();
             RectInt[] lots = _plan.Lots.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToArray();
             Rect[] markings = _plan.Markings.Where(inside.Overlaps).ToArray();
-            int size = near.Any(s => s.Line.IsPaved || s.Line.IsTrack) || paths.Length + surfaces.Length + lots.Length + markings.Length > 0 ? Pixels : WornPixels, step = Pixels / size;
+            ApronPlan[] aprons = _plan.Aprons.Where(a => a.IsNear(cell)).ToArray();
+            int size = near.Any(s => s.Line.IsPaved || s.Line.IsTrack) || paths.Length + surfaces.Length + lots.Length + markings.Length + aprons.Length > 0 ? Pixels : WornPixels, step = Pixels / size;
             if (size == WornPixels && near.Length == 0 && trails.Length == 0) {
                 return ragged;
             }
@@ -594,6 +616,15 @@ namespace LevelGeneration {
                     color = GetSurface(point, surfaces);
                 }
 
+                // Дорожка к двери доходит до отмостки, проезд её закрывает
+                if (aprons.Length > 0 && (color.a == 0 || IsEarth(color)) && ApronPaint.GetColor(point, aprons, out bool isBeyond) is { a: > 0 } apron) {
+                    color = apron;
+                    // Тротуар вдоль дома остаётся сверху
+                    if (isBeyond && AddPath(point, default, paths) is { a: > 0 } path) {
+                        color = path;
+                    }
+                }
+
                 if (paths.Length > 0) {
                     // Бордюр проезда понижен только на прямом месте и под прямой дорожкой, иначе она упирается в него
                     bool isDrive = color.a > 0 && roads.FindClosest(true) is { Line: { IsDrive: true } };
@@ -603,7 +634,7 @@ namespace LevelGeneration {
                 }
 
                 // Травы уже ладони между двумя бордюрами не бывает
-                if (color.a == 0 && surfaces.Length + paths.Length > 0 && IsNarrowGap(point)) {
+                if (color.a == 0 && (surfaces.Length + paths.Length > 0 || aprons.Length > 0 && streets.Length > 0) && IsNarrowGap(point)) {
                     color = Kerb;
                 }
 
@@ -623,12 +654,20 @@ namespace LevelGeneration {
                 return color.Equals(Asphalt) ? GetFaded(point) : color;
             }
 
+            // Обочина и щебень бурые, асфальт и камень серые. Насыпи поверх отмостки нет
+            static bool IsEarth(Color32 color) => color.r > color.b + 10;
+
             bool IsRoundCorner() => roads.FindClosest(true) is { } street && (Mathf.Min(Mathf.Abs(street.Out.x), Mathf.Abs(street.Out.y)) > straight || RoundCorner(street, roads).edge < street.Edge);
 
             bool IsNarrowGap(Vector2 point) {
                 const float reach = 7f * Pixel;
-                return IsPaved(point + Vector2.up * reach) && IsPaved(point + Vector2.down * reach) || IsPaved(point + Vector2.left * reach) && IsPaved(point + Vector2.right * reach);
+                return IsBetween(Vector2.up * reach) || IsBetween(Vector2.right * reach);
+
+                // Выемка в крае самой отмостки — не щель
+                bool IsBetween(Vector2 away) => IsPaved(point + away) ? IsPaved(point - away) || IsApron(point - away) : IsApron(point + away) && IsPaved(point - away);
             }
+
+            bool IsApron(Vector2 point) => aprons.Length > 0 && ApronPaint.GetColor(point, aprons).a > 0;
 
             bool IsPaved(Vector2 point) {
                 Color32 color = streets.Length > 0 ? GetColor(point, streets, false, roads, ground) : default;
@@ -935,12 +974,30 @@ namespace LevelGeneration {
         }
 
         private Color32 GetAsphalt(Nearest road) {
-            if (IsOnZebra(road)) {
+            if (IsOnZebra(road) || IsAtStopLine(road)) {
                 return Marking;
             }
 
             bool isDash = road.Aside < DashWidth && Mathf.Repeat(road.Along, DashStep) < DashLength && _dashes.Contains((road.Road, Mathf.FloorToInt(road.Along / DashStep)));
             return isDash ? Marking : GetWornAsphalt(road);
+        }
+
+        // Поперёк своей половины улицы, а перед ней осевая сплошная
+        private bool IsAtStopLine(Nearest road) {
+            const float thickness = 0.8f, margin = 0.6f, solid = 22f;
+            if (road.Edge > -margin || !_stopLines.TryGetValue(road.Road, out List<(float along, int heading)> lines)) {
+                return false;
+            }
+
+            foreach ((float along, int heading) in lines) {
+                float before = (along - road.Along) * heading;
+                // Едут по правой стороне
+                if (before >= 0f && before < (road.Side * heading < 0f && road.Aside > DashWidth ? thickness : road.Aside < DashWidth ? solid : 0f)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Полосы вдоль движения, у бордюра просвет
@@ -1080,7 +1137,7 @@ namespace LevelGeneration {
         }
 
         // across — вдоль трещины, along — поперёк неё
-        private static bool IsOnCrack(float along, float across, float length, float slope, int seed) {
+        internal static bool IsOnCrack(float along, float across, float length, float slope, int seed) {
             // Излом уводит трещину не дальше чем на это
             const float farthest = 0.24f;
             if (across < 0f || across > length || Mathf.Abs(along - across * slope) > farthest) {
@@ -1100,7 +1157,7 @@ namespace LevelGeneration {
 
         private static float GetKnot(int number, int seed) => number == 0 ? 0f : (GetHash(number, seed, 5) - 0.5f) * 0.36f;
 
-        private static float GetHash(int part, int road, int salt) {
+        internal static float GetHash(int part, int road, int salt) {
             uint hash = (uint)(part * 73856093 ^ road * 19349663 ^ salt * 83492791);
             hash = (hash ^ hash >> 13) * 1274126177;
             return ((hash ^ hash >> 16) & 0xffff) / 65536f;
@@ -1307,9 +1364,9 @@ namespace LevelGeneration {
         }
 
         // Крупный пиксель, как на остальной земле: точку для узора сначала сдвигают на его середину
-        private static float GetNoise(Vector2 snapped, float scale) => Mathf.PerlinNoise(snapped.x * scale + 500f, snapped.y * scale + 500f);
+        internal static float GetNoise(Vector2 snapped, float scale) => Mathf.PerlinNoise(snapped.x * scale + 500f, snapped.y * scale + 500f);
 
-        private static Vector2 Snap(Vector2 point) {
+        internal static Vector2 Snap(Vector2 point) {
             const float step = 2f * Pixel;
             // Целая часть вниз и для точек левее и ниже нуля
             float x = point.x / step, y = point.y / step;
@@ -1319,7 +1376,19 @@ namespace LevelGeneration {
             return new Vector2((left + 0.5f) * step, (bottom + 0.5f) * step);
         }
 
+        // В клетке, где много асфальта, один лист вышел бы выше, чем умеет видеокарта, поэтому листов бывает несколько
         private static Sprite[] CreateSprites(Color32[][] pictures, int pixelsPerCell, Vector2 pivot) {
+            const int maxHeight = 8192;
+            int onSheet = maxHeight / (pixelsPerCell * Block + 2 * Padding) * SlotsInRow;
+            List<Sprite> sprites = new(pictures.Length);
+            for (int from = 0; from < pictures.Length; from += onSheet) {
+                sprites.AddRange(CreateSheet(pictures[from..Mathf.Min(from + onSheet, pictures.Length)], pixelsPerCell, pivot));
+            }
+
+            return sprites.ToArray();
+        }
+
+        private static IEnumerable<Sprite> CreateSheet(Color32[][] pictures, int pixelsPerCell, Vector2 pivot) {
             int size = pixelsPerCell * Block, slot = size + 2 * Padding, rows = Mathf.Max(1, Mathf.CeilToInt(pictures.Length / (float)SlotsInRow)), width = SlotsInRow * slot;
             Color32[] atlas = new Color32[width * rows * slot];
             Parallel.For(0, pictures.Length, i => {
@@ -1336,7 +1405,7 @@ namespace LevelGeneration {
             texture.SetPixels32(atlas);
             texture.Apply(false, true);
             // Без контура для физики: он не нужен, а считается дольше всего остального
-            return Enumerable.Range(0, pictures.Length).Select(i => Sprite.Create(texture, new Rect(i % SlotsInRow * slot + Padding, i / SlotsInRow * slot + Padding, size, size), pivot, pixelsPerCell, 0, SpriteMeshType.FullRect, Vector4.zero, false)).ToArray();
+            return Enumerable.Range(0, pictures.Length).Select(i => Sprite.Create(texture, new Rect(i % SlotsInRow * slot + Padding, i / SlotsInRow * slot + Padding, size, size), pivot, pixelsPerCell, 0, SpriteMeshType.FullRect, Vector4.zero, false));
         }
     }
 }

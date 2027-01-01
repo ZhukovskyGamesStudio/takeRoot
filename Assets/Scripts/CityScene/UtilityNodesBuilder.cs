@@ -161,7 +161,7 @@ namespace LevelGeneration {
         // Асфальт, плитка или протоптанная площадка: люк лежит вровень. На газоне у него бетонное кольцо
         private bool IsPaved(Vector2 point) {
             Vector2Int cell = Vector2Int.RoundToInt(point);
-            if (_plan.Lots.Any(l => l.Contains(cell)) || _plan.Trails.Any(t => t.IsPaved && GetDistance(t.Points, point) <= t.HalfWidth)) {
+            if (_plan.ApronCells.Contains(cell) || _plan.Lots.Any(l => l.Contains(cell)) || _plan.Trails.Any(t => t.IsPaved && GetDistance(t.Points, point) <= t.HalfWidth)) {
                 return true;
             }
 

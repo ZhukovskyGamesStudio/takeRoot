@@ -29,7 +29,7 @@ namespace Survival {
                 return;
             }
 
-            _paved.UnionWith(plan.Surfaces.Concat(plan.Lots).SelectMany(s => s.GetCells()));
+            _paved.UnionWith(plan.Surfaces.Concat(plan.Lots).SelectMany(s => s.GetCells()).Concat(plan.ApronCells));
             _porches.UnionWith(FindPorches(_ => true).SelectMany(p => p.GetCells()));
 
             // Через забор не бьёт и следов на нём не оставляет. В калитку большой зверь не пролезет

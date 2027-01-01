@@ -245,6 +245,9 @@ namespace LevelGeneration {
         // На сколько клеток вправо сдвинут рисунок. Само место прежнее
         public float Shift;
 
+        // И на сколько поднят: оградка палисадника стоит у самого края дорожки
+        public float Lift;
+
         public RectInt Footprint => FurnitureShapes.Get(Type).GetFootprint(Position);
 
         // Вместе с тем, что рисунок закрывает позади

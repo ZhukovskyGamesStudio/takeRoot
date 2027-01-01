@@ -15,6 +15,7 @@ namespace Survival {
 
             _paved.UnionWith(plan.RoadCells);
             _paved.UnionWith(plan.Paths);
+            _paved.UnionWith(plan.ApronCells);
             foreach (RectInt area in plan.Lots) {
                 _paved.UnionWith(area.GetCells());
             }
