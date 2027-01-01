@@ -9,6 +9,8 @@ namespace LevelGeneration {
         // Парапет и место у него, в клетках
         private const int Edge = 3;
 
+        private static readonly Color InShade = new(0.82f, 0.82f, 0.84f);
+
         private readonly LevelGenerationConfig _config;
         private readonly List<RectInt> _taken = new();
         private Random _random;
@@ -134,6 +136,35 @@ namespace LevelGeneration {
                 left.Remove(patch);
                 rows.Add(place.y);
                 count--;
+            }
+        }
+
+        // Железная крыша ржавеет пятнами вдоль фальцев. Держимся подальше от рёбер: пятно лежит на одном скате
+        public void AddRust(Roof roof, List<Sprite> rust) {
+            const int cellsPerSpot = 70, away = 3;
+            if (rust == null || rust.Count == 0) {
+                return;
+            }
+
+            Start(roof);
+            RectInt cells = roof.Cells;
+            _taken.AddRange(roof.DetailCells);
+            for (int i = cells.width * cells.height / cellsPerSpot; i > 0; i--) {
+                // Расстояния от краёв крыши: чей скат ближе, на том и пятно
+                Vector2Int place = new(_random.Range(cells.xMin + away, cells.xMax - away), _random.Range(cells.yMin + away, cells.yMax - away));
+                float left = place.x - cells.xMin, right = cells.xMax - 1 - place.x, front = (place.y - cells.yMin) * 2f / 3f, back = (cells.yMax - 1 - place.y) * 2f;
+                float aside = Mathf.Min(left, right);
+                bool isAside = aside < Mathf.Min(front, back) - away, isFront = front < Mathf.Min(aside, back) - away;
+                // На боковом скате фальцы косые и приходятся на одно место через клетку
+                bool isOffSeam = isAside && (int)aside % 2 != 0;
+                if (isOffSeam || !isAside && !isFront || !IsFree(new RectInt(place - Vector2Int.one * away, Vector2Int.one * (away * 2)))) {
+                    continue;
+                }
+
+                Sprite spot = rust[_random.Next(rust.Count / 2) * 2 + (isAside ? 0 : 1)];
+                bool isInShade = isAside && right < left;
+                roof.AddPart(spot, (Vector2)place, 1, isInShade ? InShade : Color.white, int.MaxValue - 1, isInShade);
+                _taken.Add(new RectInt(place - Vector2Int.one, Vector2Int.one * 2));
             }
         }
 

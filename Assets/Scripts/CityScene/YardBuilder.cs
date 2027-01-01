@@ -60,6 +60,7 @@ namespace LevelGeneration {
                     if (isMain) {
                         if (isHip) {
                             AddHipDetails(roof, house, style.HipRoof.Dormer);
+                            _roofs.AddRust(roof, style.HipRoof.Rust);
                         } else if (house.Plan.IsApartments) {
                             _roofs.Furnish(roof, house);
                         } else if (house.Plan.IsPublic) {

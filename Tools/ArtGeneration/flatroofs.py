@@ -209,7 +209,7 @@ def patch(name, w, h, seed, strips=1):
 
     def put(x, y, over):
         k = over[3] / 255
-        c.im.putpixel((x + pad, y + pad), tuple(round(v * k + q * (1 - k)) for v, q in zip(over, (0x50, 0x4F, 0x50))) + (255,))
+        c.im.putpixel((x + pad, y + pad), tuple(round(v * k + q * (1 - k)) for v, q in zip(over, (0x5F, 0x5D, 0x5A))) + (255,))
 
     for i in range(strips):
         # Полосы нарезаны на глаз: разной длины и чуть разного тона
@@ -249,7 +249,7 @@ def patch(name, w, h, seed, strips=1):
             if (x, y + 1) not in sheet:
                 a = 0x78
             elif (x, y - 1) not in sheet:
-                a = 0x18
+                a = 0
             elif (x + 1, y) not in sheet:
                 a = 0x60
             put(x, y, (0, 0, 0, a))
@@ -257,6 +257,14 @@ def patch(name, w, h, seed, strips=1):
         for x, y in sheet:
             if (x, y + 1) not in sheet and i == strips - 1:
                 c.dot(x + pad, y + 1 + pad, tar + (0x50,))
+        # Выгорело пятнами, как ковёр вокруг
+        for _ in range(2):
+            cx, cy, a, b = rnd.randint(left, right), rnd.randint(top, bottom), rnd.randint(14, 30), rnd.randint(5, 10)
+            bend = rnd.uniform(0, 6)
+            for x, y in sheet:
+                t = math.atan2((y - cy) / b, (x - cx) / a)
+                if math.hypot((x - cx) / a, (y - cy) / b) < 0.9 + 0.14 * math.sin(3 * t + bend) + 0.08 * math.sin(5 * t) and (x, y + 1) in sheet and (x + 1, y) in sheet:
+                    put(x, y, (0, 0, 0, dark - 0x12))
         for _ in range(len(sheet) // 260):
             x, y = rnd.choice(sorted(sheet)[::7])
             put(x, y, (0, 0, 0, dark + rnd.choice((-0x12, 0x14))))
@@ -331,14 +339,19 @@ def vent_shaft():
     on_roof(140, 122, 112, parts, "roof_vent", back=90, skirt=40)
 
 
+def oval(cx, cd, r, deep, h0, h1):
+    return lambda x, h, d: np.maximum(np.hypot(x - cx, (d - cd) * r / deep) - r, np.maximum(h0 - h, h - h1))
+
+
 def vent_pipe():
     """Труба канализационного стояка: 30 см, на ней жестяной зонт."""
     def parts(s):
         s.add(post(24, 14, 13, 0, 6), TARRED, 0.3)
         s.add(post(24, 14, 9, 0, 38), TIN, -0.6, lambda x, h, d, n: -1.5 * (h > 34))
         s.add(post(24, 14, 3, 38, 46), TIN, -1.4)
-        s.add(post(24, 14, 15, 44, 48), TIN, -1.0)
-        s.add(post(24, 14, 15, 48, 54, 3), TIN, 0.2)
+        # Зонт смотрит на нас краем: круг целиком читался бы леденцом на палочке
+        s.add(oval(24, 14, 16, 8, 44, 48), TIN, -1.2)
+        s.add(oval(24, 14, 15, 7, 48, 50), TIN, 0.5)
     on_roof(48, 84, 78, parts, "roof_pipe", back=40, skirt=26)
 
 

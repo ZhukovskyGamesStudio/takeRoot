@@ -10,7 +10,7 @@ Shader "TakeRoot/SeasonSprite"
         _Cap("Snow cap in pixels", Float) = 14
         _Flat("Snow all over", Range(0, 1)) = 0
         _Lying("Lies on a roof and is buried together with it", Float) = 0
-        _Marked("Alpha 246-250 tells what the pixel becomes under snow", Float) = 0
+        _Marked("Alpha 243-250 tells what the pixel becomes under snow", Float) = 0
         _Leaves("Leaves change colour", Range(0, 1)) = 1
         _Mottled("Colour changes in patches", Range(0, 1)) = 0
         _EdgeSolid("The sprite is a piece of a longer one", Range(0, 1)) = 0
@@ -272,19 +272,31 @@ Shader "TakeRoot/SeasonSprite"
             }
 
             // Меньше нуля там, где крыша под снегом: он местами сполз
-            float GetBareRoof(float2 p)
+            float GetBareRoof(float2 p, int mark)
             {
+                if (mark == 6 || mark == 7)
+                {
+                    return -1;
+                }
+
+                if (mark > 0)
+                {
+                    // Со ската снег сползает вниз языками, на скате к нам отвесными
+                    float slid = mark == 8 ? Noise(p * float2(1.25, 0.5) + 13.7) : Noise(p * float2(0.5, 1.1) + 13.7);
+                    return slid - lerp(0.12, 0.93, saturate(_SnowCover * 1.25));
+                }
+
                 // Пятна редкие и крупные: мелочь с высоты читается сором
                 float bare = Noise(p * float2(0.42, 0.75) + 13.7) * 0.88 + Noise(p * float2(2.1, 3.4) + 2.9) * 0.12;
                 return bare - lerp(0.12, 0.88, saturate(_SnowCover * 1.25));
             }
 
-            half3 PaintRoof(half3 c, float2 uv, float2 texel, float2 p)
+            half3 PaintRoof(half3 c, float2 uv, float2 texel, float2 p, int mark)
             {
                 // Своя насыпь: ровные ряды вдоль ската, сквозь них видно цвет крыши. Местами снег уже сполз
                 float rows = Noise(float2(p.x * 0.45, p.y * 2.6) + 51.3);
                 half3 snow = rows > 0.66 ? half3(1, 1, 1) : rows > 0.3 ? half3(0.965, 0.97, 0.98) : half3(0.915, 0.93, 0.95);
-                float bare = GetBareRoof(p);
+                float bare = GetBareRoof(p, mark);
                 half3 painted = bare > 0.02 ? c : bare > 0 ? half3(0.68, 0.73, 0.8) : lerp(c, snow, 0.93);
                 // Кромка сверху и по бокам, по карнизу валик и тёмная черта под ним
                 float side = min(IsSolid(uv, texel, 1, 0, true) ? IsSolid(uv, texel, 2, 0, true) ? IsSolid(uv, texel, 3, 0, true) ? 9 : 3 : 2 : 1,
@@ -305,11 +317,11 @@ Shader "TakeRoot/SeasonSprite"
                 return painted;
             }
 
-            // Форма крыши под снегом. Метки ставит snow_marks.py: 1 — скат в тени, 2 — валик на коньке и парапете, 3 — тень под ним, 4 — голая стенка, 5 — просто снег
+            // Форма крыши под снегом. Метки ставит snow_marks.py: 1 — скат в тени, 2 — валик на коньке и парапете, 3 — тень под ним, 4 — голая стенка, 5 — просто снег, 6 и 7 — снег у конька, на свету и в тени, 8 — скат к нам
             int GetMark(float alpha)
             {
                 float mark = round((251.0 / 255 - alpha) * 255);
-                return _Marked > 0.5 && mark > 0.5 && mark < 5.5 ? (int)mark : 0;
+                return _Marked > 0.5 && mark > 0.5 && mark < 8.5 ? (int)mark : 0;
             }
 
             half3 PaintMark(half3 c, half3 roof, int mark, float2 p)
@@ -319,7 +331,7 @@ Shader "TakeRoot/SeasonSprite"
                     return c;
                 }
 
-                return mark == 2 ? half3(1, 1, 1) : mark == 3 ? half3(0.66, 0.73, 0.84) : mark == 5 ? half3(0.95, 0.96, 0.975) : any(roof != c) ? roof * half3(0.84, 0.885, 0.945) : roof;
+                return mark == 2 ? half3(1, 1, 1) : mark == 3 ? half3(0.66, 0.73, 0.84) : mark == 5 ? half3(0.95, 0.96, 0.975) : (mark == 1 || mark == 7) && any(roof != c) ? roof * half3(0.84, 0.885, 0.945) : roof;
             }
 
             // Иней на траве: сплошные пятна налёта с рваным краем. Красится сама трава, поэтому дорожки и плитка поверх неё чистые
@@ -441,7 +453,7 @@ Shader "TakeRoot/SeasonSprite"
                     clip(fromCorner.x * 0.8 + 1 + fromCorner.y + Noise(float2(p.x * 5.3, 2.4)) * 3);
                 }
 
-                clip(_Lying > 0.5 && _SnowCover > 0.001 ? GetBareRoof(p) - 0.02 : 1);
+                clip(_Lying > 0.5 && _SnowCover > 0.001 ? GetBareRoof(p, 0) - 0.02 : 1);
                 bool isTuft = _Sink > 0.5 && _SnowCover > 0.5;
                 float plant = Hash(floor(TransformObjectToWorld(float3(0, 0, 0)).xy * 7) + 4.4);
                 // Часть травы у стены занесло целиком, остальная торчит на разную высоту
@@ -453,7 +465,7 @@ Shader "TakeRoot/SeasonSprite"
                     half3 before = painted;
                     if (_Flat > 0.5)
                     {
-                        half3 roof = mark == 0 || mark == 1 ? PaintRoof(painted, input.uv, texel, p) : painted;
+                        half3 roof = mark < 2 || mark > 5 ? PaintRoof(painted, input.uv, texel, p, mark) : painted;
                         painted = mark > 0 ? PaintMark(painted, roof, mark, p) : roof;
                     }
                     else if (mark > 0)

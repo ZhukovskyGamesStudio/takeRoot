@@ -91,6 +91,12 @@ public class Roof : MonoBehaviour {
         AddPart(sprite, position, _detail.sortingOrder, Color.white, RoofStorey);
     }
 
+    // Клетки под тем, что уже стоит на крыше
+    public IEnumerable<RectInt> DetailCells => _details.Where(d => d.storey == RoofStorey && d.renderer.sprite != null).Select(d => {
+        Vector2Int from = Vector2Int.FloorToInt(d.renderer.bounds.min), to = Vector2Int.CeilToInt(d.renderer.bounds.max);
+        return new RectInt(from, to - from);
+    });
+
     // Кусок верхнего этажа: пропадает вместе с крышей
     public void AddPart(Sprite sprite, Vector3 position, int order, Color color, int storey, bool isFlipped = false) {
         SpriteRenderer part = Instantiate(_detail, position, Quaternion.identity, transform);

@@ -52,6 +52,13 @@ MonoBehaviour:
     DeepFront: {fileID: 2800000, guid: ca49a869885b43c381469bce57a0c8fe, type: 3}
     EndOn: {fileID: 2800000, guid: 0415075070c8485b8e27382008c463d5, type: 3}
     Dormer: {fileID: 21300000, guid: abc4e9593a3948778c7cd61cec6049be, type: 3}
+    Rust:
+    - {fileID: 21300000, guid: 88f877e29e304a82b2af6459c26661b6, type: 3}
+    - {fileID: 21300000, guid: 535e6b02116342b6a319dae5e3cf0dab, type: 3}
+    - {fileID: 21300000, guid: d9f52ff7cdc64136936b89fc3f32561c, type: 3}
+    - {fileID: 21300000, guid: c8446bd869cf40cdb1c1da1b60a57b19, type: 3}
+    - {fileID: 21300000, guid: ceb8e32f0f5e4db4b6ec0f87bb8a41dc, type: 3}
+    - {fileID: 21300000, guid: cec431871e1b46208641e0084399c126, type: 3}
   <Balconies>k__BackingField:
   - {fileID: 5159158604567267706, guid: 4546e9f90073faf4582dcad3b6383fc4, type: 3}
   - {fileID: 5159158604567267706, guid: e6ffb1a99fdbe5846a7a34808b242933, type: 3}

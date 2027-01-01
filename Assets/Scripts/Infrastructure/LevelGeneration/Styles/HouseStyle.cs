@@ -101,6 +101,9 @@ namespace LevelGeneration {
 
         [Tooltip("Слуховое окно")]
         public Sprite Dormer;
+
+        [Tooltip("Ржавые пятна железной крыши: чётные для левого ската, нечётные для ската к нам")]
+        public List<Sprite> Rust;
     }
 
     [Serializable]
