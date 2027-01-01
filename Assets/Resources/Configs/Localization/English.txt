@@ -305,7 +305,6 @@
 ждёт посадки	waiting to be planted
 растёт	growing
 созрело	ripe
-не засеяно	nothing sown
 рост {0}%	growth {0}%
 вода {0}%	water {0}%
 электрощиток	electrical panel
@@ -499,7 +498,7 @@
 полить и разбудить	water and wake up
 стенд занят	the stand is busy
 починить найденного	repair a found robot
-собрать тостер с нуля	assemble a toaster from scratch
+собрать тостер	assemble a toaster
 несут	being carried
 ждёт мастера	waiting for a mechanic
 нужны детали	needs parts
@@ -509,7 +508,6 @@
 починка	repair
 прорастить ромашку	grow a chamomile
 сажают	being planted
-можно посадить	ready to plant
 росток	sprout
 Запасти воду	Store some water
 построить кулер	build a cooler
@@ -897,8 +895,6 @@
 нет места	no room
 засохло	dried out
 никого не нашли	none found yet
-можно чинить	can be repaired
-можно собрать	can be built
 нужны семена	needs seeds
 завял	withered
 сохнет	drying out

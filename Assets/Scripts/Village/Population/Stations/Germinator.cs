@@ -193,7 +193,7 @@ namespace Survival {
                     return _station.HasRequired ? "сажают" : "нужны семена";
                 }
 
-                return _witheredLeft > 0f ? "завял" : _population.HasRoomFor(Race.Plants) ? "можно посадить" : "нет места";
+                return _witheredLeft > 0f ? "завял" : _population.HasRoomFor(Race.Plants) ? "готов" : "нет места";
             }
 
             if (_water <= 0f) {
