@@ -9,6 +9,7 @@
         "TakeRoot.Steam",
         "TakeRoot.Colony",
         "TakeRoot.Mood",
+        "TakeRoot.Creatures",
         "TakeRoot.Danger",
         "TakeRoot.Village",
         "AYellowpaper.SerializedCollections",

@@ -8,6 +8,7 @@
         "TakeRoot.Climate",
         "TakeRoot.Colony",
         "TakeRoot.Mood",
+        "TakeRoot.Creatures",
         "UniRx",
         "Unity.Netcode.Runtime",
         "Unity.RenderPipelines.Universal.2D.Runtime",

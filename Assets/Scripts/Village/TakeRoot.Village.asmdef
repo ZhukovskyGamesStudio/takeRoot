@@ -8,6 +8,7 @@
         "TakeRoot.Climate",
         "TakeRoot.Colony",
         "TakeRoot.Mood",
+        "TakeRoot.Creatures",
         "TakeRoot.Danger",
         "TakeRoot.Behavior",
         "AYellowpaper.SerializedCollections",
