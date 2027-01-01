@@ -56,8 +56,8 @@ namespace LevelGeneration {
 
         private static readonly FloorType[] RoomLino = { FloorType.LinoParquet, FloorType.LinoNineties, FloorType.LinoOak, FloorType.LinoTile };
 
-        // Паркет и доски: на их краю планка тоже деревянная
-        public static bool IsWooden(FloorType floor) => floor is >= FloorType.Parquet and <= FloorType.BoardsOchre;
+        // У плитки, бетона и ламината планка металлическая, у паркета и досок рядом с линолеумом и деревом — деревянная
+        public static bool HasWoodenThreshold(FloorType a, FloorType b) => IsWooden(a) && (IsWooden(b) || IsLino(b)) || IsWooden(b) && IsLino(a);
 
         // age — для домов с подъездами. Магазины, школы и будки берут пол из своего стиля
         public static void Plan(PlacedHouse house, HouseAge age) {
@@ -142,6 +142,8 @@ namespace LevelGeneration {
                 }
             }
         }
+
+        private static bool IsWooden(FloorType floor) => floor is >= FloorType.Parquet and <= FloorType.BoardsOchre;
 
         private static bool IsLino(FloorType floor) => floor is >= FloorType.LinoParquet and <= FloorType.LinoSpeckGrey;
 

@@ -785,13 +785,12 @@ namespace LevelGeneration {
                 // Дверь стоит на ближнем краю клетки, поэтому до неё доходит пол дальней комнаты. В боковой стене так же идёт пол левой
                 Vector2Int side = passage.IsInHorizontalWall ? Vector2Int.up : Vector2Int.left;
                 RoomPlan room = plan.GetRoom(passage.Area.position + side), other = plan.GetRoom(passage.Area.position - side);
-                if (room == null || other == null) {
+                if (room == null) {
                     continue;
                 }
 
                 TileBase floor = GetFloor(house, plan, room);
-                // В подвале порожков не ставят
-                TileBase threshold = plan.IsBasement || floor == GetFloor(house, plan, other) ? null : GetThreshold(passage, room, other);
+                TileBase threshold = GetThreshold(house, plan, passage, room, other);
                 foreach (Vector2Int cell in passage.Area.GetCells()) {
                     LayFloor(cell + position, floor);
                     _thresholds.SetTile((Vector3Int)(cell + position), threshold);
@@ -809,8 +808,29 @@ namespace LevelGeneration {
             return room != null && _config.Floors.TryGetValue(room.Floor, out TileBase floor) ? floor : GetStyle(house, plan, room).GetFloor(room?.Type ?? RoomType.Hall);
         }
 
-        private TileBase GetThreshold(PassagePlan passage, RoomPlan room, RoomPlan other) {
-            ThresholdTiles tiles = FloorPlanner.IsWooden(room.Floor) || FloorPlanner.IsWooden(other.Floor) ? _config.WoodenThreshold : _config.MetalThreshold;
+        // null — порожка нет
+        private TileBase GetThreshold(PlacedHouse house, HousePlan plan, PassagePlan passage, RoomPlan room, RoomPlan other) {
+            if (plan.IsBasement || passage.IsToBalcony) {
+                return null;
+            }
+
+            bool isWooden;
+            if (other != null) {
+                if (GetFloor(house, plan, room) == GetFloor(house, plan, other)) {
+                    return null;
+                }
+
+                isWooden = FloorPlanner.HasWoodenThreshold(room.Floor, other.Floor);
+            } else {
+                // С улицы порог есть у всех, кроме гаражей, сараев и будок: там ворота
+                if (house.Plan.IsUtility && !house.Plan.IsShop) {
+                    return null;
+                }
+
+                isWooden = house.Plan.IsPrivate;
+            }
+
+            ThresholdTiles tiles = isWooden ? _config.WoodenThreshold : _config.MetalThreshold;
             return passage.IsInHorizontalWall ? tiles.Across : tiles.Along;
         }
 

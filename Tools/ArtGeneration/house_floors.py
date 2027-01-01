@@ -93,7 +93,7 @@ def octagons(name, field, insert, tones):
 def terrazzo():
     """Мозаичный пол: мраморная крошка в сером цементе, поле разделено латунными жилками на квадраты по два метра."""
     f, rnd = Floor(8, 8, "8b867c"), random.Random("terrazzo")
-    chips(f, rnd, 2500, (0.86, 0.91, 1.07, 1.11, 1.15), is_stone=True)
+    chips(f, rnd, 2100, (0.92, 0.95, 1.035, 1.055, 1.08), is_stone=True)
     for at in (60, 188):
         f.rect(0, at, f.width - 1, at, color="9b8a63")
         f.rect(0, at + 1, f.width - 1, at + 1, color="76726a")
@@ -153,7 +153,7 @@ def lino_tile():
             f.rect(x + 4, y + 4, x + 12, y + 12, 1.02)
             for dy in range(-3, 4):
                 for dx in range(abs(dy) - 3, 4 - abs(dy)):
-                    f.dot(x + dx, y + dy, color="8b7860" if abs(dx) + abs(dy) == 3 else "b0a38b")
+                    f.dot(x + dx, y + dy, color="928169" if abs(dx) + abs(dy) == 3 else "aa9d85")
     f.save("lino_tile")
 
 
@@ -239,7 +239,7 @@ LAMINATE = 0.97, 0.985, 1, 1.01
 FLOORS = {
     "stair_concrete": stair_concrete, "terrazzo": terrazzo, "gres": gres,
     "metlakh": lambda: octagons("metlakh", "9c907b", "86715f", (0.98, 1, 1, 1.02)),
-    "metlakh_brown": lambda: squares("metlakh_brown", 8, "8a6450", (0.95, 0.98, 1, 1.03), 0.82, 1.04, 4),
+    "metlakh_brown": lambda: squares("metlakh_brown", 8, "846551", (0.95, 0.98, 1, 1.03), 0.82, 1.04, 4),
     "lino_parquet": lino_parquet, "lino_tile": lino_tile, "lino_nineties": lino_nineties,
     "lino_oak": lambda: boards("lino_oak", "a49681", 8, 64, (0.985, 1, 1.01, 1.02), 0.93, 0.95, 4, 4, 1),
     "lino_speck_green": lambda: lino_speck("lino_speck_green", "78826f"),
@@ -248,12 +248,16 @@ FLOORS = {
     "herringbone_dark": lambda: herringbone("herringbone_dark", "6f5340", WOOD),
     "boards_brown": lambda: boards("boards_brown", "74503f", 8, 256, PAINTED, 0.76, 0.82, 8, 8, 0, True, 1.06),
     "boards_ochre": lambda: boards("boards_ochre", "957750", 8, 256, PAINTED, 0.78, 0.82, 8, 8, 0, True, 1.05),
+    "deck_oak": lambda: boards("deck_oak", "947a5c", 8, 96, WOOD, 0.85, 0.88, 9, 6, 2),
+    "deck_light": lambda: boards("deck_light", "9f8f78", 8, 96, WOOD, 0.86, 0.89, 9, 6, 2),
+    "deck_walnut": lambda: boards("deck_walnut", "6a5647", 8, 96, WOOD, 0.83, 0.87, 9, 6, 2),
+    "deck_grey": lambda: boards("deck_grey", "7f7b75", 8, 96, WOOD, 0.85, 0.88, 9, 6, 2),
     "laminate_oak": lambda: boards("laminate_oak", "a08c70", 12, 80, LAMINATE, 0.87, 0.85, 10, 6, 4),
     "laminate_grey": lambda: boards("laminate_grey", "8b8780", 12, 80, LAMINATE, 0.87, 0.85, 10, 6, 4),
     "tile_white": lambda: squares("tile_white", 16, "acaba6", (0.988, 1, 1.01), 0.86, 1.03),
     "tile_blue": lambda: squares("tile_blue", 16, "82909c", (0.97, 1, 1.02), 0.83, 1.05),
     "tile_sand": lambda: squares("tile_sand", 16, "ab9c86", (0.97, 1, 1.02), 0.84, 1.05),
-    "tile_terracotta": lambda: squares("tile_terracotta", 16, "94664f", (0.96, 0.98, 1, 1.03), 0.8, 1.05),
+    "tile_terracotta": lambda: squares("tile_terracotta", 16, "866553", (0.97, 0.985, 1, 1.02), 0.8, 1.05),
     "tile_graphite": lambda: squares("tile_graphite", CELL, "65676a", (0.985, 1, 1.015), 0.79, 1.05),
     "tile_checker": lambda: squares("tile_checker", 16, "96948d", (0.985, 1, 1.015), 0.9, 1.03, 6, "7c7d76"),
 }
@@ -284,7 +288,7 @@ def threshold(name, tones, screw=None, is_wood=False):
 
 THRESHOLDS = {
     "threshold_metal": lambda: threshold("threshold_metal", ("5c5b56", "b8b6ae", "96958f", "5c5b56"), "66655f"),
-    "threshold_wood": lambda: threshold("threshold_wood", ("4a382b", "8a6a50", "775a44", "775a44", "6d523e", "41311f"), is_wood=True),
+    "threshold_wood": lambda: threshold("threshold_wood", ("4a382b", "9c7b5f", "775a44", "775a44", "6d523e", "41311f"), is_wood=True),
 }
 
 
