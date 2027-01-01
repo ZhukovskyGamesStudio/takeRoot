@@ -1,0 +1,481 @@
+// The same pages as in Russian.txt. Order, pictures and keys are taken from there, only titles and texts live here
+
+# controls | Controls
+
+## camera | Camera and floors
+Hold the middle mouse button to move the map. The wheel zooms.
+Up close the insides of houses are visible. From afar roofs cover them.
+F shows the next floor of a house, the basement counts as a floor.
+
+## selection | Selection and cards
+Clicking a settler, a building or an item opens its card. Settlers can also be picked by the portraits at the top.
+A settler's card shows needs, [[mood|mood]] and [[traits|traits]].
+Clicking the floor opens the room card: temperature, humidity, light and what affects them.
+
+## time | Time
+A day lasts {IngameTimeConfig.IngameDayInMinutes} minutes. Speeds are normal, double and quadruple.
+A pause spends the charge of the [[TimeMachine|time machine]].
+With two players the speed is shared: the lower of the two chosen.
+
+## guide | Guide
+The page about an item, a building, the weather or a button opens by clicking it with Alt held.
+Search looks through both titles and texts. The side mouse buttons turn the opened pages back and forward.
+The guide opens only for the player who called it. The game keeps running.
+
+# orders | Orders
+
+## orders | Tools
+A tool marks one item with a click or many with a frame. A free settler carries the order out.
+Keys: E - explore, S - search, D - break, G - clean up junk, H - haul, W - water, C - cancel. Esc puts the tool away.
+If the target cannot be reached, the order stays and is done once the way opens.
+
+## explore | Explore
+The unknown is hidden in darkness. The explore order (E) sends a settler to the chosen spot, opening rooms on the way.
+Dark rooms hold sockets, furniture to search and [[sleepers|sleeping settlers]].
+
+## control | Direct control
+Space takes the selected settler under direct control, pressing it again sends them back to work.
+Right mouse button: move, attack, search, carry, build, work. Meanwhile tools give orders only to this settler.
+A short order is finished first, food and sleep come after.
+
+## priorities | Work priorities
+In the priorities table every settler has a mark for every job: 4 is done first, 1 last, a dash means never.
+Left click raises the mark, right click lowers it. Clicking a column title changes the job for everyone.
+Filling an empty cooler and charging the dynamo during an outage skip the queue.
+
+# needs | Needs
+
+## needs | What settlers want
+Everyone needs food, sleep and care. Plants feed on water, robots on electricity.
+Plants like warmth, damp and light. Robots like it cool and dry.
+Settlers meet their needs themselves if there is something to use: a [[Cooler|cooler]], a [[power|socket]], a bed, a [[CareStation|care station]].
+Without water or charge a settler loses {MoodConfig.ThirstHpLossPerHour} health an hour and dies.
+
+## plants | Plants
+Chamomiles and succulents. They drink from a [[Cooler|cooler]], which they fill themselves, or from a tap with water.
+Comfortable from 18 to 28 degrees, bearable from 10 to 34. Below 3 and above 40 they lose health.
+They need humidity from 50 to 90 percent.
+Without light and soil underfoot they grow sad. A window, the outdoors, a [[PhytoLamp|phytolamp]] and a [[FarmingPlot|garden plot]] indoors help.
+
+## robots | Robots
+Toasters and lamps. They charge from live sockets, a [[DinamoMachine|dynamo]], a [[ChargingDock|charging dock]] and a [[Battery|battery]].
+Comfortable from 2 to 16 degrees, bearable from -15 to 24. Below -30 and above 32 they lose health.
+They need humidity from 10 to 50 percent. Damp and rain make them rust.
+They like tidy floors, space and a roof overhead.
+
+## sleep | Sleep
+The tired go to bed by themselves, plants also by the clock: from evening till dawn.
+On the floor sleep takes longer and spoils the mood. A night in bed without heat, cold or humming lifts the mood for half a day.
+Everyone needs a bed of their own.
+
+## care | Care
+Every few days plants need weeding and robots need oiling.
+At the [[CareStation|care station]] plants look after robots and robots look after plants.
+Without care health drops until {MoodConfig.NeglectHpFloor:0%} is left.
+
+## health | Health and wounds
+Health is taken by thirst, an empty battery, cold, heat, rust, anomalies, animals and people.
+The wounded limp and work slower. Wounds heal by themselves, fastest at the [[CareStation|care station]].
+The others grieve for the dead for {MoodConfig.GriefHours} hours.
+
+# loot | Scavenging
+
+## search | Searching
+The search order (S). Every item can be searched once.
+Wardrobes hold cloth, kitchens hold bottles, potatoes, beans and seeds, sheds and basements hold coal, garages hold metal, wire and tools.
+Searching is heard {LootConfig.SearchNoise} cells away.
+
+## dismantle | Dismantling
+The break order (D) takes furniture and buildings apart for materials. What was not searched yet is searched first.
+Wooden things give [[Planks|planks]], appliances give [[MetalScraps|scrap metal]] and [[Wire|wire]], sofas and beds also give [[Cloth|cloth]].
+Cars and trash sites give the most metal. [[Microchip|Microchips]] come from cars, TVs and microwaves.
+House plants and vegetable beds give [[Dirt|dirt]].
+
+## furniture | Old furniture
+Furniture of the former residents is searched and dismantled. Settlers cannot sleep or work at it.
+It blocks the way and the space for buildings.
+
+## doors | Doors
+Settlers cannot reach the handle. A closed door is broken with the break order (D) and cannot be put back.
+An iron door lasts longer than a wooden one and gives metal instead of planks.
+A door flying out is heard {LootConfig.DoorNoise} cells away. Warmth escapes through the empty doorway, a [[Curtain|curtain]] closes it.
+
+## clean | Junk
+Boxes, old mattresses, strollers and basement junk spoil the order in a room. The clean tool (G) marks only them.
+Things on the floor are a mess too.
+Robots and tidy settlers dislike it, hoarders enjoy it.
+
+## noise | Noise
+Work is heard around. In cells: searching {LootConfig.SearchNoise}, crafting {LootConfig.CraftNoise}, hitting furniture {LootConfig.HitNoise}, dismantling {LootConfig.DismantleNoise}, hitting a door {LootConfig.DoorHitNoise}, a door flying out {LootConfig.DoorNoise}.
+Noise attracts the [[bear|bear]] and [[crowd|people]].
+
+## storage | Storage
+Free settlers carry things from the floor to boxes. The haul order (H) puts this ahead of other work.
+Building and crafting take materials both from boxes and from the floor.
+
+# building | Building
+
+## building | How to build
+A building is chosen in the Buildings book and placed as a blueprint. Settlers bring the materials and build it.
+A blueprint needs a way to it, stations and beds also need free space beside them.
+Walls are not built: settlers move into existing rooms.
+
+# climate | Climate
+
+## climate | Room climate
+Every room has its own temperature, humidity and light. The room card lists what changes them.
+Most warmth escapes through an empty doorway to the street, then through windows.
+A warm room with a window suits plants, a cool dry one suits robots.
+The temperature lens colours rooms by warmth.
+
+## warm | Warming up
+While the city heating works, radiators keep about {ClimateConfig.RadiatorTarget} degrees. After that a [[Stove|stove]] does the heating.
+A [[Curtain|curtain]] in the doorway and an [[WindowInsulation|insulated window]] almost stop the heat loss.
+Sun in the window warms too. Every robot gives off a little heat, a humming one a lot.
+
+## cool | Cooling down
+In summer the basement is the coolest place.
+The radiator in a robots' room can be shut with its valve.
+A [[Fan|fan]] cools while there is power. [[ArtifactFrost|Jelly]] cools without power but brings damp.
+
+## humidity | Humidity
+Rooms usually have about {ClimateConfig.RoomHumidity} percent, basements {ClimateConfig.BasementHumidity}, bathrooms {ClimateConfig.WetRoomHumidity}. Plants moisten the air, radiators dry it.
+A [[WaterBasin|water basin]] adds moisture, a [[Dehumidifier|dehumidifier]] removes it.
+In rain and fog damp comes from the street through empty doorways.
+
+## frozen | Frozen pipes
+When a room with pipes is below {ClimateConfig.PipeFreezeTemperature} degrees, the water in them freezes. After {ClimateConfig.HoursBeforeBurst} hours the pipes may burst.
+A leak leaves the house without water and makes the room damp.
+Settlers fix leaks themselves, this is the "water and power" job.
+
+# networks | Water, power, heat
+
+## power | Power
+Live sockets charge robots. Breakers in the panel switch parts of the house off, a settler flips them.
+When the [[decay|city goes dark]], a [[Biogenerator|biogenerator]] feeds the house. A [[Battery|battery]] and a [[ChargingDock|charging dock]] store power for outages.
+The [[DinamoMachine|dynamo]] is turned by settlers and needs no grid.
+
+## water | Water
+While there is water in the pipes, plants drink from taps. A settler shuts the valves.
+Without the water supply only rain and snow remain. A [[WaterTank|tank]] outdoors collects them and feeds the [[Cooler|coolers]] and taps of the house.
+
+## heating | Heating and gas
+Heat comes through pipes from the city boiler plant. Private houses have their own gas boiler.
+A shut radiator stops heating only its own room.
+After the [[decay|shutdown]] only [[Stove|stoves]] remain.
+
+## telecom | Telecom
+Telecom wires run from a street cabinet to the panels in houses. Without power it does not work.
+It does not affect the settlers' needs.
+
+## decay | The city shuts down
+City networks fail one after another: first outages for a few hours, then for good.
+Power is gone for good around day 9, heating around day 12, gas around day 13, water around day 14. The dates shift by up to {CityDecayConfig.SpreadHours} hours.
+Each shutdown is known {CityDecayConfig.WarningHours} hours ahead.
+After them the colony needs its own stove, generator and water tank.
+
+# mood | Mood
+
+## mood | Mood
+Mood is made of thoughts, the card shows them all. The usual value is {MoodConfig.Base}.
+Above {MoodConfig.Happy} a settler works faster, below {MoodConfig.Sad} slower, below {MoodConfig.Broken} a [[breakdown|breakdown]] is possible.
+The joy of awakening fades in {MoodConfig.AwakeningDays} days. The bigger the colony, the higher the expectations.
+A fitting climate, good sleep, a [[Television|TV]], a [[Gramophone|gramophone]] and neighbours lift the mood.
+
+## breakdown | Breakdown and inspiration
+A settler with mood below {MoodConfig.Broken} may break down: for {MoodConfig.BreakdownHours} hours they do not work or obey orders.
+With mood above {MoodConfig.Happy} inspiration happens: for {MoodConfig.InspirationHours} hours work goes at {MoodConfig.InspiredSpeed:0%} speed.
+
+## traits | Traits
+Loves dryness: drinks half as much, cannot stand damp.
+Afraid of the dark: works faster in the light, sad in the dark.
+Loner: happy with nobody around. Three neighbours are already too many.
+Life of the party: cheers everyone nearby, misses neighbours when alone.
+Chilly: needs more warmth, takes heat easily.
+Walrus motor: faster and happier in frost, overheats before others.
+Hums: warms the room, disturbs the sleep of everyone nearby.
+Hoarder: enjoys junk, searches faster.
+Tidy: enjoys order, cleans up first.
+Early bird: faster from 4 to 13 o'clock, slower after 18.
+Night owl: faster from 20 to 4 o'clock, slower from 5 to 12.
+Sensitive: feels strange weather in advance but fears it.
+
+# weather | Weather
+
+## weather | Weather
+The forecast for the coming hours is at the top right.
+Rain makes robots rust, fog is too damp for them.
+In the heat robots overheat, in frost and blizzards plants do not survive outdoors.
+Clouds, rain and blizzards take the light away from plants and sprouts.
+
+## seasons | Seasons
+The game starts in summer. Summer lasts 6 days, autumn 5, winter 6, spring 4.
+In summer it is about 20 degrees outside. Autumn cools from 12 to 1, winter stays from -3 to -8 and lower at night, spring warms from 2 to 15.
+In summer plants can live outdoors. By the end of autumn they need a warm room.
+In winter it is light from 8 to 16 o'clock.
+
+## strange | Strange weather
+Comes once every few days, for the first time by the end of day three.
+Quiet hour: strange dreams. Second moon: the night is light, plants grow but do not sleep.
+Copper rain: pleasant for robots, burns plants. Reversed snow: homes are {ClimateConfig.ReversedSnowHeat} degrees warmer.
+After it an [[artifacts|artifact]] appears at one of the [[anomalies|anomalies]].
+
+# dangers | People and animals
+
+## crowd | People
+People have lost their minds. Loners wander the area, and from day {CrowdConfig.FirstDay} a crowd passes every {CrowdConfig.DaysBetween.x}-{CrowdConfig.DaysBetween.y} days.
+They notice movement, noise and lit windows with someone behind them. They see {CrowdConfig.SightInDark} cells in the dark and {CrowdConfig.SightInLight} in the light.
+Once they catch someone, they wound them. Sometimes they knock doors out.
+A crowd is known {CrowdConfig.WarningHours} hours ahead. It leaves scrap metal, bottles and cloth on the road.
+
+## hide | Hiding
+The Hide button or the X key. Everyone drops their work, goes indoors, turns the lights off and keeps quiet. Pressing it again is the all-clear.
+The safest places are rooms a giant cannot squeeze into and other floors.
+
+## bear | Bear
+An animal with a den of its own. Sleeps at night, looks for food around the area by day.
+It growls first and only then attacks. After one hit it backs off. It does not climb to other floors.
+It comes to check noises. It leaves for [[Bait|bait]] from afar and sits in a [[Trap|trap]] for several hours.
+The den is full of supplies. Cold, light and noise at night make the bear leave it.
+
+# anomalies | Anomalies
+
+## anomalies | Anomalies
+Settlers walk around the known ones.
+Scorcher: warms the area, burns in the middle. Jelly: cold and damp, feet get stuck.
+Electra: strikes every {AnomalyConfig.ElectraPeriod} seconds, robots nearby charge. Ripple: time runs three times slower, both steps and hunger.
+Each gives birth to its own [[artifacts|artifacts]].
+
+## artifacts | Artifacts
+They appear inside anomalies every few days and after [[strange|strange weather]].
+An artifact changes the room it lies in. On the floor it works at half strength, in a box or a [[ArtifactShowcase|showcase]] at full.
+Two alike in one room do not add up. Outdoors they do nothing.
+
+# progress | Progress
+
+## research | Research
+A topic is chosen in Research. It is studied at the [[ResearchStation|research table]] by two at once: a plant and a robot.
+Whoever comes first waits for the partner for a while.
+
+## crafting | Stations
+A recipe is chosen at the station. Settlers bring the materials themselves.
+The [[CraftingTable|workbench]] makes tools, the [[Shredder|shredder]] makes parts, the [[Distiller|distiller]] makes fuel, oil and fertilizer.
+
+## farming | Garden plots
+In the farming menu a plant is chosen and the built [[FarmingPlot|plots]] are marked with a frame. The sickle removes what was planted.
+A dry plot does not grow. Free settlers water it, or the water order (W) does.
+Potatoes and beans go to fuel and fertilizer, sunflowers to oil.
+
+# newcomers | New settlers
+
+## sprouting | Growing a plant
+The [[Germinator|germinator]] takes 3 seeds and 4 dirt.
+A sprout grows for {PopulationConfig.GrowHours} hours in full light. It likes 18 to 28 degrees, freezes below 8 and wilts above 36.
+Without watering it dries out in {PopulationConfig.DryHours} hours and dies in another {PopulationConfig.WitherHours}.
+
+## repair | Repairing a robot
+A found [[sleepers|sleeping robot]] is carried to the [[RepairStand|repair stand]]. The repair takes 4 scrap metal, 3 wire and a microchip.
+A new toaster is assembled from scratch: 14 scrap metal, 8 wire, 3 microchips.
+At the end the robot is charged: a power source is needed within {PopulationConfig.WireLength} cells of the stand.
+
+## sleepers | Sleepers
+Broken robots lie in houses with a spark flickering above them. They are repaired at the [[RepairStand|stand]].
+Dried out plants wake up when watered, if it is at least {PopulationConfig.WakingTemperature} degrees around.
+
+## guests | Guests
+From day {PopulationConfig.FirstGuestDay}, every {PopulationConfig.DaysBetweenGuests.x}-{PopulationConfig.DaysBetweenGuests.y} days a stranger comes to the house and waits at the entrance.
+A plant asks to join the plants, a robot the robots. The line in the feed on the right opens their card: accept or refuse.
+Without an answer they leave in a day.
+Each race can have no more than {PopulationConfig.MaxOfRace} settlers.
+
+# coop | Together
+
+## coop | Playing together
+One player leads the plants, the other the robots. The house, the storage and the buildings are shared.
+The races look after each other and do research only together.
+If the other player leaves, both races go to the one who stayed, Tab switches between them. They can return with the same code, the game stands still while they join.
+
+# buildings | Buildings
+
+## SmallBox
+Holds 4 kinds of things, 50 of each.
+
+## BigBox
+Holds 6 kinds of things, 50 of each.
+
+## Cooler
+Holds 80 water. Plants fill it themselves and drink from it.
+
+## PlantsBed
+A plant's bed.
+
+## RobotsBed
+A robot's bed.
+
+## DinamoMachine
+Holds 100 charge. Settlers turn it, robots charge straight from it. It needs no house grid.
+
+## Stove
+Heats the room while there is fuel. Coal and biofuel burn for 5 hours, planks for an hour and a half. Holds a day's worth of fuel.
+Settlers refuel it themselves, this is the "water and power" job. When the room is warm, the fire is damped.
+
+## Curtain
+Hangs in a doorway without a door. Does not block the way, keeps the warmth in, hides the room from eyes on the street.
+
+## WindowInsulation
+Goes on a window. No more draught from the cracks.
+
+## CareStation
+Here plants look after robots and robots look after plants. Wounds heal fastest here too.
+
+## WaterBasin
+Moistens the air in the room. Damp is bad for robots.
+
+## Fan
+Cools the room. Needs power in the house.
+
+## Dehumidifier
+Collects water from the air. Needs power in the house.
+
+## PhytoLamp
+Gives light to plants and sprouts in a dark room and in winter. Needs power in the house.
+
+## Television
+Lifts the mood of robots nearby. Warms the room a little. Needs power in the house.
+
+## Gramophone
+Lifts the mood of plants nearby. Needs no power.
+
+## WaterTank
+Holds 280 water. Under the open sky it collects rain and snow, indoors it fills only from the water supply.
+Feeds the coolers, plots and taps of the house. In frost the water freezes but is not lost.
+
+## Biogenerator
+Feeds the house it stands in or against the wall of. Biofuel burns in it for 6 hours, coal for 8.
+The more devices are on, the faster the fuel goes. Settlers bring it themselves.
+
+## Battery
+Holds 500 charge. Stores power from the house, robots charge from it during outages.
+
+## ChargingDock
+Holds 200 charge. Stores power from the house and charges robots three times faster than a socket.
+
+## CraftingTable
+A station for tools.
+
+## Shredder
+A station for parts.
+
+## Distiller
+A station for fuel, oil and fertilizer.
+
+## ResearchStation
+Two work at the table: a plant on one side, a robot on the other.
+
+## ResearchStation2
+For complex research. It also takes two.
+
+## FarmingPlot
+A plot for one plant. Indoors it replaces the soil underfoot for plant settlers.
+
+## Germinator
+Here a new plant grows from 3 seeds and 4 dirt. It needs warmth, light and watering.
+
+## RepairStand
+Here found robots are repaired and new ones assembled. A power source is needed nearby.
+
+## ArtifactShowcase
+Holds only artifacts, no more than two. They work at full strength.
+
+## TimeMachine
+A plant and a robot charge it together. A full charge is enough for one pause.
+
+## PlantsBed2
+A plant's bed, better than the ordinary one.
+
+## RobotsBed2
+A robot's bed, better than the ordinary one.
+
+## Bait
+The bear smells it from afar and leaves for it.
+
+## Trap
+Holds settlers, giants fall through: both the bear and people. Works once.
+
+# resources | Resources
+
+## Planks
+Come from wardrobes, tables, chairs, beds, woodpiles and wooden doors. Burn in the stove.
+
+## MetalScraps
+Comes from fridges, stoves, washing machines, baths, cars and iron doors. Lies in garages and trash bins.
+
+## Dirt
+Comes from vegetable beds and house plants. Lies in sheds, cellars and basements.
+
+## Cloth
+Lies in wardrobes, chests of drawers and hallways. Comes from sofas, beds, mattresses, carpets and curtains.
+
+## Wire
+Lies in garages, cars and desks. Comes from TVs, microwaves and cars.
+
+## Microchip
+Found in cars, TVs, computer desks, microwaves, shop checkouts and at trash sites.
+
+## Seeds
+Lie in kitchens, pantries and sheds, in shops and on vegetable beds. Every harvest leaves some.
+
+## Coal
+Lies in sheds, cellars and basements. Burns in the stove and the biogenerator.
+
+## Potato
+Lies in cellars, kitchens, on vegetable stands and vegetable beds.
+
+## Beans
+Lie in kitchens, pantries and shops.
+
+## SunflowerHead
+Found on vegetable stands and vegetable beds.
+
+## EmptyBottle
+Lie in trash bins, shops and kitchens.
+
+## Oil
+Lies in garages, cars, kitchens and shops.
+
+## Fertilizer
+Lies in sheds and garden barrels.
+
+## CleanedPlank
+
+## CleanedMetal
+
+## Handle
+Found in garages and sheds.
+
+## Hammer
+Found in garages and sheds.
+
+## Screwdriver
+Found in garages, cars and desks.
+
+## MashedPotato
+
+## MashedBeans
+
+## Biofuel
+Burns in the stove and the biogenerator.
+
+## ArtifactEmber
+From a scorcher. Warms the room and dries the air. Sleep beside it is poor.
+
+## ArtifactFrost
+From jelly. Cools the room and brings damp. In autumn, winter and spring settlers do not carry it to the plants' bedroom themselves.
+
+## ArtifactGlow
+From electra. Gives plants light even in winter. Sleep beside it is poor.
+
+## ArtifactCalm
+From a ripple. Calms everyone in the room.
+
+## Artifact

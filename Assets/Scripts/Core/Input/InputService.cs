@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.LowLevel;
@@ -80,7 +81,13 @@ public class InputService : IInputService, IUpdatable, IDisposable {
     }
 
     public bool GetKeyDown(KeyCode keyCode) {
-        return Input.GetKeyDown(keyCode);
+        return Input.GetKeyDown(keyCode) && (keyCode == KeyCode.Escape || !IsTyping());
+    }
+
+    // Буквы, набранные в поле ввода, не горячие клавиши
+    private static bool IsTyping() {
+        GameObject selected = EventSystem.current == null ? null : EventSystem.current.currentSelectedGameObject;
+        return selected != null && selected.TryGetComponent(out TMP_InputField field) && field.isFocused;
     }
 
     public void Update() {

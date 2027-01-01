@@ -10,6 +10,19 @@
 создать через Steam	host via Steam
 скопировать	copy
 в меню	to menu
+справочник	guide
+поиск	search
+ничего не найдено	nothing found
+Смотрите также	See also
+Стоимость	Cost
+Здесь делают	Made here
+Как сделать	How to make
+Как сделать {0} шт.	How to make {0}
+Урожай с одного куста	Harvest from one plant
+Что из этого делают	Used to make
+Для каких построек	Used in buildings
+Занимает клеток: {0} на {1}	Takes up cells: {0} by {1}
+Исследование: {0}	Research: {0}
 ваш код	your code
 введите код...	enter code...
 войти	enter
