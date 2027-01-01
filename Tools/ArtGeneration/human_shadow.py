@@ -7,8 +7,8 @@ from pixels import SHADOW, save
 
 OUT = "Assets/Sprites/Generated/Animals/Human"
 # Размер поля как у рисунка человека. Ступни у него правее середины
-WIDTH, HEIGHT, FEET, LIFT = 58, 20, 36, 3
-HALF_WIDTH, HALF_HEIGHT = 19.5, 4.5
+WIDTH, HEIGHT, FEET, LIFT = 58, 20, 35, 3
+HALF_WIDTH, HALF_HEIGHT = 21, 4.5
 
 if __name__ == "__main__":
     image = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))

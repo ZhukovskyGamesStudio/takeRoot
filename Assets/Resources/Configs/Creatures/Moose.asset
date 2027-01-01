@@ -45,6 +45,7 @@ MonoBehaviour:
     SatedSeconds: 30
     Reach: 3.2
     ReachHeight: {x: -1.3, y: 2}
+    RunsUp: 1
     StrikeDistance: 2.4
     SwingSeconds: 0.25
     StrikeSeconds: 0.85

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Survival {
     // Тело любого существа: кадры по занятию, разворот, полёт и храп
     public class CreatureBody : AttackTarget {
-        private const float PixelSize = 1f / 32f, PhaseShift = 0.37f, LimpStep = 0.45f;
+        private const float PixelSize = 1f / 32f, PhaseShift = 0.173f, LimpStep = 0.45f;
 
         // Взмах когтей висит у поселенца, пока лапа не опустилась
         private const float ClawTime = 0.16f, ClawHeight = 0.7f;

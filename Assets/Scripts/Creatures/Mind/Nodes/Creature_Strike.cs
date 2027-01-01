@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survival {
@@ -8,7 +9,7 @@ namespace Survival {
 
         private AI.Settler _victim;
         private Vector2 _from;
-        private bool _hasHit;
+        private bool _hasHit, _isRunningUp;
 
         public Creature_Strike(CreatureMind mind) : base(mind) { }
 
@@ -31,8 +32,19 @@ namespace Survival {
 
         protected override void Begin() {
             _victim = Mind.Prey;
-            _from = Mind.Position;
             _hasHit = false;
+            _isRunningUp = Attack.RunsUp && CanStand(GetPlace(_victim));
+            if (_isRunningUp) {
+                Mind.Enter(CreatureState.Chasing);
+                Mind.Follow(new List<Vector2> { GetPlace(_victim) }, Config.RunSpeed);
+            } else {
+                Swing();
+            }
+        }
+
+        private void Swing() {
+            _from = Mind.Position;
+            Restart();
             Mind.Stop();
             Mind.Enter(CreatureState.Striking);
             Mind.Walker.LookAt(_victim.transform.position);
@@ -43,6 +55,19 @@ namespace Survival {
         }
 
         protected override bool Tick() {
+            if (_isRunningUp) {
+                if (Mind.Walker.IsMoving) {
+                    return true;
+                }
+
+                if (_victim == null) {
+                    return false;
+                }
+
+                _isRunningUp = false;
+                Swing();
+            }
+
             if (!_hasHit) {
                 _hasHit = Elapsed >= Attack.SwingSeconds;
                 Leap(_hasHit ? 1f : Elapsed / Attack.SwingSeconds);

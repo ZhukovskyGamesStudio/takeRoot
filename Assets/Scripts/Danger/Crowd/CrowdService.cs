@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Survival {
     public class CrowdService : ICrowdService, IUpdatable {
         private const string CrowdKey = "crowd";
-        private const float StartDelay = 2f, DropInterval = 6f, SideOfRoad = 2.5f, Shoulder = 1.5f, DelayBetween = 0.9f;
+        private const float StartDelay = 2f, DropInterval = 6f, SideOfRoad = 2.5f, Shoulder = 1.4f, DelayBetween = 0.9f;
 
         private readonly CrowdConfig _config;
         private readonly IUpdateService _update;
@@ -143,11 +143,10 @@ namespace Survival {
             }
 
             int size = Random.Range(_config.Size.x, _config.Size.y + 1) + _passes * _config.GrowthPerPass;
-            Vector2 side = Vector2.zero, ahead = Vector2.zero;
-            float delay = 0f;
+            float lane = 0f, delay = 0f;
             for (int i = 0; i < size; i++) {
-                (side, ahead) = (PickSide(side, ahead), side);
-                _crowd.Add(_creatures.Spawn(CreatureKind.Human, road[0], new CrowdRoad(_map, road, side, delay, _config.WalkSpeed)));
+                lane = PickLane(lane);
+                _crowd.Add(_creatures.Spawn(CreatureKind.Human, road[0], new CrowdRoad(_map, road, lane, delay, _config.WalkSpeed)));
                 delay += DelayBetween * Random.Range(0.8f, 1.2f);
             }
 
@@ -156,14 +155,14 @@ namespace Survival {
             return true;
         }
 
-        // Не за спиной у двоих впереди, иначе слились бы в одного
-        private static Vector2 PickSide(Vector2 previous, Vector2 ahead) {
-            Vector2 side;
+        // Не за спиной у идущего впереди, иначе слились бы в одного
+        private static float PickLane(float previous) {
+            float lane;
             do {
-                side = Random.insideUnitCircle * SideOfRoad;
-            } while (Vector2.Distance(side, previous) < Shoulder || Vector2.Distance(side, ahead) < Shoulder);
+                lane = Random.Range(-SideOfRoad, SideOfRoad);
+            } while (Mathf.Abs(lane - previous) < Shoulder);
 
-            return side;
+            return lane;
         }
 
         private void Litter() {

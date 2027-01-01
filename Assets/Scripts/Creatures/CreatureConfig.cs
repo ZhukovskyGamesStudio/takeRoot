@@ -160,6 +160,9 @@ namespace Survival {
 
         // Насколько сбоку от жертвы встаёт, чтобы ударить. 0 — подходит вплотную
         public float StrikeDistance;
+
+        // Сначала подбегает и только потом замахивается. Иначе замахивается в прыжке
+        public bool RunsUp;
         public float SwingSeconds;
         public float StrikeSeconds = 0.5f;
 
