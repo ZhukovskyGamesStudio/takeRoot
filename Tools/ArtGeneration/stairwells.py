@@ -369,8 +369,10 @@ def add_guard(v, x0, x1):
             left, right, middle = a + 1, b, (low + high - 5) // 2
             for x in range(left, right + 1):
                 rise = 2 * min(x - left, right - x)
-                for y in (middle + rise, middle + rise + 1, middle - rise - 1, middle - rise):
-                    if left < x < right:
+                # Боковые углы касаются прутков, вершины — перекладин
+                is_corner, tip = min(x - left, right - x) == 1, int(abs(x - (left + right) / 2) < 1)
+                for y in range(middle - rise - 1 - tip, middle + rise + 2 + tip):
+                    if left < x < right and (is_corner or abs(y - middle - 0.5) > rise - 1):
                         dot(x, y, 138)
     across(low - 2, (70, 120))
     if k.grille != "bars":
