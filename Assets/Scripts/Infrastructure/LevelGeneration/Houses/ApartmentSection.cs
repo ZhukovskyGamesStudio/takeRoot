@@ -27,22 +27,18 @@ namespace LevelGeneration {
         // Во второй комнате почти всегда спят. Кабинет бывает у пары без детей
         protected RoomType PickSecondRoom(Household household) => Random.Chance(household == Household.Couple ? 0.3f : 0.05f) ? RoomType.Study : RoomType.Bedroom;
 
-        // Марши стоят друг за другом: с одного этажа поднимаются по дальнему, со следующего — по ближнему
-        public static void AddFlights(HousePlan plan, Vector2Int near, int storey, bool isLast, int gap = 0) {
+        // Ступени вверх и проём от лестницы снизу на одном месте. isMirrored — первый марш справа
+        public static void AddStairs(HousePlan plan, RectInt area, bool isMirrored, int storey, bool isLast) {
             if (!isLast) {
-                plan.Stairs.Add(CreateFlight(near, storey, gap));
+                plan.Stairs.Add(CreateStairs(area, isMirrored));
             }
 
             if (storey > 0) {
-                plan.StairsBelow.Add(CreateFlight(near, storey - 1, gap));
+                plan.StairsBelow.Add(CreateStairs(area, isMirrored));
             }
         }
 
-        public static StairsPlan CreateFlight(Vector2Int near, int storey, int gap = 0) {
-            bool isFar = storey % 2 == 0;
-            RectInt area = new(near + (isFar ? Vector2Int.up * (StairsPlan.Depth + gap) : Vector2Int.zero), new Vector2Int(StairsPlan.Width, StairsPlan.Depth));
-            return new StairsPlan { Area = area, IsRisingRight = isFar };
-        }
+        public static StairsPlan CreateStairs(RectInt area, bool isMirrored) => new() { Area = area, IsDouble = true, IsRisingRight = !isMirrored };
 
         protected static void AddRoom(HousePlan plan, RoomType type, params RectInt[] parts) => plan.Rooms.Add(new RoomPlan(type, parts));
 

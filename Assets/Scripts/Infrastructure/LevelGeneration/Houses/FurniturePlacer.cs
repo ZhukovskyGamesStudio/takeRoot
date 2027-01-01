@@ -47,7 +47,10 @@ namespace LevelGeneration {
                 RectInt stairs = flight.Area;
                 _occupied.UnionWith(stairs.GetCells());
                 // Вокруг лестницы ходят
-                RectInt around = new(stairs.xMin - PassageClearDepth, stairs.yMin - 1, stairs.width + 2 * PassageClearDepth, stairs.height + 1);
+                // Перед двойной заходят на ступени, за её площадкой вещей не видно
+                RectInt around = flight.IsDouble
+                    ? new RectInt(stairs.xMin, stairs.yMin - PassageClearDepth, stairs.width, stairs.height + 2 * PassageClearDepth)
+                    : new RectInt(stairs.xMin - PassageClearDepth, stairs.yMin - 1, stairs.width + 2 * PassageClearDepth, stairs.height + 1);
                 _clear.UnionWith(around.GetCells().Where(c => plan.GetRoom(c) != null));
             }
         }

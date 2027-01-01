@@ -217,7 +217,7 @@ namespace LevelGeneration {
         public bool IsInHorizontalWall => Area.height == 1 && Area.width > 1;
     }
 
-    // Лестница вдоль дальней стены: поднимается боком к нам
+    // Лестница между этажами: прямой марш вдоль дальней стены, приставная или два марша вглубь с площадкой
     public class StairsPlan {
         public const int Width = 7, Depth = 3;
 
@@ -228,9 +228,24 @@ namespace LevelGeneration {
         public bool IsLadder;
         public static readonly Vector2Int LadderSize = new(2, 2);
 
-        // На лестницу заходят сбоку, посередине её ширины
-        public Vector2Int Foot => new(IsRisingRight ? Area.xMin - 1 : Area.xMax, Area.yMin + 1);
-        public Vector2Int Top => new(IsRisingRight ? Area.xMax : Area.xMin - 1, Area.yMin + 1);
+        // Два марша рядом: по одному поднимаются от нас к площадке у дальней стены, по другому возвращаются уже на следующий этаж.
+        // На всех этажах лестница на одном месте. IsRisingRight — первый марш слева
+        public bool IsDouble;
+        public const int DoubleDepth = 7, NarrowWidth = 5, WideWidth = 7;
+
+        // За площадкой, которая не доходит до стены, её всё равно не видно
+        private const int HiddenBehind = 2;
+
+        // На марш вдоль стены заходят сбоку, посередине его ширины, на двойной — спереди
+        public Vector2Int Foot => IsDouble ? GetLane(IsRisingRight) : new Vector2Int(IsRisingRight ? Area.xMin - 1 : Area.xMax, Area.yMin + 1);
+        public Vector2Int Top => IsDouble ? GetLane(!IsRisingRight) : new Vector2Int(IsRisingRight ? Area.xMax : Area.xMin - 1, Area.yMin + 1);
+
+        public bool IsHidingWall(int wallY) => !IsLadder && wallY >= Area.yMax && wallY <= Area.yMax + (IsDouble ? HiddenBehind : 0);
+
+        private Vector2Int GetLane(bool isLeft) {
+            int left = Area.xMin + (Area.width - Storeys.LanesDistance - 1) / 2;
+            return new Vector2Int(isLeft ? left : left + Storeys.LanesDistance, Area.yMin - 1);
+        }
     }
 
     public class FurniturePlan {

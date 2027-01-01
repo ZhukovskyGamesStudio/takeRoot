@@ -37,8 +37,11 @@ namespace LevelGeneration {
                 AddPassage(plan, new RectInt(x + 16, 0, DoorWidth, 1), true);
             }
 
-            AddFlights(plan, new Vector2Int(x + 14, 5), storey, isLast);
+            AddStairs(plan, GetStairs(section), false, storey, isLast);
         }
+
+        // Посередине, между дверями квартир
+        public static RectInt GetStairs(int section) => new(section * Length + 14, 11 - StairsPlan.DoubleDepth, StairsPlan.WideWidth, StairsPlan.DoubleDepth);
 
         private HousePlan CreateFlat(Frame frame, Household household) {
             HousePlan flat = new();

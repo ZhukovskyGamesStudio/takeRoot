@@ -94,6 +94,7 @@ namespace LevelGeneration {
         private readonly Tilemap _houseFloors, _thresholds, _wallpapers;
         private readonly WallpaperPlanner _wallpaperPlanner = new();
         private readonly YardBuilder _yards;
+        private readonly StairwellBuilder _stairwells;
         private readonly UtilityNodesBuilder _nodes;
 
         public DistrictBuilder(LevelGenerationConfig config, LootConfig loot, PreparedDistrict district) {
@@ -114,6 +115,7 @@ namespace LevelGeneration {
             _thresholds.GetComponent<TilemapRenderer>().sortingOrder = ThresholdOrder;
             _wallpapers = CreateWallpapers();
             _yards = new YardBuilder(config, _root);
+            _stairwells = new StairwellBuilder(config, _root);
             Utilities = new DistrictUtilities(_plan.Networks);
             _nodes = new UtilityNodesBuilder(config, _plan, Utilities, _root);
         }
@@ -289,8 +291,7 @@ namespace LevelGeneration {
 
         private void DrawHouse(PlacedHouse house) {
             HouseStyle style = GetStyle(house);
-            bool isConcrete = !house.Plan.IsPrivate;
-            GridObject stairs = isConcrete ? _config.ApartmentStairs : _config.Stairs, opening = isConcrete ? _config.ApartmentStairsOpening : _config.StairsOpening;
+            StairwellKind stairwell = StairwellBuilder.GetKind(house.Plan, style.Age);
             FloorPlanner.Plan(house, style.Age);
             DrawStorey(house.Plan, house, 0);
             _yards.SetOnGround(house);
@@ -309,8 +310,12 @@ namespace LevelGeneration {
                 List<Balcony> balconies = storeys[i].Balconies.Select(b => AddBalcony(b, position, style)).ToList();
                 AddWalkable("UpperGround", new RectInt(position, house.Plan.Size));
                 foreach (StairsPlan flight in storeys[i - 1].Stairs) {
-                    bool isFree = storeys[i - 1].Rooms.Any(r => r.Cells.Contains(new Vector2Int(flight.Area.xMin, flight.Area.yMax)));
-                    AddStairs(flight, GetPosition(house, i - 1), stairs, opening, isFree);
+                    Vector2Int below = GetPosition(house, i - 1);
+                    if (flight.IsDouble) {
+                        _stairwells.Add(flight, house.Position, below, storeys[i - 1], storeys[i], stairwell);
+                    } else {
+                        AddStairs(flight, below, _config.Stairs, _config.StairsOpening);
+                    }
                 }
 
                 ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors, balconies, style);
@@ -321,12 +326,12 @@ namespace LevelGeneration {
             }
 
             if (house.Plan.Basement != null) {
-                DrawBasement(house, house.Plan.Basement, stairs, opening);
+                DrawBasement(house, house.Plan.Basement);
             }
         }
 
         // После первого этажа: ток, вода и связь приходят в дом там
-        private void DrawBasement(PlacedHouse house, HousePlan plan, GridObject stairs, GridObject opening) {
+        private void DrawBasement(PlacedHouse house, HousePlan plan) {
             const int coverOrder = 900;
             Vector2Int position = GetPosition(house, Storeys.Basement);
             DrawStorey(plan, house, Storeys.Basement);
@@ -337,9 +342,11 @@ namespace LevelGeneration {
             }
 
             foreach (StairsPlan flight in plan.Stairs) {
-                GridObject view = flight.IsLadder ? _config.CellarLadder : _config.BasementStairs != null ? _config.BasementStairs : stairs;
-                bool isFree = !flight.IsLadder && plan.GetRoom(new Vector2Int(flight.Area.xMin, flight.Area.yMax)) != null;
-                AddStairs(flight, position, view, flight.IsLadder ? _config.CellarHatch : opening, isFree);
+                if (flight.IsDouble) {
+                    _stairwells.Add(flight, house.Position, position, plan, house.Plan, StairwellKind.Basement);
+                } else {
+                    AddStairs(flight, position, _config.CellarLadder, _config.CellarHatch);
+                }
             }
 
             Vector2Int min = plan.Walls.Aggregate(Vector2Int.Min), max = plan.Walls.Aggregate(Vector2Int.Max) + Vector2Int.one;
@@ -369,17 +376,13 @@ namespace LevelGeneration {
             return balcony;
         }
 
-        private void AddStairs(StairsPlan plan, Vector2Int position, GridObject prefab, GridObject opening, bool isFree) {
+        private void AddStairs(StairsPlan plan, Vector2Int position, GridObject prefab, GridObject opening) {
             // Пока рисунка нет, по лестнице всё равно можно ходить
             GameObject flight = prefab != null ? SpawnStairs(prefab, plan, position).gameObject : new GameObject("Stairs");
             flight.transform.SetParent(_root, true);
             Stairs stairs = flight.AddComponent<Stairs>();
             Vector2Int up = Vector2Int.up * Storeys.MapOffset;
             stairs.Init(plan.Foot + position, plan.Top + position + up);
-            if (isFree) {
-                stairs.FadeWhole(new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height));
-            }
-
             if (opening != null) {
                 SpawnStairs(opening, plan, position + up);
             }

@@ -1134,8 +1134,184 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4423c8d34980e6445b4727ba33b0d446, type: 2}
   - {fileID: 11400000, guid: d0b328d1637f0e941be0e928b7f6cc42, type: 2}
   - {fileID: 11400000, guid: 92d91e4ccf787064693938becaffb33b, type: 2}
-  <ApartmentStairs>k__BackingField: {fileID: 2768912466084343582, guid: 38542505eb7e1dd44afc26e7f2fa8446, type: 3}
-  <ApartmentStairsOpening>k__BackingField: {fileID: 4033676821349839695, guid: a5fa1264c21377e40ba2187af18ce41c, type: 3}
+  <Stairwells>k__BackingField:
+  - <Kind>k__BackingField: 0
+    <IsOpen>k__BackingField: 0
+    <Shade>k__BackingField: {fileID: 21300000, guid: 551a802ddb260248f3fc4a23c88c5bf5, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: df157ca9e3188272dea88c9b64abc204, type: 3}
+    - {fileID: 21300000, guid: 3ee80387139b8dc6177d9a889e73fda4, type: 3}
+    - {fileID: 21300000, guid: f8192698bc6c79169ccd8bd30d7327dd, type: 3}
+    - {fileID: 21300000, guid: 7425fc12757f2ef1ecb0f35788d56c24, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: 12f142cc302b3b4bcf2f561c511ed1ff, type: 3}
+    - {fileID: 21300000, guid: fca06d4a1528d9f6ba6a9b23f90c7055, type: 3}
+    - {fileID: 21300000, guid: 64f2e4edc028436c3b241d69bfaa707c, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: c3279681a7cbbb787297e7329bd3018d, type: 3}
+    - {fileID: 21300000, guid: 02f510a447e81c777da69f15cd110abb, type: 3}
+    - {fileID: 21300000, guid: 08a66baa77932909d74f0869c1a0fef4, type: 3}
+  - <Kind>k__BackingField: 1
+    <IsOpen>k__BackingField: 0
+    <Shade>k__BackingField: {fileID: 21300000, guid: 8b9da7f9db771d7cf6c0db44dc0ed72d, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: 83bf7b7c6b44dc92a569783b83c8f842, type: 3}
+    - {fileID: 21300000, guid: bd5f885b3dc419163ceacd4e06cacdff, type: 3}
+    - {fileID: 21300000, guid: 835321a2c664dfa966e1a74c2a6463a2, type: 3}
+    - {fileID: 21300000, guid: 5b88198abb9baa841a8e9b36c43a1e22, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: 858503d2e899e48fafdf4de2271fb6a6, type: 3}
+    - {fileID: 21300000, guid: 5fec415370cac58a50db541fb013ad6e, type: 3}
+    - {fileID: 21300000, guid: 36e28028f671399216b3786d3223e916, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: b960926a434d5af5b569048f8ca5f148, type: 3}
+    - {fileID: 21300000, guid: 0c04b65ae0d91f202b43fd6ac114330a, type: 3}
+    - {fileID: 21300000, guid: dc58146415ded879c3c2cebaa9a0b5f2, type: 3}
+  - <Kind>k__BackingField: 1
+    <IsOpen>k__BackingField: 1
+    <Shade>k__BackingField: {fileID: 21300000, guid: 8b9da7f9db771d7cf6c0db44dc0ed72d, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: a4a3a4de07a406160a301ae0a9dba4d1, type: 3}
+    - {fileID: 21300000, guid: 0edc7da4124ca216c0df82ea45bb6bce, type: 3}
+    - {fileID: 21300000, guid: 03aa1a2fd2e200e7d8974ab9533ca669, type: 3}
+    - {fileID: 21300000, guid: 48278fe18b103d4ba969d4013ca60f57, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: e92a8afbae00c18cad9d2009da217fba, type: 3}
+    - {fileID: 21300000, guid: 1964c063783f0626fa4cd0bb26ddd86b, type: 3}
+    - {fileID: 21300000, guid: 640e73e4087a3de9a74b87312b50ac8c, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: 18abe90db81da7e7dff28ea68dd93e68, type: 3}
+    - {fileID: 21300000, guid: 550c6c6a33e4b08f5e06f685a54e02bd, type: 3}
+    - {fileID: 21300000, guid: a65614e5089b75d078ff03b5f8e5dc37, type: 3}
+  - <Kind>k__BackingField: 2
+    <IsOpen>k__BackingField: 0
+    <Shade>k__BackingField: {fileID: 21300000, guid: d3000d87babaa1c03e3114aa9688d486, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: 5b9f1f6ddc38258a7c1ef361e6c5275b, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: f14a5bd1937097df64f445b4f55fcec8, type: 3}
+    - {fileID: 21300000, guid: f7a76b7720217b4800da7770cb667252, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: 184fd159b647461144cfd84949e30184, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 3dc2b7a72849c6501c2e5dab62ce0a3e, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: 76fc96431e38702f2d15e86bee4cdb96, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: fa61a5c667024f022b2658745cd8c1b4, type: 3}
+  - <Kind>k__BackingField: 3
+    <IsOpen>k__BackingField: 0
+    <Shade>k__BackingField: {fileID: 21300000, guid: ffa1ece5859e94ceddd062cc3f32bec4, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: f13c91f16213295b940d2642dab81313, type: 3}
+    - {fileID: 21300000, guid: f4768c0db939c4bf0e29f540580f6371, type: 3}
+    - {fileID: 21300000, guid: af4c09282d21b6aca6cf030339f7a3ec, type: 3}
+    - {fileID: 21300000, guid: 007499e56896875a66704f4f4222502d, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: b1fe53b432933f0c52231848de7de73e, type: 3}
+    - {fileID: 21300000, guid: 72ff906e23cdcfc430593d6344a83f1f, type: 3}
+    - {fileID: 21300000, guid: c33d700d266f115109563f1a126e4e11, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: 8a545332134fcbe0cfd586a70b7d1bd8, type: 3}
+    - {fileID: 21300000, guid: 20de4d23476c621855ee6f86f014f8e0, type: 3}
+    - {fileID: 21300000, guid: 2886f38c4668ec65d81af8bc15d53735, type: 3}
+  - <Kind>k__BackingField: 4
+    <IsOpen>k__BackingField: 0
+    <Shade>k__BackingField: {fileID: 21300000, guid: 354d00b12cb6afe7c970ee3b4280b5a9, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: 108ae9839c0a602550bd82c8aa75eaab, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: a83b84a2bfb56b311208897eff97e4b6, type: 3}
+    - {fileID: 21300000, guid: 32de280e19acac8644b0d4720d9ad7b0, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: a1b5793915813b58725c8fa75421e0e1, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: fc54abb41445098f20b4042d610a4a40, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: efad2d4152c642b7ee98c899d850b214, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 029ba6f5768472cc40d233141982c093, type: 3}
+  - <Kind>k__BackingField: 4
+    <IsOpen>k__BackingField: 0
+    <Shade>k__BackingField: {fileID: 21300000, guid: c827f151b4681ce91cda1c6bac5e5860, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: 2cf6a90db08f141e7921107e78d50a1f, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 365e06bf527fa268a1d5ddb5a5eb27e5, type: 3}
+    - {fileID: 21300000, guid: acf374f0ef3adfb5e96e8c52fad1837e, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: 265f31fa8cddd3011ee5968388809b7e, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 193271f8661fd1a349f2d8e9c0c25c51, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: f0398c7e4bad84db09e275a72d05c90e, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 9880bc32acb9cc9579e779516620377f, type: 3}
+  - <Kind>k__BackingField: 4
+    <IsOpen>k__BackingField: 1
+    <Shade>k__BackingField: {fileID: 21300000, guid: c827f151b4681ce91cda1c6bac5e5860, type: 3}
+    <Up>k__BackingField:
+    - {fileID: 21300000, guid: 7d527e8f19ebeec141ebab08cb6679ac, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: fa241c4dcc937e4781a77bff86711337, type: 3}
+    - {fileID: 21300000, guid: f71ce56be38017d6cefa73036f1d7d97, type: 3}
+    <Down>k__BackingField:
+    - {fileID: 21300000, guid: a5ea9ffdfb930ba8cdf8c4f76cb8cd64, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 4c909fedee6d7be114e0f33fcac77fcf, type: 3}
+    <DownLast>k__BackingField:
+    - {fileID: 21300000, guid: 87442236ea706adfb4aaa4d94b56ccf9, type: 3}
+    - {fileID: 0}
+    - {fileID: 21300000, guid: 9a10337c2669dd2d76aa1c40871b8560, type: 3}
+  <StairwellPaints>k__BackingField:
+  - <Kind>k__BackingField: 0
+    <Rail>k__BackingField: {r: 0.520, g: 0.373, b: 0.316, a: 1}
+    <Side>k__BackingField: {r: 0.632, g: 0.395, b: 0.328, a: 1}
+  - <Kind>k__BackingField: 0
+    <Rail>k__BackingField: {r: 0.723, g: 0.452, b: 0.339, a: 1}
+    <Side>k__BackingField: {r: 0.418, g: 0.553, b: 0.497, a: 1}
+  - <Kind>k__BackingField: 0
+    <Rail>k__BackingField: {r: 0.373, g: 0.440, b: 0.587, a: 1}
+    <Side>k__BackingField: {r: 0.553, g: 0.542, b: 0.531, a: 1}
+  - <Kind>k__BackingField: 0
+    <Rail>k__BackingField: {r: 0.847, g: 0.632, b: 0.395, a: 1}
+    <Side>k__BackingField: {r: 0.407, g: 0.587, b: 0.621, a: 1}
+  - <Kind>k__BackingField: 0
+    <Rail>k__BackingField: {r: 0.418, g: 0.429, b: 0.418, a: 1}
+    <Side>k__BackingField: {r: 0.542, g: 0.474, b: 0.395, a: 1}
+  - <Kind>k__BackingField: 1
+    <Rail>k__BackingField: {r: 0.847, g: 0.553, b: 0.373, a: 1}
+    <Side>k__BackingField: {r: 0.632, g: 0.373, b: 0.305, a: 1}
+  - <Kind>k__BackingField: 1
+    <Rail>k__BackingField: {r: 0.666, g: 0.429, b: 0.305, a: 1}
+    <Side>k__BackingField: {r: 0.508, g: 0.452, b: 0.373, a: 1}
+  - <Kind>k__BackingField: 1
+    <Rail>k__BackingField: {r: 0.587, g: 0.361, b: 0.294, a: 1}
+    <Side>k__BackingField: {r: 0.474, g: 0.520, b: 0.452, a: 1}
+  - <Kind>k__BackingField: 2
+    <Rail>k__BackingField: {r: 0.847, g: 0.870, b: 0.904, a: 1}
+    <Side>k__BackingField: {r: 0.723, g: 0.723, b: 0.723, a: 1}
+  - <Kind>k__BackingField: 2
+    <Rail>k__BackingField: {r: 0.474, g: 0.486, b: 0.508, a: 1}
+    <Side>k__BackingField: {r: 0.723, g: 0.723, b: 0.723, a: 1}
+  - <Kind>k__BackingField: 2
+    <Rail>k__BackingField: {r: 0.723, g: 0.689, b: 0.621, a: 1}
+    <Side>k__BackingField: {r: 0.723, g: 0.723, b: 0.723, a: 1}
+  - <Kind>k__BackingField: 3
+    <Rail>k__BackingField: {r: 1.073, g: 0.847, b: 0.520, a: 1}
+    <Side>k__BackingField: {r: 0.395, g: 0.587, b: 0.520, a: 1}
+  - <Kind>k__BackingField: 3
+    <Rail>k__BackingField: {r: 0.847, g: 0.542, b: 0.384, a: 1}
+    <Side>k__BackingField: {r: 0.474, g: 0.565, b: 0.666, a: 1}
+  - <Kind>k__BackingField: 3
+    <Rail>k__BackingField: {r: 0.994, g: 0.745, b: 0.452, a: 1}
+    <Side>k__BackingField: {r: 0.632, g: 0.418, b: 0.350, a: 1}
+  - <Kind>k__BackingField: 4
+    <Rail>k__BackingField: {r: 0.621, g: 0.678, b: 0.666, a: 1}
+    <Side>k__BackingField: {r: 0.723, g: 0.723, b: 0.723, a: 1}
+  - <Kind>k__BackingField: 4
+    <Rail>k__BackingField: {r: 0.632, g: 0.520, b: 0.418, a: 1}
+    <Side>k__BackingField: {r: 0.723, g: 0.723, b: 0.723, a: 1}
   <ApartmentPorch>k__BackingField: {fileID: 6403613896147599788, guid: f63886dfa53e86146ab18bd2becf5f30, type: 3}
   <BalconyDoor>k__BackingField: {fileID: 7759664520943668333, guid: 0ec0627b713c20c41b6037888cfbaac2, type: 3}
   <Balconies>k__BackingField:
@@ -1217,7 +1393,6 @@ MonoBehaviour:
   <KindergartenBuilding>k__BackingField: {fileID: 11400000, guid: 6d1a8279e51caff4594c15c3ec95f705, type: 2}
   <Basement>k__BackingField: {fileID: 11400000, guid: 118bf1deec85e333c479828a6809bb3c, type: 2}
   <Cellar>k__BackingField: {fileID: 11400000, guid: 4d96aefefad2509b5a5a38dd49ad0743, type: 2}
-  <BasementStairs>k__BackingField: {fileID: 2768912466084343582, guid: 5b3e0c71a94d4f0e8d26c1f7aa30e913, type: 3}
   <CellarLadder>k__BackingField: {fileID: 2768912466084343582, guid: f0875b2453c1430e2b75569a9e3f57cf, type: 3}
   <CellarHatch>k__BackingField: {fileID: 4033676821349839695, guid: 689e87cc16966c7e98f95f3420c86388, type: 3}
   <Soil>k__BackingField: {fileID: 21300000, guid: f8420adbe01229175bed300fdb30b0e3, type: 3}

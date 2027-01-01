@@ -25,7 +25,7 @@ namespace LevelGeneration {
         public HousePlan Generate(int sections, int storeys, Side entrances = Side.South, bool isLowRise = false, bool hasShop = false) {
             ApartmentSection section;
             if (entrances != Side.South) {
-                section = new EndOnApartmentSection(_random, entrances == Side.East, hasShop);
+                section = new EndOnApartmentSection(_random, entrances == Side.East, hasShop, isLowRise);
             } else if (isLowRise) {
                 section = new LowRiseSection(_random, hasShop && sections > 1 ? _random.Range(0, sections - 2) : null);
             } else {
