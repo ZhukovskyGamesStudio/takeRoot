@@ -111,7 +111,7 @@ public class ServiceLocatorLoader_Main {
         _buildingsPanelView.SetData(configs.GetAll<BuildingRecipeConfig>(), _services.Single<IBuildingService>().CreateBuildingBlueprint);
         
         _services.RegisterSingle<IOccurenceService>(
-            new OccurenceService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<INetworkService>()));
+            new OccurenceService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<INetworkService>(), _services.Single<ISharingService>()));
         _services.RegisterSingle<INotificationsService>(new NotificationsService(_services.Single<IOccurenceService>()));
         _services.RegisterSingle<IWarningsService>(new WarningsService(_services.Single<IUpdateService>(), _services.Single<INotificationsService>(),
             _services.Single<INetworkService>(), _services.Single<ISettlersService>(), _services.Single<IStorageService>(),

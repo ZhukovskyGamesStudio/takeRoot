@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Survival {
     // Обезумевший взрослый. Идёт по привычке, сворачивает на свет, шум и движение, а того, кто тихо сидит в темноте, не замечает.
-    // Решает хост: положение клиенту передаёт сетевой объект зомби
+    // Живёт только на хосте. Где идёт тело, второму игроку передаёт GiantBodies
     public class MadHuman : IGiantBrain, IThreat {
         private enum Mood {
             Walking,

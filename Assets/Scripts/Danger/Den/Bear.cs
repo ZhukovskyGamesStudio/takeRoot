@@ -1,10 +1,12 @@
+using System;
 using System.Linq;
 using LevelGeneration;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Survival {
     // Повадки медведя. Не злодей, а большой зверь: предупреждает, прежде чем напасть, бьёт один раз и отстаёт.
-    // Решает хост; рисунок клиенту понадобится, когда ему начнут передавать район
+    // Живёт только на хосте, второй игрок видит RemoteBear
     public class Bear : IThreat {
         private const float SenseInterval = 0.25f, RepickInterval = 1f, ReachedDistance = 1.6f, StunSeconds = 5f;
         private const int ChasePathLimit = 5000, KnockDistance = 2, SearchRadius = 7;
@@ -42,9 +44,16 @@ namespace Survival {
 
         public BearState State { get; private set; }
         public bool IsGone { get; private set; }
+
+        // Второму игроку это нужно сразу: новое занятие, прыжок к месту удара и сам удар
+        public event Action Changed;
+        public event Action<Vector2> Leaped, Struck;
+
         public AI.Settler Prey { get; private set; }
         public Vector2Int Cell => _walker.Cell;
         public Vector2 Position => _walker.Position;
+        public bool IsMoving => _walker.IsMoving;
+        public bool IsLookingRight => _walker.IsLookingRight;
 
         // Замедление зыби и студня
         public float SpeedFactor { get; set; } = 1f;
@@ -62,24 +71,9 @@ namespace Survival {
             _ => IsAsleep ? 0f : _config.RoarRadius
         };
 
-        public string StateText => State switch {
-            BearState.Sleeping => IsAsleep ? "Спит" : "Идёт спать",
-            BearState.Hibernating => "Спячка",
-            BearState.Roaming => "Бродит",
-            BearState.Eating => "Ест",
-            BearState.Investigating => "Идёт на шум",
-            BearState.Sniffing => "Принюхивается",
-            BearState.Roaring => "Злится",
-            BearState.Chasing => "Гонится",
-            BearState.Striking => "Бьёт лапой",
-            BearState.CalmingDown => "Успокаивается",
-            BearState.Baited => "Учуял приманку",
-            BearState.Trapped => "В ловушке",
-            BearState.Stunned => "Оглушён",
-            _ => "Уходит"
-        };
+        public string StateText => State.GetText(IsAsleep);
 
-        public Bear(DenConfig config, DangerClock clock, GiantMap map, IWeatherService weather, IWoundService wounds, DangerNews news, DenHeart heart, BearRoute route, BearGround ground,
+        public Bear(DenConfig config, DangerClock clock, GiantMap map, IWeatherService weather, IWoundService wounds, DangerNews news, DenHeart heart, BearRoute route, BearGround ground, BearTracks tracks,
             PlacedHouse house, Vector2Int bed) {
             _config = config;
             _clock = clock;
@@ -92,7 +86,7 @@ namespace Survival {
             _ground = ground;
             _bed = bed;
             _body = BearBody.Create(config, bed);
-            _tracks = new BearTracks(config, ground);
+            _tracks = tracks;
             _walker = new GiantWalker(map, _body.transform) { Home = house, Avoided = ground.Avoided };
             State = BearState.Sleeping;
         }
@@ -164,6 +158,7 @@ namespace Survival {
             State = state;
             _stateTime = 0f;
             _walker.Stop();
+            Changed?.Invoke();
         }
 
         private void Walk(float speed) {
@@ -300,6 +295,8 @@ namespace Survival {
                 _strikeFrom = Position;
                 Enter(BearState.Striking);
                 _walker.LookAt(_victim.transform.position);
+                Vector2 place = GetStrikePlace(_victim);
+                Leaped?.Invoke(_walker.CanStand(Vector2Int.RoundToInt(place)) ? place : Position);
                 return;
             }
 
@@ -377,6 +374,7 @@ namespace Survival {
             Vector2 place = _victim.transform.position;
             int side = _walker.IsLookingRight ? 1 : -1;
             _body.Hit(place);
+            Struck?.Invoke(place);
             KnockBack.Play(_victim, new Vector2Int(side, 0), KnockDistance);
             _wounds.Wound(_victim, _config.HitWound, "задел медведь");
         }
