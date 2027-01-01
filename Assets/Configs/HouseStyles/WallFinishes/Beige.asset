@@ -47,6 +47,12 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 6c66eff6ca88eac499e6ce065f0b30b3, type: 2}
     - {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
     InPrivateHouses: []
+  - Room: 4
+    Wallpapers:
+    - {fileID: 11400000, guid: dba3041b09f5411ba857a26740ac818d, type: 2}
+    - {fileID: 11400000, guid: d017e5e8ab504322856fae56af02e61c, type: 2}
+    - {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
+    InPrivateHouses: []
   - Room: 7
     Wallpapers:
     - {fileID: 11400000, guid: 238439255a8148409ad9da15712369b3, type: 2}

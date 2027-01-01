@@ -73,7 +73,7 @@ def references(names, indent):
 def finishes(name, kids=(), lining=False, **rooms):
     script = guid(f"{SCRIPTS}/WallFinishes.cs")
     if "hall" in rooms:
-        rooms.update(workshop=("utility_grey", "plaster"), porch=("lining_pine", "lining_white"))
+        rooms.update(study=rooms["living"], workshop=("utility_grey", "plaster"), porch=("lining_pine", "lining_white"))
     text = f"""%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!114 &11400000
