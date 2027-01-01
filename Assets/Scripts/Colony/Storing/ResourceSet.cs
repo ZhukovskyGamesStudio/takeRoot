@@ -6,7 +6,6 @@ using System.Linq;
 public readonly struct ResourceSet : IEquatable<ResourceSet> {
     public readonly ulong Bits;
 
-    public static ResourceSet None => new(0UL);
     public static ResourceSet All => new(ulong.MaxValue);
 
     public ResourceSet(ulong bits) {
