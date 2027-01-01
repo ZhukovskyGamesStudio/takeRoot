@@ -6,6 +6,8 @@ using UnityEngine;
 namespace LevelGeneration {
     // План дома в клетках: из него потом ставятся стены, полы, двери и мебель. Одна клетка — полметра
     public class HousePlan {
+        private const int LiftClearDepth = 3;
+
         public readonly List<RoomPlan> Rooms = new();
         public readonly List<PassagePlan> Passages = new();
         public readonly List<FurniturePlan> Furniture = new();
@@ -155,6 +157,10 @@ namespace LevelGeneration {
         }
 
         // В этой клетке стены окно или витрина
+        // Место перед дверями лифта, где ничего не стоит
+        public IEnumerable<RectInt> LiftEntrances => WallItems.Where(w => w.Type == WallItemType.LiftDoors)
+            .Select(w => new RectInt(w.Position.x, w.Position.y - LiftClearDepth, WallItemShapes.Get(w.Type).Width, LiftClearDepth));
+
         public bool IsUnderWindow(Vector2Int cell) => Windows.Any(w => cell.y == w.Position.y && cell.x >= w.Position.x && cell.x < w.Position.x + WindowPlan.Width) || SideWindows.Any(w => w.Contains(cell));
 
         public bool IsPassage(Vector2Int cell) {

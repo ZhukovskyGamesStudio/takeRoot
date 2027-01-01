@@ -46,13 +46,14 @@ namespace LevelGeneration {
             foreach (StairsPlan flight in plan.AllStairs) {
                 RectInt stairs = flight.Area;
                 _occupied.UnionWith(stairs.GetCells());
-                // Вокруг лестницы ходят
-                // Перед двойной заходят на ступени, за её площадкой вещей не видно
+                // Вокруг лестницы ходят. Перед двойной заходят на ступени, за её площадкой вещей не видно
                 RectInt around = flight.IsDouble
                     ? new RectInt(stairs.xMin, stairs.yMin - PassageClearDepth, stairs.width, stairs.height + 2 * PassageClearDepth)
                     : new RectInt(stairs.xMin - PassageClearDepth, stairs.yMin - 1, stairs.width + 2 * PassageClearDepth, stairs.height + 1);
                 _clear.UnionWith(around.GetCells().Where(c => plan.GetRoom(c) != null));
             }
+
+            _clear.UnionWith(plan.LiftEntrances.SelectMany(l => l.GetCells()));
         }
 
         // Предпочтение NegativeInfinity запрещает место
