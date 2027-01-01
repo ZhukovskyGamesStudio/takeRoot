@@ -7,6 +7,7 @@ namespace Survival {
         private const float Close = 0.5f;
 
         private List<Vector2> _rest;
+        private float _start;
         private bool _isReturned;
 
         public Creature_WalkRoad(CreatureMind mind) : base(mind) { }
@@ -16,12 +17,14 @@ namespace Survival {
         protected override void Begin() {
             _rest = Mind.Road.GetRest(Mind.Position);
             _isReturned = false;
+            // Отвлеклись все вместе — дальше опять по одному, а не кучей
+            _start = Time.time > Mind.Road.StartTime ? Time.time + Mind.Road.Delay : Mind.Road.StartTime;
             Mind.Stop();
             Mind.Enter(CreatureState.Resting);
         }
 
         protected override bool Tick() {
-            if (Time.time < Mind.Road.StartTime || Mind.Walker.IsMoving) {
+            if (Time.time < _start || Mind.Walker.IsMoving) {
                 return true;
             }
 

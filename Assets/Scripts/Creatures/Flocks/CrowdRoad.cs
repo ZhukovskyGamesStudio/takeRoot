@@ -6,11 +6,14 @@ namespace Survival {
     public class CrowdRoad {
         private readonly List<Vector2> _points = new();
 
+        // Насколько позже первого выходит
+        public float Delay { get; }
         public float StartTime { get; }
         public float Speed { get; }
         public Vector2 End => _points[^1];
 
         public CrowdRoad(GiantMap map, IReadOnlyList<Vector2Int> road, Vector2 side, float delay, float speed) {
+            Delay = delay;
             StartTime = Time.time + delay;
             Speed = speed;
             Vector2 last = road[0];
