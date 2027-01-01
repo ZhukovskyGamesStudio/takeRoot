@@ -3,6 +3,7 @@
 Крыша — один лист на каждую ориентацию дома. RoofTiler режет его по клеткам и повторяет середину: у дома длинной стороной к нам
 столбцы, у стоящего торцом — ряды. Клетки земли и стены в игре одного масштаба, поэтому и глубина, и высота здесь 1:1."""
 import hashlib
+import math
 import os
 import random
 from multiprocessing import Pool
@@ -213,19 +214,21 @@ def dormer(name, cover):
 
 # ---------- Ржавчина ----------
 
+# Ржавчина рыжее и светлее крашеного железа, темна только в середине
+DEEP, MIDDLE, EDGE = "6b3722", "7f4529", "91562f"
+
+
 def rust(name, size, seed, is_side):
     """Ржавчина вдоль фальца, где стоит вода: рваная полоса, ниже потёки по скату и отдельные точки. Середина рисунка ложится на середину клетки:
     у ската к нам любой, у бокового через одну от края, тогда прямой край пятна совпадает с фальцем крыши."""
     rnd = random.Random(seed)
     w, h = (size, 32 + size // 2) if is_side else (32, size)
     c = Canvas(w, h)
-    # Полосы: откуда и докуда вдоль фальца, на каком удалении от него, самая большая ширина. Первая у фальца, остальные потёки
-    bands = [(0, rnd.randint(size * 4 // 10, size * 6 // 10), 0, rnd.uniform(4, 7))]
-    for _ in range(3 if size > 40 else 2):
-        start = rnd.randint(4, size // 2)
-        bands.append((start, min(size - 2, start + rnd.randint(14, 32)), rnd.randint(0, 9), rnd.uniform(1.2, 2.6)))
-    edges = [[rnd.uniform(0.35, 1) for _ in range(size // 3 + 3)] for _ in bands]
-    drops = {(rnd.randint(2, size - 3), rnd.randint(3, 14)) for _ in range(5)}
+    # Тело: сплошное неровное пятно у фальца. Из его нижнего края растут потёки, каждый тоньше к концу
+    body = rnd.randint(15, 18) + size // 12
+    widest, bend = rnd.uniform(8.5, 12), rnd.uniform(0, 6)
+    flows = [(off, rnd.randint(body + 5, size - 2), wide) for off, wide in ((0, 3), (rnd.randint(3, 4), 2.4), (rnd.randint(6, 7), 2))][:3 if size > 45 else 2]
+    drops = {(rnd.randint(2, body + 8), rnd.randint(12, 17)) for _ in range(4)}
     for y in range(h):
         for x in range(w):
             if is_side:
@@ -238,16 +241,17 @@ def rust(name, size, seed, is_side):
                 fall, rise = y, 31.5 - x
             if rise < 0:
                 continue
-            tone = "774532" if (fall, int(rise)) in drops else None
-            for (start, end, off, most), edge in zip(bands, edges):
-                if not start <= fall <= end:
-                    continue
-                # Вниз по скату полоса сужается до ниточки
-                k = (fall - start) / max(1, end - start)
-                wide = most * edge[fall // 3] * min(1, k * 5 + 0.3) * (1 - 0.75 * k)
-                if off <= rise < off + max(1, wide):
-                    is_dark = off == 0 and rise < 2 and most > 3 and edge[fall // 3] > 0.72
-                    tone = "643224" if is_dark else "7b4832" if rise > off + wide - 1.5 and noise(name, fall // 4) < 0.6 else "713c28"
+            tone = EDGE if (fall, int(rise)) in drops else None
+            k = (fall + 0.5) / body
+            if k < 1:
+                wide = widest * math.sin(math.pi * min(1, 0.12 + k * 0.88)) ** 0.5 * (1 + 0.2 * math.sin(fall * 0.55 + bend)) + noise(name, fall // 2) * 2 - 1
+                if rise < wide:
+                    tone = DEEP if rise < wide * 0.45 and 0.15 < k < 0.85 else EDGE if rise > wide - 2 else MIDDLE
+            for off, end, root in flows:
+                if body * 0.6 <= fall <= end and tone is None:
+                    thin = root + (1 - root) * (fall - body * 0.6) / (end - body * 0.6)
+                    if off <= rise < off + max(1, thin):
+                        tone = MIDDLE if fall < body + 3 else EDGE
             if tone:
                 c.dot(x, y, tone)
     os.makedirs(f"{ROOFS}/hip", exist_ok=True)
