@@ -44,6 +44,22 @@ namespace Survival {
             return gone > 0;
         }
 
+        // У второго игрока: план составил хост, здесь он только проходит. Последняя погода держится, пока не пришло продолжение
+        public bool Follow(float now) {
+            bool isGone = false;
+            while (_planned.Count > 1 && _planned[0].End <= now) {
+                _planned.RemoveAt(0);
+                isGone = true;
+            }
+
+            return isGone;
+        }
+
+        public void Replace(IEnumerable<PlannedWeather> planned) {
+            _planned.Clear();
+            _planned.AddRange(planned);
+        }
+
         // Всё запланированное сдвигается на потом
         public void Force(WeatherType weather, float now, float hours) {
             _planned.Clear();

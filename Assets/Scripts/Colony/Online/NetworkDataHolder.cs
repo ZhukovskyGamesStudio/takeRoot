@@ -122,16 +122,6 @@ public class NetworkDataHolder : NetworkBehaviour {
         Time.timeScale = speed;
     }
 
-    [ClientRpc]
-    public void SetTimeOfDayClientRpc(int day, float timeOfDayInSeconds) {
-        if (IsHost) {
-            return;
-        }
-
-        // Клиент может ещё загружать сцену
-        ServiceLocator.Container.Single<IIngameTimeService>()?.SetTime(day, timeOfDayInSeconds);
-    }
-
     [ServerRpc(RequireOwnership = false)]
     public void OrderExploreServerRpc(Race race, Vector2Int cell, ServerRpcParams rpc = default) {
         race = GetRaceOf(rpc, race);

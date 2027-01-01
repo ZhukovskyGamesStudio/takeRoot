@@ -5,14 +5,16 @@ using UnityEngine;
 
 namespace Survival {
     // Сезоны, погода и воздух на улице. Время берётся из игровых часов: если их перевели, погода начинается заново.
-    // Клиенту район не передаётся, поэтому погода по сети не синхронизируется
+    // План погоды составляет хост. Второй игрок живёт по тому же плану и тем же часам, а снег, лужи и воздух сверяет с хостом
     public class WeatherService : IWeatherService, IUpdatable {
         // Больше за кадр само время не проходит
         private const float JumpHours = 0.75f, HoursInForecast = 24f, TwilightHours = 1.5f, FreezingSnow = 0.5f;
+        private const float ShareStep = 0.01f, TemperatureStep = 0.05f, HumidityStep = 0.5f;
 
         private readonly WeatherConfig _config;
         private readonly IIngameTimeService _time;
         private readonly IUpdateService _updateService;
+        private readonly IPlayerService _player;
         private readonly float _secondsInHour;
         private readonly GameCalendar _calendar;
         private readonly WeatherPlanner _planner;
@@ -22,6 +24,9 @@ namespace Survival {
 
         private float _now;
         private float _temperature, _humidity, _sun, _nightSun;
+
+        // Сколько раз время переводили. Второй игрок по нему узнаёт, что погода началась заново
+        private int _jumps;
 
         public event Action Jumped;
 
@@ -54,15 +59,19 @@ namespace Survival {
             }
         }
 
-        public WeatherService(WeatherConfig config, IIngameTimeService time, IngameTimeConfig timeConfig, IUpdateService updateService) {
+        public WeatherService(WeatherConfig config, IIngameTimeService time, IngameTimeConfig timeConfig, IUpdateService updateService, IPlayerService player, ISharingService sharing) {
             _config = config;
             _time = time;
             _updateService = updateService;
+            _player = player;
             _secondsInHour = timeConfig.IngameDayInMinutes * 60f / GameCalendar.HoursInDay;
             _calendar = new GameCalendar(config);
             _planner = new WeatherPlanner(config, _calendar, new System.Random());
             _now = ReadTime();
+            // У второго игрока это погода до первых вестей от хоста: она пропадёт ещё на экране загрузки
             Restart();
+            _jumps = player.IsHost ? 1 : 0;
+            sharing.Share("weather", Write, Read);
             _updateService.Register(this);
         }
 
@@ -70,14 +79,20 @@ namespace Survival {
             float now = ReadTime();
             HoursPassed = now - _now;
             _now = now;
-            if (HoursPassed < 0f || HoursPassed > JumpHours) {
+            bool isJump = HoursPassed < 0f || HoursPassed > JumpHours;
+            if (isJump) {
                 HoursPassed = 0f;
+            }
+
+            // Второй игрок узнает о новой погоде от хоста
+            if (isJump && _player.IsHost) {
+                _jumps++;
                 Restart();
                 Jumped?.Invoke();
                 return;
             }
 
-            if (_planner.Advance(_now)) {
+            if (_player.IsHost ? _planner.Advance(_now) : _planner.Follow(_now)) {
                 _weather.Value = _planner.Current.Weather;
             }
 
@@ -98,6 +113,59 @@ namespace Survival {
 
         public void Dispose() {
             _updateService.Unregister(this);
+        }
+
+        private void Write(SharedWriter writer) {
+            writer.Write(_jumps);
+            writer.Write((byte)_planner.Planned.Count);
+            foreach (PlannedWeather planned in _planner.Planned) {
+                writer.Write((byte)planned.Weather);
+                writer.Write(planned.Start);
+                writer.Write(planned.End);
+            }
+
+            writer.WriteRounded(_temperature, TemperatureStep);
+            writer.WriteRounded(_humidity, HumidityStep);
+            writer.WriteRounded(_sun, ShareStep);
+            writer.WriteRounded(_nightSun, ShareStep);
+            writer.WriteRounded(Wind, ShareStep);
+            writer.WriteRounded(SnowCover, ShareStep);
+            writer.WriteRounded(Wetness, ShareStep);
+        }
+
+        private void Read(SharedReader reader) {
+            int jumps = reader.ReadInt32();
+            bool isJump = jumps != _jumps;
+            _jumps = jumps;
+            PlannedWeather[] planned = new PlannedWeather[reader.ReadByte()];
+            for (int i = 0; i < planned.Length; i++) {
+                planned[i] = new PlannedWeather { Weather = (WeatherType)reader.ReadByte(), Start = reader.ReadSingle(), End = reader.ReadSingle() };
+            }
+
+            if (isJump) {
+                _now = ReadTime();
+            }
+
+            _planner.Replace(planned);
+            _planner.Follow(_now);
+            _weather.Value = _planner.Current.Weather;
+            _season.Value = _calendar.GetSeason(_now).season.Season;
+            if (isJump) {
+                // Небо не передаётся, оно догоняет погоду само
+                Blend(1f);
+            }
+
+            _temperature = reader.ReadRounded(TemperatureStep);
+            _humidity = reader.ReadRounded(HumidityStep);
+            _sun = reader.ReadRounded(ShareStep);
+            _nightSun = reader.ReadRounded(ShareStep);
+            Wind = reader.ReadRounded(ShareStep);
+            SnowCover = reader.ReadRounded(ShareStep);
+            Wetness = reader.ReadRounded(ShareStep);
+            if (isJump) {
+                Blend(0f);
+                Jumped?.Invoke();
+            }
         }
 
         private float ReadTime() => (_time.IngameTimeData.Day.Value - 1) * GameCalendar.HoursInDay + _time.IngameTimeData.TimeOfDayInSeconds.Value / _secondsInHour;

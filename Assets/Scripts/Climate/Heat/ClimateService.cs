@@ -6,12 +6,16 @@ using UnityEngine;
 
 namespace Survival {
     // Воздух во всех комнатах района. Каждая тянется к равновесию со всем, что её касается, поэтому расчёт не разваливается
-    // при любом шаге времени, а комнаты считаются порциями. Клиенту по сети район не передаётся, синхронизации нет
+    // при любом шаге времени, а комнаты считаются порциями. Считает хост. Второй игрок получает воздух всех комнат и всё,
+    // что их греет, а двери, занавески и батареи у него свои, поэтому и причины он раскладывает сам
     public class ClimateService : IClimateService, IUpdatable {
         // За сколько игровых часов обходятся все комнаты. Одна секунда на обычной скорости
         private const float CycleHours = 1f / 30f;
         private const int SettlingSteps = 250;
         private const float SettlingHours = 0.7f;
+
+        // Воздух одной комнаты занимает три байта: комнат в районе тысячи
+        private const float SharingInterval = 1f, TemperatureStep = 0.05f, HumidityStep = 0.5f, SourceStep = 0.05f;
 
         private readonly ClimateConfig _config;
         private readonly IWeatherService _weather;
@@ -20,6 +24,7 @@ namespace Survival {
         private readonly IInhabitantsService _settlers;
         private readonly ILightingService _lighting;
         private readonly IUpdateService _updateService;
+        private readonly IPlayerService _player;
 
         private readonly Dictionary<Room, RoomClimate> _climates = new();
         private readonly List<RoomClimate> _all = new();
@@ -36,7 +41,8 @@ namespace Survival {
         public event Action Updated;
 
         public ClimateService(ClimateConfig config, IWeatherService weather, IRoomService rooms, IGridService grid, IInhabitantsService settlers,
-            ILightingService lighting, IUpdateService updateService, DistrictUtilities utilities) {
+            ILightingService lighting, IUpdateService updateService, DistrictUtilities utilities, IPlayerService player,
+            ISharingService sharing) {
             _config = config;
             _weather = weather;
             _rooms = rooms;
@@ -44,6 +50,7 @@ namespace Survival {
             _settlers = settlers;
             _lighting = lighting;
             _updateService = updateService;
+            _player = player;
             _reasons = new ClimateReasons(this, config, weather);
             foreach (Room room in rooms.Rooms) {
                 _climates[room] = new RoomClimate(room) { OwnHumidity = GetOwnHumidity(room) };
@@ -55,9 +62,14 @@ namespace Survival {
                 AddRadiators(utilities);
             }
 
-            Settle();
+            if (_player.IsHost) {
+                Settle();
+                _weather.Jumped += Settle;
+            }
+
+            sharing.Share("climate sources", WriteSources, ReadSources, SharingInterval);
+            sharing.Share("climate", WriteAir, ReadAir, SharingInterval);
             _grid.OnObstaclesChanged += OnObstaclesChanged;
-            _weather.Jumped += Settle;
             _updateService.Register(this);
         }
 
@@ -123,6 +135,11 @@ namespace Survival {
         }
 
         public void Update() {
+            if (!_player.IsHost) {
+                UpdateDoors();
+                return;
+            }
+
             float passed = _weather.HoursPassed;
             _hours += passed;
             _left += passed;
@@ -256,20 +273,9 @@ namespace Survival {
         }
 
         private void FindSources() {
-            foreach (RoomClimate climate in _withSources) {
-                climate.Sources.Clear();
-                climate.Robots = climate.Plants = 0;
-            }
-
-            _withSources.Clear();
-            _outdoorSources.Clear();
+            ForgetSources();
             foreach (IClimateSource source in ActiveObjects<IClimateSource>.All) {
-                if (_climates.TryGetValue(_rooms.Get(source.Cell), out RoomClimate climate)) {
-                    climate.Sources.Add(source);
-                    _withSources.Add(climate);
-                } else {
-                    _outdoorSources.Add(source);
-                }
+                AddSource(source);
             }
 
             foreach (IInhabitant settler in _settlers.GetInhabitants()) {
@@ -279,6 +285,79 @@ namespace Survival {
 
                 climate.Robots += settler.Race == Race.Robots ? 1 : 0;
                 climate.Plants += settler.Race == Race.Plants ? 1 : 0;
+                _withSources.Add(climate);
+            }
+        }
+
+        private void ForgetSources() {
+            foreach (RoomClimate climate in _withSources) {
+                climate.Sources.Clear();
+                climate.Robots = climate.Plants = 0;
+            }
+
+            _withSources.Clear();
+            _outdoorSources.Clear();
+        }
+
+        private void AddSource(IClimateSource source) {
+            if (_climates.TryGetValue(_rooms.Get(source.Cell), out RoomClimate climate)) {
+                climate.Sources.Add(source);
+                _withSources.Add(climate);
+            } else {
+                _outdoorSources.Add(source);
+            }
+        }
+
+        private void WriteAir(SharedWriter writer) {
+            foreach (RoomClimate climate in _all) {
+                writer.Write((short)Mathf.RoundToInt(climate.Temperature / TemperatureStep));
+                writer.Write((byte)Mathf.RoundToInt(climate.Humidity / HumidityStep));
+            }
+        }
+
+        private void ReadAir(SharedReader reader) {
+            foreach (RoomClimate climate in _all) {
+                climate.Temperature = reader.ReadInt16() * TemperatureStep;
+                climate.Vapor = AirVapor.GetVapor(reader.ReadByte() * HumidityStep, climate.Temperature);
+            }
+
+            Updated?.Invoke();
+        }
+
+        // Выключенный прибор ничего не меняет, и знать о нём незачем
+        private void WriteSources(SharedWriter writer) {
+            List<IClimateSource> sources = ActiveObjects<IClimateSource>.All.Where(s => s.Heat != 0f || s.Moisture != 0f || s.Light != 0f).ToList();
+            writer.Write((short)sources.Count);
+            foreach (IClimateSource source in sources) {
+                writer.Write(source.Cell);
+                writer.WriteRounded(source.Heat, SourceStep);
+                writer.WriteRounded(source.Moisture, SourceStep);
+                writer.WriteRounded(source.Light, SourceStep);
+                writer.Write((source as INamedClimateSource)?.NameKey ?? string.Empty);
+            }
+
+            List<RoomClimate> inhabited = _all.Where(c => c.Robots + c.Plants > 0).ToList();
+            writer.Write((short)inhabited.Count);
+            foreach (RoomClimate climate in inhabited) {
+                writer.Write((short)climate.Room.Id);
+                writer.Write((byte)climate.Robots);
+                writer.Write((byte)climate.Plants);
+            }
+        }
+
+        private void ReadSources(SharedReader reader) {
+            ForgetSources();
+            for (int count = reader.ReadInt16(); count > 0; count--) {
+                PointSource source = new() { Cell = reader.ReadCell(), Heat = reader.ReadRounded(SourceStep), Moisture = reader.ReadRounded(SourceStep), Light = reader.ReadRounded(SourceStep) };
+                string nameKey = reader.ReadString();
+                AddSource(nameKey.Length == 0 ? source : new NamedPointSource { Cell = source.Cell, Heat = source.Heat, Moisture = source.Moisture, Light = source.Light, NameKey = nameKey });
+            }
+
+            for (int count = reader.ReadInt16(); count > 0; count--) {
+                // Номера комнат идут с единицы подряд
+                RoomClimate climate = _climates[_rooms.Rooms[reader.ReadInt16() - 1]];
+                climate.Robots = reader.ReadByte();
+                climate.Plants = reader.ReadByte();
                 _withSources.Add(climate);
             }
         }

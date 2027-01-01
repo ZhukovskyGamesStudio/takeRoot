@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace Survival {
     // Постройка, которая греет, холодит, увлажняет или светит, пока включена. Включают и выключают её поселенцы, как автомат в щитке.
-    // По сети не передаётся: выживание пока идёт в одиночной игре
-    public class Appliance : MonoBehaviour, IApplianceSource, IHouseSwitch, IPowerConsumer, IServicedFurniture {
+    // Работает ли она, решает хост, второй игрок только показывает
+    public class Appliance : MonoBehaviour, IApplianceSource, IHouseSwitch, IPowerConsumer, IServicedFurniture, ISharedBuilding {
         private const float CheckInterval = 0.5f;
 
         [Header("Климат, единицы как в IClimateSource")]
@@ -82,6 +82,20 @@ namespace Survival {
 
         // Есть ли работа помимо тока: топливо и холод в комнате у печки
         protected virtual bool CanWork => true;
+        protected bool IsHost { get; private set; }
+
+        public virtual void Write(SharedWriter writer) {
+            writer.Write(IsOn);
+            writer.Write(IsWorking);
+            writer.Write(_hasPower);
+        }
+
+        public virtual void Read(SharedReader reader) {
+            IsOn = reader.ReadBoolean();
+            IsWorking = reader.ReadBoolean();
+            _hasPower = reader.ReadBoolean();
+            Show();
+        }
 
         public void Switch() {
             IsOn = !IsOn;
@@ -89,6 +103,7 @@ namespace Survival {
         }
 
         protected virtual void Awake() {
+            IsHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _grid = GetComponent<GridObject>();
             _target = GetComponent<CommandTarget>();
             _switches = new IHouseSwitch[] { this };
@@ -108,11 +123,13 @@ namespace Survival {
         protected virtual void OnEnable() {
             ActiveObjects<IClimateSource>.Add(this);
             ActiveObjects<IPowerConsumer>.Add(this);
+            ActiveObjects<ISharedBuilding>.Add(this);
         }
 
         protected virtual void OnDisable() {
             ActiveObjects<IClimateSource>.Remove(this);
             ActiveObjects<IPowerConsumer>.Remove(this);
+            ActiveObjects<ISharedBuilding>.Remove(this);
         }
 
         protected virtual void Update() {
@@ -127,8 +144,15 @@ namespace Survival {
 
         protected void Refresh() {
             _nextCheckTime = Time.time + CheckInterval;
-            _hasPower = _load <= 0f || Home.HasPower(Cell);
-            IsWorking = IsOn && _hasPower && CanWork;
+            if (IsHost) {
+                _hasPower = _load <= 0f || Home.HasPower(Cell);
+                IsWorking = IsOn && _hasPower && CanWork;
+            }
+
+            Show();
+        }
+
+        private void Show() {
             Sprite sprite = IsWorking && _onSprites.Length > 0 ? _onSprites[0] : _offSprite;
             if (sprite != null && (!IsWorking || _onSprites.Length < 2)) {
                 _view.sprite = sprite;

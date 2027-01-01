@@ -7,7 +7,7 @@ using Random = System.Random;
 
 namespace Survival {
     // Гасит городские станции по расписанию. Всё остальное (лампы, розетки, батареи, линзы) узнаёт об этом из DistrictUtilities.
-    // По сети не передаётся: сгенерированный город открыт только в одиночной игре
+    // Расписание составляет и исполняет хост. Второй игрок получает его целиком и сам гасит те же сети и показывает те же строки
     public class CityDecayService : ICityDecayService, IUpdatable {
         private const float CheckInterval = 0.5f, HoursInDay = 24f;
 
@@ -21,6 +21,7 @@ namespace Survival {
         private readonly INotificationsService _notifications;
         private readonly DistrictUtilities _utilities;
         private readonly GameClock _clock;
+        private readonly IPlayerService _player;
 
         // В порядке наступления, прошедшие удаляются
         private readonly List<PlannedStep> _steps = new();
@@ -34,17 +35,23 @@ namespace Survival {
         public event Action<CityDecayStep> Happened;
 
         // utilities == null на нарисованной карте: сетей там нет, и отмирать нечему
-        public CityDecayService(CityDecayConfig config, IUpdateService update, INotificationsService notifications, GameClock clock, DistrictUtilities utilities, int seed) {
+        public CityDecayService(CityDecayConfig config, IUpdateService update, INotificationsService notifications, GameClock clock, DistrictUtilities utilities, int seed, IPlayerService player,
+            ISharingService sharing) {
             _config = config;
             _update = update;
             _notifications = notifications;
             _clock = clock;
             _utilities = utilities;
+            _player = player;
             if (utilities == null) {
                 return;
             }
 
-            Plan(new Random(seed));
+            if (_player.IsHost) {
+                Plan(new Random(seed));
+            }
+
+            sharing.Share("city decay", Write, Read, 0.2f);
             _update.Register(this);
         }
 
@@ -57,12 +64,14 @@ namespace Survival {
 
             _nextCheckTime = Time.unscaledTime + CheckInterval;
             float now = _clock.Hours;
-            EndOutages(now);
-            while (_steps.Count > 0 && _steps[0].Hour <= now) {
-                PlannedStep step = _steps[0];
-                _steps.RemoveAt(0);
-                _upcoming.RemoveAt(0);
-                Happen(step, now);
+            if (_player.IsHost) {
+                EndOutages(now);
+                while (_steps.Count > 0 && _steps[0].Hour <= now) {
+                    PlannedStep step = _steps[0];
+                    _steps.RemoveAt(0);
+                    _upcoming.RemoveAt(0);
+                    Happen(step, now);
+                }
             }
 
             foreach (PlannedStep step in _steps) {
@@ -80,14 +89,77 @@ namespace Survival {
         private void Plan(Random random) {
             foreach (CityDecayEvent item in _config.Events) {
                 float shift = ((float)random.NextDouble() * 2f - 1f) * _config.SpreadHours;
-                _steps.Add(new PlannedStep {
-                    Hour = (item.Day - 1) * HoursInDay + item.Hour + shift, OutageHours = item.OutageHours,
-                    Shown = new CityDecayStep { Kind = item.Kind, IsOutage = item.OutageHours > 0f }
-                });
+                _steps.Add(CreateStep(item.Kind, (item.Day - 1) * HoursInDay + item.Hour + shift, item.OutageHours));
             }
 
             _steps.Sort((a, b) => a.Hour.CompareTo(b.Hour));
             _upcoming.AddRange(_steps.Select(s => s.Shown));
+        }
+
+        private static PlannedStep CreateStep(NetworkKind kind, float hour, float outageHours) {
+            return new PlannedStep { Hour = hour, OutageHours = outageHours, Shown = new CityDecayStep { Kind = kind, IsOutage = outageHours > 0f } };
+        }
+
+        private void Write(SharedWriter writer) {
+            writer.Write((byte)_steps.Count);
+            foreach (PlannedStep step in _steps) {
+                writer.Write((byte)step.Shown.Kind);
+                writer.Write(step.Hour);
+                writer.Write(step.OutageHours);
+            }
+
+            writer.Write((byte)_outagesUntil.Count);
+            foreach ((NetworkKind kind, float until) in _outagesUntil) {
+                writer.Write((byte)kind);
+                writer.Write(until);
+            }
+
+            writer.Write((byte)_ended.Count);
+            foreach (NetworkKind kind in _ended) {
+                writer.Write((byte)kind);
+            }
+        }
+
+        private void Read(SharedReader reader) {
+            ReadSteps(reader);
+            Dictionary<NetworkKind, float> outages = new();
+            for (int count = reader.ReadByte(); count > 0; count--) {
+                outages[(NetworkKind)reader.ReadByte()] = reader.ReadSingle();
+            }
+
+            List<NetworkKind> ended = new();
+            for (int count = reader.ReadByte(); count > 0; count--) {
+                ended.Add((NetworkKind)reader.ReadByte());
+            }
+
+            List<NetworkKind> back = _outagesUntil.Keys.Where(k => !outages.ContainsKey(k) && !ended.Contains(k)).ToList();
+            List<NetworkKind> off = outages.Keys.Where(k => !_outagesUntil.ContainsKey(k)).ToList(), gone = ended.Where(k => !_ended.Contains(k)).ToList();
+            _outagesUntil.Clear();
+            foreach ((NetworkKind kind, float until) in outages) {
+                _outagesUntil[kind] = until;
+            }
+
+            _ended.UnionWith(ended);
+            back.ForEach(Restore);
+            off.ForEach(k => Stop(new CityDecayStep { Kind = k, IsOutage = true }));
+            gone.ForEach(k => Stop(new CityDecayStep { Kind = k }));
+        }
+
+        // Уже показанные предупреждения остаются у своих шагов
+        private void ReadSteps(SharedReader reader) {
+            List<PlannedStep> known = new(_steps);
+            _steps.Clear();
+            _upcoming.Clear();
+            for (int count = reader.ReadByte(); count > 0; count--) {
+                PlannedStep step = CreateStep((NetworkKind)reader.ReadByte(), reader.ReadSingle(), reader.ReadSingle());
+                PlannedStep same = known.Find(s => s.Shown.Kind == step.Shown.Kind && Mathf.Approximately(s.Hour, step.Hour)) ?? step;
+                known.Remove(same);
+                same.Shown.HoursLeft = same.Hour - _clock.Hours;
+                _steps.Add(same);
+                _upcoming.Add(same.Shown);
+            }
+
+            known.ForEach(s => Remove(s.Warning));
         }
 
         private void Happen(PlannedStep step, float now) {
@@ -111,24 +183,32 @@ namespace Survival {
                 _ended.Add(kind);
             }
 
-            SetSupplied(kind, false);
-            ForgetAlarm(kind);
-            _alarms[kind] = Notify(NotificationType.Alarm, GetHappenedText(step.Shown), GetHint(kind, step.Shown.IsOutage));
-            Happened?.Invoke(step.Shown);
+            Stop(step.Shown);
+        }
+
+        private void Stop(CityDecayStep step) {
+            SetSupplied(step.Kind, false);
+            ForgetAlarm(step.Kind);
+            _alarms[step.Kind] = Notify(NotificationType.Alarm, GetHappenedText(step), GetHint(step.Kind, step.IsOutage));
+            Happened?.Invoke(step);
         }
 
         private void EndOutages(float now) {
             foreach (NetworkKind kind in _outagesUntil.Where(o => o.Value <= now).Select(o => o.Key).ToList()) {
                 _outagesUntil.Remove(kind);
-                SetSupplied(kind, true);
-                ForgetAlarm(kind);
-                Notify(NotificationType.Info, Localization.Get(kind switch {
-                    NetworkKind.LowVoltage => "Ток снова есть. Надолго ли?",
-                    NetworkKind.ColdWater => "Вода снова течёт из кранов",
-                    NetworkKind.Gas => "Газ снова идёт",
-                    _ => "Батареи снова теплеют"
-                }), "Это ненадолго: запаситесь, пока есть");
+                Restore(kind);
             }
+        }
+
+        private void Restore(NetworkKind kind) {
+            SetSupplied(kind, true);
+            ForgetAlarm(kind);
+            Notify(NotificationType.Info, Localization.Get(kind switch {
+                NetworkKind.LowVoltage => "Ток снова есть. Надолго ли?",
+                NetworkKind.ColdWater => "Вода снова течёт из кранов",
+                NetworkKind.Gas => "Газ снова идёт",
+                _ => "Батареи снова теплеют"
+            }), "Это ненадолго: запаситесь, пока есть");
         }
 
         private void SetSupplied(NetworkKind kind, bool isSupplied) {

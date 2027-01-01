@@ -34,5 +34,13 @@ public class SwitchPanel : Selectable {
         Switches = switches;
     }
 
+    private void OnEnable() {
+        ActiveObjects<SwitchPanel>.Add(this);
+    }
+
+    private void OnDisable() {
+        ActiveObjects<SwitchPanel>.Remove(this);
+    }
+
     public override object GetData(Race race) => new InfoDataCombined { MainInfoData = _info, Switches = Switches };
 }

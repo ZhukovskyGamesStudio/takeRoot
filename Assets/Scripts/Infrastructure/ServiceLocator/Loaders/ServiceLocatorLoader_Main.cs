@@ -80,7 +80,7 @@ public class ServiceLocatorLoader_Main {
             _services.Single<IInputService>(), _services.Single<INetworkService>()));
         _services.RegisterSingle<ITimeScaleService>(new TimeScaleService(_services.Single<IConfigsProvider>(), _services.Single<INetworkService>(), _services.Single<IPartnerService>(), _services.Single<ISharingService>()));
         _services.RegisterSingle<IIngameTimeService>(new IngameTimeService(
-            _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<INetworkService>()));
+            _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<INetworkService>(), _services.Single<ISharingService>()));
         
         DistrictBuilder district = BuildDistrict();
         _mapFromSceneObjects.CreateMap(district?.Walls);
@@ -100,7 +100,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<IExplorationService>(new ExplorationService(_services.Single<INetworkService>(),
             _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<IConfigsProvider>(), sharing));
         _services.RegisterSingle<IHouseSwitchService>(new HouseSwitchService(_services.Single<INetworkService>(),
-            _services.Single<ISettlersService>(), _services.Single<IGridService>()));
+            _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<ISharingService>()));
         _services.RegisterSingle<IJobCommandsInputHandlerService>(new JobCommandsInputHandlerService(_services.Single<IInputService>(),
             _services.Single<IPhysicsService>(), _services.Single<IUpdateService>(),_services.Single<INetworkService>(),
             _services.Single<IExplorationService>()));

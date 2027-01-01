@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Кран на трубе: вводной у водомера, перед котлом или у прибора
-public class WaterValve : IHouseSwitch {
+public class WaterValve : IHouseToggle {
     private readonly HouseWater _water;
     private readonly ValveType _type;
     private readonly bool _hasHot;

@@ -4,7 +4,7 @@ using LevelGeneration;
 using UnityEngine;
 
 namespace Survival {
-    // По сети не передаётся: дома с током есть только в сгенерированном городе, а он пока открыт в одиночной игре
+    // Второй игрок считает сам: проводка, рубильники, генераторы и баки у обоих в одном состоянии
     public class HomeGridService : IHomeGridService {
         // Длина провода от постройки во дворе до стены дома
         private const int CableLength = 4;

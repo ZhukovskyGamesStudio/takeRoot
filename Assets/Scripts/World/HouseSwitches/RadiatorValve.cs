@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Survival {
     // Вентиль на батарее: роботам в комнате с горячей батареей жарко
-    public class RadiatorValve : IHouseSwitch {
+    public class RadiatorValve : IHouseToggle {
         private readonly IReadOnlyReactiveProperty<bool> _supply;
 
         public Vector2Int Place { get; }

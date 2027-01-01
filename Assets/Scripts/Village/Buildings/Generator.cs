@@ -19,7 +19,7 @@ namespace Survival {
                 Feed(IsWorking);
             }
 
-            if (Time.time >= _nextLoadTime) {
+            if (IsHost && Time.time >= _nextLoadTime) {
                 _nextLoadTime = Time.time + LoadInterval;
                 _load = Home.GetLoad(Home.FindHouse(Cell));
             }

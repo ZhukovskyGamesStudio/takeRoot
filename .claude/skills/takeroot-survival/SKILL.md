@@ -13,7 +13,7 @@ description: >-
 
 > Замысел и решения Гоши — в `Docs/survival-design.md`. Здесь только то, на чём спотыкаются в коде.
 
-Сервисы собирает `SurvivalLoader` в конце `ServiceLocatorLoader_Main`, части — `MoodLoader` и `DangerLoader`. Настройки: `Resources/Configs/Survival/*.asset` через `IConfigsProvider.Get<MoodConfig>()`. Работает только в соло: по сети состояние этих систем **не передаётся**.
+Сервисы собирает `SurvivalLoader` в конце `ServiceLocatorLoader_Main`, части — `MoodLoader` и `DangerLoader`. Настройки: `Resources/Configs/Survival/*.asset` через `IConfigsProvider.Get<MoodConfig>()`. Вдвоём считает хост, второй игрок получает состояние через `ISharingService` и сам поднимает те же события: новая величина, которую видно игроку, должна попасть в `Share` своего сервиса.
 
 Где что лежит (каждая папка — своя часть кода): `Climate/` погода и тепло; `Mood/` настроение, характеры, болезни, приоритеты работ; `Danger/` медведь, толпы, аномалии, тревога; `Village/` печки и приборы, новые поселенцы, цели, решения; `Colony/Loot` и `Colony/Doors` обыск и двери; `Behavior/Behaviors/Behavior_Shelter` укрытие; `UI/Survival` окна.
 
