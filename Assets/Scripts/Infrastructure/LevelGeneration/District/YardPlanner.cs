@@ -143,6 +143,9 @@ namespace LevelGeneration {
                 return;
             }
 
+            // Цветник сразу за отмосткой. Между ней и дорожкой тесно, и оградка с изгородью подняты к цветнику
+            int apron = _plan.GetApronDepth(house), bed = Mathf.Max(2, apron + 1);
+            float lift = apron > 0 ? 0.4f : 0f;
             int strip = FurnitureShapes.Get(FurnitureType.FlowerStrip).Width, bush = FurnitureShapes.Get(FurnitureType.Bush).Width;
             if (to - from < minWidth || !_random.Chance(keptChance)) {
                 return;
@@ -153,7 +156,7 @@ namespace LevelGeneration {
             bool isFlowers = fence >= 0 || to - from < shortestHedge || _random.Chance(0.5f);
             if (fence >= 0) {
                 // Цветник ровно за оградкой
-                (from, to) = AddLowFence(from, to, house.Area.yMin - 3, fence);
+                (from, to) = AddLowFence(from, to, house.Area.yMin - 1 - bed, fence, lift);
             }
 
             int count = (to - from) / strip, left = from + (to - from - count * strip) / 2, last = -1;
@@ -161,12 +164,14 @@ namespace LevelGeneration {
                 int x = left + i * strip;
                 if (isFlowers) {
                     int view = Enumerable.Range(0, FlowerStrips).Where(v => v != last).OrderBy(_ => _random.Next()).First();
-                    FurniturePlan item = new() { Type = FurnitureType.FlowerStrip, Position = new Vector2Int(x, house.Area.yMin - 2), View = last = view, IsMirrored = _random.Chance(0.5f) };
+                    FurniturePlan item = new() { Type = FurnitureType.FlowerStrip, Position = new Vector2Int(x, house.Area.yMin - bed), View = last = view, IsMirrored = _random.Chance(0.5f) };
                     if (IsFree(item.Footprint) && !_plan.IsTouchingPavilion(item.Drawn)) {
                         _plan.AddObject(item);
                     }
                 } else if (x + bush <= to) {
-                    TryAdd(FurnitureType.Bush, x, house.Area.yMin - 3);
+                    if (TryAdd(FurnitureType.Bush, x, house.Area.yMin - 1 - bed)) {
+                        _plan.Objects[^1].Lift = lift;
+                    }
                 }
             }
         }
@@ -175,7 +180,7 @@ namespace LevelGeneration {
         private int ChooseFence(PlacedHouse house) => house.Plan.IsApartments && _random.Chance(0.5f) ? _random.Next(LowFences.Length) : -1;
 
         // Звенья и столбик, который закрывает ряд справа
-        private (int from, int to) AddLowFence(int from, int to, int y, int color) {
+        private (int from, int to) AddLowFence(int from, int to, int y, int color, float lift) {
             int link = FurnitureShapes.Get(LowFences[color]).Width, count = (to - from - 1) / link;
             // Клумбы по три клетки, звенья по четыре: при таком остатке цветник вышел бы сдвинутым вбок
             count -= count % 3 == 1 ? 1 : 0;
@@ -186,24 +191,26 @@ namespace LevelGeneration {
             }
 
             for (int i = 0; i < count; i++) {
-                _plan.AddObject(new FurniturePlan { Type = LowFences[color], Position = new Vector2Int(left + i * link, y), View = i });
+                _plan.AddObject(new FurniturePlan { Type = LowFences[color], Position = new Vector2Int(left + i * link, y), View = i, Lift = lift });
             }
 
-            _plan.AddObject(new FurniturePlan { Type = FurnitureType.LowFenceEnd, Position = new Vector2Int(left + count * link, y), View = color });
+            _plan.AddObject(new FurniturePlan { Type = FurnitureType.LowFenceEnd, Position = new Vector2Int(left + count * link, y), View = color, Lift = lift });
             return (area.xMin, area.xMax - 1);
         }
 
         // Лавочка сбоку от тамбура, лицом к дорожке. Изгородь только со стороны подъездов: у глухой стены её никто не стрижёт
         private void AddSideEntrances(PlacedHouse house) {
-            const int benchDistance = 3, wallDistance = 3;
+            const int benchDistance = 3;
+            // Перед отмосткой, а без неё в клетке от стены
+            int apron = _plan.GetApronDepth(house), wallDistance = Mathf.Max(3, apron + 2);
             List<RectInt> blocks = house.Plan.GetBlocks();
             foreach (RectInt porch in blocks.Skip(1)) {
                 int x = house.Plan.Entrances == Side.West ? porch.xMin - benchDistance : porch.xMax + benchDistance - 3;
-                TryAdd(FurnitureType.Bench, x + house.Position.x, porch.yMin + house.Position.y);
+                TryAddOnApron(FurnitureType.Bench, x + house.Position.x, porch.yMin + house.Position.y);
             }
 
             RectInt main = new(blocks[0].position + house.Position, blocks[0].size);
-            foreach (int x in new[] { house.Plan.Entrances == Side.West ? main.xMin - wallDistance - 1 : main.xMax + 1 }) {
+            foreach (int x in new[] { house.Plan.Entrances == Side.West ? main.xMin - wallDistance - 1 : main.xMax + wallDistance - 2 }) {
                 // Короче восьми метров изгородь выглядит забытым ковриком
                 const int hedgeGap = 5, shortest = 8;
                 int bush = FurnitureShapes.Get(FurnitureType.Bush).Depth, away = x < main.xMin ? -1 : 1;
@@ -694,7 +701,7 @@ namespace LevelGeneration {
                 bool isWest = house.Street == Side.West;
                 int mailbox = isWest ? house.Plot.xMin + toHedge : house.Plot.xMax - 1 - toHedge;
                 // Ниже дорожки уже участок соседа — значит, над ней
-                int row = area.yMin - belowPath > house.Plot.yMin ? area.yMin - belowPath : area.yMin - 1;
+                int row = area.yMin - belowPath > house.Plot.yMin ? area.yMin - belowPath : area.yMin - 1 - _plan.GetApronDepth(house);
                 TryAdd(FurnitureType.Mailbox, mailbox, row);
                 if (_random.Chance(0.4f)) {
                     TryAdd(FurnitureType.GarbageBin, isWest ? mailbox + toBin : mailbox - toBin - 1, row);
@@ -729,7 +736,7 @@ namespace LevelGeneration {
             // Ящик у входа в мастерскую
             PassagePlan workshop = house.Plan.Passages.FirstOrDefault(p => p.IsEntrance && house.Plan.IsWorkshopEntrance(p));
             if (workshop != null && _random.Chance(0.7f)) {
-                TryAdd(FurnitureType.HumanCrate, house.Position.x + workshop.Area.xMax + 1, house.Area.yMin - 1);
+                TryAdd(FurnitureType.HumanCrate, house.Position.x + workshop.Area.xMax + 1, house.Area.yMin - 1 - _plan.GetApronDepth(house));
             }
         }
 
@@ -737,7 +744,7 @@ namespace LevelGeneration {
             float chance = house.Yard switch { YardCharacter.Flowers => 0.9f, YardCharacter.Family => 0.4f, _ => 0f };
             foreach (WindowPlan window in house.Plan.Windows.Where(w => w.IsSeenFromOutside && w.Position.y + house.Position.y == GetFacade(house, w.Position.x))) {
                 if (_random.Chance(chance)) {
-                    TryAdd(FurnitureType.FlowerBed, house.Position.x + window.Position.x + _random.Range(-1, 1), house.Position.y + window.Position.y - 1);
+                    TryAdd(FurnitureType.FlowerBed, house.Position.x + window.Position.x + _random.Range(-1, 1), house.Position.y + window.Position.y - 1 - _plan.GetApronDepth(house));
                 }
             }
         }
@@ -773,7 +780,7 @@ namespace LevelGeneration {
             for (int i = 0; i < Attempts && windows.Count > 0; i++) {
                 WindowPlan window = _random.Pick(windows);
                 int x = house.Position.x + window.Position.x + (WindowPlan.Width - shape.Width) / 2;
-                if (TryAdd(FurnitureType.Bench, x, house.Position.y + window.Position.y - 1)) {
+                if (TryAdd(FurnitureType.Bench, x, house.Position.y + window.Position.y - 1 - _plan.GetApronDepth(house))) {
                     return;
                 }
             }
@@ -793,7 +800,7 @@ namespace LevelGeneration {
                     }
 
                     // У дома на самой улице куст перекрыл бы обочину
-                    int y = GetFacade(house, column) - bush.Depth - _random.Range(0, 1);
+                    int y = GetFacade(house, column) - bush.Depth - _plan.GetApronDepth(house) - _random.Range(0, 1);
                     if (y >= house.Plot.yMin && !IsNearBench(house.Position.x + column, y)) {
                         TryAdd(FurnitureType.Bush, house.Position.x + column, y);
                     }
@@ -801,10 +808,10 @@ namespace LevelGeneration {
             }
         }
 
-        private static RectInt GetBackYard(PlacedHouse house) {
+        private RectInt GetBackYard(PlacedHouse house) {
             RectInt plot = house.Plot;
             int bottom = house.IsStreetOnNorth ? plot.yMin + 1 : house.Area.yMax + HiddenBehindHouse + house.Lift;
-            int top = house.IsStreetOnNorth ? house.Area.yMin - 2 : plot.yMax - 1;
+            int top = house.IsStreetOnNorth ? house.Area.yMin - 2 - _plan.GetApronDepth(house) : plot.yMax - 1;
             return new RectInt(plot.xMin + 2, bottom, plot.width - 4, Mathf.Max(0, top - bottom));
         }
 
@@ -951,20 +958,20 @@ namespace LevelGeneration {
         private const int DoorGap = 2;
 
         private void TryAddNearWall(PlacedHouse house, params FurnitureType[] group) {
-            int width = group.Sum(t => FurnitureShapes.Get(t).Width);
+            int width = group.Sum(t => FurnitureShapes.Get(t).Width), apron = _plan.GetApronDepth(house);
             for (int i = 0; i < Attempts; i++) {
                 int x = _random.Range(0, house.Plan.Size.x - width);
                 int wall = GetFacade(house, x);
                 bool isStraight = GetFacade(house, x + width - 1) == wall;
                 bool isUnderWindow = house.Plan.Windows.Any(w => w.Position.x < x + width && x < w.Position.x + WindowPlan.Width && w.Position.y + house.Position.y == wall);
                 bool isByDoor = house.Plan.Passages.Any(p => p.IsEntrance && p.Area.xMin - DoorGap < x + width && x < p.Area.xMax + DoorGap && p.Area.y + house.Position.y == wall);
-                if (!isStraight || isUnderWindow || isByDoor || !IsFree(new RectInt(house.Position.x + x - 1, wall - 1, width + 2, 1))) {
+                if (!isStraight || isUnderWindow || isByDoor || !IsFree(new RectInt(house.Position.x + x - 1, wall - 1 - apron, width + 2, 1))) {
                     continue;
                 }
 
                 int start = house.Position.x + x;
                 foreach (FurnitureType type in group) {
-                    TryAdd(type, start, wall - 1);
+                    TryAdd(type, start, wall - 1 - apron);
                     start += FurnitureShapes.Get(type).Width;
                 }
 
@@ -980,9 +987,14 @@ namespace LevelGeneration {
 
         private bool IsFree(RectInt area) => _plan.IsFree(area);
 
-        private bool TryAdd(FurnitureType type, int x, int y, int view = 0) {
+        private bool TryAdd(FurnitureType type, int x, int y, int view = 0) => TryAdd(type, x, y, view, IsFree);
+
+        // Лавка у тамбура стоит прямо на отмостке
+        private void TryAddOnApron(FurnitureType type, int x, int y) => TryAdd(type, x, y, 0, a => a.GetCells().All(c => _plan.IsFree(c) || _plan.ApronCells.Contains(c) && _plan.IsWalkable(c) && !_plan.Paths.Contains(c)));
+
+        private bool TryAdd(FurnitureType type, int x, int y, int view, Func<RectInt, bool> isFree) {
             FurniturePlan item = new() { Type = type, Position = new Vector2Int(x, y), View = view };
-            if (!IsFree(item.Footprint) || IsBehindRoof(item.Footprint) || _plan.IsTouchingPavilion(item.Drawn) || type == FurnitureType.Bush && _plan.IsBreakingHedge(item.Position)) {
+            if (!isFree(item.Footprint) || IsBehindRoof(item.Footprint) || _plan.IsTouchingPavilion(item.Drawn) || type == FurnitureType.Bush && _plan.IsBreakingHedge(item.Position)) {
                 return false;
             }
 

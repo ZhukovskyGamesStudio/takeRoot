@@ -176,12 +176,14 @@ namespace LevelGeneration {
         }
 
         // Тень на земле и трава у цоколя: без них дом похож на наклейку
-        public void SetOnGround(PlacedHouse house) {
+        public void SetOnGround(PlacedHouse house, bool hasApron) {
             AddSideShadows(house);
             foreach (RectInt block in house.Plan.GetBlocks()) {
                 RectInt area = new(block.position + house.Position, block.size);
                 AddShadow(_config.FrontShadow, new Vector2(area.xMin - 0.5f, area.yMin - 0.5f), new Vector2(area.width, 0f));
                 float density = house.Yard == YardCharacter.Neglected ? 0.8f : 0.3f;
+                // Из шва у цоколя пробивается редко
+                density *= hasApron ? 0.2f : 1f;
                 for (int x = area.xMin; x < area.xMax; x++) {
                     bool isDoor = house.Plan.Passages.Any(p => p.IsEntrance && x >= house.Position.x + p.Area.xMin - 1 && x <= house.Position.x + p.Area.xMax);
                     // Дверцы щита открываются до самой земли
