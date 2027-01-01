@@ -16,8 +16,7 @@ namespace Survival {
         public void Tell(string hint, NotificationType type, string text, params object[] values) => TellAt(null, hint, type, text, values);
 
         public void TellAt(Vector2? place, string hint, NotificationType type, string text, params object[] values) {
-            string message = values.Length == 0 ? Localization.Get(text) : Localization.Get(text, values);
-            _notifications.Show(type, message, place, hint == null ? null : Localization.Get(hint));
+            _notifications.Show(type, Phrase.Of(text, values), place, hint);
         }
     }
 }

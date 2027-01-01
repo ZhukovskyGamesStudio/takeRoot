@@ -18,10 +18,10 @@ namespace Survival {
         public bool CanOffer() => _weather.Season.Value == Season.Winter && _effects.HasBatteries && _colony.FindBedroom(Race.Plants) != null && _effects.CountStored(Fuels) >= _config.FuelPortion;
 
         public SurvivalDialog Create() => new() {
-            Title = Localization.Get("Спор об угле"),
-            Text = Localization.Get("Ночью сильно похолодает. На складе топлива: {0}, и одну охапку ({1}) можно сжечь прямо сейчас. Вопрос — для кого.\n\nРастения: без жаркой печки мы простынем.\nРоботы: без тока мы встанем посреди двора.",
+            Title = Phrase.Of("Спор об угле"),
+            Text = Phrase.Of("Ночью сильно похолодает. На складе топлива: {0}, и одну охапку ({1}) можно сжечь прямо сейчас. Вопрос — для кого.\n\nРастения: без жаркой печки мы простынем.\nРоботы: без тока мы встанем посреди двора.",
                 _effects.CountStored(Fuels), _config.FuelPortion),
-            Answers = new[] { Localization.Get("В печку"), Localization.Get("В генератор"), Localization.Get("Поровну"), Localization.Get("Поберечь") },
+            Answers = new Phrase[] { Phrase.Of("В печку"), Phrase.Of("В генератор"), Phrase.Of("Поровну"), Phrase.Of("Поберечь") },
             OnAnswer = Apply
         };
 

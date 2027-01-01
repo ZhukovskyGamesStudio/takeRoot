@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using TMPro;
-using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -26,7 +25,16 @@ public class PrepareGamePanel : MonoBehaviour {
     [SerializeField]
     private NetworkDataHolder _networkDataHolder;
 
+    private const string NoConnection = "Не получилось подключиться, проверьте код";
+    private static readonly Vector2 NoticeSize = new(900f, 40f), NoticePosition = new(0f, -90f);
+
     private State _state = State.Choosing;
+    private bool _isConnecting;
+
+    public ChooseRacePanel RacePanel => _chooseRacePanel;
+
+    // Игрок создал сервер или входит на чужой
+    public bool IsInLobby => _state != State.Choosing;
 
     private string _serverCode;
 
@@ -68,6 +76,8 @@ public class PrepareGamePanel : MonoBehaviour {
 
     private void StopJoining() {
         _state = State.Choosing;
+        _isConnecting = false;
+        MenuEntryPoint.Instance.Notice.Hide();
         _animation.Play(_stopJoin.name);
         NetworkManager.Singleton.Shutdown();
         SteamSessionService.Instance?.LeaveLobby();
@@ -98,7 +108,6 @@ public class PrepareGamePanel : MonoBehaviour {
         SpawnDataHolder();
     }
 
-    [ServerRpc]
     private void SpawnDataHolder() {
         if (FindAnyObjectByType<NetworkDataHolder>() == null) {
             NetworkManager.Singleton.SpawnManager.InstantiateAndSpawn(_networkDataHolder.GetComponent<NetworkObject>());
@@ -110,28 +119,40 @@ public class PrepareGamePanel : MonoBehaviour {
         gameObject.SetActive(false);
     }
 
+    // Хост молчит или отказал: код можно ввести ещё раз
     private void Update() {
-        if (_state != State.Hosting) {
+        if (!_isConnecting || NetworkManager.Singleton.IsListening) {
             return;
         }
 
-        if (NetworkManager.Singleton.ConnectedClients.Count > 1) {
-            NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(nameof(OpenChooseRace),
-                new FastBufferWriter(1024, Allocator.Temp));
-            OpenChRc();
-        }
+        _isConnecting = false;
+        // Своя причина в квадратных скобках у самой сети, игроку она ничего не скажет
+        string reason = NetworkManager.Singleton.DisconnectReason;
+        MenuEntryPoint.Instance.Notice.Show(string.IsNullOrEmpty(reason) || reason.StartsWith("[") ? NoConnection : reason);
     }
 
-    private void OpenChooseRace(ulong senderClientId, FastBufferReader reader) {
-        // Read the data sent by the server
-        //reader.ReadValueSafe(out string receivedMessage);
-        //Debug.Log($"Received message from server: {receivedMessage}");
-        OpenChRc();
+    // Второй игрок вышел из лобби: снова показываем код
+    public void ReturnToHosting() => Return(State.Hosting, _startServer);
+
+    public void ReturnToChoice() => Return(State.Choosing, _show);
+
+    private void Return(State state, AnimationClip clip) {
+        _isConnecting = false;
+        _state = state;
+        gameObject.SetActive(true);
+        _animation.Play(clip.name);
     }
 
-    private void OpenChRc() {
-        gameObject.SetActive(false);
-        _chooseRacePanel.gameObject.SetActive(true);
+    public TextMeshProUGUI CreateNoticeText() {
+        TextMeshProUGUI text = Instantiate(_codeText, transform.parent);
+        text.name = "Notice";
+        text.raycastTarget = false;
+        text.alignment = TextAlignmentOptions.Center;
+        RectTransform place = text.rectTransform;
+        place.anchorMin = place.anchorMax = place.pivot = new Vector2(0.5f, 1f);
+        place.sizeDelta = NoticeSize;
+        place.anchoredPosition = NoticePosition;
+        return text;
     }
 
     public void Join() {
@@ -151,16 +172,23 @@ public class PrepareGamePanel : MonoBehaviour {
     }
 
     public void Client(string serverIp) {
-        NetworkBootstrap.StartClient(ConnectTarget.ForIp(serverIp));
-        NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(OpenChooseRace), OpenChooseRace);
+        Connect(ConnectTarget.ForIp(serverIp.Trim()));
     }
 
     // Entered from SteamSessionService when an accepted invite / lobby join resolves to a host
     // SteamID. Mirrors Client() but connects over the Steam transport instead of an IP.
     public void JoinViaSteam(ulong hostSteamId) {
         _state = State.Joining;
-        NetworkBootstrap.StartClient(ConnectTarget.ForSteam(hostSteamId));
-        NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(OpenChooseRace), OpenChooseRace);
+        Connect(ConnectTarget.ForSteam(hostSteamId));
+    }
+
+    private void Connect(ConnectTarget target) {
+        if (NetworkManager.Singleton.IsListening) {
+            return;
+        }
+
+        _isConnecting = NetworkBootstrap.StartClient(target);
+        MenuEntryPoint.Instance.Notice.Show(_isConnecting ? "Подключаемся..." : NoConnection, _isConnecting);
     }
 
     private enum State {

@@ -20,6 +20,9 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     // Столько рядов карты обрабатывается за один шаг
     private const int RowsInStep = 32;
 
+    private const string SharedKey = "fog";
+    private const float ShareInterval = 1f;
+
     private readonly IUpdateService _updateService;
     private readonly IInhabitantsService _inhabitants;
     private readonly IPlayerService _player;
@@ -39,11 +42,14 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly CellMask _visibleMask, _coveredMask, _clearMask, _climberMask;
     private readonly Dictionary<Race, CellMask> _openedMasks = new();
 
+    // Разведанное глазами хоста, ещё не показанное
+    private readonly List<CellMask.Row> _sharedRows = new();
+
     private float _cooldown;
     private readonly IDisposable _raceSubscription, _zoomSubscription;
 
     public FogOfWarService(FogOfWarConfig config, IUpdateService updateService, IInhabitantsService inhabitants,
-        IPlayerService player, IGridService grid, ICameraMovementService camera) {
+        IPlayerService player, IGridService grid, ICameraMovementService camera, ISharingService sharing) {
         _updateService = updateService;
         _inhabitants = inhabitants;
         _player = player;
@@ -69,6 +75,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             _openedMasks[race] = new CellMask(_config.MapRect);
         }
 
+        sharing.ShareEach(SharedKey, GetPartnerRows, (w, r) => w.Write((ushort)r.Number), WriteRow, r => new CellMask.Row { Number = r.ReadUInt16() }, ReadRow, ShareInterval);
         _grid.OnObstaclesChanged += OnObstaclesChanged;
         _work.Start(UpdateVisibleCells());
         _work.Finish();
@@ -166,15 +173,15 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         _isMapOutdated |= _wallDecors.FindNew() || _areDecorsOutdated;
         _areDecorsOutdated = false;
-        // В соло второй игрок продолжает разведку, пока играют за первого
-        if (DevFlags.IsFakeOnline) {
-            Race otherRace = _player.MyRace.Value.GetOther();
-            HashSet<Vector2Int> seenByOther = new();
-            yield return FindCellsVisibleTo(otherRace, seenByOther);
-            foreach (Vector2Int cell in seenByOther.Where(_openedCellsD[otherRace].Add)) {
-                _openedMasks[otherRace].Set(cell, true);
-            }
+        // Второй игрок продолжает разведку, пока смотрят за первого. Вдвоём хосту тоже нужно знать, что она открыла
+        Race otherRace = _player.MyRace.Value.GetOther();
+        HashSet<Vector2Int> seenByOther = new();
+        yield return FindCellsVisibleTo(otherRace, seenByOther);
+        foreach (Vector2Int cell in seenByOther.Where(_openedCellsD[otherRace].Add)) {
+            _openedMasks[otherRace].Set(cell, true);
         }
+
+        OpenSharedCells();
 
         HashSet<Vector2Int> visible = new();
         yield return FindCellsVisibleTo(_player.MyRace.Value, visible);
@@ -195,6 +202,31 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
 
         yield return null;
         yield return Redraw();
+    }
+
+    // Поселенцы у второго игрока ходят не совсем так же, и без хоста разведанное понемногу разошлось бы
+    private IEnumerable<CellMask.Row> GetPartnerRows() => _openedMasks[_player.MyRace.Value.GetOther()].UsedRows;
+
+    private static void WriteRow(SharedWriter writer, CellMask.Row row) {
+        writer.Write(row.Cells.Length);
+        writer.Write(row.Cells);
+    }
+
+    private void ReadRow(SharedReader reader, CellMask.Row row) {
+        row.Cells = reader.ReadBytes(reader.ReadInt32());
+        _sharedRows.Add(row);
+    }
+
+    // Не сразу при получении: перерисовка идёт несколько кадров и не заметила бы новых клеток
+    private void OpenSharedCells() {
+        CellMask opened = _openedMasks[_player.MyRace.Value];
+        foreach (Vector2Int cell in _sharedRows.SelectMany(opened.GetCells).Where(_openedCells.Add)) {
+            opened.Set(cell, true);
+            _walls.OutdateNear(cell);
+            _isExploredOutdated = _isRedrawNeeded = true;
+        }
+
+        _sharedRows.Clear();
     }
 
     private IEnumerator FindCellsVisibleTo(Race race, HashSet<Vector2Int> visible) {

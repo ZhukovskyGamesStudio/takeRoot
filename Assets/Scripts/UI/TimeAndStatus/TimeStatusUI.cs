@@ -38,7 +38,6 @@ public class TimeStatusUI : NetworkBehaviour {
 
         _playerSwitch = ServiceLocator.Container.Single<IPlayerSwitchService>();
         _friendButton.onClick.AddListener(JumpToFriend);
-        _switchPlayerText.gameObject.SetActive(_playerSwitch.CanSwitch);
         _storeyView.Init(ServiceLocator.Container.Single<IStoreySwitchService>());
         ServiceLocator.Container.Single<INetworkService>().MyRace.Subscribe(OnRaceChanged).AddTo(this);
     }
@@ -53,6 +52,9 @@ public class TimeStatusUI : NetworkBehaviour {
     }
 
     private void Update() {
+        // Вдвоём переключаться не на кого, а если второй вышел, его раса достаётся хосту
+        _switchPlayerText.gameObject.SetActive(_playerSwitch.CanSwitch);
+        _friendButton.gameObject.SetActive(_playerSwitch.CanSwitch);
         var settlers = ServiceLocator.Container.Single<ISettlersService>().MySettlers(ServiceLocator.Container.Single<INetworkService>().MyRace.Value);
         if (settlers.Count == 0) {
             return;
@@ -67,11 +69,6 @@ public class TimeStatusUI : NetworkBehaviour {
     }
 
     public void JumpToFriend() {
-        if (_playerSwitch.CanSwitch) {
-            _playerSwitch.Switch();
-            return;
-        }
-
-        Debug.LogWarning("Jump to Friend not implemented");
+        _playerSwitch.Switch();
     }
 }

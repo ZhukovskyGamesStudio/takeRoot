@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Survival {
     // Раз в день-полтора ставит игроков перед выбором, если для него есть повод. Каждый случается за партию один раз.
-    // Считает только хост, по сети ни окна, ни последствия не передаются: город открыт лишь в соло
+    // Считает только хост, окно второму игроку показывает IDialogService
     public class ChoiceService : IChoiceService, IUpdatable {
         private const float Interval = 2f;
 

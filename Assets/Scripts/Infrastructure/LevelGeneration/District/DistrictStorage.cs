@@ -22,6 +22,9 @@ namespace LevelGeneration {
             });
         }
 
+        // Расчёт закончен, Take ждать не будет
+        public static bool IsPrepared(int seed, Vector2Int cell) => _request != null && _request.IsFor(seed, cell) && _request.Preparing.IsCompleted;
+
         // Ждёт, если расчёт ещё идёт. План отдаётся один раз: игра его дополняет
         public static PreparedDistrict Take(int seed, Vector2Int cell) {
             Prepare(seed, cell);

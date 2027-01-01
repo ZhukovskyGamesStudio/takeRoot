@@ -1,3 +1,4 @@
+using CodeBase.Services;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -93,7 +94,7 @@ public class CoreCanvasUi : NetworkBehaviour {
 
     public void ExitCore() {
         CursorManager.ChangeCursor(CursorType.Normal);
-        NetworkManager.Singleton.Shutdown();
+        ServiceLocator.Container.Single<IPartnerService>().Leave();
         Time.timeScale = 1f;
         UnityEngine.SceneManagement.SceneManager.LoadScene("MenuScene");
     }
