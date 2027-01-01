@@ -42,7 +42,7 @@
 заряд	charge
 прямо как в майнкрафте	just like in minecraft
 выберите постройку	select a building
-для вращения постройки\nиспользуйте клавиши R и L	use the R and L keys\nto rotate a building
+поворот (r, l)	rotate (r, l)
 построить	build
 материалы:	materials:
 показать исследование	show research
@@ -59,12 +59,9 @@
 полить\n(w)	water\n(w)
 обыскать\n(s)	search\n(s)
 исследовать\n(e)	explore\n(e)
-ПКМ: идти, атаковать, обыскать, нести, строить, работать. Инструменты справа: приказ только этому поселенцу.	RMB: move, attack, search, carry, build, work. Tools on the right: orders for this settler only.
 ! в демо-версии игра \n<color=#FF0000>не сохраняется	! in the demo the game \n<color=#FF0000>is not saved
 серп	sickle
 фермерство	farming
-выберите растения для посадки и\nвыделите область на карте	choose plants to grow and\nselect an area on the map
-удаляет растения с выбранных грядок	removes plants from the selected plots
 начать выживание!	start surviving!
 внимание!	attention!
 тут будет очень много текста	there will be a lot of text here
@@ -84,7 +81,7 @@
 Не выбрана	Not selected
 не выбрано	not selected
 Нет	None
-изучите технологию «{0}», чтобы открыть	study "{0}" to unlock
+технология: {0}	technology: {0}
 {0} шт	{0} pcs
 Ухоженность	Care
 Бодрость	Energy
@@ -114,11 +111,9 @@
 Разряжаются	Running out of charge
 Валятся с ног	Exhausted
 Нужен уход	Need care
-Нет воды: постройте кулер	No water: build a cooler
-Негде зарядиться: найдите розетку	Nowhere to charge: find a socket
-Негде зарядиться роботам: в розетках нет тока	Robots have nowhere to charge: the sockets have no power
-Негде спать: постройте горшок для растений	Nowhere to sleep: build a plant pot
-Нет склада: постройте ящик	No storage: build a box
+Негде зарядиться	Nowhere to recharge
+В розетках нет тока	No power in the sockets
+Нет склада	No storage
 На складе нет места	Storage is full
 Не хватает материалов: {0}	Not enough materials: {0}
 Не выбрано исследование	No research selected
@@ -137,9 +132,7 @@
 Дима III	Dima III
 Кирилл	Kirill
 Самодельные инструменты	Handmade tools
-открывает верстак: на нём собирают рукояти, молотки и отвёртки	unlocks the workbench for making handles, hammers and screwdrivers
 Обработка материалов	Material processing
-обработка материалов превращает найденный хлам и ресурсы в полезные детали для выживания колонии.	material processing turns the junk and resources you find into useful parts for the colony's survival.
 Продвинутые исследования	Advanced research
 Детектор артефактов	Artifact detector
 артефакт в туалете в дом справа	the artifact is in the toilet, in the house on the right
@@ -196,13 +189,13 @@
 батарея	battery
 хранит электричество на тёмный день	stores electricity for a dark day
 большой ящик	big box
-большой ящик для хранения	a big box for storage
 производит электричество из разного мусора	makes electricity out of all sorts of trash
 шкаф с книгами	bookcase
 часто между книг что-то спрятано	there is often something hidden between the books
 куст	bush
 просто куст	just a bush
 станция ухода	care station
+растениям - прополка, роботам - смазка	weeding for plants, grease for robots
 растениям нужна прополка, а роботам - смазка	plants need weeding, and robots need oiling
 ковёр	carpet
 ну, эм, ковёр	well, um, a carpet
@@ -211,7 +204,7 @@
 вешалка	coat rack
 для одежды и шляп	for clothes and hats
 кулер	water cooler
-растения сами набирают сюда воду и пьют	plants fetch water here themselves and drink it
+вода для растений	water for plants
 динамо-машина	dynamo
 превращает мотивацию в электричество	turns motivation into electricity
 дверь	door
@@ -239,7 +232,7 @@
 стол. стоит	a table. it stands
 стол. стоит. этот со скатертью	a table. it stands. this one has a tablecloth
 горшок для растений	plant pot
-кровать растения: тут оно высыпается	a plant's bed: it sleeps well in a pot
+кровать для растения	a bed for a plant
 комфортный горшок для растений	comfy plant pot
 любимым корням нужен отдых	beloved roots need rest
 опора ЛЭП	power pole
@@ -252,7 +245,7 @@
 знак. наверное, ему поклонялись, или вроде того	a sign. they probably worshipped it, or something
 знак. наверное, ему поклонялись, или вроде того. этот прилёг отдохнуть	a sign. they probably worshipped it, or something. this one lay down for a rest
 подставка для техники	device stand
-кровать робота: тут он спит вдвое быстрее	a robot's bed: it rests twice as fast here as on the floor
+кровать для робота	a bed for a robot
 комфортная подставка для техники	comfy device stand
 любимым шестерёнкам нужен отдых	beloved gears need rest
 душ	shower
@@ -264,7 +257,6 @@
 унитаз	toilet
 бррр шкибиди доп доп доп ес ес	brrr skibidi dop dop dop yes yes
 ящик	box
-ящик для хранения	a box for storage
 диван	sofa
 выглядит удобно. от него пахнет усталостью	looks comfy. smells of tiredness
 светофор	traffic light
@@ -312,14 +304,12 @@
 открыть исследования	open research
 ничего не посажено	nothing planted
 ждёт посадки	waiting to be planted
-засыхает: нужен полив	drying out: needs water
 растёт	growing
-созрело, можно собирать	ripe, ready to harvest
-выберите растение в меню фермы	pick a plant in the farming menu
+созрело	ripe
+не засеяно	nothing sown
 рост {0}%	growth {0}%
 вода {0}%	water {0}%
 электрощиток	electrical panel
-автоматы переключает поселенец: нажмите на нужный	a settler flips the breakers: click the one you need
 весь дом	whole house
 свет	lights
 розетки	sockets
@@ -332,7 +322,6 @@
 ждёт поселенца	waiting for a settler
 газовый котёл	gas boiler
 водомер	water meter
-краны перекрывает поселенец: нажмите на нужный	a settler turns the valves: click the one you need
 кран дома	house valve
 кран котла	boiler valve
 кран	tap
@@ -375,8 +364,6 @@
 теплообменник	heat exchanger
 насосы	pumps
 дверь теплового пункта	heat point door
-рубильники переключает поселенец: нажмите на нужный	a settler flips the switches: click the one you need
-задвижки перекрывает поселенец: нажмите на нужную	a settler turns the valves: click the one you need
 сети	networks
 тепло	heat
 ток 10 кВ	power 10 kV
@@ -390,11 +377,8 @@
 ГРС	Gas distribution station
 Цель достигнута: {0}	Goal reached: {0}
 Мёрзнут	Freezing
-Отведите их в тёплую комнату: печка, занавес в проём, утеплённое окно	Take them to a warm room: a stove, a curtain in the doorway, an insulated window
 Перегреваются	Overheating
-Отведите их в прохладную комнату: подвал, вентилятор, перекрытая батарея	Take them to a cool room: a basement, a fan, a radiator turned off
 Грустят	Sad
-Выберите поселенца: рядом с ним написано, чего ему не хватает	Select a settler to see what they are missing
 Цели: {0}	Goals: {0}
 на улице {0}	outdoors {0}
 Температура	Temperature
@@ -410,9 +394,8 @@
 удобно	comfortable
 растениям {0}	plants: {0}
 роботам {0}	robots: {0}
-сейчас здесь: {0}, спальных мест: {1}	here now: {0}, beds: {1}
+здесь {0}, постелей {1}	here {0}, beds {1}
 улица	outdoors
-под открытым небом	under the open sky
 подвал	basement
 этаж {0}	floor {0}
 прихожая	hallway
@@ -458,7 +441,7 @@
 грустит	sad
 в порядке	fine
 в восторге	inspired
-Пройдёт через {0} ч	Fades in {0} h
+ещё {0} ч	{0} h left
 {0}: перебои через {1}	{0}: outage in {1}
 {0}: конец через {1}	{0}: gone in {1}
 {0}: перебои в городе	{0}: city outage
@@ -466,39 +449,16 @@
 Ток	Power
 Фонари	Street lights
 Стоки	Sewage
-Роботам понадобится свой ток: генератор и зарядные места	Robots will need their own power: a generator and charging spots
-Растениям понадобится своё тепло: печка, занавес в проём, утеплённые окна	Plants will need their own heat: a stove, doorway curtains, insulated windows
-Проживём и без этого	We can live without it
-Растениям понадобится запас воды: наполните баки и кулеры	Plants will need a water supply: fill tanks and coolers
 {0} дн	{0} d
 {0} ч	{0} h
-Растениям на улице {0}	Plants outdoors: {0}
-Роботам на улице {0}	Robots outdoors: {0}
 Влажность {0} %	Humidity {0}%
 {0}, день {1} из {2}	{0}, day {1} of {2}
-Через {0} ч: {1}, {2}	In {0} h: {1}, {2}
-{0}: клик меняет сразу у всех	{0}: click to change for everyone
 и ещё {0}	and {0} more
-Уведите своих внутрь или обойдите	Take your settlers inside or go around
-Наполните кулер или пустите воду по трубам	Fill a cooler or run water through the pipes
-Нужна розетка с током или зарядное место	They need a live socket or a charging spot
-Каждому нужно своё место отдыха	Everyone needs their own place to rest
-За ними ухаживают другие поселенцы: поднимите приоритет ухода	Other settlers look after them: raise the care priority
-Кулер строится в разделе «Постройки», вкладка «быт». Растения сами его наполнят	Build a cooler from the Buildings panel, the living tab. Plants fill it themselves
-Проверьте автоматы в щите или подключите свой генератор	Check the breakers or connect your own generator
-Отметьте тёмную комнату кнопкой «исследовать» (E): там могут быть розетки	Mark a dark room with the explore button (E): there may be sockets
-Это их кровать, она во вкладке «быт»	It is their bed, find it in the living tab
-Без склада добытое лежит на полу	Without storage everything lies on the floor
-Постройте ещё один ящик	Build another crate
-Обыщите или разберите мебель, либо снесите чертёж	Search or dismantle furniture, or cancel the blueprint
-Откройте «Технологии» и выберите, что изучать	Open Technologies and pick something to study
-Что сделать	What to do
 Мысли	Thoughts
 Характер	Character
 Откуда тепло	Where the heat comes from
 Откуда влага	Where the moisture comes from
 Кто чем занят	Who does what
-4 - раньше всего, 1 - в последнюю очередь, прочерк - не делает. Левый клик больше, правый меньше	4 - first, 1 - last, dash - never. Left click raises, right click lowers
 поселенец	settler
 удобно растениям	good for plants
 удобно роботам	good for robots
@@ -513,8 +473,8 @@
 рябь	ripple
 пусто	empty
 убрать\n(g)	clean up\n(g)
-мешает закрытая дверь	a closed door is in the way
-всё заставлено, разберите то, что мешает	furniture is in the way, take it apart
+закрытая дверь	a closed door
+всё заставлено	everything is blocked
 Не дойти: {0}	Can't get there: {0}
 Не дойти до {0} из {1}: {2}	Can't reach {0} of {1}: {2}
 поленница	woodpile
@@ -553,44 +513,28 @@
 можно посадить	ready to plant
 росток	sprout
 Запасти воду	Store some water
-Без воды растения гибнут на второй день. Постройте кулер: растения сами наполнят его и будут из него пить.	Without water plants die on the second day. Build a cooler: the plants will fill it and drink from it on their own.
 построить кулер	build a cooler
 набрать воды	collect water
-Уложить растения спать	Give the plants beds
-На голой земле растения спят плохо и просыпаются не в духе. Их кровати есть в книге построек. Летом хорошо и на улице, но к осени кровати понадобятся в тёплой комнате.	Plants sleep badly on bare ground and wake up grumpy. Their beds are in the building book. In summer outdoors is fine, but by autumn the beds must be in a warm room.
 кровати для растений	beds for plants
-Вырастить новенького	Grow a newcomer
-Больше рук — больше дел за день. Семена лежат на кухнях и в кладовых. Поставьте проращиватель в тепле и на свету, посадите ромашку и поливайте: через три дня она станет поселенцем.	More hands get more done in a day. Seeds are found in kitchens and pantries. Put a germinator in a warm and bright place, plant a chamomile and water it: in three days it becomes a settler.
+Вырастить поселенца	Grow a settler
 построить проращиватель	build a germinator
 посадить семена	plant the seeds
-дождаться нового поселенца	wait for the new settler
+дождаться всхода	wait for the sprout
 Найти ток	Find power
-Разряженный робот погибает. Отметьте тёмную комнату кнопкой «исследовать» (E): там могут быть розетки. Пока в городе есть ток, роботы сами подключаются к розеткам в разведанных комнатах. Сеть скоро отключат, поэтому заранее постройте свою динамо-машину или батарею.	A drained robot dies. Mark a dark room with the explore button (E): there may be sockets. While the city still has power, robots plug into sockets in explored rooms on their own. The grid will go down soon, so build your own dynamo or battery early.
-разведать дом (E) и найти розетку с током	explore the house (E) and find a live socket
-накопить ток в динамо или батарее	store power in a dynamo or a battery
-Уложить роботов спать	Give the robots beds
-На полу робот отдыхает вдвое дольше. Поставьте кровати роботов в прохладной комнате: в жаре они перегреваются.	A robot rests twice as long on the floor. Put robot beds in a cool room: they overheat in the warmth.
+найти розетку с током	find a live socket
+накопить заряд	store charge
 кровати для роботов	beds for robots
-Починить новенького	Repair a newcomer
-В домах спят сломанные тостеры и лампы, над ними мерцает искра. Постройте ремонтный стенд у розетки или батареи, прикажите отнести на него находку и принесите детали.	Broken toasters and lamps sleep in the houses, a spark flickers above them. Build a repair stand next to a socket or a battery, order the find carried there and bring parts.
+починить находку	repair the find
 построить ремонтный стенд	build a repair stand
 починить робота	repair a robot
-Осмотреть свой дом	Look around your house
-Стены здесь не строят, поэтому сначала узнайте, какие комнаты есть: светлая у окна для растений, прохладная для роботов. Нажмите «исследовать» (E) и укажите тёмное место, шкафы обыскивают кнопкой (S).	Walls are not built here, so first learn which rooms there are: a bright one by the window for plants, a cool one for robots. Press explore (E) and point at a dark place, search cupboards with (S).
-разведать комнаты кнопкой (E)	explore the rooms with the (E) button
 Подготовиться к зиме	Prepare for winter
-Зимой на улице до −15, а город останется без тока, воды и тепла. Растения выживут только в тёплой комнате с печкой, роботам нужен свой ток. Договоритесь, кому какая комната, и сделайте запасы до двенадцатого дня.	Winter gets down to −15 outside, and the city loses power, water and heating. Plants survive only in a warm room with a stove, robots need power of their own. Agree on who gets which room and stock up before day twelve.
-кровати растений в тёплой комнате	plant beds in a warm room
-растопить свою печку	light a stove of your own
+кровати растений в тепле	plant beds in the warm
+растопить печку	light the stove
 запас топлива	fuel supply
 запас воды	water supply
 запас заряда	charge supply
 Пережить зиму	Survive the winter
-Держите печку растопленной, а растения рядом с ней. Роботам холод нравится, но их комната не должна промёрзнуть совсем. С весной всё снова пойдёт в рост.	Keep the stove burning and the plants next to it. Robots like the cold, but their room must not freeze through. In spring everything will grow again.
-дожить до весны	make it to spring
-Позже: освободить магазин	Later: take back the shop
-В магазине устроил берлогу медведь. Внутри много добра и холодная кладовая. В драке он сильнее, поэтому сначала окрепните, а потом выживайте его ловушками, приманкой, шумом и светом.	A bear made its den in the shop. There are plenty of goods and a cold storeroom inside. It wins any fight, so grow stronger first, then drive it out with traps, bait, noise and light.
-прогнать медведя насовсем	drive the bear away for good
+Прогнать медведя	Drive the bear away
 Никого не осталось	Nobody is left
 Осмотреться	Look around
 Прожито дней: {0}	Days lived: {0}
@@ -598,9 +542,9 @@
 Проращиватель	Germinator
 Ремонтный стенд	Repair stand
 Спящий робот	Sleeping robot
-Живой, но разряжен и сломан. Отнесите на ремонтный стенд, и в поселении станет на одного робота больше.	Alive, but drained and broken. Carry it to a repair stand and the settlement gains a robot.
+живой, но разряжен и сломан	alive, but drained and broken
 Засохший суккулент	Dried succulent
-Держится на последней капле. Полейте в тепле, и он проснётся. Вырастить такого из семян нельзя.	Hanging on by the last drop. Water it somewhere warm and it wakes up. It cannot be grown from seeds.
+держится на последней капле	holding on to the last drop
 Боря	Borya
 Варя	Varya
 Глаша	Glasha
@@ -651,24 +595,17 @@
 Костя	Kostya
 Лида	Lida
 Лиза	Liza
-Батареи остывают: часов через {0} отопление встанет на время	Radiators are cooling: heating stops for a while in about {0} h
-Батареи остыли, но ещё могут ожить	The radiators went cold but may come back
-Батареи снова теплеют	The radiators are warming up again
-Вода в кранах кончилась на несколько часов	The taps ran dry for a few hours
-Вода снова течёт из кранов	Water runs from the taps again
-Водопровод пересох навсегда. Остались дождь, снег и баки	The water mains ran dry for good. Only rain, snow and tanks remain
-Газ еле идёт: часов через {0} котлы в частных домах погаснут	Gas is barely flowing: house boilers die in about {0} h
-Газ кончился: котлы погасли	The gas is gone: the boilers went out
-Газ снова идёт	Gas is flowing again
-Город погас навсегда. Дальше ток только свой	The city went dark for good. From now on power is your own
-Городская подстанция гудит из последних сил: часов через {0} тока не станет навсегда. Нужен свой генератор	The city substation is on its last legs: power ends for good in about {0} h. You need your own generator
-Котельная умолкает: часов через {0} батареи остынут навсегда. Растениям нужна печка	The boiler house is falling silent: radiators go cold for good in about {0} h. Plants need a stove
-Краны хрипят: часов через {0} пропадёт вода. Долейте кулеры	The taps are wheezing: water stops in about {0} h. Top up the coolers
-Лампы мигают: часов через {0} пропадёт ток. Зарядите роботов и батареи	The lights flicker: power fails in about {0} h. Charge robots and batteries
-Напор падает: часов через {0} воды в кранах не станет навсегда. Нужен бак	Pressure is dropping: the taps die for good in about {0} h. You need a tank
-Отопление и горячая вода отключились навсегда	Heating and hot water are gone for good
-Ток пропал! Говорят, ненадолго	Power is out! Not for long, they say
-Ток снова есть. Надолго ли?	Power is back. For how long?
+Отопление встало	The heating has stopped
+Отопление снова есть	The heating is back
+Вода пропала	The water is gone
+Вода снова есть	The water is back
+Водопровод отключён навсегда	The water supply is off for good
+Газ кончился	The gas has run out
+Газ снова есть	The gas is back
+Ток отключён навсегда	The power is off for good
+Отопление отключено навсегда	The heating is off for good
+Ток пропал	The power is out
+Ток снова есть	The power is back
 вместе	together
 вода в тазу	water in the basin
 вода замёрзла	the water is frozen
@@ -686,62 +623,42 @@
 смотрит телевизор	watching TV
 слушает музыку	listening to music
 занавес	curtain
-вешается в проём без двери и не выпускает тепло. Ходить не мешает	hangs in an opening without a door and keeps the heat in. Does not block the way
+держит тепло в проёме	keeps the heat in a doorway
 утеплённое окно	insulated window
 печка	stove
-греет комнату, пока есть доски или уголь. Поселенцы подбрасывают сами, а когда тепло, огонь прикрывают. Роботам рядом жарко	heats the room while there are planks or coal. Settlers stoke it themselves and bank the fire when it is warm. Too hot for robots
+топливо: доски, уголь, биотопливо	fuel: planks, coal, biofuel
 таз с водой	water basin
-увлажняет воздух. Чем теплее вокруг, тем быстрее: ставьте к батарее или печке. Роботам сырость вредна	humidifies the air. The warmer it is, the faster: place it by a radiator or a stove. Damp is bad for robots
+увлажняет воздух	humidifies the air
 вентилятор	fan
-охлаждает комнату: роботам хорошо, растениям зябко. Нужен ток в доме	cools the room: nice for robots, chilly for plants. Needs power in the house
+холодит, нужен ток	cools, needs power
 осушитель	dehumidifier
-собирает воду из воздуха: роботы не ржавеют, растениям сухо. Нужен ток в доме	takes water out of the air: robots do not rust, plants feel dry. Needs power in the house
+сушит воздух, нужен ток	dries the air, needs power
 фитолампа	grow lamp
-солнце для растений в тёмной комнате и зимой. Нужен ток в доме	sunlight for plants in a dark room and in winter. Needs power in the house
-солнце для растений в тёмной комнате и зимой	sunlight for plants in a dark room and in winter
-роботы отдыхают перед экраном. Немного греет комнату. Нужен ток в доме	robots relax in front of the screen. Warms the room a little. Needs power in the house
+свет для растений, нужен ток	light for plants, needs power
+отдых для роботов, нужен ток	rest for robots, needs power
 патефон	gramophone
-растения отдыхают под музыку. Заводится ручкой, ток не нужен	plants relax to music. Wound by hand, needs no power
+отдых для растений	rest for plants
 витрина артефактов	artifact showcase
-хранит только артефакты. На витрине артефакт действует в полную силу, а на полу вполовину	stores only artifacts. An artifact works at full strength in the showcase and at half on the floor
+артефакт в полную силу	an artifact at full power
 бак с водой	water tank
 зарядная стойка	charging dock
-копит ток из дома и заряжает роботов втрое быстрее розетки. Нужен ток в доме	stores house power and charges robots three times faster than a socket. Needs power in the house
+зарядка втрое быстрее розетки	charges three times faster than a socket
 Проращивание	Sprouting
-проращиватель: из семян и земли вырастает новое растение-поселенец. Семена ищите в домах	sprouter: a new plant settler grows from seeds and soil. Look for seeds in houses
 Починка роботов	Robot repair
 проращиватель	sprouter
 ремонтный стенд	repair stand
-ремонтный стенд: найденного сломанного робота можно оживить. Нужны провода и платы	repair stand: bring a broken robot you found back to life. Needs wire and microchips
 Свой запас тока	Stored power
-зарядная стойка и батарея копят ток из дома: перебой пройдёт незаметно	the charging dock and the battery store house power: an outage goes unnoticed
 Вентиляция	Ventilation
-вентилятор холодит, осушитель сушит: дом для роботов даже летом	the fan cools, the dehumidifier dries: a home for robots even in summer
-артефакт на витрине действует в полную силу, а не вполовину	an artifact in the showcase works at full strength instead of half
 витрина	showcase
 Ловушки	Traps
 ловушка	trap
-приманка и ловушка: взрослого не победить в лоб, но можно заманить	bait and trap: an adult cannot be beaten head-on but can be lured
 Своя вода	Own water
 бак	tank
-бак собирает дождь и снег и кормит кулеры, когда город пересохнет	the tank collects rain and snow and feeds the coolers when the city runs dry
 Досуг	Leisure
-телевизор для роботов и патефон для растений: рядом с ними поднимается настроение	TV for robots and a gramophone for plants: moods rise next to them
-место, где один поселенец лечит и чинит другого	a place where one settler heals and repairs another
-грядки: картошка, фасоль и подсолнухи. С них начинается своё топливо и удобрение	plots: potatoes, beans and sunflowers. Your own fuel and fertilizer start here
-дистиллятор превращает урожай в топливо и удобрение	the distiller turns the harvest into fuel and fertilizer
-картофельное пюре превращается в биотопливо для генератора и печки	mashed potato becomes biofuel for the generator and the stove
-генератор питает дом сам, когда город погаснет. Топливо — с грядки	the generator powers the house when the city goes dark. Fuel comes from the plot
-масло из подсолнухов смазывает суставы роботов	sunflower oil lubricates robot joints
-удобрение из фасоли для уютных грядок	bean fertilizer for cosy plots
-уютная грядка: на ней растения спят лучше	a cosy plot: plants sleep better on it
-мягкая подставка: на ней роботы спят лучше	a soft stand: robots sleep better on it
-лаборатория для самых сложных открытий	a laboratory for the hardest discoveries
-питает дом, в котором или у стены которого стоит. Топливо — биотопливо или уголь, поселенцы подносят сами. Чем больше приборов, тем прожорливее	powers the house it stands in or next to. Runs on biofuel or coal, settlers bring it themselves. The more devices, the hungrier
-копит ток из дома, от неё заряжаются роботы. Выручает в перебои	stores house power and charges robots. Helps through outages
+ток из биотоплива и угля	power from biofuel and coal
+запас тока для роботов	spare power for robots
 радость пробуждения	joy of awakening
 хочет жить лучше	wants a better life
-Колония растёт, и запросы вместе с ней: нужны музыка, свет и простор.	The colony grows and so do its wishes: music, light and space.
 засыхает без воды	withering without water
 заряд почти на нуле	almost out of charge
 хочет пить	thirsty
@@ -751,10 +668,6 @@
 давно без ухода	needs care
 валится с ног	exhausted
 клонит в сон	sleepy
-Постройте станцию ухода: за растениями ухаживают роботы, а за роботами растения.	Build a care station: robots care for plants and plants care for robots.
-Поставьте ещё одну постель.	Place one more bed.
-Наполните кулер или поставьте ещё один.	Refill the cooler or place another one.
-Нужна розетка с током или заряженная батарея.	A live socket or a charged battery is needed.
 бодрящий мороз	bracing frost
 приятное тепло	pleasant warmth
 приятная прохлада	pleasant coolness
@@ -772,28 +685,20 @@
 сырость	damp
 вдоволь света	plenty of light
 не хватает света	not enough light
-Переселите к окну или на улицу, зимой поможет фитолампа.	Move them to a window or outdoors, a grow lamp helps in winter.
 под ногами земля	soil underfoot
 скучает по земле	misses the soil
-Поставьте в доме грядку или клумбу.	Place a garden bed or a flower bed indoors.
 нет крыши над головой	no roof overhead
-Роботам нужна сухая комната или подвал.	Robots need a dry room or a basement.
 тесно	cramped
-Расселите поселенцев по разным комнатам.	Spread the settlers over more rooms.
 просторно	spacious
 хлам под ногами	junk underfoot
-Унесите вещи на склад.	Haul the things to a storage.
 вокруг полно добра	treasures all around
 пусто, ни одной вещи	empty, not a single thing
-Барахольщику нужны вещи на полу.	A hoarder needs things on the floor.
 идеальный порядок	perfect order
 порядок в комнате	tidy room
 наконец-то тишина	peace at last
 слишком много соседей	too many neighbours
-Одиночке нужна своя комната или тихий угол двора.	A loner needs their own room or a quiet corner of the yard.
 в хорошей компании	in good company
 не с кем поболтать	no one to talk to
-Поселите рядом с другими.	Settle them next to others.
 рядом свои	own kind nearby
 весёлый сосед	cheerful neighbour
 слишком тихо	too quiet
@@ -802,28 +707,22 @@
 снег летит вверх	snow falls upwards
 явление давит	the phenomenon weighs down
 что-то надвигается	something is coming
-Скоро странная погода: чуткие чувствуют её заранее.	Strange weather is coming: the sensitive feel it in advance.
 греется на солнце	basking in the sun
 приятный дождик	pleasant rain
 вода под корпусом	water under the casing
 медный дождь жжёт листья	copper rain burns leaves
-Уведите растения под крышу.	Take the plants under a roof.
 купается в медном дожде	bathing in copper rain
 страшно в темноте	scared of the dark
-Поставьте лампу или поселите у окна.	Place a lamp or settle them by a window.
 холод до корней	cold to the roots
 застыла смазка	grease has set
 вянет от холода	wilting from cold
 батарея замерзает	battery is freezing
-Срочно в тепло: печка, батарея, тёплая комната.	To warmth at once: a stove, a radiator, a warm room.
 листья повисли от жары	leaves droop from heat
 горячий корпус	hot casing
 засыхает	drying up
 плавится изоляция	insulation is melting
-Срочно в прохладу: подвал или улица ночью.	To a cool place at once: a basement or the street at night.
 скрипят суставы	creaky joints
 ржавчина разъедает	eaten by rust
-Держите в сухой комнате: ржавчина сойдёт сама, но нескоро.	Keep them in a dry room: rust goes away by itself, though slowly.
 сон на голой земле	slept on bare ground
 гул рядом всю ночь	humming nearby all night
 холодно было спать	slept cold
@@ -835,30 +734,30 @@
 на душе полегчало	feels relieved
 погиб друг	a friend died
 любит сухость	loves dryness
-Пьёт вдвое меньше и хорошо чувствует себя в сухом воздухе, но сырость не выносит.	Drinks half as much and enjoys dry air, but cannot stand damp.
+жажда -50 %, нужен сухой воздух	thirst -50%, needs dry air
 боится темноты	afraid of the dark
-На свету работает быстрее, а в тёмном месте ему страшно.	Works faster in the light, but gets scared in dark places.
+на свету работа +12 %, в темноте настроение -9	work +12% in the light, mood -9 in the dark
 одиночка	loner
-Радуется, когда рядом никого, и устаёт от тесной компании.	Happy when nobody is around, tired by crowds.
+один +6, в толпе -8	alone +6, in a crowd -8
 душа компании	life of the party
-Поднимает настроение всем вокруг, но сам тоскует без соседей.	Cheers up everyone around, but pines without neighbours.
+соседям +4, в компании +5, один -6	neighbours +4, in company +5, alone -6
 мерзляк	feels the cold
-Ему нужно заметно теплее остальных, зато жара нипочём.	Needs it noticeably warmer than others, but does not mind heat.
+нужно теплее на 4 гр.	needs it 4 deg. warmer
 моржовый мотор	walrus motor
-На морозе счастлив и работает быстрее, но перегревается раньше других.	Happy and faster in frost, but overheats sooner than others.
+на морозе работа +20 %, настроение +6	in frost work +20%, mood +6
 гудит	hums
-Греет комнату не хуже батареи, но мешает спать всем рядом.	Heats the room like a radiator, but keeps everyone nearby awake.
+греет комнату, соседям по спальне -7	warms the room, roommates -7
 гудящий робот	humming robot
 барахольщик	hoarder
-Счастлив среди хлама и обыскивает быстрее, но в чистой комнате грустит.	Happy among junk and searches faster, but sad in a clean room.
+обыск +20 %, хлам +6, пусто -4	search +20%, clutter +6, empty -4
 жаворонок	early bird
-До обеда работает быстрее всех, а к вечеру еле шевелится.	The fastest before noon, barely moves by evening.
+до 13 ч работа +20 %, с 18 ч -15 %	work +20% until 13:00, -15% from 18:00
 сова	night owl
-Ночью бодр и быстр, а утром раскачивается.	Brisk at night, slow in the morning.
+с 20 ч работа +20 %, утром -15 %	work +20% from 20:00, -15% in the morning
 аккуратист	neat freak
-Первым берётся за уборку и радуется порядку, но хлам выводит его из себя.	First to tidy up and enjoys order, but junk drives them mad.
+порядок +6, хлам -10	order +6, clutter -10
 чуткий к явлению	sensitive to the phenomenon
-Заранее чувствует странную погоду и любит аномалии, но сама она его пугает.	Feels strange weather in advance and likes anomalies, but the weather itself frightens them.
+чует явление заранее, при нём -8	senses anomalies early, -8 during them
 приказы	orders
 вода и ток	water and power
 исследования	research
@@ -871,43 +770,30 @@
 перегрев	overheating
 ржавчина	rust
 Ржавеют	Rusting
-Отведите их под крышу, в сухую комнату	Take them under a roof, to a dry room
 Затаиться	Lie low
 Отбой	All clear
 Отбой тревоги (X)	All clear (X)
 Затаиться (X)	Lie low (X)
-Все прячутся по домам, не шумят и гасят свет. Помогает против толпы и медведя	Everyone hides indoors, keeps quiet and turns off the lights. Helps against the crowd and the bear
-Толпа рядом, прячьтесь	The crowd is here, hide
-Толпа людей через {0}	Crowd of people in {0}
-Обезумевшие люди пройдут по улицам. Драться с ними бесполезно: уведите всех в дома и затаитесь	Maddened people will pass through the streets. Fighting them is useless: take everyone indoors and lie low
+Толпа рядом	The crowd is near
+Толпа через {0}	Crowd in {0}
 Здесь живёт медведь	A bear lives here
 Привязан к берлоге на {0} %. На нуле уйдёт насовсем	Attached to the den by {0}%. At zero it leaves for good
 ранен	wounded
-Раны лечат другие поселенцы: поднимите приоритет ухода	Other settlers treat wounds: raise the care priority
 {0}: срыв	{0}: breakdown
 {0}: вдохновение	{0}: inspired
-Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната	Ignores orders for now. Rest and a comfortable room will lift the mood
-Работает заметно быстрее: дайте важное дело	Works much faster: give them something important
-{0}: {1}. Раненый хромает, на станции ухода заживёт быстрее	{0}: {1}. Limping now, a care station heals faster
 Аномалия «{0}»	Anomaly: {0}
 Берлога рядом. Медведь спит: не шумите	The den is close. The bear is asleep: keep quiet
 Берлога рядом. Хозяин где-то поблизости	The den is close. Its owner is somewhere near
 Бродит	Roaming
 В ловушке	Trapped
 Великан выломал дверь. Проём теперь открыт для всех	A giant broke the door. Anyone can walk in now
-Время здесь тянется втрое медленнее: и шаги, и голод	Time runs three times slower here: both steps and hunger
-Все прячутся: ни света, ни шума. Отбой той же кнопкой	Everyone hides: no light, no noise. Press the same key to stop
 Гонится	Chasing
-Греет всю комнату, а в середине обжигает. Зимой рядом с ней тепло	Heats the whole room and burns in the middle. Warm to be near in winter
-Его можно увести приманкой, поймать в ловушку, выстудить или высветить берлогу ночью	Lure it away with bait, trap it, or chill and light up the den at night
 Ест	Eating
 Жарка	Scorcher
-Затаитесь: клавиша X	Hide: press X
 Злится	Angry
 Зыбь	Ripple
 Идёт на шум	Heading for a noise
 Идёт спать	Going to sleep
-Копит заряд и бьёт током. Роботы рядом быстро заряжаются	Builds up a charge and shocks. Robots nearby recharge fast
 Медведь вышел из берлоги	The bear has left its den
 Медведь отстал	The bear gave up the chase
 Медведь попался в ловушку! Вырвется — уйдёт из этих мест	The bear is trapped! Once free, it will leave for good
@@ -916,14 +802,9 @@
 Медведь учуял приманку	The bear smells the bait
 Медведь ушёл насовсем. Берлога ваша!	The bear is gone for good. The den is yours!
 Медведю всё меньше нравится берлога: {0}. Держится на {1}%	The bear likes its den less and less: {0}. Attachment {1}%
-Обыщите её: внутри запасы и холодная кладовая	Search it: there are supplies and a cold storeroom inside
 Оглушён	Stunned
 Отбой: можно выходить	All clear: you can come out
-Отложите дела на улице или приготовьте приманку	Put off outdoor work or prepare bait
-Отнесите находку в комнату, где она нужнее	Carry the find to the room that needs it most
-Отойдите за дверь или на другой этаж: туда он не полезет	Go behind a door or to another floor: it will not follow
-Пока он ест, берлога пустая	While it eats, the den is empty
-После странной погоды у аномалии что-то появилось	Something appeared by an anomaly after the strange weather
+У аномалии что-то появилось	Something appeared near an anomaly
 Принюхивается	Sniffing
 Рядом берлога медведя. Там много добра, но пока туда лучше не ходить	There is a bear den nearby. It is full of goods, but better stay away for now
 Спит	Asleep
@@ -931,11 +812,8 @@
 Толпа идёт. Сидите тихо, она пройдёт мимо	The crowd is here. Stay quiet and it will pass
 Толпа прошла мимо и никого не заметила	The crowd passed by and noticed no one
 Толпа прошла. Осмотрите раненых	The crowd has passed. Check the wounded
-Тянет холодом и сыростью, ноги вязнут. Рядом прохладно и летом	Cold, damp and sticky underfoot. Cool to be near even in summer
-У одной из аномалий что-то блестит	Something glints by one of the anomalies
 Успокаивается	Calming down
 Уходит	Leaving
-Уходите тихо, он пойдёт проверить, кто шумел	Leave quietly, it will come to see who made the noise
 Учуял приманку	Smells bait
 Через {0} ч мимо пройдёт толпа великанов. Спрячьтесь, погасите свет и не шумите	A crowd of giants will pass by in {0} h. Hide, put out the lights and keep quiet
 Шум разбудил медведя	Noise woke the bear
@@ -962,9 +840,9 @@
 ударило током	got an electric shock
 шумят и не дают спать	noise keeps it awake
 приманка	bait
-пахучая каша: медведь учует её издалека и уйдёт к ней от берлоги	smelly porridge: the bear scents it from afar and leaves its den for it
+медведь уходит на запах	the bear follows the smell
 большая ловушка	big trap
-яма под тряпьём: поселенцев держит, великан проваливается. На один раз	a pit under rags: holds settlers, but a giant falls in. Single use
+яма на один раз	a single-use pit
 лето	summer
 осень	autumn
 зима	winter
@@ -982,32 +860,14 @@
 вторая луна	second moon
 медный дождь	copper rain
 обратный снег	reversed snow
-Растениям хватает света.	Plenty of light for the plants.
-Света меньше, растения растут медленнее.	Less light, plants grow slower.
-Роботы под дождём ржавеют, растения не хотят пить.	Robots rust in the rain, plants are not thirsty.
-Роботам пора под крышу: ржавчина.	Robots should get under a roof: rust.
-Сыро и темно: роботам лучше в сухую комнату.	Damp and dark: robots are better off in a dry room.
-Роботы перегреваются, в подвале прохладно.	Robots overheat, the basement is cool.
-Растениям нужна тёплая комната.	Plants need a warm room.
-Растениям на улице не выжить. Роботам холод приятен.	Plants cannot survive outdoors. Robots enjoy the cold.
-Дома быстро остывают, нужна печка.	Houses cool down fast, a stove is needed.
-Ни звука, ни ветра. Спится плохо.	Not a sound, no wind. Sleep is poor.
-Ночью светло, растения не спят и растут.	The night is bright, plants stay awake and grow.
-Роботам приятно, растения обжигает.	Pleasant for robots, burns the plants.
-Снег летит вверх, в домах теплее.	Snow flies upwards, houses are warmer.
-Явление близко, через {0} ч: {1}	The phenomenon is near, in {0} h: {1}
-Через {0} ч: {1}	In {0} h: {1}
-Завтра осень: растениям пора под крышу	Autumn tomorrow: plants should get under a roof
-Завтра зима: нужны печка и занавески в проёмах	Winter tomorrow: a stove and door curtains are needed
-Завтра весна: снег растает, станет сыро	Spring tomorrow: the snow will melt and it will get damp
-Трубы замерзают: {0} гр. Согрейте комнаты с водой	Pipes are freezing: {0} degrees. Warm the rooms with water
-Лопнула труба: в доме нет воды. Течей: {0}	A pipe has burst: no water in the house. Leaks: {0}
+Погода: {0}	Weather: {0}
+Трубы замерзают: {0} гр.	Pipes are freezing: {0} deg.
+Лопнули трубы: {0}	Burst pipes: {0}
 лопнувшая труба	burst pipe
-мороз порвал трубу: пока её не починят, в доме нет воды, а в комнате сыро. Держите комнаты с водой теплее нуля	the frost has burst a pipe: until it is repaired there is no water in the house and the room is damp. Keep rooms with water above zero
+в доме нет воды	no water in the house
 течёт	leaking
 чинят	being repaired
 починена	repaired
-греет, пока в доме есть отопление: роботам в этой комнате жарко, растениям хорошо	heats while the house has heating: too hot for robots in this room, good for plants
 вентиль батареи	radiator valve
 закрыт	closed
 приборы	appliances
@@ -1026,17 +886,9 @@
 стены и вещи	walls and furniture
 через {0} ч	in {0} h
 Приоритеты работ	Work priorities
-Что греет и что холодит	What warms and what cools
-Что увлажняет и что сушит	What moistens and what dries
-Показать провода	Show wires
-Показать водопровод	Show water pipes
-Показать отопление	Show heating
-Показать стоки	Show sewage
-Показать газ	Show gas
-Показать связь	Show telecom
-Температура комнат: где тепло растениям, где прохладно роботам	Room temperature: warm for plants, cool for robots
-Влажность комнат: где сыро растениям, где сухо роботам	Room humidity: moist for plants, dry for robots
-плёнка в раме и скатанное одеяло на подоконнике: из щелей больше не дует	film in the frame and a rolled blanket on the sill: no more drafts
+Влага	Moisture
+Водопровод	Water pipes
+из щелей больше не дует	no more draughts
 изучить проращивание	study sprouting
 изучить починку роботов	study robot repair
 отнести на стенд	carry to the stand
@@ -1055,13 +907,11 @@
 темно	too dark
 ждёт места	waiting for room
 медленно	slowly
-Нужны 3 семени и 4 земли. Росток любит тепло, свет и воду, взрослеет три дня.	Needs 3 seeds and 4 dirt. The sprout likes warmth, light and water and grows up in three days.
-Починка: 4 металла, 3 провода, 1 микросхема. Новый тостер: 14, 8, 3. Рядом нужен ток.	Repair: 4 metal, 3 wires, 1 microchip. New toaster: 14, 8, 3. Power must be nearby.
-Толпа рядом, все прячутся	The crowd is here, everyone is hiding
+семена 3, земля 4; растёт 3 дня	seeds 3, soil 4; grows for 3 days
+починка: металл 4, провода 3, микросхема 1; новый тостер: 14, 8, 3	repair: metal 4, wires 3, chip 1; new toaster: 14, 8, 3
 пил из-под крана	drank from the tap
 Искать дальше	Search further
-Своих шкафов хватит на пару дней. Поднимитесь на другие этажи, выломайте двери квартир и загляните к соседям: доски, уголь и семена теперь там. Отправляйте двоих, а не всех, и следите за медведем.	Your own cupboards will last a couple of days. Climb to other floors, break into the flats and visit the neighbours: planks, coal and seeds are there now. Send two, not everyone, and keep an eye on the bear.
-заглянуть в другие комнаты дома	look into other rooms of the house
+разведать комнаты дома	explore the rooms of the house
 зайти в чужие дома	visit other houses
 настроение	mood
 вдохновение	inspiration
@@ -1074,52 +924,9 @@
 бодрит мороз	invigorating frost
 любит обыскивать	loves searching
 Скорость работы {0} %	Work speed {0}%
-На улице холодно: отведите в тёплую комнату.	It is cold outside: take them to a warm room.
-Из проёма дует: занавесьте его.	There is a draught from the opening: curtain it.
-Холод идёт от окон: утеплите их.	Cold comes from the windows: insulate them.
-Поставьте и растопите печку или отведите в комнату потеплее.	Build and light a stove or take them to a warmer room.
-На улице жарко: отведите в тень или в подвал.	It is hot outside: take them to the shade or a basement.
-Жарко от батареи: перекройте её вентилем.	The radiator is too hot: close its valve.
-Комнату греет {0}: погасите или отведите в другую комнату.	The room is heated by {0}: put it out or move to another room.
-Отведите в комнату попрохладнее, лучше всего в подвал.	Take them to a cooler room, a basement is best.
-На улице сухо: отведите в комнату, где воздух влажнее.	It is dry outside: take them to a room with moister air.
-Поставьте в тёплом углу таз с водой.	Place a basin of water in a warm corner.
-На улице сыро: отведите в сухую комнату.	It is damp outside: take them to a dry room.
-Сырость идёт из проёма: занавесьте его.	Damp comes from the opening: curtain it.
-Найдите комнату посуше или поставьте осушитель.	Find a drier room or build a dehumidifier.
-Свободная постель есть, не занимайте делами.	There is a free bed, do not keep them busy.
-Сколько это продлится, видно справа вверху	See how long it lasts in the top right
-Дождь и холод близко. Выберите растениям тёплую комнату у окна и поставьте там кровати	Rain and cold are near. Pick a warm room by a window for the plants and put beds there
-Соберите дрова, утеплите окна и запасите воду и заряд	Gather wood, insulate windows, store water and charge
-Роботам нужна сухая комната, растения снова могут жить во дворе	Robots need a dry room, plants can live in the yard again
-Растопите рядом печку или занавесьте проёмы: в мороз трубы лопаются и дом остаётся без воды	Light a stove nearby or curtain the openings: pipes burst in frost and the house loses water
-Починка уже поручена. Освободите проход к трубе и проверьте приоритет «Вода и ток»	The repair is already ordered. Clear the way to the pipe and check the water and power priority
-Воды взять негде: ни кранов, ни дождя	No water anywhere: no taps, no rain
-Поставьте на улице бак: дождь и снег его наполнят	Build a tank outside: rain and snow will fill it
-Приказ остаётся: как только путь откроется, его выполнят	The order stays: it will be done once the way is open
-Это ненадолго: запаситесь, пока есть	Not for long: stock up while you can
-Пока есть ток, зарядите роботов и батареи	Charge robots and batteries while there is power
-Постройте генератор или зарядное место с батареями	Build a generator or a charging spot with batteries
-Держите кулеры полными	Keep the coolers full
-Поставьте на улице бак: его наполнят дождь и снег	Build a tank outside: rain and snow will fill it
-Растениям нужна печка, занавески в проёмах и утеплённые окна	Plants need a stove, curtains and insulated windows
-Переселите растения в комнату со своей печкой	Move the plants to a room with your own stove
-Заберите своих с улицы и занавесьте проёмы. Когда толпа подойдёт, нажмите «Затаиться»	Bring everyone inside and curtain the openings. Press Hide when the crowd comes
-Можно выходить: на дороге могли остаться вещи	You can go out: there may be things left on the road
-Раненых лечат на станции ухода	The wounded are treated at a care station
-Занавесьте проём или переселитесь глубже в дом	Curtain the opening or move deeper into the house
-Работа стоит, пока все сидят тихо	No work is done while everyone keeps quiet
-Поднимите приоритет ухода: лечат другие поселенцы	Raise the care priority: other settlers do the healing
-Обходите его стороной	Keep away from it
-Не подходите к нему. Пока он в ловушке, берлога пустая	Do not come near. While it is trapped the den is empty
-Обыскивайте берлогу, когда хозяина нет	Search the den while its owner is away
-Продолжайте: на нуле он уйдёт насовсем	Keep going: at zero it leaves for good
-Уведите своих в дом	Take your settlers inside
-Следующая цель уже в списке справа	The next goal is already in the list on the right
+Воду взять негде	Nowhere to get water
 {0}: новый поселенец	{0}: a new settler
-Поставьте ему постель и проверьте таблицу приоритетов	Build a bed and check the priority table
 {0} больше нет с нами	{0} is no longer with us
-Друзья будут горевать: дайте им отдых	Friends will grieve: let them rest
 И ещё {0}	And {0} more
 идёт {0}/{1}	going {0}/{1}
 начато {0}/{1}	started {0}/{1}
@@ -1128,76 +935,17 @@
 верстаки	benches
 быт	living
 станции	stations
-Постройте ящик: вещи с пола перенесут в него.	Build a crate: things from the floor will be carried into it.
-Нет воды: кулер пуст	No water: the cooler is empty
-Растения наполнят его сами, если им хватает времени: проверьте приоритеты	Plants fill it themselves when they have time: check the priorities
-Негде спать: постройте подставку для техники	Nowhere to sleep: build a device stand
+Кулер пуст	The cooler is empty
 изучается	studying
 изучить	study
-стол (вкладка «станции»)	table (stations tab)
-Здесь стоит работник, место занято	A worker stands here, the spot is taken
-К станкам и кроватям нужно подойти. Поставьте чертёж рядом	Stations and beds need room to walk up to. Place the blueprint nearby
-Здесь единственный проход	This is the only way through
-Мебель запрёт поселенцев. Оставьте им дорогу	Furniture would lock settlers in. Leave them a way out
-Чертёж остаётся: как только путь откроется, его построят	The blueprint stays: it will be built as soon as the way opens
-Печка погасла, а топливо есть	The stove went out though there is fuel
-Печка погасла: топить нечем	The stove went out: nothing to burn
-Подбросить некому: поднимите кому-нибудь приоритет «вода и ток»	Nobody is free to stoke it: raise somebody's "water and power" priority
-Ищите уголь в подвалах и сараях, разбирайте мебель на доски	Look for coal in basements and sheds, take furniture apart for planks
-Топлива не хватит до весны	Fuel won't last until spring
-запас на {0} дн., а зимы ещё {1} дн.	enough for {0} d, winter has {1} d left
-Печка в мороз горит почти без остановки. Уголь лежит в подвалах, доски дают старые шкафы в чужих домах (команда «разобрать»). Генератор ест тот же уголь: решите вместе, что важнее.	In frost the stove burns almost non-stop. Coal lies in basements, planks come from old cabinets in other houses (the Dismantle order). The generator eats the same coal: decide together what matters more.
-В комнате растений холодно	The plants' room is cold
-сейчас {0} гр., нужно {1}	now {0} deg, needs {1}
-В комнате роботов жарко	The robots' room is hot
-сейчас {0} гр., нужно не больше {1}	now {0} deg, needs {1} or less
-В комнате роботов сыро	The robots' room is damp
-влажность {0}%, нужно не больше {1}%	humidity {0}%, needs {1}% or less
-Проращиватель пустует	The germinator is empty
-посадить ещё одного поселенца	plant one more settler
-Семена и земля есть. Росту нужны три дня, тепло и свет: чем раньше посадите, тем раньше появятся лишние руки.	You have seeds and soil. Growing takes three days, warmth and light: the sooner you plant, the sooner you get extra hands.
-Медведь в спячке: берлогу можно обыскать	The bear hibernates: time to search the den
-обыскать шкафы берлоги	search the den's cabinets
-До весны он не встанет сам, но шум его разбудит. Идите вдвоём-втроём, ничего там не ломайте и не разбирайте. Внутри уголь, ткань и микросхемы.	It won't get up on its own until spring, but noise will wake it. Go in twos or threes, don't break or dismantle anything there. Inside are coal, cloth and microchips.
-Медведь готов уйти	The bear is ready to leave
-держится за берлогу на {0}%	attached to the den: {0}%
-Ещё немного, и он уйдёт насовсем. Приманка подальше от магазина, свет внутри и шум по ночам отваживают быстрее всего.	A little more and it will leave for good. Bait far from the shop, light inside and noise at night drive it off fastest.
-Медведь проснулся голодным	The bear woke up hungry
-отвадить его: держится на {0}%	drive it off: attached {0}%
-Весной он бродит по всей округе. Уводите его приманкой прочь от дома, ставьте ловушки, а пока он ходит, обыскивайте берлогу.	In spring it roams the whole area. Lure it away from home with bait, set traps, and search the den while it is out.
-У аномалии лежит находка	Something lies by an anomaly
-принести домой: {0}	bring home: {0}
-Уголёк греет комнату без топлива, но сушит воздух и мешает спать. Растениям он нужнее, роботы его не обрадуются. Обходите саму аномалию.	The ember warms a room without fuel but dries the air and disturbs sleep. Plants need it more, robots won't be happy. Keep clear of the anomaly itself.
-Студень холодит и разводит сырость. Роботам приятно, растениям зимой опасно. Решите, в чью комнату его положить.	The jelly cools and spreads damp. Pleasant for robots, dangerous for plants in winter. Decide whose room gets it.
-Искра светит растениям даже зимой, но рядом с ней никто не выспится. Решите, где её держать.	The spark gives plants light even in winter, but nobody sleeps well near it. Decide where to keep it.
-Находка успокаивает всех в комнате, но усыпляет за работой. Решите, чьей расе она нужнее.	The find calms everyone in the room but makes them drowsy at work. Decide which race needs it more.
-Найдена спящая техника: {0}	Sleeping appliance found: {0}
-отнести на ремонтный стенд	carry it to the repair stand
-Выберите находку и прикажите отнести её на стенд. Для починки нужны металлолом, провода и микросхема.	Select the find and order it carried to the stand. Repairs take scrap metal, wires and a microchip.
-Где-то в доме мерцает искра	A spark flickers somewhere in the house
-В окне соседнего дома мерцает искра	A spark flickers in a nearby house's window
-разведать дом и найти технику	explore the house and find the appliance
-Там спит сломанный робот: после починки он станет поселенцем. Отметьте тёмные комнаты кнопкой «исследовать» (E). Лишний робот — это ещё и лишний потребитель тока.	A broken robot sleeps there: once repaired it becomes a settler. Mark dark rooms with the Explore order (E). One more robot also means one more power consumer.
-Свой подвал ещё не осмотрен	Your own basement is unexplored
-В доме рядом есть подвал	A nearby house has a basement
-Дом рядом ещё не обыскан	A nearby house is not searched yet
+стол исследований	research table
+Место работника	A worker stands here
+Единственный проход	The only way through
+Печка погасла	The stove went out
+Печка погасла: нет топлива	The stove went out: no fuel
 разведать комнаты	explore rooms
-В подвалах лежит уголь, зимой там теплее, чем на улице, а летом прохладно роботам. Растениям там темно: посылайте роботов.	Basements hold coal; they are warmer than outside in winter and cool for robots in summer. It is dark there for plants: send robots.
-Своих запасов до весны не хватит: у соседей остались доски, ткань и еда. Выходите в ясный день, метель на улице растения не переживут.	Your own supplies won't last until spring: neighbours still have planks, cloth and food. Go on a clear day, plants won't survive a blizzard outside.
-У соседей остались доски, ткань и детали. Сухие дни весны лучше всего подходят для дальних походов.	Neighbours still have planks, cloth and parts. Dry spring days are best for long trips.
-Нажмите, чтобы увидеть место.	Click to see the place.
-Воды на {0} дн., а водопровода нет	Water for {0} d, and the mains are gone
-Воды на {0} дн., а водопровод скоро пересохнет	Water for {0} d, and the mains will soon run dry
-изучить «Свою воду»: она открывает бак	research "Own water": it unlocks the tank
-поставить бак под открытым небом	build a tank under the open sky
-поставить на улице ещё один бак	build one more tank outdoors
-Под открытым небом бак сам собирает дождь и снег, а кулеры наполняются из него. В мороз вода в нём замерзает, но не пропадает: весной оттает. В доме бак не замёрзнет, зато и дождя не поймает. Пока лежит снег, растения топят его сами, но к весне он сойдёт.	Under the open sky a tank collects rain and snow by itself, and coolers are filled from it. In frost its water freezes but isn't lost: it thaws in spring. Indoors a tank won't freeze in a warm room, but it catches no rain either. While snow lies, plants melt it themselves, but by spring it will be gone.
-на улице сам собирает дождь и снег, поит кулеры без водопровода	collects rain and snow outdoors, feeds coolers without mains
-набрать в баки дождя или снега	collect rain or snow in the tanks
-Студень студит комнату растений	The frost jelly is chilling the plants' room
-Поставьте ящик там, где растения не спят, а этот разберите: студень перенесут	Place a box where plants don't sleep and take this one apart: the jelly will be moved
+собирает дождь и снег	collects rain and snow
 Студень некуда положить	Nowhere to put the frost jelly
-Рядом с растениями он опасен. Поставьте ящик в комнате роботов или в подвале	It is dangerous near plants. Place a box in the robots' room or in the basement
 не готов	not ready
 войти решает хост	the host decides when to enter
 Собираю город...	Building the city...
@@ -1205,18 +953,16 @@
 Не получилось подключиться, проверьте код	Could not connect, check the code
 Второй игрок вышел, ждём снова	The other player left, waiting again
 Связь с хостом пропала	Lost connection to the host
-Связь с хостом пропала. Вернуться в игру можно по тому же коду	Lost connection to the host. You can return to the game with the same code
 Эта игра уже идёт, войти в неё нельзя	This game has already started, you cannot join it
 Там уже играют вдвоём	That game already has two players
-Второй игрок вышел. Теперь обе расы ваши, переключиться можно клавишей tab	The other player left. Both races are yours now, press tab to switch
+Второй игрок вышел	The other player left
 Возвращаемся в игру...	Returning to the game...
 Игра уже идёт. Собираю город...	The game is already running. Building the city...
 Хост играет дальше один. Можно попробовать войти ещё раз	The host plays on alone. You can try to join again
-Он может вернуться по тому же коду	They can return with the same code
 Ждём второго	Waiting for the other player
-Второй игрок возвращается и строит у себя тот же город. Это займёт до минуты, время пока стоит	The other player is returning and building the same city on their side. It takes up to a minute, time is stopped
+Второй игрок загружает город	The other player is loading the city
 Не ждать	Play on
-Второй игрок не вернулся. Обе расы по-прежнему ваши	The other player did not return. Both races are still yours
-Второй игрок снова в игре. Каждый опять управляет своими	The other player is back. Each of you controls your own race again
+Второй игрок не вернулся	The other player did not return
+Второй игрок снова в игре	The other player is back
 Бьёт лапой	Swiping
 В меню	To menu

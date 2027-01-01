@@ -46,6 +46,7 @@ namespace Survival {
         public void SetTitle(string title, string place) {
             _title.text = title;
             _place.text = place;
+            _place.gameObject.SetActive(place.Length > 0);
         }
 
         public void SetClimate(string temperature, string humidity, string light) {
