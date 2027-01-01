@@ -8,7 +8,7 @@ namespace Survival {
     // Чем успели зарасти дома до начала игры. Всё решает место, поэтому у обоих игроков одно и то же
     public class FilthSeed {
         // Грязь лежит пятнами примерно такой ширины, у стен её больше
-        private const int PatchSize = 5, HouseSalt = 11, PatchSalt = 12, CellSalt = 13, KindSalt = 14;
+        private const int PatchSize = 5, HouseSalt = 11, PatchSalt = 12, CellSalt = 13, KindSalt = 14, KindCellSalt = 15;
         private const float PatchWeight = 0.65f, NearWall = 0.08f, Middle = 0.52f, Spread = 0.155f, LevelStep = 0.07f, MinHouse = 0.5f, MaxHouse = 1.5f;
 
         private static readonly Vector2Int[] Sides = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
@@ -38,10 +38,12 @@ namespace Survival {
         }
 
         private void Sow(Room room, Vector2Int cell, float dirty, bool isCommon) {
-            float filth = GetPatch(cell) * PatchWeight + GetShare(cell, CellSalt) * (1f - PatchWeight) + (Sides.Any(s => !room.Cells.Contains(cell + s)) ? NearWall : 0f);
+            float filth = GetPatch(cell, PatchSalt) * PatchWeight + GetShare(cell, CellSalt) * (1f - PatchWeight) + (Sides.Any(s => !room.Cells.Contains(cell + s)) ? NearWall : 0f);
             float excess = filth - GetThreshold(dirty);
             if (excess > 0f) {
-                bool isDirt = GetShare(new Vector2Int(cell.x / PatchSize, cell.y / PatchSize), KindSalt) < (isCommon ? 0.7f : 0.25f);
+                // Вид меняется плавно, как и густота: ровной границы между землёй и пылью не бывает
+                float earth = GetPatch(cell, KindSalt) * PatchWeight + GetShare(cell, KindCellSalt) * (1f - PatchWeight);
+                bool isDirt = earth < (isCommon ? 0.59f : 0.4f);
                 _add(cell, Mathf.Min(1 + Mathf.FloorToInt(excess / LevelStep), FilthChunk.MaxLevel), isDirt ? FilthKind.Dirt : FilthKind.Litter);
             }
         }
@@ -50,13 +52,13 @@ namespace Survival {
         private static float GetThreshold(float share) => Middle + Spread * (Mathf.Sqrt(0.514f - 1.664f * Mathf.Log(Mathf.Clamp(share * 2f, 0.001f, 1f))) - 0.717f) / 0.832f;
 
         // Плавный рисунок пятен: между случайными числами в узлах сетки
-        private static float GetPatch(Vector2Int cell) {
+        private static float GetPatch(Vector2Int cell, int salt) {
             Vector2 place = (Vector2)cell / PatchSize;
             Vector2Int corner = Vector2Int.FloorToInt(place);
             Vector2 part = place - corner;
             part = new Vector2(Mathf.SmoothStep(0f, 1f, part.x), Mathf.SmoothStep(0f, 1f, part.y));
-            float low = Mathf.Lerp(GetShare(corner, PatchSalt), GetShare(corner + Vector2Int.right, PatchSalt), part.x);
-            float high = Mathf.Lerp(GetShare(corner + Vector2Int.up, PatchSalt), GetShare(corner + Vector2Int.one, PatchSalt), part.x);
+            float low = Mathf.Lerp(GetShare(corner, salt), GetShare(corner + Vector2Int.right, salt), part.x);
+            float high = Mathf.Lerp(GetShare(corner + Vector2Int.up, salt), GetShare(corner + Vector2Int.one, salt), part.x);
             return Mathf.Lerp(low, high, part.y);
         }
 

@@ -1,16 +1,17 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Survival {
-    // Грязь на полу под предметами. Квадрат карты — одна сетка, и собирается она, только когда попадает в кадр
+    // Грязь на полу под предметами. У квадрата карты по сетке на каждый вид, и собираются они, только когда попадают в кадр
     public class FilthView {
-        // Над коврами и лужами, под мебелью
-        private const int Order = -60;
+        // Над коврами и лужами, под мебелью. Каждый вид целиком поверх прошлого: пыль не ложится на землю, а следы видны всегда
+        private static readonly (FilthKind kind, int order)[] Layers = { (FilthKind.Litter, -62), (FilthKind.Dirt, -61), (FilthKind.Prints, -60) };
         private const int PictureSize = 64, CellSize = 32, MaxShift = 5, MaxCameras = 8, ShiftSalt = 21, VariantSalt = 22;
         private static readonly int MainTexture = Shader.PropertyToID("_MainTex");
 
         private readonly Dictionary<Vector2Int, FilthChunk> _chunks;
-        private readonly Dictionary<FilthChunk, (Mesh mesh, int version)> _shown = new();
+        private readonly Dictionary<FilthChunk, (Mesh[] layers, int version)> _shown = new();
         private readonly Camera[] _cameras = new Camera[MaxCameras];
         private readonly Material _material;
         private readonly MaterialPropertyBlock _look = new();
@@ -53,29 +54,32 @@ namespace Survival {
         }
 
         private void Show(FilthChunk chunk) {
-            if (!_shown.TryGetValue(chunk, out (Mesh mesh, int version) shown)) {
-                shown.mesh = Create(chunk);
+            if (!_shown.TryGetValue(chunk, out (Mesh[] layers, int version) shown)) {
+                shown.layers = Layers.Select(l => Create(chunk, l.kind, l.order)).ToArray();
             }
 
             if (shown.version != chunk.Version) {
-                Draw(chunk, shown.mesh);
-                _shown[chunk] = (shown.mesh, chunk.Version);
+                for (int i = 0; i < Layers.Length; i++) {
+                    Draw(chunk, Layers[i].kind, shown.layers[i]);
+                }
+
+                _shown[chunk] = (shown.layers, chunk.Version);
             }
         }
 
-        private Mesh Create(FilthChunk chunk) {
-            GameObject view = new($"Filth {chunk.Number}");
+        private Mesh Create(FilthChunk chunk, FilthKind kind, int order) {
+            GameObject view = new($"Filth {chunk.Number} {kind}");
             view.transform.SetParent(_root, false);
             Mesh mesh = new();
             view.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = view.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = _material;
             renderer.SetPropertyBlock(_look);
-            renderer.sortingOrder = Order;
+            renderer.sortingOrder = order;
             return mesh;
         }
 
-        private void Draw(FilthChunk chunk, Mesh mesh) {
+        private void Draw(FilthChunk chunk, FilthKind kind, Mesh mesh) {
             _vertices.Clear();
             _uvs.Clear();
             _colors.Clear();
@@ -83,8 +87,8 @@ namespace Survival {
             for (int i = 0; i < FilthChunk.Size * FilthChunk.Size; i++) {
                 Vector2Int cell = chunk.GetCell(i);
                 int level = chunk.GetLevel(cell);
-                if (level > 0) {
-                    AddPicture(cell, (int)chunk.GetKind(cell) * FilthChunk.MaxLevel + level - 1);
+                if (level > 0 && chunk.GetKind(cell) == kind) {
+                    AddPicture(cell, (int)kind * FilthChunk.MaxLevel + level - 1);
                 }
             }
 

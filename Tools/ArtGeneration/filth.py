@@ -133,6 +133,9 @@ MORE = (
     ((31, 30, 3, 0), (32, 11, 1, 1)), ((11, 32, 0, 1), (33, 31, 1, 0)), ((10, 31, 3, 1), (37, 21, 2, 0)),
     ((34, 32, 0, 0), (12, 32, 2, 1)), ((34, 32, 1, 0), (6, 21, 0, 1)), ((9, 11, 2, 0), (9, 33, 1, 1)))
 
+# Там, где затоптали совсем, целых следов не остаётся
+WORN = {1: ((21, 24, 1, 1),), 4: ((16, 11, 2, 1), (29, 27, 2, 1))}
+
 
 def paw(c, ox, oy, x, y, turn, tone):
     for j, row in enumerate(PAW_UP):
@@ -150,7 +153,7 @@ def prints(c, ox, oy, level, v):
         blot(c, ox, oy, key, 20, FILM, (12, .7, MUD, 40))
     else:
         blot(c, ox, oy, key, 25, FILM, (13, .54, MUD, 50))
-    for x, y, turn, is_pale in TRAILS[v] + (MORE[v] if level == 2 else ()):
+    for x, y, turn, is_pale in (WORN.get(v) or TRAILS[v] + (MORE[v] if v % 3 == 0 else ())) if level == 2 else TRAILS[v]:
         paw(c, ox, oy, x, y, turn, PAW_SOFT if is_pale else PAW)
 
 
@@ -164,11 +167,15 @@ FEW = {(0, 1), (1, 1), (4, 0), (3, 3), (4, 3)}
 # Сор собран в одну-две кучки, остальное поле пустое. Вид и место, по порядку ступеней
 SCRAPS = (
     ((WISP, 20, 22), (CRUMBS, 27, 17), (SPLINTER, 29, 27), (WAD, 12, 31), (FEW, 16, 36)),
-    ((SPLINTER, 22, 23), (FEW, 20, 29), (WAD, 29, 15), (LONG, 11, 18), (CRUMBS, 32, 30)),
-    ((FEW, 25, 21), (WAD, 19, 25), (LONG, 27, 29), (CRUMBS, 13, 13), (SPLINTER, 9, 20)),
+    ((SPLINTER, 22, 23), (FEW, 20, 29), (WAD, 29, 15), (WISP, 11, 18), (CRUMBS, 32, 30)),
+    ((FEW, 25, 21), (WAD, 19, 25), (LONG, 27, 29), (CRUMBS, 13, 13), (WISP, 9, 20)),
     ((CRUMBS, 20, 20), (SPLINTER, 27, 28), (WISP, 15, 29), (WAD, 31, 13), (FEW, 37, 20)),
-    ((LONG, 20, 24), (CRUMBS, 24, 30), (WAD, 14, 16), (SPLINTER, 31, 17), (WISP, 33, 33)),
-    ((WAD, 22, 21), (FEW, 29, 26), (SPLINTER, 15, 29), (CRUMBS, 30, 12), (LONG, 9, 14)))
+    ((WISP, 20, 24), (CRUMBS, 24, 30), (WAD, 14, 16), (SPLINTER, 31, 17), (FEW, 33, 33)),
+    ((WAD, 22, 21), (FEW, 29, 26), (SPLINTER, 15, 29), (CRUMBS, 30, 12), (WISP, 9, 14)))
+
+
+# Сколько соринок в каждом варианте: поровну выходит ровная россыпь
+AMOUNTS = (1, 0, 1, 0, 1, 1), (2, 1, 3, 0, 2, 1), (5, 1, 3, 0, 4, 2)
 
 
 def litter(c, ox, oy, level, v):
@@ -180,7 +187,7 @@ def litter(c, ox, oy, level, v):
     if level:
         inside = smudges(f, 13, (key, "mid"))
         fill(c, ox, oy, [[inside[y][x] if f[y][x] > .3 else 0 for x in range(CELL)] for y in range(CELL)], (0, .68, .5)[level], DUST_MID, 60)
-    for shape, x, y in SCRAPS[v][:(1, 3, 5)[level]]:
+    for shape, x, y in SCRAPS[v][:AMOUNTS[level][v]]:
         piece(c, ox, oy, x, y, shape, CHIP if shape in (SPLINTER, LONG) else CRUMB if shape in (CRUMBS, FEW) else FLUFF)
 
 
