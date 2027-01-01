@@ -66,17 +66,17 @@ FLOWER = ("..pp...",
           ".ls.l..",
           ".lls...",
           "..s....")
-CHERRY = ("...s...",
-          "..ss.l.",
-          "..s.sll",
+CHERRY = ("...s.ll",
+          "...sll.",
+          "..s.s..",
           ".s...s.",
-          ".pp..s.",
-          "phdp.pp",
-          "pddphdp",
-          ".pp..dp")
+          ".s...s.",
+          "hpp.hpp",
+          "ppp.ppp",
+          "pdd.pdd")
 
 
-def square(name, tile, light, seam, tones, decor=None, colors=None, places=(), mottle=None):
+def square(name, tile, light, seam, tones, decor=None, colors=None, places=()):
     """Глазурованный кафель. places: на каких плитках рисунок, ряд и место — для каждой ширины свои."""
     def draw(s, cells):
         rnd = random.Random(f"{name}{cells}")
@@ -90,11 +90,6 @@ def square(name, tile, light, seam, tones, decor=None, colors=None, places=(), m
                 s.box(x, y + 8, 9, 1, mix(tone, light, 0.75))
                 s.box(x, y, 1, 8, mix(tone, light, 0.35))
                 s.box(x, y, 9, 1, shade(tone, 0.96))
-                if mottle and rnd.random() < 0.45:
-                    # Бледный развод «под мрамор»: не на каждой плитке и разной длины
-                    i, j, vein = rnd.randint(1, 3), rnd.randint(2, 5), mix(tone, mottle, 0.3)
-                    s.box(x + i, y + j, rnd.randint(3, 5), 1, vein)
-                    s.box(x + i + 2, y + j + 1, rnd.randint(2, 3), 1, vein)
                 if (row, n) in dict(places).get(cells, ()):
                     s.stamp(x + 1, y, decor, colors)
         s.frame(left - 1, left + count * 10, shade(seam, 0.86), light)
@@ -174,12 +169,12 @@ def bordered(name, tile, light, seam, band, pattern):
 # ---------- Листовые ----------
 
 SPRIG = ("...l...",
-         ".l.l.l.",
-         ".ll.ll.",
+         ".l.s.l.",
+         ".llsll.",
          "..lsl..",
          "l..s..l",
          "ll.s.ll",
-         ".ll.ll.",
+         ".llsll.",
          "...s...",
          "...s...",
          "...s...",
@@ -210,8 +205,9 @@ def glass(name, tone, light, edge):
         top = FLOOR + TILED
         s.box(0, 0, s.w - 1, top, tone)
         sheets = [(0, s.w - 1)] if cells < 8 else [(0, 128), (128, s.w - 1)]
-        for a, b in sheets:
-            for x, wide in ((a + (b - a) // 4, 9), (a + (b - a) // 4 + 13, 3)):
+        for n, (a, b) in enumerate(sheets):
+            # На втором листе отблеск другой: одна узкая полоса ближе к краю
+            for x, wide in ((a + (b - a) // 2, 4),) if n else ((a + (b - a) // 4, 9), (a + (b - a) // 4 + 13, 3)):
                 for y in range(0, top):
                     s.box(x + y // 2, y, wide, 1, mix(tone, light, 0.22)) if x + y // 2 + wide < b else None
             if b < s.w - 1:
@@ -226,21 +222,28 @@ def glass(name, tone, light, edge):
     return draw
 
 
-def stone(name, tone, light, cloud, edge):
-    """Плита под цвет столешницы: пологие размытые разводы в ступень тона. Тонкие жилы читаются трещинами."""
-    clouds = ((0, 30, 46, 3), (22, 27, 38, 2), (58, 12, 52, 4), (84, 9, 40, 2), (118, 33, 44, 3), (140, 30, 30, 2), (150, 15, 58, 3), (186, 11, 34, 3), (206, 36, 48, 3), (226, 22, 30, 2))
+def stone(name, tone, light, vein, edge):
+    """Плита под цвет столешницы, длинная из двух листов. Прожилка идёт через весь лист и мягкая: сбоку от тёмной линии светлая."""
+    veins = (((-4, 8), (14, 15), (33, 19), (52, 31), (70, 45)), ((33, 19), (50, 17), (66, 9), (78, 0)), ((86, 45), (97, 33), (112, 27), (127, 15)),
+             ((129, 38), (150, 31), (166, 19), (189, 13), (205, 0)), ((166, 19), (176, 30), (196, 36), (212, 45)), ((222, 0), (236, 12), (256, 20)))
 
     def draw(s, cells):
         top = FLOOR + TILED
         s.box(0, 0, s.w - 1, top, tone)
-        for n, (x, y, wide, high) in enumerate(clouds):
-            color = mix(tone, light if n % 3 == 2 else cloud, 0.28)
-            for j in range(high):
-                # Каждая строка сдвинута: развод идёт наискось и сходит на нет
-                cut = abs(j - high // 2) * 5
-                for i in range(cut, wide - cut):
-                    if x + i + j * 3 < s.w - 2:
-                        s.dot(x + i + j * 3, y + j + i // 11, color)
+        for x, y, wide in ((6, 33, 26), (88, 12, 30), (168, 38, 24), (208, 20, 28)):
+            s.box(x, y, wide, 2, mix(tone, light, 0.18))
+            s.box(x + 6, y - 2, wide - 4, 2, mix(tone, light, 0.18))
+        for n, line in enumerate(veins):
+            for (x0, y0), (x1, y1) in zip(line, line[1:]):
+                steps = max(abs(x1 - x0), abs(y1 - y0))
+                for i in range(steps):
+                    x, y = round(x0 + (x1 - x0) * i / steps), round(y0 + (y1 - y0) * i / steps)
+                    if 0 < x < s.w - 2 and y < top:
+                        s.dot(x, y, mix(tone, vein, 0.55 if n in (1, 4) else 0.9))
+                        s.dot(x, y + 1, mix(tone, light, 0.35))
+        if cells == 8:
+            s.box(128, 0, 1, top, edge)
+            s.box(129, 0, 1, top, mix(tone, light, 0.55))
         s.box(0, top - 1, s.w - 1, 1, mix(tone, light, 0.6))
         s.frame(0, s.w - 1, edge, light)
     return draw
@@ -254,7 +257,7 @@ ROSES = {8: ((1, 4), (0, 11), (1, 17), (0, 23)), 6: ((1, 3), (0, 9), (1, 15)), 2
 CHERRIES = {8: ((0, 2), (1, 8), (0, 15), (1, 21)), 6: ((0, 2), (1, 8), (0, 14)), 2: ((1, 3),)}
 KINDS = {
     "apron_white": lambda n: square(n, "aaa8a3", "b9b7b3", "8b8883", PLAIN, FLOWER, ROSE, ROSES),
-    "apron_beige": lambda n: square(n, "a8977c", "b8a98f", "83745d", (0.96, 1, 1, 1.03), mottle="8f7b5e"),
+    "apron_beige": lambda n: square(n, "a8977c", "b8a98f", "83745d", (0.95, 0.98, 1, 1, 1.035)),
     "apron_cherry": lambda n: square(n, "aea48f", "bdb4a1", "8c826e", PLAIN, CHERRY, BERRY, CHERRIES),
     "apron_blue": lambda n: square(n, "8399a6", "9db0ba", "b0aea8", (0.96, 1, 1, 1.025)),
     "apron_green": lambda n: square(n, "7f967f", "9aae98", "aeada3", (0.96, 1, 1, 1.025)),
