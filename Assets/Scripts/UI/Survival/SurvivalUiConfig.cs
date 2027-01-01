@@ -12,6 +12,9 @@ namespace Survival {
         [field: SerializeField]
         public SurvivalUiView View { get; private set; }
 
+        [field: SerializeField]
+        public DialogWindow Dialog { get; private set; }
+
         [SerializeField]
         [Tooltip("Ищутся по имени файла: weather_rain, season_winter, trait_loner, work_craft")]
         private List<Sprite> _icons = new();

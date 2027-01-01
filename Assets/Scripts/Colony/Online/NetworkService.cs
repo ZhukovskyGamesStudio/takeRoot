@@ -12,6 +12,13 @@ public class NetworkService : INetworkService {
         return res.GetComponent<T>();
     }
 
+    public T InstantiateAndSpawn<T>(T prefab, Vector3 spawnPos, System.Action<T> prepare) where T : NetworkBehaviour {
+        T created = Object.Instantiate(prefab, spawnPos, Quaternion.identity);
+        prepare(created);
+        created.NetworkObject.Spawn();
+        return created;
+    }
+
     public NetworkDataHolder NetworkDataHolder => NetworkDataHolder.Instance;
 
     public NetworkService(NetworkDataHolder networkDataHolderPrefab) {

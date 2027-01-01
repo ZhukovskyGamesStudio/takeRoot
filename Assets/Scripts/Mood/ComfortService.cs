@@ -22,7 +22,7 @@ namespace Survival {
         private readonly RoomClutter _clutter;
         private readonly Neighbourhood _neighbourhood;
         private readonly SoilMap _soil;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly MoodConfig _config;
         private readonly RescueSearch _rescue;
         private readonly Dictionary<Room, List<Vector2Int>> _cells = new();
@@ -31,7 +31,7 @@ namespace Survival {
         private readonly List<Func<Room, bool>> _closedRooms = new();
 
         public ComfortService(SettlerComfort comfort, IRoomService rooms, IClimateService climate, IWeatherService weather, ITraitService traits, IGridService grid,
-            IPathfindService paths, RoomClutter clutter, Neighbourhood neighbourhood, SoilMap soil, SurvivalClock clock, MoodConfig config) {
+            IPathfindService paths, RoomClutter clutter, Neighbourhood neighbourhood, SoilMap soil, GameClock clock, MoodConfig config) {
             _comfort = comfort;
             _rooms = rooms;
             _climate = climate;
@@ -192,7 +192,7 @@ namespace Survival {
             }
 
             float shift = _traits.Has(settler, SettlerTrait.NightOwl) ? 4f : _traits.Has(settler, SettlerTrait.EarlyBird) ? -2f : 0f;
-            return _clock.IsBetween((_config.BedtimeFrom + shift) % SurvivalClock.HoursInDay, _config.BedtimeTo + shift);
+            return _clock.IsBetween((_config.BedtimeFrom + shift) % GameClock.HoursInDay, _config.BedtimeTo + shift);
         }
 
         public Bed FindBed(AI.Settler settler) {

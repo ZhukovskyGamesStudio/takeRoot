@@ -56,19 +56,19 @@ public class NotificationsView : MonoBehaviour {
         FoldExtra();
     }
 
-    // Сначала прячем старые обычные события, потом нижние предупреждения. Тревоги и самое свежее событие видны всегда
+    // Сначала прячем старые обычные события, потом нижние предупреждения. Тревоги, вопросы и самое свежее событие видны всегда
     private void FoldExtra() {
         int extra = _lines.Count - MaxLines;
         List<NotificationData> hidden = extra <= 0 ? new List<NotificationData>() : _events.Select(e => e.Data).SkipLast(1)
             .Concat(_lines.Where(l => !l.Key.IsDeletable).OrderByDescending(l => l.Value.transform.GetSiblingIndex()).Select(l => l.Key))
-            .Where(d => d.Type != NotificationType.Alarm).Take(extra).ToList();
+            .Where(d => d.Type is not (NotificationType.Alarm or NotificationType.Question)).Take(extra).ToList();
         foreach ((NotificationData data, NotificationLine line) in _lines) {
             line.gameObject.SetActive(!hidden.Contains(data));
         }
 
         _moreLine.gameObject.SetActive(hidden.Count > 0);
         if (hidden.Count > 0) {
-            _moreLine.SetData(new NotificationData { Type = NotificationType.Warning, Message = Localization.Get("И ещё {0}", hidden.Count), Hint = string.Join("\n", hidden.Select(d => Localization.Get(d.Message))) }, null, null);
+            _moreLine.SetData(new NotificationData { Type = NotificationType.Warning, Message = Localization.Get("И ещё {0}", hidden.Count) }, null, null, string.Join("\n", hidden.Select(d => Localization.Get(d.Message))));
             _moreLine.transform.SetAsLastSibling();
         }
     }

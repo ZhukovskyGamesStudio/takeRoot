@@ -7,7 +7,7 @@ using UnityEngine;
 
 public class PartnerService : IPartnerService, IUpdatable, IDisposable {
     private const string ReadyKey = "partner ready", AcceptedKey = "partner accepted";
-    private const string RefusedReason = "Хост играет дальше один. Можно попробовать войти ещё раз";
+    private const string RefusedReason = "Хост играет один";
     private const float AskInterval = 0.5f;
 
     private readonly INetworkService _network;

@@ -9,9 +9,9 @@ namespace Survival {
         private readonly IRoomService _rooms;
         private readonly ITraitService _traits;
         private readonly IMoodService _mood;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
 
-        public WeatherThoughts(IWeatherService weather, IRoomService rooms, ITraitService traits, IMoodService mood, SurvivalClock clock) {
+        public WeatherThoughts(IWeatherService weather, IRoomService rooms, ITraitService traits, IMoodService mood, GameClock clock) {
             _weather = weather;
             _rooms = rooms;
             _traits = traits;
@@ -45,7 +45,7 @@ namespace Survival {
             if (weather.IsStrange()) {
                 thoughts.Add(new Thought("явление давит", -8f));
             } else if (_weather.Forecast.Any(f => f.Weather.IsStrange())) {
-                thoughts.Add(new Thought("что-то надвигается", -1f, "Скоро странная погода: чуткие чувствуют её заранее."));
+                thoughts.Add(new Thought("что-то надвигается", -1f));
             }
         }
 
@@ -61,7 +61,7 @@ namespace Survival {
                     _mood.Remember(settler, "вода под корпусом", -8f, WetHours);
                     break;
                 case WeatherType.CopperRain:
-                    thoughts.Add(isPlant ? new Thought("медный дождь жжёт листья", -12f, "Уведите растения под крышу.") : new Thought("купается в медном дожде", 9f));
+                    thoughts.Add(isPlant ? new Thought("медный дождь жжёт листья", -12f) : new Thought("купается в медном дожде", 9f));
                     break;
             }
         }

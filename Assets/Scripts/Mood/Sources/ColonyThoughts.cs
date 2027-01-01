@@ -6,10 +6,10 @@ namespace Survival {
     public class ColonyThoughts : IThoughtSource {
         private const float Noticeable = 0.5f;
 
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly MoodConfig _config;
 
-        public ColonyThoughts(SurvivalClock clock, MoodConfig config) {
+        public ColonyThoughts(GameClock clock, MoodConfig config) {
             _clock = clock;
             _config = config;
         }
@@ -23,7 +23,7 @@ namespace Survival {
             float expectations = Mathf.Min((ActiveObjects<AI.Settler>.All.Count - _config.ModestColony) * _config.ExpectationsPerSettler, _config.MaxCrowdExpectations) +
                                  Mathf.Min(CountComforts() * _config.ExpectationsPerBuilding, _config.MaxWealthExpectations);
             if (expectations > Noticeable) {
-                thoughts.Add(new Thought("хочет жить лучше", -expectations, "Колония растёт, и запросы вместе с ней: нужны музыка, свет и простор."));
+                thoughts.Add(new Thought("хочет жить лучше", -expectations));
             }
         }
 

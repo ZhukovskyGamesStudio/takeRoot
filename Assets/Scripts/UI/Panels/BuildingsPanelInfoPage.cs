@@ -33,7 +33,7 @@ public class BuildingsPanelInfoPage : MonoBehaviour {
     public void SetLockedData(BuildingRecipeConfig recipeConfig, string researchName) {
         ShowState(_lockedState);
         _lockedHeader.SetLocalized(recipeConfig.mainInfo.Name);
-        _lockedText.SetLocalized("изучите технологию «{0}», чтобы открыть", researchName);
+        _lockedText.SetLocalized("технология: {0}", researchName);
     }
 
     private void ShowState(GameObject state) {

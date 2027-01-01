@@ -3,7 +3,7 @@ using Unity.Netcode;
 // Вход второго игрока к хосту. Если партия уже идёт, хост сначала называет её город: готовим его план и стучимся ещё раз,
 // иначе постройка города на полминуты остановила бы игру у обоих
 public class GameEntrance {
-    private const string NoConnection = "Не получилось подключиться, проверьте код";
+    private const string NoConnection = "Не получилось подключиться";
 
     private readonly MenuNotice _notice;
     private ConnectTarget _target;

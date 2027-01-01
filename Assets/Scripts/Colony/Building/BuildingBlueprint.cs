@@ -422,8 +422,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         }
 
         bool isPassage = _guard.Allows(_gridObject, GetWorkplaces());
-        ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, isPassage ? "Здесь единственный проход" : "Здесь стоит работник, место занято", transform.position,
-            isPassage ? "Мебель запрёт поселенцев. Оставьте им дорогу" : "К станкам и кроватям нужно подойти. Поставьте чертёж рядом", _placedByRace);
+        ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, isPassage ? "Единственный проход" : "Место работника", transform.position, _placedByRace);
     }
 
     private void Place() {
@@ -447,8 +446,7 @@ public class BuildingBlueprint : NetworkBehaviour, IUpdatable {
         Survival.OrderReach reach = new(ServiceLocator.Container.Single<IPathfindService>(), ServiceLocator.Container.Single<ISettlersService>());
         reach.Refresh();
         if (!reach.CanReach(_commandTarget, _placedByRace)) {
-            ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, Localization.Get("Не дойти: {0}", Localization.Get(reach.GetObstacle(_commandTarget))), transform.position,
-                "Чертёж остаётся: как только путь откроется, его построят", _placedByRace);
+            ServiceLocator.Container.Single<INotificationsService>().Show(NotificationType.Warning, Localization.Get("Не дойти: {0}", Localization.Get(reach.GetObstacle(_commandTarget))), transform.position, _placedByRace);
         }
     }
 

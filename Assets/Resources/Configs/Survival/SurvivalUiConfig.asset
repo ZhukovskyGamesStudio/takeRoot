@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: SurvivalUiConfig
   m_EditorClassIdentifier: Assembly-CSharp::Survival.SurvivalUiConfig
   <View>k__BackingField: {fileID: 1380244831300623929, guid: 67312cad218af1740ac26f2a98134ac8, type: 3}
+  <Dialog>k__BackingField: {fileID: 7345949814474271015, guid: 4f42dc8bbdac458e8af96fc0ec3bbba9, type: 3}
   _icons:
   - {fileID: 21300000, guid: 0b351c7ede6619d42b31806a39d20d36, type: 3}
   - {fileID: 21300000, guid: c84ebe3e00348e845b08a2150d8767fa, type: 3}

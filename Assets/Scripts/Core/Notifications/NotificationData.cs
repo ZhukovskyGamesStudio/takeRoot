@@ -10,8 +10,8 @@ public class NotificationData {
     // Куда ведёт клик
     public Vector2? Position;
 
-    // Что делать: русский ключ, всплывает при наведении
-    public string Hint;
+    // Клик делает это вместо показа места
+    public Action OnClick;
 
     // Сколько одинаковых сложено в одну строку
     public int Count = 1;

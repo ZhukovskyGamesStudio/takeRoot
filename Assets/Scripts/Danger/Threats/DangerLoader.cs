@@ -35,7 +35,7 @@ namespace Survival {
             KnockBack.Share(Single<ISharingService>());
             _services.RegisterSingle<IThreatService>(threats);
             _services.RegisterSingle<IWoundService>(wounds);
-            _services.RegisterSingle<IShelterService>(new ShelterService(rooms, threats, Single<IInputService>(), update, map, news, sharing));
+            _services.RegisterSingle<IShelterService>(new ShelterService(rooms, threats, Single<IInputService>(), update, map, sharing));
 
             DenService den = new(configs.Get<DenConfig>(), _plan, update, network, rooms, weather, Single<ILootService>(), noise, threats, wounds, grid, map, clock, news, Single<IFogOfWarService>(), sharing);
             _services.RegisterSingle<IDenService>(den);

@@ -87,9 +87,8 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
 
     // Обводка не должна выдавать то, что скрыто под туманом
     private List<CommandTarget> GetTargetsInArea(Rect area) {
-        // «Разобрать» рамкой не трогает двери: выломанную назад не поставишь. Для них есть свой инструмент
         return _physics.OverlapArea<CommandTarget>(area)
-            .Where(t => IsHintable(t) && t.IsExplored && (PendingCommand.Value != JobType.Destroy || !t.CanPerform(JobType.BreakDoor)))
+            .Where(t => IsHintable(t) && t.IsExplored)
             .ToList();
     }
 
@@ -109,7 +108,6 @@ public class JobCommandsInputHandlerService : IJobCommandsInputHandlerService, I
         if (_input.GetKeyDown(KeyCode.W)) OnJobChanged?.Invoke(JobType.Water);
         if (_input.GetKeyDown(KeyCode.S)) OnJobChanged?.Invoke(JobType.Search);
         if (_input.GetKeyDown(KeyCode.H)) OnJobChanged?.Invoke(JobType.Transport);
-        if (_input.GetKeyDown(KeyCode.B)) OnJobChanged?.Invoke(JobType.BreakDoor);
         if (_input.GetKeyDown(KeyCode.G)) OnJobChanged?.Invoke(JobType.Clean);
         if (_input.GetKeyDown(KeyCode.C)) OnJobChanged?.Invoke(JobType.Cancel);
         if (_input.GetKeyDown(KeyCode.E)) OnJobChanged?.Invoke(JobType.Explore);

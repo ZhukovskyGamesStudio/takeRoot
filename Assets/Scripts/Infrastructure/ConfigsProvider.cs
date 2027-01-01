@@ -46,7 +46,6 @@ public class ConfigsProvider : IConfigsProvider {
         AddSurvival<AnomalyConfig>();
         AddSurvival<SurvivalUiConfig>();
         AddSurvival<GoalsConfig>();
-        AddSurvival<ChoicesConfig>();
     }
 
     public T Get<T>() where T : ScriptableObject => (T)_single[typeof(T)];

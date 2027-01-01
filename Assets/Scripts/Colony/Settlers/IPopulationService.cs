@@ -9,6 +9,10 @@ namespace Survival {
 
         AI.Settler Spawn(Subrace subrace, Vector2Int cell);
         AI.Settler Spawn(Subrace subrace, Vector2Int cell, SettlerOrigin origin);
+
+        // Гость стоит у дома, но поселенцем становится, только когда его примут
+        AI.Settler SpawnGuest(Subrace subrace, Vector2Int cell);
+        void Accept(AI.Settler guest);
         event Action<AI.Settler> Arrived;
         event Action<AI.Settler> Died;
 

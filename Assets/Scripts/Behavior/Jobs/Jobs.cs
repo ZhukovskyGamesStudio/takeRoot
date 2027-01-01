@@ -9,7 +9,6 @@ namespace AI.Node.Jobs {
             Selector jobsBehavior = new Selector() //TODO: add priority selector
                 .AddChild(new Job_Search(settler))
                 .AddChild(new Job_Destroy(settler))
-                .AddChild(new Job_Destroy(settler, JobType.BreakDoor))
                 .AddChild(new Job_Water(settler))
                 .AddChild(new ResetJobOnSettler(settler));
             AddChild(jobsBehavior);

@@ -12,6 +12,9 @@ public class SettlerSelectable : Selectable {
 
     public AI.Settler Settler => _settler;
 
+    // Гостем ещё никто не командует
+    public override bool IsVisible => !_settler.IsGuest;
+
     public override void SetSelected(bool isSelected) {
         base.SetSelected(isSelected);
         // У каждого вида поселенцев тень стоит по-своему, метка ложится точно под неё

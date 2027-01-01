@@ -16,20 +16,24 @@ public class NotificationLine : MonoBehaviour, IPointerClickHandler {
     private Button _deleteButton;
 
     [SerializeField]
+    private GameObject _questionIcon;
+
+    [SerializeField]
     private HintTarget _hint;
 
     private Action<Vector2> _onFocus;
     private Action<NotificationData> _onDelete;
     private NotificationData _data;
 
-    public void SetData(NotificationData data, Action<NotificationData> onDelete, Action<Vector2> onFocus) {
+    public void SetData(NotificationData data, Action<NotificationData> onDelete, Action<Vector2> onFocus, string hidden = null) {
         _data = data;
         _onDelete = onDelete;
         _onFocus = onFocus;
         _text.text = Localization.Get(data.Message) + (data.Count > 1 ? $" (x{data.Count})" : string.Empty);
-        _hint.Set(Localization.Get(data.Hint));
+        _hint.Set(hidden);
         SetNotificationColor(data);
         _deleteButton.gameObject.SetActive(data.IsDeletable);
+        _questionIcon.SetActive(data.Type == NotificationType.Question);
     }
 
     private void SetNotificationColor(NotificationData data) {
@@ -41,9 +45,11 @@ public class NotificationLine : MonoBehaviour, IPointerClickHandler {
         }
     }
 
-    // Клик по надписи показывает, где это случилось
+    // Клик по надписи показывает, где это случилось, а вопрос открывает
     public void OnPointerClick(PointerEventData eventData) {
-        if (_data.Position is { } position) {
+        if (_data.OnClick != null) {
+            _data.OnClick();
+        } else if (_data.Position is { } position) {
             _onFocus?.Invoke(position);
         }
     }

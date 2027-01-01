@@ -93,7 +93,7 @@ namespace Survival {
             _isHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _switches = new[] {
                 new OrderSwitch("починить найденного", GetArea, GetRepairState, () => _stage == Stage.Wait || IsFree && FindKnown() != null && _population.HasRoomFor(Race.Robots), OrderRepair, () => !IsFree && !_isAssembling, () => !IsFree && !_isAssembling || IsFree && FindKnown() != null),
-                new OrderSwitch("собрать тостер с нуля", GetArea, GetAssembleState, () => _isAssembling && _stage == Stage.Parts || IsFree && _population.HasRoomFor(Race.Robots), OrderAssembling, () => !IsFree && _isAssembling)
+                new OrderSwitch("собрать тостер", GetArea, GetAssembleState, () => _isAssembling && _stage == Stage.Parts || IsFree && _population.HasRoomFor(Race.Robots), OrderAssembling, () => !IsFree && _isAssembling)
             };
         }
 
@@ -207,7 +207,7 @@ namespace Survival {
                 return _isAssembling ? "стенд занят" : GetStageState();
             }
 
-            return !_population.HasRoomFor(Race.Robots) ? "нет места" : FindKnown() == null ? "никого не нашли" : "можно чинить";
+            return !_population.HasRoomFor(Race.Robots) ? "нет места" : FindKnown() == null ? "никого не нашли" : "готов";
         }
 
         private string GetAssembleState() {
@@ -215,7 +215,7 @@ namespace Survival {
                 return _isAssembling ? GetStageState() : "стенд занят";
             }
 
-            return _population.HasRoomFor(Race.Robots) ? "можно собрать" : "нет места";
+            return _population.HasRoomFor(Race.Robots) ? "готов" : "нет места";
         }
 
         private string GetStageState() => _stage switch {

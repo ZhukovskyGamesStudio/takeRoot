@@ -12,7 +12,7 @@ namespace Survival {
 
         private readonly IUpdateService _updateService;
         private readonly INetworkService _network;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly MoodConfig _config;
         private readonly SettlerComfort _comfort;
         private readonly IClimateService _climate;
@@ -21,7 +21,7 @@ namespace Survival {
 
         public event Action<AI.Settler, Harm, bool> Worsened;
 
-        public HealthService(IUpdateService updateService, INetworkService network, SurvivalClock clock, MoodConfig config, SettlerComfort comfort, IClimateService climate, ISharingService sharing) {
+        public HealthService(IUpdateService updateService, INetworkService network, GameClock clock, MoodConfig config, SettlerComfort comfort, IClimateService climate, ISharingService sharing) {
             _updateService = updateService;
             _network = network;
             _clock = clock;
@@ -58,7 +58,7 @@ namespace Survival {
 
                 SettlerHealth health = GetHealth(settlers[i]);
                 if (Time.time >= health.NextUpdate) {
-                    float hours = Mathf.Min(Time.time - health.LastUpdate, MaxStep) / _clock.SecondsInHour;
+                    float hours = _clock.ToHours(Mathf.Min(Time.time - health.LastUpdate, MaxStep));
                     health.LastUpdate = Time.time;
                     health.NextUpdate = Time.time + UpdateInterval * Random.Range(0.9f, 1.1f);
                     UpdateHealth(settlers[i], health, hours);

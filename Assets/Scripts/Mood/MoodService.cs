@@ -15,7 +15,7 @@ namespace Survival {
 
         private readonly IUpdateService _updateService;
         private readonly INetworkService _network;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly MoodConfig _config;
         private readonly MoodConditions _conditions;
         private readonly List<IThoughtSource> _sources = new();
@@ -27,7 +27,7 @@ namespace Survival {
 
         public event Action<AI.Settler, AI.SettlerCondition> ConditionChanged;
 
-        public MoodService(IUpdateService updateService, INetworkService network, SurvivalClock clock, MoodConfig config, ISharingService sharing) {
+        public MoodService(IUpdateService updateService, INetworkService network, GameClock clock, MoodConfig config, ISharingService sharing) {
             _updateService = updateService;
             _network = network;
             _clock = clock;
@@ -112,7 +112,7 @@ namespace Survival {
         }
 
         private void UpdateMind(SettlerMind mind) {
-            float hours = Mathf.Min(Time.time - mind.LastUpdate, MaxStep) / _clock.SecondsInHour;
+            float hours = _clock.ToHours(Mathf.Min(Time.time - mind.LastUpdate, MaxStep));
             mind.LastUpdate = Time.time;
             mind.NextUpdate = Time.time + UpdateInterval * Random.Range(0.9f, 1.1f);
 
@@ -201,7 +201,6 @@ namespace Survival {
             writer.Write((byte)thoughts.Count);
             foreach (Thought thought in thoughts) {
                 writer.Write(thought.Key);
-                writer.Write(thought.Hint ?? string.Empty);
                 writer.Write((sbyte)Mathf.RoundToInt(thought.Value));
                 // Ноль — причина ещё на месте
                 writer.Write((byte)(thought.HoursLeft is { } hours ? Mathf.Clamp(Mathf.RoundToInt(hours), 1, byte.MaxValue) : 0));
@@ -219,10 +218,10 @@ namespace Survival {
             SettlerMind mind = GetMind(settler);
             mind.Thoughts.Clear();
             for (int i = reader.ReadByte(); i > 0; i--) {
-                string key = reader.ReadString(), hint = reader.ReadString();
+                string key = reader.ReadString();
                 float value = reader.ReadSByte();
                 byte hours = reader.ReadByte();
-                mind.Thoughts.Add(new Thought(key, value, hint.Length > 0 ? hint : null) { HoursLeft = hours > 0 ? hours : null });
+                mind.Thoughts.Add(new Thought(key, value) { HoursLeft = hours > 0 ? hours : null });
             }
 
             mind.SpeedReasons.Clear();

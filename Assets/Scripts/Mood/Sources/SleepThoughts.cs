@@ -15,10 +15,10 @@ namespace Survival {
         private readonly IWeatherService _weather;
         private readonly ITraitService _traits;
         private readonly IMoodService _mood;
-        private readonly SurvivalClock _clock;
+        private readonly GameClock _clock;
         private readonly Dictionary<AI.Settler, Night> _nights = new();
 
-        public SleepThoughts(Neighbourhood neighbourhood, SettlerComfort comfort, IClimateService climate, IWeatherService weather, ITraitService traits, IMoodService mood, SurvivalClock clock) {
+        public SleepThoughts(Neighbourhood neighbourhood, SettlerComfort comfort, IClimateService climate, IWeatherService weather, ITraitService traits, IMoodService mood, GameClock clock) {
             _neighbourhood = neighbourhood;
             _comfort = comfort;
             _climate = climate;
@@ -44,7 +44,7 @@ namespace Survival {
                 _nights[settler] = night = new Night { Time = Time.time };
             }
 
-            float hours = (Time.time - night.Time) / _clock.SecondsInHour;
+            float hours = _clock.ToHours(Time.time - night.Time);
             night.Time = Time.time;
             night.Hours += hours;
             night.GroundHours += settler.Data.targets.Bed == null ? hours : 0f;

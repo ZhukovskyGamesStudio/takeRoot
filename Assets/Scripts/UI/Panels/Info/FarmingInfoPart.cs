@@ -45,6 +45,7 @@ public class FarmingInfoPart : MonoBehaviour {
             _plantName.SetLocalized("ничего не посажено");
         }
 
+        _status.gameObject.SetActive(plant != null);
         _status.SetLocalized(GetStatusKey(_plot.PlantState));
         ShowBar(_waterSlider, _waterText, "вода {0}%", _plot.WaterPercentage);
     }
@@ -56,11 +57,10 @@ public class FarmingInfoPart : MonoBehaviour {
 
     private static string GetStatusKey(FarmingPlantState state) {
         return state switch {
-            FarmingPlantState.WaitingForPlanting => "ждёт посадки",
-            FarmingPlantState.WaitingForWater => "засыхает: нужен полив",
+            FarmingPlantState.WaitingForWater => "засыхает",
             FarmingPlantState.Growing => "растёт",
-            FarmingPlantState.ReadyToHarvest => "созрело, можно собирать",
-            _ => "выберите растение в меню фермы"
+            FarmingPlantState.ReadyToHarvest => "созрело",
+            _ => "ждёт посадки"
         };
     }
 }

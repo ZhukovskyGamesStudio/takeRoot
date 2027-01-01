@@ -10,7 +10,7 @@ namespace AI {
         private readonly Settler _settler;
         private readonly IComfortService _comfort;
         private readonly WorkSelector _works;
-        private readonly BTNode _tactical, _needs, _death, _interrupt, _leisure, _breakdown;
+        private readonly BTNode _tactical, _needs, _death, _interrupt, _leisure, _breakdown, _visit;
         private readonly Behavior_SeekComfort _seekComfort;
         private readonly NeedsWatcher _watcher;
         private readonly Survival.Behavior_Shelter _shelter;
@@ -32,6 +32,7 @@ namespace AI {
             //находится в тактическом режиме
             _tactical = new Behavior_Tactical(settler, resources, storages, building, crafting, researches);
             _death = new Behavior_Death(settler);
+            _visit = new Behavior_Visit(settler);
             // Сначала еда: пока поселенец спит или ждёт ухода, голод его не ждёт
             _needs = new Selector()
                 .AddChild(new Behavior_Electricity(settler))
@@ -49,6 +50,10 @@ namespace AI {
             _death.Evaluate();
             if (_settler.Data.Dead) {
                 return _state = BTNodeState.Failure;
+            }
+
+            if (_settler.IsGuest) {
+                return _state = _visit.Evaluate();
             }
 
             // Спасаются раньше, чем едят и работают

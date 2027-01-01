@@ -12,4 +12,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 934364017771419dbc2ffbe534710bc0, type: 3}
   m_Name: GoalsConfig
   m_EditorClassIdentifier:
-  <DialogPrefab>k__BackingField: {fileID: 7345949814474271015, guid: 4f42dc8bbdac458e8af96fc0ec3bbba9, type: 3}

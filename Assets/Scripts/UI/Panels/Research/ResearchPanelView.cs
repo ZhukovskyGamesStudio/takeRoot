@@ -98,6 +98,7 @@ public class ResearchPanelView : MonoBehaviour {
 
         _titleText.SetLocalized(research.DisplayName);
         _descriptionText.SetLocalized(research.Description);
+        _descriptionText.gameObject.SetActive(!string.IsNullOrEmpty(research.Description));
 
         ClearContainer(_rewardsContainer);
         ClearContainer(_requirementsContainer);
@@ -116,7 +117,7 @@ public class ResearchPanelView : MonoBehaviour {
             newReq.Init(researchData.DisplayName, _saveData.ResearchProgress[requirement] == researchData.Price);
         }
         // Очки изучения дают только за столом, а он строится
-        Instantiate(_requirementPrefab, _requirementsContainer).Init("стол (вкладка «станции»)", _presenter.HasStation);
+        Instantiate(_requirementPrefab, _requirementsContainer).Init("стол исследований", _presenter.HasStation);
         
         UpdateLayoutGroups();
     }

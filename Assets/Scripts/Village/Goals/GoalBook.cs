@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Survival {
-    // Все цели первой партии: чему и в каком порядке учат, зачем и как
+    // Все цели первой партии по порядку. Как их выполнить, пишет справочник
     public class GoalBook {
         private const int FirstWater = 40, FirstCharge = 100;
 
@@ -17,7 +17,6 @@ namespace Survival {
 
         // Весна после зимы, а не та, с которой мог начаться год
         public bool HasSurvivedWinter { get; private set; }
-        public bool IsDenCleared => _den.Den == null || _den.IsCleared;
 
         public GoalBook(GoalsConfig config, ColonyState colony, IPopulationService population, IWeatherService weather, IDenService den, IResearchService research, GameClock time) {
             _config = config;
@@ -38,54 +37,54 @@ namespace Survival {
         public List<List<GoalPlan>> CreateChains() => new() { CreatePlants(), CreateRobots(), CreateHome(), CreateWinter(), CreateDen() };
 
         private List<GoalPlan> CreatePlants() => new() {
-            new GoalPlan(Race.Plants, "Запасти воду", "Без воды растения гибнут на второй день. Постройте кулер: растения сами наполнят его и будут из него пить.")
+            new GoalPlan(Race.Plants, "Запасти воду")
                 .Step("построить кулер", () => ActiveObjects<Cooler>.All.Count > 0)
                 .Step("набрать воды", _colony.CountWater, () => FirstWater),
-            new GoalPlan(Race.Plants, "Уложить растения спать", "На голой земле растения спят плохо и просыпаются не в духе. Их кровати есть в книге построек. Летом хорошо и на улице, но к осени кровати понадобятся в тёплой комнате.")
-                .Step("кровати для растений", () => _colony.CountBeds(Race.Plants), () => _population.Count(Race.Plants)),
-            new GoalPlan(Race.Plants, "Вырастить новенького", "Больше рук — больше дел за день. Семена лежат на кухнях и в кладовых. Поставьте проращиватель в тепле и на свету, посадите ромашку и поливайте: через три дня она станет поселенцем.")
+            new GoalPlan(Race.Plants, "Кровати для растений")
+                .Count(() => _colony.CountBeds(Race.Plants), () => _population.Count(Race.Plants)),
+            new GoalPlan(Race.Plants, "Вырастить поселенца")
                 .Step("изучить проращивание", () => _research.IsResearched(Research.Sprouting))
                 .Step("построить проращиватель", () => ActiveObjects<Germinator>.All.Count > 0)
                 .Step("посадить семена", () => HasSprout() || HasGrown())
-                .Step("дождаться нового поселенца", HasGrown)
+                .Step("дождаться всхода", HasGrown)
         };
 
         private List<GoalPlan> CreateRobots() => new() {
-            new GoalPlan(Race.Robots, "Найти ток", "Разряженный робот погибает. Отметьте тёмную комнату кнопкой «исследовать» (E): там могут быть розетки. Пока в городе есть ток, роботы сами подключаются к розеткам в разведанных комнатах. Сеть скоро отключат, поэтому заранее постройте свою динамо-машину или батарею.")
-                .Step("разведать дом (E) и найти розетку с током", () => _colony.HasLivePlace(Race.Robots))
-                .Step("накопить ток в динамо или батарее", _colony.CountCharge, () => FirstCharge),
-            new GoalPlan(Race.Robots, "Уложить роботов спать", "На полу робот отдыхает вдвое дольше. Поставьте кровати роботов в прохладной комнате: в жаре они перегреваются.")
-                .Step("кровати для роботов", () => _colony.CountBeds(Race.Robots), () => _population.Count(Race.Robots)),
-            new GoalPlan(Race.Robots, "Починить новенького", "В домах спят сломанные тостеры и лампы, над ними мерцает искра. Постройте ремонтный стенд у розетки или батареи, прикажите отнести на него находку и принесите детали.")
+            new GoalPlan(Race.Robots, "Найти ток")
+                .Step("найти розетку с током", () => _colony.HasLivePlace(Race.Robots))
+                .Step("накопить заряд", _colony.CountCharge, () => FirstCharge),
+            new GoalPlan(Race.Robots, "Кровати для роботов")
+                .Count(() => _colony.CountBeds(Race.Robots), () => _population.Count(Race.Robots)),
+            new GoalPlan(Race.Robots, "Починить робота")
                 .Step("изучить починку роботов", () => _research.IsResearched(Research.RobotRepair))
                 .Step("построить ремонтный стенд", () => ActiveObjects<RepairStand>.All.Count > 0)
-                .Step("починить робота", HasRepaired)
+                .Step("починить находку", HasRepaired)
         };
 
         private List<GoalPlan> CreateHome() => new() {
-            new GoalPlan(Race.None, "Осмотреть свой дом", "Стены здесь не строят, поэтому сначала узнайте, какие комнаты есть: светлая у окна для растений, прохладная для роботов. Нажмите «исследовать» (E) и укажите тёмное место, шкафы обыскивают кнопкой (S).")
-                .Step("разведать комнаты кнопкой (E)", _colony.CountExploredRooms, () => _config.RoomsToExplore),
-            new GoalPlan(Race.None, "Искать дальше", "Своих шкафов хватит на пару дней. Поднимитесь на другие этажи, выломайте двери квартир и загляните к соседям: доски, уголь и семена теперь там. Отправляйте двоих, а не всех, и следите за медведем.")
-                .Step("заглянуть в другие комнаты дома", _colony.CountExploredRooms, () => Mathf.Min(_config.FarRoomsToExplore, _colony.RoomsAtHome))
+            new GoalPlan(Race.None, "Разведать комнаты")
+                .Count(_colony.CountExploredRooms, () => _config.RoomsToExplore),
+            new GoalPlan(Race.None, "Искать дальше")
+                .Step("разведать комнаты дома", _colony.CountExploredRooms, () => Mathf.Min(_config.FarRoomsToExplore, _colony.RoomsAtHome))
                 .Step("зайти в чужие дома", _colony.CountExploredHouses, () => _config.HousesToExplore)
         };
 
         private List<GoalPlan> CreateWinter() => new() {
-            new GoalPlan(Race.None, "Подготовиться к зиме", "Зимой на улице до −15, а город останется без тока, воды и тепла. Растения выживут только в тёплой комнате с печкой, роботам нужен свой ток. Договоритесь, кому какая комната, и сделайте запасы до двенадцатого дня.")
-                .Step("кровати растений в тёплой комнате", _colony.CountWarmBeds, () => _population.Count(Race.Plants))
-                .Step("растопить свою печку", _colony.HasOwnHeat)
+            new GoalPlan(Race.None, "Подготовиться к зиме")
+                .Step("кровати растений в тепле", _colony.CountWarmBeds, () => _population.Count(Race.Plants))
+                .Step("растопить печку", _colony.HasOwnHeat)
                 .Step("запас топлива", _colony.CountFuel, () => _config.FuelForWinter)
                 .Step("запас воды", _colony.CountWater, () => _config.WaterForPlant * _population.Count(Race.Plants))
                 .Step("запас заряда", _colony.CountCharge, () => _config.ChargeForRobot * _population.Count(Race.Robots))
                 .OpenWhen(() => _time.Day >= _config.WinterReminderDay && !_wasWinter),
-            new GoalPlan(Race.None, "Пережить зиму", "Держите печку растопленной, а растения рядом с ней. Роботам холод нравится, но их комната не должна промёрзнуть совсем. С весной всё снова пойдёт в рост.")
-                .Step("дожить до весны", GetWinterDays, GetWinterLength)
+            new GoalPlan(Race.None, "Пережить зиму")
+                .Count(GetWinterDays, GetWinterLength)
                 .OpenWhen(() => _wasWinter)
         };
 
         private List<GoalPlan> CreateDen() => new() {
-            new GoalPlan(Race.None, "Позже: освободить магазин", "В магазине устроил берлогу медведь. Внутри много добра и холодная кладовая. В драке он сильнее, поэтому сначала окрепните, а потом выживайте его ловушками, приманкой, шумом и светом.")
-                .Step("прогнать медведя насовсем", () => _den.IsCleared)
+            new GoalPlan(Race.None, "Прогнать медведя")
+                .Count(() => _den.IsCleared)
                 .OpenWhen(() => _den.Den != null)
         };
 
