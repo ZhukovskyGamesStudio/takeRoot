@@ -102,7 +102,7 @@ namespace LevelGeneration {
             }
 
             foreach (CityBuilding building in _city.Buildings.Where(b => b.Kind == BuildingKind.Parking && Contains(_cityArea, b.Area))) {
-                AddParking(building, courtyards);
+                AddParking(building);
             }
 
             foreach (PlacedHouse house in _plan.Houses.Where(h => !h.Plan.IsUtility || h.Plan.IsShop)) {
@@ -117,9 +117,12 @@ namespace LevelGeneration {
                 AddMarketWay(market);
             }
 
+            ParkingPlanner parking = new(_plan, _seed ^ 0x51ab);
+            parking.PlanDrives();
             new FootwayPlanner(_plan).PlanAll();
             new ZebraPlanner(_plan).PlanAll();
             AddRoadside();
+            parking.PlanStreets();
             AddGreens();
             new PlotPlanner(_plan).Divide();
             // Сарай ставят, когда участки уже поделены: на границе ему не место
@@ -144,8 +147,8 @@ namespace LevelGeneration {
             GatePlanner gates = new(_plan);
             gates.OpenAll();
             gates.CutDetours();
+            parking.AddCars();
             foreach (PlacedHouse house in apartments) {
-                courtyards.AddCars(house);
                 courtyards.AddPlayground(house);
             }
 
@@ -160,7 +163,7 @@ namespace LevelGeneration {
             AddGarbage();
             _plan.Gardens.RemoveRange(gardens, besideRoofs.Count);
             AddYardLamps();
-            new TreePlanner(_random, _plan).PlanAll();
+            new TreePlanner(_random, _plan, IsWild).PlanAll();
             _plan.RemoveObjects(IsCutByEdge);
             _plan.RemoveObjects(IsPoleBehindRoof);
             PowerLinePlanner wires = new(_plan);
@@ -169,6 +172,13 @@ namespace LevelGeneration {
             Vector2 center = _plan.Area.center;
             _plan.StartHouse = _plan.Houses.Where(h => h.Plan.IsPrivate || h.Plan.IsApartments).OrderBy(h => (h.Area.center - center).sqrMagnitude).First();
             return _plan;
+        }
+
+        // Вокруг нет ни квартала, ни отведённого участка: край города, берег, поле
+        private bool IsWild(Vector2Int cell) {
+            const float reach = 24f;
+            Vector2 point = (Vector2)cell / Tiles + _cityArea.min;
+            return new[] { Vector2.zero, Vector2.up, Vector2.down, Vector2.left, Vector2.right }.All(s => _city.Ground.GetBlock(point + s * reach) == BlockKind.Field);
         }
 
         private Vector2 ToTiles(Vector2 point) => (point - _cityArea.min) * Tiles;
@@ -181,11 +191,11 @@ namespace LevelGeneration {
                 }
 
                 RoadLine road = new() {
-                    Points = CutToArea(street.Points.Select(ToTiles).ToList()), Name = street.Name, HasSidewalks = !street.IsRural, IsRough = street.IsRural && !street.IsDirt, HasMarking = street.Kind <= StreetKind.District,
-                    Width = street.Kind switch { StreetKind.Main => 18f, StreetKind.District => 14f, StreetKind.Local => 11f, _ => 8f }
+                    Points = CutToArea(street.Points.Select(ToTiles).ToList()), Name = street.Name, HasSidewalks = !street.IsRural, IsRough = street.IsRural && !street.IsDirt, HasMarking = street.Kind <= StreetKind.Local && !street.IsRural,
+                    Width = street.Kind switch { StreetKind.Main => 18f, StreetKind.District => 14f, StreetKind.Local => street.IsRural ? 11f : 12f, _ => 8f }
                 };
                 // Между бордюром и тротуаром газон под ряд деревьев, а между дворами места мало: тротуар сразу за бордюром
-                (road.Lawn, road.Sidewalk) = street.Kind switch { StreetKind.Main => (8f, 4f), StreetKind.District => (6.5f, 4f), StreetKind.Local => (4f, 4f), _ => (0.5f, 3f) };
+                (road.Lawn, road.Sidewalk) = street.Kind switch { StreetKind.Main => (8f, 4f), StreetKind.District => (6.5f, 4f), StreetKind.Local => (4.5f, 3.5f), _ => (0.5f, 3f) };
 
                 _plan.Roads.Add(road);
                 _streets[street] = road;
@@ -395,9 +405,9 @@ namespace LevelGeneration {
         private static bool Contains(RectInt area, RectInt inner) => inner.xMin >= area.xMin && inner.xMax <= area.xMax && inner.yMin >= area.yMin && inner.yMax <= area.yMax;
 
         // Машины по обе стороны от проезда, выезд вверх или вниз до ближайшей дороги
-        private void AddParking(CityBuilding building, CourtyardPlanner courtyards) {
-            const int maxLane = 60, stall = 6, minRows = 30, aside = 4, columnWidth = 34, laneMargin = 1, throughPocket = 8;
-            const float carChance = 0.75f;
+        private void AddParking(CityBuilding building) {
+            const int maxLane = 60, stall = 6, minRows = 30, aside = 4, columnWidth = 34, laneMargin = 1;
+            const float carChance = 0.85f;
             RectInt lot = new(Vector2Int.RoundToInt(ToTiles(building.Area.min)), building.Area.size * Tiles);
             RectInt wide = new(lot.position - Vector2Int.one * 2, lot.size + Vector2Int.one * 4);
             if (wide.GetCells().Any(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c)) || _plan.Houses.Any(h => h.Drawn.Overlaps(wide) || h.Grounds.Overlaps(wide))) {
@@ -430,10 +440,7 @@ namespace LevelGeneration {
             _plan.Lots.Add(lot);
             _plan.RoadCells.UnionWith(lot.GetCells());
             AddRoad(new RoadLine { Points = new List<Vector2> { from, to }, Width = CourtyardPlanner.DriveWidth, IsDrive = true, IsPocket = true });
-            // Въезд может упереться в карман у дома, до проезда ещё его ширина
-            Vector2 way = (to - from).normalized, end = to + way * throughPocket;
-            int half = aside + laneMargin, bottom = Mathf.FloorToInt(Mathf.Min(from.y, end.y)), top = Mathf.CeilToInt(Mathf.Max(from.y, end.y));
-            courtyards.ClearPockets(new RectInt(Mathf.RoundToInt(from.x) - half, bottom, 2 * half + 1, top - bottom + 1));
+            int half = aside + laneMargin;
             FurniturePlan previous = null;
             if (lot.height >= minRows && _random.Chance(0.5f)) {
                 ParkInRows();

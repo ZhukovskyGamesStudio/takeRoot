@@ -6,7 +6,7 @@ namespace LevelGeneration {
     // Тротуар вдоль проезда: от дорожки у подъездов до улицы пешком не по асфальту
     public class FootwayPlanner {
         // Продолжает дорожку у подъездов: от неё до середины проезда столько же
-        private const float ToDrive = 5.15f;
+        public const float ToDrive = 5.15f;
 
         private const float Shortest = 4f, Contact = 3f;
         private const float HalfWidth = CommonGroundPlanner.FootwayHalfWidth;
@@ -67,7 +67,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                if (from is { } first && !isBroken && along - start > Shortest && (trail != null || isFromTrail)) {
+                if (from is { } first && !isBroken && along - start > Shortest) {
                     List<Vector2> way = CityCurve.Cut(line, start, along);
                     way.Insert(0, first);
                     way.Add(trail ?? point);

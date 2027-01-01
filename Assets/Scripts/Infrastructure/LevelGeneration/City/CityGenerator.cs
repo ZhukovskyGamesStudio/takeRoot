@@ -184,7 +184,7 @@ namespace LevelGeneration {
                 BlockKind block = GetApartmentBlock(region.Center);
                 bool isOld = block == BlockKind.OldCenter || block == BlockKind.LowRise;
                 // Между улицами помещается ровно один двор в глубину и один-два в ширину
-                _tracer.AddLocalStreets(region, isOld ? 114f : 140f, isOld ? new Vector2(135f, 270f) : new Vector2(165f, 330f), isOld ? StreetKind.Local : StreetKind.Driveway, _random.Chance(0.3f), true);
+                _tracer.AddLocalStreets(region, isOld ? 114f : 140f, isOld ? new Vector2(135f, 270f) : new Vector2(165f, 330f), StreetKind.Local, _random.Chance(0.3f), true);
                 _filler.FillApartments(region, block, isOld ? null : $"{++microdistricts}-й микрорайон");
             }
 

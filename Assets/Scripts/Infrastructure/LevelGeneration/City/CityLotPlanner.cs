@@ -8,7 +8,7 @@ namespace LevelGeneration {
     public class CityLotPlanner {
         private const GroundFlags Solid = GroundFlags.Building | GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Reserved;
         private const GroundFlags Blockers = Solid | GroundFlags.Street;
-        private const float DriveWidth = 6f, ToFacade = 6f;
+        private const float DriveWidth = 6f;
 
         // Ближе этого конец проезда уже на другой дороге
         private const float Joined = 2.5f;
@@ -18,14 +18,14 @@ namespace LevelGeneration {
 
         // Под нижним краем проезда у подъездов уже стоят машины кармана
         private const int LotGapBelow = 8, LotGapAbove = 5, ToHouse = 3;
-        private const float LotsPerHectare = 0.8f, LotDistance = 34f, MaxToHouse = 40f;
+        private const float LotsPerHectare = 3f, LotDistance = 22f, MaxToHouse = 40f;
 
         public static readonly Vector2Int ShopSize = new(12, 10);
-        private const float ShopDistance = 120f, GardenDistance = 260f;
+        private const float ShopDistance = 120f, GardenDistance = 130f;
 
         // Гаражи одним рядом, перед воротами общий проезд
         private const int GarageDepth = 6, Box = 4;
-        private const float RowsPerHectare = 1f, RowDistance = 48f;
+        private const float RowsPerHectare = 2f, RowDistance = 34f;
         private static readonly Vector2Int BoothSize = new(6, 6);
         private const float BoothDistance = 75f;
 
@@ -35,7 +35,7 @@ namespace LevelGeneration {
         private readonly List<CityDrive> _drives;
         // Дороги рядом с кварталом и все дороги города
         private readonly CityRoadMap _roads, _all;
-        private readonly List<List<Vector2>> _near = new();
+        private readonly CityRoadFinder _finder;
         private readonly List<RectInt> _houses, _lots = new();
 
         public CityLotPlanner(Random random, CityPlan plan, CityRegion region, List<CityDrive> drives) {
@@ -44,12 +44,13 @@ namespace LevelGeneration {
             _plan = plan;
             _region = region;
             _drives = drives;
-            _all = new CityRoadMap(plan);
             _roads = new CityRoadMap(plan.Area);
             foreach (List<Vector2> road in plan.Streets.Select(s => s.Points).Concat(plan.Drives.Select(d => d.Points)).Where(p => IsNear(p, reach))) {
                 _roads.Add(road);
             }
 
+            _finder = new CityRoadFinder(plan, _roads);
+            _all = _finder.All;
             // Верхние этажи нарисованы поверх земли за домом: там ничего не видно
             _houses = plan.Buildings.Where(b => b.Kind != BuildingKind.Parking && IsNear(b.Area)).Select(b => new RectInt(b.Area.position, b.Area.size + Vector2Int.up * (CityCells.IsApartments(b) ? CityCells.GetOverhang(b.Storeys) : 0))).ToList();
         }
@@ -75,6 +76,7 @@ namespace LevelGeneration {
                 FinishDrive(drive);
             }
 
+            new CityRingPlanner(_plan, _region, _finder).AddAll();
             AddLots();
             AddShops();
             AddBooths();
@@ -99,7 +101,7 @@ namespace LevelGeneration {
             }
 
             Vector2 along = (points[corner] - points[corner - 1]).normalized;
-            if (Mathf.Abs(Vector2.Dot(along, way)) > 0.1f || FindRoad(points[corner], along, points, reach, null, atFacade) is not { } found || _plan.Streets.Any(s => CityCurve.IsNear(s.Points, found, Joined)) && _all.IsNearJunction(found)) {
+            if (Mathf.Abs(Vector2.Dot(along, way)) > 0.1f || _finder.FindRoad(points[corner], along, points, reach, null, atFacade) is not { } found || _plan.Streets.Any(s => CityCurve.IsNear(s.Points, found, Joined)) && _all.IsNearJunction(found)) {
                 return;
             }
 
@@ -149,7 +151,7 @@ namespace LevelGeneration {
                     }
 
                     foreach (Vector2 way in new[] { Vector2.Perpendicular(direction), -Vector2.Perpendicular(direction), direction, -direction }) {
-                        if (FindRoad(point, way, drive, bestLength, reached) is { } found) {
+                        if (_finder.FindRoad(point, way, drive, bestLength, reached) is { } found) {
                             best = (point, found);
                             bestLength = (found - point).magnitude;
                         }
@@ -204,7 +206,7 @@ namespace LevelGeneration {
 
                 foreach ((Vector2 from, Vector2 to) in new[] { (-aside, aside), (Vector2.zero, aside * oneSided), (Vector2.zero, -aside * oneSided) }) {
                     Vector2 margin = (to - from).normalized * wall, start = from == Vector2.zero ? margin : from - margin;
-                    if (IsInOneCell(center + from, center + to, way) && !IsBehindHouse(center + to) && IsPassable(center + start, center + to + margin)) {
+                    if (IsInOneCell(center + from, center + to, way) && !IsBehindHouse(center + to) && _finder.IsPassable(center + start, center + to + margin)) {
                         // За разворотом проезду делать нечего, если там нет подъездов
                         if (back > 0f && !HasHouseBeside(center, end)) {
                             points[^1] = center;
@@ -239,18 +241,18 @@ namespace LevelGeneration {
             const int maxAhead = 20, step = 4;
             List<Vector2> best = null;
             float bestLength = maxLength;
-            if (FindRoad(end, way, own, maxLength) is { } straight && !_all.IsNearJunction(straight)) {
+            if (_finder.FindRoad(end, way, own, maxLength) is { } straight && !_all.IsNearJunction(straight)) {
                 (best, bestLength) = (new List<Vector2> { straight }, (straight - end).magnitude);
             }
 
             for (int ahead = 0; ahead <= maxAhead; ahead += step) {
                 Vector2 corner = end + way * ahead;
-                if (ahead > 0 && !IsPassable(end, corner)) {
+                if (ahead > 0 && !_finder.IsPassable(end, corner)) {
                     break;
                 }
 
                 foreach (Vector2 turn in new[] { Vector2.Perpendicular(way), -Vector2.Perpendicular(way) }) {
-                    if (ahead < bestLength && FindRoad(corner, turn, own, bestLength - ahead) is { } found && ahead + (found - corner).magnitude < bestLength && !_all.IsNearJunction(found)) {
+                    if (ahead < bestLength && _finder.FindRoad(corner, turn, own, bestLength - ahead) is { } found && ahead + (found - corner).magnitude < bestLength && !_all.IsNearJunction(found)) {
                         best = ahead > 0 ? new List<Vector2> { corner, found } : new List<Vector2> { found };
                         bestLength = ahead + (found - corner).magnitude;
                     }
@@ -258,57 +260,6 @@ namespace LevelGeneration {
             }
 
             return best;
-        }
-
-        private Vector2? FindRoad(Vector2 from, Vector2 step, List<Vector2> own, float maxLength, HashSet<List<Vector2>> targets = null, float toFacade = ToFacade) {
-            const float near = 0.8f, alongside = 9f, minLength = 6f, parallel = 0.8f, maxJog = 4f, jogLength = 6f;
-            for (float i = 1f; i <= maxLength; i++) {
-                Vector2 point = from + step * i;
-                // Свой же проезд рядом: вышла бы петля вокруг пустого места
-                if (!IsPassable(point - step, point, toFacade) || i > minLength && CityCurve.IsNear(own, point, 1f)) {
-                    return null;
-                }
-
-                _roads.Find(point, alongside, own, _near);
-                foreach (List<Vector2> road in _near) {
-                    (float distance, float along) = CityCurve.GetNearest(road, point);
-                    bool isAlong = Mathf.Abs(Vector2.Dot(CityCurve.GetPoint(road, along).direction, step)) > parallel;
-                    Vector2 nearest = CityCurve.GetPoint(road, along).point;
-                    float aside = Mathf.Abs(Vector2.Dot(nearest - point, Vector2.Perpendicular(step)));
-                    if (isAlong && aside < maxJog && Vector2.Dot(nearest - point, step) > 0f) {
-                        // Чужой проезд начинается впереди и идёт туда же: до его конца доходят чуть наискосок
-                        if (distance < jogLength && targets?.Contains(road) != false && IsPassable(point, nearest)) {
-                            return nearest;
-                        }
-
-                        continue;
-                    }
-
-                    if (distance < near) {
-                        return isAlong || targets?.Contains(road) == false ? null : point;
-                    }
-
-                    // Бок о бок с другой дорогой не строят
-                    if (isAlong && i > minLength) {
-                        return null;
-                    }
-                }
-            }
-
-            return null;
-        }
-
-        private bool IsPassable(Vector2 from, Vector2 to, float toFacade = ToFacade) {
-            Vector2 aside = Vector2.Perpendicular((to - from).normalized) * toFacade;
-            int steps = Mathf.CeilToInt((to - from).magnitude);
-            for (int i = 0; i <= steps; i++) {
-                Vector2 point = Vector2.Lerp(from, to, i / (float)Mathf.Max(1, steps));
-                if (_plan.Ground.Has(point, Solid) || _plan.Ground.Has(point + aside, Solid) || _plan.Ground.Has(point - aside, Solid)) {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         // Въезд на стоянку нарисован только сверху или снизу
@@ -499,7 +450,7 @@ namespace LevelGeneration {
             foreach (int side in new[] { 0, 1 }) {
                 Vector2 way = side == 0 ? Vector2.left : Vector2.right, corner = new(side == 0 ? row.xMin - beyond : row.xMax + beyond, y);
                 foreach (Vector2 step in new[] { way, Vector2.down, Vector2.up }) {
-                    if (FindRoad(corner, step, own, maxExit) is { } found && !_all.IsNearJunction(found) && (exits[side] == null || (found - corner).magnitude < CityCurve.GetLength(exits[side]))) {
+                    if (_finder.FindRoad(corner, step, own, maxExit) is { } found && !_all.IsNearJunction(found) && (exits[side] == null || (found - corner).magnitude < CityCurve.GetLength(exits[side]))) {
                         exits[side] = new List<Vector2> { corner, found };
                     }
                 }

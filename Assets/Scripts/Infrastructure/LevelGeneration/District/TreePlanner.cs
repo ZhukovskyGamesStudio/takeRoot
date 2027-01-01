@@ -19,7 +19,7 @@ namespace LevelGeneration {
         private const int EntrancesDepth = 9, UtilityFront = 5;
 
         // Клеток между стволами в роще, в ряду вдоль улицы, на участке и на поляне
-        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f;
+        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f, TownStep = 26f;
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
@@ -28,7 +28,11 @@ namespace LevelGeneration {
         // Что нельзя закрыть кроной, где не место стволу и середины троп
         private CellCounter _open, _rooted, _trails, _paved;
 
-        public TreePlanner(Random random, DistrictPlan plan) {
+        // Где город уже кончился. Там растёт настоящий лес, а между домами только ряды вдоль дорог и отдельные деревья
+        private readonly System.Func<Vector2Int, bool> _isWild;
+
+        public TreePlanner(Random random, DistrictPlan plan, System.Func<Vector2Int, bool> isWild) {
+            _isWild = isWild;
             _random = random;
             _plan = plan;
         }
@@ -189,7 +193,7 @@ namespace LevelGeneration {
 
         // За домом и у торцов деревья стоят полосой в два ряда вразбежку
         private void AddBehindHouse(PlacedHouse house) {
-            const int attempts = 60, depth = 14, aside = 16, toWall = 5;
+            const int attempts = 16, depth = 14, aside = 16, toWall = 5;
             RectInt drawn = house.Drawn;
             int main = _random.Chance(0.5f) ? Pines : OldTrees;
             for (int i = 0; i < attempts; i++) {
@@ -236,6 +240,10 @@ namespace LevelGeneration {
                 }
 
                 float distance = IsSchoolLawn(cell) ? lawnDistance : Mathf.PerlinNoise(noise + cell.x / size, noise + cell.y / size) > (_plan.Groves.Any(g => g.Contains(cell)) ? marked : grove) ? GroveStep : OpenStep;
+                if (!_isWild(cell)) {
+                    distance = Mathf.Max(distance, TownStep);
+                }
+
                 int main = Mathf.PerlinNoise(noise + 77f + cell.x / 60f, noise + cell.y / 60f) > 0.5f ? Pines : OldTrees;
                 TryAddFirst(cell, distance, main, true);
             }
@@ -250,12 +258,12 @@ namespace LevelGeneration {
         // Второй ярус: сирень кучками у торцов домов, вдоль дорожек и по краю рощ
         private void AddShrubs() {
             const int attempts = 2500;
-            const float step = 4.5f, patch = 0.54f;
+            const float step = 4.5f, patch = 0.54f, townPatch = 0.68f;
             float noise = _random.Range(0f, 1000f);
             List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).Concat(_plan.Gardens).ToList();
             for (int i = 0; i < attempts; i++) {
                 Vector2Int cell = new(_random.Range(_plan.Area.xMin + 4, _plan.Area.xMax - 6), _random.Range(_plan.Area.yMin + 3, _plan.Area.yMax - 8));
-                if (Mathf.PerlinNoise(noise + cell.x / 14f, noise + cell.y / 14f) > patch && CanRoot(cell) && !IsSchoolLawn(cell) && !plots.Any(p => p.Contains(cell))) {
+                if (Mathf.PerlinNoise(noise + cell.x / 14f, noise + cell.y / 14f) > (_isWild(cell) ? patch : townPatch) && CanRoot(cell) && !IsSchoolLawn(cell) && !plots.Any(p => p.Contains(cell))) {
                     TryAdd(FurnitureType.RegularTree, ChooseView(FurnitureType.RegularTree, Shrubs, cell), cell, step);
                 }
             }
