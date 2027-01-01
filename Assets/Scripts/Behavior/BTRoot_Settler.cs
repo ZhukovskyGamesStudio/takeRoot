@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AI.Behaviors;
 using AI.Node;
 using AI.Node.Jobs;
@@ -128,7 +129,8 @@ namespace AI {
         private WorkSelector CreateWorks(Settler settler, ICommandService commands, ICraftingService crafting,
             IResourceManager resources, IBuildingService building, IFarmingService farming, ITimeScaleService timeScale,
             IResearchService researches, IStorageService storages, IExplorationService exploration, IHouseSwitchService switches) {
-            WorkSelector works = new WorkSelector(settler, () => commands.GetJob(t => Action_FindJob.CanDo(settler, t)) != null, Interrupt)
+            IReadOnlyList<ExtraWork> extraWorks = ServiceLocator.Container.Single<IWorkPriorityService>().ExtraWorks;
+            WorkSelector works = new WorkSelector(settler, () => commands.GetJob(t => Action_FindJob.CanDo(settler, t)) != null || extraWorks.Any(w => w.HasOrder?.Invoke(settler) == true), Interrupt)
                 // Напарник уже ждёт у стола: без пары он только теряет время, поэтому к нему идут раньше приказов
                 .Add(WorkType.Orders, new Job_Research(settler, researches, true))
                 .Add(WorkType.Orders, new Jobs(settler, commands, resources))
@@ -138,7 +140,7 @@ namespace AI {
                 .Add(WorkType.Utilities, new Job_ChargeDinamoMachine(settler), true, () => DinamoMachine.IsBlackout)
                 .Add(WorkType.Utilities, new Job_FillCooler(settler), isUrgent: () => Cooler.IsAnyDry)
                 .Add(WorkType.Utilities, new Job_ChargeTimeMachine(settler, timeScale), true);
-            foreach (ExtraWork extra in ServiceLocator.Container.Single<IWorkPriorityService>().ExtraWorks) {
+            foreach (ExtraWork extra in extraWorks) {
                 works.Add(extra.Type, extra.Create(settler), isUrgent: extra.IsUrgent);
             }
 

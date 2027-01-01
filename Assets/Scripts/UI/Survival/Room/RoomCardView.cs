@@ -14,7 +14,7 @@ namespace Survival {
     // Карточка помещения. Стоит там же, где панели поселенца и предмета: одновременно они не видны
     public class RoomCardView : MonoBehaviour {
         [SerializeField]
-        private TextMeshProUGUI _title, _place, _temperature, _humidity, _light, _people;
+        private TextMeshProUGUI _title, _place, _temperature, _humidity, _light, _cleanliness, _people;
 
         [SerializeField]
         private Button _closeButton;
@@ -53,6 +53,13 @@ namespace Survival {
             _temperature.text = temperature;
             _humidity.text = humidity;
             _light.text = light;
+        }
+
+        // null — на улице: её не убирают
+        public void SetCleanliness(string cleanliness, Color color) {
+            _cleanliness.transform.parent.gameObject.SetActive(cleanliness != null);
+            _cleanliness.text = cleanliness;
+            _cleanliness.color = color;
         }
 
         public void SetPeople(string people) => _people.text = people;

@@ -103,6 +103,10 @@ namespace Survival {
         public AttackConfig Attack = new();
         public HomeConfig Home = new();
 
+        [Header("Грязь на полах: чем пачкает и во сколько раз чаще поселенца")]
+        public FilthKind Filth = FilthKind.Prints;
+        public float Untidiness = 2f;
+
         [Header("Рисунки")]
         public Sprite Icon;
         public Material Material;

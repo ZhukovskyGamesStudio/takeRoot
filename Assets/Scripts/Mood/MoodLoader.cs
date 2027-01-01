@@ -19,17 +19,18 @@ namespace Survival {
             IClimateService climate = Single<IClimateService>();
             IWeatherService weather = Single<IWeatherService>();
 
+            IFilthService filth = Single<IFilthService>();
             ISharingService sharing = Single<ISharingService>();
             TraitService traits = new(Single<INetworkService>(), sharing);
             _services.RegisterSingle<ITraitService>(traits);
             SettlerComfort comfort = new(traits, climate, weather, rooms);
-            HealthService health = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config, comfort, climate, sharing);
+            HealthService health = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config, comfort, climate, filth, rooms, sharing);
             _services.RegisterSingle<IHealthService>(health);
 
             Neighbourhood neighbourhood = new(rooms);
             RoomClutter clutter = new(rooms, Single<IResourceManager>());
             SoilMap soil = new(_plan, rooms);
-            _services.RegisterSingle<IComfortService>(new ComfortService(comfort, rooms, climate, weather, traits, Single<IGridService>(), Single<IPathfindService>(), clutter,
+            _services.RegisterSingle<IComfortService>(new ComfortService(comfort, rooms, climate, weather, traits, Single<IGridService>(), Single<IPathfindService>(), clutter, filth,
                 neighbourhood, soil, clock, config));
 
             MoodService mood = new(Single<IUpdateService>(), Single<INetworkService>(), clock, config, sharing);
@@ -44,7 +45,7 @@ namespace Survival {
             mood.AddSource(new ClimateThoughts(comfort, climate, traits));
             mood.AddSource(new WeatherThoughts(weather, rooms, traits, mood, clock));
             mood.AddSource(new NatureThoughts(climate, soil, clock));
-            mood.AddSource(new RoomThoughts(rooms, clutter, neighbourhood, traits));
+            mood.AddSource(new RoomThoughts(rooms, clutter, filth, Single<IConfigsProvider>().Get<FilthConfig>(), neighbourhood, traits));
             mood.AddSource(new NeighbourThoughts(neighbourhood, traits));
             mood.AddSource(new DarkThoughts(climate, traits));
             mood.AddSource(new SleepThoughts(neighbourhood, comfort, climate, weather, traits, mood, clock));

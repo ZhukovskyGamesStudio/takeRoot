@@ -27,6 +27,9 @@ namespace Survival {
                 Single<ILightingService>(), Single<IUpdateService>(), _district?.Utilities, Single<INetworkService>(), Single<ISharingService>()));
             _services.RegisterSingle<IPipeLeakService>(new PipeLeakService(configs.Get<ClimateConfig>(), Single<IClimateService>(), Single<IRoomService>(), Single<IWeatherService>(), Single<INetworkService>(),
                 Single<ISettlersService>(), Single<IHouseSwitchService>(), Single<INotificationsService>(), Single<IUpdateService>(), _district?.Utilities, Single<ISharingService>()));
+            FilthConfig filth = configs.Get<FilthConfig>();
+            _services.RegisterSingle<IFilthService>(new FilthService(filth, _district?.Plan, Single<INetworkService>(), Single<ISettlersService>(), Single<IRoomService>(), Single<IWeatherService>(),
+                Single<IFogOfWarService>(), Single<ISharingService>(), Single<IUpdateService>()));
             new MoodLoader(_services, _district?.Plan).RegisterServices();
             _services.RegisterSingle<ILootService>(new LootService(configs.Get<LootConfig>(), Single<IRoomService>(), Single<IResourceManager>(), Single<INoiseService>(), Single<ISharingService>(), _district?.Plan));
             new OrderWatch(Single<IUpdateService>(), Single<ICommandService>(), Single<INotificationsService>(), Single<INetworkService>(),
@@ -46,8 +49,17 @@ namespace Survival {
             new BuildingsSharing(Single<ISharingService>());
             IResourceManager resources = Single<IResourceManager>();
             Single<IWorkPriorityService>().AddWork(WorkType.Utilities, s => new Job_Refuel(s, resources), s => new Action_ClearRefuel(s, resources).Evaluate(), () => Burner.IsAnyDying);
+            AddCleaning(filth);
             new DangerLoader(_services, _district?.Plan).RegisterServices();
             RegisterGoals();
+        }
+
+        private void AddCleaning(FilthConfig config) {
+            IFilthService filth = Single<IFilthService>();
+            CleaningSearch search = new(config, filth, Single<IFogOfWarService>(), Single<IGridService>(), Single<IRoomService>());
+            IWorkPriorityService works = Single<IWorkPriorityService>();
+            works.AddWork(WorkType.Orders, s => new Job_Clean(s, search, filth, config.CleanTime, true), search.Leave, hasOrder: search.HasOrder);
+            works.AddWork(WorkType.Clean, s => new Job_Clean(s, search, filth, config.CleanTime, false), search.Leave);
         }
 
         // Зовётся после презентеров основной игры

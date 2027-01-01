@@ -9,6 +9,7 @@ namespace Survival {
         private const float FarAway = 45f, FarThinking = 0.3f, StunSeconds = 5f, WatchEvery = 20f, HealPerHour = 8f;
 
         private readonly BTRoot_Creature _root;
+        private readonly FilthFeet _feet = new();
         private float _nextThought, _nextSense, _nextWatch, _speed;
         private bool _isNear = true;
 
@@ -102,6 +103,9 @@ namespace Survival {
             Creature.IsLookingRight = Walker.IsLookingRight;
             Creature.Show();
             World.Tracks.Follow(Creature);
+            if (!Creature.IsInAir) {
+                World.Filth.Walk(_feet, Cell, Config.Filth, Config.Untidiness);
+            }
         }
 
         public void Enter(CreatureState state) {

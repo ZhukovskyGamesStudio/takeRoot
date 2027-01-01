@@ -11,6 +11,7 @@ namespace Survival {
                 WorkType.Build => "стройка",
                 WorkType.Haul => "переноска",
                 WorkType.Care => "уход",
+                WorkType.Clean => "уборка",
                 _ => work.ToString()
             };
         }

@@ -100,8 +100,8 @@ namespace Survival {
             Changed?.Invoke();
         }
 
-        public void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null, Func<bool> isUrgent = null) {
-            _extraWorks.Add(new ExtraWork { Type = work, Create = create, Cancel = cancel, IsUrgent = isUrgent });
+        public void AddWork(WorkType work, Func<AI.Settler, BTNode> create, Action<AI.Settler> cancel = null, Func<bool> isUrgent = null, Func<AI.Settler, bool> hasOrder = null) {
+            _extraWorks.Add(new ExtraWork { Type = work, Create = create, Cancel = cancel, IsUrgent = isUrgent, HasOrder = hasOrder });
         }
 
         // Пока игрок не трогал клетку таблицы, порядок подсказывают раса и характер
@@ -110,7 +110,7 @@ namespace Survival {
                 return 1;
             }
 
-            if (work == WorkType.Haul && _traits.Has(settler, SettlerTrait.Tidy)) {
+            if (work is WorkType.Haul or WorkType.Clean && _traits.Has(settler, SettlerTrait.Tidy)) {
                 return 3;
             }
 

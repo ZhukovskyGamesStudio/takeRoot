@@ -910,3 +910,7 @@
 Второй игрок не вернулся	The other player did not return
 Второй игрок снова в игре	The other player is back
 В меню	To menu
+Чистота	Cleanliness
+уборка	cleaning
+грязный пол	dirty floor
+грязь кругом	filth everywhere
