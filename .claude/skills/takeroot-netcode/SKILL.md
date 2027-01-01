@@ -67,7 +67,7 @@ private void DoThingClientRpc(Race race) {
 ## Реальность ownership
 
 `ChangeOwnership`/`SpawnWithOwnership` **нигде не вызывается**. Поселенцы — пред-размещённые scene `NetworkObject`, поэтому `IsOwner == host` для всех → **хост гоняет все деревья поведения поселенцев**.
-- Тик поселенца гейтится на `(IsOwner || IsFakeOnline)`; зомби тикают **host-only**.
+- Тик поселенца гейтится на `(IsOwner || IsFakeOnline)`; существа (`Creatures/`) думают **только у хоста**.
 - ⚠️ Долгосрочная модель владения — открытый вопрос к Гоше (давать ли клиенту реальный ownership своей расы). До ответа новый ИИ-код считай host-исполняемым.
 
 ## Spawn / despawn

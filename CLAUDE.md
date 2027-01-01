@@ -65,9 +65,10 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 | `TakeRoot.World` | `World/` | сетка, поиск пути, туман, свет, этажи, сети дома, линзы | City |
 | `TakeRoot.Climate` | `Climate/` | погода, сезоны, тепло, комнаты, отмирание города | World |
 | `TakeRoot.Steam` | `Steam/` | мёртвый Steam-транспорт | — |
-| `TakeRoot.Colony` | `Colony/` | поселенец и его данные, команды, постройка, крафт, грядки, склад, ресурсы, двери, добыча, зомби, сеть | Climate, Steam |
+| `TakeRoot.Colony` | `Colony/` | поселенец и его данные, команды, постройка, крафт, грядки, склад, ресурсы, двери, добыча, сеть | Climate, Steam |
 | `TakeRoot.Mood` | `Mood/` | настроение, характеры, болезни, удобство комнат, приоритеты работ | Colony |
-| `TakeRoot.Danger` | `Danger/` | медведь, толпы, аномалии, тревога, явления | Mood |
+| `TakeRoot.Creatures` | `Creatures/` | люди и звери города: одна система на все виды | Mood |
+| `TakeRoot.Danger` | `Danger/` | толпы, аномалии, тревога, явления | Creatures |
 | `TakeRoot.Behavior` | `Behavior/` | что поселенец делает: узлы `Action_`, `Job_`, `Behavior_`, корень дерева | Danger |
 | `TakeRoot.Village` | `Village/` | печки и приборы, новые поселенцы, цели, общие решения | Behavior |
 | `TakeRoot.CityScene` | `CityScene/` | постройка сгенерированного города в сцене | Village |
@@ -89,10 +90,10 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 | `Infrastructure/` | boot, композиционный корень, настройки, генератор города (`LevelGeneration`) | живое | `takeroot-bootstrap-and-di` |
 | `World/`, `CityScene/` | пространство, A*, туман, свет, линзы; постройка города в сцене | живое | `takeroot-grid-pathfinding` |
 | `Colony/Online`, `Steam/` | сеть | `Online` живое (UTP); `Steam` мёртв | `takeroot-netcode` |
-| `Colony/Settlers`, `Colony/Zombie`, `Behavior/` | поселенцы, зомби, нужды, деревья поведения | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
+| `Colony/Settlers`, `Behavior/` | поселенцы, нужды, деревья поведения | живое (`AI.*`) | `takeroot-ai-behavior-trees` |
 | `Colony/Commands` | `JobType`/`CommandTarget`/capabilities | живое | `takeroot-commands` |
 | `Colony/` остальное, `Danger/Occurences` | постройка, крафт, грядки, ток, ресурсы, явления | живое | `takeroot-gameplay-content` |
-| `Climate/` `Mood/` `Danger/` `Village/` | погода, настроение, опасности, приборы, цели | живое | `takeroot-survival` |
+| `Climate/` `Mood/` `Creatures/` `Danger/` `Village/` | погода, настроение, звери и люди, опасности, приборы, цели | живое | `takeroot-survival` |
 | `UI/` | uGUI + MVP | живое | `takeroot-ui-mvp` |
 | `Legacy/` | **LEGACY** — не расширять | мёртвое | `takeroot-project-context` |
 
@@ -124,10 +125,10 @@ CoreEntryPoint.Awake  =  композиционный корень:             
 - **`takeroot-code-style`** — при написании/правке любого C#, SO-конфига, префаба или ассета.
 - **`takeroot-bootstrap-and-di`** — добавление/правка сервиса, boot-флоу, update-цикл, загрузка конфигов, отладка null-сервисов.
 - **`takeroot-netcode`** — любой сетевой код: RPC, `NetworkVariable`, spawn, репликация состояния, дебаг десинков.
-- **`takeroot-ai-behavior-trees`** — поведение поселенцев/зомби: новые `Action_`/`Job_`/`Behavior_`, capability-компоненты, нужды.
+- **`takeroot-ai-behavior-trees`** — поведение поселенцев: новые `Action_`/`Job_`/`Behavior_`, capability-компоненты, нужды.
 - **`takeroot-commands`** — как клик игрока превращается в работу поселенца: новый `JobType`, `CommandTarget`, capability.
 - **`takeroot-gameplay-content`** — добавить здание/рецепт/растение/ресурс/явление/квест и понять data-driven паттерн `IConfigsProvider`.
-- **`takeroot-survival`** — всё выживание (`Climate`, `Mood`, `Danger`, `Village`): климат, погода, настроение, характеры, обыск и двери, печки и генератор, медведь, аномалии, цели. Замысел — `Docs/survival-design.md`.
+- **`takeroot-survival`** — всё выживание (`Climate`, `Mood`, `Creatures`, `Danger`, `Village`): климат, погода, настроение, характеры, обыск и двери, печки и генератор, звери и люди, аномалии, цели. Замысел — `Docs/survival-design.md`.
 - **`takeroot-grid-pathfinding`** — проходимость/occupancy, выбор пасфайндера, тайлмап, туман войны, слои, генерация уровня, детерминизм по сети.
 - **`takeroot-ui-mvp`** — любая UI-панель/презентер/вью, выделение, инфо-панели, нотификации, контролы времени/исследований.
 

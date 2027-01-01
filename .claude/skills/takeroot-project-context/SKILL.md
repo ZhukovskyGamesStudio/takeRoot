@@ -71,7 +71,8 @@ description: >-
 
 Есть несколько типов с одинаковыми именами в разных namespace/папках. **Активен `AI.*`:**
 - `Settler` — живой `AI.Settler`; мёртвый `Legacy/WorldObjects/Creatures/Settler`.
-- `Zombie`, `SettlerData` — аналогично, ориентируйся по namespace/папке.
+- `SettlerData` — аналогично, ориентируйся по namespace/папке.
+- `Zombie` — только мёртвый, в `Legacy`. Живые люди и звери — `Survival.Creature`.
 - `ResourceManager` — живой `GameResources` (`IResourceManager`); мёртвый `Managers`.
 
 Различай по **namespace и папке**. Всё в `Scripts/Legacy/` — legacy.

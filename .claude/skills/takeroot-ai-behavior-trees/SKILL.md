@@ -3,11 +3,11 @@ name: takeroot-ai-behavior-trees
 description: >-
   Кастомное дерево поведения Take Root (AI/Node): код-авторские BT (BTNode/Evaluate/
   BTNodeState), узлы Sequence/Selector/Action_/Job_/Behavior_, fluent-сборка, capability-
-  компоненты поселенца (IMovable/IBuilder/...), система нужд, поселенцы и зомби, сетевая
-  авторитетность ИИ. Используй при добавлении/правке поведения поселенцев или зомби: новые
+  компоненты поселенца (IMovable/IBuilder/...), система нужд, поселенцы и существа, сетевая
+  авторитетность ИИ. Используй при добавлении/правке поведения поселенцев или существ: новые
   Action/Condition/Job/Behavior, проводка в дерево, capability-компоненты, нужды. Triggers:
   AI, ИИ, behavior tree, дерево поведения, BTNode, Action_, Job_, Behavior_, Settler,
-  поселенец, Zombie, зомби, needs, нужды, Selector, Sequence, capability.
+  поселенец, существо, зверь, needs, нужды, Selector, Sequence, capability.
 ---
 
 # Take Root — деревья поведения ИИ
@@ -73,16 +73,16 @@ AddChild(new Selector().AddChild(build).AddChild(clear));
 
 ## Сетевая авторитетность ИИ
 
-- Поселенцы тикают на `IsOwner` (== host сегодня), зомби — `IsHost`.
+- Поселенцы тикают на `IsOwner` (== host сегодня), существа — у хоста из `CreatureService`.
 - Реплицируй состояние ИИ **явным `ClientRpc`** — `SettlerData` сериализует только `curMovePos`. См. `takeroot-netcode`.
 
 ## Нужды (отдельное дерево)
 
 Нужды — **отдельное** дерево `_stateBt` → `Action_HandleNeedsChange`, на кулдаун-таймере, гейтится пороговыми свойствами (`IsTired`, `LowCare`...). Меняют `Data.needs.Value` (ссылка пере-`new`-ается при десериализации). Дебаг-байпасы: `Settler.GlobalGodmode` / `Immortal`.
 
-## Зомби
+## Существа
 
-Маленький `Selector(Behavior_Patrol, Behavior_ChaseNearbySettler)`. `ZombieData` — plain `[Serializable]` (**не сетевой**), мувер на UniTask. ⚠️ В `Zombie.cs` есть `using UnityEditor;`/гизмо-код — риск при IL2CPP-стрипе (обернуть в `#if UNITY_EDITOR`).
+Люди и звери — часть `Creatures/`, дерево `BTRoot_Creature` на `PrioritySelector`: каждый раз проверяет детей с первого и сбрасывает прерванного. Подробно — в `takeroot-survival`, «Существа».
 
 ## Дебаг
 

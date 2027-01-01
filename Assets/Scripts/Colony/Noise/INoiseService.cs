@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 namespace Survival {
-    // Шум, на который приходят медведь и люди. Считает и рассылает хост
+    // Шум, который слышат звери и люди. Считает и рассылает хост
     public interface INoiseService : IService {
         event Action<Noise> Made;
 
