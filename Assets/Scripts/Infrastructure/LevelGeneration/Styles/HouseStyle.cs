@@ -15,6 +15,10 @@ namespace LevelGeneration {
         [SerializeField]
         private AYellowpaper.SerializedCollections.SerializedDictionary<RoomType, Wallpaper> _roomWallpapers = new();
 
+        [field: SerializeField]
+        [field: Tooltip("Из чего выбирать обои каждой квартире. Пусто — те, что выше, во всех одинаковые")]
+        public WallFinishes WallFinishes { get; private set; }
+
         [SerializeField]
         private TileBase _floor;
 
