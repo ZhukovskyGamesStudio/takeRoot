@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CodeBase.Services;
+using Cysharp.Threading.Tasks;
 using LevelGeneration;
 using Unity.Netcode;
 using UnityEngine;
@@ -17,6 +18,9 @@ public class NetworkDataHolder : NetworkBehaviour {
     public SelectRaceNetworkData SelectRaceData;
     public MainGameNetworkData MainGameNetworkData;
     public ResearchNetworkData ResearchNetworkData;
+
+    private bool _isPartnerPrepared;
+
     private void Awake() {
         Instance = this;
         IsCreated = true;
@@ -56,6 +60,28 @@ public class NetworkDataHolder : NetworkBehaviour {
     public void SelectCellClientRpc(int citySeed, Vector2Int cell) {
         LevelSelection.SelectCell(citySeed, cell);
         DistrictStorage.Prepare(citySeed, cell);
+        if (IsHost) {
+            _isPartnerPrepared = false;
+        } else {
+            ReportPrepared(citySeed, cell).Forget();
+        }
+    }
+
+    // Постройка города надолго останавливает хост, и недоподключившийся второй игрок за это время отвалился бы.
+    // Поэтому сцену открываем, когда планы готовы у обоих
+    public bool AreBothPrepared => _isPartnerPrepared && DistrictStorage.IsPrepared(LevelSelection.CitySeed, LevelSelection.Cell);
+
+    private async UniTask ReportPrepared(int citySeed, Vector2Int cell) {
+        await UniTask.WaitUntil(() => DistrictStorage.IsPrepared(citySeed, cell));
+        ReportPreparedServerRpc(citySeed, cell);
+    }
+
+    [ServerRpc(RequireOwnership = false)]
+    private void ReportPreparedServerRpc(int citySeed, Vector2Int cell) {
+        // Пока второй считал, могли выбрать другую клетку
+        if (citySeed == LevelSelection.CitySeed && cell == LevelSelection.Cell) {
+            _isPartnerPrepared = true;
+        }
     }
 
     [ClientRpc]

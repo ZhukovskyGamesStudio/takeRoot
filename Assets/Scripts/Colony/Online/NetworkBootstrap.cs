@@ -15,6 +15,10 @@ using Netcode.Transports;
 // connect target, and starts the host/client. Menu-phase code (PrepareGamePanel, AdminManager)
 // routes through here instead of touching NetworkManager.Singleton / UnityTransport directly.
 public static class NetworkBootstrap {
+    // Building a big city freezes a player for up to half a minute, and the other one must not take it for a lost connection.
+    // A player who quits is noticed at once, this is only for a dead network
+    private const int DisconnectTimeoutMs = 90000;
+
     public static bool StartHost(TransportKind kind) {
         DevFlags.IsFakeOnline = false;
         SelectTransport(kind);
@@ -47,7 +51,9 @@ public static class NetworkBootstrap {
     private static void SelectTransport(TransportKind kind) {
         switch (kind) {
             case TransportKind.Unity:
-                SetTransport(NetworkManager.Singleton.GetComponent<UnityTransport>());
+                UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+                transport.DisconnectTimeoutMS = DisconnectTimeoutMs;
+                SetTransport(transport);
                 break;
             case TransportKind.Steam:
 #if !DISABLESTEAMWORKS
