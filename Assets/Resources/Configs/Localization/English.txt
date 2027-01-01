@@ -3,7 +3,6 @@
 готов {0}/2	ready {0}/2
 роботы	robots
 растения	plants
-описание описание	description description
 Выберите расу	Choose your race
 выбрать	select
 покинуть лобби	leave lobby
@@ -305,7 +304,6 @@
 ждёт посадки	waiting to be planted
 растёт	growing
 созрело	ripe
-не засеяно	nothing sown
 рост {0}%	growth {0}%
 вода {0}%	water {0}%
 электрощиток	electrical panel
@@ -499,7 +497,7 @@
 полить и разбудить	water and wake up
 стенд занят	the stand is busy
 починить найденного	repair a found robot
-собрать тостер с нуля	assemble a toaster from scratch
+собрать тостер	assemble a toaster
 несут	being carried
 ждёт мастера	waiting for a mechanic
 нужны детали	needs parts
@@ -509,7 +507,6 @@
 починка	repair
 прорастить ромашку	grow a chamomile
 сажают	being planted
-можно посадить	ready to plant
 росток	sprout
 Запасти воду	Store some water
 построить кулер	build a cooler
@@ -891,8 +888,6 @@
 нет места	no room
 засохло	dried out
 никого не нашли	none found yet
-можно чинить	can be repaired
-можно собрать	can be built
 нужны семена	needs seeds
 завял	withered
 сохнет	drying out
@@ -943,15 +938,14 @@
 войти решает хост	the host decides when to enter
 Собираю город...	Building the city...
 Подключаемся...	Connecting...
-Не получилось подключиться, проверьте код	Could not connect, check the code
-Второй игрок вышел, ждём снова	The other player left, waiting again
+Не получилось подключиться	Could not connect
 Связь с хостом пропала	Lost connection to the host
-Эта игра уже идёт, войти в неё нельзя	This game has already started, you cannot join it
+Игра уже идёт	The game has already started
 Там уже играют вдвоём	That game already has two players
 Второй игрок вышел	The other player left
 Возвращаемся в игру...	Returning to the game...
 Игра уже идёт. Собираю город...	The game is already running. Building the city...
-Хост играет дальше один. Можно попробовать войти ещё раз	The host plays on alone. You can try to join again
+Хост играет один	The host plays alone
 Ждём второго	Waiting for the other player
 Второй игрок загружает город	The other player is loading the city
 Не ждать	Play on

@@ -73,7 +73,7 @@ public static class NetworkBootstrap {
     // и называет город, игрок готовит его план и стучится снова
     private static string GetGameRefusal(ConnectionRequest guest) {
         if (!RunningGame.IsOpen) {
-            return "Эта игра уже идёт, войти в неё нельзя";
+            return "Игра уже идёт";
         }
 
         ReturnTicket ticket = RunningGame.CreateTicket();
