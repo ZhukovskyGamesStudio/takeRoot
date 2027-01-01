@@ -5,6 +5,9 @@ using UnityEngine;
 using UnityEngine.Serialization;
 
 public class WaterLevel : NetworkBehaviour {
+    // Грядка сохнет каждый кадр: ровно полной её не застать, и поливали её без конца
+    private const float Full = 0.95f;
+
     [FormerlySerializedAs("maxMoisture"), Header("Water Settings")]
     public float maxWater = 1;
 
@@ -16,7 +19,7 @@ public class WaterLevel : NetworkBehaviour {
 
     private RoughLevel _sent;
 
-    public bool EnoughWater => Mathf.Approximately(CurrentWater.Value, maxWater);
+    public bool EnoughWater => CurrentWater.Value >= maxWater * Full;
 
     [ServerRpc]
     public void DryServerRpc(float amount) {

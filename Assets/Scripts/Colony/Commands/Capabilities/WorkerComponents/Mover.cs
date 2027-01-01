@@ -311,16 +311,23 @@ public class Mover : NetworkBehaviour, IMovable, IPathfinderUser {
 
     public void Stop() {
         StopHere();
-        if (!IsHeld) {
-            StopClientRpc();
+        if (IsHeld) {
+            return;
+        }
+
+        // Шаг по лестнице доходят до конца, пропадает только линия пути
+        if (_climber.Cell != null) {
+            SetPathClientRpc(StepPath.Pack(null), false);
+        } else {
+            StopClientRpc(position);
         }
     }
 
     [ClientRpc]
-    private void StopClientRpc() {
+    private void StopClientRpc(Vector2 place) {
         if (_follower != null) {
             _path = null;
-            _follower.Clear();
+            _follower.Stop(place);
         }
     }
 
