@@ -145,6 +145,8 @@ public class CraftingStation : NetworkBehaviour, IWorkplace {
         }
     }
 
+    public bool NeedsWater => _project is { NeedsWater: true };
+
     public bool CanCraft() {
         if (_project != null) {
             return _project.CanWork;

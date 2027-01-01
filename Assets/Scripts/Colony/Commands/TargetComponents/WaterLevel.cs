@@ -29,9 +29,11 @@ public class WaterLevel : NetworkBehaviour {
     }
 
     [ServerRpc]
-    public void ChangeWaterServerRpc(float amount) {
-        CurrentWater.Value += amount;
-        CurrentWater.Value = Math.Clamp(CurrentWater.Value, 0, maxWater);
+    public void ChangeWaterServerRpc(float amount) => Change(amount);
+
+    // Только у хоста
+    public void Change(float amount) {
+        CurrentWater.Value = Math.Clamp(CurrentWater.Value + amount, 0, maxWater);
         TryUpdateLinkedProgress();
         Sync();
     }

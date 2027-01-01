@@ -14,7 +14,7 @@ namespace AI.Node.Jobs {
                 return _state = BTNodeState.Success;
             }
 
-            if (!_settler.Waterer.HasWater) {
+            if (!_settler.Waterer.HasWater(plot)) {
                 _settler.Waterer.Cancel();
                 plot.Farmer = null;
                 return _state = BTNodeState.Failure;

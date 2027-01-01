@@ -9,7 +9,7 @@ namespace Survival {
     // Считает только хост, второй игрок получает итог
     [RequireComponent(typeof(CraftingStation), typeof(GridObject), typeof(Progress))]
     public class Germinator : MonoBehaviour, IStationProject {
-        private const float ThirstyWater = 0.4f, WaterPerWork = 0.2f, WiltedHealth = 0.6f, HealingHours = 10f, WitheredTime = 30f;
+        private const float WaterPerWork = 0.2f, WiltedHealth = 0.6f, WitheredTime = 30f;
 
         // От ростка до почти взрослого
         [SerializeField]
@@ -32,7 +32,7 @@ namespace Survival {
         private ProgressData _progress;
         private PopulationConfig _config;
         private IPopulationService _population;
-        private IClimateService _climate;
+        private PlantPlaces _places;
         private GameClock _time;
         private OrderSwitch[] _switches;
         private bool _isOrdered, _isThirsty, _isHost;
@@ -45,10 +45,12 @@ namespace Survival {
         public float Water => _water;
         public float Health => _health;
         public IReadOnlyList<IHouseSwitch> Switches => _switches;
+        public bool NeedsWater => IsGrowing;
         public bool CanWork => IsGrowing ? _isThirsty : _isOrdered && _station.HasRequired;
 
         private Vector2Int Cell => Vector2Int.RoundToInt(transform.position);
-        private float Temperature => _climate.GetTemperature(Cell);
+        private PlantPlace Place => _places.Get(Cell);
+        private PlantNeeds Needs => _config.SproutNeeds;
 
         public void Work() {
             if (!IsGrowing) {
@@ -71,10 +73,10 @@ namespace Survival {
             _progress = GetComponent<Progress>().ProgressData;
             _config = ServiceLocator.Container.Single<IConfigsProvider>().Get<PopulationConfig>();
             _population = ServiceLocator.Container.Single<IPopulationService>();
-            _climate = ServiceLocator.Container.Single<IClimateService>();
+            _places = ServiceLocator.Container.Single<PlantPlaces>();
             _time = ServiceLocator.Container.Single<GameClock>();
             _switches = new[] {
-                new OrderSwitch("прорастить ромашку", () => new RectInt(Cell, new Vector2Int(_grid.SizeX, _grid.SizeY)), GetState, () => !IsGrowing && (_isOrdered || _population.HasRoomFor(Race.Plants)), ToggleOrder, () => _isOrdered || IsGrowing, () => IsGrowing ? GetSpeed() > 0f : !_isOrdered || _station.HasRequired, () => IsGrowing ? null : _config.SproutCost)
+                new OrderSwitch("прорастить ромашку", () => new RectInt(Cell, new Vector2Int(_grid.SizeX, _grid.SizeY)), GetState, () => !IsGrowing && (_isOrdered || _population.HasRoomFor(Race.Plants)), ToggleOrder, () => _isOrdered || IsGrowing, () => IsGrowing ? Needs.GetSpeed(Place, _water) > 0f : !_isOrdered || _station.HasRequired, () => IsGrowing ? null : _config.SproutCost)
             };
             _isHost = ServiceLocator.Container.Single<INetworkService>().IsHost;
             _hour = _time.Hours;
@@ -157,34 +159,23 @@ namespace Survival {
         }
 
         private void Grow(float hours) {
-            _water = Mathf.Max(0f, _water - hours / _config.DryHours);
-            _isThirsty |= _water < ThirstyWater;
-            bool isSuffering = _water <= 0f || Temperature < _config.GrowTemperatures.x || Temperature > _config.GrowTemperatures.w;
-            _health = Mathf.Clamp01(_health + (isSuffering ? -hours / _config.WitherHours : hours / HealingHours));
+            PlantPlace place = Place;
+            _water = Mathf.Clamp01(_water + Needs.GetWaterChange(place) * hours);
+            _isThirsty |= _water < Needs.ThirstyWater;
+            _health = Mathf.Clamp01(_health + Needs.GetHealthChange(place, _water) * hours);
             if (_health <= 0f) {
                 IsGrowing = false;
                 _witheredLeft = WitheredTime;
                 return;
             }
 
-            Growth = Mathf.Min(1f, Growth + hours * GetSpeed() / _config.GrowHours);
+            Growth = Mathf.Min(1f, Growth + hours * Needs.GetSpeed(place, _water) / Needs.GrowHours);
             if (Growth >= 1f && _population.HasRoomFor(Race.Plants)) {
                 Vector2Int cell = Vector2Int.RoundToInt(_grid.GetNeighborFreeTile() ?? transform.position);
                 if (_population.Spawn(Subrace.Chamomile, cell, SettlerOrigin.Grown) != null) {
                     IsGrowing = false;
                 }
             }
-        }
-
-        // 1 — тепло, светло и мокро
-        private float GetSpeed() {
-            if (_water <= 0f) {
-                return 0f;
-            }
-
-            Vector4 heat = _config.GrowTemperatures;
-            float warmth = Mathf.Min(Mathf.InverseLerp(heat.x, heat.y, Temperature), Mathf.InverseLerp(heat.w, heat.z, Temperature));
-            return warmth * Mathf.Clamp01(_climate.GetLight(Cell) / _config.FullLight);
         }
 
         // null — ничто не мешает
@@ -197,23 +188,7 @@ namespace Survival {
                 return _witheredLeft > 0f ? "завял" : _population.HasRoomFor(Race.Plants) ? null : "нет места";
             }
 
-            if (_water <= 0f) {
-                return "сохнет";
-            }
-
-            if (Temperature < _config.GrowTemperatures.x) {
-                return "мёрзнет";
-            }
-
-            if (Temperature > _config.GrowTemperatures.w) {
-                return "слишком жарко";
-            }
-
-            if (_climate.GetLight(Cell) < _config.FullLight * 0.3f) {
-                return "темно";
-            }
-
-            return Growth >= 1f ? "ждёт места" : GetSpeed() < 0.5f ? "медленно" : "растёт";
+            return Growth >= 1f ? "ждёт места" : Needs.GetStateKey(Place, _water);
         }
 
         private void Show() {

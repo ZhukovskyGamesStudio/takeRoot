@@ -33,3 +33,16 @@ MonoBehaviour:
     amount: 2
   - type: 22
     amount: 1
+  <Needs>k__BackingField:
+    GrowHours: 6.5
+    DryHours: 4
+    HealHours: 10
+    WitherHours: 16
+    BurnHours: 12
+    DarkHours: 120
+    RainPerHour: 0.6
+    ThirstyWater: 0.3
+    FullLight: 0.35
+    Temperatures: {x: 3, y: 12, z: 25, w: 33}
+    Bearable: {x: -2, y: 38}
+    SevereDegrees: 10

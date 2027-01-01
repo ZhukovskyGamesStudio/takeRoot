@@ -337,7 +337,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 22ceae3cbda7c5e4e8b1da001baa3f39, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  DryThreshold: 0.3
   GrowThreshold: 1
   _plotView: {fileID: 7016887509213591159}
   _plantView: {fileID: 1397815084482849624}

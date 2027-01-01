@@ -15,7 +15,7 @@ namespace Survival {
             IConfigsProvider configs = Single<IConfigsProvider>();
             GuideConfig config = configs.Get<GuideConfig>();
             GuideCatalog catalog = new(configs);
-            GuideValues values = new(configs.GetAll<CreatureConfig>(), configs.Get<MoodConfig>(), configs.Get<ClimateConfig>(), configs.Get<WeatherConfig>(), configs.Get<CityDecayConfig>(), configs.Get<PopulationConfig>(),
+            GuideValues values = new(configs.GetAll<CreatureConfig>(), configs.GetAll<FarmingPlantConfig>(), configs.Get<MoodConfig>(), configs.Get<ClimateConfig>(), configs.Get<WeatherConfig>(), configs.Get<CityDecayConfig>(), configs.Get<PopulationConfig>(),
                 configs.Get<CrowdConfig>(), configs.Get<AnomalyConfig>(), configs.Get<LootConfig>(), configs.Get<IngameTimeConfig>());
             GuideBook book = new(config, configs.Get<SurvivalUiConfig>(), catalog, values);
 

@@ -2,6 +2,11 @@ namespace Survival {
     public static class WeatherExtensions {
         public static bool IsStrange(this WeatherType weather) => weather >= WeatherType.QuietHour;
 
+        public static bool IsRain(this WeatherType weather) => weather is WeatherType.Rain or WeatherType.Downpour or WeatherType.CopperRain;
+
+        // С неба падает вода, которую можно собрать
+        public static bool IsWet(this WeatherType weather) => weather.IsRain() || weather is WeatherType.Snow or WeatherType.Blizzard;
+
         public static string GetNameKey(this Season season) => season switch {
             Season.Summer => "лето",
             Season.Autumn => "осень",

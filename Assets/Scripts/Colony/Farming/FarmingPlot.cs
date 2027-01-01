@@ -1,13 +1,17 @@
 using System.Linq;
 using CodeBase.Services;
+using Survival;
 using UniRx;
 using Unity.Netcode;
 using UnityEngine;
 
 [RequireComponent(typeof(WaterLevel))]
 public class FarmingPlot : NetworkBehaviour {
-    [SerializeField]
-    public float DryThreshold = 0.3f;
+    // С такого здоровья видно, что растение чахнет, а с такого оно совсем бурое
+    private const float PaleHealth = 0.8f, WitheredHealth = 0.1f;
+
+    // Земля сохнет и без растения
+    private static readonly PlantNeeds BareSoil = new();
 
     [SerializeField]
     public float GrowThreshold = 1f;
@@ -21,6 +25,9 @@ public class FarmingPlot : NetworkBehaviour {
     [SerializeField]
     private Color _blueprintColor = Color.blue;
 
+    [SerializeField]
+    private Color _witheredColor = new(0.78f, 0.5f, 0.28f);
+
     [HideInInspector]
     public FarmingPlantType PlantType;
 
@@ -33,10 +40,22 @@ public class FarmingPlot : NetworkBehaviour {
     public float GrowingLevel;
 
     private FarmingPlantConfig _plantConfig;
-    private RoughLevel _sentGrowth;
+    private PlantPlaces _places;
+    private RoughLevel _sentGrowth, _sentHealth;
     private (FarmingPlantType type, FarmingPlantState state) _sent;
 
     public FarmingPlantConfig PlantConfig => _plantConfig;
+
+    // 1 — здорово, 0 — погибло
+    public float Health { get; private set; } = 1f;
+    public Vector2Int Cell => Vector2Int.RoundToInt(transform.position);
+    public PlantPlace Place => (_places ??= ServiceLocator.Container.Single<PlantPlaces>()).Get(Cell);
+
+    // Доля полной скорости роста
+    public float Speed => IsAlive && PlantState != FarmingPlantState.ReadyToHarvest ? Needs.GetSpeed(Place, WaterPercentage) : 0f;
+
+    public bool IsAlive => PlantState is FarmingPlantState.Growing or FarmingPlantState.WaitingForWater or FarmingPlantState.ReadyToHarvest;
+    private PlantNeeds Needs => _plantConfig != null ? _plantConfig.Needs : BareSoil;
     public float WaterPercentage => _waterLevel != null ? _waterLevel.CurrentWater.Value / _waterLevel.maxWater : 0f;
 
     [HideInInspector]
@@ -50,7 +69,6 @@ public class FarmingPlot : NetworkBehaviour {
         if (IsHost) {
             Init();
 
-            _waterLevel.ChangeWaterServerRpc(0);
             _waterLevel.CurrentWater.Subscribe(OnWaterLevelChanged);
         } else {
             _waterLevel.CurrentWater.Subscribe(_ => UpdatePlotDrySprite());
@@ -70,31 +88,32 @@ public class FarmingPlot : NetworkBehaviour {
         PlantState = FarmingPlantState.WaitingForPlanting;
 
         GrowingLevel = 0;
-
+        Health = 1f;
         ChangeGrow(0);
     }
 
-    // Растёт каждый кадр, а второму игроку уходит, только когда это заметно
+    // Второму игроку уходит, только когда перемену видно
     private void Sync() {
-        bool isGrown = _sentGrowth.TrySend(GrowingLevel, GrowThreshold);
-        if (isGrown || _sent != (PlantType, PlantState)) {
+        bool isGrown = _sentGrowth.TrySend(GrowingLevel, GrowThreshold), isHealthChanged = _sentHealth.TrySend(Health, 1f);
+        if (isGrown || isHealthChanged || _sent != (PlantType, PlantState)) {
             _sent = (PlantType, PlantState);
-            SyncPlantClientRpc(PlantType, PlantState, GrowingLevel);
+            SyncPlantClientRpc(PlantType, PlantState, GrowingLevel, Health);
         }
     }
 
     [ClientRpc]
-    private void SyncPlantClientRpc(FarmingPlantType type, FarmingPlantState state, float growLevel) => Show(type, state, growLevel);
+    private void SyncPlantClientRpc(FarmingPlantType type, FarmingPlantState state, float growLevel, float health) => Show(type, state, growLevel, health);
 
     public static void RegisterCatchUp(ISharingService sharing) {
         sharing.CatchUpEach<FarmingPlot>("farming plots", p => p.PlantType != FarmingPlantType.None, (writer, plot) => {
             writer.Write((int)plot.PlantType);
             writer.Write((int)plot.PlantState);
             writer.Write(plot.GrowingLevel);
-        }, (reader, plot) => plot.Show((FarmingPlantType)reader.ReadInt32(), (FarmingPlantState)reader.ReadInt32(), reader.ReadSingle()));
+            writer.Write(plot.Health);
+        }, (reader, plot) => plot.Show((FarmingPlantType)reader.ReadInt32(), (FarmingPlantState)reader.ReadInt32(), reader.ReadSingle(), reader.ReadSingle()));
     }
 
-    private void Show(FarmingPlantType type, FarmingPlantState state, float growLevel) {
+    private void Show(FarmingPlantType type, FarmingPlantState state, float growLevel, float health) {
         if (type == FarmingPlantType.None) {
             _plantConfig = null;
         } else {
@@ -104,6 +123,7 @@ public class FarmingPlot : NetworkBehaviour {
         PlantType = type;
         PlantState = state;
         GrowingLevel = growLevel;
+        Health = health;
         UpdatePlantView();
     }
 
@@ -118,20 +138,44 @@ public class FarmingPlot : NetworkBehaviour {
         PlantType = FarmingPlantType.None;
         PlantState = FarmingPlantState.None;
         GrowingLevel = 0;
+        Health = 1f;
         ChangeGrow(0);
     }
 
-    [ServerRpc]
-    public void ChangeWaterLevelServerRpc(float amount) {
-        _waterLevel.ChangeWaterServerRpc(amount);
+    // Прошло столько игровых часов. Только у хоста. Правда — растение погибло
+    public bool Live(float hours) {
+        PlantPlace place = Place;
+        _waterLevel.Change(Needs.GetWaterChange(place) * hours * _waterLevel.maxWater);
+        if (!IsAlive) {
+            return false;
+        }
+
+        // Созревшее уже не пьёт, но мёрзнет, как и раньше
+        float water = PlantState == FarmingPlantState.ReadyToHarvest ? 1f : WaterPercentage;
+        Health = Mathf.Clamp01(Health + Needs.GetHealthChange(place, water) * hours);
+        if (Health <= 0f) {
+            Wither();
+            return true;
+        }
+
+        ChangeGrow(Speed * hours / Needs.GrowHours);
+        return false;
+    }
+
+    // Погибшее сажают заново, когда станет можно
+    private void Wither() {
+        PlantState = FarmingPlantState.WaitingForPlanting;
+        GrowingLevel = 0f;
+        Health = 1f;
+        ChangeGrow(0f);
     }
 
     private void OnWaterLevelChanged(float value) {
         UpdatePlotDrySprite();
 
-        if (PlantState == FarmingPlantState.Growing && _waterLevel.CurrentWater.Value <= DryThreshold) {
+        if (PlantState == FarmingPlantState.Growing && WaterPercentage <= Needs.ThirstyWater) {
             PlantState = FarmingPlantState.WaitingForWater;
-        } else if (PlantState == FarmingPlantState.WaitingForWater && _waterLevel.CurrentWater.Value > DryThreshold) {
+        } else if (PlantState == FarmingPlantState.WaitingForWater && WaterPercentage > Needs.ThirstyWater) {
             PlantState = FarmingPlantState.Growing;
         }
 
@@ -139,11 +183,11 @@ public class FarmingPlot : NetworkBehaviour {
     }
 
     private void UpdatePlotDrySprite() {
-        _plotView.sprite = _waterLevel.CurrentWater.Value <= DryThreshold ? _drySprite : _wateredSprite;
+        _plotView.sprite = WaterPercentage <= Needs.ThirstyWater ? _drySprite : _wateredSprite;
     }
 
     public void ChangeGrow(float amount) {
-        if (PlantState == FarmingPlantState.Growing) {
+        if (PlantState is FarmingPlantState.Growing or FarmingPlantState.WaitingForWater) {
             GrowingLevel += amount;
             GrowingLevel = Mathf.Clamp01(GrowingLevel);
         }
@@ -158,7 +202,7 @@ public class FarmingPlot : NetworkBehaviour {
 
     private void UpdatePlantView() {
         _plantView.sprite = _plantConfig != null ? _plantConfig.GetGrowthSpriteByLevel(GrowingLevel) : null;
-        _plantView.color = PlantState == FarmingPlantState.WaitingForPlanting ? _blueprintColor : Color.white;
+        _plantView.color = PlantState == FarmingPlantState.WaitingForPlanting ? _blueprintColor : Color.Lerp(_witheredColor, Color.white, Mathf.InverseLerp(WitheredHealth, PaleHealth, Health));
     }
 
     [ServerRpc]
@@ -174,7 +218,15 @@ public class FarmingPlot : NetworkBehaviour {
 
     public bool NeedsWatering() => PlantType != FarmingPlantType.None && PlantState != FarmingPlantState.WaitingForWater;
 
-    public bool NeedsPlanting() => PlantState == FarmingPlantState.WaitingForPlanting;
+    // В мороз сажать незачем
+    public bool NeedsPlanting() => PlantState == FarmingPlantState.WaitingForPlanting && Needs.CanStart(Place);
+
+    public string GetStateKey() => PlantState switch {
+        FarmingPlantState.WaitingForPlanting when Needs.CanStart(Place) => "ждёт посадки",
+        FarmingPlantState.WaitingForWater => "сохнет",
+        FarmingPlantState.ReadyToHarvest => "созрело",
+        _ => Needs.GetStateKey(Place, 1f)
+    };
     public bool CanBeHarvested() => PlantState == FarmingPlantState.ReadyToHarvest;
 
     private void OnEnable() {

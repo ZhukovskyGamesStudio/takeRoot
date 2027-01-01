@@ -9,6 +9,7 @@ namespace AI.Node.Jobs {
 
             AddChild(new Sequence()
                 .AddChild(new Action_FindCoolerToFill(settler))
+                .AddChild(new Action_FetchWater(settler, () => data.targets.CoolerToFill))
                 .AddChild(move)
                 .AddChild(new Action_FillCooler(settler)));
             AddChild(new Action_ClearCoolerToFill(settler));

@@ -8,10 +8,16 @@ namespace AI.Node.Jobs {
 
         public override BTNodeState Evaluate() {
             CommandTarget target = _settler.Data.currTarget;
-            if (target.EnoughWater || !_settler.Waterer.HasWater) {
+            if (target.EnoughWater || !_settler.Waterer.CanGetWater(target)) {
                 _settler.Waterer.Cancel();
                 _settler.Data.currTarget.CancelJob();
                 return _state = BTNodeState.Success;
+            }
+
+            // Принесённое кончилось: за новым идут заново
+            if (!_settler.Waterer.HasWater(target)) {
+                _settler.Waterer.Cancel();
+                return _state = BTNodeState.Failure;
             }
 
             _settler.Waterer.Water(target);
