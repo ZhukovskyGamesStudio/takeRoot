@@ -33,18 +33,46 @@ public class NetworkDataHolder : NetworkBehaviour {
         MainGameNetworkData.ClientRace.Value = Race.None;
         SelectRaceData.HostReady.Value = false;
         SelectRaceData.ClientReady.Value = false;
+        SelectRaceData.IsEntering.Value = false;
+        SelectCity(-1);
+    }
+
+    // Только хост
+    public void SelectCity(int seed) {
+        SelectRaceData.Cell.Value = SelectRaceNetworkData.NoCell;
+        SelectRaceData.CitySeed.Value = seed;
     }
 
     public bool IsHost => NetworkManager.Singleton.IsHost;
 
     [ServerRpc(RequireOwnership = false)]
     public void ChooseClientRaceServerRpc(int client, Race race) {
+        if (SelectRaceData.IsEntering.Value) {
+            return;
+        }
+
         (client == 1 ? MainGameNetworkData.HostRace : MainGameNetworkData.ClientRace).Value = race;
+        // Договаривались о другом
+        SelectRaceData.HostReady.Value = SelectRaceData.ClientReady.Value = false;
     }
 
     [ServerRpc(RequireOwnership = false)]
-    public void SetClientReadyServerRpc(int client) {
-        (client == 1 ? SelectRaceData.HostReady : SelectRaceData.ClientReady).Value = true;
+    public void SetClientReadyServerRpc(int client, bool isReady) {
+        if (SelectRaceData.IsEntering.Value) {
+            return;
+        }
+
+        Race host = MainGameNetworkData.HostRace.Value, other = MainGameNetworkData.ClientRace.Value;
+        bool canBeReady = host != Race.None && other != Race.None && host != other;
+        (client == 1 ? SelectRaceData.HostReady : SelectRaceData.ClientReady).Value = isReady && canBeReady;
+    }
+
+    // seed — на какой город смотрел игрок: пока просьба шла, хост мог открыть другой
+    [ServerRpc(RequireOwnership = false)]
+    public void SelectCellServerRpc(int seed, Vector2Int cell) {
+        if (SelectRaceData.CitySeed.Value == seed && !SelectRaceData.IsEntering.Value) {
+            SelectRaceData.Cell.Value = cell;
+        }
     }
 
     public static Race GetRace() {
@@ -97,11 +125,6 @@ public class NetworkDataHolder : NetworkBehaviour {
 
         // Клиент может ещё загружать сцену
         ServiceLocator.Container.Single<IIngameTimeService>()?.SetTime(day, timeOfDayInSeconds);
-    }
-
-    [ClientRpc]
-    public void SetSelectedTimeScaleClientRpc(GameSpeedType type, Race race) {
-        ServiceLocator.Container.Single<ITimeScaleService>().SetTimeScaleOnly(type, race);
     }
 
     [ServerRpc(RequireOwnership = false)]

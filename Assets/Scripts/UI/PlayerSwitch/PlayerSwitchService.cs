@@ -15,6 +15,8 @@ public class PlayerSwitchService : IPlayerSwitchService, IUpdatable, IDisposable
 
     private readonly Dictionary<Race, Vector2> _cameraPositions = new();
 
+    private bool _hasShownOwn;
+
     public bool CanSwitch => DevFlags.IsFakeOnline;
     public Race NextRace => _network.MyRace.Value.GetOther();
 
@@ -31,8 +33,19 @@ public class PlayerSwitchService : IPlayerSwitchService, IUpdatable, IDisposable
     }
 
     public void Update() {
+        ShowOwnSettlers();
         if (_input.GetKeyDown(KeyCode.Tab)) {
             Switch();
+        }
+    }
+
+    // Камера на сцене стоит у растений. Вдвоём второй игрок сразу видит своих, как только хост расставил поселенцев и пустил время
+    private void ShowOwnSettlers() {
+        if (!_hasShownOwn && Time.timeScale > 0f) {
+            _hasShownOwn = true;
+            if (!_network.IsHost) {
+                MoveCamera(_network.MyRace.Value);
+            }
         }
     }
 

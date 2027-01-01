@@ -48,8 +48,9 @@ namespace Survival {
 
         // Зовётся после презентеров основной игры
         public void InitPresenters(CoreCanvasUi canvas) {
-            new DialogPresenter(Single<IDialogService>(), Single<IConfigsProvider>().Get<GoalsConfig>().DialogPrefab, canvas.transform);
+            new DialogPresenter(Single<IDialogService>(), Single<INetworkService>(), Single<IPartnerService>(), Single<IConfigsProvider>().Get<GoalsConfig>().DialogPrefab, canvas.transform);
             new ResultsPresenter(Single<IGoalService>(), Single<IDialogService>(), Single<IPopulationService>(), Single<IChronicleService>(), Single<IDenService>(), Single<GameClock>(), canvas.ExitCore);
+            new PartnerLeftPresenter(Single<IPartnerService>(), Single<INetworkService>(), Single<INotificationsService>(), canvas.ExitCore);
             new SurvivalUi(_services, canvas, Single<IConfigsProvider>().Get<SurvivalUiConfig>()).Init();
             new WeatherWarnings(Single<IWeatherService>(), Single<INotificationsService>(), Single<IUpdateService>());
             // На нарисованной карте города нет плана, по которому ложится снег
@@ -63,9 +64,9 @@ namespace Survival {
             GameClock time = Single<GameClock>();
             ColonyState colony = new(configs.Get<GoalsConfig>(), Single<IRoomService>(), Single<IClimateService>(), Single<IFogOfWarService>(), Single<IResourceManager>(), _district?.Plan.StartHouse, configs.Get<PopulationConfig>().SproutCost, time);
             GoalBook book = _district == null ? null : new GoalBook(configs.Get<GoalsConfig>(), colony, Single<IPopulationService>(), Single<IWeatherService>(), Single<IDenService>(), Single<IResearchService>(), time);
-            _services.RegisterSingle<IDialogService>(new DialogService());
-            _services.RegisterSingle<IGoalService>(new GoalService(book, _district == null ? null : CreateStateGoals(configs.Get<GoalsConfig>(), colony, time), Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>()));
-            _services.RegisterSingle<IChronicleService>(new ChronicleService(time, Single<IPopulationService>(), Single<IGoalService>(), Single<IWeatherService>(), Single<ICrowdService>(), Single<IDenService>()));
+            _services.RegisterSingle<IDialogService>(new DialogService(Single<ITimeScaleService>(), Single<INetworkService>(), Single<IPartnerService>(), Single<ISharingService>()));
+            _services.RegisterSingle<IGoalService>(new GoalService(book, _district == null ? null : CreateStateGoals(configs.Get<GoalsConfig>(), colony, time), Single<IPopulationService>(), Single<INetworkService>(), Single<IUpdateService>(), Single<ISharingService>()));
+            _services.RegisterSingle<IChronicleService>(new ChronicleService(time, Single<IPopulationService>(), Single<IGoalService>(), Single<IWeatherService>(), Single<ICrowdService>(), Single<IDenService>(), Single<INetworkService>(), Single<ISharingService>()));
             _services.RegisterSingle<IGuestService>(new GuestService(configs.Get<PopulationConfig>(), Single<IPopulationService>(), Single<IDialogService>(), Single<INetworkService>(), Single<IUpdateService>(), _district?.Start, time));
             if (_district != null) {
                 RegisterChoices(configs.Get<ChoicesConfig>(), colony, time);

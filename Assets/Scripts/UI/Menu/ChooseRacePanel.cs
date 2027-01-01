@@ -1,10 +1,11 @@
-using System;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
 public class ChooseRacePanel : NetworkBehaviour {
+    private const string LeaveButton = "Leave Button";
+
     [SerializeField]
     private Button _readyButton, _plantsButton, _robotsButton;
 
@@ -14,43 +15,45 @@ public class ChooseRacePanel : NetworkBehaviour {
     [SerializeField]
     private TextMeshProUGUI _readyAmount;
 
-    private NetworkDataHolder NetworkDataHolder => NetworkDataHolder.Instance;
+    private TextMeshProUGUI _readyText;
 
-    public void ChooseRace(int raceIndex) {
-        Race race = (Race)raceIndex;
-        NetworkDataHolder.ChooseClientRaceServerRpc(NetworkManager.Singleton.IsHost ? 1 : 2, race);
+    private static NetworkDataHolder NetworkDataHolder => NetworkDataHolder.Instance;
+    private static int MyNumber => NetworkManager.Singleton.IsHost ? 1 : 2;
 
-        _plantsImage.enabled = _robotsImage.enabled = false;
-        _plantsButton.interactable = _robotsButton.interactable = true;
-
-        if (race == Race.Plants) {
-            _plantsImage.enabled = true;
-            _plantsButton.interactable = false;
-        }
-        else if (race == Race.Robots) {
-            _robotsImage.enabled = true;
-            _robotsButton.interactable = false;
+    private static bool IsReady {
+        get {
+            SelectRaceNetworkData data = NetworkDataHolder.SelectRaceData;
+            return (NetworkManager.Singleton.IsHost ? data.HostReady : data.ClientReady).Value;
         }
     }
 
+    private void Awake() {
+        _readyText = _readyButton.GetComponentInChildren<TextMeshProUGUI>(true);
+        transform.Find(LeaveButton).GetComponent<Button>().onClick.AddListener(() => MenuEntryPoint.Instance.LeaveLobby());
+    }
+
+    public void ChooseRace(int raceIndex) {
+        NetworkDataHolder.ChooseClientRaceServerRpc(MyNumber, (Race)raceIndex);
+    }
+
+    // Второе нажатие отменяет готовность
     public void SetReady() {
-        NetworkDataHolder.SetClientReadyServerRpc(NetworkManager.Singleton.IsHost ? 1 : 2);
+        NetworkDataHolder.SetClientReadyServerRpc(MyNumber, !IsReady);
     }
 
     private void Update() {
-        if (NetworkDataHolder.SelectRaceData.HostReady.Value && NetworkDataHolder.SelectRaceData.ClientReady.Value) {
-            gameObject.SetActive(false);
-            LevelGeneration.LevelSelection.SelectDrawnCity();
-            MenuEntryPoint.Instance.Play();
+        if (NetworkDataHolder == null || !NetworkDataHolder.IsSpawned) {
+            return;
         }
 
-        if (NetworkDataHolder.MainGameNetworkData.ClientRace.Value != Race.None && NetworkDataHolder.MainGameNetworkData.HostRace.Value != Race.None) {
-            _readyButton.gameObject.SetActive(true);
-            _readyButton.interactable = NetworkDataHolder.MainGameNetworkData.ClientRace.Value != NetworkDataHolder.MainGameNetworkData.HostRace.Value;
-        } else {
-            _readyButton.gameObject.SetActive(false);
-        }
-
+        Race mine = NetworkDataHolder.GetRace(), other = NetworkDataHolder.GetOtherRace();
+        _plantsImage.enabled = mine == Race.Plants;
+        _robotsImage.enabled = mine == Race.Robots;
+        _plantsButton.interactable = mine != Race.Plants;
+        _robotsButton.interactable = mine != Race.Robots;
+        _readyButton.gameObject.SetActive(mine != Race.None && other != Race.None);
+        _readyButton.interactable = mine != other;
+        _readyText.SetLocalized(IsReady ? "не готов" : "начать игру");
         UpdateReadyAmount();
     }
 

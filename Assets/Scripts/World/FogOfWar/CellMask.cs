@@ -49,6 +49,42 @@ public class CellMask {
         }
     }
 
+    // Ряд клеток, по биту на каждую
+    public class Row {
+        public int Number;
+        public byte[] Cells;
+    }
+
+    public IEnumerable<Row> UsedRows {
+        get {
+            for (int row = 0; row < _area.height; row++) {
+                if (_isRowUsed[row]) {
+                    yield return new Row { Number = row, Cells = Pack(row) };
+                }
+            }
+        }
+    }
+
+    private byte[] Pack(int row) {
+        byte[] packed = new byte[(_area.width + 7) / 8];
+        int start = row * _area.width;
+        for (int i = 0; i < _area.width; i++) {
+            if (_cells[start + i]) {
+                packed[i / 8] |= (byte)(1 << i % 8);
+            }
+        }
+
+        return packed;
+    }
+
+    public IEnumerable<Vector2Int> GetCells(Row row) {
+        for (int i = 0; i < _area.width; i++) {
+            if ((row.Cells[i / 8] & 1 << i % 8) != 0) {
+                yield return new Vector2Int(_area.x + i, _area.y + row.Number);
+            }
+        }
+    }
+
     public int Rows => _area.height;
 
     // row — от нижнего края карты

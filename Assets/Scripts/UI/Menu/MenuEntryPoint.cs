@@ -21,13 +21,28 @@ public class MenuEntryPoint : EntryPointBase {
     [SerializeField]
     private CityMapPanel _cityMap;
 
+    private Lobby _lobby;
+    public MenuNotice Notice { get; private set; }
+
     private void Awake() {
         if (TrySwitchToLoading()) {
             return;
         }
 
         Instance = this;
+        PrepareGamePanel prepare = FindAnyObjectByType<PrepareGamePanel>(FindObjectsInactive.Include);
+        Notice = new MenuNotice(prepare.CreateNoticeText());
+        _lobby = new Lobby(prepare, prepare.RacePanel, _cityMap, Notice);
     }
+
+    private void Update() {
+        if (Instance == this) {
+            Notice.Update();
+            _lobby.Update();
+        }
+    }
+
+    public void LeaveLobby() => _lobby.Leave();
 
     // Запуск билда с -solo или -cell [номер города, x, y] сразу открывает игру: так сборку можно проверить без мыши
     private void Start() {

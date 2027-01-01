@@ -66,7 +66,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<INetworkService>(new NetworkService(_networkDataHolder));
         SharingService sharing = new(_services.Single<INetworkService>(), _services.Single<IUpdateService>());
         _services.RegisterSingle<ISharingService>(sharing);
-        _services.RegisterSingle<IPartnerService>(new PartnerService(_services.Single<INetworkService>(), sharing));
+        _services.RegisterSingle<IPartnerService>(new PartnerService(_services.Single<INetworkService>(), sharing, _services.Single<IUpdateService>()));
         _services.RegisterSingle<IInputService>(new InputService(_services.Single<IUpdateService>()));
         _services.RegisterSingle<ICoroutineRunner>(_coroutineRunner);
         _services.RegisterSingle<IPathfindService>(new MockPathfindService());
@@ -76,7 +76,7 @@ public class ServiceLocatorLoader_Main {
         _services.RegisterSingle<ICameraMovementService>(new CameraMovementService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>()));
         _services.RegisterSingle<IFarmingService>(new FarmingService(_services.Single<IUpdateService>(), _services.Single<IConfigsProvider>(),
             _services.Single<IInputService>(), _services.Single<INetworkService>()));
-        _services.RegisterSingle<ITimeScaleService>(new TimeScaleService(_services.Single<IConfigsProvider>()));
+        _services.RegisterSingle<ITimeScaleService>(new TimeScaleService(_services.Single<IConfigsProvider>(), _services.Single<INetworkService>(), _services.Single<IPartnerService>(), _services.Single<ISharingService>()));
         _services.RegisterSingle<IIngameTimeService>(new IngameTimeService(
             _services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<INetworkService>()));
         
@@ -112,14 +112,14 @@ public class ServiceLocatorLoader_Main {
         
         _services.RegisterSingle<IOccurenceService>(
             new OccurenceService(_services.Single<IConfigsProvider>(), _services.Single<IUpdateService>(), _services.Single<ISettlersService>(), _services.Single<IGridService>(), _services.Single<INetworkService>(), _services.Single<ISharingService>()));
-        _services.RegisterSingle<INotificationsService>(new NotificationsService(_services.Single<IOccurenceService>()));
+        _services.RegisterSingle<INotificationsService>(new NotificationsService(_services.Single<IOccurenceService>(), _services.Single<INetworkService>(), _services.Single<ISharingService>()));
         _services.RegisterSingle<IWarningsService>(new WarningsService(_services.Single<IUpdateService>(), _services.Single<INotificationsService>(),
             _services.Single<INetworkService>(), _services.Single<ISettlersService>(), _services.Single<IStorageService>(),
             _services.Single<IResourceManager>(), _services.Single<IBuildingService>(), _services.Single<IResearchService>()));
         
         _services.RegisterSingle<ITacticalService>(new TacticalService(
             _services.Single<IGridService>(), _services.Single<ISelectionService>(), _services.Single<IUpdateService>(), _services.Single<IInputService>(), _services.Single<IPhysicsService>(),_services.Single<INetworkService>(), _services.Single<IJobCommandsInputHandlerService>()));
-        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(configs.Get<FogOfWarConfig>(),_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>()));
+        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(configs.Get<FogOfWarConfig>(),_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>(), _services.Single<ISharingService>()));
         _services.RegisterSingle<ILightingService>(new LightingService(configs.Get<LightingConfig>(), configs.Get<IngameTimeConfig>(), configs.Get<FogOfWarConfig>().MapRect, _services.Single<IUpdateService>(),
             _services.Single<IGridService>(), _services.Single<IFogOfWarService>(), _services.Single<IIngameTimeService>(), _services.Single<ICameraMovementService>(), _globalDaynightLight));
         _services.RegisterSingle<IOverlayService>(new OverlayService(configs.Get<NetworksLensConfig>(), configs.Get<WiresLensConfig>(), configs.Get<PipesLensConfig>(), configs.Get<FogOfWarConfig>().MapRect, _services.Single<IUpdateService>(),

@@ -24,22 +24,22 @@ namespace Survival {
             mood.ConditionChanged += (settler, condition) => {
                 Vector2 place = settler.transform.position;
                 if (condition == AI.SettlerCondition.Breakdown) {
-                    notifications.Show(NotificationType.Alarm, Localization.Get("{0}: срыв", settler.Data.names.Name), place, Localization.Get("Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната"));
+                    notifications.Show(NotificationType.Alarm, Phrase.Of("{0}: срыв", settler.Data.names.Name), place, "Приказов не слушает, это пройдёт. Настроение поднимут отдых и удобная комната", settler.Race);
                 } else if (condition == AI.SettlerCondition.Inspiration) {
-                    notifications.Show(NotificationType.Info, Localization.Get("{0}: вдохновение", settler.Data.names.Name), place, Localization.Get("Работает заметно быстрее: дайте важное дело"));
+                    notifications.Show(NotificationType.Info, Phrase.Of("{0}: вдохновение", settler.Data.names.Name), place, "Работает заметно быстрее: дайте важное дело", settler.Race);
                 }
             };
-            goals.Completed += goal => notifications.Show(NotificationType.Info, Localization.Get("Цель достигнута: {0}", goal.Title), hint: "Следующая цель уже в списке справа");
+            goals.Completed += goal => notifications.Show(NotificationType.Info, Phrase.Of("Цель достигнута: {0}", goal.Title), hint: "Следующая цель уже в списке справа", onlyFor: goal.Race);
             population.Arrived += settler => {
                 // С кем начали партию, те не новенькие
                 int starters = population.CountArrived(SettlerOrigin.Start);
                 if (starters == _starters) {
-                    notifications.Show(NotificationType.Info, Localization.Get("{0}: новый поселенец", settler.Data.names.Name), settler.transform.position, "Поставьте ему постель и проверьте таблицу приоритетов");
+                    notifications.Show(NotificationType.Info, Phrase.Of("{0}: новый поселенец", settler.Data.names.Name), settler.transform.position, "Поставьте ему постель и проверьте таблицу приоритетов");
                 }
 
                 _starters = starters;
             };
-            population.Died += settler => notifications.Show(NotificationType.Alarm, Localization.Get("{0} больше нет с нами", settler.Data.names.Name), settler.transform.position, "Друзья будут горевать: дайте им отдых");
+            population.Died += settler => notifications.Show(NotificationType.Alarm, Phrase.Of("{0} больше нет с нами", settler.Data.names.Name), settler.transform.position, "Друзья будут горевать: дайте им отдых");
         }
 
         private WarningData GetHarmed(Harm harm, List<AI.Settler> settlers) {
