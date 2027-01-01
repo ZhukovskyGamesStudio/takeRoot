@@ -37,6 +37,13 @@ namespace LevelGeneration {
         // Все клетки, которых касается полоса
         public IEnumerable<Vector2Int> GetCells() => Outer.GetCells().Where(c => !Blocks.Any(b => b.Contains(c)) && Blocks.Any(b => new RectInt(b.position - Vector2Int.one * Depth, b.size + Vector2Int.one * (2 * Depth)).Contains(c)));
 
+        // Есть ли в клетке и ладонью дальше хоть кусок полосы. Остальные клетки красятся как обычно, так гораздо быстрее
+        public bool IsNear(Vector2Int cell) {
+            const float half = 0.75f;
+            float reach = half + (Joined != null && Joined.Any(w => w != null) ? Reach : Width);
+            return Blocks.Any(b => Mathf.Max(Mathf.Max(b.xMin - 0.5f - cell.x, cell.x - b.xMax + 0.5f), Mathf.Max(b.yMin - 0.5f - cell.y, cell.y - b.yMax + 0.5f)) < reach);
+        }
+
         public override string ToString() => $"{Kind} {Outer} {Width} {Slab} {Seed}";
     }
 }

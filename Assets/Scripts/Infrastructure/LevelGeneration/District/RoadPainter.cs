@@ -542,7 +542,7 @@ namespace LevelGeneration {
 
         // null — в клетке ничего не видно
         private Color32[] PaintCell(Vector2Int cell) {
-            const float half = 0.75f, straight = 0.01f, wide = ApronPlan.Reach - ApronPlan.Depth + 0.5f;
+            const float half = 0.75f, straight = 0.01f;
             List<Segment> allNear = new(), allTrails = new(), allPaths = new();
             foreach (Segment segment in _segments) {
                 bool isTrail = segment.Line == null;
@@ -560,7 +560,7 @@ namespace LevelGeneration {
             RectInt[] surfaces = _plan.Surfaces.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToArray();
             RectInt[] lots = _plan.Lots.Where(s => inside.Overlaps(new Rect(s.xMin - 0.5f, s.yMin - 0.5f, s.width, s.height))).ToArray();
             Rect[] markings = _plan.Markings.Where(inside.Overlaps).ToArray();
-            ApronPlan[] aprons = _plan.Aprons.Where(a => inside.Overlaps(new Rect(a.Outer.xMin - wide, a.Outer.yMin - wide, a.Outer.width + 2f * wide - 1f, a.Outer.height + 2f * wide - 1f))).ToArray();
+            ApronPlan[] aprons = _plan.Aprons.Where(a => a.IsNear(cell)).ToArray();
             int size = near.Any(s => s.Line.IsPaved || s.Line.IsTrack) || paths.Length + surfaces.Length + lots.Length + markings.Length + aprons.Length > 0 ? Pixels : WornPixels, step = Pixels / size;
             if (size == WornPixels && near.Length == 0 && trails.Length == 0) {
                 return ragged;
@@ -629,7 +629,7 @@ namespace LevelGeneration {
                 }
 
                 // Травы уже ладони между двумя бордюрами не бывает
-                if (color.a == 0 && surfaces.Length + paths.Length + aprons.Length > 0 && IsNarrowGap(point)) {
+                if (color.a == 0 && (surfaces.Length + paths.Length > 0 || aprons.Length > 0 && streets.Length > 0) && IsNarrowGap(point)) {
                     color = Kerb;
                 }
 

@@ -96,13 +96,15 @@ namespace LevelGeneration {
         private static float GetBeyond(Place place) => Mathf.Max(-place.Along, place.Along - place.Length);
 
         private static Color32 GetColor(ApronPlan apron, Place place, Vector2 point) {
+            // Глубже трава из шва не достаёт, как бы ни искрошился край
+            const float mostLost = 1.35f;
             bool isOld = apron.Kind is SurfaceKind.ApronOldConcrete or SurfaceKind.ApronAsphalt, isSeamless = apron.Kind == SurfaceKind.ApronAsphalt, isJoined = IsJoined(apron, place);
             // Плита, в которой лежит точка. За углом стены плита та же, что у её конца
             int count = Mathf.Max(1, Mathf.RoundToInt(place.Length / apron.Slab));
             float slab = place.Length / count, along = place.Along;
             int number = Mathf.Clamp(Mathf.FloorToInt(along / slab), 0, count - 1), wall = apron.Seed * 8 + place.Wall;
             float inside = along - number * slab;
-            float edge = isJoined ? apron.Width - Mathf.Max(0f, GetBeyond(place)) : apron.Width - place.Out - (isOld ? GetLoss(apron, place, point, number, count, slab, inside, wall) : 0f);
+            float edge = isJoined ? apron.Width - Mathf.Max(0f, GetBeyond(place)) : apron.Width - place.Out - (isOld && apron.Width - place.Out < mostLost ? GetLoss(apron, place, point, number, count, slab, inside, wall) : 0f);
             bool isFront = place.IsFront && !isJoined && edge <= place.ToLimit;
             edge = Mathf.Min(edge, place.ToLimit);
             if (edge <= 0f) {
