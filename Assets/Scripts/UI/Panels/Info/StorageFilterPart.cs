@@ -21,6 +21,10 @@ public class StorageFilterPart : MonoBehaviour {
     [SerializeField]
     private Button _allButton, _noneButton, _copyButton, _pasteButton;
 
+    // Пока ничего не скопировано, кнопка бледная
+    [SerializeField]
+    private CanvasGroup _pasteGroup;
+
     [SerializeField]
     private StorageGroupView _groupSample;
 
@@ -66,7 +70,6 @@ public class StorageFilterPart : MonoBehaviour {
         _noneButton.onClick.AddListener(() => _service.SetAllowed(_storage, ResourceSet.All, false));
         _copyButton.onClick.AddListener(Copy);
         _pasteButton.onClick.AddListener(Paste);
-        _pasteButton.interactable = false;
     }
 
     private void Update() {
@@ -90,7 +93,8 @@ public class StorageFilterPart : MonoBehaviour {
     // Витрина берёт одни артефакты, и скопированный с неё ящик тоже будет только под них
     private void Copy() {
         _copied = (ResourceSet.Of(_types.Where(_storage.Accepts)), _storage.Priority);
-        _pasteButton.interactable = true;
+        _pasteGroup.interactable = true;
+        _pasteGroup.alpha = 1f;
     }
 
     private void Paste() {

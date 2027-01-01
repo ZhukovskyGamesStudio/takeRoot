@@ -4634,12 +4634,13 @@ MonoBehaviour:
   - {fileID: 856992265405558178}
   - {fileID: 1117074864886324597}
   _filledColor: {r: 0.62, g: 0.82, b: 0.3, a: 1}
-  _emptyColor: {r: 0.72, g: 0.74, b: 0.62, a: 1}
+  _emptyColor: {r: 0.52, g: 0.56, b: 0.4, a: 1}
   _priorityName: {fileID: 1025701929446323349}
   _allButton: {fileID: 418783054200698470}
   _noneButton: {fileID: 607476270748150470}
   _copyButton: {fileID: 1069670251392930162}
   _pasteButton: {fileID: 906937401538432623}
+  _pasteGroup: {fileID: 1029322394550321989}
   _groupSample: {fileID: 404205041422287674}
   _resourcesTable: {fileID: 11400000, guid: 4ce8b42e3f65a3b48b75d82c31731554, type: 2}
 --- !u!1 &916045157228480775
@@ -6025,7 +6026,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ab354aa62ea630d49b8db5c1ebf82ad5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 3c1aa909a617395489145c303dd2ee09, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6319,7 +6320,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ab354aa62ea630d49b8db5c1ebf82ad5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 3c1aa909a617395489145c303dd2ee09, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6613,7 +6614,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ab354aa62ea630d49b8db5c1ebf82ad5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 3c1aa909a617395489145c303dd2ee09, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6852,6 +6853,7 @@ GameObject:
   - component: {fileID: 588467154245037827}
   - component: {fileID: 906937401538432623}
   - component: {fileID: 968171836395199282}
+  - component: {fileID: 1029322394550321989}
   m_Layer: 5
   m_Name: Paste Btn
   m_TagString: Untagged
@@ -6907,7 +6909,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: ab354aa62ea630d49b8db5c1ebf82ad5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 3c1aa909a617395489145c303dd2ee09, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6983,6 +6985,18 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
+--- !u!225 &1029322394550321989
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1017323096528536886}
+  m_Enabled: 1
+  m_Alpha: 0.4
+  m_Interactable: 0
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &493510471491304997
 GameObject:
   m_ObjectHideFlags: 0
@@ -7908,8 +7922,8 @@ MonoBehaviour:
   _back: {fileID: 1015366864027846705}
   _icon: {fileID: 789987012558329292}
   _hint: {fileID: 897001594922222250}
-  _allowedColor: {r: 0.82, g: 0.94, b: 0.52, a: 1}
-  _forbiddenColor: {r: 0.72, g: 0.74, b: 0.62, a: 1}
+  _allowedColor: {r: 0.79, g: 0.88, b: 0.55, a: 1}
+  _forbiddenColor: {r: 0.6, g: 0.635, b: 0.48, a: 1}
   _forbiddenIconColor: {r: 1, g: 1, b: 1, a: 0.3}
 --- !u!1 &229021831436549406
 GameObject:
