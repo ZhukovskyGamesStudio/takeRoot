@@ -6,7 +6,8 @@ using UnityEngine;
 namespace Survival {
     public class CrowdService : ICrowdService, IUpdatable {
         private const string CrowdKey = "crowd";
-        private const float StartDelay = 2f, DropInterval = 6f, SideOfRoad = 2.5f, Shoulder = 1.4f, DelayBetween = 0.9f;
+        private const float StartDelay = 2f, DropInterval = 6f, LaneWidth = 2.2f, LaneSway = 0.3f, DelayBetween = 1.05f;
+        private const int Lanes = 3;
 
         private readonly CrowdConfig _config;
         private readonly IUpdateService _update;
@@ -143,9 +144,10 @@ namespace Survival {
             }
 
             int size = Random.Range(_config.Size.x, _config.Size.y + 1) + _passes * _config.GrowthPerPass;
-            float lane = 0f, delay = 0f;
+            float delay = 0f;
             for (int i = 0; i < size; i++) {
-                lane = PickLane(lane);
+                // Соседи идут в разных рядах, иначе слились бы в одного
+                float lane = (i % Lanes - Lanes / 2) * LaneWidth + Random.Range(-LaneSway, LaneSway);
                 _crowd.Add(_creatures.Spawn(CreatureKind.Human, road[0], new CrowdRoad(_map, road, lane, delay, _config.WalkSpeed)));
                 delay += DelayBetween * Random.Range(0.8f, 1.2f);
             }
@@ -153,16 +155,6 @@ namespace Survival {
             _entry = road[0];
             ShowPassing(true);
             return true;
-        }
-
-        // Не за спиной у идущего впереди, иначе слились бы в одного
-        private static float PickLane(float previous) {
-            float lane;
-            do {
-                lane = Random.Range(-SideOfRoad, SideOfRoad);
-            } while (Mathf.Abs(lane - previous) < Shoulder);
-
-            return lane;
         }
 
         private void Litter() {
