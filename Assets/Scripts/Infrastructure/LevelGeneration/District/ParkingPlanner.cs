@@ -230,8 +230,11 @@ namespace LevelGeneration {
                 }
             }
 
-            return !_plan.Roads.Any(r => r != street && !r.IsPocket && CityCurve.IsNear(r.Points, middle, r.Width / 2f + toCrossing)) && IsNearHouses(middle);
+            return !_plan.Roads.Any(r => r != street && (!r.IsPocket || IsLotEntry(r)) && CityCurve.IsNear(r.Points, middle, r.Width / 2f + toCrossing)) && IsNearHouses(middle);
         }
+
+        // Въезд на стоянку той же ширины, что и проезд, а карманы уже или шире его
+        private static bool IsLotEntry(RoadLine road) => road.IsPocket && Mathf.Approximately(road.Width, CourtyardPlanner.DriveWidth);
 
         // Сколько земли у бордюра можно занять машинами. В центре карман врезан в широкий тротуар
         private static float GetVerge(RoadLine street) => street.IsCentral ? CarBay : street.Lawn;

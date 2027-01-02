@@ -429,7 +429,7 @@ namespace LevelGeneration {
         // Проезд, которому немного не хватило до соседнего двора, доходит туда, можно чуть наискосок.
         // Впереди пусто: поворачивает к ближайшему проезду сбоку, и двор можно объехать кругом
         private void LeadDrivesOn(CityRoadMap roads) {
-            const float maxLength = 45f, minLength = 14f, ahead = 0.985f, joint = 2.5f, width = 6f, shortestTurn = 7f, maxTurn = 30f, aside = 0.25f;
+            const float maxLength = 45f, minLength = 14f, ahead = 0.985f, joint = 2.5f, width = 6f, shortestTurn = 7f, maxTurn = 30f;
             List<List<Vector2>> near = new();
             foreach (List<Vector2> points in _plan.Drives.Select(d => d.Points).Where(p => CityCurve.GetLength(p) > minLength)) {
                 foreach (bool isStart in new[] { true, false }) {
@@ -442,8 +442,11 @@ namespace LevelGeneration {
                     List<Vector2> exits = near.Select(r => CityCurve.GetPoint(r, CityCurve.GetNearest(r, end).along).point)
                         .Where(p => Vector2.Dot((p - end).normalized, way) > ahead && IsPassable(end, p)).OrderBy(p => (p - end).sqrMagnitude).ToList();
                     if (exits.Count == 0) {
-                        exits = near.Select(r => CityCurve.GetPoint(r, CityCurve.GetNearest(r, end).along).point)
-                            .Where(p => (p - end).magnitude is > shortestTurn and < maxTurn && Mathf.Abs(Vector2.Dot((p - end).normalized, way)) < aside && IsPassable(end, p)).OrderBy(p => (p - end).sqrMagnitude).ToList();
+                        // Только под прямым углом: наискосок вышел бы клин, в который машине не повернуть
+                        exits = near.SelectMany(r => GetBeside(r, end, way)).Where(p => (p - end).magnitude is > shortestTurn and < maxTurn).OrderBy(p => (p - end).sqrMagnitude).Where(p => IsPassable(end, p)).Take(1).ToList();
+                        if (exits.Count > 0) {
+                            RoundEnd(points, isStart, way, (exits[0] - end).normalized);
+                        }
                     }
 
                     if (exits.Count > 0) {
@@ -452,6 +455,33 @@ namespace LevelGeneration {
                         _plan.Ground.DrawLine(new List<Vector2> { end, exits[0] }, width, GroundFlags.Street);
                     }
                 }
+            }
+        }
+
+        // Точки дороги точно сбоку от конца проезда
+        private static IEnumerable<Vector2> GetBeside(List<Vector2> road, Vector2 end, Vector2 way) {
+            for (int i = 1; i < road.Count; i++) {
+                float from = Vector2.Dot(road[i - 1] - end, way), to = Vector2.Dot(road[i] - end, way);
+                if (from * to <= 0f && !Mathf.Approximately(from, to)) {
+                    yield return Vector2.Lerp(road[i - 1], road[i], from / (from - to));
+                }
+            }
+        }
+
+        // Конец проезда плавно поворачивает вбок
+        private static void RoundEnd(List<Vector2> points, bool isStart, Vector2 way, Vector2 turn) {
+            const int parts = 8;
+            const float radius = 3.5f;
+            int last = isStart ? 0 : points.Count - 1;
+            Vector2 corner = points[last];
+            if (Vector2.Distance(corner, points[isStart ? 1 : last - 1]) <= radius) {
+                return;
+            }
+
+            points.RemoveAt(last);
+            for (int i = 0; i <= parts; i++) {
+                float angle = Mathf.PI / 2f * i / parts;
+                points.Insert(isStart ? 0 : points.Count, corner + (turn - way) * radius + way * (radius * Mathf.Sin(angle)) - turn * (radius * Mathf.Cos(angle)));
             }
         }
 
