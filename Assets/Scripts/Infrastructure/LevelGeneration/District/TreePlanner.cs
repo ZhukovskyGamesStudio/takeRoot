@@ -203,7 +203,7 @@ namespace LevelGeneration {
             int view = ChooseView(FurnitureType.Birch, 0, cell);
             RectInt crown = GetCrown(FurnitureType.Birch, view, cell), area = _plan.Area;
             bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
-            if (!_plan.Owns(cell + Vector2Int.right) || road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) ||
+            if (!_plan.Owns(cell) || road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) ||
                 _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 2f) || _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Type != FurnitureType.Bush && o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown)) || _plan.Gates.Any(g => g.View.Overlaps(crown))) {
                 return false;
             }
