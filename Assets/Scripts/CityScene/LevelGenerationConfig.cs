@@ -189,6 +189,13 @@ namespace LevelGeneration {
         public SideEntranceSprites EastEntrance { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Крыльцо и козырёк за дальней стеной. Опора рисунков — левый нижний угол")]
+        public Sprite PorchBehind { get; private set; }
+
+        [field: SerializeField]
+        public Sprite CanopyBehind { get; private set; }
+
+        [field: SerializeField]
         public SpriteRenderer ApartmentPorch { get; private set; }
 
         [field: SerializeField]

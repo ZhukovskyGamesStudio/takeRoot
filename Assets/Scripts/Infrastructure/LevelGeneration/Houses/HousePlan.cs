@@ -68,6 +68,9 @@ namespace LevelGeneration {
         public Side Entrances = Side.South;
         public bool IsEndOn => Entrances is Side.West or Side.East;
 
+        // Подъезды с дальней от нас стороны, к нам дом обращён комнатами
+        public bool IsFromBehind => Entrances == Side.North;
+
         // Два-три этажа под шатровой крышей, остальные дома с подъездами — пятиэтажки
         public bool IsLowRise;
 

@@ -24,6 +24,8 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 0d5e5ada14394fb5b0651173508b2722, type: 3}
   - Door: 705
     Sprite: {fileID: 21300000, guid: 0d5e5ada14394fb5b0651173508b2722, type: 3}
+  - Door: 731
+    Sprite: {fileID: 21300000, guid: 0936eaf320344aa88f8c99c6d817336a, type: 3}
   - Door: 730
     Sprite: {fileID: 21300000, guid: 8ab3c2547fe8429a8fe5d7cb9864a4cd, type: 3}
   - Door: 70

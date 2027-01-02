@@ -3,12 +3,15 @@
 
 Стена в начале координат: east — вход смотрит вправо, west — влево. Обе стороны считаются отдельно, свет у них общий."""
 import random
+import numpy as np
 import guard  # не даёт писать поверх нарисованного
 from apartments import CONCRETE_TONES, concrete_marks
 from PIL import Image, ImageOps
 from draw import Canvas, color
+from shop import tones
 from solids import DEPTH, Scene, box, post
-from yard import CELL, IRON_TONES, finish
+from street import text_mask
+from yard import IRON_TONES, finish
 
 SIDES = "east", "west"
 FELT_TONES = "3a3839", "4a494b", "555455", "5f5e5e", "5f5e5e", "686766"
@@ -48,11 +51,6 @@ def porch(side):
     flat = PORCH_W - 1 - TREAD
     s.box(0, flat, 0, 20, 0, PORCH_D, CONCRETE_TONES, 0, concrete_marks(rnd, *s.x(0, flat), 0, PORCH_D))
     s.box(flat, PORCH_W - 1, 0, 10, 0, PORCH_D, CONCRETE_TONES, -0.2, concrete_marks(rnd, *s.x(flat, PORCH_W - 1), 0, PORCH_D))
-    # Решётка для грязи у порога, утоплена в бетон
-    low, high = PORCH_D / 2 - 22, PORCH_D / 2 + 22
-    s.box(5, 27, 20, 20.4, low, high, ("2b2a2c",) * 6, seam=False)
-    for i in range(3):
-        s.box(8 + i * 6.5, 11 + i * 6.5, 20.4, 20.8, low + 2, high - 2, IRON_TONES, 0, seam=False)
     s.save(f"porch_side_{side}", back=PORCH_D + 6)
 
 
@@ -73,8 +71,33 @@ def canopy(side):
     s.save(f"canopy_side_{side}", back=CANOPY_D + 6, skirt=3)
 
 
-# Проём в две клетки. Дверь стоит у наружного края стены
-DOOR_W, DOOR_D, DOOR_H = 14, 73, 128
+# Вход в дальней стене: крыльцо сходит от нас, плита над ним опирается на две трубы
+BEHIND_W = 124
+
+
+def porch_behind():
+    flat, rnd = 77, random.Random(13)
+    s = Side("east", BEHIND_W, 20 + round(DEPTH * 96) + 6, 20 + round(DEPTH * 96) + 2)
+    s.box(0, BEHIND_W - 1, 0, 20, 0, flat, CONCRETE_TONES, 0, concrete_marks(rnd, 0, BEHIND_W - 1, 0, flat))
+    s.box(0, BEHIND_W - 1, 0, 10, flat, 96, CONCRETE_TONES, -0.2)
+    s.save("porch_behind", back=102)
+
+
+def canopy_behind():
+    w, d, rnd = CANOPY_D, CANOPY_W - 4, random.Random(14)
+    top = CANOPY_H + SLAB
+    height = top + round(DEPTH * d) + 8
+    s = Side("east", w, height, height - 4)
+    for x in (9, w - 10):
+        s.post(x, d - 7, 3.2, 0, CANOPY_H, IRON_TONES, 0.4)
+    s.box(0, w - 1, CANOPY_H, top, 0, d, CONCRETE_TONES, 0.2, concrete_marks(rnd, 0, w - 1, 0, d))
+    s.box(6, w - 7, top, top + 0.6, 0, d - 6, FELT_TONES, 0, seam=False)
+    s.save("canopy_behind", back=d + 6, skirt=3)
+
+
+# Проём в две клетки высотой во всю стену: сверху от двери видно только её верхний край, и стоять он должен вровень с верхом стены.
+# Дверь у наружного края стены, над полотном глухая фрамуга
+DOOR_W, DOOR_D, DOOR_H = 14, 73, 160
 
 
 # Сколько точек от стены до корпуса фонаря
@@ -100,25 +123,88 @@ def lamp():
     ImageOps.mirror(out).save("Assets/Sprites/Generated/Yard/porch_lamp_side_west.png")
 
 
-def door(side, name, tones, frame, is_open=False):
+def door(name, tones, frame, is_open=False):
+    """Вход справа от дома, слева игра отражает его сама."""
     height = DOOR_H + round(DEPTH * DOOR_D) + 2
-    s = Side(side, DOOR_W, height, height)
-    s.box(0, 9, 0, DOOR_H, DOOR_D - 5, DOOR_D, frame)
+    s = Side("east", DOOR_W, height, height)
+    # Косяки стоят и у выломанной двери
+    for d in (0, DOOR_D - 7):
+        s.box(0, 10, 0, DOOR_H, d, d + 7, frame)
     if is_open:
-        # Петли остались на дальнем косяке
         for h in (24, 98):
-            s.box(6, 11, h, h + 9, DOOR_D - 8, DOOR_D - 5, STEEL_TONES)
+            s.box(8, 12, h, h + 9, 7, 10, STEEL_TONES)
     else:
-        s.box(0, 9, 0, DOOR_H, 0, 5, frame)
-        s.box(0, 9, DOOR_H - 4, DOOR_H, 5, DOOR_D - 5, frame)
-        s.box(2, 9, 2, DOOR_H - 4, 5, DOOR_D - 5, tones)
+        s.box(1, 9, 0, DOOR_H, 7, DOOR_D - 7, tones)
         # Ручка-скоба торчит наружу
-        for h in (56, 70):
-            s.box(9, 12, h, h + 2, 11, 13, STEEL_TONES)
-        s.box(11, 13, 54, 74, 11, 13, STEEL_TONES)
-        # Доводчик поверх полотна
-        s.box(9, 12, DOOR_H - 12, DOOR_H - 7, 34, 54, STEEL_TONES)
+        for h in (56, 72):
+            s.box(9, 12, h, h + 2, 14, 16, STEEL_TONES)
+        s.box(11, 13, 54, 76, 14, 16, STEEL_TONES)
     s.save(name, back=DOOR_D + 4, skirt=0)
+
+
+# Те же цвета и слова, что у вывесок анфас в shop.py, и в том же порядке они стоят в конфиге
+SHOPS = (("", "ПРОДУКТЫ", "4d6b58"), ("_market", "МИНИМАРКЕТ", "8a4238"), ("_shop", "МАГАЗИН", "3f5f86"),
+         ("_bakery", "ПЕКАРНЯ", "8a6238"), ("_household", "ХОЗТОВАРЫ", "4f6672"), ("_grocery", "ПРОДУКТЫ 24", "7d3f4c"))
+CREAM_TONES = "5c564a", "857d6b", "a39a84", "b9b099", "c6bea8", "d2cbb6"
+SHOP_DOOR_TONES = "272d29", "4b5850", "56655c", "5c6b62", "68796f", "7a8c81"
+SHOP_FRAME_TONES = "1f2522", "39443d", "434f48", "4b5850", "56655c", "62736a"
+GLASS_TONES = "20282b", "2b3234", "364346", "434c4e", "566466", "7f9092"
+AWNING_W, AWNING_H, STRIPE = 64, 122, 17
+
+
+def awning(side, name, base):
+    """Матерчатая маркиза: скат от стены. Полосы идут по скату, снизу виден её ближний торец."""
+    depth, slope = STRIPE * 9, 0.3
+    height = AWNING_H + round(DEPTH * depth) + 8
+    s = Side(side, AWNING_W, height, height - 4)
+    reach, k = AWNING_W - 4, tuple(tones(base))
+
+    def sheet(d0, d1):
+        def f(x, h, d):
+            out = x if side == "east" else s.w - x
+            top = AWNING_H - slope * out
+            return np.maximum.reduce([-out, out - reach, h - top, top - 3 - h, d0 - d, d - d1])
+        return f
+    for i in range(9):
+        color_of = k if i % 2 == 0 else CREAM_TONES
+        s.scene.add(sheet(i * STRIPE, (i + 1) * STRIPE), color_of, 0.2, seam=False, line=k[0])
+    s.save(f"shop_awning{name}_{side}", back=depth + 6, skirt=0)
+
+
+def blade(name, text, base):
+    """Вывеска-кронштейн: торчит из стены на двух трубках, лицом к нам."""
+    letters, wide = text_mask(text, 1)
+    k, arm = tones(base), 7
+    w, h = wide + 14 + arm, 26
+    for side in SIDES:
+        c = Canvas(w, h)
+        left = arm if side == "east" else 0
+        right = left + w - arm - 1
+        for y in (7, 19):
+            a, b = (0, arm) if side == "east" else (right, w - 1)
+            c.rect(a, y, b, y + 2, STEEL_TONES[0])
+            c.rect(a, y, b, y + 1, STEEL_TONES[3])
+        c.framed(left, 0, right, h - 1, k[3], k[0])
+        c.rect(left + 1, 1, right - 1, 4, k[5])
+        c.rect(left + 1, 5, right - 1, 5, k[4])
+        c.rect(left + 1, h - 3, right - 1, h - 2, k[2])
+        c.has_top = True
+        for a, b in letters:
+            c.dot(left + (right - left + 1 - wide) // 2 + a, 11 + b, "d8d0b8")
+        c.save(f"shop_blade{name}_{side}")
+
+
+def showcase(side):
+    """Витрина ребром: над стеной выступают отлив, рама и стекло между стойками."""
+    depth, width = 116, 8
+    height = 112 + round(DEPTH * depth) + 2
+    s = Side(side, width, height, height)
+    s.box(0, 6, 22, 27, 0, depth, STEEL_TONES)
+    s.box(0, 3, 27, 104, 4, depth - 4, GLASS_TONES, 0.4, seam=False)
+    s.box(0, 5, 104, 110, 2, depth - 2, SHOP_DOOR_TONES)
+    for d in (2, depth / 2 - 2, depth - 6):
+        s.box(0, 5, 27, 104, d, d + 4, SHOP_DOOR_TONES)
+    s.save(f"showcase_side_{side}", back=depth + 4, skirt=0)
 
 
 if __name__ == "__main__":
@@ -126,6 +212,15 @@ if __name__ == "__main__":
     for side in SIDES:
         porch(side)
         canopy(side)
+        showcase(side)
+        for shop, _, paint in SHOPS:
+            awning(side, shop, paint)
+    for shop, words, paint in SHOPS:
+        blade(shop, words, paint)
+    porch_behind()
+    canopy_behind()
     # Слева от дома игра отражает дверь сама
-    door("east", "entrance_door_side", DOOR_TONES, BOX_TONES)
-    door("east", "entrance_frame_side", DOOR_TONES, BOX_TONES, True)
+    door("entrance_door_side", DOOR_TONES, BOX_TONES)
+    door("entrance_frame_side", DOOR_TONES, BOX_TONES, True)
+    door("shop_door_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES)
+    door("shop_frame_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES, True)

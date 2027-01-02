@@ -85,21 +85,21 @@ namespace LevelGeneration {
 
         // У каждого подъезда лавочки, под окнами палисадник
         private void AddEntrances(PlacedHouse house) {
-            const int distance = 3, benchWidth = 3, binGap = 2;
+            const int distance = 3, benchWidth = 3, binGap = 2, behindHouse = 5;
             if (house.Plan.IsEndOn) {
                 AddSideEntrances(house);
                 return;
             }
 
             foreach (RectInt door in house.Plan.Passages.Where(p => p.IsEntrance && !p.IsToShop).Select(p => p.Area)) {
-                int left = house.Position.x + door.xMin, y = house.Area.yMin - distance;
+                int left = house.Position.x + door.xMin, y = house.Plan.IsFromBehind ? house.Area.yMax + behindHouse : house.Area.yMin - distance;
                 TryAdd(FurnitureType.Bench, left - benchWidth - 2, y);
                 if (door.xMin == house.Plan.Passages.Where(p => p.IsEntrance && !p.IsToShop).Min(p => p.Area.xMin) || _random.Chance(0.6f)) {
                     TryAdd(FurnitureType.StreetBin, left - benchWidth - binGap - 2, y, house.Number);
                 }
 
                 if (_random.Chance(0.7f)) {
-                    TryAdd(FurnitureType.Bench, GetPastBoard(house, left + door.width + 2, benchWidth), y);
+                    TryAdd(FurnitureType.Bench, house.Plan.IsFromBehind ? left + door.width + 2 : GetPastBoard(house, left + door.width + 2, benchWidth), y);
                 }
             }
 
@@ -125,7 +125,7 @@ namespace LevelGeneration {
             const int doorGap = 6;
             int fence = ChooseFence(house);
             int start = house.Area.xMin + 1;
-            foreach (int door in house.Plan.Passages.Where(p => p.IsEntrance).Select(p => p.Area.xMin + house.Position.x).OrderBy(x => x).Append(house.Area.xMax - 1 + doorGap)) {
+            foreach (int door in house.Plan.Passages.Where(p => p.IsEntrance && p.Outside == Side.South).Select(p => p.Area.xMin + house.Position.x).OrderBy(x => x).Append(house.Area.xMax - 1 + doorGap)) {
                 AddFrontGarden(house, start, door - doorGap, fence);
                 start = door + doorGap + 2;
             }

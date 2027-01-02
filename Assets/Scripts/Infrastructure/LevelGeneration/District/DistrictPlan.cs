@@ -487,11 +487,12 @@ namespace LevelGeneration {
 
         public RectInt Area => new(Position, Plan.Size);
 
-        // Вместе с полосой у боковых подъездов
+        // Вместе с полосой у боковых подъездов и магазина напротив них
         public RectInt AreaWithPorches {
             get {
-                int strip = Plan.IsEndOn ? EndOnApartmentSection.PorchStrip : 0;
-                return new RectInt(Position - Vector2Int.right * (Plan.Entrances == Side.West ? strip : 0), Plan.Size + Vector2Int.right * strip);
+                int GetStrip(Side side) => Plan.Passages.Any(p => p.IsEntrance && p.Outside == side) ? EndOnApartmentSection.PorchStrip : 0;
+                int west = GetStrip(Side.West);
+                return new RectInt(Position - Vector2Int.right * west, Plan.Size + Vector2Int.right * (west + GetStrip(Side.East)));
             }
         }
 

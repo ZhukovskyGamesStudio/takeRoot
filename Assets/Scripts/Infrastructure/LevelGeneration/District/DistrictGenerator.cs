@@ -401,7 +401,21 @@ namespace LevelGeneration {
             return street switch { Side.South => new Vector2Int(shift, deep), Side.North => new Vector2Int(shift, -deep), Side.West => new Vector2Int(deep, shift), _ => new Vector2Int(-deep, shift) };
         }
 
-        // У дома длинной стороной к нам подъезды всегда с нашей стороны, где бы ни была улица
+        // Для съёмки: с -entrances north все дома длинной стороной к нам, кроме девятиэтажек, стоят входом назад
+        private static readonly bool IsEveryEntranceBehind = System.Environment.CommandLine.Contains("-entrances north");
+
+        // Для съёмки: с -shops outside в каждом многоквартирном доме есть магазин, и он смотрит в сторону, противоположную подъездам
+        private static readonly bool IsEveryShopOutside = System.Environment.CommandLine.Contains("-shops outside");
+
+        private static Side GetEntrances(CityBuilding building) {
+            Side? asked = building.Entrances ?? (IsEveryEntranceBehind ? Side.North : null);
+            return asked == Side.North && building.Storeys <= ApartmentHouseGenerator.MaxWithoutLift ? Side.North : Side.South;
+        }
+
+        private static Side GetShops(CityBuilding building, Side entrances) => building.Shops ?? (IsEveryShopOutside || building.Entrances != null || entrances == Side.North ? entrances.GetOpposite() : Side.South);
+
+        private static bool HasShop(CityBuilding building) => building.HasShop || IsEveryShopOutside;
+
         private void AddApartments(CityBuilding building) {
             if (CityCells.GetApartments(building, _cell) is not { } part) {
                 return;
@@ -414,11 +428,12 @@ namespace LevelGeneration {
             }
 
             bool isLowRise = CityCells.IsLowRise(building);
+            Side entrances = GetEntrances(building);
             for (int sections = CityCells.CountSections(building, part); sections > 0; sections--) {
-                HousePlan plan = _apartments.Generate(sections, building.Storeys, Side.South, isLowRise, building.HasShop);
+                HousePlan plan = _apartments.Generate(sections, building.Storeys, entrances, isLowRise, HasShop(building), GetShops(building, entrances));
                 // Башню у самого края клетки укоротить нельзя, она чуть отодвигается от него
                 int left = Mathf.Clamp(Mathf.RoundToInt(place.center.x - plan.Size.x / 2f), MapEdge, _plan.Area.xMax - MapEdge - plan.Size.x);
-                PlacedHouse house = new() { Plan = plan, Position = new Vector2Int(left, place.yMin), StyleNumber = building.Style, Street = Side.South, StreetName = FindRoad(place.center).road?.Name };
+                PlacedHouse house = new() { Plan = plan, Position = new Vector2Int(left, place.yMin), StyleNumber = building.Style, Street = entrances, StreetName = FindRoad(place.center).road?.Name };
                 if (TryFit(house)) {
                     _plan.AddHouse(house);
                     return;
@@ -650,9 +665,9 @@ namespace LevelGeneration {
             RectInt west = new(left - yardWidth, y, yardWidth, length), east = new(left + ApartmentSection.Depth, y, yardWidth, length);
             int CountTaken(RectInt yard) => yard.GetCells().Count(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c) || _plan.Houses.Any(h => h.Drawn.Contains(c)));
             bool isLowRise = CityCells.IsLowRise(building);
-            Side[] sides = building.Yard is { } inner ? new[] { inner } : CountTaken(west) < CountTaken(east) ? new[] { Side.West, Side.East } : new[] { Side.East, Side.West };
+            Side[] sides = (building.Entrances ?? building.Yard) is { } inner ? new[] { inner } : CountTaken(west) < CountTaken(east) ? new[] { Side.West, Side.East } : new[] { Side.East, Side.West };
             foreach (Side side in sides) {
-                PlacedHouse house = new() { Plan = _apartments.Generate(sections, building.Storeys, side, isLowRise, building.HasShop), StyleNumber = building.Style, Street = side, StreetName = FindRoad(place.center).road?.Name };
+                PlacedHouse house = new() { Plan = _apartments.Generate(sections, building.Storeys, side, isLowRise, HasShop(building), GetShops(building, side)), StyleNumber = building.Style, Street = side, StreetName = FindRoad(place.center).road?.Name };
                 // Дом короче настоящего, поэтому может стоять у любого из его концов
                 foreach (int start in new[] { y, place.yMin, place.yMax - length }.Distinct()) {
                     house.Position = new Vector2Int(left, start);
@@ -726,7 +741,7 @@ namespace LevelGeneration {
             foreach (IGrouping<string, PlacedHouse> street in _plan.Houses.GroupBy(h => h.StreetName ?? "")) {
                 int odd = 1, even = 2;
                 foreach (PlacedHouse house in street.OrderBy(h => h.Position.x + h.Position.y * 0.1f)) {
-                    ref int number = ref house.IsStreetOnNorth ? ref even : ref odd;
+                    ref int number = ref house.IsStreetOnNorth && !house.Plan.IsApartments ? ref even : ref odd;
                     house.Number = number;
                     number += 2;
                 }

@@ -14,11 +14,13 @@ namespace LevelGeneration {
         private const float SeparateChance = 0.65f;
 
         // Раздельные санузлы во всём доме или нигде: для них соседняя однокомнатная отдаёт половину своей ванной
-        private readonly bool _isOnRight, _hasShop, _isSeparate;
+        private readonly bool _isOnRight, _hasShop, _isSeparate, _isShopInEnd;
 
-        public EndOnApartmentSection(Random random, bool isOnRight, bool hasShop = false) : base(random) {
+        // isShopInEnd — магазин смотрит с торца на нас, иначе из длинной стены напротив подъездов
+        public EndOnApartmentSection(Random random, bool isOnRight, bool hasShop, bool isShopInEnd) : base(random) {
             _isOnRight = isOnRight;
             _hasShop = hasShop;
+            _isShopInEnd = isShopInEnd;
             // Под ванной у торца в магазине нет ни одной внутренней стены: стояк встал бы в витрине
             _isSeparate = random.Chance(SeparateChance) && !hasShop;
         }
@@ -27,6 +29,10 @@ namespace LevelGeneration {
 
         public override System.Func<Household, HousePlan>[] GetFlats(int section, int storey) {
             Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
+            if (IsShop(section, storey) && !_isShopInEnd) {
+                return new System.Func<Household, HousePlan>[] { _ => CreateFlatByEntrance(near), _ => CreateShopBehind(near), _ => CreateFlatByEntrance(far), h => CreateFlatBehind(far, h) };
+            }
+
             if (IsShop(section, storey)) {
                 return new System.Func<Household, HousePlan>[] { _ => CreateShop(near), _ => CreateFlatByEntrance(far), h => CreateFlatBehind(far, h) };
             }
@@ -36,7 +42,7 @@ namespace LevelGeneration {
 
         public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
             Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
-            foreach (Frame frame in IsShop(section, storey) ? new[] { far } : new[] { near, far }) {
+            foreach (Frame frame in IsShop(section, storey) && _isShopInEnd ? new[] { far } : new[] { near, far }) {
                 AddRoom(plan, RoomType.Tambour, frame.At(10, 15, 6, 4));
                 AddPassage(plan, frame.At(10, 19, DoorWidth, 1));
             }
@@ -65,7 +71,19 @@ namespace LevelGeneration {
             AddPassage(shop, frame.At(Random.Range(5, 10), 10, DoorWidth, 1));
             AddPassage(shop, frame.At(Random.Range(19, 24), 10, DoorWidth, 1));
             AddPassage(shop, frame.At(Random.Range(18, 25), 19, DoorWidth, 1));
-            AddShopDoor(shop, hall.xMin + hall.width / 2);
+            AddFrontDoor(shop, new RectInt(hall.xMin + hall.width / 2, 0, DoorWidth, 1), FurnitureType.ShopDoor);
+            return shop;
+        }
+
+        // На месте двухкомнатной: зал вдоль стены напротив подъездов, коридор стал складом, ванная — комнатой персонала
+        private HousePlan CreateShopBehind(Frame frame) {
+            HousePlan shop = new() { Scheme = HouseScheme.Shop };
+            AddRoom(shop, RoomType.Shop, frame.At(20, 1, 8, 24));
+            AddRoom(shop, RoomType.Storeroom, frame.At(13, 20, 6, 5), frame.At(17, 12, 2, 8));
+            AddRoom(shop, RoomType.StaffRoom, frame.At(13, 6, 6, 5));
+            AddPassage(shop, frame.At(17, 11, DoorWidth, 1));
+            AddPassage(shop, frame.At(19, 20, 1, ArchWidth));
+            AddSideDoor(shop, frame.At(Depth - 1, 7, 1, DoorWidth), FurnitureType.SideShopDoor, _isOnRight ? Side.West : Side.East);
             return shop;
         }
 

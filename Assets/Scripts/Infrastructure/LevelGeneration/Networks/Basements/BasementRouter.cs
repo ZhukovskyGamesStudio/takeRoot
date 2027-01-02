@@ -297,10 +297,14 @@ namespace LevelGeneration {
         // main — к ней он подключится: от короткой магистрали ряда не уходит
         public void MoveRiser(Vector3 top, bool isStraight, BasementMain main = null) {
             const float step = 0.25f, inSlab = 0.25f;
-            bool isSewer = _risers[_drops[top]].Kind == NetworkKind.Sewer;
             const int steps = 40;
             Vector3 old = _drops[top], down = Vector3.back * RiserLength;
-            BasementPipe pipe = _risers[old];
+            // В тесноте два стояка вышли в одной точке, и второй уже забрали
+            if (!_risers.TryGetValue(old, out BasementPipe pipe)) {
+                return;
+            }
+
+            bool isSewer = pipe.Kind == NetworkKind.Sewer;
             float radius = BasementSpace.GetRadius(pipe.Kind, pipe.Thickness), wall = _axes.GetAcross(0);
             bool IsAlongMain(Vector3 place) => main == null || place.x >= main.Place.From - step && place.x <= main.Place.To + step;
             bool isAlongMain = IsAlongMain(old);

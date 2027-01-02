@@ -78,6 +78,11 @@ namespace LevelGeneration {
                 return;
             }
 
+            // Вход с дальней стороны: в подъезде на первом этаже вместо окна дверь
+            if (_plan.IsFromBehind && room.Type == RoomType.Stairwell && _plan.Passages.Any(p => p.IsEntrance && room.Cells.Contains(p.Area.position + Vector2Int.down))) {
+                return;
+            }
+
             Place(FindBackPlaces(room, new FurniturePlan[0]), room.Bounds.yMax, false);
         }
 
@@ -129,7 +134,7 @@ namespace LevelGeneration {
                 .Where(f => f.Position.y + FurnitureShapes.Get(f.Type).Height - wallY > (KeptFromWindows.Contains(f.Type) ? 0f : SillHeight))
                 .ToList();
             return FindPlaces(room, wallY, Vector2Int.up)
-                .Where(x => !_plan.IsPublic || !_plan.AllStairs.Any(s => s.IsHidingWall(wallY) && s.Area.xMin < x + WindowPlan.Width && s.Area.xMax > x))
+                .Where(x => !_plan.IsPublic && !_plan.IsFromBehind || !_plan.AllStairs.Any(s => s.IsHidingWall(wallY) && s.Area.xMin < x + WindowPlan.Width && s.Area.xMax > x))
                 .Where(x => !tall.Any(f => f.Footprint.xMin < x + WindowPlan.Width && f.Footprint.xMax > x))
                 .ToList();
         }

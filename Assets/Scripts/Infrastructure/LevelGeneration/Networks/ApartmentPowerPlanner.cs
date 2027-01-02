@@ -61,7 +61,7 @@ namespace LevelGeneration {
             const int toNumber = 7, toLamp = 3;
             RectInt door = _storeys[0].Commons[0].Plan.Passages.Find(p => p.IsEntrance).Area;
             WallSpace space = new(_house);
-            return _house.IsEndOn ? Enumerable.Empty<BoardPlace>() : _house.Walls.Where(w => w.y == 0 && w.x < _house.SectionLength && (w.x <= door.xMin - toNumber || w.x >= door.xMax + toLamp) && space.IsFreeOutside(WallItemType.MainBoard, w, gap))
+            return _house.IsEndOn || _house.IsFromBehind ? Enumerable.Empty<BoardPlace>() : _house.Walls.Where(w => w.y == 0 && w.x < _house.SectionLength && (w.x <= door.xMin - toNumber || w.x >= door.xMax + toLamp) && space.IsFreeOutside(WallItemType.MainBoard, w, gap))
                 .Select(w => new BoardPlace(w, WallItemShapes.Get(WallItemType.MainBoard).Width, true, cost));
         }
 

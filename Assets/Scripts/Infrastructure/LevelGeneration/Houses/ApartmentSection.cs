@@ -54,8 +54,8 @@ namespace LevelGeneration {
             plan.Passages.Add(new PassagePlan { Area = area, HasDoor = true, IsEntrance = true, Door = type, Outside = outside });
         }
 
-        protected static void AddShopDoor(HousePlan shop, int x) {
-            shop.Passages.Add(new PassagePlan { Area = new RectInt(x, 0, DoorWidth, 1), HasDoor = true, IsEntrance = true, Door = FurnitureType.ShopDoor });
+        protected static void AddFrontDoor(HousePlan plan, RectInt area, FurnitureType type = FurnitureType.Door) {
+            plan.Passages.Add(new PassagePlan { Area = area, HasDoor = true, IsEntrance = true, Door = type, Outside = area.y == 0 ? Side.South : Side.North });
         }
 
         protected static PassagePlan AddPassage(HousePlan plan, RectInt area, bool isEntrance = false) {
