@@ -9,7 +9,7 @@ namespace LevelGeneration {
         private const int MinWidth = 7, MaxWidth = 8, MinDepth = 5, MaxDepth = 6;
 
         // Перед дверью крышка люка мешала бы ходить
-        private const int DoorGap = 2;
+        private const int DoorGap = 2, StoveGap = 2;
 
         private static readonly Vector2Int[] Neighbours = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
         private static readonly RoomType[] Rooms = { RoomType.Pantry, RoomType.Kitchen, RoomType.Hall };
@@ -71,7 +71,11 @@ namespace LevelGeneration {
 
         // Люк не лежит прямо перед плитой или шкафом
         private static bool IsNear(FurniturePlan item, RectInt hatch) {
-            return new RectInt(item.Footprint.position + Vector2Int.down, item.Footprint.size + Vector2Int.up).Overlaps(hatch);
+            RectInt body = item.Footprint;
+            // У плиты стоят и открывают духовку
+            return item.Type == FurnitureType.KitchenStove
+                ? new RectInt(body.position - Vector2Int.one * StoveGap, body.size + Vector2Int.one * (2 * StoveGap)).Overlaps(hatch)
+                : new RectInt(body.position + Vector2Int.down, body.size + Vector2Int.up).Overlaps(hatch);
         }
 
         private static bool IsWhole(HashSet<Vector2Int> cells) {

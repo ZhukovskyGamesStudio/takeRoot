@@ -67,7 +67,7 @@ namespace LevelGeneration {
             for (int section = 0; section < sections; section++) {
                 System.Func<Household, HousePlan>[] flats = layout.GetFlats(section, storey);
                 for (int i = 0; i < flats.Length; i++) {
-                    AddFlat(plan, above, flats[i], (storey * sections + section) * MaxFlats + i + 1);
+                    AddFlat(plan, above, flats[i], (storey * sections + section) * MaxFlats + i + 1, above == null ? default : layout.GetBehindStairs(section));
                 }
 
                 layout.AddCommon(plan, section, storey, above == null);
@@ -82,7 +82,7 @@ namespace LevelGeneration {
             return plan;
         }
 
-        private void AddFlat(HousePlan plan, HousePlan above, System.Func<Household, HousePlan> create, int number) {
+        private void AddFlat(HousePlan plan, HousePlan above, System.Func<Household, HousePlan> create, int number, RectInt behindStairs) {
             Household household = Households.Pick(_random);
             for (int i = 0; i < MaxAttempts; i++) {
                 // Этим жильцам в такой планировке не разместиться
@@ -92,6 +92,7 @@ namespace LevelGeneration {
 
                 HousePlan flat = create(household);
                 flat.Household = household;
+                flat.BehindStairs = behindStairs;
                 flat.Surroundings = new RectInt(Vector2Int.zero, plan.Size);
                 flat.BuildWalls();
                 if (!_furnisher.TryFurnish(flat)) {

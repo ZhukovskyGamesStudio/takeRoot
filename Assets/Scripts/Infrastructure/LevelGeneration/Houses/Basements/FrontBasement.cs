@@ -31,17 +31,18 @@ namespace LevelGeneration {
         }
 
         private void AddCommon(BasementFrame frame, int section) {
-            AddRoom(RoomType.Stairwell, frame.At(20, 1, 11, 10));
-            Plan.Stairs.Add(ApartmentSection.CreateFlight(frame.At(22, House.IsTall ? 3 : 5, 1, 1).position, -1));
-            // Дверь у нижнего конца марша
-            AddDoor(frame.At(29, 11, DoorWidth, 1));
+            Plan.Stairs.Add(ApartmentSection.CreateStairs(FrontApartmentSection.GetStairs(section), false));
+            const int liftWall = FrontApartmentSection.LiftWall;
             if (House.IsTall) {
-                // Приямок лифта обходят сзади
-                AddRoom(RoomType.LiftShaft, frame.At(23, Middle, 5, 4));
-                AddRoom(RoomType.BasementPassage, frame.At(17, Middle, 5, 8), frame.At(22, 17, 7, 3), frame.At(29, Middle, 5, 8));
+                // Рядом с лестницей приямок лифта
+                AddRoom(RoomType.Stairwell, frame.At(20, 1, 7, 10), frame.At(27, 1, 4, liftWall - 1));
+                AddRoom(RoomType.LiftShaft, frame.At(28, liftWall + 1, 3, 10 - liftWall));
             } else {
-                AddRoom(RoomType.BasementPassage, frame.At(17, Middle, 17, 8));
+                AddRoom(RoomType.Stairwell, frame.At(20, 1, 11, 10));
             }
+
+            AddDoor(frame.At(House.IsTall ? 25 : 29, 11, DoorWidth, 1));
+            AddRoom(RoomType.BasementPassage, frame.At(17, Middle, 17, 8));
 
             AddArch(frame.At(24, Passage - 1, ArchWidth, 1));
             AddRoom(RoomType.BasementPassage, frame.At(1, Passage, Length - 1, PassageDepth));

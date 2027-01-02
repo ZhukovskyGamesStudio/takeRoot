@@ -25,6 +25,12 @@ namespace LevelGeneration {
         public AYellowpaper.SerializedCollections.SerializedDictionary<FloorType, TileBase> Floors { get; private set; } = new();
 
         [field: SerializeField]
+        public RoomColors Colors { get; private set; }
+
+        [field: SerializeField]
+        public WallpaperEdges WallpaperEdges { get; private set; }
+
+        [field: SerializeField]
         public ThresholdTiles MetalThreshold { get; private set; }
 
         [field: SerializeField]
@@ -169,10 +175,11 @@ namespace LevelGeneration {
         public List<HouseStyle> TallHouses { get; private set; }
 
         [field: SerializeField]
-        public GridObject ApartmentStairs { get; private set; }
+        [field: Tooltip("Лестницы в два марша: подъезды, школы, сады и подвалы под ними")]
+        public List<StairwellView> Stairwells { get; private set; }
 
         [field: SerializeField]
-        public GridObject ApartmentStairsOpening { get; private set; }
+        public List<StairwellPaint> StairwellPaints { get; private set; }
 
         [field: SerializeField]
         public SpriteRenderer ApartmentPorch { get; private set; }
@@ -269,10 +276,6 @@ namespace LevelGeneration {
         [field: SerializeField]
         [field: Tooltip("Погреб частного дома")]
         public HouseStyle Cellar { get; private set; }
-
-        [field: SerializeField]
-        [field: Tooltip("Марш в подвал многоэтажки: под ним глухая стенка из блоков")]
-        public GridObject BasementStairs { get; private set; }
 
         [field: SerializeField]
         [field: Tooltip("Приставная лестница в погребе и люк над ней")]

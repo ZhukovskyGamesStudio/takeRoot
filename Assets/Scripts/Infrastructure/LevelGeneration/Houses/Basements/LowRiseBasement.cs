@@ -30,7 +30,7 @@ namespace LevelGeneration {
 
         private void AddCommon(BasementFrame frame, int section) {
             AddRoom(RoomType.Stairwell, frame.At(12, 1, 11, 10));
-            Plan.Stairs.Add(ApartmentSection.CreateFlight(frame.At(14, 5, 1, 1).position, -1));
+            Plan.Stairs.Add(ApartmentSection.CreateStairs(LowRiseSection.GetStairs(section), false));
             AddDoor(frame.At(21, 11, DoorWidth, 1));
             AddRoom(RoomType.BasementPassage, frame.At(12, Middle, 11, MiddleDepth));
             AddArch(frame.At(16, Passage - 1, ArchWidth, 1));

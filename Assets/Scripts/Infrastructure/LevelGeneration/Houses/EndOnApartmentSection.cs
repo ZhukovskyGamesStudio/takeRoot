@@ -8,6 +8,9 @@ namespace LevelGeneration {
         // На столько клеток входной тамбур выступает из стены
         public const int PorchDepth = 6;
 
+        // Лестница в дальнем углу клетки, у стены с подъездами
+        public const int StairsY = 31 - StairsPlan.DoubleDepth;
+
         private readonly bool _isOnRight, _hasShop;
 
         public EndOnApartmentSection(Random random, bool isOnRight, bool hasShop = false) : base(random) {
@@ -34,7 +37,7 @@ namespace LevelGeneration {
             }
 
             AddRoom(plan, RoomType.Stairwell, near.At(1, 20, 11, 11));
-            AddFlights(plan, near.At(3, 25, StairsPlan.Width, StairsPlan.Depth).position, storey, isLast);
+            AddStairs(plan, GetStairsArea(section), _isOnRight, storey, isLast);
             if (storey > 0) {
                 return;
             }
@@ -43,6 +46,8 @@ namespace LevelGeneration {
             AddPassage(plan, near.At(0, 21, 1, ArchWidth));
             AddPassage(plan, near.At(-4, 19, DoorWidth, 1), true);
         }
+
+        protected override RectInt GetStairsArea(int section) => new Frame(section * Length, _isOnRight, false).At(1, StairsY, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth);
 
         private bool IsShop(int section, int storey) => _hasShop && section == 0 && storey == 0;
 

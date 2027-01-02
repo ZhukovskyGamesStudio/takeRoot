@@ -9,7 +9,6 @@ from solids import Scene, box, post
 from styles import WALLPAPERS, wallpaper
 from yard import CELL, IRON_TONES, ROOFS, WIDE, finish, shade
 
-STAIRS = "Assets/Sprites/Generated/Stairs"
 # Отделка идёт до самой земли и закрывает плинтус, нарисованный на стене
 HEIGHT = 192
 CONCRETE_TONES = "35322f", "55524d", "66635d", "77736c", "8a867e", "9c978e"
@@ -192,89 +191,6 @@ def entrance_wall():
     wallpaper("entrance_green", pixel)
 
 
-RAIL_TONES = {"a08a63": "6b4d3f", "8c7855": "5a4034", "82684b": "43302a", "625342": "2b1f1c"}
-IRON = {"a08a63": IRON_TONES[4], "8c7855": IRON_TONES[3], "82684b": IRON_TONES[3], "745c40": IRON_TONES[2], "625342": IRON_TONES[0]}
-
-
-def stairs():
-    """Бетонные ступени и крашеные железные перила с деревянным поручнем: у готовой лестницы меняется только цвет."""
-    source = {name: Image.open(f"{STAIRS}/{name}.png").convert("RGBA") for name in ("stairs_lower", "stairs_upper", "stairs_opening", "stairs_opening_rail_end")}
-    upper = source["stairs_upper"].height
-    whole = Image.new("RGBA", (source["stairs_upper"].width, upper + source["stairs_lower"].height))
-    whole.paste(source["stairs_upper"], (0, 0))
-    whole.paste(source["stairs_lower"], (0, upper))
-
-    flight = recolor(whole, *flight_masks(whole))
-    flight.crop((0, 0, flight.width, upper)).save(f"{STAIRS}/stairs_upper_concrete.png")
-    flight.crop((0, upper, flight.width, flight.height)).save(f"{STAIRS}/stairs_lower_concrete.png")
-    opening = source["stairs_opening"]
-    # На крашеном поручне волокон дерева не видно
-    opening.paste((0x8c, 0x78, 0x55, 255), (9, 81, 215, 85))
-    recolor(opening, opening_rail, opening_iron).save(f"{STAIRS}/stairs_opening_concrete.png")
-    recolor(source["stairs_opening_rail_end"], lambda x, y: True, lambda x, y: False).save(f"{STAIRS}/stairs_opening_rail_end_concrete.png")
-
-
-def recolor(im, is_rail, is_iron):
-    im = im.copy()
-
-    def closest(rgb, tones):
-        key = min(tones, key=lambda k: sum(abs(int(k[i * 2:i * 2 + 2], 16) - rgb[i]) for i in range(3)))
-        return tuple(int(tones[key][i:i + 2], 16) for i in (0, 2, 4))
-
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = im.getpixel((x, y))
-            if not a or not max(r, g, b):
-                continue
-            if is_rail(x, y):
-                color = closest((r, g, b), RAIL_TONES)
-            elif is_iron(x, y):
-                color = closest((r, g, b), IRON)
-            else:
-                h, sat, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-                color = tuple(round(q * 255) for q in colorsys.hsv_to_rgb(0.11, sat * 0.14, min(1, v * 0.98)))
-            im.putpixel((x, y), color + (a,))
-    return im
-
-
-def flight_masks(im):
-    """Поручень идёт вверх на 16 пикселей за каждые 18, под ним стойка на каждой ступени."""
-    def is_line(x, y):
-        r, g, b, a = im.getpixel((x, y))
-        return a and r < 0x70
-
-    top = {}
-    for x in range(5, 218):
-        guess = round(188 - (x - 15) * 16 / 18)
-        # Под верхней линией поручня шесть светлых строк. Выше неё может идти край ступени
-        top[x] = next(y for y in range(max(0, guess - 3), guess + 6) if is_line(x, y) and not any(is_line(x, y + k) for k in range(1, 6)))
-
-    def rail(x, y):
-        # Концы поручня скруглены
-        if x < 5:
-            return y < 215
-        if x >= 218:
-            return x <= 220 and (10 if x == 220 else 9) <= y <= 19 - (x - 218)
-        return top[x] <= y <= top[x] + 11
-
-    def iron(x, y):
-        step, inside = divmod(x - 12, 18)
-        return x >= 12 and step < 12 and inside <= 5 and x in top and top[x] + 11 < y <= 276 - 16 * step
-    return rail, iron
-
-
-def opening_rail(x, y):
-    is_side = x <= 7 and y < 74
-    is_front = 8 < x < 215 and 79 <= y <= 89
-    is_top = (x <= 8 or x >= 215) and 74 <= y <= 82
-    return is_side and not (x == 0 and y >= 42) or is_front or is_top
-
-
-def opening_iron(x, y):
-    is_post = (x <= 8 or x >= 215) and y > 82
-    return is_post or 26 <= x <= 192 and (x - 26) % 18 <= 4 and 89 < y <= 133
-
-
 if __name__ == "__main__":
     facade()
     roof()
@@ -282,4 +198,3 @@ if __name__ == "__main__":
     porch("porch_supermarket", 6, 20)
     canopy()
     entrance_wall()
-    stairs()

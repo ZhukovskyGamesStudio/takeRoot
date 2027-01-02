@@ -66,6 +66,9 @@ public class LightView {
     // Ряды клеток, где поменялись стены или то, что их закрывает
     private readonly bool[] _isWallRowOutdated;
 
+    // Площадка лестницы нарисована поверх комнаты за стеной, а освещена, как ступени под ней: здесь ряд клеток пола, чей свет на ней виден
+    private readonly Dictionary<Vector2Int, int> _landings = new();
+
     private readonly StoreyBands _bands;
     private readonly RowsUploader<Color32> _daylightUploader, _lampsUploader;
 
@@ -95,6 +98,12 @@ public class LightView {
         Transform root = new GameObject("Lighting").transform;
         _daylight = CreateLight("Daylight", _daylightTexture, root);
         _lamps = CreateLight("Lamps", _lampsTexture, root);
+    }
+
+    public void AddLanding(RectInt shown, int floor) {
+        foreach (Vector2Int cell in shown.allPositionsWithin) {
+            _landings[cell] = floor;
+        }
     }
 
     public void SetDaylightColor(Color color) {
@@ -184,6 +193,17 @@ public class LightView {
     private void SetWalls(int row, Func<Vector2Int, bool> isFullWall) {
         for (int x = 0; x < _cells.width; x++) {
             Vector2Int cell = _cells.min + new Vector2Int(x, row / PointsPerCell);
+            if (_landings.TryGetValue(cell, out int floor)) {
+                int start = x * PointsPerCell, floorRow = (floor + 1 - _cells.y) * PointsPerCell - 1;
+                for (int column = start; column < start + PointsPerCell; column++) {
+                    _rowPoints[column] = floorRow * _map.Width + column;
+                }
+
+                Array.Fill(_rowSideWalls, false, start, PointsPerCell);
+                Array.Fill(_rowWalls, int.MaxValue, start, PointsPerCell);
+                continue;
+            }
+
             int wallY = GetCoveringWall(cell, isFullWall);
             bool isSideWall = wallY != int.MaxValue && !IsLitFloor(new Vector2Int(cell.x, wallY - 1));
             for (int column = x * PointsPerCell; column < (x + 1) * PointsPerCell; column++) {

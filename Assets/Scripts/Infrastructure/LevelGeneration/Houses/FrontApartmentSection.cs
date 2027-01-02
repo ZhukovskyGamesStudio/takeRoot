@@ -3,7 +3,7 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Дом длинной стороной к нам, подъезды в передней стене. По сторонам от лестницы тамбуры на две квартиры:
+    // Дом длинной стороной к нам, подъезды в передней стене. Лестница у левой стены клетки, за ней тамбуры на две квартиры:
     // однокомнатная смотрит на нас, со второго этажа у неё балкон, двухкомнатная — во двор
     public class FrontApartmentSection : ApartmentSection {
         // Рисунки балконов стоят в конфиге по порядку, застеклённый последний
@@ -11,6 +11,9 @@ namespace LevelGeneration {
 
         private const float PantryChance = 0.55f, SeparateChance = 0.7f;
         private const int PantryWidth = 4;
+
+        // Передняя стена шахты с дверями лифта
+        public const int LiftWall = 6;
 
         private readonly bool _hasLift;
         private readonly HashSet<int> _shops;
@@ -29,23 +32,32 @@ namespace LevelGeneration {
 
         public override void AddCommon(HousePlan plan, int section, int storey, bool isLast) {
             Frame left = new(section * Length, false), right = new(section * Length, true);
-            foreach (Frame frame in new[] { left, right }) {
-                AddRoom(plan, RoomType.Tambour, frame.At(17, 12, _hasLift ? 5 : 8, 4));
-                AddPassage(plan, frame.At(20, 11, DoorWidth, 1));
+            if (_hasLift) {
+                // Справа от лестницы шахта, между ними проём в общий на четыре квартиры холл
+                AddRoom(plan, RoomType.Stairwell, left.At(20, 1, 7, 10), left.At(27, 1, 4, LiftWall - 1));
+                AddRoom(plan, RoomType.LiftShaft, left.At(28, LiftWall + 1, 3, 10 - LiftWall));
+                plan.WallItems.Add(new WallItemPlan { Type = WallItemType.LiftDoors, Position = left.At(28, LiftWall, 1, 1).position });
+                AddRoom(plan, RoomType.Tambour, left.At(17, 12, 17, 4));
+                AddPassage(plan, left.At(25, 11, DoorWidth, 1)).HasDoor = false;
+            } else {
+                // Двери обоих тамбуров рядом, справа от лестницы
+                AddRoom(plan, RoomType.Stairwell, left.At(20, 1, 11, 10));
+                AddRoom(plan, RoomType.Tambour, left.At(17, 12, 10, 4));
+                AddPassage(plan, left.At(25, 11, DoorWidth, 1));
+                AddRoom(plan, RoomType.Tambour, right.At(17, 12, 6, 4));
+                AddPassage(plan, right.At(20, 11, DoorWidth, 1));
             }
 
-            AddRoom(plan, RoomType.Stairwell, left.At(20, 1, 11, 10));
             if (storey == 0) {
                 AddPassage(plan, left.At(24, 0, DoorWidth, 1), true);
             }
 
-            // Перед лифтом нужна площадка, поэтому марши ближе к входу
-            AddFlights(plan, new Vector2Int(section * Length + 22, _hasLift ? 3 : 5), storey, isLast);
-            if (_hasLift) {
-                AddRoom(plan, RoomType.LiftShaft, left.At(23, 12, 5, 4));
-                plan.WallItems.Add(new WallItemPlan { Type = WallItemType.LiftDoors, Position = left.At(23, 11, 1, 1).position });
-            }
+            AddStairs(plan, GetStairs(section), false, storey, isLast);
         }
+
+        protected override RectInt GetStairsArea(int section) => GetStairs(section);
+
+        public static RectInt GetStairs(int section) => new(section * Length + 20, 11 - StairsPlan.DoubleDepth, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth);
 
         private HousePlan CreateFrontFlat(Frame frame, int number, int storey) => storey == 0 && _shops.Contains(number) ? CreateShop(frame) : CreateOneRoomFlat(frame, storey > 0);
 
