@@ -94,7 +94,7 @@ namespace LevelGeneration {
             return _plan.Roads.Where(r => r.IsStreet && !r.IsTrack).SelectMany(r => Enumerable.Range(0, Mathf.CeilToInt(CityCurve.GetLength(r.Points))).Select(i => Vector2Int.RoundToInt(CityCurve.GetPoint(r.Points, i).point)));
         }
 
-        // Своей улицы нет: заходят из соседней клетки
+        // Своей улицы нет: заходят со стороны соседнего квартала
         private IEnumerable<Vector2Int> GetEdge() {
             RectInt area = _plan.Area;
             return Enumerable.Range(area.xMin, area.width).SelectMany(x => new[] { new Vector2Int(x, area.yMin), new Vector2Int(x, area.yMax - 1) })

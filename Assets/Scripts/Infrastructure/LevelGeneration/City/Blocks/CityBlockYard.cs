@@ -270,34 +270,44 @@ namespace LevelGeneration {
 
         private CityStreet GetStreet(Vector2 point) => _block.Streets.OrderBy(s => CityCurve.GetNearest(s.Points, point).distance).FirstOrDefault();
 
-        // К школе и саду подъезжает машина с продуктами
+        // К школе и саду подъезжает машина с продуктами: проезд идёт вдоль входа, по возможности насквозь
         private void AddGates() {
-            const float maxLength = 60f;
-            List<List<Vector2>> roads = _block.Drives.Select(d => d.Points).Concat(_block.Streets.Select(s => s.Points)).ToList();
+            const float maxLength = 60f, maxSecond = 30f, toLane = PublicGroundPlanner.DriveDistance / (float)CityCells.TilesPerMeter;
+            List<List<Vector2>> roads = _block.Drives.Concat(_block.Exits).Select(d => d.Points).Concat(_block.Streets.Select(s => s.Points)).ToList();
             foreach (CityBuilding building in _block.Buildings.Where(b => b.Plot.width > 0)) {
-                List<Vector2> best = null;
-                foreach (Side side in new[] { Side.South, Side.West, Side.East, Side.North }) {
-                    Vector2 way = BlockEdge.GetNormal(side), along = new(Mathf.Abs(way.y), Mathf.Abs(way.x));
-                    foreach (float part in new[] { 0f, -0.25f, 0.25f }) {
-                        Vector2 gate = building.Plot.center + Vector2.Scale(way, building.Plot.size) / 2f + along * (part * Vector2.Dot(along, building.Plot.size));
-                        for (float ahead = 0f; ahead < maxLength && !_block.Buildings.Any(b => b.Area.Overlaps(GetSlot(gate + way * ahead))); ahead += 0.5f) {
-                            if (!roads.Any(r => CityCurve.IsNear(r, gate + way * ahead, 0.6f))) {
-                                continue;
-                            }
-
-                            if (best == null || ahead < Vector2.Distance(best[0], best[1])) {
-                                best = new List<Vector2> { gate, gate + way * ahead };
-                            }
-
-                            break;
-                        }
+                float y = building.Area.yMin - toLane;
+                Vector2 west = new(building.Area.xMin, y), east = new(building.Area.xMax, y);
+                Vector2? back = FindGateRoad(building, west, Vector2.left, roads, maxLength), ahead = FindGateRoad(building, east, Vector2.right, roads, maxLength);
+                if (back.HasValue && ahead.HasValue && Mathf.Max(west.x - back.Value.x, ahead.Value.x - east.x) > maxSecond + (building.Plot.width - building.Area.width) / 2f) {
+                    if (west.x - back.Value.x < ahead.Value.x - east.x) {
+                        ahead = null;
+                    } else {
+                        back = null;
                     }
                 }
 
-                if (best != null) {
-                    _block.LotExits.Add(new CityDrive { Points = best });
+                // Участки групп садика тянутся вдоль всего проезда, а у школы он кончается за площадью перед входом
+                float reach = building.Kind == BuildingKind.School ? 0.7f : 1f;
+                if (back.HasValue || ahead.HasValue) {
+                    _block.LotExits.Add(new CityDrive { Points = new List<Vector2> { back ?? Vector2.Lerp(east, west, reach), ahead ?? Vector2.Lerp(west, east, reach) } });
                 }
             }
+        }
+
+        private Vector2? FindGateRoad(CityBuilding building, Vector2 from, Vector2 way, List<List<Vector2>> roads, float maxLength) {
+            for (float along = 0f; along < maxLength; along += 0.5f) {
+                Vector2 point = from + way * along;
+                RectInt slot = GetSlot(point);
+                if (_block.Buildings.Any(b => b != building && b.Area.Overlaps(slot)) || _block.Parts.Any(p => !p.Area.Overlaps(building.Area) && p.Area.Overlaps(slot))) {
+                    return null;
+                }
+
+                if (roads.Any(r => CityCurve.IsNear(r, point, 0.6f))) {
+                    return point;
+                }
+            }
+
+            return null;
         }
 
         // Стоянка для посетителей у края больницы

@@ -14,9 +14,15 @@ namespace LevelGeneration {
             const int margin = 32;
             Vector2Int corner = _plan.Origin / Tiles - Vector2Int.one * margin;
             RectInt near = new(corner, _plan.Area.size / Tiles + 2 * margin * Vector2Int.one);
-            foreach (CityStreet street in city.Streets.Where(s => s.Points.Count > 1 && IsNear(s.Points, near))) {
+            for (int i = 0; i < city.Streets.Count; i++) {
+                CityStreet street = city.Streets[i];
+                if (street.Points.Count < 2 || !IsNear(street.Points, near)) {
+                    continue;
+                }
+
                 RoadLine road = StreetProfile.Create(street);
-                road.Points = CutToArea(street.Points.Select(_plan.ToLocal).ToList());
+                road.Pattern = i + 1;
+                road.Points = CutToArea(street.Points.Select(_plan.ToLocal).ToList(), out road.Skipped);
                 _plan.Roads.Add(road);
             }
 
@@ -37,16 +43,19 @@ namespace LevelGeneration {
         }
 
         // Улица тянется через весь город, а нужен только кусок у этой клетки
-        private List<Vector2> CutToArea(List<Vector2> points) {
+        private List<Vector2> CutToArea(List<Vector2> points, out int skipped) {
             const int margin = 80;
+            skipped = 0;
             RectInt area = new(_plan.Area.position - Vector2Int.one * margin, _plan.Area.size + Vector2Int.one * (2 * margin));
             int first = points.FindIndex(p => area.Contains(Vector2Int.FloorToInt(p))), last = points.FindLastIndex(p => area.Contains(Vector2Int.FloorToInt(p)));
             if (first < 0) {
                 return points;
             }
 
-            first = Mathf.Max(0, first - 1);
-            return points.GetRange(first, Mathf.Min(points.Count - 1, last + 1) - first + 1);
+            // Начало сдвигается целыми периодами разметки и узоров
+            List<Vector2> rest = points.GetRange(0, Mathf.Min(points.Count - 1, last + 1) + 1);
+            skipped = Mathf.FloorToInt(CityCurve.GetLength(rest.GetRange(0, Mathf.Max(0, first - 1) + 1)) / RoadLine.PatternPeriod) * RoadLine.PatternPeriod;
+            return skipped == 0 ? rest : CityCurve.Cut(rest, skipped, CityCurve.GetLength(rest));
         }
 
         private static bool IsNear(List<Vector2> points, RectInt area) {

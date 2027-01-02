@@ -15,7 +15,7 @@ namespace LevelGeneration {
 
         public void Create() {
             // Кварталы открыты все, где живут: клетки здесь лишь сетка для труб
-            HashSet<UnityEngine.Vector2Int> open = _plan.Buildings.Where(b => b.Residents > 0).Select(b => CityCells.GetCell(b.Area.center)).ToHashSet();
+            HashSet<UnityEngine.Vector2Int> open = _plan.Buildings.Where(b => b.Residents > 0).Select(b => UtilityGrid.GetCell(b.Area.center)).ToHashSet();
             new CityFacilityPlanner(_plan, open).Plan();
             new CityUtilityPlacer(_plan).Place();
             new CityMainsPlanner(_plan, open).Plan();

@@ -58,12 +58,12 @@ namespace LevelGeneration {
         }
 
         private Vector2 Add(FacilityKind kind, string name, Vector2Int size, float toHomes, Func<Vector2, float> getScore) {
-            RectInt map = new(Vector2Int.zero, _plan.Area.size / CityCells.Size);
+            RectInt map = new(Vector2Int.zero, _plan.Area.size / UtilityGrid.Size);
             IEnumerable<Vector2Int> cells = map.GetCells().Where(c => !_openCells.Contains(c) && !_plan.Utilities.Facilities.Any(f => IsNear(f, c)))
-                .Select(c => (cell: c, center: (Vector2)CityCells.GetArea(c).center)).Where(c => GetNearest(_homes, c.center) > toHomes)
+                .Select(c => (cell: c, center: (Vector2)UtilityGrid.GetArea(c).center)).Where(c => GetNearest(_homes, c.center) > toHomes)
                 .OrderBy(c => getScore(c.center)).Select(c => c.cell);
             foreach (Vector2Int cell in cells) {
-                if (FindPlace(CityCells.GetArea(cell), size) is not { } area) {
+                if (FindPlace(UtilityGrid.GetArea(cell), size) is not { } area) {
                     continue;
                 }
 
@@ -74,7 +74,7 @@ namespace LevelGeneration {
             return _plan.Center;
         }
 
-        private static bool IsNear(CityFacility facility, Vector2Int cell) => Vector2.Distance(facility.Area.center, CityCells.GetArea(cell).center) < BetweenFacilities;
+        private static bool IsNear(CityFacility facility, Vector2Int cell) => Vector2.Distance(facility.Area.center, UtilityGrid.GetArea(cell).center) < BetweenFacilities;
 
         // Из подходящих мест внутри клетки — ближайшее к дороге
         private RectInt? FindPlace(RectInt cell, Vector2Int size) {

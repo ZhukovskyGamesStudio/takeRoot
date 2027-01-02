@@ -41,7 +41,7 @@ namespace LevelGeneration {
                 float hectares = GetHectares(land);
                 bool isSmall = hectares < getTarget() && (aspect < maxAspect || hectares < MinLong);
                 if (isSmall || ChooseCut(land, bounds) is not { } cut) {
-                    ready.Add(land);
+                    ready.AddRange(CutTails(land));
                     continue;
                 }
 
@@ -52,6 +52,15 @@ namespace LevelGeneration {
             }
 
             return ready;
+        }
+
+        // Длинный язык земли между двумя улицами — не двор, а сквер сам по себе: иначе вместе с домами загружалась бы улица в полкилометра
+        private static IEnumerable<BlockField> CutTails(BlockField land) {
+            const int half = 12, minTail = 800, minLength = 60;
+            BlockField body = land.Erode(half).Dilate(half);
+            List<BlockField> tails = land.Select(i => land.Cells[i] && !body.Cells[i]).FindParts(minTail).Where(t => Mathf.Max(t.Bounds.width, t.Bounds.height) > minLength).ToList();
+            List<BlockField> rest = tails.Count == 0 ? new List<BlockField> { land } : land.Select(i => land.Cells[i] && !tails.Any(t => t.Has(land.Min.x + i % land.Width, land.Min.y + i / land.Width))).FindParts(minTail);
+            return rest.Count == 0 ? new[] { land } : rest.Concat(tails);
         }
 
         public static float GetHectares(BlockField land) => land.Count() / 10000f;
@@ -89,7 +98,7 @@ namespace LevelGeneration {
                 Vector2 direction = _random.Chance(SlantedChance) ? _directions.Get(inside, isAcross) : isAcross ? Vector2.up : Vector2.right;
                 (Vector2 from, bool isFromJoined) = Trace(land, inside, -direction);
                 (Vector2 to, bool isToJoined) = Trace(land, inside, direction);
-                if (!isFromJoined && !isToJoined || Vector2.Distance(from, to) < MinSide * 0.8f || IsThroughPlot(from, to)) {
+                if (!isFromJoined && !isToJoined || Vector2.Distance(from, to) < MinSide * 0.8f || IsThroughPlot(from, to) || IsAlongStreet(from, to)) {
                     continue;
                 }
 
@@ -112,6 +121,21 @@ namespace LevelGeneration {
             const float half = 9f;
             Vector2 aside = Vector2.Perpendicular((to - from).normalized) * half;
             return new[] { Vector2.zero, aside, -aside }.Any(a => !_plan.Ground.IsFreeLine(from + a, to + a, GroundFlags.Reserved | GroundFlags.Building));
+        }
+
+        // Две улицы бок о бок не строят: между ними не встанет ни одного дома
+        private bool IsAlongStreet(Vector2 from, Vector2 to) {
+            const float step = 10f, atEnds = 20f, tooClose = 42f, parallel = 0.85f, maxBeside = 50f;
+            Vector2 direction = (to - from).normalized;
+            float length = Vector2.Distance(from, to), beside = 0f;
+            for (float along = atEnds; along < length - atEnds; along += step) {
+                Vector2 point = from + direction * along;
+                if (_plan.Streets.Any(s => CityCurve.IsNear(s.Points, point, tooClose) && Mathf.Abs(Vector2.Dot(CityCurve.GetPoint(s.Points, CityCurve.GetNearest(s.Points, point).along).direction, direction)) > parallel)) {
+                    beside += step;
+                }
+            }
+
+            return beside > maxBeside;
         }
 
         // Посередине самого длинного куска линии внутри земли

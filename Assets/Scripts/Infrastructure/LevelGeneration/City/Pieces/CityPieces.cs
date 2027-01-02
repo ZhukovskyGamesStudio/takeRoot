@@ -172,7 +172,8 @@ namespace LevelGeneration {
                 }
             }
 
-            List<(CityStreet street, List<Vector2> points, int from, int to)> ways = FindWays(graph, atNode);
+            AddJoints(graph, atNode, crossroads);
+            List<(CityStreet street, List<Vector2> points, int from, int to)> ways = FindWays(graph, atNode, null);
             // Перекрёстки вплотную друг к другу становятся одним
             const float merging = 0.6f;
             foreach ((CityStreet _, List<Vector2> points, int from, int to) in ways) {
@@ -224,8 +225,50 @@ namespace LevelGeneration {
 
         private static float GetPlaceOnStreet(CityPiece piece, int point) => CityCurve.GetNearest(piece.Street.Points, piece.Points[point] / Tiles).along;
 
+        // Улица без перекрёстков тянется и за город. Где за тротуаром кончается один квартал и начинается другой или поле, она тоже делится:
+        // иначе с крайним домом загружались бы километры дороги
+        private void AddJoints(CityStreetGraph graph, CityPiece[] atNode, List<CityPiece> crossroads) {
+            const float apart = 90f, longest = 400f, width = 2f;
+            List<List<int>> passed = new();
+            foreach ((CityStreet street, List<Vector2> points, int _, int _) in FindWays(graph, atNode, passed)) {
+                List<int> nodes = passed[0];
+                passed.RemoveAt(0);
+                float length = CityCurve.GetLength(points), half = GetHalf(street), last = 0f;
+                (int, int)? sides = null;
+                // Последнее место, где ещё можно разрезать
+                (int node, float along)? spare = null;
+                for (int i = 1; i < nodes.Count; i++) {
+                    float from = CityCurve.GetNearest(points, graph.Nodes[nodes[i - 1]] * Tiles).along, to = i == nodes.Count - 1 ? length : CityCurve.GetNearest(points, graph.Nodes[nodes[i]] * Tiles).along;
+                    (Vector2 middle, Vector2 direction) = CityCurve.GetPoint(points, (from + to) / 2f);
+                    (int, int) beside = (GetBeside(middle, direction, half, -1), GetBeside(middle, direction, half, 1));
+                    sides ??= beside;
+                    if (from - last >= apart && length - from >= apart) {
+                        spare = (nodes[i - 1], from);
+                    }
+
+                    // У самого перекрёстка резать поздно, режем перед ним
+                    bool isNeeded = beside != sides || from - last > longest;
+                    if (!isNeeded || spare is not { } place || place.along < from && length - from >= apart) {
+                        continue;
+                    }
+
+                    CityPiece joint = new() { Kind = PieceKind.Crossroad, Radius = half + width };
+                    joint.Nodes.Add(graph.Nodes[place.node] * Tiles);
+                    atNode[place.node] = joint;
+                    crossroads.Add(joint);
+                    (sides, last, spare) = (beside, place.along, null);
+                }
+            }
+        }
+
+        // Чья земля за тротуаром
+        private int GetBeside(Vector2 point, Vector2 direction, float half, int side) {
+            const float beyond = 3f;
+            return GetLand(Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (side * (half + beyond))));
+        }
+
         // Рёбра графа короткие, улица складывается из них от перекрёстка до перекрёстка
-        private static List<(CityStreet street, List<Vector2> points, int from, int to)> FindWays(CityStreetGraph graph, CityPiece[] atNode) {
+        private static List<(CityStreet street, List<Vector2> points, int from, int to)> FindWays(CityStreetGraph graph, CityPiece[] atNode, List<List<int>> passed) {
             List<(CityStreet, List<Vector2>, int, int)> ways = new();
             bool[] isUsed = new bool[graph.Edges.Count];
             // У замкнутой улицы без перекрёстков начала нет, она идёт последней
@@ -233,12 +276,14 @@ namespace LevelGeneration {
             foreach (int start in starts) {
                 foreach (int first in graph.Links[start].Where(e => !isUsed[e])) {
                     List<Vector2> points = new();
+                    List<int> nodes = new() { start };
                     int node = start, edge = first;
                     while (true) {
                         isUsed[edge] = true;
                         CityGraphEdge part = graph.Edges[edge];
                         points.AddRange((part.From == node ? part.Points : Enumerable.Reverse(part.Points)).Skip(points.Count > 0 ? 1 : 0).Select(p => p * Tiles));
                         node = part.GetOther(node);
+                        nodes.Add(node);
                         int next = atNode[node] != null ? -1 : graph.Links[node].FindIndex(e => !isUsed[e]);
                         if (next < 0) {
                             break;
@@ -247,6 +292,7 @@ namespace LevelGeneration {
                         edge = graph.Links[node][next];
                     }
 
+                    passed?.Add(nodes);
                     ways.Add((graph.Edges[first].Street, points, start, node));
                 }
             }
@@ -256,14 +302,14 @@ namespace LevelGeneration {
 
         // Улица принадлежит тем кварталам, мимо которых идёт хотя бы десяток метров
         private void LinkBlocks() {
-            const float step = 4f, beyond = 3f, shortest = 20f;
+            const float step = 4f, shortest = 20f;
             foreach (CityPiece street in Streets) {
                 CityWalk walk = new(street.Points);
                 Dictionary<int, int> beside = new();
                 for (float along = 0f; along <= walk.Length; along += step) {
                     (Vector2 point, Vector2 direction) = walk.GetPoint(along);
                     foreach (int side in new[] { -1, 1 }) {
-                        int land = GetLand(Vector2Int.RoundToInt(point + Vector2.Perpendicular(direction) * (side * (GetHalf(street.Street) + beyond))));
+                        int land = GetBeside(point, direction, GetHalf(street.Street), side);
                         beside[land] = beside.GetValueOrDefault(land) + 1;
                     }
                 }

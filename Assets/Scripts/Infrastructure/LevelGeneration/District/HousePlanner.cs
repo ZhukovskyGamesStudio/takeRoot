@@ -127,18 +127,22 @@ namespace LevelGeneration {
 
             house.Grounds = new RectInt(Vector2Int.RoundToInt(_plan.ToLocal(building.Plot.min)), building.Plot.size * CityCells.TilesPerMeter);
             _plan.AddHouse(house);
-            if (_courtyards.FindLane(house, house.Area.yMin - PublicGroundPlanner.DriveDistance) is { } drive) {
-                RoadLine road = new() { Points = drive, Width = CourtyardPlanner.DriveWidth, IsDrive = true, Name = house.StreetName };
-                _roads.Add(road);
-                if (house.Plan.IsSchool) {
-                    foreach (RoadLine row in PublicGroundPlanner.CreateSquare(house)) {
-                        _roads.Add(row);
-                    }
+            Vector2 front = new(house.Area.center.x, house.Area.yMin - PublicGroundPlanner.DriveDistance);
+            bool hasDrive = _plan.Roads.Any(r => r.IsCourt && CityCurve.IsNear(r.Points, front, CourtyardPlanner.DriveWidth / 2f));
+            // Если двор проезда не дал, подъезд ищется сам
+            if (!hasDrive && _courtyards.FindLane(house, Mathf.RoundToInt(front.y)) is { } drive) {
+                _roads.Add(new RoadLine { Points = drive, Width = CourtyardPlanner.DriveWidth, IsDrive = true, Name = house.StreetName });
+                hasDrive = true;
+            }
+
+            if (hasDrive && house.Plan.IsSchool) {
+                foreach (RoadLine row in PublicGroundPlanner.CreateSquare(house)) {
+                    _roads.Add(row);
                 }
             }
         }
 
-        // Дом сарая бывает в соседней клетке: здесь такой стоял бы один посреди деревьев
+        // Дом сарая бывает в соседнем квартале: здесь такой стоял бы один посреди деревьев
         private bool HasOwner(PlacedHouse shed) {
             const int toApartments = 60;
             Vector2Int place = shed.Position;
@@ -191,10 +195,10 @@ namespace LevelGeneration {
 
         // Подъезды с той длинной стороны, где есть место для двора
         private void AddEndOnApartments(CityBuilding building, RectInt place) {
-            // Не вышло и так — между улицей и проездом тесно, и от стены до них остаётся одна отмостка
-            foreach (int roadGap in new[] { RoadGap, ApronPlan.Depth }) {
+            // Между улицей и проездом бывает тесно: сначала от крыльца до дороги остаётся одна отмостка, потом бордюр, а в крайнем случае дом обходится без магазинов
+            foreach ((int roadGap, bool hasShops) in new[] { (RoadGap, true), (ApronPlan.Depth, true), (1, true), (ApronPlan.Depth, false) }) {
                 for (int sections = place.height / ApartmentSection.Length; sections > 0; sections--) {
-                    if (TryAddEndOnApartments(building, place, sections, roadGap)) {
+                    if (TryAddEndOnApartments(building, place, sections, roadGap, hasShops)) {
                         return;
                     }
                 }
@@ -203,7 +207,7 @@ namespace LevelGeneration {
             Debug.LogWarning($"No place for end-on apartments at {building.Area}");
         }
 
-        private bool TryAddEndOnApartments(CityBuilding building, RectInt place, int sections, int roadGap) {
+        private bool TryAddEndOnApartments(CityBuilding building, RectInt place, int sections, int roadGap, bool hasShops) {
             const int yardWidth = 36;
             int length = ApartmentSection.GetLength(sections);
             int y = place.yMin, left = Mathf.RoundToInt(place.center.x - ApartmentSection.Depth / 2f);
@@ -212,7 +216,7 @@ namespace LevelGeneration {
             bool isLowRise = CityCells.IsLowRise(building);
             Side[] sides = (building.Entrances ?? building.Yard) is { } inner ? new[] { inner } : CountTaken(west) < CountTaken(east) ? new[] { Side.West, Side.East } : new[] { Side.East, Side.West };
             foreach (Side side in sides) {
-                PlacedHouse house = new() { Plan = _apartments.Generate(sections, building.Storeys, side, isLowRise, building.HasShop, GetShops(building, side)), StyleNumber = building.Style, Street = side, StreetName = FindRoad(place.center).road?.Name };
+                PlacedHouse house = new() { Plan = _apartments.Generate(sections, building.Storeys, side, isLowRise, hasShops && building.HasShop, GetShops(building, side)), StyleNumber = building.Style, Street = side, StreetName = FindRoad(place.center).road?.Name };
                 // Дом короче настоящего, поэтому может стоять у любого из его концов
                 foreach (int start in new[] { y, place.yMax - length }.Distinct()) {
                     house.Position = new Vector2Int(left, start);
@@ -292,7 +296,7 @@ namespace LevelGeneration {
             }
 
             // Высокий дом закрывает собой проезд за ним, как и настоящий
-            int top = house.Plan.IsApartments || house.Plan.IsPublic ? area.yMax : drawn.yMax, front = house.Plan.IsApartments ? ApartmentsFrontGap : house.Plan.Scheme == HouseScheme.Garages ? GaragesFrontGap : FrontGap;
+            int top = house.Plan.IsApartments || house.Plan.IsPublic ? area.yMax : drawn.yMax, front = house.Plan.IsApartments || house.Plan.IsPublic ? ApartmentsFrontGap : house.Plan.Scheme == HouseScheme.Garages ? GaragesFrontGap : FrontGap;
             RectInt yard = new(area.xMin - roadGap, area.yMin - front, area.width + 2 * roadGap, top - area.yMin + front);
             return !yard.GetCells().Any(_plan.RoadCells.Contains);
         }

@@ -458,6 +458,11 @@ namespace LevelGeneration {
         public CityStreet Street;
         public CityDrive Drive;
 
+        // Трещины и заплаты улицы не зависят от того, какой её кусок загружен: номер узора и сколько отрезано от её начала
+        public const int PatternPeriod = 360;
+        public int Pattern;
+        public int Skipped;
+
         public const float ShoulderWidth = 0.7f;
 
         // Газон между бордюром и тротуаром и сам тротуар
