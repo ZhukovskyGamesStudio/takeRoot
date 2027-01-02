@@ -254,7 +254,7 @@ namespace LevelGeneration {
         }
 
         private RectInt? FindNearbyPlayground(PlacedHouse house, Vector2Int size) {
-            const int step = 3, farthest = 90, toWall = 4;
+            const int step = 3, farthest = 90, toWall = 10;
             const float toStreet = 5f;
             RectInt area = _plan.Area;
             _court = default;
@@ -302,7 +302,10 @@ namespace LevelGeneration {
                 return false;
             }
 
-            return isInside && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide) && !_plan.IsNearTrail(GetSurface(area));
+            // Под окнами жилого дома не шумят
+            const int toWindows = 8;
+            RectInt quiet = new(area.position - Vector2Int.one * toWindows, area.size + Vector2Int.one * (2 * toWindows));
+            return isInside && !_plan.Houses.Any(h => h.Plan.IsApartments && h.Area.Overlaps(quiet)) && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide) && !_plan.IsNearTrail(GetSurface(area));
         }
 
         private bool IsClear(RectInt area) {

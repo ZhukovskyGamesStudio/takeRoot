@@ -34,7 +34,7 @@ namespace LevelGeneration {
                 : point.y < wall.yMin ? Rect.MinMaxRect(wall.xMin, point.y + road.Reach - under, wall.xMax, wall.yMin) : Rect.MinMaxRect(wall.xMin, drawn.yMax - under, wall.xMax, point.y - road.Reach + under);
             bool isBeside = Mathf.Abs(direction.y) > Mathf.Abs(direction.x);
             float depth = isBeside ? area.width : area.height;
-            if (depth <= under || depth > Deepest || IsBlocked(area)) {
+            if (depth <= under || depth > Deepest || IsBlocked(area) || !IsAtSidewalk(area, point, isBeside)) {
                 return;
             }
 
@@ -44,6 +44,16 @@ namespace LevelGeneration {
             } else {
                 _plan.Pave(new Vector2(area.xMin - Aside, area.center.y), new Vector2(area.xMax + Aside, area.center.y), Vector2.up, depth / 2f);
             }
+        }
+
+        // Плитка доходит до самого тротуара. Иначе она лежала бы полосой посреди газона
+        private bool IsAtSidewalk(Rect area, Vector2 street, bool isBeside) {
+            const float beyond = 1.5f;
+            float edge = isBeside ? street.x < area.center.x ? area.xMin - beyond : area.xMax + beyond : street.y < area.center.y ? area.yMin - beyond : area.yMax + beyond;
+            return new[] { 0.2f, 0.5f, 0.8f }.All(part => {
+                Vector2Int cell = Vector2Int.RoundToInt(isBeside ? new Vector2(edge, Mathf.Lerp(area.yMin, area.yMax, part)) : new Vector2(Mathf.Lerp(area.xMin, area.xMax, part), edge));
+                return !_plan.Area.Contains(cell) || _plan.RoadCells.Contains(cell);
+            });
         }
 
         // Между ними проезд, другой дом или площадка

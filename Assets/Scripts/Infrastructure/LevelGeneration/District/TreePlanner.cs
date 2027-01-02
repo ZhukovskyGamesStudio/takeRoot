@@ -96,7 +96,8 @@ namespace LevelGeneration {
                 }
 
                 // Край крыши не режет ни корни, ни вытоптанный круг
-                _rooted.Add(new RectInt(house.Drawn.xMin - toFence, house.Drawn.yMin, house.Drawn.width + 2 * toFence, house.Drawn.height));
+                int side = house.Plan.IsApartments ? 2 * toFence : toFence;
+                _rooted.Add(new RectInt(house.Drawn.xMin - side, house.Drawn.yMin, house.Drawn.width + 2 * side, house.Drawn.height));
             }
 
             foreach (FurniturePlan item in _plan.Objects) {
@@ -234,7 +235,7 @@ namespace LevelGeneration {
         private void AddBehindHouse(PlacedHouse house) {
             const int attempts = 16, depth = 14, aside = 16, toWall = 5;
             RectInt drawn = house.Drawn;
-            int main = _random.Chance(0.5f) ? Pines : OldTrees;
+            int main = _random.Chance(0.5f) && _isWild(Vector2Int.RoundToInt(drawn.center)) ? Pines : OldTrees;
             for (int i = 0; i < attempts; i++) {
                 int y = _random.Range(drawn.yMin - toWall, drawn.yMax + depth);
                 Vector2Int cell = _random.Range(0, 2) switch {

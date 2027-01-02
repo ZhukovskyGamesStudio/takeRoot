@@ -57,8 +57,9 @@ namespace LevelGeneration {
 
         // Вдоль задней стены от торца до торца и дальше до ближайшего тротуара или проезда. Люк или столб на пути обходится другим рядом
         private void AddWay(RectInt yard) {
-            const int tries = 4;
-            for (int y = yard.yMin + ToWay; y < yard.yMin + ToWay + tries; y++) {
+            // За краем крыши дорожка вдоль стены ничего бы не огибала
+            const int tries = 4, underRoof = 3;
+            for (int y = yard.yMin + ToWay; y < Mathf.Min(yard.yMin + ToWay + tries, yard.yMax - underRoof); y++) {
                 if (Enumerable.Range(yard.xMin, yard.width).All(x => _plan.IsFree(new RectInt(x, y - 1, 1, 3))) && TryAddWay(yard, y)) {
                     return;
                 }
@@ -66,10 +67,12 @@ namespace LevelGeneration {
         }
 
         private bool TryAddWay(RectInt yard, int y) {
+            // Глухой конец не торчит из-за угла целого дома
+            const int inside = 3;
             Vector2Int? west = FindEnd(new Vector2Int(yard.xMin, y), Vector2Int.left), east = FindEnd(new Vector2Int(yard.xMax - 1, y), Vector2Int.right);
             west ??= AddCorner(yard, y, true);
             east ??= AddCorner(yard, y, false);
-            Vector2Int left = west ?? new Vector2Int(yard.xMin, y), right = east ?? new Vector2Int(yard.xMax - 1, y);
+            Vector2Int left = west ?? new Vector2Int(yard.xMin + inside, y), right = east ?? new Vector2Int(yard.xMax - 1 - inside, y);
             if (west == null && east == null) {
                 // По сторонам тесно: выход через двор назад, к проезду за домом
                 const int fromCorner = 4, step = 3;
@@ -92,10 +95,10 @@ namespace LevelGeneration {
 
         // Сбоку сосед вплотную: вдоль торца вперёд, к дорожке у подъездов
         private Vector2Int? AddCorner(RectInt yard, int y, bool isWest) {
-            const int aside = 6, depth = 60;
+            const int aside = 6, depth = 60, shortest = 10;
             Vector2Int corner = new(isWest ? yard.xMin - aside : yard.xMax - 1 + aside, y);
             int from = Mathf.Min(corner.x, yard.xMin), to = Mathf.Max(corner.x, yard.xMax);
-            if (!_plan.Area.Contains(corner) || Enumerable.Range(from, to - from).Where(x => x < yard.xMin || x >= yard.xMax).Any(x => !_plan.IsFree(new RectInt(x, y - 1, 1, 3))) || FindEnd(corner, Vector2Int.down, depth) is not { } end) {
+            if (!_plan.Area.Contains(corner) || Enumerable.Range(from, to - from).Where(x => x < yard.xMin || x >= yard.xMax).Any(x => !_plan.IsFree(new RectInt(x, y - 1, 1, 3))) || FindEnd(corner, Vector2Int.down, depth) is not { } end || corner.y - end.y < shortest) {
                 return null;
             }
 
@@ -109,6 +112,7 @@ namespace LevelGeneration {
         }
 
         private Vector2Int? FindEnd(Vector2Int from, Vector2Int way, int longest = MaxWay) {
+            const float kerb = 1.2f;
             Vector2Int beside = new(way.y, way.x);
             for (int i = 1; i < longest; i++) {
                 Vector2Int cell = from + way * i;
@@ -116,9 +120,9 @@ namespace LevelGeneration {
                     return null;
                 }
 
-                if (_plan.RoadCells.Contains(cell) || _plan.Paths.Contains(cell) || _plan.Trails.Any(t => t.IsPaved && CityCurve.IsNear(t.Points, cell, t.HalfWidth))) {
+                if (_plan.RoadCells.Contains(cell) || _plan.Trails.Any(t => t.IsPaved && CityCurve.IsNear(t.Points, cell, t.HalfWidth + kerb))) {
                     bool isAtCars = _plan.Lots.Any(l => l.Contains(cell)) || _plan.Roads.Any(r => r.IsPocket && CityCurve.IsNear(r.Points, cell, r.Width / 2f + RoadLine.ShoulderWidth));
-                    return isAtCars ? null : cell + way;
+                    return isAtCars ? null : cell + 2 * way;
                 }
 
                 if (new[] { cell, cell + beside, cell - beside }.Any(c => !_plan.IsFree(c)) || _plan.Houses.Any(h => h.Drawn.Contains(cell) && !h.Drawn.Contains(from) || h.Plot.Contains(cell) || h.Grounds.Contains(cell)) || _plan.Playgrounds.Any(g => g.Contains(cell))) {

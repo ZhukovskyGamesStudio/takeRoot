@@ -482,7 +482,7 @@ namespace LevelGeneration {
 
         // Подъезды дома длинной стороной к нам внизу, у стоящего торцом сбоку. Въезд на стоянку сверху или снизу
         private static bool IsServed(CityBuilding building, Vector2 point) {
-            const float reach = 14f, beside = 3f, toPorch = 5f, toBuilding = 12f;
+            const float reach = 14f, beside = 3f, toPorch = 5f, toBuilding = 12f, toDoors = 8f;
             RectInt area = building.Area;
             bool isAlong = point.x > area.xMin - beside && point.x < area.xMax + beside;
             if (building.Kind == BuildingKind.Parking) {
@@ -496,6 +496,11 @@ namespace LevelGeneration {
 
             if (building.Kind == BuildingKind.Garage) {
                 return isAlong && point.y > area.yMin - toBuilding && point.y < area.yMin;
+            }
+
+            // Будке хватает проезда у самых дверей
+            if (building.Kind == BuildingKind.Transformer) {
+                return isAlong && point.y > area.yMin - toDoors && point.y < area.yMin;
             }
 
             if (!CityCells.IsApartments(building)) {
