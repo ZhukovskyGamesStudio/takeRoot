@@ -12,6 +12,11 @@ namespace LevelGeneration {
         // Серо-чёрная мебель на сером полу сливается и при заметной разнице яркости
         private const float GreyHue = 7f, DarkGrey = 125f, PaleGrey = 160f;
 
+        // Белая сантехника и техника на светлой плитке — обычное дело
+        private static readonly HashSet<FurnitureType> Enamel = new() {
+            FurnitureType.Bath, FurnitureType.Shower, FurnitureType.Sink, FurnitureType.Toilet, FurnitureType.WashingMachine, FurnitureType.Fridge, FurnitureType.KitchenStove
+        };
+
         private readonly RoomColors _colors;
         private readonly Func<RoomPlan, Wallpaper> _getWallpaper;
         private readonly Func<RoomPlan, HouseStyle> _getStyle;
@@ -23,7 +28,7 @@ namespace LevelGeneration {
             _getStyle = getStyle;
             foreach (HousePlan storey in house.AllStoreys) {
                 foreach (RoomPlan room in storey.Rooms) {
-                    _furniture[room] = storey.Furniture.Where(f => room.Cells.Contains(f.Footprint.position)).ToList();
+                    _furniture[room] = storey.Furniture.Where(f => !Enamel.Contains(f.Type) && room.Cells.Contains(f.Footprint.position)).ToList();
                 }
             }
         }
