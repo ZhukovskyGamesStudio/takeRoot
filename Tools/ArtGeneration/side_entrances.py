@@ -51,8 +51,8 @@ def porch(side):
     flat = PORCH_W - 1 - TREAD
     s.box(0, flat, 0, 20, 0, PORCH_D, CONCRETE_TONES, 0, concrete_marks(rnd, *s.x(0, flat), 0, PORCH_D))
     s.box(flat, PORCH_W - 1, 0, 10, 0, PORCH_D, CONCRETE_TONES, -1, concrete_marks(rnd, *s.x(flat, PORCH_W - 1), 0, PORCH_D))
-    # Решётка для грязи у порога, утоплена в бетон
-    low, high = PORCH_D / 2 - 22, PORCH_D / 2 + 22
+    # Решётка для грязи у порога, утоплена в бетон. Напротив середины проёма, а площадка заходит за него дальше от нас
+    low, high = PORCH_D / 2 - 50, PORCH_D / 2 - 6
     s.box(5, 27, 20, 20.4, low, high, ("2b2a2c",) * 6, seam=False)
     for i in range(3):
         s.box(8 + i * 6.5, 11 + i * 6.5, 20.4, 20.8, low + 2, high - 2, IRON_TONES, 0, seam=False)
@@ -135,6 +135,7 @@ def canopy_behind():
         s.post(x, d - 7, 3.2, 0, CANOPY_H, IRON_TONES, 0.4)
     s.box(0, w - 1, CANOPY_H, top, 0, d, CONCRETE_TONES, 0.2, concrete_marks(rnd, 0, w - 1, 0, d))
     s.box(6, w - 7, top, top + 0.6, 0, d - 6, FELT_TONES, 0, seam=False)
+    s.box(w // 2 + 12, w // 2 + 13.5, top + 0.6, top + 1, 0, d - 7, FELT_TONES, -1, seam=False)
     s.save("canopy_behind", back=d + 6, skirt=3)
 
 
@@ -166,19 +167,13 @@ def lamp():
     ImageOps.mirror(out).save("Assets/Sprites/Generated/Yard/porch_lamp_side_west.png")
 
 
-# Слева от двери стена и пол за ней, справа крыльцо
-DEBRIS_LEFT, DEBRIS_RIGHT = 46, 30
-WOOD_BITS = ("2b211d", "70594f", "8f796c"), ((4, 12, 7, 3), (12, 40, 5, 2), (1, 30, 4, 2), (64, 10, 8, 3), (72, 26, 5, 2), (62, 44, 4, 2))
-GLASS_BITS = ("4d5b5e", "93a5a8", "c3d0d1"), ((5, 9, 3, 2), (12, 18, 4, 3), (3, 34, 3, 2), (15, 44, 2, 2), (63, 8, 4, 3), (71, 20, 3, 2), (66, 38, 3, 2))
-
-
-def door(name, tones, frame, bits=None):
-    """Вход справа от дома, слева игра отражает его сама. bits — от двери остались косяки и обломки на полу."""
+def door(name, tones, frame, is_open=False):
+    """Вход справа от дома, слева игра отражает его сама. is_open — от двери остались одни косяки."""
     height = DOOR_H + round(DEPTH * DOOR_D) + 2
     s = Side("east", DOOR_W, height, height)
     for d in (0, DOOR_D - 7):
         s.box(0, 10, 0, DOOR_H, d, d + 7, frame)
-    if bits:
+    if is_open:
         for h in (24, 98):
             s.box(8, 12, h, h + 9, 7, 10, STEEL_TONES)
     else:
@@ -188,36 +183,51 @@ def door(name, tones, frame, bits=None):
             s.box(9, 12, h, h + 2, 14, 16, STEEL_TONES)
         s.box(11, 13, 54, 76, 14, 16, STEEL_TONES)
     s.save(name, back=DOOR_D + 4, skirt=0)
-    if not bits:
+    if not is_open:
         return
     im = Image.open(f"{YARD}{name}.png").convert("RGBA")
     # Сколы на верхнем торце коробки, где сорвало петли
     for x, y in ((6, 3), (7, 3), (8, 3), (7, 4), (8, 4), (8, 5), (6, 60), (7, 60), (8, 60), (8, 61)):
         if im.getpixel((x, y))[3]:
             im.putpixel((x, y), color(frame[5]))
-    out = Image.new("RGBA", (DEBRIS_LEFT + DOOR_W + DEBRIS_RIGHT, im.height))
-    out.paste(im, (DEBRIS_LEFT, 0))
-    (dark, middle, light), places = bits
-    for x, up, w, h in places:
-        for i in range(w):
-            for j in range(h):
-                # Косой скол: верхний ряд короче
-                if j == h - 1 and i == w - 1:
-                    continue
-                at = x + i, im.height - 1 - up - j
-                out.putpixel(at, color(dark if j == 0 else light if j == h - 1 else middle))
+    im.save(f"{YARD}{name}.png")
+
+
+# Слева пол за стеной, посередине сама стена, справа крыльцо. Нижние точки — ближе к нам, чем проём
+INSIDE, WALL, OUTSIDE, BELOW = 32, 32, 40, 10
+
+
+def debris(name, source, pieces):
+    """Обломки выломанной двери на полу: те же, что у дверей анфас. pieces — что вырезать и куда положить левый нижний угол."""
+    front = Image.open(f"Assets/Sprites/Generated/Loot/Doors/{source}.png").convert("RGBA")
+    out = Image.new("RGBA", (INSIDE + WALL + OUTSIDE, 72))
+    for box_, x, up in pieces:
+        piece = front.crop(box_)
+        out.alpha_composite(piece, (x, out.height - BELOW - up - piece.height))
+    print(name, [front.crop(b).getbbox() for b, _, _ in pieces])
     out.save(f"{YARD}{name}.png")
 
 
 def mat():
-    """Резиновый коврик за порогом, длинной стороной вдоль стены."""
-    w, h = 24, 52
+    """Половик за порогом: короткий бурый ворс, протёртый посередине, длинной стороной вдоль стены."""
+    w, h, rnd = 24, 52, random.Random(15)
+    pile = "5a4534", "6b523d", "7a5f47", "8a6e54", "9a8066"
     im = Image.new("RGBA", (w, h))
-    for x in range(w):
-        for y in range(h):
-            edge = x in (0, w - 1) or y in (0, h - 1)
-            rim = x in (1, 2, w - 3, w - 2) or y in (1, 2, h - 3, h - 2)
-            im.putpixel((x, y), color("221f1e" if edge else "3d3835" if rim else "2d2927" if y % 4 < 2 else "4a4440"))
+    for y in range(h):
+        # Край неровный: ворс торчит где на точку, где на две
+        left, right = rnd.choice((0, 0, 1)), w - 1 - rnd.choice((0, 0, 1))
+        for x in range(left, right + 1):
+            if y in (0, h - 1) and rnd.random() < 0.3:
+                continue
+            worn = ((x - 11.5) / 7.5) ** 2 + ((y - 25) / 15) ** 2
+            tone = 2 if y % 3 else 1
+            if x in (left, right) or y in (0, h - 1):
+                tone = 0
+            elif worn < 0.45:
+                tone = 4 if (x // 3 + y) % 5 else 3
+            elif worn < 1:
+                tone = 3 if (x // 2 + y) % 4 else 2
+            im.putpixel((x, y), color(pile[tone]))
     im.save(YARD + "entrance_mat_side.png")
 
 
@@ -244,7 +254,11 @@ def awning(side, name, base):
             if up == 0 or up == rows - 1 or out in (0, reach - 1):
                 tone = 0
                 paint = k
-            im.putpixel((out if side == "east" else AWNING_W - 1 - out, bottom - up), color(paint[tone]))
+            r, g, b, a = color(paint[tone])
+            # Справа от дома на скат ложится его тень
+            if side == "east" and out < HOUSE_SHADE:
+                r, g, b = r * 4 // 5, g * 4 // 5, b * 4 // 5
+            im.putpixel((out if side == "east" else AWNING_W - 1 - out, bottom - up), (r, g, b, a))
     im.save(f"{YARD}shop_awning{name}_{side}.png")
 
 
@@ -284,7 +298,9 @@ if __name__ == "__main__":
     canopy_behind()
     # Слева от дома игра отражает дверь сама
     door("entrance_door_side", DOOR_TONES, BOX_TONES)
-    door("entrance_frame_side", DOOR_TONES, BOX_TONES, WOOD_BITS)
+    door("entrance_frame_side", DOOR_TONES, BOX_TONES, True)
     door("shop_door_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES)
-    door("shop_frame_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES, GLASS_BITS)
+    door("shop_frame_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES, True)
     mat()
+    debris("entrance_debris_side", "frame_door", (((43, 123, 57, 131), 8, -8), ((4, 122, 20, 131), 72, 2)))
+    debris("shop_debris_side", "frame_shop", (((37, 121, 47, 129), 10, -8), ((8, 122, 18, 129), 72, 3), ((20, 122, 30, 129), 84, 12)))

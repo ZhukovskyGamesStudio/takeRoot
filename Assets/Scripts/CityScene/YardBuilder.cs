@@ -384,7 +384,7 @@ namespace LevelGeneration {
             // Стекло светится там же, где оно нарисовано
             const float toBody = 4f / PixelsPerCell;
             Transform view = lamp.transform.Find("View");
-            Vector3 hung = new(GetLeft(sprites.Lamp), bottom - 1f + lampHeight), shift = hung + new Vector3(isWest ? 3f / PixelsPerCell : toBody, 0f) - view.position - view.GetComponentInChildren<SpriteRenderer>().sprite.bounds.min;
+            Vector3 hung = new(GetLeft(sprites.Lamp), bottom - 1f + lampHeight), shift = hung + new Vector3(isWest ? 2f / PixelsPerCell : toBody, 0f) - view.position - view.GetComponentInChildren<SpriteRenderer>().sprite.bounds.min;
             lamp.CellsBehind = default(RectInt);
 
             foreach (Transform part in lamp.transform) {

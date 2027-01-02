@@ -4,12 +4,16 @@ namespace Survival {
     // Пустой косяк на месте двери. Гаснет вместе со срезанной стеной, как наличник.
     // С улицы за косяком темно: без темноты пол за порогом похож на дощатую дверь, а вошедший — на ползущего по ней вверх
     public static class Doorway {
-        public static GameObject Create(Sprite frame, Vector3 position, SpriteRenderer like, Transform parent, Sprite shade, bool isFromStreet, bool isEdgeOn = false) {
+        public static GameObject Create(Sprite frame, Vector3 position, SpriteRenderer like, Transform parent, Sprite shade, bool isFromStreet, bool isEdgeOn = false, Sprite debris = null) {
             GameObject doorway = new("Doorway");
             doorway.transform.SetParent(parent, false);
             doorway.transform.position = position;
             if (isFromStreet && shade != null) {
                 AddShade(shade, doorway.transform, like);
+            }
+
+            if (debris != null) {
+                AddDebris(debris, doorway.transform, like);
             }
 
             if (frame == null) {
@@ -33,6 +37,21 @@ namespace Survival {
             }
 
             return doorway;
+        }
+
+        // Лежит на полу и на крыльце, под ногами. Опора рисунка — наружная сторона стены
+        private static void AddDebris(Sprite sprite, Transform doorway, SpriteRenderer like) {
+            const int onFloor = -94;
+            const float halfCell = 0.5f;
+            GameObject debris = new("Debris");
+            debris.transform.SetParent(doorway, false);
+            debris.transform.localPosition = new Vector3(like.flipX ? -halfCell : halfCell, -halfCell);
+            SpriteRenderer view = debris.AddComponent<SpriteRenderer>();
+            view.sharedMaterial = like.sharedMaterial;
+            view.sortingLayerID = like.sortingLayerID;
+            view.sortingOrder = onFloor;
+            view.sprite = sprite;
+            view.flipX = like.flipX;
         }
 
         private static void AddShade(Sprite sprite, Transform doorway, SpriteRenderer like) {
