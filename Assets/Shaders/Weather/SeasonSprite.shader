@@ -283,7 +283,7 @@ Shader "TakeRoot/SeasonSprite"
                 {
                     // На скате проталины только в таянье, круглые и рваные: под полным снегом мелкие пятна читаются сором
                     float slid = Noise(p * 0.8 + 13.7) * 0.85 + Noise(p * 3.1 + 2.9) * 0.15;
-                    return slid - lerp(0.12, 1.01, saturate(_SnowCover * 1.25));
+                    return slid - lerp(0.12, 1.01, saturate(_SnowCover * 1.8));
                 }
 
                 // Пятна редкие и крупные: мелочь с высоты читается сором
