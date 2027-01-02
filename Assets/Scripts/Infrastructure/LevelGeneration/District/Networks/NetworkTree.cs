@@ -192,7 +192,7 @@ namespace LevelGeneration {
             return Links.Where(l => l.A != l.B && distances.ContainsKey(l.A) && distances.ContainsKey(l.B)).Select(l => {
                 bool isForward = distances[l.A] <= distances[l.B];
                 return new NetworkLine {
-                    Kind = Kind, From = isForward ? l.A : l.B, To = isForward ? l.B : l.A, Points = isForward ? l.Points : Enumerable.Reverse(l.Points).ToList(), IsOverhead = l.IsOverhead, IsTrunk = l.IsTrunk
+                    Kind = Kind, From = isForward ? l.A : l.B, To = isForward ? l.B : l.A, Points = isForward ? l.Points : Enumerable.Reverse(l.Points).ToList(), IsOverhead = l.IsOverhead, IsTrunk = l.IsTrunk, IsStreet = l.IsStreet
                 };
             }).ToList();
         }

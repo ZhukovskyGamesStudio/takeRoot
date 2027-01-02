@@ -47,7 +47,7 @@ public class MenuEntryPoint : EntryPointBase {
 
     public void LeaveLobby() => _lobby.Leave();
 
-    // Запуск билда с -solo или -cell [номер города, x, y] сразу открывает игру: так сборку можно проверить без мыши
+    // Запуск билда с -solo или -cell [номер города, номера кварталов] сразу открывает игру: так сборку можно проверить без мыши
     private void Start() {
         string[] arguments = Environment.GetCommandLineArgs();
         int join = Array.IndexOf(arguments, JoinArgument);
@@ -69,22 +69,22 @@ public class MenuEntryPoint : EntryPointBase {
             return;
         }
 
-        int[] numbers = arguments.Skip(cell + 1).Take(3).Select(a => int.TryParse(a, out int number) ? number : -1).ToArray();
-        if (numbers.Length < 3 || numbers.Any(n => n < 0)) {
-            Debug.LogError($"{arguments[cell]} needs three numbers: city seed, cell x, cell y");
+        int[] numbers = arguments.Skip(cell + 1).TakeWhile(a => int.TryParse(a, out int number) && number >= 0).Select(int.Parse).ToArray();
+        if (numbers.Length < 2) {
+            Debug.LogError($"{arguments[cell]} needs numbers: city seed, then one or more blocks");
             return;
         }
 
-        Vector2Int place = new(numbers[1], numbers[2]);
+        int[] blocks = numbers.Skip(1).ToArray();
         if (isOnline) {
-            HostCell(numbers[0], place).Forget();
+            HostBlocks(numbers[0], blocks).Forget();
         } else {
-            PlayCell(numbers[0], place);
+            PlayBlocks(numbers[0], blocks);
         }
     }
 
-    // Игра вдвоём без меню: хост за растений ждёт второго игрока и сразу открывает клетку
-    public async UniTask HostCell(int citySeed, Vector2Int cell) {
+    // Игра вдвоём без меню: хост за растений ждёт второго игрока и сразу открывает кварталы
+    public async UniTask HostBlocks(int citySeed, int[] blocks) {
         NetworkBootstrap.StartHost(TransportKind.Unity);
         NetworkDataHolder holder = NetworkDataHolder.Instance;
         if (holder == null) {
@@ -95,7 +95,7 @@ public class MenuEntryPoint : EntryPointBase {
         holder.MainGameNetworkData.HostRace.Value = Race.Plants;
         holder.MainGameNetworkData.ClientRace.Value = Race.Robots;
         await UniTask.WaitUntil(() => NetworkManager.Singleton.ConnectedClientsIds.Count > 1);
-        await PlayOnline(citySeed, cell);
+        await PlayOnline(citySeed, blocks);
     }
 
     public void JoinGame(string ip) {
@@ -103,9 +103,9 @@ public class MenuEntryPoint : EntryPointBase {
     }
 
     // Только на хосте, когда второй игрок уже подключён
-    public async UniTask PlayOnline(int citySeed, Vector2Int cell) {
+    public async UniTask PlayOnline(int citySeed, int[] blocks) {
         NetworkDataHolder holder = NetworkDataHolder.Instance;
-        holder.SelectCellClientRpc(citySeed, cell);
+        holder.SelectBlocksClientRpc(citySeed, blocks);
         await UniTask.WaitUntil(() => holder == null || holder.AreBothPrepared || NetworkManager.Singleton.ConnectedClientsIds.Count < 2);
         if (holder == null || NetworkManager.Singleton.ConnectedClientsIds.Count < 2) {
             return;
@@ -125,10 +125,10 @@ public class MenuEntryPoint : EntryPointBase {
         StartSolo();
     }
 
-    // Соло в клетке сгенерированного города
-    public void PlayCell(int citySeed, Vector2Int cell) {
-        LevelSelection.SelectCell(citySeed, cell);
-        DistrictStorage.Prepare(citySeed, cell);
+    // Соло в кварталах сгенерированного города
+    public void PlayBlocks(int citySeed, int[] blocks) {
+        LevelSelection.SelectBlocks(citySeed, blocks);
+        DistrictStorage.Prepare(citySeed, blocks);
         StartSolo();
     }
 

@@ -279,6 +279,9 @@ namespace LevelGeneration {
     public class FurniturePlan {
         public FurnitureType Type;
         public Vector2Int Position;
+
+        // Постоянный номер вещи на улице: номер куска города и номер внутри него. Ноль, пока кусок не готов
+        public int Id;
         public bool IsMirrored;
         public Side Wall;
 

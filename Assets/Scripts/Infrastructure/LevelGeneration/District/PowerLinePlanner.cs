@@ -16,21 +16,18 @@ namespace LevelGeneration {
         private const float ToStreet = 45f;
         private const int MinHouses = 2;
 
-        // Во сколько раз дальше обычного может быть от последнего столба до края карты
-        private const float MaxGap = 1.5f;
-
         // Линии соседних улиц соединяют, если до столба напротив недалеко
         private const float MaxJoin = 90f;
 
         private readonly DistrictPlan _plan;
-        private readonly Dictionary<FurniturePlan, RoadLine> _streets = new();
         private readonly Dictionary<FurniturePlan, NetworkNode> _poles = new();
 
         // Столбы, провода между ними и вводы частных домов
-        public NetworkTree Network { get; } = new(NetworkKind.LowVoltage);
+        public NetworkTree Network { get; }
 
-        public PowerLinePlanner(DistrictPlan plan) {
+        public PowerLinePlanner(DistrictPlan plan, NetworkTree network = null) {
             _plan = plan;
+            Network = network ?? new NetworkTree(NetworkKind.LowVoltage);
         }
 
         // Частные дома питаются по воздуху, многоэтажки — кабелем под землёй
@@ -44,19 +41,18 @@ namespace LevelGeneration {
             bool IsAt(PlacedHouse house) => CityCurve.GetNearest(road.Points, house.Area.center).distance < road.Reach + ToStreet;
         }
 
-        public void ConnectAll(float distance) {
-            foreach (RoadLine road in _plan.Roads.Where(r => HasPoles(_plan, r))) {
-                ConnectPoles(road, distance);
-            }
+        public IEnumerable<NetworkNode> Poles => _poles.Values;
 
+        public void ConnectHouses() {
             foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsPrivate)) {
                 ConnectHouse(house);
             }
         }
 
-        private void ConnectPoles(RoadLine road, float distance) {
+        // Провода вдоль одной улицы. Через перекрёсток их протянут при сборке карты
+        public void ConnectStreet(RoadLine road) {
             const float nearRoad = 4f;
-            List<(FurniturePlan pole, float along)> poles = _plan.Objects.Where(o => o.Type == FurnitureType.PowerPole && !_streets.ContainsKey(o))
+            List<(FurniturePlan pole, float along)> poles = _plan.Objects.Where(o => o.Type == FurnitureType.PowerPole && o.Id == 0)
                 .Select(o => (pole: o, near: CityCurve.GetNearest(road.Points, o.Position)))
                 .Where(p => p.near.distance < road.Reach + nearRoad)
                 .Select(p => (p.pole, p.near.along)).OrderBy(p => p.along).ToList();
@@ -65,42 +61,12 @@ namespace LevelGeneration {
             }
 
             poles.ForEach(p => {
-                _streets[p.pole] = road;
                 _poles[p.pole] = new NetworkNode { Type = NetworkNodeType.Pole, Kind = NetworkKind.LowVoltage, Object = p.pole, Position = p.pole.Position };
             });
             for (int i = 1; i < poles.Count; i++) {
                 if (Vector2.Distance(poles[i - 1].pole.Position, poles[i].pole.Position) <= MaxSpan) {
                     Join(_poles[poles[i - 1].pole], _poles[poles[i].pole]);
                 }
-            }
-
-            // За краем карты улица продолжается, и линия вместе с ней
-            float length = CityCurve.GetLength(road.Points);
-            float before = poles[0].along, after = length - poles[^1].along;
-            // Если для следующих столбов места не нашлось, линия кончается на последнем и уходит только в ту сторону, где край рядом
-            if (before < distance * MaxGap || before <= after) {
-                AddOutgoing(poles[0].pole, poles[0].along - distance, false);
-            }
-
-            if (after < distance * MaxGap || after < before) {
-                AddOutgoing(poles[^1].pole, poles[^1].along + distance, true);
-            }
-
-            void AddOutgoing(FurniturePlan last, float along, bool isForward) {
-                Vector2 end = CityCurve.GetPoint(road.Points, isForward ? length : 0f).point;
-                if (_plan.Area.Contains(Vector2Int.FloorToInt(end)) && end.x > nearRoad && end.y > nearRoad && end.x < _plan.Area.xMax - nearRoad && end.y < _plan.Area.yMax - nearRoad) {
-                    return;
-                }
-
-                Vector2 pole = last.Position, here = CityCurve.GetPoint(road.Points, CityCurve.GetNearest(road.Points, pole).along).point, there = CityCurve.GetPoint(road.Points, Mathf.Clamp(along, 0f, length)).point;
-                Vector2 to = pole + (there - here).normalized * distance;
-                float inside = GetInsidePart(pole, to);
-                foreach (Vector2 shift in GetInsulators()) {
-                    OutgoingWire.Add(_plan, last, pole + shift, to - pole, InsulatorHeight, distance * Sag);
-                }
-
-                NetworkNode edge = new() { Type = NetworkNodeType.Edge, Kind = NetworkKind.LowVoltage, Position = Vector2.Lerp(pole, to, inside) };
-                AddLink(edge, _poles[last]);
             }
         }
 
@@ -113,13 +79,11 @@ namespace LevelGeneration {
             Network.Add(from, to, new List<Vector2> { from.Position, to.Position }).IsOverhead = true;
         }
 
-        // Провод от линии одной улицы к линии другой, пока одна из них ни к чему не подключена
-        public void JoinLines(System.Func<HashSet<NetworkNode>, bool> isReady) {
+        // Провод над перекрёстком от линии одной улицы к линии другой. Одинокий столб в тупике тоже линия
+        public void JoinLines() {
             while (true) {
-                List<HashSet<NetworkNode>> lines = Network.GetComponents().Where(l => l.Any(n => n.Type == NetworkNodeType.Pole)).ToList();
-                // Одинокий столб в тупике тоже часть линии
-                lines.AddRange(_poles.Values.Where(p => !lines.Any(l => l.Contains(p))).Select(p => new HashSet<NetworkNode> { p }));
-                (NetworkNode from, NetworkNode to) = lines.Where(l => !isReady(l)).SelectMany(l => lines.Where(o => o != l).SelectMany(o => GetPoles(l).SelectMany(a => GetPoles(o).Select(b => (a, b)))))
+                List<List<NetworkNode>> lines = Network.GetComponents().Select(l => l.Where(n => n.Type == NetworkNodeType.Pole).ToList()).Where(l => l.Count > 0).ToList();
+                (NetworkNode from, NetworkNode to) = lines.SelectMany((l, i) => lines.Skip(i + 1).SelectMany(o => l.SelectMany(a => o.Select(b => (a, b)))))
                     .Where(p => Vector2.Distance(p.a.Position, p.b.Position) < MaxJoin && !_plan.Houses.Any(h => IsCrossing(p.a.Position, p.b.Position, h.Area)))
                     .OrderBy(p => IsAtHighPole(p.a.Position, p.b.Position)).ThenBy(p => (p.a.Position - p.b.Position).sqrMagnitude).FirstOrDefault();
                 if (from == null) {
@@ -128,29 +92,22 @@ namespace LevelGeneration {
 
                 Join(from, to);
             }
+        }
 
-            static IEnumerable<NetworkNode> GetPoles(HashSet<NetworkNode> line) => line.Where(n => n.Type == NetworkNodeType.Pole);
+        // Дальше по городу улица продолжается, и линия вместе с ней
+        public void AddEdge(NetworkNode pole, Vector2 place) {
+            const float step = 56f;
+            foreach (Vector2 shift in GetInsulators()) {
+                OutgoingWire.Add(_plan, pole.Object, pole.Position + shift, (place - pole.Position).normalized * step, InsulatorHeight, step * Sag);
+            }
+
+            AddLink(new NetworkNode { Type = NetworkNodeType.Edge, Kind = NetworkKind.LowVoltage, Position = place }, pole);
         }
 
         // Опора 10 кВ оказалась бы между проводами
         private bool IsAtHighPole(Vector2 from, Vector2 to) {
             const float corridor = 2.6f;
             return _plan.Objects.Any(o => o.Type == FurnitureType.MidVoltagePole && CityCurve.IsNear(new List<Vector2> { from, to }, o.Footprint.center - Vector2.one / 2f, corridor));
-        }
-
-        // Столб, к которому не пришёл ни один провод, никому не нужен
-        public void RemoveLonePoles() => _plan.RemoveObjects(o => o.Type == FurnitureType.PowerPole && !(_poles.TryGetValue(o, out NetworkNode node) && Network.Nodes.Contains(node)));
-
-        // Какая часть пролёта ещё над картой
-        private float GetInsidePart(Vector2 from, Vector2 to) {
-            const int steps = 200;
-            for (int i = 1; i <= steps; i++) {
-                if (!_plan.Area.Contains(Vector2Int.RoundToInt(Vector2.Lerp(from, to, i / (float)steps)))) {
-                    return (i - 1) / (float)steps;
-                }
-            }
-
-            return 1f;
         }
 
         private void AddSpan(Vector2 from, Vector2 to) {

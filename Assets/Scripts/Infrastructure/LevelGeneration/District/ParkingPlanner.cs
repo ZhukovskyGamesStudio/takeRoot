@@ -132,15 +132,15 @@ namespace LevelGeneration {
             }
 
             bool IsColumnFree(int at) {
-                // Проезд с карманом и тротуаром за ним целиком в этой клетке: соседняя о машинах не знает и провела бы между ними бордюр
+                // Проезд с карманом и тротуаром за ним целиком в своём квартале
                 const int walk = 3;
-                if (!_plan.Area.Contains(GetCell(at, 0)) || !_plan.Area.Contains(GetCell(at, far + walk))) {
+                if (!_plan.Owns(GetCell(at, 0)) || !_plan.Owns(GetCell(at, far + walk))) {
                     return false;
                 }
 
                 for (int away = near; away <= far; away++) {
                     Vector2Int cell = GetCell(at, away);
-                    if (!_plan.Area.Contains(cell) || _busy[cell.x, cell.y] || _plan.RoadCells.Contains(cell)) {
+                    if (!_plan.Owns(cell) || _busy[cell.x, cell.y] || _plan.RoadCells.Contains(cell)) {
                         return false;
                     }
                 }
@@ -220,12 +220,12 @@ namespace LevelGeneration {
             }
 
             Vector2 aside = Vector2.Perpendicular(direction) * side, middle = point + aside * (street.Width / 2f + GetVerge(street) / 2f);
-            // Карман не пересекает границу клетки карты: вторую его половину никто бы не нарисовал
+            // Карман целиком на своём куске улицы
             const float under = 3f;
             for (float away = street.Width / 2f - under; away <= street.Width / 2f + GetVerge(street) + under; away++) {
                 Vector2Int cell = Vector2Int.RoundToInt(point + aside * away);
                 bool isVerge = away > street.Width / 2f && away <= street.Width / 2f + GetVerge(street);
-                if (!_plan.Area.Contains(cell) || isVerge && _busy[cell.x, cell.y]) {
+                if (!_plan.Owns(cell) || isVerge && _busy[cell.x, cell.y]) {
                     return false;
                 }
             }

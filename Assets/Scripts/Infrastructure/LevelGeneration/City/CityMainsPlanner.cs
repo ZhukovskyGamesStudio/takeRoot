@@ -29,9 +29,9 @@ namespace LevelGeneration {
             _plan = plan;
             _openCells = openCells;
             _graph = new CityStreetGraph(plan);
-            _buildings = plan.Buildings.GroupBy(b => CityCells.GetCell(b.Area.center)).ToDictionary(g => g.Key, g => g.ToList());
+            _buildings = plan.Buildings.GroupBy(b => UtilityGrid.GetCell(b.Area.center)).ToDictionary(g => g.Key, g => g.ToList());
             bool[] isReached = _graph.FindReach(FindNearestNode(_plan.Center));
-            _nodes = Enumerable.Range(0, _graph.Nodes.Count).Where(n => isReached[n]).GroupBy(n => CityCells.GetCell(_graph.Nodes[n])).ToDictionary(g => g.Key, g => g.ToList());
+            _nodes = Enumerable.Range(0, _graph.Nodes.Count).Where(n => isReached[n]).GroupBy(n => UtilityGrid.GetCell(_graph.Nodes[n])).ToDictionary(g => g.Key, g => g.ToList());
         }
 
         public void Plan() {
@@ -54,10 +54,10 @@ namespace LevelGeneration {
         // 110 кВ приходит из области, и с ТЭЦ ток идёт на ту же подстанцию
         private void AddPowerLines() {
             const float open = 1.5f, built = 2.5f, water = 1.3f, freeShare = 0.45f, insideCost = 8f;
-            Dictionary<Vector2Int, float> town = new RectInt(Vector2Int.zero, _plan.Area.size / CityCells.Size + Vector2Int.one).GetCells().ToDictionary(c => c, GetTownShare);
+            Dictionary<Vector2Int, float> town = new RectInt(Vector2Int.zero, _plan.Area.size / UtilityGrid.Size + Vector2Int.one).GetCells().ToDictionary(c => c, GetTownShare);
             CityFacility plant = Find(FacilityKind.HeatPlant), substation = Find(FacilityKind.Substation);
             CityFieldRouter router = new(_plan, LineClearance, _plan.Buildings.Select(b => b.Area).Concat(_plan.Utilities.Facilities.Where(f => f != plant && f != substation).Select(f => f.Area)), p =>
-                (_openCells.Contains(CityCells.GetCell(p)) ? open : _plan.Ground.Has(p, GroundFlags.Water) ? water : _plan.Ground.GetBlock(p) == BlockKind.Field ? 1f : built) + Mathf.Max(0f, town[CityCells.GetCell(p)] - freeShare) * insideCost);
+                (_openCells.Contains(UtilityGrid.GetCell(p)) ? open : _plan.Ground.Has(p, GroundFlags.Water) ? water : _plan.Ground.GetBlock(p) == BlockKind.Field ? 1f : built) + Mathf.Max(0f, town[UtilityGrid.GetCell(p)] - freeShare) * insideCost);
             const int step = 100, inset = 1;
             List<(Vector2, float)> edges = new();
             for (int x = inset; x < _plan.Area.width; x += step) {
@@ -100,7 +100,7 @@ namespace LevelGeneration {
             const float open = 3f, water = 6f, track = 3f;
             foreach (CityFacility facility in _plan.Utilities.Facilities) {
                 CityFieldRouter router = new(_plan, PipeClearance, _plan.Buildings.Select(b => b.Area).Concat(_plan.Utilities.Facilities.Where(f => f != facility).Select(f => f.Area)), p =>
-                    _openCells.Contains(CityCells.GetCell(p)) ? open : _plan.Ground.Has(p, GroundFlags.Water) ? water : _plan.Ground.Has(p, GroundFlags.Track) ? track : 1f);
+                    _openCells.Contains(UtilityGrid.GetCell(p)) ? open : _plan.Ground.Has(p, GroundFlags.Water) ? water : _plan.Ground.Has(p, GroundFlags.Track) ? track : 1f);
                 List<int> nodes = _nodes.Values.SelectMany(n => n).Where(n => !IsDriveNode(n)).ToList();
                 List<Vector2> points = router.Find(facility.Area.center, nodes.Select(n => (_graph.Nodes[n], 0f)).ToList());
                 int target = points == null ? FindNearestNode(facility.Area.center) : nodes.First(n => _graph.Nodes[n] == points[^1]);
@@ -214,7 +214,7 @@ namespace LevelGeneration {
                 List<Vector2> consumers = buildings.Where(b => IsConsumer(kind, b)).Select(b => b.Area.center).ToList();
                 // Клетку с большим домом на границе снабжают, даже если его середина в соседней
                 if (_openCells.Contains(cell) && consumers.Count == 0) {
-                    consumers = _plan.Buildings.Where(b => b.Area.Overlaps(CityCells.GetArea(cell)) && IsConsumer(kind, b)).Select(b => b.Area.center).ToList();
+                    consumers = _plan.Buildings.Where(b => b.Area.Overlaps(UtilityGrid.GetArea(cell)) && IsConsumer(kind, b)).Select(b => b.Area.center).ToList();
                 }
 
                 if (consumers.Count == 0) {
@@ -241,7 +241,7 @@ namespace LevelGeneration {
 
         private int? FindTarget(NetworkKind kind, Vector2Int cell, List<Vector2> consumers) {
             const float drive = 40f;
-            RectInt area = CityCells.GetArea(cell), inner = new(area.position + Vector2Int.one * CellInset, area.size - 2 * CellInset * Vector2Int.one);
+            RectInt area = UtilityGrid.GetArea(cell), inner = new(area.position + Vector2Int.one * CellInset, area.size - 2 * CellInset * Vector2Int.one);
             List<int> nodes = _nodes.GetValueOrDefault(cell);
             if (kind == NetworkKind.Storm) {
                 nodes = nodes?.Where(IsKerbed).ToList();
@@ -258,7 +258,7 @@ namespace LevelGeneration {
         // Ветка без улицы до свободного места у самого близкого дома
         private int AddSpur(Vector2Int cell, List<Vector2> consumers) {
             const int step = 4;
-            RectInt area = CityCells.GetArea(cell);
+            RectInt area = UtilityGrid.GetArea(cell);
             Vector2 middle = consumers.Aggregate(Vector2.zero, (sum, c) => sum + c) / consumers.Count;
             int from = _nodes.Values.SelectMany(n => n).OrderBy(n => (_graph.Nodes[n] - middle).sqrMagnitude).First();
             Vector2 best = area.center;

@@ -229,19 +229,23 @@ namespace LevelGeneration {
 
         private void DrawGround() {
             GroundTiler tiler = new(_config);
-            SpriteRenderer grass = new GameObject("GrassGround").AddComponent<SpriteRenderer>();
-            grass.transform.SetParent(_root, false);
-            grass.sharedMaterial = _config.TileMaterial;
-            grass.sortingOrder = GrassOrder;
-            tiler.DrawGrass(grass, _grassPainter, _plan.Area);
+            foreach (SpriteRenderer grass in tiler.DrawGrass(_root, _grassPainter, _plan.Area)) {
+                grass.sharedMaterial = _config.TileMaterial;
+                grass.sortingOrder = GrassOrder;
+                Grass.Add(grass);
+            }
+
             // Травинки ниже дорог: бордюр и вытоптанная земля их закрывают
             Tilemap tufts = CreateTilemap("GrassTufts", TilemapType.Grass);
             tufts.GetComponent<TilemapRenderer>().sortingOrder = TuftsOrder;
             tiler.ScatterTufts(tufts, _grassPainter.Tufts);
-            Grass.Add(grass);
             Grass.Add(tufts.GetComponent<TilemapRenderer>());
             _grassPainter.Clear();
-            AddWalkable("Ground", _plan.Area);
+            // За краем загруженных улиц ходить негде
+            foreach (RectInt land in _plan.GetLand()) {
+                AddWalkable("Ground", land);
+            }
+
             Tilemap roads = CreateTilemap("Roads", TilemapType.Floor);
             roads.GetComponent<TilemapRenderer>().sortingOrder = RoadOrder;
             _roadPainter.Paint(roads);

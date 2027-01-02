@@ -89,14 +89,14 @@ namespace LevelGeneration {
             bool isBinRight = street.x < center.x;
             (left, right) = isBinRight ? (left, right + forBin) : (left - forBin, right);
             RectInt front = new(left, area.yMin - depth, right - left + 1, depth);
-            if (front.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c))) {
+            if (front.GetCells().All(c => _plan.Owns(c) && _plan.IsWalkable(c))) {
                 _plan.Pave(new Vector2(left + 0.5f, area.yMin - depth / 2f), new Vector2(right - 0.5f, area.yMin - depth / 2f), Vector2.up, depth / 2f);
                 TryAddBin(new Vector2Int(isBinRight ? area.xMax : area.xMin - 1, area.yMin - 1));
             }
         }
 
         private void TryAddBin(Vector2Int cell) {
-            if (_plan.Area.Contains(cell) && _plan.IsWalkable(cell)) {
+            if (_plan.Owns(cell) && _plan.IsWalkable(cell)) {
                 _plan.AddObject(new FurniturePlan { Type = FurnitureType.StreetBin, Position = cell, View = _random.Next(BinViews) });
             }
         }
@@ -208,7 +208,7 @@ namespace LevelGeneration {
                         float side = isFromRight ? 1f : -1f;
                         Vector2Int cell = new(Mathf.RoundToInt(point.x + side * (drive.Width / 2f + toKerb)), Mathf.RoundToInt(point.y));
                         RectInt under = new(isFromRight ? cell.x - arm : cell.x + 1, cell.y - 1, arm, 3), around = new(cell.x - 1, cell.y - 1, 3, 3);
-                        if (!around.GetCells().Concat(under.GetCells()).All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) || _plan.IsNearTrail(new RectInt(cell, Vector2Int.one), 1)) {
+                        if (!around.GetCells().Concat(under.GetCells()).All(c => _plan.Owns(c) && _plan.IsWalkable(c)) || _plan.IsNearTrail(new RectInt(cell, Vector2Int.one), 1)) {
                             return null;
                         }
 
@@ -221,7 +221,7 @@ namespace LevelGeneration {
         // На полосе между бордюром и тротуаром, не на дорожке и не у чужого проезда
         private bool IsOnLawn(FurniturePlan item, RoadLine road) {
             RectInt area = item.Footprint;
-            return area.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) && item.Drawn.yMax <= _plan.Area.yMax && !_plan.Lots.Any(l => l.Overlaps(area)) && !_plan.IsNearTrail(area, 0) &&
+            return area.GetCells().All(c => _plan.Owns(c) && _plan.IsWalkable(c)) && item.Drawn.yMax <= _plan.Area.yMax && !_plan.Lots.Any(l => l.Overlaps(area)) && !_plan.IsNearTrail(area, 0) &&
                    !_plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, area.center).distance < r.Reach + area.width / 2f) && !_plan.Houses.Any(h => h.Drawn.Overlaps(area)) && !_plan.IsTouchingPavilion(item.Drawn);
         }
 
@@ -283,7 +283,7 @@ namespace LevelGeneration {
             item.Position = Vector2Int.RoundToInt(point + away * (road.Width / 2f + gap + depth / 2f) - (Vector2)size / 2f + Vector2.one / 2f);
             RectInt area = item.Footprint;
             RectInt wide = isAcross ? new RectInt(area.xMin - binGap - 1, area.yMin, area.width + 2 * binGap + 2, area.height) : new RectInt(area.xMin, area.yMin - binGap - 1, area.width, area.height + 2 * binGap + 2);
-            if (!wide.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) || !IsOnLawn(item, road) || _plan.IsNearTrail(wide, 1)) {
+            if (!wide.GetCells().All(c => _plan.Owns(c) && _plan.IsWalkable(c)) || !IsOnLawn(item, road) || _plan.IsNearTrail(wide, 1)) {
                 return false;
             }
 

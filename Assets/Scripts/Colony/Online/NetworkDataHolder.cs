@@ -39,7 +39,7 @@ public class NetworkDataHolder : NetworkBehaviour {
 
     // Только хост
     public void SelectCity(int seed) {
-        SelectRaceData.Cell.Value = SelectRaceNetworkData.NoCell;
+        SelectRaceData.Block.Value = SelectRaceNetworkData.NoBlock;
         SelectRaceData.CitySeed.Value = seed;
     }
 
@@ -69,9 +69,9 @@ public class NetworkDataHolder : NetworkBehaviour {
 
     // seed — на какой город смотрел игрок: пока просьба шла, хост мог открыть другой
     [ServerRpc(RequireOwnership = false)]
-    public void SelectCellServerRpc(int seed, Vector2Int cell) {
+    public void SelectBlockServerRpc(int seed, int block) {
         if (SelectRaceData.CitySeed.Value == seed && !SelectRaceData.IsEntering.Value) {
-            SelectRaceData.Cell.Value = cell;
+            SelectRaceData.Block.Value = block;
         }
     }
 
@@ -88,31 +88,31 @@ public class NetworkDataHolder : NetworkBehaviour {
         return rpc.Receive.SenderClientId == NetworkManager.ServerClientId ? claimed : Instance.MainGameNetworkData.ClientRace.Value;
     }
 
-    // Оба игрока строят город сами, по сети идут только его номер и клетка
+    // Оба игрока строят город сами, по сети идут только его номер и номера кварталов
     [ClientRpc]
-    public void SelectCellClientRpc(int citySeed, Vector2Int cell) {
-        LevelSelection.SelectCell(citySeed, cell);
-        DistrictStorage.Prepare(citySeed, cell);
+    public void SelectBlocksClientRpc(int citySeed, int[] blocks) {
+        LevelSelection.SelectBlocks(citySeed, blocks);
+        DistrictStorage.Prepare(citySeed, blocks);
         if (IsHost) {
             _isPartnerPrepared = false;
         } else {
-            ReportPrepared(citySeed, cell).Forget();
+            ReportPrepared(citySeed, blocks).Forget();
         }
     }
 
     // Постройка города надолго останавливает хост, и недоподключившийся второй игрок за это время отвалился бы.
     // Поэтому сцену открываем, когда планы готовы у обоих
-    public bool AreBothPrepared => _isPartnerPrepared && DistrictStorage.IsPrepared(LevelSelection.CitySeed, LevelSelection.Cell);
+    public bool AreBothPrepared => _isPartnerPrepared && DistrictStorage.IsPrepared(LevelSelection.CitySeed, LevelSelection.Blocks);
 
-    private async UniTask ReportPrepared(int citySeed, Vector2Int cell) {
-        await UniTask.WaitUntil(() => DistrictStorage.IsPrepared(citySeed, cell));
-        ReportPreparedServerRpc(citySeed, cell);
+    private async UniTask ReportPrepared(int citySeed, int[] blocks) {
+        await UniTask.WaitUntil(() => DistrictStorage.IsPrepared(citySeed, blocks));
+        ReportPreparedServerRpc(citySeed, blocks);
     }
 
     [ServerRpc(RequireOwnership = false)]
-    private void ReportPreparedServerRpc(int citySeed, Vector2Int cell) {
-        // Пока второй считал, могли выбрать другую клетку
-        if (citySeed == LevelSelection.CitySeed && cell == LevelSelection.Cell) {
+    private void ReportPreparedServerRpc(int citySeed, int[] blocks) {
+        // Пока второй считал, могли выбрать другой квартал
+        if (citySeed == LevelSelection.CitySeed && blocks.SequenceEqual(LevelSelection.Blocks)) {
             _isPartnerPrepared = true;
         }
     }

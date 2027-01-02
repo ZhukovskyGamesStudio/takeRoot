@@ -16,16 +16,12 @@ namespace LevelGeneration {
 
         public ZebraPlanner(DistrictPlan plan) => _plan = plan;
 
-        public void PlanAll() {
+        public void PlanCrossings() {
             // Сначала большие улицы: у дворового перекрёстка рядом с ними своя зебра уже не нужна
             foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks).OrderByDescending(r => r.Width).ToList()) {
                 List<float> places = new();
                 foreach (RoadLine other in _plan.Roads.Where(r => r != road && r.HasSidewalks).OrderByDescending(r => r.HasMarking).ToList()) {
                     AddAtCrossing(road, other, places);
-                }
-
-                if (!places.Any(p => _plan.Area.Contains(Vector2Int.RoundToInt(CityCurve.GetPoint(road.Points, p).point)))) {
-                    AddLonely(road, places);
                 }
 
                 if (places.Count > 0) {
@@ -35,12 +31,12 @@ namespace LevelGeneration {
         }
 
         // На длинной улице без перекрёстков переход напротив магазина, у въезда во двор или посередине
-        private void AddLonely(RoadLine road, List<float> places) {
-            const float shortest = 100f, toShop = 60f, toJunction = 14f, maxShift = 24f;
-            const int margin = 12;
-            RectInt inner = new(_plan.Area.xMin + margin, _plan.Area.yMin + margin, _plan.Area.width - 2 * margin, _plan.Area.height - 2 * margin);
-            List<float> inside = Enumerable.Range(0, Mathf.FloorToInt(CityCurve.GetLength(road.Points)) + 1).Select(i => (float)i).Where(a => inner.Contains(Vector2Int.RoundToInt(CityCurve.GetPoint(road.Points, a).point))).ToList();
-            if (inside.Count < shortest || IsNarrow(road)) {
+        public void AddLonely(RoadLine road) {
+            const float shortest = 100f, longest = 260f, toShop = 60f, toJunction = 14f, maxShift = 24f;
+            List<float> places = _plan.Zebras.GetValueOrDefault(road) ?? new List<float>();
+            List<float> inside = Enumerable.Range(0, Mathf.FloorToInt(CityCurve.GetLength(road.Points)) + 1).Select(i => (float)i).Where(a => _plan.Owns(Vector2Int.RoundToInt(CityCurve.GetPoint(road.Points, a).point))).ToList();
+            // Если по концам улицы переходы уже есть, третий нужен только на очень длинной
+            if (inside.Count < (places.Count > 0 ? longest : shortest) || IsNarrow(road)) {
                 return;
             }
 
@@ -52,6 +48,7 @@ namespace LevelGeneration {
                     foreach (float along in new[] { target + shift, target - shift }) {
                         if (along >= inside[0] && along <= inside[^1] && TryAdd(road, along)) {
                             places.Add(along);
+                            _plan.Zebras[road] = places;
                             return;
                         }
                     }
@@ -124,8 +121,8 @@ namespace LevelGeneration {
 
         private bool TryAdd(RoadLine road, float along) {
             (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
-            if (!_plan.Area.Contains(Vector2Int.RoundToInt(point))) {
-                return true;
+            if (!_plan.Owns(Vector2Int.RoundToInt(point))) {
+                return false;
             }
 
             Vector2 normal = Vector2.Perpendicular(direction);

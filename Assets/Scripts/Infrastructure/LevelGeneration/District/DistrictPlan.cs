@@ -11,7 +11,13 @@ namespace LevelGeneration {
         // Обрубок забора короче этого не ставится
         public const int ShortestFence = 3;
 
+        // Всегда от нуля. Origin — с какой клетки города начинается план
         public RectInt Area;
+        public Vector2Int Origin;
+
+        // Чья каждая клетка плана, номера из CityPieces.Draw. Пусто — всё своё
+        private int[] _owners;
+        private HashSet<int> _own, _near;
         public readonly List<RoadLine> Roads = new();
 
         // Где вдоль улицы лежат зебры
@@ -82,11 +88,75 @@ namespace LevelGeneration {
 
         private readonly HashSet<Vector2Int> _built = new(), _occupied = new();
 
+        // near — готовые соседи: их вещи в плане уже стоят, поэтому копать и тянуть провода можно и через них
+        public void SetOwners(int[] owners, IEnumerable<int> own, IEnumerable<int> near) => (_owners, _own, _near) = (owners, own.ToHashSet(), near.ToHashSet());
+
+        public bool IsKnown(Vector2Int cell) => Area.Contains(cell) && (_owners == null || _owners[cell.y * Area.width + cell.x] is var owner && (_own.Contains(owner) || _near.Contains(owner)));
+
+        // Стоит ли клетка на земле тех кусков, ради которых план строят. На чужую ничего не ставят, но ходить по ней можно
+        public bool Owns(Vector2Int cell) => Area.Contains(cell) && (_owners == null || _own.Contains(_owners[cell.y * Area.width + cell.x]));
+
+        // Кусок сплошной, поэтому хватает края
+        public bool OwnsEdge(RectInt area) {
+            return Enumerable.Range(area.xMin, area.width).All(x => Owns(new Vector2Int(x, area.yMin)) && Owns(new Vector2Int(x, area.yMax - 1))) && Enumerable.Range(area.yMin, area.height).All(y => Owns(new Vector2Int(area.xMin, y)) && Owns(new Vector2Int(area.xMax - 1, y)));
+        }
+
+        // Из метров города в клетки плана
+        public Vector2 ToLocal(Vector2 point) => point * CityCells.TilesPerMeter - Origin;
+
         public void AddHouse(PlacedHouse house) {
             Houses.Add(house);
             foreach (Vector2Int cell in house.Plan.Rooms.SelectMany(r => r.Cells).Concat(house.Plan.Walls).Concat(house.Plan.Passages.SelectMany(p => p.Area.GetCells()))) {
                 _built.Add(cell + house.Position);
             }
+        }
+
+        // Вся своя земля, сложенная из прямоугольников
+        public List<RectInt> GetLand() {
+            List<RectInt> land = new();
+            Dictionary<(int from, int to), int> previous = new();
+            for (int y = Area.yMin; y < Area.yMax; y++) {
+                Dictionary<(int from, int to), int> current = new();
+                for (int x = Area.xMin; x < Area.xMax; x++) {
+                    if (!Owns(new Vector2Int(x, y))) {
+                        continue;
+                    }
+
+                    int from = x;
+                    while (x + 1 < Area.xMax && Owns(new Vector2Int(x + 1, y))) {
+                        x++;
+                    }
+
+                    // Такая же полоса рядом ниже: прямоугольник растёт вверх
+                    if (previous.TryGetValue((from, x), out int index)) {
+                        land[index] = new RectInt(land[index].position, land[index].size + Vector2Int.up);
+                    } else {
+                        index = land.Count;
+                        land.Add(new RectInt(from, y, x + 1 - from, 1));
+                    }
+
+                    current[(from, x)] = index;
+                }
+
+                previous = current;
+            }
+
+            return land;
+        }
+
+        // Здесь улица уходит за край карты
+        public bool IsExit(Vector2Int cell) {
+            const int width = 4;
+            return Owns(cell) && RoadCells.Contains(cell) && new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right }.Select(s => cell + s * width).Any(c => !Area.Contains(c) || !Owns(c) && RoadCells.Contains(c));
+        }
+
+        // Карта собрана: за её краем ничего не посадить и не поставить
+        public void CloseUnknown() => _built.UnionWith(Area.GetCells().Where(c => !Owns(c)));
+
+        // Дом соседнего куска: комнат у него здесь нет, он только занимает место
+        public void AddStub(PlacedHouse house) {
+            Houses.Add(house);
+            _built.UnionWith(house.Area.GetCells().Where(Area.Contains));
         }
 
         public void AddApron(ApronPlan apron) {
@@ -154,11 +224,15 @@ namespace LevelGeneration {
         }
 
         public void RemoveObjects(System.Func<FurniturePlan, bool> isExtra) {
-            foreach (FurniturePlan item in Objects.Where(isExtra).ToList()) {
+            // Готовое на соседних кусках не трогают
+            foreach (FurniturePlan item in Objects.Where(o => o.Id == 0 && isExtra(o)).ToList()) {
                 Objects.Remove(item);
                 _occupied.ExceptWith(item.Footprint.GetCells());
             }
         }
+
+        // Столб за домом торчал бы из-за крыши одной верхушкой
+        public bool IsPoleBehindRoof(FurniturePlan item) => item.Type is FurnitureType.PowerPole or FurnitureType.Lamppost or FurnitureType.TallLamp && Houses.Any(h => item.Position.y >= h.Area.yMax && h.Drawn.Contains(item.Position));
 
         // Через ограду школы и детского сада соседи не ходят: там вытоптано только своё (isBehindHedge)
         public void AddWorn(Vector2 from, Vector2 to, float radius, bool isBehindHedge = false) {
@@ -194,7 +268,10 @@ namespace LevelGeneration {
 
         public bool IsBuilt(Vector2Int cell) => _built.Contains(cell) || RoadCells.Contains(cell) || Paths.Contains(cell) || Passes.Contains(cell) || ApronCells.Contains(cell);
 
-        public bool IsFree(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
+        // Ничем не занято, хоть и на чужой земле: сюда можно протянуть дорожку
+        public bool IsOpen(Vector2Int cell) => Area.Contains(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
+
+        public bool IsFree(Vector2Int cell) => Owns(cell) && !IsBuilt(cell) && !_occupied.Contains(cell);
 
         public bool IsFree(RectInt area) => area.GetCells().All(IsFree);
 
@@ -377,11 +454,22 @@ namespace LevelGeneration {
         public bool IsLane;
         public string Name;
 
+        // Какая это улица или проезд города. Пусто, если дорогу проложил сам кусок
+        public CityStreet Street;
+        public CityDrive Drive;
+
+        // Трещины и заплаты улицы не зависят от того, какой её кусок загружен: номер узора и сколько отрезано от её начала
+        public const int PatternPeriod = 360;
+        public int Pattern;
+        public int Skipped;
+
         public const float ShoulderWidth = 0.7f;
 
         // Газон между бордюром и тротуаром и сам тротуар
         private const float LawnWidth = 3f, SidewalkWidth = 4f;
         public float Lawn = LawnWidth, Sidewalk = SidewalkWidth;
+
+        public RoadLine Clone() => (RoadLine)MemberwiseClone();
 
         public bool IsPaved => HasSidewalks || IsDrive || IsRough;
 
@@ -455,6 +543,9 @@ namespace LevelGeneration {
 
         public HousePlan Plan;
         public Vector2Int Position;
+
+        // Как у FurniturePlan
+        public int Id;
 
         // С какой стороны от дома его улица
         public Side Street;

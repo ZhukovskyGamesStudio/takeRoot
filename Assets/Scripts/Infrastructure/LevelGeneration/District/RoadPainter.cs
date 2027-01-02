@@ -213,6 +213,12 @@ namespace LevelGeneration {
 
         private (Vector2Int[] cells, Color32[][] pictures) PaintCells() {
             new ApronPlanner(_plan).FindJoined();
+            // У проезда своего номера нет, его узор зависит от места в городе
+            foreach (RoadLine road in _plan.Roads.Where(r => r.Pattern == 0)) {
+                Vector2Int start = Vector2Int.RoundToInt(road.Points[0]) + _plan.Origin;
+                road.Pattern = 10000 + (start.x * 7919 + start.y) % 90000;
+            }
+
             FindSegments();
             for (int i = 0; i < _plan.Roads.Count; i++) {
                 if (_plan.Zebras.TryGetValue(_plan.Roads[i], out List<float> places)) {
@@ -261,6 +267,7 @@ namespace LevelGeneration {
             }
 
             FindCracks();
+            touched.RemoveWhere(c => !_plan.Owns(c));
             Vector2Int[] cells = touched.ToArray();
             Color32[][] pictures = new Color32[cells.Length][];
             Parallel.For(0, cells.Length, i => pictures[i] = walls.Contains(cells[i]) ? PaintUnderWall(cells[i]) : PaintCell(cells[i]));
@@ -329,23 +336,24 @@ namespace LevelGeneration {
             for (int road = 0; road < _plan.Roads.Count; road++) {
                 RoadLine line = _plan.Roads[road];
                 int count = line.IsPaved ? Mathf.CeilToInt(CityCurve.GetLength(line.Points) / PatchStep) : 0;
+                int shift = Mathf.RoundToInt(line.Skipped / PatchStep);
                 for (int part = 0; part < count; part++) {
-                    if (GetHash(part, road, 0) >= PatchChance) {
+                    if (GetHash(part + shift, line.Pattern, 0) >= PatchChance) {
                         continue;
                     }
 
                     // Залитая яма, раскоп поперёк дороги, новая полоса или просто кусок побольше
-                    float kind = GetHash(part, road, 5), long01 = GetHash(part, road, 1), wide01 = GetHash(part, road, 2);
+                    float kind = GetHash(part + shift, line.Pattern, 5), long01 = GetHash(part + shift, line.Pattern, 1), wide01 = GetHash(part + shift, line.Pattern, 2);
                     (float length, float width) = kind < 0.4f ? (0.8f + long01, 0.7f + 0.8f * wide01)
                         : kind < 0.6f ? (1.2f + 0.9f * long01, line.Width)
                         : kind < 0.78f ? (5f + 3.5f * long01, line.Width / 2f)
                         : (2f + 2.5f * long01, 1.4f + 1.4f * wide01);
-                    float spare = line.Width - width, middle = spare < 0.1f ? 0f : (GetHash(part, road, 3) - 0.5f) * (spare - 1f);
+                    float spare = line.Width - width, middle = spare < 0.1f ? 0f : (GetHash(part + shift, line.Pattern, 3) - 0.5f) * (spare - 1f);
                     if (kind is >= 0.6f and < 0.78f) {
-                        middle = GetHash(part, road, 3) < 0.5f ? -width / 2f : width / 2f;
+                        middle = GetHash(part + shift, line.Pattern, 3) < 0.5f ? -width / 2f : width / 2f;
                     }
 
-                    float start = (part + GetHash(part, road, 4)) * PatchStep - GetHash(part, road, 4) * length;
+                    float start = (part + GetHash(part + shift, line.Pattern, 4)) * PatchStep - GetHash(part + shift, line.Pattern, 4) * length;
                     Rect patch = new(start, middle - width / 2f, length, width);
                     if (IsOnStraightRoad(road, patch)) {
                         _patches.Add((road, part), patch);
@@ -1049,7 +1057,7 @@ namespace LevelGeneration {
                 float side = road.Side * road.Aside;
                 float toEdge = Mathf.Min(Mathf.Min(road.Along - patch.xMin, patch.xMax - road.Along), Mathf.Min(side - patch.yMin, patch.yMax - side));
                 if (toEdge > 0f) {
-                    return toEdge < Pixel * 1.5f ? PatchEdge : Patches[(int)(GetHash(Mathf.FloorToInt(road.Along / PatchStep), road.Road, 6) * Patches.Length)];
+                    return toEdge < Pixel * 1.5f ? PatchEdge : Patches[(int)(GetHash(Mathf.FloorToInt((road.Along + road.Line.Skipped) / PatchStep), road.Line.Pattern, 6) * Patches.Length)];
                 }
             }
 
@@ -1096,7 +1104,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                Crack crack = isKnown ? cracks[part + CrackMargin] : GetCrack(part, road.Road, road.Line.Width / 2f);
+                Crack crack = isKnown ? cracks[part + CrackMargin] : GetCrack(part, road.Line);
                 if (Mathf.Abs(road.Along - crack.Start) > maxReach) {
                     continue;
                 }
@@ -1119,15 +1127,17 @@ namespace LevelGeneration {
                 RoadLine line = _plan.Roads[road];
                 _cracks[road] = new Crack[Mathf.CeilToInt(CityCurve.GetLength(line.Points) / CrackStep) + 2 * CrackMargin];
                 for (int i = 0; i < _cracks[road].Length; i++) {
-                    _cracks[road][i] = GetCrack(i - CrackMargin, road, line.Width / 2f);
+                    _cracks[road][i] = GetCrack(i - CrackMargin, line);
                 }
             }
         }
 
-        private static Crack GetCrack(int part, int road, float half) {
+        private static Crack GetCrack(int part, RoadLine line) {
             const int salt = 10;
-            float Hash(int number) => GetHash(part, road, salt + number);
-            Crack crack = new() { Seed = part * 31 + road, HasBranch = Hash(6) < 0.45f, Length = Mathf.Lerp(2f, 5f, Hash(0)), Slope = Mathf.Lerp(-0.9f, 0.9f, Hash(1)) };
+            float half = line.Width / 2f;
+            int number = part + Mathf.RoundToInt(line.Skipped / CrackStep);
+            float Hash(int kind) => GetHash(number, line.Pattern, salt + kind);
+            Crack crack = new() { Seed = number * 31 + line.Pattern, HasBranch = Hash(6) < 0.45f, Length = Mathf.Lerp(2f, 5f, Hash(0)), Slope = Mathf.Lerp(-0.9f, 0.9f, Hash(1)) };
             crack.Start = (part + Mathf.Lerp(0.1f, 0.9f, Hash(4))) * CrackStep;
             // Половина трещин идёт от бордюра
             crack.From = Hash(2) < 0.5f ? Hash(3) < 0.5f ? -half : half - crack.Length : Mathf.Lerp(-half, half - crack.Length, Hash(3));
@@ -1346,16 +1356,17 @@ namespace LevelGeneration {
             const int salt = 30;
             // Наклон и излом уводят трещину вдоль тротуара не дальше чем на это
             float reach = road.Line.Sidewalk * 0.25f + 0.3f;
-            int middle = Mathf.FloorToInt(road.Along / PavementCrackStep), sideNumber = road.Road * 2 + (road.Side > 0f ? 1 : 0);
+            int middle = Mathf.FloorToInt(road.Along / PavementCrackStep), sideNumber = road.Line.Pattern * 2 + (road.Side > 0f ? 1 : 0);
+            int shift = Mathf.RoundToInt(road.Line.Skipped / PavementCrackStep);
             for (int part = middle - 1; part <= middle + 1; part++) {
-                float start = (part + GetHash(part, sideNumber, salt) * 0.7f) * PavementCrackStep;
+                float start = (part + GetHash(part + shift, sideNumber, salt) * 0.7f) * PavementCrackStep;
                 if (Mathf.Abs(road.Along - start) > reach) {
                     continue;
                 }
 
-                float length = GetHash(part, sideNumber, salt + 1) < 0.33f ? road.Line.Sidewalk * 0.6f : road.Line.Sidewalk;
-                float slope = (GetHash(part, sideNumber, salt + 2) - 0.5f) * 0.5f;
-                if (IsOnCrack(road.Along - start, road.Edge - road.Line.Lawn, length, slope, part * 31 + sideNumber + 500)) {
+                float length = GetHash(part + shift, sideNumber, salt + 1) < 0.33f ? road.Line.Sidewalk * 0.6f : road.Line.Sidewalk;
+                float slope = (GetHash(part + shift, sideNumber, salt + 2) - 0.5f) * 0.5f;
+                if (IsOnCrack(road.Along - start, road.Edge - road.Line.Lawn, length, slope, (part + shift) * 31 + sideNumber + 500)) {
                     return true;
                 }
             }

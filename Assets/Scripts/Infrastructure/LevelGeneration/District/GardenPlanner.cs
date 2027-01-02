@@ -43,7 +43,7 @@ namespace LevelGeneration {
                     return cell + way * under;
                 }
 
-                if (!_plan.IsFree(cell) || !_plan.IsFree(cell + side) || !_plan.IsFree(cell - side) || _plan.Houses.Any(h => h.Drawn.Contains(cell) || h.Grounds.Contains(cell))) {
+                if (!_plan.IsOpen(cell) || !_plan.IsOpen(cell + side) || !_plan.IsOpen(cell - side) || _plan.Houses.Any(h => h.Drawn.Contains(cell) || h.Grounds.Contains(cell))) {
                     break;
                 }
             }

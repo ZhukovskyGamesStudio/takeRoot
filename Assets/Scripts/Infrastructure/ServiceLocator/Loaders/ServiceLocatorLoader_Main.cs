@@ -144,15 +144,15 @@ public class ServiceLocatorLoader_Main {
 
     // null — играем на нарисованной карте города
     private DistrictBuilder BuildDistrict() {
-        if (LevelSelection.Type != LevelType.CityCell) {
+        if (LevelSelection.Type != LevelType.CityBlocks) {
             LevelBounds.SetDrawn();
             return null;
         }
 
         int seed = LevelSelection.CitySeed;
-        Vector2Int cell = LevelSelection.Cell;
-        Debug.Log($"City seed: {seed}, cell: {cell.x} {cell.y}");
-        PreparedDistrict prepared = DistrictStorage.Take(seed, cell);
+        int[] blocks = LevelSelection.Blocks;
+        Debug.Log($"City seed: {seed}, blocks: {string.Join(" ", blocks)}");
+        PreparedDistrict prepared = DistrictStorage.Take(seed, blocks);
         DistrictPlan plan = prepared.Plan;
         LevelBounds.SetGenerated(plan.Area, plan.Houses.Max(h => h.Plan.AllStoreys.Count()), plan.Houses.Any(h => h.Plan.Basement != null));
         DistrictBuilder district = new(_services.Single<IConfigsProvider>().Get<LevelGenerationConfig>(), _services.Single<IConfigsProvider>().Get<Survival.LootConfig>(), prepared);

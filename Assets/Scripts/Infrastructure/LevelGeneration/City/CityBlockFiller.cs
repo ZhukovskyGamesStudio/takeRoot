@@ -9,34 +9,18 @@ namespace LevelGeneration {
     public class CityBlockFiller {
         private const GroundFlags Blockers = GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Street | GroundFlags.Reserved | GroundFlags.Building;
 
-        // Секция — подъезд с четырьмя квартирами на этаже
-        private const int SectionLength = 18, FlatsOnStorey = 4;
-        private const float ResidentsPerFlat = 1.5f;
-        private const int PeoplePerSchool = 2700, PeoplePerKindergarten = 1800;
         private const int MinSchools = 8;
-        private static readonly Vector2Int SchoolPlot = new(104, 88), KindergartenPlot = new(72, 60);
+        private static readonly Vector2Int SchoolPlot = new(104, 88), ShopSize = new(12, 10);
         private const float StopsDistance = 420f;
-
-        // В Жуковском супермаркет приходится на две тысячи жителей
-        private const float SupermarketHectares = 9.5f, SupermarketDistance = 190f;
 
         // Улица почти ровно вдоль стены
         private const float MinFacing = 0.95f;
 
-        // Проезд посередине, по сторонам от него машины
-        private static readonly Vector2Int BigParkingLot = new(36, 18);
-
         private static readonly string[] Factories = { "Механический завод", "Хлебозавод", "Молокозавод", "Автобаза", "Нефтебаза", "Кирпичный завод", "Мебельная фабрика", "Овощебаза", "Швейная фабрика", "Лесопилка" };
-
-        private static readonly (BuildingKind kind, string name)[] CentralOffices = {
-            (BuildingKind.Police, "Полиция"), (BuildingKind.Office, "Сбербанк"), (BuildingKind.Office, "Районный суд"), (BuildingKind.Office, "Краеведческий музей"), (BuildingKind.Office, "Библиотека"),
-            (BuildingKind.Clinic, "Детская поликлиника"), (BuildingKind.FireStation, "Пожарная часть"), (BuildingKind.Office, "Редакция газеты"), (BuildingKind.Office, "Военкомат"), (BuildingKind.Shop, "Аптека")
-        };
 
         private readonly Random _random;
         private readonly CityPlan _plan;
-        private readonly Queue<(BuildingKind kind, string name)> _offices = new(CentralOffices);
-        private int _schools, _kindergartens, _apartmentPeople, _privateRegions;
+        private int _schools, _privateRegions;
 
         public CityBlockFiller(Random random, CityPlan plan) {
             _random = random;
@@ -154,22 +138,9 @@ namespace LevelGeneration {
         }
 
         public void FillGarages(RectInt area) {
+            const int box = 4;
             for (int y = area.yMin + 2; y + 6 <= area.yMax; y += 14) {
-                AddGarages(new RectInt(area.xMin + 2, y, area.width - 4, 6));
-            }
-        }
-
-        // Ряд на границе клеток карты прерван проходом, а лежащий на ней поперёк чуть отодвинут
-        private void AddGarages(RectInt row) {
-            const int box = 4, fewest = 3, maxMove = 4;
-            int shift = CityCellFitter.GetShift(row, CityCells.GetOverhang(1)).y;
-            if (Mathf.Abs(shift) > maxMove) {
-                return;
-            }
-
-            row.y += shift;
-            foreach (RectInt part in CityCellFitter.Split(row, box, 0, fewest)) {
-                Add(BuildingKind.Garage, part.xMin, part.yMin, part.width, part.height);
+                Add(BuildingKind.Garage, area.xMin + 2, y, (area.width - 4) / box * box, 6);
             }
         }
 
@@ -197,111 +168,18 @@ namespace LevelGeneration {
             }
         }
 
-        // Место под школу, сад и магазин отводится до домов
-        public void FillApartments(CityRegion region, BlockKind block, string name) {
-            _plan.Ground.SetBlock(region, block);
-            if (name != null) {
-                AddPlace(region.Center, block, name);
-            }
-
-            AddPublicPlots(region);
-            int drives = _plan.Drives.Count;
-            foreach (CourtHouse house in new CityCourtPlanner(_random, _plan, region, block, () => ChooseStoreys(block)).Plan()) {
-                AddHouse(house, block);
-            }
-
-            RectInt bounds = GetBounds(region);
-            for (int i = 0; i < region.Hectares; i++) {
-                TryPackTransformer(bounds, region.Id);
-            }
-
-            new CityLotPlanner(_random, _plan, region, _plan.Drives.Skip(drives).ToList()).Fill();
-        }
-
-        private int ChooseStoreys(BlockKind block) => block switch {
-            BlockKind.OldCenter => PickStoreys((2, 20), (3, 20), (4, 18), (5, 14), (9, 28)),
-            BlockKind.LowRise => PickStoreys((2, 50), (3, 20), (4, 10), (5, 20)),
-            BlockKind.Panel => PickStoreys((9, 90), (5, 10)),
-            _ => PickStoreys((9, 95), (5, 2), (4, 3))
-        };
-
-        private int PickStoreys(params (int storeys, int weight)[] variants) {
-            int roll = _random.Range(0, variants.Sum(v => v.weight) - 1);
-            foreach ((int storeys, int weight) in variants) {
-                if (roll < weight) {
-                    return storeys;
-                }
-
-                roll -= weight;
-            }
-
-            return variants[0].storeys;
-        }
-
-        private void AddHouse(CourtHouse house, BlockKind block) {
-            (RectInt area, int storeys) = (house.Area, house.Storeys);
-            if (block == BlockKind.OldCenter && _offices.Count > 0 && storeys < 5 && _random.Chance(0.2f)) {
-                (BuildingKind office, string name) = _offices.Dequeue();
-                Add(office, area.xMin, area.yMin, area.width, area.height, 2, name);
-                return;
-            }
-
-            int sections = Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(area.width, area.height) / (float)SectionLength));
-            int residents = Mathf.RoundToInt(sections * storeys * FlatsOnStorey * ResidentsPerFlat);
-            _apartmentPeople += residents;
-            CityBuilding building = Add(storeys >= 9 ? BuildingKind.PanelHouse : storeys == 5 ? BuildingKind.Khrushchevka : BuildingKind.LowRise, area.xMin, area.yMin, area.width, area.height, storeys);
-            building.Residents = residents;
-            building.Yard = house.Yard;
-            building.Style = house.Style;
-            building.HasShop = house.IsAtStreet ? _random.Chance(block == BlockKind.OldCenter ? 0.7f : 0.4f) : house.Yard.HasValue && _random.Chance(0.1f);
-        }
-
-        private void AddPublicPlots(CityRegion region) {
-            if (_kindergartens * PeoplePerKindergarten <= _apartmentPeople && TryAddPublic(region, KindergartenPlot, BuildingKind.Kindergarten, BlockKind.Kindergarten, KindergartenGenerator.Size, 2, "Детский сад")) {
-                _kindergartens++;
-            }
-
-            if (_schools * PeoplePerSchool <= _apartmentPeople) {
-                AddSchool(region);
-            }
-
-            for (float left = region.Hectares; left > SupermarketHectares / 2f; left -= SupermarketHectares) {
-                AddSupermarket(region);
-            }
-        }
-
-        // Здание в глубине участка, перед ним стоянка, а сразу за ней улица
-        private void AddSupermarket(CityRegion region) {
-            const int behind = 7, walkway = 7, toStreet = 18;
-            Vector2Int size = UtilityBuildingGenerator.SupermarketSize / CityCells.TilesPerMeter, plot = new(BigParkingLot.x + 6, behind + size.y + walkway + BigParkingLot.y + 3);
-            bool IsAtStreet(RectInt place) => Enumerable.Range(1, toStreet).Any(i => _plan.Ground.Has(new Vector2(place.center.x, place.yMin - i), GroundFlags.Street));
-            bool IsFarFromOthers(RectInt place) => _plan.Buildings.All(b => b.Kind != BuildingKind.Supermarket || Vector2.Distance(b.Area.center, place.center) > SupermarketDistance);
-            if (FindPlace(plot, region.Center, 330f, region.Id, true, p => CityCells.IsInOneCell(p) && IsAtStreet(p) && IsFarFromOthers(p)) is not { } found) {
-                return;
-            }
-
-            Reserve(found, BlockKind.Supermarket, null);
-            Add(BuildingKind.Supermarket, found.xMin + (found.width - size.x) / 2, found.yMax - behind - size.y, size.x, size.y, 1, "Супермаркет");
-            Add(BuildingKind.Parking, found.xMin + (found.width - BigParkingLot.x) / 2, found.yMin + 3, BigParkingLot.x, BigParkingLot.y);
-        }
-
         private void AddSchool(CityRegion region) {
             if (TryAddPublic(region, SchoolPlot, BuildingKind.School, BlockKind.School, SchoolGenerator.Size, 3, $"Школа № {_schools + 1}")) {
                 _schools++;
             }
         }
 
-        // Здание у дальнего края участка и целиком в одной клетке города, а если получится, то и весь участок
+        // Здание у дальнего края участка
         private bool TryAddPublic(CityRegion region, Vector2Int plotSize, BuildingKind kind, BlockKind block, Vector2Int tiles, int storeys, string name) {
-            const int behind = 5, front = 24;
+            const int behind = 5;
             Vector2Int size = new(Mathf.CeilToInt(tiles.x / (float)CityCells.TilesPerMeter), Mathf.CeilToInt(tiles.y / (float)CityCells.TilesPerMeter));
             RectInt GetBuilding(RectInt plot) => new(plot.xMin + (plot.width - size.x) / 2, plot.yMax - behind - size.y, size.x, size.y);
-            bool IsBuildingInCell(RectInt plot) {
-                RectInt building = GetBuilding(plot);
-                return CityCells.IsInOneCell(new RectInt(building.xMin - behind, building.yMin - front, building.width + 2 * behind, building.height + front + CityCells.GetOverhang(storeys)));
-            }
-
-            RectInt? place = FindPlace(plotSize, region.Center, 330f, region.Id, true, p => CityCells.IsInOneCell(p) && IsBuildingInCell(p)) ?? FindPlace(plotSize, region.Center, 330f, region.Id, true, IsBuildingInCell);
+            RectInt? place = FindPlace(plotSize, region.Center, 330f, region.Id);
             if (place is not { } found) {
                 return false;
             }
@@ -319,7 +197,7 @@ namespace LevelGeneration {
             }
         }
 
-        // Там, где кончаются многоэтажки, частные дома начинаются не сразу: вперемешку стоят малоэтажки, магазины и гаражи
+        // Там, где кончаются многоэтажки, частные дома начинаются не сразу: вперемешку стоят магазины и гаражи
         private void FillBorder(CityRegion region, List<CityStreet> streets) {
             const float step = 21f, chance = 0.6f, minReach = 45f, maxReach = 110f, toWalk = 8f, toRoad = 6f, shopDistance = 90f;
             foreach (CityStreet street in streets.Where(s => s.Kind != StreetKind.Main && !s.IsDirt)) {
@@ -336,45 +214,20 @@ namespace LevelGeneration {
                         int roll = _random.Range(0, 9);
                         // Двери и ворота всегда к нам, поэтому лицом к улице встаёт только то, что над ней
                         if (normal.y > MinFacing && roll < 3) {
-                            RectInt shop = GetPlaceAlong(point, normal, street.Width, CityLotPlanner.ShopSize, setback);
-                            if (IsWhole(shop, 1, region) && !_plan.Buildings.Any(b => b.Kind is BuildingKind.Shop or BuildingKind.Supermarket && Vector2.Distance(b.Area.center, shop.center) < shopDistance)) {
+                            RectInt shop = GetPlaceAlong(point, normal, street.Width, ShopSize, setback);
+                            if (IsFree(shop, 4, region.Id) && !_plan.Buildings.Any(b => b.Kind is BuildingKind.Shop or BuildingKind.Supermarket && Vector2.Distance(b.Area.center, shop.center) < shopDistance)) {
                                 Add(BuildingKind.Shop, shop.xMin, shop.yMin, shop.width, shop.height, 1, "Продукты");
                             }
                         } else if (normal.y > MinFacing && roll < 6 && street.IsRural) {
                             RectInt garages = GetPlaceAlong(point, normal, street.Width, new Vector2Int(_random.Range(6, 10) * 4, 6), 3f);
-                            if (IsWhole(garages, 1, region)) {
+                            if (IsFree(garages, 4, region.Id)) {
                                 Add(BuildingKind.Garage, garages.xMin, garages.yMin, garages.width, garages.height);
                             }
-                        } else {
-                            AddBorderHouse(region, point, normal, street.Width, setback);
                         }
                     }
                 }
             }
         }
-
-        private void AddBorderHouse(CityRegion region, Vector2 point, Vector2 normal, float streetWidth, float setback) {
-            const int unit = 17, endOnUnit = 25, depth = 14, styles = 60;
-            bool isEndOn = Mathf.Abs(normal.x) > MinFacing;
-            if (!isEndOn && normal.y < MinFacing) {
-                return;
-            }
-
-            int storeys = _random.Chance(0.7f) ? 2 : 3;
-            Vector2Int size = isEndOn ? new Vector2Int(depth, endOnUnit * _random.Range(1, 2) + 1) : new Vector2Int(unit * _random.Range(2, 3) + 1, depth);
-            RectInt area = GetPlaceAlong(point, normal, streetWidth, size, setback);
-            if (IsWhole(area, storeys, region)) {
-                AddHouse(new CourtHouse { Area = area, Storeys = storeys, Style = _random.Range(0, styles - 1), Yard = !isEndOn ? null : normal.x > 0f ? Side.West : Side.East, IsAtStreet = true }, BlockKind.LowRise);
-            }
-        }
-
-        // Крыша малоэтажки нарисована поверх земли за ней: крыльцо частного дома туда не ставят
-        private bool IsBehindBorderHouse(RectInt area) {
-            const int porch = 5;
-            return _plan.Buildings.Any(b => CityCells.IsApartments(b) && new RectInt(b.Area.xMin, b.Area.yMin, b.Area.width, b.Area.height + CityCells.GetOverhang(b.Storeys) + porch).Overlaps(area));
-        }
-
-        private bool IsWhole(RectInt area, int storeys, CityRegion region) => IsFree(area, 4, region.Id) && CityCells.IsInOneCell(new RectInt(area.xMin - 2, area.yMin - 2, area.width + 4, area.height + 4 + CityCells.GetOverhang(storeys)));
 
         private bool IsBesideApartments(Vector2 point, float reach) => Enumerable.Range(0, 16).Any(i => {
             float angle = i / 2 * 0.785f, distance = i % 2 == 0 ? reach : reach / 2f;
@@ -398,12 +251,8 @@ namespace LevelGeneration {
                         (Vector2 point, Vector2 direction) = CityCurve.GetPoint(street.Points, along);
                         Vector2 normal = Vector2.Perpendicular(direction) * side;
                         RectInt area = GetPlaceAlong(point, normal, street.Width, new Vector2Int(_random.Range(8, 13), _random.Range(8, 12)), _random.Range(5f, 12f));
-                        // Участок на границе клеток карты: дом отходит от неё в глубину или вбок
-                        const int maxMove = 9;
                         bool isHigh = _random.Chance(0.12f);
-                        Vector2Int shift = CityCellFitter.GetShift(area, CityCells.GetOverhang(isHigh ? 2 : 1));
-                        area.position += shift;
-                        if (Mathf.Max(Mathf.Abs(shift.x), Mathf.Abs(shift.y)) > maxMove || !IsFree(area, 4, region.Id) || IsBehindBorderHouse(area)) {
+                        if (!IsFree(area, 4, region.Id)) {
                             continue;
                         }
 
@@ -415,7 +264,7 @@ namespace LevelGeneration {
                         CityBuilding house = Add(BuildingKind.PrivateHouse, area.xMin, area.yMin, area.width, area.height, isHigh ? 2 : 1);
                         house.Residents = _random.Range(1, 3);
                         RectInt shed = GetPlaceAlong(point + direction * _random.Range(-6f, 6f), normal, street.Width, new Vector2Int(6, 5), 26f);
-                        if (_random.Chance(0.8f) && IsFree(shed, 2, region.Id) && CityCells.IsInOneCell(shed) && CityCells.GetCell(shed.center) == CityCells.GetCell(area.center)) {
+                        if (_random.Chance(0.8f) && IsFree(shed, 2, region.Id)) {
                             Add(BuildingKind.Shed, shed.xMin, shed.yMin, shed.width, shed.height);
                         }
                     }
@@ -498,17 +347,6 @@ namespace LevelGeneration {
             RectInt? place = FindRandomPlace(area, size, Vector2Int.one * gap, region);
             if (place.HasValue) {
                 Add(kind, place.Value.xMin, place.Value.yMin, size.x, size.y, storeys);
-            }
-        }
-
-        // Одна будка питает весь двор
-        private void TryPackTransformer(RectInt area, int region) {
-            const float distance = 80f;
-            const int toDrive = 9;
-            RectInt? place = FindRandomPlace(area, new Vector2Int(6, 6), Vector2Int.one * 4, region);
-            // Электрики подъезжают к самым дверям
-            if (place is { } found && Enumerable.Range(1, toDrive).Any(i => _plan.Ground.Has(new Vector2(found.center.x, found.yMin - i), GroundFlags.Street)) && !_plan.Buildings.Any(b => b.Kind == BuildingKind.Transformer && Vector2.Distance(b.Area.center, found.center) < distance)) {
-                Add(BuildingKind.Transformer, found.xMin, found.yMin, found.width, found.height);
             }
         }
 

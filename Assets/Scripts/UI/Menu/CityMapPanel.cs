@@ -10,15 +10,13 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Карта города в меню: по ней выбирают клетку, в которую войти
+// Карта города в меню: по ней выбирают квартал, в который войти
 public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHandler, IScrollHandler {
     private const int MetersPerPixel = 5;
-    private const int CellPixels = CityCells.Size / MetersPerPixel;
     private const float MaxZoom = 3f;
 
     // Куда войти пока нельзя, то темнее
     private const float ClosedBrightness = 0.55f;
-    private const float OpenBorderBrightness = 0.86f;
 
     private const float FaintRow = 0.45f;
     private const float HostDecidesWidth = 400f;
@@ -57,12 +55,13 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
     private bool _hasNetworks;
     private NetworkKind _network = NetworkKind.Heat;
     private CityPlan _city;
-    private Dictionary<Vector2Int, int> _openCells;
-    private Vector2Int? _selected;
+    private HashSet<CityBlock> _open;
+    private CityBlock _selected;
+    private BlockFrame _hover, _selection;
     private int _seed;
     private bool _isLoading;
 
-    // Карта открыта вдвоём: город и клетка общие, входит хост
+    // Карта открыта вдвоём: город и квартал общие, входит хост
     private bool _isShared, _hasShownEntering;
     private TextMeshProUGUI _hostDecides;
 
@@ -73,6 +72,8 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         _enterButton.onClick.AddListener(Enter);
         _newCityButton.onClick.AddListener(CreateNewCity);
         _closeButton.onClick.AddListener(Close);
+        _hover = new BlockFrame(_hoverFrame, MetersPerPixel);
+        _selection = new BlockFrame(_selectedFrame, MetersPerPixel);
         CreateNetworksButton();
     }
 
@@ -156,9 +157,9 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
             return;
         }
 
-        Vector2Int? cell = Shared.Cell.Value == SelectRaceNetworkData.NoCell ? null : Shared.Cell.Value;
-        if (_selected != cell) {
-            Select(cell);
+        CityBlock block = Shared.Block.Value == SelectRaceNetworkData.NoBlock ? null : _city.Blocks[Shared.Block.Value % CityPiece.KindStep - 1];
+        if (_selected != block) {
+            Select(block);
         }
 
         if (Shared.IsEntering.Value && !_hasShownEntering) {
@@ -186,15 +187,16 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         _isLoading = true;
         _seed = seed;
         Select(null);
-        _hoverFrame.gameObject.SetActive(false);
+        _hover.Clear();
+        _selection.Clear();
         _newCityButton.interactable = false;
         _description.SetLocalized("Собираю город...");
         try {
             _city = await CityStorage.GetAsync(seed);
-            _openCells = CityCells.FindOpen(_city);
+            _open = _city.Blocks.Where(b => CityCells.IsOpen(_city, b)).ToHashSet();
             CityMapPainter painter = new(_city, MetersPerPixel);
             (Color32[] map, Color32[] plain) = await Task.Run(() => {
-                Color32[] pixels = DimClosedCells(painter.Paint(), painter.Size.x);
+                Color32[] pixels = DimClosedBlocks(painter.Paint(), painter.Size.x);
                 return (pixels, painter.PaintUtilities(pixels, null));
             });
             // Пока считали, из меню могли выйти
@@ -220,7 +222,7 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         _map.rectTransform.anchoredPosition = -(_city.Center / MetersPerPixel - (Vector2)size / 2f);
         AddFacilityMarks();
         _newCityButton.interactable = true;
-        _description.SetLocalized("Выбери светлую клетку");
+        _description.SetLocalized("Выбери светлый квартал");
     }
 
     private static Texture2D CreateTexture(Color32[] pixels, Vector2Int size) {
@@ -315,7 +317,7 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         rect.anchoredPosition = new Vector2(offset.x, -offset.y);
     }
 
-    // Значки лежат на карте под рамками клеток и растут вместе с ней
+    // Значки лежат на карте под рамками кварталов и растут вместе с ней
     private void AddFacilityMarks() {
         _facilityMarks.ForEach(Destroy);
         _facilityMarks.Clear();
@@ -333,39 +335,38 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         }
     }
 
-    private Color32[] DimClosedCells(Color32[] pixels, int width) {
+    private Color32[] DimClosedBlocks(Color32[] pixels, int width) {
         for (int i = 0; i < pixels.Length; i++) {
-            int x = i % width, y = i / width;
-            bool isOpen = _openCells.ContainsKey(new Vector2Int(x / CellPixels, y / CellPixels));
-            bool isBorder = x % CellPixels == 0 || y % CellPixels == 0;
-            float brightness = !isOpen ? ClosedBrightness : isBorder ? OpenBorderBrightness : 1f;
-            Color32 color = pixels[i];
-            pixels[i] = new Color32((byte)(color.r * brightness), (byte)(color.g * brightness), (byte)(color.b * brightness), byte.MaxValue);
+            CityBlock block = _city.GetBlock(new Vector2(i % width + 0.5f, i / width + 0.5f) * MetersPerPixel);
+            if (block == null || !_open.Contains(block)) {
+                Color32 color = pixels[i];
+                pixels[i] = new Color32((byte)(color.r * ClosedBrightness), (byte)(color.g * ClosedBrightness), (byte)(color.b * ClosedBrightness), byte.MaxValue);
+            }
         }
 
         return pixels;
     }
 
     public void OnPointerMove(PointerEventData eventData) {
-        Vector2Int? cell = FindOpenCell(eventData);
-        _hoverFrame.gameObject.SetActive(cell.HasValue);
-        if (cell.HasValue) {
-            PlaceFrame(_hoverFrame, cell.Value);
+        if (FindPoint(eventData) is { } point && _city.GetBlock(point) is { } block && _open.Contains(block)) {
+            _hover.Show(_city, block, _map.rectTransform.sizeDelta);
+        } else {
+            _hover.Hide();
         }
     }
 
     public void OnPointerClick(PointerEventData eventData) {
-        if (eventData.dragging || FindCell(eventData) is not { } cell) {
+        if (eventData.dragging || FindPoint(eventData) is not { } point) {
             return;
         }
 
-        if (_openCells.ContainsKey(cell)) {
+        if (_city.GetBlock(point) is { } block && _open.Contains(block)) {
             if (_isShared) {
-                NetworkDataHolder.Instance.SelectCellServerRpc(_seed, cell);
+                NetworkDataHolder.Instance.SelectBlockServerRpc(_seed, GetNumber(block));
             } else {
-                Select(cell);
+                Select(block);
             }
-        } else if (_city.Utilities.Facilities.Find(f => CityCells.GetCell(f.Area.center) == cell) is { } facility) {
+        } else if (_city.Utilities.Facilities.Find(f => f.Area.Contains(Vector2Int.FloorToInt(point))) is { } facility) {
             if (!_isShared) {
                 Select(null);
             }
@@ -383,53 +384,50 @@ public class CityMapPanel : MonoBehaviour, IPointerClickHandler, IPointerMoveHan
         map.localScale = new Vector3(zoom, zoom, 1f);
     }
 
-    private Vector2Int? FindOpenCell(PointerEventData eventData) => FindCell(eventData) is { } cell && _openCells.ContainsKey(cell) ? cell : null;
+    private static int GetNumber(CityBlock block) => CityPiece.GetNumber(PieceKind.Block, block.Id);
 
-    private Vector2Int? FindCell(PointerEventData eventData) {
+    // Место города под курсором
+    private Vector2? FindPoint(PointerEventData eventData) {
         if (_isLoading || _city == null || !RectTransformUtility.RectangleContainsScreenPoint((RectTransform)_map.transform.parent, eventData.position, eventData.enterEventCamera)) {
             return null;
         }
 
         RectTransformUtility.ScreenPointToLocalPointInRectangle(_map.rectTransform, eventData.position, eventData.enterEventCamera, out Vector2 point);
-        return CityCells.GetCell((point + _map.rectTransform.sizeDelta / 2f) * MetersPerPixel);
+        return (point + _map.rectTransform.sizeDelta / 2f) * MetersPerPixel;
     }
 
-    private void Select(Vector2Int? cell) {
-        _selected = cell;
-        _selectedFrame.gameObject.SetActive(cell.HasValue);
-        _enterButton.interactable = cell.HasValue;
-        if (!cell.HasValue) {
+    private void Select(CityBlock block) {
+        _selected = block;
+        _enterButton.interactable = block != null;
+        if (block == null) {
+            _selection.Hide();
             return;
         }
 
-        // Пока игрок читает описание, клетка уже считается
-        DistrictStorage.Prepare(_seed, cell.Value);
-        PlaceFrame(_selectedFrame, cell.Value);
-        string street = CityCells.GetStreetName(_city, cell.Value);
-        List<CityBuilding> apartments = _city.Buildings.Where(b => CityCells.IsApartments(b) && CityCells.GetApartments(b, cell.Value).HasValue).ToList();
-        string district = apartments.Count == 0 ? "Частный сектор" : apartments.Count(CityCells.IsLowRise) * 2 > apartments.Count ? "Малоэтажки" : "Пятиэтажки";
-        foreach (string name in _city.Buildings.Where(b => CityCells.IsPublic(b) && CityCells.GetCell(b.Area.center) == cell.Value).Select(b => b.Name)) {
+        // Пока игрок читает описание, квартал уже считается
+        DistrictStorage.Prepare(_seed, new[] { GetNumber(block) });
+        _selection.Show(_city, block, _map.rectTransform.sizeDelta);
+        List<CityBuilding> apartments = block.Buildings.Where(CityCells.IsApartments).ToList();
+        string district = apartments.Count == 0 ? "Частный сектор" : apartments.Count(CityCells.IsLowRise) * 2 > apartments.Count ? "Малоэтажки" : "Многоэтажки";
+        foreach (string name in block.Buildings.Where(CityCells.IsPublic).Select(b => b.Name)) {
             district += $", {name.ToLower()}";
         }
 
-        _description.text = street == null ? $"{district}, домов: {_openCells[cell.Value]}" : $"{district}, ул. {street}, домов: {_openCells[cell.Value]}";
-    }
-
-    private void PlaceFrame(RectTransform frame, Vector2Int cell) {
-        frame.sizeDelta = Vector2.one * CellPixels;
-        frame.anchoredPosition = ((Vector2)cell + Vector2.one / 2f) * CellPixels - _map.rectTransform.sizeDelta / 2f;
+        string street = block.Streets.Where(s => s.Name != null).OrderByDescending(s => s.Width).Select(s => s.Name).FirstOrDefault();
+        int houses = apartments.Count + block.Buildings.Count(b => b.Kind == BuildingKind.PrivateHouse);
+        _description.text = street == null ? $"{district}, домов: {houses}" : $"{district}, ул. {street}, домов: {houses}";
     }
 
     private void Enter() {
-        if (!_selected.HasValue) {
+        if (_selected == null) {
             return;
         }
 
         if (_isShared) {
             Shared.IsEntering.Value = true;
-            MenuEntryPoint.Instance.PlayOnline(_seed, _selected.Value).Forget();
+            MenuEntryPoint.Instance.PlayOnline(_seed, new[] { GetNumber(_selected) }).Forget();
         } else {
-            MenuEntryPoint.Instance.PlayCell(_seed, _selected.Value);
+            MenuEntryPoint.Instance.PlayBlocks(_seed, new[] { GetNumber(_selected) });
         }
     }
 

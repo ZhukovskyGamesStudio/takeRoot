@@ -22,12 +22,12 @@ namespace LevelGeneration {
         private readonly List<int> _parents = new();
         private readonly List<Vector2> _points = new();
 
-        public CityStreetGraph(CityPlan plan) {
+        public CityStreetGraph(CityPlan plan, bool hasDrives = true) {
             foreach (CityStreet street in plan.Streets.Where(s => s.Points.Count > 1)) {
                 _lines.Add(new Line(street.Points, street, street.Width));
             }
 
-            foreach (CityDrive drive in plan.Drives.Where(d => d.Points.Count > 1)) {
+            foreach (CityDrive drive in plan.Drives.Where(d => hasDrives && d.Points.Count > 1)) {
                 _lines.Add(new Line(drive.Points, null, DriveWidth));
             }
 

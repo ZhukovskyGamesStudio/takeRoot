@@ -14,7 +14,6 @@ namespace LevelGeneration {
         private readonly CityPlan _plan;
         private readonly CityDirections _directions;
         // Между дворами улицы идут ровно по сторонам карты, как стоят дома
-        private bool _isStraight;
         private readonly List<Vector2> _levelCrossings = new(), _bridges = new();
 
         public CityStreetTracer(Random random, CityPlan plan, CityDirections directions) {
@@ -116,8 +115,7 @@ namespace LevelGeneration {
         }
 
         // Параллельные улицы куска города, потом переулки между ними вразбежку
-        public List<CityStreet> AddLocalStreets(CityRegion region, float spacing, Vector2 lanesDistance, StreetKind kind, bool isAcross, bool isStraight = false) {
-            _isStraight = isStraight;
+        public List<CityStreet> AddLocalStreets(CityRegion region, float spacing, Vector2 lanesDistance, StreetKind kind, bool isAcross) {
             PointIndex index = new(40f);
             List<CityStreet> streets = AddAroundPlots(region, kind);
             streets.ForEach(s => index.Add(s.Points));
@@ -147,11 +145,10 @@ namespace LevelGeneration {
                 }
             }
 
-            _isStraight = false;
             return streets;
         }
 
-        private Vector2 GetDirection(Vector2 point, bool isAcross) => _isStraight ? isAcross ? Vector2.up : Vector2.right : _directions.Get(point, isAcross);
+        private Vector2 GetDirection(Vector2 point, bool isAcross) => _directions.Get(point, isAcross);
 
         // Парк, больница и школа в частном секторе обойдены улицей: соседние упираются в неё, а не в забор
         private List<CityStreet> AddAroundPlots(CityRegion region, StreetKind kind) {

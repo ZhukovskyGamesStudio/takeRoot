@@ -25,6 +25,9 @@ namespace LevelGeneration {
         // Клеток между стволами в роще, в ряду вдоль улицы, на участке и на поляне
         private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f, TownStep = 15f, LonelyStep = 24f;
 
+        // На столько клеток плана рассчитано число попыток посадить дерево
+        private const int TypicalArea = 300 * 300;
+        private float _scale;
         private readonly Random _random;
         private readonly DistrictPlan _plan;
         private readonly List<FurniturePlan> _trees = new();
@@ -39,13 +42,20 @@ namespace LevelGeneration {
             _isWild = isWild;
             _random = random;
             _plan = plan;
+            _trees.AddRange(plan.Objects.Where(o => o.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree));
         }
 
-        public void PlanAll() {
+        // Ряды вдоль бордюра: они принадлежат улице
+        public void PlanStreet() {
             CountCells();
             foreach (RoadLine road in _plan.Roads.Where(r => r.HasSidewalks)) {
                 AddRow(road, road.Reach + 2f, RowStep, 0.95f);
             }
+        }
+
+        public void PlanAll() {
+            CountCells();
+            _scale = _plan.Area.width * _plan.Area.height / (float)TypicalArea;
 
             foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsApartments || h.Plan.IsPublic)) {
                 AddBehindHouse(house);
@@ -193,7 +203,7 @@ namespace LevelGeneration {
             int view = ChooseView(FurnitureType.Birch, 0, cell);
             RectInt crown = GetCrown(FurnitureType.Birch, view, cell), area = _plan.Area;
             bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
-            if (road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) ||
+            if (!_plan.Owns(cell) || road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) ||
                 _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 2f) || _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Type != FurnitureType.Bush && o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown)) || _plan.Gates.Any(g => g.View.Overlaps(crown))) {
                 return false;
             }
@@ -216,7 +226,7 @@ namespace LevelGeneration {
             RectInt crown = GetCrown(FurnitureType.RegularTree, view, cell), trunk = new(cell, Vector2Int.one), area = _plan.Area;
             bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
             bool isSeen = isBelow ? crown.yMax <= point.y - road.Width / 2f + overRoad : crown.yMax <= point.y + road.Width / 2f + road.Lawn + 1f;
-            if (!isInside || !isSeen || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) || _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 3f) ||
+            if (!_plan.Owns(cell + Vector2Int.right) || !isInside || !isSeen || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) || _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 3f) ||
                 _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown)) || _plan.Gates.Any(g => g.View.Overlaps(crown))) {
                 return false;
             }
@@ -269,7 +279,7 @@ namespace LevelGeneration {
 
         // Пятна по двадцать-шестьдесят метров, в каждом своя порода. Между пятнами одиночные деревья и поляны
         private void AddGroves() {
-            const int attempts = 5000;
+            int attempts = Mathf.RoundToInt(5000 * _scale);
             const float grove = 0.47f, marked = 0.3f, size = 42f, lawnDistance = 30f;
             float noise = _random.Range(0f, 1000f);
             List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).Concat(_plan.Gardens).ToList();
@@ -300,7 +310,7 @@ namespace LevelGeneration {
 
         // Второй ярус: сирень кучками у торцов домов, вдоль дорожек и по краю рощ
         private void AddShrubs() {
-            const int attempts = 2500;
+            int attempts = Mathf.RoundToInt(2500 * _scale);
             const float step = 4.5f, patch = 0.54f, townPatch = 0.68f;
             float noise = _random.Range(0f, 1000f);
             List<RectInt> plots = _plan.Houses.Where(h => h.Plan.IsPrivate).Select(h => h.Plot).Concat(_plan.Gardens).ToList();
@@ -351,7 +361,8 @@ namespace LevelGeneration {
         }
 
         private bool TryAdd(FurnitureType type, int view, Vector2Int cell, float distance) {
-            if (!CanRoot(cell) || !_plan.IsFree(new FurniturePlan { Type = type, Position = cell }.Footprint) || IsCrowded(cell, distance) || IsCovering(type, view, cell)) {
+            RectInt trunk = new FurniturePlan { Type = type, Position = cell }.Footprint;
+            if (!CanRoot(cell) || !_plan.Owns(new Vector2Int(Mathf.FloorToInt(trunk.center.x), trunk.yMin)) || !_plan.IsFree(trunk) || IsCrowded(cell, distance) || IsCovering(type, view, cell)) {
                 return false;
             }
 

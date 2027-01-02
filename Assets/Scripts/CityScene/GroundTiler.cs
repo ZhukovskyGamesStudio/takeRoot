@@ -14,13 +14,28 @@ namespace LevelGeneration {
             _tiles = config.GrassTiles.ToDictionary(g => g.Kind, g => g.Sprites.Select(CreateTile).ToArray());
         }
 
-        public void DrawGrass(SpriteRenderer renderer, GrassPainter grass, RectInt area) {
-            Texture2D texture = new(grass.Width, grass.Height, TextureFormat.RGB565, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "GrassGround" };
-            texture.SetPixelData(grass.Pixels, 0);
-            texture.Apply(false, true);
-            renderer.sprite = Sprite.Create(texture, new Rect(0f, 0f, grass.Width, grass.Height), Vector2.zero, GrassPainter.PixelsPerCell, 0, SpriteMeshType.FullRect);
-            // Центр клетки в целой точке
-            renderer.transform.position = new Vector3(area.xMin - 0.5f, area.yMin - 0.5f);
+        // Земля режется на квадраты: одна картинка на несколько кварталов не влезла бы в видеокарту
+        public IEnumerable<SpriteRenderer> DrawGrass(Transform parent, GrassPainter grass, RectInt area) {
+            const int size = 2048;
+            for (int bottom = 0; bottom < grass.Height; bottom += size) {
+                for (int left = 0; left < grass.Width; left += size) {
+                    int width = Mathf.Min(size, grass.Width - left), height = Mathf.Min(size, grass.Height - bottom);
+                    Texture2D texture = new(width, height, TextureFormat.RGB565, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "GrassGround" };
+                    ushort[] pixels = new ushort[width * height];
+                    for (int y = 0; y < height; y++) {
+                        System.Array.Copy(grass.Pixels, (bottom + y) * grass.Width + left, pixels, y * width, width);
+                    }
+
+                    texture.SetPixelData(pixels, 0);
+                    texture.Apply(false, true);
+                    SpriteRenderer renderer = new GameObject("GrassGround").AddComponent<SpriteRenderer>();
+                    renderer.transform.SetParent(parent, false);
+                    renderer.sprite = Sprite.Create(texture, new Rect(0f, 0f, width, height), Vector2.zero, GrassPainter.PixelsPerCell, 0, SpriteMeshType.FullRect);
+                    // Центр клетки в целой точке
+                    renderer.transform.position = new Vector3(area.xMin - 0.5f, area.yMin - 0.5f) + new Vector3(left, bottom) / GrassPainter.PixelsPerCell;
+                    yield return renderer;
+                }
+            }
         }
 
         public void ScatterTufts(Tilemap tilemap, List<GrassTuft> tufts) {

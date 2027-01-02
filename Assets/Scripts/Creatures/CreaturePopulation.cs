@@ -50,7 +50,7 @@ namespace Survival {
 
         private void Settle(CreatureConfig config, List<Flock> flocks) {
             Random.State state = Random.state;
-            Random.InitState(unchecked(LevelSelection.CitySeed * 397 ^ LevelSelection.Cell.GetHashCode() * 31 ^ (int)config.Kind));
+            Random.InitState(unchecked(LevelSelection.CitySeed * 397 ^ LevelSelection.Blocks.Sum() * 31 ^ (int)config.Kind));
             int count = Random.Range(config.Flocks.x, config.Flocks.y + 1);
             for (int i = 0; i < count; i++) {
                 if (config.Home.IsInHouse) {

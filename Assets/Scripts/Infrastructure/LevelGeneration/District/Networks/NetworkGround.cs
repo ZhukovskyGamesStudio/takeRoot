@@ -70,7 +70,7 @@ namespace LevelGeneration {
 
         public bool IsHatchPlace(Vector2 point) {
             Vector2Int cell = Vector2Int.RoundToInt(point);
-            return Area.Contains(cell) && !_noHatch[GetIndex(cell)];
+            return _plan.Owns(cell) && !_noHatch[GetIndex(cell)];
         }
 
         // Другой люк не ближе полутора метров
@@ -91,6 +91,11 @@ namespace LevelGeneration {
                         BlockHatch(new RectInt(place, Vector2Int.one), Hatch + 0.5f);
                     }
                 }
+            }
+
+            // На землю, про которую ничего не известно, сети не заходят
+            foreach (Vector2Int cell in Area.GetCells().Where(c => !_plan.IsKnown(c))) {
+                _toHouse[GetIndex(cell)] = 0f;
             }
 
             SpreadDistances();

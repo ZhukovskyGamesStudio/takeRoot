@@ -225,6 +225,9 @@ namespace LevelGeneration {
             return places;
         }
 
+        // Постройка, зашедшая углом в соседний квартал, не досталась бы ни одному
+        private bool IsInOneBlock(RectInt area) => _plan.GetBlock(area.center) is { } block && new Vector2[] { area.min, area.max, new(area.xMin, area.yMax), new(area.xMax, area.yMin) }.All(c => _plan.GetBlock(c) == block);
+
         private bool IsFree(Vector2 center, Vector2Int size, bool isBuilding, bool isCramped) {
             const int gap = 1;
             int toHouse = isCramped ? 4 : 6;
@@ -234,7 +237,7 @@ namespace LevelGeneration {
                 whole.yMax = area.yMax + CityCells.GetOverhang(1);
             }
 
-            return _plan.Ground.IsFree(Expand(area, gap), Blockers) && _plan.Ground.GetRegion(center) > 0 && CityCells.IsInOneCell(whole) && _plan.Ground.IsFree(Expand(area, toHouse), GroundFlags.Building) &&
+            return _plan.Ground.IsFree(Expand(area, gap), Blockers) && _plan.Ground.GetRegion(center) > 0 && IsInOneBlock(whole) && _plan.Ground.IsFree(Expand(area, toHouse), GroundFlags.Building) &&
                 (!isBuilding || _plan.Ground.IsFree(new RectInt(area.xMin, area.yMax, area.width, whole.yMax - area.yMax), Blockers)) && !GetGroundCells(area).Any(c => _isTaken[c]);
         }
 
