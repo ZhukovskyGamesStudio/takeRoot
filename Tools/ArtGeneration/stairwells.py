@@ -27,6 +27,8 @@ TREAD = RUN // (STEPS - 1)
 RAIL = 50
 # Толщина плиты марша и площадки, видна только с торца
 SLAB = 15
+# Стена над площадкой срезана на этой высоте, сам срез глубиной в CUT_DEPTH
+WALL, CUT_DEPTH = 20, 23
 # Толщина перекрытия и верх крашеной панели на стене, считая от площадки
 FLOOR, PANEL = 21, 14
 BASE, SIDE, RAILS, TURN, SHADE = "", "_side", "_rail", "_turn", "_shade"
@@ -99,7 +101,9 @@ class View:
 
 
 PAINT = 176.0
-CUT, CUT_EDGE = rgb("463e34"), rgb("6f6455")
+CUT, CUT_EDGE, CUT_MIDDLE = rgb("463e34"), rgb("8b8175"), rgb("5d5040")
+# Высота торца верхнего марша
+END = 13
 
 
 def is_side(k, x, x0, x1):
@@ -157,15 +161,26 @@ def add_flight(v, x0, x1, base, goes_away, first=0):
             light *= 0.72 if k.tile and goes_away and step == 0 and h == h0 else 1
             return concrete(k, k.riser, x, h, seed, False) * light
 
-        low = h0 if goes_away else (h1 - 10 - SLAB if step == STEPS - 2 else h0)
+        low = h0 if goes_away else (h1 - END if step == STEPS - 2 else h0)
         v.box(x0, x1, low, h1, d0, d1, top, front if goes_away or step < STEPS - 2 else end_face(k, x0, x1, h1))
     # Тень от боковых краёв: между маршем и стеной или щелью
     return v
 
 
 def end_face(k, x0, x1, h1):
-    """Марш отрезан у пола следующего этажа: тёмный срез, как у срезанных стен, со светлой кромкой."""
-    return lambda x, h: CUT_EDGE if h == h1 - 1 else CUT
+    """Торец верхнего марша у пола следующего этажа: светлое ребро плиты, под ним тень и бетон темнее ступеней."""
+    def front(x, h):
+        y = h1 - 1 - h
+        edge = 0.8 if x in (x0, x1 - 1) else 1
+        # Сколы: ребро выкрошилось, под ним виден тёмный бетон. У каждого вида на своём месте, в новостройке их ещё нет
+        x = x + round(20 * noise(k.name, "chip")) - 10
+        chip = 0 if k.name == "modern" else sum(size for place, width, size in ((13, 3, 1), (15, 5, 1), (k.lane - 22, 4, 2), (k.lane - 19, 7, 1)) if 0 <= x - x0 - place < width)
+        if 6 - chip <= y < 6:
+            return k.riser * 0.66 * edge
+        if y < 6:
+            return concrete(k, k.tread, x, h, "end", False) * (1.1 if y == 0 else 0.9) * edge
+        return concrete(k, k.riser, x, h, "under", False) * (0.5 if y < 8 else 0.68 if y < END - 1 else 0.5) * edge
+    return front
 
 
 def add_landing(v, base):
@@ -197,10 +212,10 @@ def rail_tone(i, width):
     return 70 if i in (0, width - 1) else 205 if i == width // 2 - 1 else 172 if i < width // 2 else 138
 
 
-def add_rail(v, x0, base, goes_away, d0=0, d1=RUN, flat=False, has_post=True):
+def add_rail(v, x0, base, goes_away, d0=0, d1=RUN, flat=False, has_post=True, thin=0, dim=1.0):
     """Поручень над маршем: виден сверху полосой, у начала под ним стойка."""
     k = v.k
-    width = k.rail
+    width = k.rail - thin
 
     def height(d):
         if flat:
@@ -214,7 +229,7 @@ def add_rail(v, x0, base, goes_away, d0=0, d1=RUN, flat=False, has_post=True):
         # На крутом месте между соседними точками видна и лицевая сторона поручня
         for sy in range(min(d + h, last + 1 if last is not None else d + h), d + h + 1):
             for i in range(width):
-                v.put(x0 + i, sy, h + 0.5, np.full(3, float(rail_tone(i, width))), RAILS)
+                v.put(x0 + i, sy, h + 0.5, np.full(3, rail_tone(i, width) * dim), RAILS)
         last = d + h
     if not has_post:
         return
@@ -231,6 +246,35 @@ def add_rail(v, x0, base, goes_away, d0=0, d1=RUN, flat=False, has_post=True):
         v.put(x0 + x, d0 + h, h + 1, np.full(3, 58.0), RAILS)
 
 
+def add_back_wall(v, base, is_open):
+    """Стена, у которой стоит площадка: плинтус, полоса краски и срез, как у остальных срезанных стен дома."""
+    k = v.k
+    start = DEPTH + base
+    for x in range(v.w):
+        for y in range(WALL + CUT_DEPTH):
+            if y < 10:
+                c = rgb("3b342c") if y in (0, 9) else rgb("74695a") if y in (7, 8) else rgb("51473c")
+            elif y < WALL:
+                c = k.wall * (0.86 if y >= WALL - 2 else 1) * (1 + 0.03 * (noise("wall", x // 7, y // 3) - 0.5))
+            else:
+                n = y - WALL
+                c = CUT_EDGE if n in (0, CUT_DEPTH - 1) else CUT_MIDDLE if 9 <= n < 13 else CUT
+            # У свободного бока срез обведён кромкой, и полоса до неё не доходит, как на концах стен дома
+            side = min(x if is_open else v.w, v.w - 1 - x)
+            if y >= WALL and side < 8:
+                c = CUT_EDGE if side < 2 else c if n in (0, CUT_DEPTH - 1) else CUT
+            elif side == 0:
+                c = c * 0.72
+            v.put(x, start + y, base + 1 + y / 100, c)
+
+
+def add_bracket(v, x0, base, wall=WALL):
+    """Поручень площадки уходит в стену, у стены розетка."""
+    for x in range(x0 - 1, x0 + v.k.rail + 1):
+        for y in range(3):
+            v.put(x, DEPTH + base + wall - 4 + y, base + 2 * RAIL, np.full(3, 62.0 if y != 1 else 96.0), RAILS)
+
+
 def add_rail_turn(v, x0, x1, base):
     """Поручень на площадке: от одного марша к другому."""
     for x in range(x0, x1):
@@ -239,6 +283,17 @@ def add_rail_turn(v, x0, x1, base):
             v.put(x, RUN + 2 + d + base + RAIL, base + RAIL + 1, np.full(3, float(c)), RAILS)
         for y in range(3):
             v.put(x, RUN + 2 + base + RAIL - 1 - y, base + RAIL - 1, np.full(3, 120.0 if y < 2 else 70.0), RAILS)
+    # Под поручнем два тонких прута и нижняя планка: это перила, а не проём двери
+    k = v.k
+    start, inner = RUN + 2 + base, (x0 + k.rail, x1 - k.rail + 1)
+    for i in (1, 2):
+        x = inner[0] + round((inner[1] - inner[0]) * i / 3) - 1
+        for y in range(6, RAIL - 3):
+            for n, c in enumerate((122.0, 66.0)):
+                v.put(x + n, start + y, base + y + 2, np.full(3, c), RAILS)
+    for x in range(*inner):
+        for y, c in ((6, 66.0), (7, 120.0), (8, 148.0)):
+            v.put(x, start + y, base + y + 3, np.full(3, c), RAILS)
 
 
 def lanes(k):
@@ -249,21 +304,31 @@ def rails(k):
     return k.lane - k.rail + 2, k.width - k.lane - 2
 
 
-def up(k, is_open):
-    """Лестница наверх, как её видно на своём этаже. is_open — слева не стена, а проход."""
+def up(k, is_open, is_corner=False):
+    """Лестница наверх, как её видно на своём этаже. is_open — слева не стена, а проход,
+    is_corner — стена слева кончается у площадки."""
     v = View(k, RUN + HALF + LANDING + RAIL)
     (a0, a1), (b0, b1) = lanes(k)
     add_wall_shade(v)
     add_flight(v, a0, a1, 0, True)
     add_landing(v, HALF)
+    has_wall = k.width == 5 * CELL
+    if has_wall:
+        add_back_wall(v, HALF, is_open or is_corner)
     add_flight(v, b0, b1, HALF, False)
     left, right = rails(k)
     add_rail(v, left, 0, True)
-    add_rail(v, right, HALF, False)
+    add_rail(v, right + 1, HALF, False, thin=1, dim=0.8)
     add_rail_turn(v, left, right + k.rail, HALF)
     for x, base, goes_away in [(k.width - k.rail, HALF, False)] + [(0, 0, True)] * is_open:
         add_rail(v, x, base, goes_away)
-        add_rail(v, x, HALF, True, RUN - 1, DEPTH, True, False)
+        # До стены над площадкой, а где она настоящая, до неё
+        high = WALL if has_wall else RAIL - 6
+        add_rail(v, x, HALF, True, RUN - 1, DEPTH - (RAIL - high + 2), True, False)
+        add_bracket(v, x, HALF, high)
+    if is_corner:
+        add_rail(v, 0, HALF, True, RUN, DEPTH - (RAIL - WALL + 2), True)
+        add_bracket(v, 0, HALF)
     return v
 
 
@@ -279,13 +344,15 @@ def add_wall_shade(v):
 
 
 def shade(k):
-    """Тень на полу под вторым маршем и площадкой: к нам сходит на нет."""
+    """Тень на полу под вторым маршем и площадкой: к нам сужается справа и сходит на нет, край в два тона."""
     image = np.zeros((DEPTH, k.width, 4))
     for x in range(k.lane, k.width):
         for d in range(DEPTH):
-            corner = max(0, 9 - (k.width - 1 - x)) // 3 * 3
-            way = min(1, max(0, d - 6 - corner) / 130)
-            image[d, x] = [*SHADOW, round(way * 11) / 11 * 112]
+            # Слева свет закрывает первый марш. Справа край косой, ступеньками по четыре пикселя
+            far = max(0, DEPTH - 64 - d) // 4 * 4
+            inside = k.width - 1 - x - far * 0.3
+            way = min(1, max(0, d - 6) / 130)
+            image[d, x] = [*SHADOW, round(way * 8) / 8 * 112 * (0 if inside < 0 else 0.5 if inside < min(4, far / 4) else 1)]
     return Image.fromarray(image[::-1].round().astype("uint8"), "RGBA")
 
 
@@ -300,8 +367,9 @@ def add_slit(v, base):
             v.put(x, sy, base - SLAB - 1, c * edge)
 
 
-def down(k, is_open, is_last):
-    """Проём в полу: лестница снизу, как её видно с верхнего этажа. is_last — дальше наверх марша нет."""
+def down(k, is_open, is_last, is_free=False):
+    """Проём в полу: лестница снизу, как её видно с верхнего этажа. is_last — дальше наверх марша нет,
+    is_free — и за проёмом не стена, а проход."""
     v = View(k, DEPTH + RAIL)
     (a0, a1), (b0, b1) = lanes(k)
 
@@ -309,9 +377,17 @@ def down(k, is_open, is_last):
         # Сверху торец перекрытия, под ним побелка нижнего этажа, у площадки начинается краска
         if h >= -FLOOR:
             return k.riser * (0.5 if h == -FLOOR else 0.72 if h > -3 else 0.82)
-        paint = min(1, max(0, PANEL - HALF + 3 - h) / 6)
-        light = 0.58 if h > -FLOOR - 4 else 0.68 if h > -FLOOR - 8 else 0.78
-        return (rgb("a39d92") * (1 - paint) + k.wall * 1.1 * paint) * light
+        # Чем выше к перекрытию, тем темнее, ровными ступенями
+        light = 0.5 if h > -FLOOR - 5 else 0.6 if h > -FLOOR - 14 else 0.69 if h > -FLOOR - 28 else 0.78
+        line = PANEL - HALF
+        if line - 2 < h <= line:
+            return k.wall * 0.62
+        for place, up_to, length in ((0.2, 9, 11), (0.55, 24, 7), (0.83, 15, 13))[:1 if k.name == "modern" else 3]:
+            # Потёртости: короткие светлые черты, нижняя короче
+            y = h - line - up_to
+            if y in (0, 1) and 0 <= x - int((place + 0.14 * noise(k.name, up_to) - 0.1) * v.w) - y * 2 < length - y * 4:
+                light *= 1.14
+        return (k.wall * 1.1 if h <= line else rgb("a39d92")) * light
 
     v.box(0, v.w, -HALF, 0, DEPTH, DEPTH + 1, lambda x, d: None, wall)
     add_slit(v, -HALF)
@@ -320,7 +396,7 @@ def down(k, is_open, is_last):
     add_flight(v, b0, b1, -HALF, False)
     left, right = rails(k)
     add_rail(v, left, -2 * HALF, True)
-    add_rail(v, right, -HALF, False)
+    add_rail(v, right + 1, -HALF, False, thin=1, dim=0.8)
     add_rail_turn(v, left, right + k.rail, -HALF)
     # Край перекрытия вокруг проёма
     for d in range(DEPTH):
@@ -330,11 +406,18 @@ def down(k, is_open, is_last):
     for x in range(0, k.width - k.lane):
         for y in range(3):
             v.put(x, y, 0.3, k.riser * (0.6 if y == 2 else 1.0))
-    add_rail(v, k.width - k.rail, 0, True, 0, DEPTH - 12, True)
-    if is_open:
-        add_rail(v, 0, 0, True, 0, DEPTH - 12, True)
+    for x in [k.width - k.rail] + [0] * is_open:
+        if is_last and not is_free:
+            # До стены за проёмом: в подъезде она срезана низко, в школе целая
+            high = WALL if k.width == 5 * CELL else RAIL
+            add_rail(v, x, 0, True, 0, DEPTH - (RAIL - high + 2), True)
+            add_bracket(v, x, 0, high)
+        else:
+            add_rail(v, x, 0, True, 0, DEPTH - (4 if is_free else 12), True)
     if is_last:
         add_guard(v, 0, right + 1)
+        if is_free:
+            add_far_guard(v, is_open)
         return v
     # Сверху нависает второй марш этого этажа
     for image in v.images.values():
@@ -353,8 +436,7 @@ def add_guard(v, x0, x1):
             dot(x + 1, y, 70)
 
     def across(y, tones):
-        # Под муфтой стойка уже поручня на пиксель, тонкая перекладина доходит до неё
-        for x in range(x0, k.width - k.lane - 1 if len(tones) == 2 else k.width - k.lane - 2):
+        for x in range(x0, k.width - k.lane - 1):
             for i, c in enumerate(tones):
                 dot(x, y + i, 70 if x == x0 else c)
 
@@ -385,6 +467,30 @@ def add_guard(v, x0, x1):
     across(high, (70, 120, 150, 175, 205, 110))
 
 
+def add_far_guard(v, is_open):
+    """Ограждение по дальнему краю проёма, сходится с боковыми перилами в угловой стойке."""
+    k = v.k
+    start, high = DEPTH - 3, RAIL - 5
+    dot = lambda x, y, c: v.put(x, start + y, 2 * RAIL + y / 100, np.full(3, float(c)), RAILS)
+    last = k.width - k.rail
+    corners = (0, last) if is_open else (last,)
+    count = round((last - 4) / 9)
+    for i in range(count):
+        x = 3 + round((last - 6) * i / count)
+        for y in range(0 if i % 4 == 0 else 7, high):
+            dot(x, y, 112)
+            dot(x + 1, y, 62)
+    for low, tones in ((5, (66, 108)), (high - 5, (66, 108)), (high, (70, 110, 138, 160, 185, 104))):
+        for x in range(last):
+            for i, c in enumerate(tones):
+                dot(x, low + i, 70 if x == 0 else c)
+    # Угловая стойка закрывает стык
+    for x, corner in ((x, c) for c in corners for x in range(k.rail)):
+        # Боковой поручень приходит сюда на той же высоте, стойка под ним не видна
+        for y in range(RAIL - 6, RAIL + 2):
+            dot(corner + x, y, 66 if x in (0, k.rail - 1) or y in (RAIL - 6, RAIL + 1) else 190 if y > RAIL - 4 else 128)
+
+
 KINDS = [
     # Пятиэтажки и девятиэтажки шестидесятых — восьмидесятых: мозаичный бетон, прутки, узкий поручень
     Kind("panel", 5, "92908a", "6a6762", speck=0.05, wall="7d8478"),
@@ -398,16 +504,20 @@ KINDS = [
     Kind("basement", 5, "77746f", "504d49", side=0, speck=0.03, chips=True, worn=0.07, wall="5e5954", curb="3c3834"),
     Kind("basement_wide", 7, "77746f", "504d49", side=0, speck=0.03, chips=True, worn=0.07, wall="5e5954", curb="3c3834"),
 ]
-# Слева от марша проход, а не стена: лестница стоит посреди клетки
-OPEN = ("stalin", "basement")
+# Слева от марша бывает проход, а не стена
+OPEN = ("stalin", "basement", "basement_wide", "school")
 
 
 def draw(kind, folder, suffix, is_open):
     up(kind, is_open).save(f"{kind.name}_up{suffix}", folder, RUN + HALF - 20)
     if not is_open:
+        if kind.width == 5 * CELL:
+            up(kind, False, True).save(f"{kind.name}_up_corner", folder, RUN + HALF - 20)
         shade(kind).save(f"{folder}/{kind.name}_up{SHADE}.png")
     for last in (False, True):
         down(kind, is_open, last).save(f"{kind.name}_down{'_last' if last else ''}{suffix}", folder)
+    if kind.name == "school":
+        down(kind, is_open, True, True).save(f"{kind.name}_down_free{suffix}", folder)
 
 
 # Поручень и края ступеней: сочетания, какими красят подъезды
@@ -415,7 +525,7 @@ PAINTS = {
     "panel": (("5c4238", "70463a"), ("80503c", "4a6258"), ("424e68", "62605e"), ("967046", "48686e"), ("4a4c4a", "605446")),
     "stalin": (("966242", "704236"), ("764c36", "5a5042"), ("684034", "545c50")),
     "modern": (("969aa0", "808080"), ("54565a", "808080"), ("807a6e", "808080")),
-    "school": (("be965c", "46685c"), ("966044", "546476"), ("b08450", "704a3e")),
+    "school": (("b2956a", "46685c"), ("8e634c", "546476"), ("a5855d", "704a3e")),
 }
 NAMES = ("panel", "stalin", "modern", "school", "basement")
 CONFIG = "Assets/Resources/Configs/LevelGenerationConfig.asset"
@@ -449,9 +559,9 @@ def write_config():
             number = NAMES.index(kind.name.split("_")[0])
             lines += [f"  - <Kind>k__BackingField: {number}", f"    <IsOpen>k__BackingField: {int(bool(suffix))}"]
             lines.append(f"    <Shade>k__BackingField: {sprite(f'{kind.name}_up{SHADE}')}")
-            for field, part in (("Up", "up"), ("Down", "down"), ("DownLast", "down_last")):
+            for field, part in (("Up", "up"), ("UpCorner", "up_corner"), ("Down", "down"), ("DownLast", "down_last"), ("DownFree", "down_free")):
                 lines.append(f"    <{field}>k__BackingField:")
-                layers = (BASE, SIDE, RAILS, TURN) if part == "up" else (BASE, SIDE, RAILS)
+                layers = (BASE, SIDE, RAILS, TURN) if part.startswith("up") else (BASE, SIDE, RAILS)
                 lines += [f"    - {sprite(f'{kind.name}_{part}{suffix}{layer}')}" for layer in layers]
     lines.append("  <StairwellPaints>k__BackingField:")
     # Серый слой нарисован со средним тоном 128, на экране он на треть темнее названного цвета

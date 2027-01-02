@@ -34,27 +34,35 @@ namespace LevelGeneration {
             Vector2Int up = Vector2Int.up * Storeys.MapOffset;
             StairwellPaint paint = PickPaint(paintKind, plan.Area.position + house);
             StairwellView view = Find(kind, plan, lower);
-            GridObject flight = Spawn("Stairs", view.Up, plan, position, paint, 0f);
+            GridObject flight = Spawn("Stairs", IsPastWall(lower, plan) && view.UpCorner[0] != null ? view.UpCorner : view.Up, plan, position, paint, 0f);
             if (!HasFlight(lower.StairsBelow, plan)) {
                 AddLayer(flight.transform.Find("View"), view.Shade, ShadeOrder, Color.white, plan);
             }
 
-            flight.gameObject.AddComponent<Stairs>().Init(plan.Foot + position, plan.Top + position + up,
-                new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height / 2));
+            RectInt behind = new(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, plan.RowsBehind);
+            flight.gameObject.AddComponent<Stairs>().Init(plan.Foot + position, plan.Top + position + up, behind);
             WallDecor decor = flight.gameObject.AddComponent<WallDecor>();
             decor.Init(plan.Area.width, null);
             // Просвечивает, только пока за площадкой кто-то есть
-            decor.CellsBehind = new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height / 2);
+            decor.CellsBehind = behind;
 
             StairwellView below = Find(kind, plan, upper);
-            Spawn("StairsOpening", HasFlight(upper.Stairs, plan) ? below.Down : below.DownLast, plan, position + up, paint, DownShift);
+            Spawn("StairsOpening", HasFlight(upper.Stairs, plan) ? below.Down : IsFree(upper, plan) && below.DownFree[0] != null ? below.DownFree : below.DownLast, plan, position + up, paint, DownShift);
         }
 
         private static bool HasFlight(List<StairsPlan> flights, StairsPlan plan) => flights.Any(f => f.Area.Equals(plan.Area));
 
+        // Стена у первого марша кончается раньше площадки, поднятой на пол-этажа
+        private static bool IsPastWall(HousePlan storey, StairsPlan plan) => !storey.Walls.Contains(new Vector2Int(GetOuterSide(plan), plan.Area.yMax + 1));
+
+        private static int GetOuterSide(StairsPlan plan) => plan.IsRisingRight ? plan.Area.xMin - 1 : plan.Area.xMax;
+
+        // За проёмом верхнего этажа проход, а не стена: с той стороны тоже нужно ограждение
+        private static bool IsFree(HousePlan storey, StairsPlan plan) => !storey.Walls.Contains(new Vector2Int(plan.Area.xMin + plan.Area.width / 2, plan.Area.yMax));
+
         private StairwellView Find(StairwellKind kind, StairsPlan plan, HousePlan storey) {
-            int width = plan.Area.width * PixelsPerCell, side = plan.IsRisingRight ? plan.Area.xMin - 1 : plan.Area.xMax;
-            bool isOpen = !storey.Walls.Contains(new Vector2Int(side, plan.Area.yMin + 1));
+            int width = plan.Area.width * PixelsPerCell;
+            bool isOpen = !storey.Walls.Contains(new Vector2Int(GetOuterSide(plan), plan.Area.yMin + 1));
             List<StairwellView> views = _config.Stairwells.Where(v => v.Kind == kind && Mathf.RoundToInt(v.Up[0].rect.width) == width).ToList();
             return views.Find(v => v.IsOpen == isOpen) ?? views[0];
         }
