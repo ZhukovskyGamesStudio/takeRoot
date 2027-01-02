@@ -9,6 +9,8 @@ namespace LevelGeneration {
         // Раздельный туалет отделывают вместе с ванной или просто красят
         private const float SameToiletChance = 0.6f;
 
+        private const int MaxOldRooms = 2;
+
         private readonly Dictionary<RoomPlan, Wallpaper> _planned = new();
 
         public Wallpaper Get(PlacedHouse house, RoomPlan room, HouseStyle style) {
@@ -34,6 +36,11 @@ namespace LevelGeneration {
                 // Подъезд красят весь разом, на всех этажах одной краской
                 Wallpaper paint = random.Pick(style.WallFinishes.Get(RoomType.Stairwell).Wallpapers);
                 rooms.ForEach(r => _planned[r] = paint);
+                return;
+            }
+
+            if (room.Household == Household.Renovation) {
+                PlanRenovation(rooms, style, random);
                 return;
             }
 
@@ -66,6 +73,17 @@ namespace LevelGeneration {
 
             bool IsForKids(RoomPlan next, HousePlan storey) {
                 return next.Type == RoomType.Bedroom && next.Household == Household.Family && storey.Furniture.All(f => f.Type != FurnitureType.BedDouble || !next.Cells.Contains(f.Position));
+            }
+        }
+
+        // Стены уже ободраны и оштукатурены, старые обои остались в одной-двух комнатах
+        private void PlanRenovation(List<RoomPlan> rooms, HouseStyle style, Random random) {
+            rooms.ForEach(r => _planned[r] = style.GetWallpaper(r.Type));
+            List<RoomPlan> old = rooms.Where(r => style.WallFinishes.Get(r.Type) != null).ToList();
+            for (int i = random.Next(1, MaxOldRooms + 1); i > 0 && old.Count > 1; i--) {
+                RoomPlan next = random.Pick(old);
+                old.Remove(next);
+                _planned[next] = random.Pick(style.WallFinishes.Get(next.Type).Wallpapers);
             }
         }
 

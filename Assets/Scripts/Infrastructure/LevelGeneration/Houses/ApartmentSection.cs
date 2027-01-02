@@ -22,6 +22,14 @@ namespace LevelGeneration {
         // Квартиры собираются по одной: в какой-то из попыток мебель помещается. Перегородки внутри хозяева ставят под себя
         public abstract System.Func<Household, HousePlan>[] GetFlats(int section, int storey);
 
+        // Клетки за лестницей этой секции, которые закрывают площадка и стена над ней
+        public RectInt GetBehindStairs(int section) {
+            RectInt stairs = GetStairsArea(section);
+            return new RectInt(stairs.xMin, stairs.yMax, stairs.width, StairsPlan.CoveredBehind);
+        }
+
+        protected abstract RectInt GetStairsArea(int section);
+
         public abstract void AddCommon(HousePlan plan, int section, int storey, bool isLast);
 
         // Во второй комнате почти всегда спят. Кабинет бывает у пары без детей

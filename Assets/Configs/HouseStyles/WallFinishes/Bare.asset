@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d33dad1bb034422e9ad9de3fa53d882b, type: 3}
+  m_Name: Bare
+  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.WallFinishes
+  _rooms:
+  - Room: 1
+    Wallpapers:
+    - {fileID: 11400000, guid: f8177d0bd7fb409bb1b868f13b8dbc97, type: 2}
+    - {fileID: 11400000, guid: a71c66fc26165444faf8102a310e1f69, type: 2}
+    - {fileID: 11400000, guid: ac04741d855b4ac9a6eaa7859ff73f90, type: 2}
+    InPrivateHouses: []
+  - Room: 3
+    Wallpapers:
+    - {fileID: 11400000, guid: ed599e169a1c8544f9a1b6038ca433fd, type: 2}
+    - {fileID: 11400000, guid: bdcbe50a27ea404c9dc7e013199f5c9a, type: 2}
+    - {fileID: 11400000, guid: f8374fe7f0594f728e713d48e7b683a1, type: 2}
+    InPrivateHouses: []
+  - Room: 0
+    Wallpapers:
+    - {fileID: 11400000, guid: c87c3a8be7cf433e89101eb85c3d41eb, type: 2}
+    - {fileID: 11400000, guid: 352fce8d3376480bad28d94972eae357, type: 2}
+    InPrivateHouses: []
+  - Room: 4
+    Wallpapers:
+    - {fileID: 11400000, guid: f8177d0bd7fb409bb1b868f13b8dbc97, type: 2}
+    - {fileID: 11400000, guid: a71c66fc26165444faf8102a310e1f69, type: 2}
+    - {fileID: 11400000, guid: ac04741d855b4ac9a6eaa7859ff73f90, type: 2}
+    InPrivateHouses: []
+  - Room: 7
+    Wallpapers:
+    - {fileID: 11400000, guid: 238439255a8148409ad9da15712369b3, type: 2}
+    - {fileID: 11400000, guid: 01c24748649f499dab91190c83641ae7, type: 2}
+    InPrivateHouses: []
+  - Room: 11
+    Wallpapers:
+    - {fileID: 11400000, guid: ca2824db9afc43278a8965241213cd10, type: 2}
+    - {fileID: 11400000, guid: 5467162165fe46eca3a294ea193449c5, type: 2}
+    InPrivateHouses: []
+  <Kids>k__BackingField: []

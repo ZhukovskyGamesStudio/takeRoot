@@ -55,6 +55,8 @@ namespace LevelGeneration {
             AddStairs(plan, GetStairs(section), false, storey, isLast);
         }
 
+        protected override RectInt GetStairsArea(int section) => GetStairs(section);
+
         public static RectInt GetStairs(int section) => new(section * Length + 20, 11 - StairsPlan.DoubleDepth, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth);
 
         private HousePlan CreateFrontFlat(Frame frame, int number, int storey) => storey == 0 && _shops.Contains(number) ? CreateShop(frame) : CreateOneRoomFlat(frame, storey > 0);

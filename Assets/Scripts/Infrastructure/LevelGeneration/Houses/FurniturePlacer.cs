@@ -48,7 +48,7 @@ namespace LevelGeneration {
                 _occupied.UnionWith(stairs.GetCells());
                 // Вокруг лестницы ходят. Перед двойной заходят на ступени, за её площадкой вещей не видно
                 RectInt around = flight.IsDouble
-                    ? new RectInt(stairs.xMin, stairs.yMin - PassageClearDepth, stairs.width, stairs.height + 2 * PassageClearDepth)
+                    ? new RectInt(stairs.xMin, stairs.yMin - PassageClearDepth, stairs.width, stairs.height + PassageClearDepth + StairsPlan.CoveredBehind)
                     : new RectInt(stairs.xMin - PassageClearDepth, stairs.yMin - 1, stairs.width + 2 * PassageClearDepth, stairs.height + 1);
                 _clear.UnionWith(around.GetCells().Where(c => plan.GetRoom(c) != null));
             }
@@ -114,7 +114,7 @@ namespace LevelGeneration {
                 bool isFlat = FurnitureShapes.IsFlat(item.Type), isBed = item.Type is FurnitureType.Bed or FurnitureType.BedDouble or FurnitureType.BunkBed or FurnitureType.Mattress;
                 RectInt footprint = GetFootprint(item, position);
                 foreach (Vector2Int cell in footprint.GetCells()) {
-                    if (!room.Cells.Contains(cell) || _occupied.Contains(cell) || _hidden.Contains(cell) || !isFlat && _clear.Contains(cell) || isBed && _doorways.Contains(cell)) {
+                    if (!room.Cells.Contains(cell) || _plan.BehindStairs.Contains(cell) || _occupied.Contains(cell) || _hidden.Contains(cell) || !isFlat && _clear.Contains(cell) || isBed && _doorways.Contains(cell)) {
                         return false;
                     }
                 }

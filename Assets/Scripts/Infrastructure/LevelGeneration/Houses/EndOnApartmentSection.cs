@@ -42,7 +42,7 @@ namespace LevelGeneration {
             }
 
             AddRoom(plan, RoomType.Stairwell, near.At(1, 20, 11, 11));
-            AddStairs(plan, near.At(1, StairsY, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth), _isOnRight, storey, isLast);
+            AddStairs(plan, GetStairsArea(section), _isOnRight, storey, isLast);
             if (storey > 0) {
                 return;
             }
@@ -51,6 +51,8 @@ namespace LevelGeneration {
             AddPassage(plan, near.At(0, 21, 1, ArchWidth));
             AddPassage(plan, near.At(-4, 19, DoorWidth, 1), true);
         }
+
+        protected override RectInt GetStairsArea(int section) => new Frame(section * Length, _isOnRight, false).At(1, StairsY, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth);
 
         private bool IsShop(int section, int storey) => _hasShop && section == 0 && storey == 0;
 

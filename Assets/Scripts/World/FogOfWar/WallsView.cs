@@ -36,7 +36,8 @@ public class WallsView {
 
     private readonly List<WallTilePair> _tilePairs;
     private readonly Dictionary<Vector2Int, Wall> _walls = new();
-    private readonly Dictionary<Vector2Int, Cover> _covers = new();
+    // На одной стене бывает несколько слоёв: обои и грань между ними
+    private readonly List<Dictionary<Vector2Int, Cover>> _covers = new();
 
     // Срез стены зависит только от стен того же ряда и клеток над ним, поэтому считается рядами
     private readonly Dictionary<int, List<Vector2Int>> _rows = new();
@@ -97,9 +98,12 @@ public class WallsView {
     private void FindCovers() {
         foreach (WallCover cover in Object.FindObjectsByType<WallCover>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
             Tilemap tilemap = cover.GetComponent<Tilemap>();
+            Dictionary<Vector2Int, Cover> layer = new();
             foreach ((Vector3Int tilePosition, TileBase tile) in tilemap.GetExistingTiles()) {
-                _covers[GetCell(tilemap, tilePosition)] = new Cover { Tilemap = tilemap, TilePosition = tilePosition, Tile = tile };
+                layer[GetCell(tilemap, tilePosition)] = new Cover { Tilemap = tilemap, TilePosition = tilePosition, Tile = tile };
             }
+
+            _covers.Add(layer);
         }
     }
 
@@ -221,8 +225,10 @@ public class WallsView {
             Wall wall = _walls[cell];
             Vector2Int like = wall.IsFilled ? GetBeside(cell) : cell;
             Change(wall.Tilemap, wall.TilePosition, wall.IsCutted ? wall.Tiles.Cutted : _walls[like].Tiles.Full);
-            if (_covers.TryGetValue(cell, out Cover cover)) {
-                Change(cover.Tilemap, cover.TilePosition, wall.IsCutted || !_covers.TryGetValue(like, out Cover sample) ? null : sample.Tile);
+            foreach (Dictionary<Vector2Int, Cover> layer in _covers) {
+                if (layer.TryGetValue(cell, out Cover cover)) {
+                    Change(cover.Tilemap, cover.TilePosition, wall.IsCutted || !layer.TryGetValue(like, out Cover sample) ? null : sample.Tile);
+                }
             }
         }
 
