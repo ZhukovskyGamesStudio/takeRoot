@@ -147,7 +147,7 @@ namespace LevelGeneration {
                 Sprite streak = sprite == dormer ? style.DormerStreak : style.ChimneyStreak;
                 roof.AddDetail(sprite, place);
                 if (streak != null) {
-                    roof.AddPart(streak, new Vector3(place.x, place.y - 0.5f - streak.rect.height / PixelsPerCell / 2f), 1, Color.white, int.MaxValue - 1);
+                    roof.AddPart(streak, new Vector3(place.x, place.y - streak.rect.height / PixelsPerCell / 2f), 1, Color.white, int.MaxValue - 1);
                 }
             }
         }
