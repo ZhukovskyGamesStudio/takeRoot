@@ -35,7 +35,7 @@ namespace LevelGeneration {
             List<CityBlock> yards = plan.Blocks.Where(b => b.Core != null).ToList();
             Yards = yards.Count;
             CutYards = yards.Count(b => IsCut(GetPoints(b.Core), 0.05f));
-            List<CityBuilding> shops = houses.Where(b => b.HasShop && b.Shops != Side.None).ToList();
+            List<CityBuilding> shops = houses.Where(b => b.HasShop && b.Shops != null).ToList();
             Shops = shops.Count;
             ForeignShops = shops.Count(IsShopForeign);
             foreach (CityStreet street in plan.Streets.Where(s => s.Points.Count > 1)) {
@@ -68,7 +68,7 @@ namespace LevelGeneration {
         // Покупатели ходят по середине улицы: смотрим, чья она
         private bool IsShopForeign(CityBuilding house) {
             const float reach = 50f;
-            Vector2 normal = BlockEdge.GetNormal(house.Shops), wall = house.Area.center + Vector2.Scale(normal, house.Area.size) / 2f;
+            Vector2 normal = BlockEdge.GetNormal(house.Shops.Value), wall = house.Area.center + Vector2.Scale(normal, house.Area.size) / 2f;
             for (float along = 0f; along < reach; along++) {
                 if (_plan.Ground.Has(wall + normal * along, GroundFlags.Street)) {
                     return Get(wall + normal * (along + 6f)) != Get(house.Area.center);

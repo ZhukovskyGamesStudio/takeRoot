@@ -39,6 +39,8 @@ namespace LevelGeneration {
             return house.Scheme switch {
                 HouseScheme.School => new SchoolBasement(house, random),
                 HouseScheme.Kindergarten => new KindergartenBasement(house, random),
+                // Магистралям нужна глухая дальняя стена вдоль всего дома, а там лестницы
+                HouseScheme.Apartments when house.IsFromBehind => null,
                 HouseScheme.Apartments when house.IsLowRise && !random.Chance(LowRiseChance) => null,
                 HouseScheme.Apartments => PickApartments(house, random),
                 _ => null

@@ -239,6 +239,7 @@ namespace LevelGeneration {
             plan.Rooms.AddRange(_rooms.Select(r => new RoomPlan(r.type, r.parts.Select(Reflect).ToArray())));
             foreach (PassagePlan passage in _passages) {
                 passage.Area = Reflect(passage.Area);
+                passage.Outside = isStreetOnNorth ? Side.North : Side.South;
                 plan.Passages.Add(passage);
             }
 

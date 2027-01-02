@@ -182,6 +182,24 @@ namespace LevelGeneration {
         public List<StairwellPaint> StairwellPaints { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Вход в боковой стене: улица слева от дома и справа")]
+        public SideEntranceSprites WestEntrance { get; private set; }
+
+        [field: SerializeField]
+        public SideEntranceSprites EastEntrance { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Крыльцо и козырёк за дальней стеной. Опора рисунков — левый нижний угол")]
+        public Sprite PorchBehind { get; private set; }
+
+        [field: SerializeField]
+        public Sprite CanopyBehind { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Коврик за порогом бокового входа")]
+        public Sprite SideMat { get; private set; }
+
+        [field: SerializeField]
         public SpriteRenderer ApartmentPorch { get; private set; }
 
         [field: SerializeField]

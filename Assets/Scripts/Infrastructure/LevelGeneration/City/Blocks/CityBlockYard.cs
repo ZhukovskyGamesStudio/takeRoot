@@ -65,7 +65,7 @@ namespace LevelGeneration {
                     continue;
                 }
 
-                Vector2 normal = BlockEdge.GetNormal(house.Entrances), along = new(Mathf.Abs(normal.y), Mathf.Abs(normal.x));
+                Vector2 normal = BlockEdge.GetNormal(house.Entrances.Value), along = new(Mathf.Abs(normal.y), Mathf.Abs(normal.x));
                 float half = Vector2.Dot(along, house.Area.size) / 2f;
                 Vector2 wall = house.Area.center + Vector2.Scale(normal, house.Area.size) / 2f;
                 // Чуть дальше от своей стены, если тогда проезд достанется и дому напротив
@@ -102,7 +102,7 @@ namespace LevelGeneration {
         private void AddStreetBays() {
             const int inset = 6, minStrip = 12, fromStreet = 30;
             foreach (CityBuilding house in _block.Buildings.Where(b => b.HasShop && b.Shops is (Side.North or Side.South))) {
-                BlockEdge edge = new(_land, house.Shops);
+                BlockEdge edge = new(_land, house.Shops.Value);
                 RectInt area = house.Area;
                 if (edge.Place(area.xMin + inset, area.width - 2 * inset, PocketDepth, 0, 3) is not { } bay || Mathf.Abs(bay.center.y - area.center.y) is var distance && (distance < area.height / 2f + minStrip || distance > fromStreet + area.height)) {
                     continue;
@@ -159,7 +159,7 @@ namespace LevelGeneration {
         }
 
         public static IEnumerable<(Vector2 point, Vector2 normal)> GetEntrances(CityBuilding house) {
-            Vector2 normal = BlockEdge.GetNormal(house.Entrances), along = new(Mathf.Abs(normal.y), Mathf.Abs(normal.x));
+            Vector2 normal = BlockEdge.GetNormal(house.Entrances.Value), along = new(Mathf.Abs(normal.y), Mathf.Abs(normal.x));
             Vector2 wall = house.Area.center + Vector2.Scale(normal, house.Area.size) / 2f;
             float length = Vector2.Dot(along, house.Area.size) / house.EntranceCount;
             return Enumerable.Range(0, house.EntranceCount).Select(i => (wall + along * (length * (i + 0.5f - house.EntranceCount / 2f)), normal));
@@ -323,7 +323,7 @@ namespace LevelGeneration {
         private void LinkLots() {
             foreach (RectInt lot in _block.Lots) {
                 CityBuilding mall = _block.Buildings.First(b => b.Kind is BuildingKind.Mall or BuildingKind.Supermarket);
-                _lockedMall = LinkLot(lot, BlockEdge.GetNormal(mall.Shops)) ? null : mall;
+                _lockedMall = LinkLot(lot, BlockEdge.GetNormal(mall.Shops.Value)) ? null : mall;
             }
         }
 

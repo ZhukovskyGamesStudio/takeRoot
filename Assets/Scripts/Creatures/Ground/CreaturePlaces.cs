@@ -41,7 +41,7 @@ namespace Survival {
             _ => GetObjects(FurnitureType.RegularTree, FurnitureType.Birch)
         };
 
-        private static IEnumerable<Vector2> GetEntrances(PlacedHouse house) => house.Plan.Passages.Where(p => p.IsEntrance).Select(p => house.Position + p.Area.center + Vector2.down * 3f);
+        private static IEnumerable<Vector2> GetEntrances(PlacedHouse house) => house.Plan.Passages.Where(p => p.IsEntrance).Select(p => house.Position + p.Area.center + (Vector2)p.Outside.GetDirection() * 3f);
 
         private IEnumerable<Vector2> GetObjects(params FurnitureType[] types) => _plan.Objects.Where(o => types.Contains(o.Type)).Select(o => new Vector2(o.Footprint.center.x, o.Footprint.yMin - 1f));
 

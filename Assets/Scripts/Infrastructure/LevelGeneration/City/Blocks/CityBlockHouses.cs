@@ -66,7 +66,8 @@ namespace LevelGeneration {
                     int own = _random.Chance(0.25f) ? ChooseStoreys() : storeys;
                     // Девятиэтажка торцом к нам держится от косой улицы слишком далеко
                     bool isLowered = own >= 9 && !edge.IsAlongX && Mathf.Abs(edge.Slope) > MinSlope && _random.Chance(0.6f);
-                    FillEdge(edge, isLowered ? 5 : own);
+                    // Подъезды со спины бывают только у домов без лифта
+                    FillEdge(edge, isLowered || edge.Side == Side.South && own > ApartmentHouseGenerator.MaxWithoutLift ? ApartmentHouseGenerator.MaxWithoutLift : own);
                 } else if (uses[edge.Side] == BlockSideUse.Garages) {
                     AddGarages(edge);
                 }
@@ -228,7 +229,7 @@ namespace LevelGeneration {
                     house.Style = _style;
                     CityStreet street = FindStreet(area, edge.Side, CityCells.GetOverhang(storeys) + 9f);
                     house.HasShop = street != null && _random.Chance(street.Kind switch { StreetKind.Main => 1f, StreetKind.District => 0.85f, _ => 0.13f });
-                    house.Shops = house.HasShop ? edge.Side : Side.None;
+                    house.Shops = house.HasShop ? edge.Side : null;
                     _solid.Add(area);
                     _fronts.Add(GetFront(house));
                     _porches.Add(BlockEdge.GetStrip(area, yard, PorchDepth));
@@ -281,7 +282,7 @@ namespace LevelGeneration {
             _plan.Buildings.Remove(house);
         }
 
-        private static RectInt GetFront(CityBuilding house) => BlockEdge.GetStrip(house.Area, BlockEdge.GetOpposite(house.Entrances), CityCells.GetOverhang(house.Storeys) + MaxStep);
+        private static RectInt GetFront(CityBuilding house) => BlockEdge.GetStrip(house.Area, BlockEdge.GetOpposite(house.Entrances.Value), CityCells.GetOverhang(house.Storeys) + MaxStep);
 
         private CityBuilding Add(BuildingKind kind, RectInt area, int storeys, string name) {
             CityBuilding building = new() { Kind = kind, Area = area, Storeys = storeys, Name = name };

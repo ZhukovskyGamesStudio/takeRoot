@@ -5,6 +5,8 @@ using UnityEngine;
 namespace Survival {
     // Дойдёт ли до предмета хоть кто-нибудь из поселенцев расы и если нет, что мешает
     public class OrderReach {
+        private static readonly Vector2[] Sides = { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
+
         private readonly IPathfindService _paths;
         private readonly ISettlersService _settlers;
         private readonly Dictionary<Race, HashSet<int>> _regions = new();
@@ -37,7 +39,7 @@ namespace Survival {
         // Ключ перевода
         public string GetObstacle(CommandTarget target) {
             HashSet<int> around = target.InteractPositions.Select(p => _paths.GetRegion(p)).Where(r => r >= 0).ToHashSet();
-            bool isBehindDoor = ActiveObjects<BreakableDoor>.All.Any(d => d.Cells.Any(c => around.Contains(_paths.GetRegion(c + Vector2.up)) || around.Contains(_paths.GetRegion(c + Vector2.down))));
+            bool isBehindDoor = ActiveObjects<BreakableDoor>.All.Any(d => d.Cells.Any(c => Sides.Any(s => around.Contains(_paths.GetRegion(c + s)))));
             return isBehindDoor ? "закрытая дверь" : "всё заставлено";
         }
     }

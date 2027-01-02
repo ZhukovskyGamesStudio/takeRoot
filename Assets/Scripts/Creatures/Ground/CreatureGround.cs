@@ -13,8 +13,8 @@ namespace Survival {
             Paved
         }
 
-        // Крыльцо со ступенью: начинается левее двери и тянется на столько вниз. Лапы большого зверя в двух клетках от его середины
-        private const int PorchWidth = 4, PorchDepth = 3, HalfBody = 2, Narrow = 4;
+        // Крыльцо со ступенью: тянется от стены на столько клеток. Лапы большого зверя в двух клетках от его середины
+        private const int PorchDepth = 3, HalfBody = 2, Narrow = 4;
         private const float TrackReach = 0.7f;
 
         private readonly DistrictPlan _plan;
@@ -54,8 +54,8 @@ namespace Survival {
         private IEnumerable<RectInt> FindPorches(System.Func<PlacedHouse, bool> isSuitable, bool isHomesOnly = false) {
             foreach (PlacedHouse house in _plan.Houses.Where(h => !h.Plan.IsSupermarket && !h.Plan.IsUtility && isSuitable(h))) {
                 foreach (PassagePlan entrance in house.Plan.Passages.Where(p => p.IsEntrance && !house.Plan.IsWorkshopEntrance(p) && !(isHomesOnly && p.IsToShop))) {
-                    Vector2Int door = entrance.Area.position + house.Position;
-                    yield return new RectInt(door.x - 1, house.IsStreetOnNorth ? door.y + 1 : door.y - PorchDepth, PorchWidth, PorchDepth);
+                    RectInt porch = entrance.GetApproach(PorchDepth, 1);
+                    yield return new RectInt(porch.position + house.Position, porch.size);
                 }
             }
         }

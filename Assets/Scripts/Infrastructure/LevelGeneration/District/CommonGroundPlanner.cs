@@ -240,7 +240,7 @@ namespace LevelGeneration {
 
         // От первого подъезда до последнего, между цветником и проездом
         public static void AddFootway(DistrictPlan plan, PlacedHouse house) {
-            RectInt area = house.Area;
+            RectInt area = house.AreaWithPorches;
             List<Vector2> doors = house.Plan.Passages.Where(p => p.IsEntrance).Select(p => house.Position + p.Area.center - Vector2.one / 2f).ToList();
             if (doors.Count < 2) {
                 return;
@@ -534,7 +534,7 @@ namespace LevelGeneration {
 
         private static IEnumerable<Vector2> GetDoorsteps(PlacedHouse house) {
             const int distance = 5;
-            return house.Plan.Passages.Where(p => p.IsEntrance).Select(p => new Vector2(house.Position.x + p.Area.xMin + p.Area.width / 2, house.Position.y + p.Area.yMin - distance));
+            return house.Plan.Passages.Where(p => p.IsEntrance).Select(p => (Vector2)(house.Position + p.Area.position + new Vector2Int(p.Area.width / 2, p.Area.height / 2) + p.Outside.GetDirection() * distance));
         }
 
         private bool TryAddShortcut(Vector2 from, Vector2 to) {

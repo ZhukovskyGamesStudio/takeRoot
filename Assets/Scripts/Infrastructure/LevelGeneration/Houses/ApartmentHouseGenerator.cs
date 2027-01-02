@@ -8,7 +8,7 @@ namespace LevelGeneration {
     public class ApartmentHouseGenerator {
         private const int MaxAttempts = 400, AttemptsPerHousehold = 60;
         private const float ConditionersChance = 0.5f, ShopChance = 0.4f;
-        private const int MaxWithoutLift = 5;
+        public const int MaxWithoutLift = 5;
 
         // Больше квартир на этаже секции не бывает
         private const int MaxFlats = 4;
@@ -21,15 +21,18 @@ namespace LevelGeneration {
             _furnisher = new HouseFurnisher(random);
         }
 
-        // План первого этажа, остальные в его Upper. Entrances — с какой стороны подъезды
-        public HousePlan Generate(int sections, int storeys, Side entrances = Side.South, bool isLowRise = false, bool hasShop = false) {
+        // План первого этажа, остальные в его Upper. entrances — с какой стороны подъезды, shops — куда смотрит магазин.
+        // Запад и восток у дома торцом к нам, юг и север у дома длинной стороной. Девятиэтажка с лифтом входом назад не бывает
+        public HousePlan Generate(int sections, int storeys, Side entrances = Side.South, bool isLowRise = false, bool hasShop = false, Side shops = Side.South) {
+            bool isFromBehind = entrances == Side.North;
             ApartmentSection section;
-            if (entrances != Side.South) {
-                section = new EndOnApartmentSection(_random, entrances == Side.East, hasShop);
+            if (entrances is Side.West or Side.East) {
+                section = new EndOnApartmentSection(_random, entrances == Side.East, hasShop, shops != entrances.GetOpposite());
             } else if (isLowRise) {
-                section = new LowRiseSection(_random, hasShop && sections > 1 ? _random.Range(0, sections - 2) : null);
+                bool isOpposite = shops != entrances;
+                section = new LowRiseSection(_random, hasShop && (isOpposite || sections > 1) ? _random.Range(0, sections - (isOpposite ? 1 : 2)) : null, isFromBehind, isOpposite);
             } else {
-                section = new FrontApartmentSection(_random, storeys > MaxWithoutLift, hasShop ? PickShops(sections) : new HashSet<int>());
+                section = new FrontApartmentSection(_random, storeys > MaxWithoutLift, hasShop ? PickShops(sections) : new HashSet<int>(), isFromBehind, shops != entrances);
             }
 
             HousePlan above = null;

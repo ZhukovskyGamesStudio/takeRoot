@@ -25,6 +25,10 @@ namespace LevelGeneration {
             RectInt area = room.Bounds;
             Queue<int> fridges = new(Repeat(Shuffled(FridgeViews)));
             AddShelvesAtBackWall(area);
+            if (Plan.Passages.First(p => p.IsEntrance) is { Outside: not Side.South } door) {
+                AddSelfService(area, door);
+                return true;
+            }
 
             // Витрины и касса в ряд до самой стены, с другого края проход для продавца
             bool isPassageOnRight = Random.Chance(0.5f);
@@ -37,6 +41,30 @@ namespace LevelGeneration {
             }
 
             return true;
+        }
+
+        // Вход сбоку или сзади: продавцу не отгородить зал от двери. Ряды полок и ларей поперёк зала, касса у самого входа
+        private void AddSelfService(RectInt area, PassagePlan door) {
+            const int rowStep = 5, aisle = 3, fromDoor = 2;
+            int till = FurnitureShapes.Get(FurnitureType.ShopCheckout).Width, shelf = FurnitureShapes.Get(FurnitureType.ShopShelf).Width;
+            if (door.Outside == Side.North) {
+                // Зал неглубокий: одна касса сбоку от двери, под окнами овощи и заморозка
+                int count = (area.width - 2 * aisle) / (shelf + 1), left = area.xMin + aisle;
+                AddRow(new Vector2Int(left, area.yMin + 1), Enumerable.Range(0, count).Select(i => i % 3 == 2 ? FurnitureType.FreezerChest : FurnitureType.VegetableStand), null);
+                return;
+            }
+
+            bool isDoorOnRight = door.Outside == Side.East;
+            Queue<int> shelves = new(Repeat(Shuffled(ShelfViews)));
+            int x = isDoorOnRight ? area.xMin : area.xMax - shelf;
+            for (int y = area.yMax - 1 - rowStep; y >= area.yMin + 1; y -= rowStep) {
+                // Перед дверью свободно
+                if (y > door.Area.yMax + fromDoor || y < door.Area.yMin - fromDoor) {
+                    AddRow(new Vector2Int(x, y), new[] { FurnitureType.ShopShelf }, shelves);
+                }
+            }
+
+            Plan.Furniture.Add(new FurniturePlan { Type = FurnitureType.ShopCheckout, Position = new Vector2Int(isDoorOnRight ? area.xMax - till : area.xMin, door.Area.yMax + fromDoor) });
         }
 
         // Самообслуживание: ряды полок с проходами, в ближнем ряду холодильники и овощи, кассы между ними и выходом

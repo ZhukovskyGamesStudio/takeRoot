@@ -19,10 +19,17 @@ namespace Survival {
             ("bench", new Vector4[] { new(3, 0, 90, 4), new(4, 11, 92, 14), new(3, 24, 92, 45) }),
             ("woodpile", new Vector4[] { new(11, 7, 51, 21), new(51, 7, 84, 21), new(6, 5, 11, 9), new(84, 5, 90, 9) }),
             ("sandbox", new Vector4[] { new(20, 92, 74, 150), new(86, 92, 145, 176) }),
+            ("canopy_side_east", new Vector4[] { new(1, 5, 91, 136) }),
+            ("canopy_side_west", new Vector4[] { new(5, 5, 95, 136) }),
+            ("canopy_behind", new Vector4[] { new(1, 5, 151, 84) }),
             ("canopy_concrete", new Vector4[] { new(8, 49, 152, 106) }),
             ("canopy", new Vector4[] { new(14, 2, 146, 48) }),
             ("supermarket_canopy", new Vector4[] { new(2, 2, 142, 32) }),
             ("dog_house", new Vector4[] { new(4, 24, 75, 52) }),
+            // Площадка под козырьком, снег достаёт только до ступени
+            ("porch_side_east", new Vector4[] { new(77, 13, 94, 119) }),
+            ("porch_side_west", new Vector4[] { new(2, 13, 19, 119) }),
+            ("porch_behind", new Vector4[] { new(1, 13, 122, 18) }),
             ("porch_concrete", new Vector4[] { new(2, 66, 126, 79) }),
             ("porch", new Vector4[] { new(2, 38, 126, 56), new(18, 67, 112, 82) }),
             ("machine_room", new Vector4[] { new(2, 2, 190, 134) }),
@@ -40,7 +47,7 @@ namespace Survival {
         private static readonly string[] NotTops = { "bus_stop_back", "bus_stop_side", "porch_back", "porch_lamp", "porch_shadow", "porch_supermarket" };
 
         // Снег только на перечисленных местах: по силуэту он лёг бы на отвесные доски и бока
-        private static readonly string[] OnlyTops = { "barrel", "bench", "woodpile" };
+        private static readonly string[] OnlyTops = { "barrel", "bench", "woodpile", "porch_side_east", "porch_side_west", "porch_behind" };
         private const string Canopy = "canopy";
         private const float NoCap = 0.5f;
 
@@ -48,7 +55,7 @@ namespace Survival {
         private static readonly string[] Lying = { "roof_patch", "roof_stain", "roof_rust", "roof_moss", "roof_drain" };
 
         // Доска с надписью: обычная шапка закрыла бы буквы
-        private static readonly string[] Boards = { "shop_sign", "shop_band", "supermarket_roof_sign" };
+        private static readonly string[] Boards = { "shop_sign", "shop_blade", "shop_band", "supermarket_roof_sign" };
 
         public static bool IsLying(string sprite) => Lying.Any(sprite.StartsWith);
 

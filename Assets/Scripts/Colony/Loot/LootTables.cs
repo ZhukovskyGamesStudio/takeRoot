@@ -75,5 +75,8 @@ namespace Survival {
     public class DoorFrame {
         public FurnitureType Door;
         public Sprite Sprite;
+
+        [Tooltip("Обломки на полу у боковой двери: отдельно от косяка, чтобы лежали под ногами")]
+        public Sprite Debris;
     }
 }

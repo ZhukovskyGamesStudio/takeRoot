@@ -239,9 +239,7 @@ namespace Survival {
                     continue;
                 }
 
-                for (int x = 0; x < obstacle.SizeX; x++) {
-                    _viewBlockers.Add(new Vector2Int(obstacle.X + x, obstacle.Y));
-                }
+                _viewBlockers.UnionWith(obstacle.OccupiedCells);
             }
         }
 
