@@ -32,7 +32,7 @@ namespace LevelGeneration {
                 RoomType.Bedroom => TryFurnishBedroom(room),
                 RoomType.Study => TryFurnishStudy(room),
                 RoomType.Bathroom => TryFurnishBathroom(room) && TryPlaceBathMat(room),
-                RoomType.Toilet => TryPlaceAnySide(room, Toilet()),
+                RoomType.Toilet => TryFurnishToilet(room),
                 RoomType.Pantry => TryFurnishPantry(room),
                 _ => TryFurnishLanding(room)
             };
@@ -374,11 +374,23 @@ namespace LevelGeneration {
             return true;
         }
 
+        // Руки моют в ванной, своя раковина у туалета бывает редко
+        private bool TryFurnishToilet(RoomPlan room) {
+            if (!TryPlaceAnySide(room, Toilet())) {
+                return false;
+            }
+
+            if (Random.Chance(_household.IsLivedIn() ? 0.25f : 0.1f)) {
+                TryPlaceFirst(room, Sinks());
+            }
+
+            return true;
+        }
+
         private bool TryPlaceSinkAndToilet(RoomPlan room) {
-            FurnitureGroup sink = new FurnitureGroup().Add(FurnitureType.Sink, 0, 0, Side.West).KeepClear(1, 0).KeepClear(0, 1);
             // В раздельном санузле унитаз за другой дверью
             bool isSeparate = Plan.Rooms.Any(r => r.Type == RoomType.Toilet);
-            return (isSeparate || TryPlaceAnySide(room, Toilet())) && TryPlaceAnySide(room, sink);
+            return (isSeparate || TryPlaceAnySide(room, Toilet())) && TryPlaceFirst(room, Sinks());
         }
 
         private bool TryFurnishPantry(RoomPlan room) {
@@ -437,6 +449,11 @@ namespace LevelGeneration {
         private FurnitureGroup SideSofa() {
             return new FurnitureGroup().Add(Random.Pick(FurnitureSets.SideSofas), 1, 0, Side.East).KeepClear(0, 0, 1, 4);
         }
+
+        // В тесной ванной раковина стоит вплотную к двери или в щели между ванной и стеной: подойти к ней можно только с одной стороны
+        private static FurnitureGroup[] Sinks() => new[] { Sink().KeepClear(1, 0).KeepClear(0, 1), Sink().KeepClear(1, 0), Sink().KeepClear(0, 1), Sink().KeepClear(0, -1) };
+
+        private static FurnitureGroup Sink() => new FurnitureGroup().Add(FurnitureType.Sink, 0, 0, Side.West);
 
         private static FurnitureGroup Toilet() => new FurnitureGroup().Add(FurnitureType.Toilet, 0, 0, Side.West).KeepClear(2, 0);
 

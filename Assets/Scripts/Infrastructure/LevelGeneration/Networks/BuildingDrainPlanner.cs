@@ -53,9 +53,13 @@ namespace LevelGeneration {
             foreach (int takenCost in TakenCosts) {
                 router = new PipeRouter(map, stack.Position, c => getCost(c) + (taken.ContainsKey(c) ? takenCost : 0));
                 points.ForEach(p => router.Lay(p.Position));
-                if (!HasLoop(taken, router.Lines)) {
+                if (!DrainLoops.Has(taken, router.Lines)) {
                     break;
                 }
+            }
+
+            if (DrainLoops.Has(taken, router.Lines)) {
+                DrainLoops.Open(taken, router.Lines, points.Select(p => p.Position).Append(stack.Position).ToHashSet());
             }
 
             foreach (DrainPoint point in points) {
@@ -63,24 +67,6 @@ namespace LevelGeneration {
             }
 
             network.AddLines(storey, router.Lines);
-        }
-
-        // Своя разводка — дерево, и уложенное раньше — тоже. Кольцо выходит, если они встретились дважды
-        private static bool HasLoop(Dictionary<Vector2Int, WireSides> taken, Dictionary<Vector2Int, WireSides> lines) {
-            Dictionary<Vector2Int, WireSides> all = lines.ToDictionary(l => l.Key, l => l.Value | taken.GetValueOrDefault(l.Key));
-            // Дальше своих клеток дойдём только по тем, что к ним примыкают
-            Queue<Vector2Int> queue = new(all.Keys);
-            while (queue.Count > 0) {
-                Vector2Int cell = queue.Dequeue();
-                foreach (Vector2Int near in StoreyMap.Steps.Where(s => (all[cell] & WireSidesExtensions.GetSide(s)) != 0).Select(s => cell + s).Where(c => !all.ContainsKey(c))) {
-                    all[near] = taken[near];
-                    queue.Enqueue(near);
-                }
-            }
-
-            // Всё это один кусок: концов у его клеток вдвое больше, чем стыков
-            int sides = all.Values.Sum(v => StoreyMap.Steps.Count(s => (v & WireSidesExtensions.GetSide(s)) != 0));
-            return sides / 2 >= all.Count;
         }
 
         private static IEnumerable<DrainPoint> FindPoints(HouseNetworkBuilder network, int storey) {

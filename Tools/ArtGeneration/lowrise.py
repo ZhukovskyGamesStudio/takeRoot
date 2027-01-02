@@ -3,12 +3,14 @@
 Крыша — один лист на каждую ориентацию дома. RoofTiler режет его по клеткам и повторяет середину: у дома длинной стороной к нам
 столбцы, у стоящего торцом — ряды. Клетки земли и стены в игре одного масштаба, поэтому и глубина, и высота здесь 1:1."""
 import hashlib
+import math
 import os
 import random
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageFilter
 import guard  # не даёт писать поверх нарисованного
+import snow_marks as snow
 from draw import Canvas, color
 from styles import WALLPAPERS
 from yard import CELL, ROOFS, WIDE, shade
@@ -22,6 +24,8 @@ CAP = 4
 # Клетки листов: начало, повторяемая середина и конец. Те же числа в RoofTiler
 FRONT_COLUMNS, FRONT_ROWS = (16, 16, 15), 29
 END_COLUMNS, END_ROWS = 31, (24, 10, 9)
+# Дом от четырёх этажей на две клетки глубже, и боковые скаты у него длиннее на клетку
+DEEP_COLUMNS, DEEP_ROWS = (17, 16, 16), 31
 FACES = FRONT_FACE, BACK_FACE, LEFT_FACE, RIGHT_FACE = 0, 1, 2, 3
 LIGHT = {FRONT_FACE: 1.0, BACK_FACE: 0.93, LEFT_FACE: 1.05, RIGHT_FACE: 0.86}
 
@@ -72,17 +76,19 @@ def iron(face, u, t):
     k = 0.98 + 0.04 * noise("strip", face, strip)
     seam = u % 32
     if seam < 1:
-        k *= 0.72
+        k *= 0.62
     elif seam < 3:
-        k *= 1.14
+        k *= 1.17
     elif seam < 4:
         k *= 0.88
     else:
         shifted = (t + 60 * (strip % 2)) % 120
-        if t > 8 and shifted < 1.4:
-            k *= 0.82
-        elif t > 8 and shifted < 2.8:
-            k *= 1.07
+        # Лежачих фальцев мало, и они слабее стоячих: иначе боковой скат похож на кирпичную кладку
+        is_joined = t > 8 and noise("joint", face, strip, int((t + 60 * (strip % 2)) // 120)) < 0.24
+        if is_joined and shifted < 1.4:
+            k *= 0.91
+        elif is_joined and shifted < 2.8:
+            k *= 1.035
         # Краска выгорела пятнами
         k *= 0.985 if noise("faded", face, strip, int((t + 60 * (strip % 2)) // 120)) < 0.3 else 1
     return "7b4e41", k
@@ -92,8 +98,9 @@ def hip_roof(name, w, h, cover):
     inside, face, along, climb = faces(w, h)
     # Стыки скатов накрыты коньком одной ширины, как бы ни сжимался скат
     label = Image.fromarray((face * 60 + 40).astype(np.uint8))
-    size = CAP * 2 + 1
+    size = (CAP + (2 if cover is iron else 0)) * 2 + 1
     is_cap = (np.array(label.filter(ImageFilter.MaxFilter(size))) != np.array(label.filter(ImageFilter.MinFilter(size)))) & inside
+    near = np.array(label.filter(ImageFilter.MaxFilter(size + 22))) != np.array(label.filter(ImageFilter.MinFilter(size + 22)))
     ring = np.array(Image.fromarray((is_cap * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))) == 0
     out = np.zeros((h * CELL, w * CELL, 4), np.uint8)
     base, _ = cover(0, 0, 0)
@@ -110,7 +117,8 @@ def hip_roof(name, w, h, cover):
         if is_cap[y, x]:
             # Жесть гнутая: свет сверху и слева, другая сторона темнее
             is_lit, is_dark = not is_cap[y - 2, x] or not is_cap[y, x - 2], not is_cap[y + 3, x] or not is_cap[y, x + 3]
-            paint(y, x, base, 0.62 if ring[y, x] else 1.24 if is_lit else 0.92 if is_dark else 1.1)
+            paint(y, x, base, 0.55 if ring[y, x] else 1.32 if is_lit else 0.9 if is_dark else 1.16) if cover is iron else paint(y, x, base, 0.62 if ring[y, x] else 1.24 if is_lit else 0.92 if is_dark else 1.1)
+            out[y, x, 3] = snow.UNDER if ring[y, x] and (not is_cap[y - 1, x] or is_cap[y, x - 1] and not is_cap[y, x + 1]) and not is_lit else snow.CREST
             continue
         tone, k = cover(f, u, t)
         if is_cap[y - 1, x] or is_cap[y - 2, x]:
@@ -120,6 +128,8 @@ def hip_roof(name, w, h, cover):
         if f != BACK_FACE and t < 3 or f == BACK_FACE and t < 5:
             k *= 1.12 if t > 1 else 0.6
         paint(y, x, tone, k)
+        is_under = is_cap[y - 1, x] or is_cap[y - 2, x] or is_cap[y, x - 1] or is_cap[y, x - 2]
+        out[y, x, 3] = snow.UNDER if is_under else (snow.KEPT_SHADED if near[y, x] else snow.SHADED) if f in (RIGHT_FACE, BACK_FACE) else snow.KEPT if near[y, x] else snow.FACING
     # Подшитый доской свес спереди и тёмный край по бокам
     front = h * CELL - CELL + FRONT
     for x in range(SIDE, w * CELL - SIDE):
@@ -135,7 +145,8 @@ def hip_roof(name, w, h, cover):
 
 def roofs():
     sheets = [args for name, cover in (("slate", slate), ("iron", iron))
-              for args in ((f"hip_{name}", sum(FRONT_COLUMNS), FRONT_ROWS, cover), (f"hip_{name}_end", END_COLUMNS, sum(END_ROWS), cover))]
+              for args in ((f"hip_{name}", sum(FRONT_COLUMNS), FRONT_ROWS, cover), (f"hip_{name}_end", END_COLUMNS, sum(END_ROWS), cover),
+                           (f"hip_{name}_deep", sum(DEEP_COLUMNS), DEEP_ROWS, cover))]
     with Pool(len(sheets)) as pool:
         pool.starmap(hip_roof, sheets)
 
@@ -180,6 +191,9 @@ def dormer(name, cover):
                     tone, k = cover(2, d + 0.2, t)
                     k = shade(tone, k * (1.05 if x < 0 else 0.86))
                 c.dot(px, y, k)
+                if d >= 9:
+                    # Снег сполз с самой кромки
+                    c.im.putpixel((px, y), c.im.getpixel((px, y))[:3] + (snow.CREST if abs(x) < 3 else snow.UNDER if 0 < x < 6 else snow.PLAIN if x < 0 else snow.SHADED,))
     # Жестяной фартук на шифере под передком и тень от него
     left, end = int(middle) - half - 1, int(middle) + half
     c.rect(left, ground - 3, end, ground - 3, "8a9092")
@@ -196,6 +210,101 @@ def dormer(name, cover):
     c.has_top = True
     os.makedirs(f"{ROOFS}/hip", exist_ok=True)
     c.im.save(f"{ROOFS}/hip/{name}.png")
+
+
+# ---------- Ржавчина ----------
+
+# Ржавчина рыжее и светлее крашеного железа, темна только в середине
+DEEP, MIDDLE, EDGE = "6b3722", "7f4529", "91562f"
+
+
+def rust(name, size, seed, is_side):
+    """Ржавчина вдоль фальца, где стоит вода: рваная полоса, ниже потёки по скату и отдельные точки. Середина рисунка ложится на середину клетки:
+    у ската к нам любой, у бокового через одну от края, тогда прямой край пятна совпадает с фальцем крыши."""
+    rnd = random.Random(seed)
+    w, h = (size, 32 + size // 2) if is_side else (32, size)
+    c = Canvas(w, h)
+    # Тело: сплошное неровное пятно у фальца. Из его нижнего края растут потёки, каждый тоньше к концу
+    body = rnd.randint(15, 18) + size // 12
+    widest, bend = rnd.uniform(8.5, 12), rnd.uniform(0, 6)
+    flows = [(off, rnd.randint(body + 5, size - 2), wide) for off, wide in ((0, 3), (rnd.randint(3, 4), 2.4), (rnd.randint(6, 7), 2))][:3 if size > 45 else 2]
+    drops = {(rnd.randint(2, body + 8), rnd.randint(12, 17)) for _ in range(4)}
+    for y in range(h):
+        for x in range(w):
+            if is_side:
+                fall = w - 1 - x
+                # Расстояние от свеса, как в faces: 32 пикселя на лист, первые четыре заняты фальцем
+                up = CELL / 2 - (CELL - FRONT) + h / 2 - y - 0.5
+                d = up - SLOPE * (CELL / 2 - SIDE + x + 0.5 - w / 2)
+                rise = (d - (SIDE / 2 + CELL / 4 - (CELL - FRONT)) // 32 * 32 - 4)
+            else:
+                fall, rise = y, 31.5 - x
+            if rise < 0:
+                continue
+            tone = EDGE if (fall, int(rise)) in drops else None
+            k = (fall + 0.5) / body
+            if k < 1:
+                wide = widest * math.sin(math.pi * min(1, 0.12 + k * 0.88)) ** 0.5 * (1 + 0.2 * math.sin(fall * 0.55 + bend)) + noise(name, fall // 2) * 2 - 1
+                if rise < wide:
+                    tone = DEEP if rise < wide * 0.45 and 0.15 < k < 0.85 else EDGE if rise > wide - 2 else MIDDLE
+            for off, end, root in flows:
+                if body * 0.6 <= fall <= end and tone is None:
+                    thin = root + (1 - root) * (fall - body * 0.6) / (end - body * 0.6)
+                    if off <= rise < off + max(1, thin):
+                        tone = MIDDLE if fall < body + 3 else EDGE
+            if tone:
+                c.dot(x, y, tone)
+    os.makedirs(f"{ROOFS}/hip", exist_ok=True)
+    c.has_top = True
+    c.im.save(f"{ROOFS}/hip/{name}.png")
+
+
+def rusts():
+    # Чётные для скатов по бокам, нечётные для ската к нам
+    for i, size in enumerate((62, 50, 40, 66, 80, 34)):
+        rust(f"roof_rust_{i}", size, i + 11, i % 2 == 0)
+
+
+def moss(name, w, h, seed):
+    """Мох и лишайник на шифере: подушки с рваным краем."""
+    rnd = random.Random(seed)
+    c = Canvas(w, h)
+    lumps = [(rnd.uniform(0.25, 0.75), rnd.uniform(0.3, 0.7), rnd.uniform(0.14, 0.26)) for _ in range(4)]
+    bends = [rnd.uniform(0, 6) for _ in range(3)]
+    for y in range(h):
+        for x in range(w):
+            deep = max(1 - math.hypot((x / w - a), (y / h - b) * 1.25) / r for a, b, r in lumps)
+            deep += 0.16 * math.sin(x * 0.7 + bends[1]) * math.sin(y * 0.9 + bends[2]) + 0.3 * (noise(name, x // 2, y // 2) - 0.5)
+            if deep > 0.12:
+                c.dot(x, y, "747a58" if deep > 0.62 else "656d4c" if deep > 0.36 else "5a6048" if noise(name, x, y) < 0.85 else "868060")
+    c.has_top = True
+    c.im.save(f"{ROOFS}/hip/{name}.png")
+
+
+def streak(name, tongues, w, h, seed):
+    """Потёк под трубой и слуховым окном. Вода бежит от фартука по впадинам волн, длиннее всего от его углов."""
+    rnd = random.Random(seed)
+    c = Canvas(w, h)
+    # Сырая кромка вдоль всего фартука, у каждой волны своей высоты
+    for x in range(w):
+        for y in range(rnd.randint(5, 9) if x % 4 == 0 else 6):
+            if noise(name, x // 4) * 5 + 4 > y:
+                c.dot(x, y, (24, 26, 22, 40))
+    for wave, length in tongues:
+        for y in range(length):
+            # К концу язык тоньше и бледнее
+            left, right = wave * 8 + 2, wave * 8 + (6 if y < length * 0.6 else 5)
+            for x in range(left + (y > length * 0.8), right):
+                c.im.putpixel((x, y), (24, 26, 22, 52 if y < length * 0.4 else 38 if y < length * 0.75 else 24))
+    c.has_top = True
+    c.im.save(f"{ROOFS}/hip/{name}.png")
+
+
+def wears():
+    for i, w, h in (0, 44, 26), (1, 40, 22), (4, 30, 20), (5, 54, 24), (6, 26, 18), (7, 28, 20):
+        moss(f"roof_moss_{i}", w, h, i + 41)
+    streak("roof_moss_streak", ((0, 88), (1, 34), (4, 22), (6, 46), (8, 30), (9, 72)), 80, 92, 5)
+    streak("roof_moss_streak_short", ((0, 26), (3, 14), (7, 20), (8, 38)), 72, 42, 6)
 
 
 # ---------- Фасады ----------
@@ -256,4 +365,6 @@ if __name__ == "__main__":
     roofs()
     dormer("dormer_slate", slate)
     dormer("dormer_iron", iron)
+    rusts()
+    wears()
     facades()

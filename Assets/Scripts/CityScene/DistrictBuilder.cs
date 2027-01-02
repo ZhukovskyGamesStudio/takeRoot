@@ -313,9 +313,7 @@ namespace LevelGeneration {
                 AddWalkable("UpperGround", new RectInt(position, house.Plan.Size));
                 foreach (StairsPlan flight in storeys[i - 1].Stairs) {
                     Vector2Int below = GetPosition(house, i - 1);
-                    if (flight.IsDouble) {
-                        _stairwells.Add(flight, house.Position, below, storeys[i - 1], storeys[i], stairwell, stairwell);
-                    } else {
+                    if (!flight.IsDouble) {
                         AddStairs(flight, below, _config.Stairs, _config.StairsOpening);
                     }
                 }
@@ -323,17 +321,23 @@ namespace LevelGeneration {
                 ShowUpperFacade(roofs[0], i, storeys.Count - 1 - i, decors, balconies, style);
             }
 
+            Roof last = roofs[0];
             for (int i = 1; i < storeys.Count; i++) {
-                _yards.AddUpperRoof(roofs[0], i, storeys.Count - 1);
+                Roof roof = _yards.AddUpperRoof(roofs[0], i, storeys.Count - 1);
+                foreach (StairsPlan flight in storeys[i - 1].Stairs.Where(f => f.IsDouble)) {
+                    _stairwells.Add(flight, house.Position, GetPosition(house, i - 1), storeys[i - 1], storeys[i], stairwell, stairwell, last, roof);
+                }
+
+                last = roof;
             }
 
             if (house.Plan.Basement != null) {
-                DrawBasement(house, house.Plan.Basement, stairwell);
+                DrawBasement(house, house.Plan.Basement, stairwell, roofs[0]);
             }
         }
 
         // После первого этажа: ток, вода и связь приходят в дом там
-        private void DrawBasement(PlacedHouse house, HousePlan plan, StairwellKind stairwell) {
+        private void DrawBasement(PlacedHouse house, HousePlan plan, StairwellKind stairwell, Roof roof) {
             const int coverOrder = 900;
             Vector2Int position = GetPosition(house, Storeys.Basement);
             DrawStorey(plan, house, Storeys.Basement);
@@ -345,7 +349,7 @@ namespace LevelGeneration {
 
             foreach (StairsPlan flight in plan.Stairs) {
                 if (flight.IsDouble) {
-                    _stairwells.Add(flight, house.Position, position, plan, house.Plan, StairwellKind.Basement, stairwell);
+                    _stairwells.Add(flight, house.Position, position, plan, house.Plan, StairwellKind.Basement, stairwell, null, roof);
                 } else {
                     AddStairs(flight, position, _config.CellarLadder, _config.CellarHatch);
                 }

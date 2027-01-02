@@ -7,7 +7,7 @@ using UnityEngine.Tilemaps;
 namespace Survival {
     // Раздаёт тому, что стоит под небом, материал со снегом и осенней листвой. Рисунки остаются прежними
     public class SeasonSprites {
-        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper"), Joined = Shader.PropertyToID("_Joined"), OnWall = Shader.PropertyToID("_OnWall");
+        private static readonly int Cap = Shader.PropertyToID("_Cap"), Flat = Shader.PropertyToID("_Flat"), Leaves = Shader.PropertyToID("_Leaves"), Mottled = Shader.PropertyToID("_Mottled"), OneHue = Shader.PropertyToID("_OneHue"), EdgeSolid = Shader.PropertyToID("_EdgeSolid"), Base = Shader.PropertyToID("_Base"), Sink = Shader.PropertyToID("_Sink"), Rime = Shader.PropertyToID("_Rime"), Taper = Shader.PropertyToID("_Taper"), Joined = Shader.PropertyToID("_Joined"), OnWall = Shader.PropertyToID("_OnWall"), Lying = Shader.PropertyToID("_Lying"), Marked = Shader.PropertyToID("_Marked");
 
         // Трава у стены короткая и тонет в намёте на столько пикселей
         private const float TuftSink = 13f;
@@ -25,8 +25,10 @@ namespace Survival {
 
         // Не ноль: снег на хвою ложится как на листву
         private const float AlmostNone = 0.001f;
+        private const string Dormer = "dormer";
+        private const float BoardCap = 4f;
 
-        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _shadow, _roofParts, _trees, _evergreens, _ground, _tufts, _laundry;
+        private readonly Material _objects, _roofs, _grass, _lawn, _frontShadow, _cornerShadow, _wire, _shadow, _roofParts, _onRoofs, _boards, _dormers, _trees, _evergreens, _ground, _tufts, _laundry;
 
         private readonly Dictionary<string, Material> _tops = new();
 
@@ -67,6 +69,7 @@ namespace Survival {
             _roofs = new Material(material);
             _roofs.SetFloat(Flat, 1f);
             _roofs.SetFloat(Leaves, 0f);
+            _roofs.SetFloat(Marked, 1f);
             _evergreens = new Material(material);
             _evergreens.SetFloat(Leaves, AlmostNone);
             _grass = new Material(material);
@@ -81,6 +84,15 @@ namespace Survival {
             // Тени навеса и карниза лежат на стене, а не на снегу
             _roofParts = new Material(_objects);
             _roofParts.SetFloat(OnWall, 1f);
+            // Заплата на крыше пропадает под тем же снегом, что и рубероид вокруг
+            _onRoofs = new Material(_ground);
+            _onRoofs.SetFloat(Lying, 1f);
+            _dormers = new Material(_roofParts);
+            _dormers.SetFloat(Marked, 1f);
+            _boards = new Material(_roofParts);
+            _boards.SetFloat(Cap, BoardCap);
+            // Висит на стене: намёта под ней нет
+            _boards.SetFloat(Base, 0f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
         }
@@ -97,7 +109,8 @@ namespace Survival {
                         continue;
                     }
 
-                    part.sharedMaterial = SnowyTops.Find(part.sprite == null ? string.Empty : part.sprite.name, _objects, _tops) ?? _roofParts;
+                    string name = part.sprite == null ? string.Empty : part.sprite.name;
+                    part.sharedMaterial = SnowyTops.IsLying(name) ? _onRoofs : SnowyTops.IsEdge(name) ? _roofs : SnowyTops.IsBoard(name) ? _boards : name.StartsWith(Dormer) ? _dormers : SnowyTops.Find(name, _objects, _tops) ?? _roofParts;
                 }
             }
 

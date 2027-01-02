@@ -8,7 +8,7 @@ namespace LevelGeneration {
         public new const int Length = 34, Depth = 27;
         private const int ShopDepth = 8, RoomWidth = 10;
 
-        private const float PantryChance = 0.6f;
+        private const float PantryChance = 0.4f, SeparateChance = 0.85f;
         private const int PantryWidth = 3;
 
         private readonly int? _shop;
@@ -47,10 +47,21 @@ namespace LevelGeneration {
 
         private HousePlan CreateFlat(Frame frame, Household household) {
             HousePlan flat = new();
+            // Глухой конец коридора часто отгорожен под кладовку, а без неё туда выходит дверь туалета
+            bool hasPantry = Random.Chance(PantryChance), isSeparate = !hasPantry && Random.Chance(household == Household.Couple ? 0.5f : SeparateChance);
+            if (isSeparate) {
+                AddRoom(flat, RoomType.Toilet, frame.At(1, 10, 3, 4));
+                AddRoom(flat, RoomType.Bathroom, frame.At(5, 10, 3, 4));
+                AddPassage(flat, frame.At(Random.Range(1, 2), 14, DoorWidth, 1));
+                AddPassage(flat, frame.At(Random.Range(5, 6), 14, DoorWidth, 1));
+            } else {
+                AddRoom(flat, RoomType.Bathroom, frame.At(1, 10, 7, 4));
+                AddPassage(flat, frame.At(Random.Range(GetCorridorStart(hasPantry), 6), 14, DoorWidth, 1));
+            }
+
+            // После санузла: в тесной ванной место одно, и высокий шкаф у стены перед ней его закрыл бы
             AddRoom(flat, RoomType.LivingRoom, frame.At(1, 1, RoomWidth, ShopDepth));
-            AddRoom(flat, RoomType.Bathroom, frame.At(1, 10, 7, 4));
-            // Глухой конец коридора часто отгорожен под кладовку
-            bool hasPantry = Random.Chance(PantryChance);
+
             RectInt[] entrance = { frame.At(9, 10, 2, 5), frame.At(11, 12, 6, 3) };
             if (hasPantry) {
                 AddRoom(flat, RoomType.Pantry, frame.At(1, 15, PantryWidth, 3));
@@ -70,6 +81,7 @@ namespace LevelGeneration {
             HousePlan flat = new();
             AddRoom(flat, RoomType.Bathroom, frame.At(1, 10, RoomWidth, 4));
             AddRoom(flat, RoomType.Hall, frame.At(1, 15, 16, 3), frame.At(12, 12, 5, 3));
+            AddPassage(flat, frame.At(Random.Range(GetCorridorStart(false), 6), 14, DoorWidth, 1));
             AddBack(flat, frame, RoomType.LivingRoom, false);
             return flat;
         }
@@ -77,12 +89,12 @@ namespace LevelGeneration {
         private void AddBack(HousePlan flat, Frame frame, RoomType room, bool hasPantry) {
             AddRoom(flat, RoomType.Kitchen, frame.At(1, 19, 8, 7));
             AddRoom(flat, room, frame.At(10, 19, 7, 7));
-            int left = hasPantry ? PantryWidth + 2 : 2;
-            AddPassage(flat, frame.At(Random.Range(left, 6), 14, DoorWidth, 1));
-            AddPassage(flat, frame.At(Random.Range(left, 7), 18, DoorWidth, 1));
+            AddPassage(flat, frame.At(Random.Range(GetCorridorStart(hasPantry), 7), 18, DoorWidth, 1));
             AddPassage(flat, frame.At(Random.Chance(0.5f) ? 10 : 15, 18, DoorWidth, 1));
             AddPassage(flat, frame.At(12, 11, DoorWidth, 1), true);
         }
+
+        private static int GetCorridorStart(bool hasPantry) => hasPantry ? PantryWidth + 2 : 2;
 
         // Зал по обе стороны стены между подъездами, склад и комнаты персонала — на месте одной из квартир
         private HousePlan CreateShop(Frame frame, int wallX) {

@@ -1537,8 +1537,22 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 3bb530586c761bc4798c624390bd0a24, type: 3}
   - {fileID: 21300000, guid: 88f3d423498c5544ca83cea978eceeba, type: 3}
   - {fileID: 21300000, guid: 15999c64d852537478e30c0870794955, type: 3}
+  <RoofStains>k__BackingField:
+  - {fileID: 21300000, guid: 169cc12759d741c7823f4f7e36748d38, type: 3}
+  - {fileID: 21300000, guid: ab0c4b916b2f4f20bc6f726969c9c8bf, type: 3}
+  - {fileID: 21300000, guid: 49f04703d11244de9794b85282839764, type: 3}
+  - {fileID: 21300000, guid: 6c6e4ef1034643afb22e94b37b54b25e, type: 3}
+  - {fileID: 21300000, guid: 7a3c0ba4afcd44d8a3da171bf46ef62d, type: 3}
+  - {fileID: 21300000, guid: 482d2c8db03547a594ba9f5ec1de56c4, type: 3}
+  - {fileID: 21300000, guid: 302bb06caefd4fb28b640a14f717e74e, type: 3}
   <RoofVent>k__BackingField: {fileID: 21300000, guid: 68df2e00ed8f1094fb043f797170269f, type: 3}
   <RoofPipe>k__BackingField: {fileID: 21300000, guid: f69e48d95f4b3b94898d2e02a3a935fc, type: 3}
+  <RoofDrain>k__BackingField: {fileID: 21300000, guid: f3ace2603f7743e3859220098ba0f8a0, type: 3}
+  <FeltRoofs>k__BackingField:
+  - {fileID: 2800000, guid: 4cd3722eaff348ec882eade68ac7c7e0, type: 3}
+  - {fileID: 2800000, guid: 242b276bce2f442793fe4164a9c5379f, type: 3}
+  - {fileID: 2800000, guid: cc92de1b6a2b4b5486c5bb5ce386f5bb, type: 3}
+  - {fileID: 2800000, guid: a78c3774172b4c7fb54961e905c15cfb, type: 3}
   <RoofHatch>k__BackingField: {fileID: 21300000, guid: f138e82148c05ff45be153d060b7868d, type: 3}
   <RoofUnit>k__BackingField: {fileID: 21300000, guid: da16b103a50af0b429dfee0055700ebc, type: 3}
   <WideChimney>k__BackingField: {fileID: 21300000, guid: 9955f3d54f9c70948a5fe2c9d3da7768, type: 3}

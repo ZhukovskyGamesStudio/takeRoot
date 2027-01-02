@@ -50,6 +50,15 @@ MonoBehaviour:
     Front: {fileID: 2800000, guid: d2af57a3f4f846a4b675d6eb053176d9, type: 3}
     EndOn: {fileID: 2800000, guid: af9c5374a7054b708e506be4e025c0b9, type: 3}
     Dormer: {fileID: 21300000, guid: 24e95675a1d2487aaf7fc5eff377fe5d, type: 3}
+    Rust:
+    - {fileID: 21300000, guid: a6c8edeb59cd4f4cbd0e89a89fcd87d6, type: 3}
+    - {fileID: 21300000, guid: f524d2fd05624294aa68e7a0fdf8e4e5, type: 3}
+    - {fileID: 21300000, guid: 8b5febefb0834cdc9a76b47e2db72b99, type: 3}
+    - {fileID: 21300000, guid: 395145f19e2b46c28bda96cd2eff8fd5, type: 3}
+    - {fileID: 21300000, guid: 8248868826204d61875d5c7f444675d3, type: 3}
+    - {fileID: 21300000, guid: 4e8d6ebb7a80462bbaf8c1f7e5c98a2e, type: 3}
+    ChimneyStreak: {fileID: 21300000, guid: defed5015ab840b887a9ee634ff573f0, type: 3}
+    DormerStreak: {fileID: 21300000, guid: 53cb50247c494c12b2e49f95691ef8ff, type: 3}
   <Canopy>k__BackingField: {fileID: 21300000, guid: c192ae22dab396f43baef84b776616d2, type: 3}
   <Fence>k__BackingField:
     Front:
@@ -96,4 +105,5 @@ MonoBehaviour:
     Post: {fileID: 21300000, guid: e72ecb7fc14606f4fb53cb401c3c5b46, type: 3}
   <OpenCurtains>k__BackingField: {fileID: 21300000, guid: 85b7d9852fb9489ab6219d71084e5e76, type: 3}
   <ClosedCurtains>k__BackingField: {fileID: 21300000, guid: 24cd0e32356648bcaca13c30c80bc325, type: 3}
+  <FlatRoof>k__BackingField: {fileID: 2800000, guid: 56c9aedaefc8416d85b07e2e1ed8fa3b, type: 3}
   <Age>k__BackingField: 1

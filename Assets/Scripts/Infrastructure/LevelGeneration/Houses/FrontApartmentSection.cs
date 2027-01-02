@@ -9,7 +9,7 @@ namespace LevelGeneration {
         // Рисунки балконов стоят в конфиге по порядку, застеклённый последний
         public const int BalconyViews = 5;
 
-        private const float PantryChance = 0.55f, SeparateChance = 0.7f;
+        private const float PantryChance = 0.35f, SeparateChance = 0.9f;
         private const int PantryWidth = 4;
 
         // Передняя стена шахты с дверями лифта
@@ -95,7 +95,7 @@ namespace LevelGeneration {
         // Коридор вдоль комнат, из него все двери, окна во двор. Его дальний конец обычно отгорожен под кладовку, а санузел чаще раздельный
         private HousePlan CreateTwoRoomFlat(Frame frame, Household household) {
             HousePlan flat = new();
-            bool hasPantry = Random.Chance(PantryChance), isSeparate = !hasPantry && Random.Chance(household == Household.Couple ? 0.3f : SeparateChance);
+            bool hasPantry = Random.Chance(PantryChance), isSeparate = !hasPantry && Random.Chance(household == Household.Couple ? 0.5f : SeparateChance);
             if (hasPantry) {
                 AddRoom(flat, RoomType.Pantry, frame.At(1, 17, PantryWidth, 3));
                 AddRoom(flat, RoomType.Hall, frame.At(PantryWidth + 2, 17, 23 - PantryWidth, 3));

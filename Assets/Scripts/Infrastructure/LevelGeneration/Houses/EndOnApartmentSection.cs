@@ -11,11 +11,16 @@ namespace LevelGeneration {
         // Лестница в дальнем углу клетки, у стены с подъездами
         public const int StairsY = 31 - StairsPlan.DoubleDepth;
 
-        private readonly bool _isOnRight, _hasShop;
+        private const float SeparateChance = 0.65f;
+
+        // Раздельные санузлы во всём доме или нигде: для них соседняя однокомнатная отдаёт половину своей ванной
+        private readonly bool _isOnRight, _hasShop, _isSeparate;
 
         public EndOnApartmentSection(Random random, bool isOnRight, bool hasShop = false) : base(random) {
             _isOnRight = isOnRight;
             _hasShop = hasShop;
+            // Под ванной у торца в магазине нет ни одной внутренней стены: стояк встал бы в витрине
+            _isSeparate = random.Chance(SeparateChance) && !hasShop;
         }
 
         public override Vector2Int GetSize(int sections) => new(Depth + PorchDepth, GetLength(sections));
@@ -73,7 +78,7 @@ namespace LevelGeneration {
             AddRoom(flat, frame.IsFar ? RoomType.Kitchen : RoomType.LivingRoom, frame.At(1, 1, 8, 9));
             AddRoom(flat, frame.IsFar ? RoomType.LivingRoom : RoomType.Kitchen, frame.At(1, 11, 8, 8));
             AddRoom(flat, RoomType.Hall, frame.At(10, 6, 2, 6), frame.At(10, 12, 6, 2));
-            AddRoom(flat, RoomType.Bathroom, frame.At(10, 1, 9, 4));
+            AddRoom(flat, RoomType.Bathroom, frame.At(10, 1, _isSeparate ? 4 : 9, 4));
             AddPassage(flat, frame.At(9, 7, 1, ArchWidth));
             AddPassage(flat, frame.At(9, 11, 1, ArchWidth));
             AddPassage(flat, frame.At(10, 5, DoorWidth, 1));
@@ -84,12 +89,22 @@ namespace LevelGeneration {
         // Двухкомнатная с проходной комнатой у дальней от подъезда стены
         private HousePlan CreateFlatBehind(Frame frame, Household household) {
             HousePlan flat = new();
-            AddRoom(flat, RoomType.Hall, frame.At(13, 20, 6, 5), frame.At(17, 12, 2, 8));
-            AddRoom(flat, RoomType.Bathroom, frame.At(13, 6, 6, 5));
+            if (_isSeparate) {
+                // Коридор доходит до поперечного прохода: с одной его стороны туалет, с другой ванная
+                AddRoom(flat, RoomType.Hall, frame.At(13, 20, 6, 5), frame.At(17, 8, 2, 12), frame.At(13, 6, 6, 2));
+                AddRoom(flat, RoomType.Toilet, frame.At(13, 9, 3, 2));
+                AddRoom(flat, RoomType.Bathroom, frame.At(15, 1, 4, 4));
+                AddPassage(flat, frame.At(13 + Random.Range(0, 1), 8, DoorWidth, 1));
+                AddPassage(flat, frame.At(15 + Random.Range(0, 2), 5, DoorWidth, 1));
+            } else {
+                AddRoom(flat, RoomType.Hall, frame.At(13, 20, 6, 5), frame.At(17, 12, 2, 8));
+                AddRoom(flat, RoomType.Bathroom, frame.At(13, 6, 6, 5));
+                AddPassage(flat, frame.At(17, 11, DoorWidth, 1));
+            }
+
             AddRoom(flat, RoomType.Kitchen, frame.At(20, 18, 8, 7));
             AddRoom(flat, RoomType.LivingRoom, frame.At(20, 10, 8, 7));
             AddRoom(flat, PickSecondRoom(household), frame.At(20, 1, 8, 8));
-            AddPassage(flat, frame.At(17, 11, DoorWidth, 1));
             AddPassage(flat, frame.At(19, 20, 1, ArchWidth));
             AddPassage(flat, frame.At(19, 12, 1, ArchWidth));
             AddPassage(flat, frame.At(20 + Random.Range(0, 6), 9, DoorWidth, 1));

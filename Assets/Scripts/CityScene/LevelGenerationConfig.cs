@@ -306,11 +306,23 @@ namespace LevelGeneration {
         public List<Sprite> RoofPatches { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Пятна сырости и выгоревшего рубероида. Нулевое — высохшая лужа, она лежит под воронкой")]
+        public List<Sprite> RoofStains { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Вентшахта под бетонной плитой, труба стояка, люк на крышу и наружный блок магазина")]
         public Sprite RoofVent { get; private set; }
 
         [field: SerializeField]
         public Sprite RoofPipe { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Воронка внутреннего водостока")]
+        public Sprite RoofDrain { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Листы рубероида для гаражей, сараев, будок и тамбуров. Раскладка — в felt.py")]
+        public List<Texture2D> FeltRoofs { get; private set; }
 
         [field: SerializeField]
         public Sprite RoofHatch { get; private set; }
