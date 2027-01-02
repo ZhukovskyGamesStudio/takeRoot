@@ -19,7 +19,7 @@ public class RoofsView {
     private readonly HashSet<int> _pointed = new(), _pointedNow = new();
     private float _pointedTime;
 
-    public IEnumerable<Rect> OpaqueCovers => _roofs.Where(r => !r.IsTransparent).Select(r => r.Cover);
+    public IEnumerable<Rect> OpaqueCovers => _roofs.Where(r => !r.IsTransparent).SelectMany(r => r.Covers);
 
     public RoofsView() {
         _isTransparent = new bool[_roofs.Length];

@@ -27,9 +27,13 @@ MonoBehaviour:
   - Door: 731
     Sprite: {fileID: 21300000, guid: 0936eaf320344aa88f8c99c6d817336a, type: 3}
     Debris: {fileID: 21300000, guid: 5ffb795655c94e05839db7b514188ae7, type: 3}
+    LowDoor: {fileID: 21300000, guid: e74f5784d7e04357afae1f9e38a74407, type: 3}
+    LowFrame: {fileID: 21300000, guid: 6aee17c7a29e4d36966ccbf799e7ecc4, type: 3}
   - Door: 730
     Sprite: {fileID: 21300000, guid: 8ab3c2547fe8429a8fe5d7cb9864a4cd, type: 3}
     Debris: {fileID: 21300000, guid: 1269246396ba44d48dbaa76d60463442, type: 3}
+    LowDoor: {fileID: 21300000, guid: f5c218acd8df4559a46d5d0ee68e30e9, type: 3}
+    LowFrame: {fileID: 21300000, guid: e30e95e4e3f14fd99f3f65f3ce0bbf30, type: 3}
   - Door: 70
     Sprite: {fileID: 21300000, guid: 09fb8061e6d6423a8e4c4d5b1a0bfbf0, type: 3}
   - Door: 62
