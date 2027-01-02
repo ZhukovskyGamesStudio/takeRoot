@@ -21,7 +21,7 @@ namespace LevelGeneration {
         private const int FrontZone = 11;
 
         // Столько метров нарисованных верхних этажей может закрывать обочину улицы за домом
-        private const int VergeBehind = 4;
+        private const int VergeBehind = 2;
 
         // Середина проезда: от фасада и от середины дома, стоящего торцом к нам
         private const int DriveDistance = 5;

@@ -168,6 +168,13 @@ namespace LevelGeneration {
 
         public void AddTrail(List<Vector2> points, float halfWidth = TrailLine.Narrow, bool isPaved = false) => Trails.Add(new TrailLine { Points = points, HalfWidth = halfWidth, IsPaved = isPaved });
 
+        // Где дорожка встречает другую: скруглённый конец не торчит с той стороны. Пусто — впереди не дорожка
+        public Vector2? GetJoint(Vector2 point, Vector2 way, float halfWidth) {
+            const float kerb = 1.2f, inside = 0.2f;
+            TrailLine met = Trails.Where(t => t.IsPaved && !t.IsPatch && CityCurve.IsNear(t.Points, point, t.HalfWidth + kerb)).OrderBy(t => CityCurve.GetNearest(t.Points, point).distance).FirstOrDefault();
+            return met == null ? null : point + way * (CityCurve.GetNearest(met.Points, point).distance - Mathf.Max(0f, halfWidth - met.HalfWidth + inside));
+        }
+
         // Прямоугольник плитки из узких полос: у одной широкой скруглённые концы торчали бы на газон
         public void Pave(Vector2 from, Vector2 to, Vector2 across, float half) {
             const float strip = 1f;

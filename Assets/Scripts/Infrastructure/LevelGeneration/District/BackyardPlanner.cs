@@ -122,7 +122,7 @@ namespace LevelGeneration {
 
                 if (_plan.RoadCells.Contains(cell) || _plan.Trails.Any(t => t.IsPaved && CityCurve.IsNear(t.Points, cell, t.HalfWidth + kerb))) {
                     bool isAtCars = _plan.Lots.Any(l => l.Contains(cell)) || _plan.Roads.Any(r => r.IsPocket && CityCurve.IsNear(r.Points, cell, r.Width / 2f + RoadLine.ShoulderWidth));
-                    return isAtCars ? null : cell + 2 * way;
+                    return isAtCars ? null : _plan.GetJoint(cell, way, WayWidth) is { } joint ? Vector2Int.RoundToInt(joint - (Vector2)way * 0.3f) : cell + 2 * way;
                 }
 
                 if (new[] { cell, cell + beside, cell - beside }.Any(c => !_plan.IsFree(c)) || _plan.Houses.Any(h => h.Drawn.Contains(cell) && !h.Drawn.Contains(from) || h.Plot.Contains(cell) || h.Grounds.Contains(cell)) || _plan.Playgrounds.Any(g => g.Contains(cell))) {

@@ -303,7 +303,7 @@ namespace LevelGeneration {
             }
 
             // Под окнами жилого дома не шумят
-            const int toWindows = 8;
+            const int toWindows = 10;
             RectInt quiet = new(area.position - Vector2Int.one * toWindows, area.size + Vector2Int.one * (2 * toWindows));
             return isInside && !_plan.Houses.Any(h => h.Plan.IsApartments && h.Area.Overlaps(quiet)) && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide) && !_plan.IsNearTrail(GetSurface(area));
         }

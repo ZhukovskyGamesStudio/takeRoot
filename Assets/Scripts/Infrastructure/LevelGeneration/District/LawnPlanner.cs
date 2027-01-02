@@ -6,7 +6,7 @@ namespace LevelGeneration {
     // Пустой травы в городе не бывает: большой газон делит мощёная дорожка от проезда к проезду, а где места много, там площадка с лавками
     public class LawnPlanner {
         // Меньше одиннадцати метров газон уже никому не нужен
-        private const int SmallestLawn = 22, MaxWay = 56, Under = 2, MaxTries = 24;
+        private const int SmallestLawn = 22, MaxWay = 50, Under = 2, MaxTries = 24;
 
         // Площадка отдыха и сколько травы вокруг неё
         private static readonly Vector2Int Square = new(20, 11);
@@ -197,12 +197,12 @@ namespace LevelGeneration {
             }
 
             // Стоянка за магазином: вдоль торца от машин ко входу
-            const int aside = 5, front = 3, under = 3;
+            const int aside = 6, front = 3, under = 3, alongMarket = 90;
             foreach (PlacedHouse market in _plan.Houses.Where(h => h.Plan.IsSupermarket && !_plan.Lots.Any(l => l.yMax <= h.Area.yMin && l.xMin < h.Area.xMax && l.xMax > h.Area.xMin))) {
                 int y = market.Area.yMin - front;
                 List<Vector2> around = new[] { (corner: market.Area.xMin - aside, wall: market.Area.xMin + under), (corner: market.Area.xMax - 1 + aside, wall: market.Area.xMax - 1 - under) }
                     .Where(s => _plan.Area.Contains(new Vector2Int(s.corner, y)) && _plan.IsWalkable(new Vector2Int(s.corner, y)))
-                    .Select(s => (s, way: FindWay(new Vector2Int(s.corner, y), Vector2Int.up))).Where(w => w.way != null)
+                    .Select(s => (s, way: FindWay(new Vector2Int(s.corner, y), Vector2Int.up, alongMarket))).Where(w => w.way != null)
                     .Select(w => new List<Vector2> { new(w.s.wall, y), w.way[0], w.way[1] }).OrderBy(CityCurve.GetLength).FirstOrDefault();
                 if (around != null) {
                     AddWay(around);
@@ -211,9 +211,9 @@ namespace LevelGeneration {
         }
 
         // До тротуара, проезда или другой дорожки
-        private List<Vector2> FindWay(Vector2Int from, Vector2Int way) {
+        private List<Vector2> FindWay(Vector2Int from, Vector2Int way, int longest = MaxWay) {
             Vector2Int side = new(way.y, way.x);
-            for (int i = 1; i < MaxWay; i++) {
+            for (int i = 1; i < longest; i++) {
                 Vector2Int cell = from + way * i;
                 // Соседняя клетка карты об этой дорожке не знает
                 if (!_plan.Area.Contains(cell)) {
@@ -221,7 +221,12 @@ namespace LevelGeneration {
                 }
 
                 if (_plan.RoadCells.Contains(cell) || _plan.Trails.Any(t => t.IsPaved && CityCurve.IsNear(t.Points, cell, t.HalfWidth))) {
-                    return IsAtCars(cell) ? null : new List<Vector2> { from, cell + way * Under };
+                    return IsAtCars(cell) ? null : new List<Vector2> { from, _plan.GetJoint(cell, way, WayWidth) ?? cell + way * Under };
+                }
+
+                // По отмостке вдоль стены дорожку не кладут
+                if (i > ApronPlan.Depth && new[] { cell + 2 * side, cell - 2 * side }.Any(_plan.ApronCells.Contains)) {
+                    return null;
                 }
 
                 if (new[] { cell, cell + side, cell - side }.Any(c => !_plan.IsWalkable(c)) || _plan.Houses.Any(h => h.Drawn.Contains(cell) || h.Plot.Contains(cell) || h.Grounds.Contains(cell)) || _plan.Gardens.Any(g => g.Contains(cell)) || _plan.Playgrounds.Any(g => g.Contains(cell))) {
