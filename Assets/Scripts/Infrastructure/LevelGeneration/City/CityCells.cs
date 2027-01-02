@@ -64,6 +64,8 @@ namespace LevelGeneration {
             return part.width == building.Area.width ? Mathf.Max(1, Mathf.RoundToInt(length / (float)LowRiseSection.Length)) : length / LowRiseSection.Length;
         }
 
+        public static int CountSections(CityBuilding building) => CountSections(building, building.Area);
+
         // Дом стоит к нам торцом, длинной стороной вглубь
         public static bool IsEndOn(CityBuilding building) => building.Area.height > building.Area.width;
 

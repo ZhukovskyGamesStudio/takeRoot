@@ -17,6 +17,7 @@ namespace LevelGeneration {
 
         // Земля города, поделённая улицами. У города из старой раскладки их нет
         public readonly List<CityBlock> Blocks = new();
+        public CityBlockMap BlockMap;
 
         // Пустые места внутри кварталов
         public readonly List<CityGreen> Greens = new();

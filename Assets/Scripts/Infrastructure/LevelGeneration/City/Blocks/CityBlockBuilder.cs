@@ -184,6 +184,7 @@ namespace LevelGeneration {
             Map.AddOthers();
             new CityBlockAccess(_plan).Connect();
             Map.AddBuildings();
+            _plan.BlockMap = Map;
             foreach (CityBlock block in _plan.Blocks) {
                 block.Exits.Concat(block.LotExits).ToList().ForEach(e => LeadToStreet(block, e.Points));
                 _plan.Drives.AddRange(block.Drives);

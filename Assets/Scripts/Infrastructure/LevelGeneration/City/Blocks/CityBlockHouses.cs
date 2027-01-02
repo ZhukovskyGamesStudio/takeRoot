@@ -156,9 +156,10 @@ namespace LevelGeneration {
         }
 
         private void FillEdge(BlockEdge edge, int storeys) {
-            const int minSetback = 4, maxSetback = 7, tries = 50, maxExtra = 9;
+            const int minSetback = 4, maxSetback = 7, sidePorch = 6, tries = 50, maxExtra = 9;
             bool isLow = storeys <= 3;
-            int section = isLow ? LowSection : Section, setback = _random.Range(minSetback, maxSetback);
+            // У магазина в торцевом доме крыльцо сбоку, между стеной и тротуаром
+            int section = isLow ? LowSection : Section, setback = Mathf.Max(_random.Range(minSetback, maxSetback), edge.IsAlongX ? minSetback : sidePorch);
             int most = Mathf.Abs(edge.Slope) > MinSlope ? 2 : storeys >= 9 ? 3 : 4;
             foreach ((int from, int to) in FindSpans(edge, section + 1, storeys, setback)) {
                 // Из случайных наборов домов берём тот, что лучше всех занимает длину
@@ -241,7 +242,7 @@ namespace LevelGeneration {
         // Дом и земля, которую закроют его верхние этажи, не заходят ни на улицу, ни на соседей
         private bool CanStand(RectInt area, int storeys, int gap) {
             RectInt covered = BlockEdge.GetStrip(area, Side.North, CityCells.GetOverhang(storeys)), wide = Expand(area, gap);
-            return _land.IsWhole(_sums, Expand(area, 2)) && _land.IsWhole(_sums, covered) && !_solid.Any(s => s.Overlaps(wide) || s.Overlaps(covered)) && !_covered.Any(c => c.Overlaps(area)) && !_porches.Any(p => p.Overlaps(area));
+            return _land.IsWhole(_sums, Expand(area, 3)) && _land.IsWhole(_sums, covered) && !_solid.Any(s => s.Overlaps(wide) || s.Overlaps(covered)) && !_covered.Any(c => c.Overlaps(area)) && !_porches.Any(p => p.Overlaps(area));
         }
 
         private bool IsPorchFree(RectInt area, Side yard) {
