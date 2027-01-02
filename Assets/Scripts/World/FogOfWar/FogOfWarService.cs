@@ -34,6 +34,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly RoofsView _roofs = new();
     private readonly BasementsView _basements = new();
     private readonly ICameraMovementService _camera;
+    private readonly IInputService _input;
     private readonly OpaqueCells _opaqueCells;
     private readonly SlicedWork _work = new();
     private FogOfWarConfig _config;
@@ -49,7 +50,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private readonly IDisposable _raceSubscription, _zoomSubscription;
 
     public FogOfWarService(FogOfWarConfig config, IUpdateService updateService, IInhabitantsService inhabitants,
-        IPlayerService player, IGridService grid, ICameraMovementService camera, ISharingService sharing) {
+        IPlayerService player, IGridService grid, ICameraMovementService camera, ISharingService sharing, IInputService input) {
+        _input = input;
         _updateService = updateService;
         _inhabitants = inhabitants;
         _player = player;
@@ -317,7 +319,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             yield return _blackFog.Prepare(_clearMask, _climberMask, foggedAreas);
         }
 
-        _roofs.ShowTransparency();
+        _roofs.ShowTransparency(opened);
         bool areWallsChanged = _walls.DrawTiles() || areRoofsChanged || _isMapOutdated;
         _greyFog.Show();
         _blackFog.Show();
@@ -333,7 +335,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private IEnumerator FindClearCells(CellMask seen) {
         _coveredMask.Clear();
         _coveredMask.Add(_doors.CellsCoveredByDoors(seen));
-        _roofs.AddCoveredCells(seen, _coveredMask);
+        _roofs.AddCoveredCells(seen, _openedMasks[_player.MyRace.Value], _coveredMask);
         _coveredMask.Add(_basements.SoilAround);
         yield return null;
         for (int row = 0; row < _clearMask.Rows; row++) {
@@ -382,6 +384,8 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         RedrawFog();
     }
 
+    private Vector2Int? GetCellUnderCursor() => _camera.Storey.Value != 0 || _input.IsPointerOverUi() ? null : Vector2Int.RoundToInt(_input.GetWorldMousePosition());
+
     public void Dispose() {
         _raceSubscription.Dispose();
         _zoomSubscription.Dispose();
@@ -395,6 +399,11 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
         _doors.Animate();
         _wallDecors.Animate();
         _pipes.Animate();
+        if (_roofs.PointAt(GetCellUnderCursor(), _openedMasks[_player.MyRace.Value])) {
+            _isRedrawNeeded = true;
+            _work.Start(UpdateVisibleCells());
+        }
+
         _roofs.Animate(_camera.Storey.Value);
         _basements.Animate();
         _cooldown += Time.deltaTime;
