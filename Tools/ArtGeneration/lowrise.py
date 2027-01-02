@@ -281,15 +281,21 @@ def moss(name, w, h, seed):
     c.im.save(f"{ROOFS}/hip/{name}.png")
 
 
-def streak(name, w, h):
-    """Потёк под трубой и слуховым окном: языки грязи разной длины. Сам по себе посреди ската он не бывает."""
+def streak(name, tongues, w, h, seed):
+    """Потёк под трубой и слуховым окном. Вода бежит от фартука по впадинам волн, длиннее всего от его углов."""
+    rnd = random.Random(seed)
     c = Canvas(w, h)
-    for y in range(h):
-        for x in range(w):
-            fall, across = y / h, abs(x - w / 2) / (w / 2)
-            tongue = (0.3 + 0.7 * noise(name, x // 4)) * (1 - 0.35 * across)
-            if across < (0.76 + 0.12 * math.sin(fall * 9 + 2)) * min(1, fall * 4 + 0.75) and fall < tongue:
-                c.dot(x, y, (24, 26, 22, 50 if fall < tongue * 0.45 else 36 if fall < tongue * 0.75 else 20))
+    # Сырая кромка вдоль всего фартука, у каждой волны своей высоты
+    for x in range(w):
+        for y in range(rnd.randint(5, 9) if x % 4 == 0 else 6):
+            if noise(name, x // 4) * 5 + 4 > y:
+                c.dot(x, y, (24, 26, 22, 40))
+    for wave, length in tongues:
+        for y in range(length):
+            # К концу язык тоньше и бледнее
+            left, right = wave * 8 + 2, wave * 8 + (6 if y < length * 0.6 else 5)
+            for x in range(left + (y > length * 0.8), right):
+                c.im.putpixel((x, y), (24, 26, 22, 52 if y < length * 0.4 else 38 if y < length * 0.75 else 24))
     c.has_top = True
     c.im.save(f"{ROOFS}/hip/{name}.png")
 
@@ -297,7 +303,8 @@ def streak(name, w, h):
 def wears():
     for i, w, h in (0, 44, 26), (1, 40, 22), (4, 30, 20), (5, 54, 24), (6, 26, 18), (7, 28, 20):
         moss(f"roof_moss_{i}", w, h, i + 41)
-    streak("roof_moss_streak", 60, 104)
+    streak("roof_moss_streak", ((0, 88), (1, 34), (4, 22), (6, 46), (8, 30), (9, 72)), 80, 92, 5)
+    streak("roof_moss_streak_short", ((0, 26), (3, 14), (7, 20), (8, 38)), 72, 42, 6)
 
 
 # ---------- Фасады ----------

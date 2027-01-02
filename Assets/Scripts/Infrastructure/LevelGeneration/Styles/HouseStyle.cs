@@ -115,7 +115,7 @@ namespace LevelGeneration {
         public List<Sprite> Rust;
 
         [Tooltip("Потёк под трубой и слуховым окном на скате к нам")]
-        public Sprite Streak;
+        public Sprite ChimneyStreak, DormerStreak;
     }
 
     [Serializable]

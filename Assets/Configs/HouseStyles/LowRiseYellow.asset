@@ -57,7 +57,8 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 395145f19e2b46c28bda96cd2eff8fd5, type: 3}
     - {fileID: 21300000, guid: 8248868826204d61875d5c7f444675d3, type: 3}
     - {fileID: 21300000, guid: 4e8d6ebb7a80462bbaf8c1f7e5c98a2e, type: 3}
-    Streak: {fileID: 21300000, guid: defed5015ab840b887a9ee634ff573f0, type: 3}
+    ChimneyStreak: {fileID: 21300000, guid: defed5015ab840b887a9ee634ff573f0, type: 3}
+    DormerStreak: {fileID: 21300000, guid: 53cb50247c494c12b2e49f95691ef8ff, type: 3}
   <Canopy>k__BackingField: {fileID: 21300000, guid: c192ae22dab396f43baef84b776616d2, type: 3}
   <Fence>k__BackingField:
     Front:
