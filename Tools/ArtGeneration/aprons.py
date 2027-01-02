@@ -108,17 +108,19 @@ def metro(name, tile, light, seam, tones):
     """Плитка 7,5 на 15 вразбежку, с фаской."""
     def draw(s, cells):
         rnd = random.Random(f"{name}{cells}")
-        columns = tiled(s, 10, seam)
-        # При ширине в 8 и 2 клетки у правого края оставался бы кусочек в пиксель
-        aside = 0 if cells == 6 else 2
+        tiled(s, 10, seam)
+        # Ряд начинается и кончается целой плиткой, соседний половинкой. Лишние пиксели полосы расходятся по плиткам
+        count = s.w // 10
+        edges = [1 + round(n * (s.w - 2) / count) for n in range(count + 1)]
         for row in range(TILED // 5):
             y = FLOOR + row * 5
-            for x in [c - aside for c in columns + [columns[-1] + 10]]:
-                x -= 5 if row % 2 else 0
+            lefts = [edges[0] - 5] + [x + 5 for x in edges] if row % 2 else edges
+            for x, after in zip(lefts, lefts[1:]):
+                w = after - x - 1
                 tone = shade(tile, rnd.choice(tones))
-                s.box(x, y, 9, 4, tone)
-                s.box(x, y + 3, 9, 1, mix(tone, light, 0.8))
-                s.box(x, y, 9, 1, shade(tone, 0.93))
+                s.box(x, y, w, 4, tone)
+                s.box(x, y + 3, w, 1, mix(tone, light, 0.8))
+                s.box(x, y, w, 1, shade(tone, 0.93))
         s.frame(shade(seam, 0.86), light)
     return draw
 
@@ -209,7 +211,7 @@ def stone(name, tone, light, vein, edge):
     """Плита под цвет столешницы, длинная из двух листов. Рисунок лежит внутри гладкого камня: прожилка мягкая, то шире, то гаснет.
     Светлая кромка вдоль неё делает из прожилки трещину."""
     veins = (((-8, -6), (14, 10), (35, 20), (54, 38), (76, 56)), ((35, 20), (60, 27), (88, 45), (104, 56)), ((72, -6), (93, 8), (113, 16), (134, 30), (160, 44), (182, 56)),
-             ((122, 2), (148, 15), (171, 27), (190, 44), (206, 56)), ((171, 27), (197, 33), (222, 50), (232, 56)), ((196, -6), (219, 9), (240, 17), (262, 34)))
+             ((134, -6), (150, 1), (186, 14), (214, 32), (236, 49), (244, 56)), ((214, 32), (234, 34), (262, 42)), ((126, 35), (150, 49), (160, 56)))
 
     def draw(s, cells):
         top = FLOOR + TILED
@@ -227,9 +229,9 @@ def stone(name, tone, light, vein, edge):
                     # Главные жилы шириной в 2 пикселя, ветви в один. Густые и бледные места чередуются неровными кусками
                     part = (way + n * 9) % 41
                     dark = 0.85 if part < 15 else 0.5 if part < 27 else 0.3 if part < 36 else 0.65
-                    for j in range(1 if n in (1, 4) else 2):
+                    for j in range(1 if n in (1, 4, 5) else 2):
                         if y + j < top:
-                            s.dot(x, y + j, mix(tone, vein, dark * (0.6 if j or n in (1, 4) else 1)))
+                            s.dot(x, y + j, mix(tone, vein, dark * (0.6 if j or n in (1, 4, 5) else 1)))
         if cells == 8:
             s.box(128, 0, 1, top, edge)
             s.box(129, 0, 1, top, mix(tone, light, 0.55))
