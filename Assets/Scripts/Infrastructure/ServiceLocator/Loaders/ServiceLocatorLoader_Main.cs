@@ -121,7 +121,7 @@ public class ServiceLocatorLoader_Main {
         
         _services.RegisterSingle<ITacticalService>(new TacticalService(
             _services.Single<IGridService>(), _services.Single<ISelectionService>(), _services.Single<IUpdateService>(), _services.Single<IInputService>(), _services.Single<IPhysicsService>(),_services.Single<INetworkService>(), _services.Single<IJobCommandsInputHandlerService>()));
-        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(configs.Get<FogOfWarConfig>(),_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>(), _services.Single<ISharingService>()));
+        _services.RegisterSingle<IFogOfWarService>(new FogOfWarService(configs.Get<FogOfWarConfig>(),_services.Single<IUpdateService>(),_services.Single<ISettlersService>(), _services.Single<INetworkService>(), _services.Single<IGridService>(), _services.Single<ICameraMovementService>(), _services.Single<ISharingService>(), _services.Single<IInputService>()));
         _services.RegisterSingle<ILightingService>(new LightingService(configs.Get<LightingConfig>(), configs.Get<IngameTimeConfig>(), configs.Get<FogOfWarConfig>().MapRect, _services.Single<IUpdateService>(),
             _services.Single<IGridService>(), _services.Single<IFogOfWarService>(), _services.Single<IIngameTimeService>(), _services.Single<ICameraMovementService>(), _globalDaynightLight));
         _services.RegisterSingle<IOverlayService>(new OverlayService(configs.Get<NetworksLensConfig>(), configs.Get<WiresLensConfig>(), configs.Get<PipesLensConfig>(), configs.Get<FogOfWarConfig>().MapRect, _services.Single<IUpdateService>(),

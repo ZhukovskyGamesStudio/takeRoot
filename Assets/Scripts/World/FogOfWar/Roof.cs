@@ -17,6 +17,9 @@ public class Roof : MonoBehaviour {
     private const float SideOverhang = 0.6f;
     private const float FadeTime = 0.35f;
 
+    // Насколько видна часть дома, нарисованная поверх земли за ним, когда смотрят на эту землю
+    private const float GhostAlpha = 0.22f;
+
     // Чуть ближе к камере, чем передняя стена и всё, что на ней висит
     private const float SortingShift = 0.4f, DepthShift = 0.001f;
 
@@ -36,13 +39,13 @@ public class Roof : MonoBehaviour {
     // Сама крыша выше любого этажа
     private const int RoofStorey = int.MaxValue - 1, NothingHidden = int.MaxValue;
 
-    private readonly List<(SpriteRenderer renderer, int storey)> _details = new();
+    private readonly List<(SpriteRenderer renderer, int storey, Vector2Int cell)> _details = new();
     private readonly List<Roof> _above = new();
     private readonly List<GameObject> _inside = new();
     private int _hiddenFrom = NothingHidden;
     private bool _isChanging;
     private float _shadowAlpha;
-    private float _alpha = 1f;
+    private float _alpha = 1f, _ghostAlpha = 1f;
 
     public RectInt House { get; private set; }
 
@@ -56,16 +59,27 @@ public class Roof : MonoBehaviour {
     public RectInt Cells => new(House.xMin - 1, House.yMin + EavesHeight + _lift, House.width + 2, House.height + 2);
 
     // Клетки, поверх которых нарисованы крыша и передние стены
-    public RectInt CellsWithWalls => new(House.xMin - 1, House.yMin, House.width + 2, Cells.yMax - House.yMin);
+    public RectInt CellsWithWalls => GetCellsWithWalls(false);
+
+    public RectInt GetCellsWithWalls(bool isGhost) => new(House.xMin - 1, House.yMin, House.width + 2, (isGhost ? House.yMax : Cells.yMax) - House.yMin);
+
+    // Земля за домом, закрытая верхними этажами и крышей
+    public RectInt LandBehind => new(House.xMin - 1, House.yMax, House.width + 2, Cells.yMax - House.yMax);
 
     // Комнаты и задняя стена, без свеса крыши
     public RectInt CellsUnderWalls => new(House.position, House.size + Vector2Int.up * WallsView.FULL_WALL_HEIGHT);
 
     // Освещено небом: крыша и стена верхнего этажа
     public Rect Cover => Rect.MinMaxRect(House.xMin - 0.5f - SideOverhang, House.yMin + EavesHeight, House.xMax - 0.5f + SideOverhang,
-        House.yMax + WallsView.FULL_WALL_HEIGHT + _lift);
+        IsGhost ? House.yMax : House.yMax + WallsView.FULL_WALL_HEIGHT + _lift);
 
     public bool IsTransparent { get; set; }
+
+    // Просвечивает только над разведанной землёй за домом. Комнаты остаются закрыты
+    public bool IsGhost { get; private set; }
+
+    // Клетки за домом, над которыми он просвечивает
+    private readonly HashSet<Vector2Int> _seeThrough = new();
 
     public void Init(RectInt house, int lift = 0) {
         House = house;
@@ -106,7 +120,7 @@ public class Roof : MonoBehaviour {
         part.color = color;
         part.flipX = isFlipped;
         part.gameObject.SetActive(true);
-        _details.Add((part, storey));
+        _details.Add((part, storey, Vector2Int.RoundToInt(part.bounds.center)));
     }
 
     // Перила лестницы ближе к нам, чем тот, кто по ней идёт, и поэтому ближе крыши: под закрытой крышей их убирают
@@ -131,8 +145,22 @@ public class Roof : MonoBehaviour {
         // Разом: по одной клетке на девятиэтажку уходили сотни миллисекунд
         Tilemap.SetTiles(tiles.ToArray(), true);
 
-        foreach ((SpriteRenderer detail, int detailStorey) in other._details.Where(d => d.storey > storey)) {
+        foreach ((SpriteRenderer detail, int detailStorey, _) in other._details.Where(d => d.storey > storey)) {
             AddPart(detail.sprite, detail.transform.position + shift, detail.sortingOrder, detail.color, detailStorey, detail.flipX);
+        }
+    }
+
+    // explored — что на карте уже открыто. Над неразведанным дом остаётся как был, иначе на его месте зиял бы туман
+    public void ShowGhost(bool isGhost, CellMask explored) {
+        IsGhost = isGhost;
+        if (!isGhost) {
+            return;
+        }
+
+        foreach (Vector2Int cell in LandBehind.allPositionsWithin) {
+            if (explored.Contains(cell) && _seeThrough.Add(cell)) {
+                _isChanging = true;
+            }
         }
     }
 
@@ -145,27 +173,56 @@ public class Roof : MonoBehaviour {
             _isChanging = true;
         }
 
-        if (!_isChanging) {
+        if (!_isChanging && Mathf.Approximately(_ghostAlpha, TargetGhostAlpha)) {
             return;
         }
 
         float step = Time.unscaledDeltaTime / FadeTime;
         _alpha = Mathf.MoveTowards(_alpha, GetTargetAlpha(RoofStorey), step);
         _isChanging = !Mathf.Approximately(_alpha, GetTargetAlpha(RoofStorey));
+        AnimateGhost(step);
         Tilemap.color = new Color(1f, 1f, 1f, _alpha);
         SetAlpha(_eavesShadow, _shadowAlpha * _alpha);
         if (Line != null) {
-            Line.colors = Line.colors.Select(c => new Color(c.r, c.g, c.b, _alpha)).ToArray();
+            Line.colors = Line.colors.Select(c => new Color(c.r, c.g, c.b, _alpha * _ghostAlpha)).ToArray();
         }
 
         foreach (GameObject part in _inside) {
             part.SetActive(IsOpen);
         }
 
-        foreach ((SpriteRenderer detail, int storey) in _details) {
-            float alpha = Mathf.MoveTowards(detail.color.a, GetTargetAlpha(storey), step);
-            _isChanging |= !Mathf.Approximately(alpha, GetTargetAlpha(storey));
+        foreach ((SpriteRenderer detail, int storey, Vector2Int cell) in _details) {
+            float target = GetTargetAlpha(storey) * (IsGhost && _seeThrough.Contains(cell) ? GetGhostAlpha(detail) : 1f);
+            float alpha = Mathf.MoveTowards(detail.color.a, target, step);
+            _isChanging |= !Mathf.Approximately(alpha, target);
             SetAlpha(detail, alpha);
+        }
+
+        if (!IsGhost && !_isChanging && Mathf.Approximately(_ghostAlpha, 1f)) {
+            _seeThrough.Clear();
+        }
+    }
+
+    // Голая стена под обоями просвечивала бы сквозь них своим цветом
+    private static float GetGhostAlpha(SpriteRenderer detail) =>
+        detail.sortingOrder <= WallOrder && (WallOrder - detail.sortingOrder) % OrdersPerStorey == 0 ? 0f : GhostAlpha;
+
+    private float TargetGhostAlpha => IsGhost ? GhostAlpha : 1f;
+
+    private void AnimateGhost(float step) {
+        _ghostAlpha = Mathf.MoveTowards(_ghostAlpha, TargetGhostAlpha, step);
+        foreach (Vector2Int cell in _seeThrough) {
+            Vector3Int position = (Vector3Int)cell;
+            if (!Tilemap.HasTile(position)) {
+                continue;
+            }
+
+            Color color = Tilemap.GetColor(position);
+            if (!Mathf.Approximately(color.a, _ghostAlpha)) {
+                color.a = _ghostAlpha;
+                Tilemap.SetTileFlags(position, TileFlags.None);
+                Tilemap.SetColor(position, color);
+            }
         }
     }
 
