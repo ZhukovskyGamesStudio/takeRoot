@@ -41,7 +41,8 @@ namespace Survival {
 
         // Лежит на полу и на крыльце, под ногами. Опора рисунка — наружная сторона стены
         private static void AddDebris(Sprite sprite, Transform doorway, SpriteRenderer like) {
-            const int onFloor = -94;
+            // Поверх крыльца и половика
+            const int onFloor = -93;
             const float halfCell = 0.5f;
             GameObject debris = new("Debris");
             debris.transform.SetParent(doorway, false);
