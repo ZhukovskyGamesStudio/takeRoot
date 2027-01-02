@@ -129,7 +129,7 @@ def hip_roof(name, w, h, cover):
             k *= 1.12 if t > 1 else 0.6
         paint(y, x, tone, k)
         is_under = is_cap[y - 1, x] or is_cap[y - 2, x] or is_cap[y, x - 1] or is_cap[y, x - 2]
-        out[y, x, 3] = snow.UNDER if is_under else (snow.KEPT_SHADED if near[y, x] else snow.SHADED) if f in (RIGHT_FACE, BACK_FACE) else snow.KEPT if near[y, x] else snow.FACING if f == FRONT_FACE else 255
+        out[y, x, 3] = snow.UNDER if is_under else (snow.KEPT_SHADED if near[y, x] else snow.SHADED) if f in (RIGHT_FACE, BACK_FACE) else snow.KEPT if near[y, x] else snow.FACING
     # Подшитый доской свес спереди и тёмный край по бокам
     front = h * CELL - CELL + FRONT
     for x in range(SIDE, w * CELL - SIDE):
@@ -265,6 +265,41 @@ def rusts():
         rust(f"roof_rust_{i}", size, i + 11, i % 2 == 0)
 
 
+def moss(name, w, h, seed):
+    """Мох и лишайник на шифере: подушки с рваным краем."""
+    rnd = random.Random(seed)
+    c = Canvas(w, h)
+    lumps = [(rnd.uniform(0.25, 0.75), rnd.uniform(0.3, 0.7), rnd.uniform(0.14, 0.26)) for _ in range(4)]
+    bends = [rnd.uniform(0, 6) for _ in range(3)]
+    for y in range(h):
+        for x in range(w):
+            deep = max(1 - math.hypot((x / w - a), (y / h - b) * 1.25) / r for a, b, r in lumps)
+            deep += 0.16 * math.sin(x * 0.7 + bends[1]) * math.sin(y * 0.9 + bends[2]) + 0.3 * (noise(name, x // 2, y // 2) - 0.5)
+            if deep > 0.12:
+                c.dot(x, y, "747a58" if deep > 0.62 else "656d4c" if deep > 0.36 else "5a6048" if noise(name, x, y) < 0.85 else "868060")
+    c.has_top = True
+    c.im.save(f"{ROOFS}/hip/{name}.png")
+
+
+def streak(name, w, h):
+    """Потёк под трубой и слуховым окном: языки грязи разной длины. Сам по себе посреди ската он не бывает."""
+    c = Canvas(w, h)
+    for y in range(h):
+        for x in range(w):
+            fall, across = y / h, abs(x - w / 2) / (w / 2)
+            tongue = (0.3 + 0.7 * noise(name, x // 4)) * (1 - 0.35 * across)
+            if across < (0.76 + 0.12 * math.sin(fall * 9 + 2)) * min(1, fall * 4 + 0.75) and fall < tongue:
+                c.dot(x, y, (24, 26, 22, 50 if fall < tongue * 0.45 else 36 if fall < tongue * 0.75 else 20))
+    c.has_top = True
+    c.im.save(f"{ROOFS}/hip/{name}.png")
+
+
+def wears():
+    for i, w, h in (0, 44, 26), (1, 40, 22), (4, 30, 20), (5, 54, 24), (6, 26, 18), (7, 28, 20):
+        moss(f"roof_moss_{i}", w, h, i + 41)
+    streak("roof_moss_streak", 60, 104)
+
+
 # ---------- Фасады ----------
 
 HEIGHT, PLINTH, BELT = 192, 40, 10
@@ -324,4 +359,5 @@ if __name__ == "__main__":
     dormer("dormer_slate", slate)
     dormer("dormer_iron", iron)
     rusts()
+    wears()
     facades()

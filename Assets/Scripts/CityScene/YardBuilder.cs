@@ -120,27 +120,34 @@ namespace LevelGeneration {
                 // Труба нарисована спереди и ровно стоит только на скате, обращённом к нам
                 const int chimneyHeight = 17;
                 int middle = (cells.xMin + cells.xMax) / 2;
-                roof.AddDetail(dormer, new Vector2Int(middle, cells.yMin + dormerHeight));
-                roof.AddDetail(chimney, new Vector2Int(middle, cells.yMin + chimneyHeight));
+                AddWithStreak(dormer, new Vector2Int(middle, cells.yMin + dormerHeight));
+                AddWithStreak(chimney, new Vector2Int(middle, cells.yMin + chimneyHeight));
                 return;
             }
 
             int ridge = cells.yMax - ridgeFromTop;
             for (int x = house.Area.xMin + house.Plan.SectionLength / 2; x < house.Area.xMax; x += house.Plan.SectionLength) {
-                roof.AddDetail(dormer, new Vector2Int(x, cells.yMin + dormerHeight));
+                AddWithStreak(dormer, new Vector2Int(x, cells.yMin + dormerHeight));
             }
 
             // Толстые трубы у самого конька, над кухнями
             int first = cells.xMin + ridgeEnd + 2, last = cells.xMax - ridgeEnd - 2, previous = int.MinValue / 2;
             foreach (int x in RoofRiser.Find(house, roof).Where(r => r.IsKitchen).Select(r => r.Position.x).Where(x => x >= first && x <= last)) {
                 if (x - previous >= betweenChimneys) {
-                    roof.AddDetail(chimney, new Vector2Int(x, ridge - nearRidge));
+                    AddWithStreak(chimney, new Vector2Int(x, ridge - nearRidge));
                     previous = x;
                 }
             }
 
             if (_random.Chance(0.7f)) {
                 roof.AddDetail(_config.Antenna, new Vector2Int((cells.xMin + cells.xMax) / 2 + _random.Range(-1, 1), ridge));
+            }
+
+            void AddWithStreak(Sprite sprite, Vector2Int place) {
+                roof.AddDetail(sprite, place);
+                if (style.Streak != null) {
+                    roof.AddPart(style.Streak, new Vector3(place.x, place.y - 0.5f - style.Streak.rect.height / PixelsPerCell / 2f), 1, Color.white, int.MaxValue - 1);
+                }
             }
         }
 

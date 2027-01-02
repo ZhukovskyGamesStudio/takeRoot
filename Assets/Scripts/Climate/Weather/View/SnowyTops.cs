@@ -45,7 +45,7 @@ namespace Survival {
         private const float NoCap = 0.5f;
 
         // Лежит на крыше плашмя, и снег его засыпает вместе с ней
-        private static readonly string[] Lying = { "roof_patch", "roof_stain", "roof_rust", "roof_drain" };
+        private static readonly string[] Lying = { "roof_patch", "roof_stain", "roof_rust", "roof_moss", "roof_drain" };
 
         // Доска с надписью: обычная шапка закрыла бы буквы
         private static readonly string[] Boards = { "shop_sign", "shop_band", "supermarket_roof_sign" };

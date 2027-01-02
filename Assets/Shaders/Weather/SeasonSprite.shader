@@ -305,11 +305,18 @@ Shader "TakeRoot/SeasonSprite"
                 // Издали пиксель рисунка мельче экранного, и тонкий контур рвался бы в пунктир
                 float outline = 1.5 + floor(clamp(abs(ddx(uv.x)) / texel.x, 1, 3) - 0.5);
                 painted = side < outline ? half3(0.42, 0.47, 0.55) * lerp(0.6, 1 - 0.25 * _Storm, GetDay()) : side < 3.5 ? half3(1, 1, 1) : painted;
+                // На свесе ската намёт висит неровно: под ним то видно доску, то нет
+                float bare0 = mark == 8 || mark == 0 && _Marked > 0.5 ? floor(Noise(float2(p.x * 0.9, 4.4)) * 3.2 + Noise(float2(p.x * 3.3, 9.1)) * 1.6) : 0;
                 [loop]
-                for (int i = 1; i <= 6; i++)
+                for (int i = 1; i <= (bare0 > 0 ? 9 : 6); i++)
                 {
                     if (!IsSolid(uv, texel, 0, -i, true))
                     {
+                        if (bare0 > 0)
+                        {
+                            return i <= bare0 ? c * 0.9 : i <= bare0 + 1 ? half3(0.66, 0.73, 0.84) : half3(0.985, 0.99, 0.995);
+                        }
+
                         return i < 2 ? half3(0.27, 0.3, 0.37) : i < 3 ? half3(0.74, 0.79, 0.86) : half3(0.985, 0.99, 0.995);
                     }
                 }
