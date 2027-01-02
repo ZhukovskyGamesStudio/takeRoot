@@ -30,7 +30,9 @@ namespace Survival {
 
         private IEnumerable<GridObject> FindDoors() => _grid.Obstacles.Where(o => o != null && o.BlocksView && !o.IsWall);
 
-        private static Vector2 GetCenter(GridObject door) => new(door.X + (door.SizeX - 1) / 2f, door.Y);
+        private static Vector2 GetCenter(GridObject door) => GetMiddle(door.OccupiedCells.ToList());
+
+        private static Vector2 GetMiddle(List<Vector2Int> cells) => (Vector2)(cells[0] + cells[^1]) / 2f;
 
         private static void Break(GridObject door) {
             if (door.TryGetComponent(out NetworkObject network) && network.IsSpawned) {

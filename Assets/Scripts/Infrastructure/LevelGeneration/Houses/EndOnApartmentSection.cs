@@ -2,11 +2,11 @@ using UnityEngine;
 using Random = System.Random;
 
 namespace LevelGeneration {
-    // Дом торцом к нам, подъезды в длинной стене. Двери нарисованы только анфас, поэтому вход через пристроенный тамбур, дверью к нам.
+    // Дом торцом к нам, подъезды в длинной стене, их двери видны ребром.
     // Комнаты и кухни стоят вдоль длинных стен, санузлы и коридоры в середине. Дальняя половина секции — отражение ближней
     public class EndOnApartmentSection : ApartmentSection {
-        // На столько клеток входной тамбур выступает из стены
-        public const int PorchDepth = 6;
+        // Столько клеток у стены с подъездами занимают крыльца, козырьки и лавочки
+        public const int PorchStrip = 6;
 
         // Лестница в дальнем углу клетки, у стены с подъездами
         public const int StairsY = 31 - StairsPlan.DoubleDepth;
@@ -23,7 +23,7 @@ namespace LevelGeneration {
             _isSeparate = random.Chance(SeparateChance) && !hasShop;
         }
 
-        public override Vector2Int GetSize(int sections) => new(Depth + PorchDepth, GetLength(sections));
+        public override Vector2Int GetSize(int sections) => new(Depth, GetLength(sections));
 
         public override System.Func<Household, HousePlan>[] GetFlats(int section, int storey) {
             Frame near = new(section * Length, _isOnRight, false), far = new(section * Length, _isOnRight, true);
@@ -47,9 +47,7 @@ namespace LevelGeneration {
                 return;
             }
 
-            AddRoom(plan, RoomType.Porch, near.At(-5, 20, 5, 4));
-            AddPassage(plan, near.At(0, 21, 1, ArchWidth));
-            AddPassage(plan, near.At(-4, 19, DoorWidth, 1), true);
+            AddSideDoor(plan, near.At(0, 21, 1, DoorWidth), FurnitureType.SideEntranceDoor, _isOnRight ? Side.East : Side.West);
         }
 
         protected override RectInt GetStairsArea(int section) => new Frame(section * Length, _isOnRight, false).At(1, StairsY, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth);
@@ -124,7 +122,7 @@ namespace LevelGeneration {
             }
 
             // x считается от длинной стены с подъездами внутрь дома
-            public RectInt At(int x, int y, int width, int height) => new(_isOnRight ? Depth - x - width : PorchDepth + x, _y + (IsFar ? Length + 1 - y - height : y), width, height);
+            public RectInt At(int x, int y, int width, int height) => new(_isOnRight ? Depth - x - width : x, _y + (IsFar ? Length + 1 - y - height : y), width, height);
         }
     }
 }

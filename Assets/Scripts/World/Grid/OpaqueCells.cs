@@ -23,10 +23,7 @@ public class OpaqueCells {
     public List<Vector2Int> FindChanged() {
         HashSet<Vector2Int> blockers = new();
         foreach (GridObject blocker in _grid.ViewBlockers) {
-            // Спрайт двери выше стены, но проём закрывает только нижний ряд клеток
-            for (int x = 0; x < blocker.SizeX; x++) {
-                blockers.Add(new Vector2Int(blocker.X + x, blocker.Y));
-            }
+            blockers.UnionWith(blocker.OccupiedCells);
         }
 
         List<Vector2Int> changed = new();

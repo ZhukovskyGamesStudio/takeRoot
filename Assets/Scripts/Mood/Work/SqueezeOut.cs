@@ -66,7 +66,7 @@ namespace Survival {
         }
 
         private Vector2Int? FindExit(HashSet<Vector2Int> pocket, Vector2Int from) {
-            HashSet<Vector2Int> doors = _grid.Obstacles.Where(o => o.BlocksView).SelectMany(o => Enumerable.Range(0, o.SizeX).Select(x => new Vector2Int(o.X + x, o.Y))).ToHashSet();
+            HashSet<Vector2Int> doors = _grid.Obstacles.Where(o => o.BlocksView).SelectMany(o => o.OccupiedCells).ToHashSet();
             HashSet<Vector2Int> seen = new(pocket);
             List<Vector2Int> edge = pocket.OrderBy(c => (c - from).sqrMagnitude).ToList();
             // Лестничная площадка тоже тесная, но с неё есть ход, и область у неё общая с домом

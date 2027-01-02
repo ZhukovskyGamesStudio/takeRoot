@@ -66,6 +66,11 @@ namespace Survival {
                 return;
             }
 
+            // На ребре полотна трещинам не уместиться
+            if (_grid.IsEdgeOn) {
+                return;
+            }
+
             _crack = _crack != null ? _crack : DoorCrack.Create(_door);
             _crack.Show(_config.Cracks[stage]);
         }
@@ -103,8 +108,8 @@ namespace Survival {
         }
 
         private void CreateDoorway() {
-            bool isFromStreet = ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
-            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet).AddComponent<BrokenDoorway>();
+            bool isFromStreet = !_grid.IsEdgeOn && ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
+            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet, _grid.IsEdgeOn).AddComponent<BrokenDoorway>();
         }
 
         private void OnEnable() {

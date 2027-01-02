@@ -112,6 +112,8 @@ namespace Survival {
             new DoorTable { Door = F.ShopDoor, Health = 250, IsMetal = true, Loot = { Loot(R.MetalScraps, 1f, 1, 2) } },
             new DoorTable { Door = F.BasementDoor, Health = 400, IsMetal = true, Loot = { Loot(R.MetalScraps, 1f, 2, 3) } },
             new DoorTable { Door = F.TransformerDoor, Health = 400, IsMetal = true, Loot = { Loot(R.MetalScraps, 1f, 2, 3) } },
+            new DoorTable { Door = F.SideEntranceDoor, Health = 300, IsMetal = true, Loot = { Loot(R.MetalScraps, 1f, 1, 2) } },
+            new DoorTable { Door = F.SideShopDoor, Health = 250, IsMetal = true, Loot = { Loot(R.MetalScraps, 1f, 1, 2) } },
             new DoorTable { Door = F.HeatPointDoor, Health = 400, IsMetal = true, Loot = { Loot(R.MetalScraps, 1f, 2, 3) } },
             new DoorTable { Door = F.GarageGate, Health = 500, IsMetal = true, Loot = { Loot(R.MetalScraps, 1f, 3, 5) } }
         };

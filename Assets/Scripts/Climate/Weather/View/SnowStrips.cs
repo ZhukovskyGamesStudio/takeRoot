@@ -117,7 +117,7 @@ namespace Survival {
         }
 
         private static bool IsClear(PlacedHouse house, Vector2Int cell) {
-            bool isDoor = house.Plan.Passages.Any(p => p.IsEntrance && p.Area.yMin <= cell.y && cell.y < p.Area.yMax && cell.x >= p.Area.xMin - 1 && cell.x <= p.Area.xMax);
+            bool isDoor = house.Plan.Passages.Any(p => p.IsEntrance && p.IsInHorizontalWall && p.Area.yMin <= cell.y && cell.y < p.Area.yMax && cell.x >= p.Area.xMin - 1 && cell.x <= p.Area.xMax);
             return isDoor || house.Plan.GetBlocks().Any(b => b.Contains(cell + Vector2Int.down));
         }
 

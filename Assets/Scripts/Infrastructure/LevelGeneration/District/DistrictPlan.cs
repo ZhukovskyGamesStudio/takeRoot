@@ -487,6 +487,14 @@ namespace LevelGeneration {
 
         public RectInt Area => new(Position, Plan.Size);
 
+        // Вместе с полосой у боковых подъездов
+        public RectInt AreaWithPorches {
+            get {
+                int strip = Plan.IsEndOn ? EndOnApartmentSection.PorchStrip : 0;
+                return new RectInt(Position - Vector2Int.right * (Plan.Entrances == Side.West ? strip : 0), Plan.Size + Vector2Int.right * strip);
+            }
+        }
+
         // Дом вместе с крышей, которая закрывает двор за ним
         public RectInt Drawn => new(Position, Plan.Size + Vector2Int.up * (RoofHeight + Lift));
 

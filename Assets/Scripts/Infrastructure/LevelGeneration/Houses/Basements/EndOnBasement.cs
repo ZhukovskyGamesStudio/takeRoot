@@ -13,13 +13,11 @@ namespace LevelGeneration {
             _hasStorages = hasStorages;
         }
 
-        // Входных тамбуров подвал не касается: под ними земля
         public override void Build() {
             bool isOnRight = House.Entrances == Side.East;
-            Vector2Int origin = new(isOnRight ? 0 : EndOnApartmentSection.PorchDepth, 0);
-            Plan.Mains = new BasementFrame(origin, ApartmentSection.Depth, isOnRight).At(Passage, 1, PassageWidth, House.Size.y - 2);
+            Plan.Mains = new BasementFrame(Vector2Int.zero, ApartmentSection.Depth, isOnRight).At(Passage, 1, PassageWidth, House.Size.y - 2);
             for (int section = 0; section < Sections; section++) {
-                BasementFrame frame = new(origin + Vector2Int.up * (section * Length), ApartmentSection.Depth, isOnRight);
+                BasementFrame frame = new(Vector2Int.up * (section * Length), ApartmentSection.Depth, isOnRight);
                 AddCommon(frame, section);
                 AddRow(frame, 1, 8);
                 if (section == MainSection) {

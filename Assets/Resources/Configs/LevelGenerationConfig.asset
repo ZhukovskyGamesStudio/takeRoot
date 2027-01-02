@@ -340,6 +340,8 @@ MonoBehaviour:
       Value: {fileID: 4328722215501271583, guid: 12feeb4e8b2580c4588b6c928f6e8979, type: 3}
     - Key: 705
       Value: {fileID: 4041664775979916256, guid: 6134e233195976347b2d296564accc89, type: 3}
+    - Key: 730
+      Value: {fileID: 4041664775979916256, guid: b62ec79d3e06483b82c0fd05ad86ed28, type: 3}
     - Key: 706
       Value: {fileID: 4041664775979916256, guid: bfdb3505ca906fa4faca0a7f79f8421d, type: 3}
     - Key: 707
@@ -1441,6 +1443,14 @@ MonoBehaviour:
   - <Kind>k__BackingField: 3
     <Rail>k__BackingField: {r: 0.932, g: 0.751, b: 0.525, a: 1}
     <Side>k__BackingField: {r: 0.632, g: 0.418, b: 0.350, a: 1}
+  <WestEntrance>k__BackingField:
+    <Porch>k__BackingField: {fileID: 21300000, guid: d4d3e030ae0c476499c6ddde4bc399a3, type: 3}
+    <Canopy>k__BackingField: {fileID: 21300000, guid: cc15bccb6f8747698cbe4dd17088311a, type: 3}
+    <Lamp>k__BackingField: {fileID: 21300000, guid: acbffc1b016a4fe6bb503e82fe5a72dd, type: 3}
+  <EastEntrance>k__BackingField:
+    <Porch>k__BackingField: {fileID: 21300000, guid: 12e5e47b9db14ea2b985c035487ae315, type: 3}
+    <Canopy>k__BackingField: {fileID: 21300000, guid: 209033de6b0c408bb63ce34439255f10, type: 3}
+    <Lamp>k__BackingField: {fileID: 21300000, guid: 7ed013ea0a7f4e80a3a85ac59ded8fd0, type: 3}
   <ApartmentPorch>k__BackingField: {fileID: 6403613896147599788, guid: f63886dfa53e86146ab18bd2becf5f30, type: 3}
   <BalconyDoor>k__BackingField: {fileID: 7759664520943668333, guid: 0ec0627b713c20c41b6037888cfbaac2, type: 3}
   <Balconies>k__BackingField:

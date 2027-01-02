@@ -257,7 +257,7 @@ namespace LevelGeneration {
         private bool IsInTheWay(FurniturePlan item, bool canClear) {
             const int approach = 10, apart = 5, verge = 4;
             RectInt area = item.Footprint, around = GetAround(item.Footprint);
-            return _plan.Houses.Any(h => h.Drawn.Overlaps(area) || h.Plan.IsPrivate && Shrink(h.Plot).Overlaps(area) || h.Plan.Passages.Any(p => p.IsEntrance && new RectInt(h.Position.x + p.Area.xMin - 1, h.Position.y + p.Area.yMin - approach, p.Area.width + 2, approach).Overlaps(area))) ||
+            return _plan.Houses.Any(h => h.Drawn.Overlaps(area) || h.Plan.IsPrivate && Shrink(h.Plot).Overlaps(area) || h.Plan.Passages.Any(p => p.IsEntrance && p.GetApproach(approach, 1) is var front && new RectInt(front.position + h.Position, front.size).Overlaps(area))) ||
                    _plan.Fences.Any(f => f.Area.Overlaps(around)) || _hedges.Any(h => h.Footprint.Overlaps(around)) || !canClear && _plan.Objects.Any(o => IsPlant(o) && o.Footprint.Overlaps(around)) || _plan.IsTouchingPavilion(area) || _plan.Playgrounds.Concat(_plan.Surfaces).Any(area.Overlaps) ||
                    _plan.Objects.Any(o => o.Type is FurnitureType.PowerPole or FurnitureType.Lamppost or FurnitureType.TallLamp or FurnitureType.MidVoltagePole && (o.Position - item.Position).sqrMagnitude < apart * apart);
 

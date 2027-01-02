@@ -234,7 +234,7 @@ namespace LevelGeneration {
                 // Из шва у цоколя пробивается редко
                 density *= hasApron ? 0.2f : 1f;
                 for (int x = area.xMin; x < area.xMax; x++) {
-                    bool isDoor = house.Plan.Passages.Any(p => p.IsEntrance && x >= house.Position.x + p.Area.xMin - 1 && x <= house.Position.x + p.Area.xMax);
+                    bool isDoor = house.Plan.Passages.Any(p => p.IsEntrance && p.Outside == Side.South && x >= house.Position.x + p.Area.xMin - 1 && x <= house.Position.x + p.Area.xMax);
                     // Дверцы щита открываются до самой земли
                     bool isBoard = YardPlanner.GetFacadeBoards(house.Plan).Any(b => x >= house.Position.x + b.Position.x - 1 && x <= house.Position.x + b.Position.x + WallItemShapes.Get(b.Type).Width);
                     if (!isDoor && _random.Chance(density) && !isBoard) {
@@ -285,6 +285,12 @@ namespace LevelGeneration {
                 return;
             }
 
+            if (entrance.Outside is Side.West or Side.East) {
+                AddSidePorch(entrance, door);
+                AddEndNumber(house, entrance);
+                return;
+            }
+
             if (entrance.IsToShop) {
                 Object.Instantiate(_config.ApartmentPorch, new Vector3(door.x - 1.5f, door.y - 0.5f), Quaternion.identity, _root);
                 AddShopLamp(house, entrance);
@@ -328,18 +334,56 @@ namespace LevelGeneration {
             AddPorchLamp(door + Vector2Int.right * entrance.Area.width, power);
             int number = house.Number / 2;
             bool isFirst = entrance == house.Plan.Passages.Find(p => p.IsEntrance && !p.IsToShop);
-            if (isFirst && number < _config.HouseNumbers.Count && house.Plan.IsEndOn) {
-                // На торце между окнами: у входного тамбура табличке нет места
-                RectInt main = house.Plan.GetBlocks()[0];
-                bool hasShop = house.Plan.Passages.Any(p => p.IsToShop);
-                AddDecor(_config.HouseNumber, house.Position + new Vector2Int(main.xMin + (hasShop ? 2 : main.width / 2), main.yMin), _config.HouseNumbers[number]);
-            } else if (isFirst && number < _config.HouseNumbers.Count) {
+            if (isFirst && number < _config.HouseNumbers.Count) {
                 // Рядом с крыльцом, а если там окно — между столбом и дверью
                 int beside = entrance.Area.xMin - 2;
                 bool isWindow = house.Plan.Windows.Any(w => w.IsSeenFromOutside && beside >= w.Position.x - 1 && beside <= w.Position.x + WindowPlan.Width);
                 // Бетонный козырёк шире деревянного
                 int aside = house.Plan.IsApartments ? 2 : isWindow ? 0 : 1;
                 AddDecor(_config.HouseNumber, left + Vector2Int.left * aside, _config.HouseNumbers[number]);
+            }
+        }
+
+        // Крыльцо сходит вбок от стены, козырёк над ним виден сверху. Фонарь под козырьком, у ближнего к нам косяка
+        private void AddSidePorch(PassagePlan entrance, Vector2Int door) {
+            const float halfCell = 0.5f, toPorch = 22f / PixelsPerCell, toCanopy = 34f / PixelsPerCell, lampHeight = 76f / PixelsPerCell;
+            bool isWest = entrance.Outside == Side.West;
+            SideEntranceSprites sprites = isWest ? _config.WestEntrance : _config.EastEntrance;
+            float wall = door.x + (isWest ? -halfCell : halfCell), bottom = door.y - halfCell;
+            SpriteRenderer porch = Object.Instantiate(_config.ApartmentPorch, _root);
+            porch.sprite = sprites.Porch;
+            porch.transform.position = new Vector3(GetLeft(sprites.Porch), bottom - toPorch);
+
+            WallDecor canopy = AddDecor(_config.PorchCanopy, door, sprites.Canopy);
+            canopy.transform.Find("View").position = new Vector3(GetLeft(sprites.Canopy), bottom - toCanopy);
+            // Просвечивает, пока под ним кто-то есть
+            RectInt under = new PassagePlan { Area = new RectInt(door, entrance.Area.size), Outside = entrance.Outside }.GetApproach(3, 1);
+            canopy.CellsBehind = new RectInt(under.position, under.size + Vector2Int.up * 3);
+
+            WallDecor lamp = AddDecor(_config.PorchLamp, door + Vector2Int.down);
+            // Стекло светится там же, где оно нарисовано
+            const float toBody = 4f / PixelsPerCell;
+            Transform view = lamp.transform.Find("View");
+            Vector3 hung = new(GetLeft(sprites.Lamp), bottom - 1f + lampHeight), shift = hung + new Vector3(isWest ? 0f : toBody, 0f) - view.position - view.GetComponentInChildren<SpriteRenderer>().sprite.bounds.min;
+            lamp.CellsBehind = default(RectInt);
+
+            foreach (Transform part in lamp.transform) {
+                part.position += shift;
+            }
+
+            FurnitureView.SetSprite(lamp, sprites.Lamp);
+            view.position = hung;
+
+            float GetLeft(Sprite sprite) => isWest ? wall - sprite.bounds.size.x : wall;
+        }
+
+        // Табличка на торце между окнами: сбоку её не видно
+        private void AddEndNumber(PlacedHouse house, PassagePlan entrance) {
+            const int besideShop = 2;
+            int number = house.Number / 2;
+            if (number < _config.HouseNumbers.Count && entrance == house.Plan.Passages.Find(p => p.IsEntrance && !p.IsToShop)) {
+                bool hasShop = house.Plan.Passages.Any(p => p.IsToShop && p.Outside == Side.South);
+                AddDecor(_config.HouseNumber, house.Position + Vector2Int.right * (hasShop ? besideShop : house.Plan.Size.x / 2), _config.HouseNumbers[number]);
             }
         }
 

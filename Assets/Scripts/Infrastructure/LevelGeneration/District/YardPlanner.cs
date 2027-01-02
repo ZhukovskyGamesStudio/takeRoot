@@ -198,18 +198,21 @@ namespace LevelGeneration {
             return (area.xMin, area.xMax - 1);
         }
 
-        // Лавочка сбоку от тамбура, лицом к дорожке. Изгородь только со стороны подъездов: у глухой стены её никто не стрижёт
+        // Лавочка у ступеней крыльца за дорожкой, лицом к ней. Изгородь только со стороны подъездов: у глухой стены её никто не стрижёт
         private void AddSideEntrances(PlacedHouse house) {
-            const int benchDistance = 3;
+            const int fromWall = 4, behindPath = 2, canopyHeight = 7;
             // Перед отмосткой, а без неё в клетке от стены
             int apron = _plan.GetApronDepth(house), wallDistance = Mathf.Max(3, apron + 2);
-            List<RectInt> blocks = house.Plan.GetBlocks();
-            foreach (RectInt porch in blocks.Skip(1)) {
-                int x = house.Plan.Entrances == Side.West ? porch.xMin - benchDistance : porch.xMax + benchDistance - 3;
-                TryAddOnApron(FurnitureType.Bench, x + house.Position.x, porch.yMin + house.Position.y);
+            RectInt main = house.Area;
+            List<PassagePlan> doors = house.Plan.Passages.Where(p => p.IsEntrance && p.Outside == house.Plan.Entrances).ToList();
+            int bench = FurnitureShapes.Get(FurnitureType.Bench).Width;
+            foreach (PassagePlan door in doors) {
+                bool isWest = door.Outside == Side.West;
+                int y = house.Position.y + door.Area.yMax + behindPath;
+                TryAddOnApron(FurnitureType.Bench, isWest ? main.xMin - fromWall - bench : main.xMax + fromWall, y);
+                TryAddOnApron(FurnitureType.StreetBin, isWest ? main.xMin - fromWall - bench - 2 : main.xMax + fromWall + bench + 1, y);
             }
 
-            RectInt main = new(blocks[0].position + house.Position, blocks[0].size);
             foreach (int x in new[] { house.Plan.Entrances == Side.West ? main.xMin - wallDistance - 1 : main.xMax + wallDistance - 2 }) {
                 // Короче восьми метров изгородь выглядит забытым ковриком
                 const int hedgeGap = 5, shortest = 8;
@@ -219,8 +222,8 @@ namespace LevelGeneration {
                     int shift = away * _random.Range(0, 1), end = Mathf.Min(start + bush * _random.Range(shortest, shortest + 6), main.yMax - 3);
                     for (; start < end; start += bush) {
                         int y = start;
-                        // За тамбуром куст закрыла бы его крыша
-                        if (!blocks.Skip(1).Any(b => y >= b.yMin + house.Position.y && y < b.yMax + house.Position.y + PlacedHouse.RoofHeight && (x < main.xMin) == (b.xMin < blocks[0].xMin))) {
+                        // За крыльцом куст закрыл бы козырёк
+                        if (!doors.Any(d => y >= d.Area.yMin + house.Position.y - bush && y < d.Area.yMax + house.Position.y + canopyHeight)) {
                             rows.Add(y);
                         }
                     }

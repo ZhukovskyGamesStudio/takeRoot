@@ -217,13 +217,23 @@ namespace LevelGeneration {
         // Вторая створка двойных дверей
         public bool IsMirrored;
         public bool IsEntrance;
-        public bool IsToShop => Door == FurnitureType.ShopDoor;
+        public bool IsToShop => Door is FurnitureType.ShopDoor or FurnitureType.SideShopDoor;
+
+        // У входа: с какой стороны от него улица
+        public Side Outside = Side.South;
 
         // Выход на балкон: стеклянная дверь, нарисованная вместе с окнами
         public bool IsToBalcony;
 
-        // Двери нарисованы только анфас, поэтому стоят только в горизонтальных стенах
         public bool IsInHorizontalWall => Area.height == 1 && Area.width > 1;
+
+        // Место перед входом: на depth клеток от стены, с каждого бока шире проёма на margin
+        public RectInt GetApproach(int depth, int margin = 0) => Outside switch {
+            Side.North => new RectInt(Area.xMin - margin, Area.yMax, Area.width + 2 * margin, depth),
+            Side.West => new RectInt(Area.xMin - depth, Area.yMin - margin, depth, Area.height + 2 * margin),
+            Side.East => new RectInt(Area.xMax, Area.yMin - margin, depth, Area.height + 2 * margin),
+            _ => new RectInt(Area.xMin - margin, Area.yMin - depth, Area.width + 2 * margin, depth)
+        };
     }
 
     // Лестница между этажами: прямой марш вдоль дальней стены, приставная или два марша вглубь с площадкой
@@ -371,6 +381,11 @@ namespace LevelGeneration {
         South,
         West,
         East
+    }
+
+    public static class SideExtensions {
+        public static Vector2Int GetDirection(this Side side) => side switch { Side.North => Vector2Int.up, Side.West => Vector2Int.left, Side.East => Vector2Int.right, _ => Vector2Int.down };
+        public static Side GetOpposite(this Side side) => side switch { Side.North => Side.South, Side.West => Side.East, Side.East => Side.West, _ => Side.North };
     }
 
     public static class RectIntExtensions {
