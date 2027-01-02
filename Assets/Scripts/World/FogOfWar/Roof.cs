@@ -73,6 +73,32 @@ public class Roof : MonoBehaviour {
     public Rect Cover => Rect.MinMaxRect(House.xMin - 0.5f - SideOverhang, House.yMin + EavesHeight, House.xMax - 0.5f + SideOverhang,
         IsGhost ? House.yMax : House.yMax + WallsView.FULL_WALL_HEIGHT + _lift);
 
+    // У просвечивающей крыши то же самое, кроме клеток, над которыми она прозрачная: там свет комнат и земли за домом
+    public IEnumerable<Rect> Covers {
+        get {
+            yield return Cover;
+            if (!IsGhost) {
+                yield break;
+            }
+
+            RectInt land = LandBehind;
+            for (int x = land.xMin; x < land.xMax; x++) {
+                int from = land.yMin;
+                for (int y = land.yMin; y <= land.yMax; y++) {
+                    if (y < land.yMax && !_seeThrough.Contains(new Vector2Int(x, y))) {
+                        continue;
+                    }
+
+                    if (y > from) {
+                        yield return Rect.MinMaxRect(x - 0.5f, from - 0.5f, x + 0.5f, y - 0.5f);
+                    }
+
+                    from = y + 1;
+                }
+            }
+        }
+    }
+
     public bool IsTransparent { get; set; }
 
     // Просвечивает только над разведанной землёй за домом. Комнаты остаются закрыты

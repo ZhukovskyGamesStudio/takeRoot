@@ -38,7 +38,7 @@ namespace LevelGeneration {
         // Номер дома, вывески, фриз магазина и козырьки в плане не записаны: они появляются у дверей при постройке
         private static bool IsAtSign(HousePlan plan, Vector2Int wall) {
             const int left = 6, right = 4, toNumber = 3, shopNumber = 2;
-            if (plan.Passages.Any(p => p.IsEntrance && wall.x >= p.Area.xMin - left && wall.x < p.Area.xMax + right) || plan.Rooms.Any(r => r.Type == RoomType.Shop && wall.x >= r.Bounds.xMin - 1 && wall.x <= r.Bounds.xMax)) {
+            if (plan.Passages.Any(p => p.IsEntrance && p.Outside == Side.South && wall.x >= p.Area.xMin - left && wall.x < p.Area.xMax + right) || plan.Rooms.Any(r => r.Type == RoomType.Shop && wall.x >= r.Bounds.xMin - 1 && wall.x <= r.Bounds.xMax)) {
                 return true;
             }
 

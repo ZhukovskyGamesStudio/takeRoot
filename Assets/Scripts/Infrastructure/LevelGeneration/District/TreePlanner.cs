@@ -440,10 +440,10 @@ namespace LevelGeneration {
             return new RectInt(house.Area.xMin, house.Area.yMin - front, house.Area.width, PlacedHouse.RoofHeight + house.Lift + front);
         }
 
-        // Входные тамбуры дома, стоящего к нам торцом
+        // Крыльца с козырьками у дома, стоящего к нам торцом
         private static IEnumerable<RectInt> GetPorches(PlacedHouse house) {
             return !house.Plan.IsEndOn ? Enumerable.Empty<RectInt>()
-                : house.Plan.GetBlocks().Skip(1).Select(b => new RectInt(b.xMin + house.Position.x - 1, b.yMin + house.Position.y - EntrancesDepth, b.width + 2, b.height + PlacedHouse.RoofHeight + EntrancesDepth));
+                : house.Plan.Passages.Where(p => p.IsEntrance && p.Outside != Side.South).Select(p => p.GetApproach(EndOnApartmentSection.PorchStrip, 1)).Select(b => new RectInt(b.xMin + house.Position.x, b.yMin + house.Position.y - EntrancesDepth, b.width, b.height + PlacedHouse.RoofHeight + EntrancesDepth));
         }
 
         private static RectInt GetRoof(PlacedHouse house) {

@@ -38,8 +38,12 @@ public class DoorsView {
     public void UpdateTransparency(CellMask openedCells, OpaqueCells opaqueCells, bool isFar) {
         foreach (Door door in _doors.Values) {
             bool isUnderRoof = isFar && !Storeys.IsUnderground(door.Object.Y);
-            door.Renderers.IsTransparent = !isUnderRoof && GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !opaqueCells.Contains(c));
-            door.Renderers.SetVisible(!_walls.IsDoorCovered(door.Cells));
+            door.Renderers.IsTransparent = !isUnderRoof && !door.Object.IsEdgeOn && GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !opaqueCells.Contains(c));
+            door.Renderers.SetVisible(door.Object.IsEdgeOn || !_walls.IsDoorCovered(door.Cells));
+        }
+
+        foreach (EdgeDoorView door in ActiveObjects<EdgeDoorView>.All) {
+            door.UpdateHeight(_walls);
         }
     }
 

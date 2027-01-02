@@ -32,6 +32,11 @@ public class GridObject : MonoBehaviour {
     // Спрайт двери выше стены, но проход закрывает только нижний ряд клеток
     private int OccupiedSizeY => _footprint?.height ?? (BlocksView ? 1 : Mathf.Min(SizeY, _drawnSize.y));
     private int OccupiedSizeX => _footprint?.width ?? (BlocksView ? SizeX : Mathf.Min(SizeX, _drawnSize.x));
+    // Дверь в боковой стене: видна ребром, а проём тянется вглубь экрана
+    public bool IsEdgeOn => BlocksView && OccupiedSizeY > 1;
+
+    public IEnumerable<Vector2Int> OccupiedCells => GetObjectPositions().Select(c => Vector2Int.RoundToInt(c));
+
     private int OccupiedX => X + (_footprint?.x ?? 0);
     private int OccupiedY => Y + (_footprint?.y ?? 0);
 

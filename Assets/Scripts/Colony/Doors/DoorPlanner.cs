@@ -36,7 +36,7 @@ namespace Survival {
                     return _config.OpenStorages;
                 case FurnitureType.BasementDoor:
                     return _config.OpenBasements;
-                case FurnitureType.ShopDoor:
+                case FurnitureType.ShopDoor or FurnitureType.SideShopDoor:
                     return _config.OpenShops;
                 case FurnitureType.GarageGate or FurnitureType.ShedDoor:
                     return _config.OpenGarages;

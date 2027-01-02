@@ -187,6 +187,8 @@ namespace LevelGeneration {
             { FurnitureType.MidVoltagePole, new FurnitureShape(2, 2, 17f) },
             { FurnitureType.HighVoltageTower, new FurnitureShape(6, 6, 36f) },
             { FurnitureType.HeatPointDoor, new FurnitureShape(2, 1, 4f) },
+            { FurnitureType.SideEntranceDoor, new FurnitureShape(1, 2, 8f) },
+            { FurnitureType.SideShopDoor, new FurnitureShape(1, 2, 8f) },
             { FurnitureType.HeatExchanger, new FurnitureShape(4, 2, 4.2f) },
             { FurnitureType.PumpGroup, new FurnitureShape(4, 2, 3.5f) },
             { FurnitureType.BasementDoor, new FurnitureShape(2, 1, 4f) },
@@ -401,6 +403,10 @@ namespace LevelGeneration {
 
         // Номер задан явно. Виды: лицом, изнанкой, сбоку
         TrafficLight = 720,
+
+        // Двери в боковой стене, видны ребром
+        SideEntranceDoor = 730,
+        SideShopDoor,
 
         // Подвал и связь: номера заданы явно. Дверь железная и дощатая у кладовых
         BasementDoor = 800,

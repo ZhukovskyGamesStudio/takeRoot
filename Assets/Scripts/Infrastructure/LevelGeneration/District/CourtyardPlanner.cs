@@ -73,7 +73,7 @@ namespace LevelGeneration {
         private static int GetOutside(PlacedHouse house) => house.Plan.Entrances == Side.West ? -1 : 1;
 
         // Середина проезда вдоль боковых подъездов
-        private static int GetSideDriveX(PlacedHouse house) => GetOutside(house) < 0 ? house.Area.xMin - DriveDistance : house.Area.xMax - 1 + DriveDistance;
+        private static int GetSideDriveX(PlacedHouse house) => GetOutside(house) < 0 ? house.AreaWithPorches.xMin - DriveDistance : house.AreaWithPorches.xMax - 1 + DriveDistance;
 
         private List<RoadLine> AddSideDrive(PlacedHouse house) {
             RectInt area = house.Area;

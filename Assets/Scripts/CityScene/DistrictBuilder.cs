@@ -552,12 +552,12 @@ namespace LevelGeneration {
             HangAprons(plan, position, house);
 
             foreach (PassagePlan door in plan.Passages.Where(p => p.HasDoor)) {
-                GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored }, position);
+                GridObject spawned = Spawn(new FurniturePlan { Type = door.Door, Position = door.Area.position, View = door.DoorView, IsMirrored = door.IsMirrored || door.Outside == Side.West }, position);
                 if (_doors.IsOpen(house, plan, door, position)) {
                     // Внутри дома у пустых проёмов остаётся один наличник
                     Sprite frame = door.Door == FurnitureType.Door && !door.IsEntrance ? null : _loot.GetFrame(door.Door);
                     Doorway.Create(frame, spawned.transform.position, spawned.transform.Find("View").GetComponentInChildren<SpriteRenderer>(), _root, _loot.GetShade(door.Door),
-                        door.IsInHorizontalWall && IsOnStreet(door.Area.position));
+                        door.IsInHorizontalWall && IsOnStreet(door.Area.position), _loot.GetEdgeOn(door.Door));
                     Object.DestroyImmediate(spawned.gameObject);
                 }
 
@@ -1011,7 +1011,8 @@ namespace LevelGeneration {
             LootContainer.TryAttach(spawned, item.Type, _loot);
             BreakableDoor.TryAttach(spawned, item.Type, _loot);
             FurnitureShape shape = FurnitureShapes.Get(item.Type);
-            if (!spawned.BlocksView) {
+            // Дверь в боковой стене закрывает все клетки проёма, обычная и так занимает свой ряд
+            if (!spawned.BlocksView || shape.Depth > 1) {
                 spawned.SetFootprint(new RectInt(0, shape.FootprintOffset, shape.Width, shape.Depth));
             }
 
@@ -1048,6 +1049,15 @@ namespace LevelGeneration {
 
             if (item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree or FurnitureType.FlowerStrip) {
                 // Крона шире ствола, поэтому дерево отражается вокруг него. Клумба отражается на своём месте: сдвинь её на пиксель, и между кусками видна трава
+                if (item.IsMirrored) {
+                    FurnitureView.Mirror(spawned, shape.Width);
+                }
+
+                return spawned;
+            }
+
+            // Ручка боковой двери торчит за стену, по краю рисунка её не выровнять
+            if (spawned.IsEdgeOn) {
                 if (item.IsMirrored) {
                     FurnitureView.Mirror(spawned, shape.Width);
                 }

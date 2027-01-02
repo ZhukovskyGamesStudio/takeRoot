@@ -43,6 +43,10 @@ namespace Survival {
             _grid = grid;
             _door = transform.Find("View").GetComponentInChildren<SpriteRenderer>();
             _origin = _door.transform.localPosition;
+            if (config.GetEdgeOn(table.Door) is { } edgeOn) {
+                gameObject.AddComponent<EdgeDoorView>().Init(_door, edgeOn.LowDoor, Cell + Vector2Int.down);
+            }
+
             Health health = GetComponent<Health>();
             health.maxHealth = table.Health;
             health.OnHealthChanged += OnHit;
@@ -63,6 +67,11 @@ namespace Survival {
             float damage = 1f - health / _table.Health;
             int stage = Mathf.Min(Mathf.FloorToInt(damage * (_config.Cracks.Count + 1)), _config.Cracks.Count) - 1;
             if (stage < 0) {
+                return;
+            }
+
+            // На ребре полотна трещинам не уместиться
+            if (_grid.IsEdgeOn) {
                 return;
             }
 
@@ -103,8 +112,8 @@ namespace Survival {
         }
 
         private void CreateDoorway() {
-            bool isFromStreet = ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
-            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet).AddComponent<BrokenDoorway>();
+            bool isFromStreet = !_grid.IsEdgeOn && ServiceLocator.Container.Single<IRoomService>().Get(Cell + Vector2Int.down).IsOutdoors;
+            Doorway.Create(_config.GetFrame(Type), transform.position, _door, transform.parent, _config.GetShade(Type), isFromStreet, _config.GetEdgeOn(Type)).AddComponent<BrokenDoorway>();
         }
 
         private void OnEnable() {
