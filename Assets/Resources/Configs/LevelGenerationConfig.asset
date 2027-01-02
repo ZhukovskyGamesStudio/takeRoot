@@ -716,6 +716,11 @@ MonoBehaviour:
       Value: {fileID: 11400000, guid: f7bcd4b235b54b8383a4fdb9983e467c, type: 2}
     - Key: 55
       Value: {fileID: 11400000, guid: 138e60e8f1224a789ee2d95c703784df, type: 2}
+  <Colors>k__BackingField: {fileID: 11400000, guid: f0276ba7093442708ff9ddb56ee0d9ee, type: 2}
+  <WallpaperEdges>k__BackingField:
+    Left: {fileID: 11400000, guid: f6fab6de08724bdb85dfe85d2867368a, type: 2}
+    Right: {fileID: 11400000, guid: bcafef3704d04956a53d91aae9aa2908, type: 2}
+    Both: {fileID: 11400000, guid: 80265a93e0d14a17a712a0a4eaa3996c, type: 2}
   <MetalThreshold>k__BackingField:
     Across: {fileID: 11400000, guid: 0e310c98915b457986cc43813bd514ca, type: 2}
     Along: {fileID: 11400000, guid: b13a482ae6f84b4e9d089ab5f1753db7, type: 2}

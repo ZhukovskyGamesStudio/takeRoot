@@ -25,6 +25,12 @@ namespace LevelGeneration {
         public AYellowpaper.SerializedCollections.SerializedDictionary<FloorType, TileBase> Floors { get; private set; } = new();
 
         [field: SerializeField]
+        public RoomColors Colors { get; private set; }
+
+        [field: SerializeField]
+        public WallpaperEdges WallpaperEdges { get; private set; }
+
+        [field: SerializeField]
         public ThresholdTiles MetalThreshold { get; private set; }
 
         [field: SerializeField]
