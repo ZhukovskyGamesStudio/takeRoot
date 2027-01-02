@@ -304,8 +304,9 @@ def rails(k):
     return k.lane - k.rail + 2, k.width - k.lane - 2
 
 
-def up(k, is_open):
-    """Лестница наверх, как её видно на своём этаже. is_open — слева не стена, а проход."""
+def up(k, is_open, is_corner=False):
+    """Лестница наверх, как её видно на своём этаже. is_open — слева не стена, а проход,
+    is_corner — стена слева кончается у площадки."""
     v = View(k, RUN + HALF + LANDING + RAIL)
     (a0, a1), (b0, b1) = lanes(k)
     add_wall_shade(v)
@@ -313,7 +314,7 @@ def up(k, is_open):
     add_landing(v, HALF)
     has_wall = k.width == 5 * CELL
     if has_wall:
-        add_back_wall(v, HALF, is_open)
+        add_back_wall(v, HALF, is_open or is_corner)
     add_flight(v, b0, b1, HALF, False)
     left, right = rails(k)
     add_rail(v, left, 0, True)
@@ -322,9 +323,12 @@ def up(k, is_open):
     for x, base, goes_away in [(k.width - k.rail, HALF, False)] + [(0, 0, True)] * is_open:
         add_rail(v, x, base, goes_away)
         # До стены над площадкой, а где она настоящая, до неё
-        add_rail(v, x, HALF, True, RUN - 1, DEPTH - (RAIL - WALL + 2 if has_wall else 0), True, False)
-        if has_wall:
-            add_bracket(v, x, HALF)
+        high = WALL if has_wall else RAIL - 6
+        add_rail(v, x, HALF, True, RUN - 1, DEPTH - (RAIL - high + 2), True, False)
+        add_bracket(v, x, HALF, high)
+    if is_corner:
+        add_rail(v, 0, HALF, True, RUN, DEPTH - (RAIL - WALL + 2), True)
+        add_bracket(v, 0, HALF)
     return v
 
 
@@ -403,10 +407,7 @@ def down(k, is_open, is_last, is_free=False):
         for y in range(3):
             v.put(x, y, 0.3, k.riser * (0.6 if y == 2 else 1.0))
     for x in [k.width - k.rail] + [0] * is_open:
-        if x == 0 and k.width == 7 * CELL:
-            # В саду слева открыты только две клетки, дальше стена
-            add_rail(v, x, 0, True, 0, 2 * CELL + 6, True)
-        elif is_last and not is_free:
+        if is_last and not is_free:
             # До стены за проёмом: в подъезде она срезана низко, в школе целая
             high = WALL if k.width == 5 * CELL else RAIL
             add_rail(v, x, 0, True, 0, DEPTH - (RAIL - high + 2), True)
@@ -416,7 +417,7 @@ def down(k, is_open, is_last, is_free=False):
     if is_last:
         add_guard(v, 0, right + 1)
         if is_free:
-            add_far_guard(v)
+            add_far_guard(v, is_open)
         return v
     # Сверху нависает второй марш этого этажа
     for image in v.images.values():
@@ -466,12 +467,13 @@ def add_guard(v, x0, x1):
     across(high, (70, 120, 150, 175, 205, 110))
 
 
-def add_far_guard(v):
+def add_far_guard(v, is_open):
     """Ограждение по дальнему краю проёма, сходится с боковыми перилами в угловой стойке."""
     k = v.k
     start, high = DEPTH - 3, RAIL - 5
     dot = lambda x, y, c: v.put(x, start + y, 2 * RAIL + y / 100, np.full(3, float(c)), RAILS)
     last = k.width - k.rail
+    corners = (0, last) if is_open else (last,)
     count = round((last - 4) / 9)
     for i in range(count):
         x = 3 + round((last - 6) * i / count)
@@ -483,10 +485,10 @@ def add_far_guard(v):
             for i, c in enumerate(tones):
                 dot(x, low + i, 70 if x == 0 else c)
     # Угловая стойка закрывает стык
-    for x in range(k.rail):
+    for x, corner in ((x, c) for c in corners for x in range(k.rail)):
         # Боковой поручень приходит сюда на той же высоте, стойка под ним не видна
         for y in range(RAIL - 6, RAIL + 2):
-            dot(last + x, y, 66 if x in (0, k.rail - 1) or y in (RAIL - 6, RAIL + 1) else 190 if y > RAIL - 4 else 128)
+            dot(corner + x, y, 66 if x in (0, k.rail - 1) or y in (RAIL - 6, RAIL + 1) else 190 if y > RAIL - 4 else 128)
 
 
 KINDS = [
@@ -509,6 +511,8 @@ OPEN = ("stalin", "basement", "basement_wide", "school")
 def draw(kind, folder, suffix, is_open):
     up(kind, is_open).save(f"{kind.name}_up{suffix}", folder, RUN + HALF - 20)
     if not is_open:
+        if kind.width == 5 * CELL:
+            up(kind, False, True).save(f"{kind.name}_up_corner", folder, RUN + HALF - 20)
         shade(kind).save(f"{folder}/{kind.name}_up{SHADE}.png")
     for last in (False, True):
         down(kind, is_open, last).save(f"{kind.name}_down{'_last' if last else ''}{suffix}", folder)
@@ -555,9 +559,9 @@ def write_config():
             number = NAMES.index(kind.name.split("_")[0])
             lines += [f"  - <Kind>k__BackingField: {number}", f"    <IsOpen>k__BackingField: {int(bool(suffix))}"]
             lines.append(f"    <Shade>k__BackingField: {sprite(f'{kind.name}_up{SHADE}')}")
-            for field, part in (("Up", "up"), ("Down", "down"), ("DownLast", "down_last"), ("DownFree", "down_free")):
+            for field, part in (("Up", "up"), ("UpCorner", "up_corner"), ("Down", "down"), ("DownLast", "down_last"), ("DownFree", "down_free")):
                 lines.append(f"    <{field}>k__BackingField:")
-                layers = (BASE, SIDE, RAILS, TURN) if part == "up" else (BASE, SIDE, RAILS)
+                layers = (BASE, SIDE, RAILS, TURN) if part.startswith("up") else (BASE, SIDE, RAILS)
                 lines += [f"    - {sprite(f'{kind.name}_{part}{suffix}{layer}')}" for layer in layers]
     lines.append("  <StairwellPaints>k__BackingField:")
     # Серый слой нарисован со средним тоном 128, на экране он на треть темнее названного цвета

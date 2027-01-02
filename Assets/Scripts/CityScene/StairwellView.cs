@@ -22,6 +22,10 @@ namespace LevelGeneration {
         public List<Sprite> Up { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("То же, если марш у стены, а площадка выходит за её конец: перила у неё с обеих сторон")]
+        public List<Sprite> UpCorner { get; private set; }
+
+        [field: SerializeField]
         [field: Tooltip("Проём в полу, под которым видна лестница снизу")]
         public List<Sprite> Down { get; private set; }
 
