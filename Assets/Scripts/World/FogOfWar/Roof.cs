@@ -17,6 +17,9 @@ public class Roof : MonoBehaviour {
     private const float SideOverhang = 0.6f;
     private const float FadeTime = 0.35f;
 
+    // Насколько видна часть дома, нарисованная поверх земли за ним, когда смотрят на эту землю
+    private const float GhostAlpha = 0.22f;
+
     // Чуть ближе к камере, чем передняя стена и всё, что на ней висит
     private const float SortingShift = 0.4f, DepthShift = 0.001f;
 
@@ -36,13 +39,13 @@ public class Roof : MonoBehaviour {
     // Сама крыша выше любого этажа
     private const int RoofStorey = int.MaxValue - 1, NothingHidden = int.MaxValue;
 
-    private readonly List<(SpriteRenderer renderer, int storey)> _details = new();
+    private readonly List<(SpriteRenderer renderer, int storey, bool isOverLand)> _details = new();
     private readonly List<Roof> _above = new();
     private readonly List<GameObject> _inside = new();
     private int _hiddenFrom = NothingHidden;
     private bool _isChanging;
     private float _shadowAlpha;
-    private float _alpha = 1f;
+    private float _alpha = 1f, _ghostAlpha = 1f;
 
     public RectInt House { get; private set; }
 
@@ -56,16 +59,24 @@ public class Roof : MonoBehaviour {
     public RectInt Cells => new(House.xMin - 1, House.yMin + EavesHeight + _lift, House.width + 2, House.height + 2);
 
     // Клетки, поверх которых нарисованы крыша и передние стены
-    public RectInt CellsWithWalls => new(House.xMin - 1, House.yMin, House.width + 2, Cells.yMax - House.yMin);
+    public RectInt CellsWithWalls => GetCellsWithWalls(false);
+
+    public RectInt GetCellsWithWalls(bool isGhost) => new(House.xMin - 1, House.yMin, House.width + 2, (isGhost ? House.yMax : Cells.yMax) - House.yMin);
+
+    // Земля за домом, закрытая верхними этажами и крышей
+    public RectInt LandBehind => new(House.xMin - 1, House.yMax, House.width + 2, Cells.yMax - House.yMax);
 
     // Комнаты и задняя стена, без свеса крыши
     public RectInt CellsUnderWalls => new(House.position, House.size + Vector2Int.up * WallsView.FULL_WALL_HEIGHT);
 
     // Освещено небом: крыша и стена верхнего этажа
     public Rect Cover => Rect.MinMaxRect(House.xMin - 0.5f - SideOverhang, House.yMin + EavesHeight, House.xMax - 0.5f + SideOverhang,
-        House.yMax + WallsView.FULL_WALL_HEIGHT + _lift);
+        IsGhost ? House.yMax : House.yMax + WallsView.FULL_WALL_HEIGHT + _lift);
 
     public bool IsTransparent { get; set; }
+
+    // Просвечивает только над землёй за домом. Комнаты остаются закрыты
+    public bool IsGhost { get; set; }
 
     public void Init(RectInt house, int lift = 0) {
         House = house;
@@ -106,7 +117,7 @@ public class Roof : MonoBehaviour {
         part.color = color;
         part.flipX = isFlipped;
         part.gameObject.SetActive(true);
-        _details.Add((part, storey));
+        _details.Add((part, storey, part.bounds.center.y >= House.yMax));
     }
 
     // Перила лестницы ближе к нам, чем тот, кто по ней идёт, и поэтому ближе крыши: под закрытой крышей их убирают
@@ -131,7 +142,7 @@ public class Roof : MonoBehaviour {
         // Разом: по одной клетке на девятиэтажку уходили сотни миллисекунд
         Tilemap.SetTiles(tiles.ToArray(), true);
 
-        foreach ((SpriteRenderer detail, int detailStorey) in other._details.Where(d => d.storey > storey)) {
+        foreach ((SpriteRenderer detail, int detailStorey, _) in other._details.Where(d => d.storey > storey)) {
             AddPart(detail.sprite, detail.transform.position + shift, detail.sortingOrder, detail.color, detailStorey, detail.flipX);
         }
     }
@@ -145,27 +156,53 @@ public class Roof : MonoBehaviour {
             _isChanging = true;
         }
 
-        if (!_isChanging) {
+        if (!_isChanging && Mathf.Approximately(_ghostAlpha, TargetGhostAlpha)) {
             return;
         }
 
         float step = Time.unscaledDeltaTime / FadeTime;
         _alpha = Mathf.MoveTowards(_alpha, GetTargetAlpha(RoofStorey), step);
         _isChanging = !Mathf.Approximately(_alpha, GetTargetAlpha(RoofStorey));
-        Tilemap.color = new Color(1f, 1f, 1f, _alpha);
-        SetAlpha(_eavesShadow, _shadowAlpha * _alpha);
+        AnimateGhost(step);
+        float overLand = _alpha * _ghostAlpha;
+        bool isAllOverLand = Cells.yMin >= House.yMax;
+        Tilemap.color = new Color(1f, 1f, 1f, isAllOverLand ? overLand : _alpha);
+        SetAlpha(_eavesShadow, _shadowAlpha * (isAllOverLand ? overLand : _alpha));
         if (Line != null) {
-            Line.colors = Line.colors.Select(c => new Color(c.r, c.g, c.b, _alpha)).ToArray();
+            Line.colors = Line.colors.Select(c => new Color(c.r, c.g, c.b, overLand)).ToArray();
         }
 
         foreach (GameObject part in _inside) {
             part.SetActive(IsOpen);
         }
 
-        foreach ((SpriteRenderer detail, int storey) in _details) {
-            float alpha = Mathf.MoveTowards(detail.color.a, GetTargetAlpha(storey), step);
-            _isChanging |= !Mathf.Approximately(alpha, GetTargetAlpha(storey));
+        foreach ((SpriteRenderer detail, int storey, bool isOverLand) in _details) {
+            float target = GetTargetAlpha(storey) * (isOverLand ? TargetGhostAlpha : 1f);
+            float alpha = Mathf.MoveTowards(detail.color.a, target, step);
+            _isChanging |= !Mathf.Approximately(alpha, target);
             SetAlpha(detail, alpha);
+        }
+    }
+
+    private float TargetGhostAlpha => IsGhost ? GhostAlpha : 1f;
+
+    // Крыша низкого дома лежит и над комнатами, и над землёй за ним: прозрачной становится только дальняя часть
+    private void AnimateGhost(float step) {
+        if (Mathf.Approximately(_ghostAlpha, TargetGhostAlpha)) {
+            return;
+        }
+
+        _ghostAlpha = Mathf.MoveTowards(_ghostAlpha, TargetGhostAlpha, step);
+        if (Cells.yMin >= House.yMax) {
+            return;
+        }
+
+        foreach (Vector2Int cell in LandBehind.allPositionsWithin) {
+            Vector3Int position = (Vector3Int)cell;
+            Color color = Tilemap.GetColor(position);
+            color.a = _ghostAlpha;
+            Tilemap.SetTileFlags(position, TileFlags.None);
+            Tilemap.SetColor(position, color);
         }
     }
 

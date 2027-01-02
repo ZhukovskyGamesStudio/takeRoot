@@ -3,19 +3,28 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// Крыша пропадает, когда в дом заглянули или за ним стоит свой поселенец. Издали все дома снова под крышами
+// Крыша пропадает, когда в дом заглянули. Издали все дома снова под крышами.
+// Если за домом стоит свой поселенец или туда навели курсор, просвечивает только то, что закрывает землю за домом
 public class RoofsView {
     // Дома стоят всю игру, поэтому крыши ищем один раз
     private readonly Roof[] _roofs = Object.FindObjectsByType<Roof>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
     private readonly HashSet<Vector2Int> _hiddenWalls = new();
 
     // Какие крыши пропадут, когда дорисуется туман под ними
-    private readonly bool[] _isTransparent;
+    private readonly bool[] _isTransparent, _isGhost;
+    private readonly bool[] _hasLandBehind;
+
+    // Курсор, пролетевший над домом, ничего не меняет
+    private const float HoverDelay = 0.2f, LeaveDelay = 0.4f;
+    private readonly HashSet<int> _pointed = new(), _pointedNow = new();
+    private float _pointedTime;
 
     public IEnumerable<Rect> OpaqueCovers => _roofs.Where(r => !r.IsTransparent).Select(r => r.Cover);
 
     public RoofsView() {
         _isTransparent = new bool[_roofs.Length];
+        _isGhost = new bool[_roofs.Length];
+        _hasLandBehind = _roofs.Select(HasLandBehind).ToArray();
         foreach (Roof roof in _roofs) {
             foreach (Vector2Int cell in roof.House.allPositionsWithin) {
                 if (cell.y > roof.House.yMin) {
@@ -30,18 +39,53 @@ public class RoofsView {
 
     public IEnumerator UpdateTransparency(CellMask openedCells, OpaqueCells opaqueCells, List<Vector2Int> settlers, bool isFar) {
         for (int i = 0; i < _roofs.Length; i++) {
-            RectInt cells = _roofs[i].Cells;
-            _isTransparent[i] = !isFar && (settlers.Any(cells.Contains) || IsSeenInside(_roofs[i], openedCells, opaqueCells));
+            Roof roof = _roofs[i];
+            _isTransparent[i] = !isFar && (settlers.Any(roof.House.Contains) || IsSeenInside(roof, openedCells, opaqueCells));
+            _isGhost[i] = !_isTransparent[i] && _hasLandBehind[i] && (_pointed.Contains(i) || !isFar && settlers.Any(roof.LandBehind.Contains));
             yield return null;
         }
     }
 
+    // Дома, за которые смотрит игрок. true — их стало больше или меньше. null — курсор не на земле
+    public bool PointAt(Vector2Int? cursor, CellMask openedCells) {
+        _pointedNow.Clear();
+        if (cursor.HasValue) {
+            for (int i = 0; i < _roofs.Length; i++) {
+                if (_roofs[i].LandBehind.Contains(cursor.Value) && _hasLandBehind[i] && openedCells.Overlaps(_roofs[i].LandBehind)) {
+                    _pointedNow.Add(i);
+                }
+            }
+        }
+
+        if (_pointedNow.SetEquals(_pointed)) {
+            _pointedTime = 0f;
+            return false;
+        }
+
+        _pointedTime += Time.unscaledDeltaTime;
+        if (_pointedTime < (_pointedNow.Count > 0 ? HoverDelay : LeaveDelay)) {
+            return false;
+        }
+
+        _pointedTime = 0f;
+        _pointed.Clear();
+        _pointed.UnionWith(_pointedNow);
+        return true;
+    }
+
+    // Вокруг верхних этажей и подвалов на карте пусто, а за крыльцом стоит сам дом
+    private bool HasLandBehind(Roof roof) => !Storeys.IsUpper(roof.House.yMin) && !Storeys.IsUnderground(roof.House.yMin) && !_roofs.Any(other => IsAttached(roof, other));
+
+    private static bool IsAttached(Roof porch, Roof house) =>
+        house != porch && Mathf.Abs(house.House.yMin - porch.House.yMax) <= 1 && house.House.xMin < porch.House.xMax && porch.House.xMin < house.House.xMax;
+
     // Поменяется ли хоть одна крыша
-    public bool IsChanged => _roofs.Where((r, i) => r.IsTransparent != _isTransparent[i]).Any();
+    public bool IsChanged => _roofs.Where((r, i) => r.IsTransparent != _isTransparent[i] || r.IsGhost != _isGhost[i]).Any();
 
     public void ShowTransparency() {
         for (int i = 0; i < _roofs.Length; i++) {
             _roofs[i].IsTransparent = _isTransparent[i];
+            _roofs[i].IsGhost = _isGhost[i];
         }
     }
 
@@ -49,7 +93,7 @@ public class RoofsView {
     public void AddCoveredCells(CellMask seenCells, CellMask covered) {
         for (int i = 0; i < _roofs.Length; i++) {
             if (!_isTransparent[i] && seenCells.Overlaps(_roofs[i].House)) {
-                covered.Add(_roofs[i].CellsWithWalls);
+                covered.Add(_roofs[i].GetCellsWithWalls(_isGhost[i]));
             }
         }
     }
