@@ -42,6 +42,22 @@ def mean(images):
     return None if total[3] == 0 else tuple(t / total[3] / 255 for t in total[:3])
 
 
+def parts(images):
+    """Главные цвета рисунка: близкие собираются вместе, контур, тени и мелочь отбрасываются."""
+    found = []
+    for image in images:
+        for count, color in sorted(image.convert("RGBA").getcolors(1 << 24), reverse=True):
+            if color[3] <= 200 or sum(color[:3]) < 130:
+                continue
+            near = next((f for f in found if sum((a - b) ** 2 for a, b in zip(f[1], color)) < 22 ** 2), None)
+            if near:
+                near[0] += count
+            else:
+                found.append([count, color[:3]])
+    total = sum(f[0] for f in found)
+    return [tuple(v / 255 for v in color) for count, color in sorted(found, reverse=True)[:4] if count > total * 0.15]
+
+
 def opened(reference):
     """Рисунок по ссылке: весь файл или один кусок листа."""
     file, key = reference
@@ -76,11 +92,16 @@ def get_wallpaper(path):
 def get_prefab(key):
     """Самый большой рисунок на префабе: остальное лампочки и тени."""
     images = [i for i in map(opened, references(read(ASSETS[key]))) if i]
-    return mean([max(images, key=lambda i: i.width * i.height)]) if images else None
+    return parts([max(images, key=lambda i: i.width * i.height)]) if images else None
 
 
 def entries(field, values):
     lines = "".join(f"    - Key: {k}\n      Value: {{r: {c[0]:.3f}, g: {c[1]:.3f}, b: {c[2]:.3f}, a: 1}}\n" for k, c in values.items() if c)
+    return f"  <{field}>k__BackingField:\n    _serializedList:\n{lines}"
+
+
+def part_entries(field, values):
+    lines = "".join(f"    - Key: {k}\n      Value:\n        Parts:\n" + "".join(f"        - {{r: {c[0]:.3f}, g: {c[1]:.3f}, b: {c[2]:.3f}, a: 1}}\n" for c in colors) for k, colors in values.items() if colors)
     return f"  <{field}>k__BackingField:\n    _serializedList:\n{lines}"
 
 
@@ -130,12 +151,12 @@ if __name__ == "__main__":
                     # Сверху на вешалке висят куртки, а с полом сливается стойка
                     if "clothes_hanger" in ASSETS[key]:
                         image = image.crop((0, image.height // 2, image.width, image.height))
-                    furniture[f"{{fileID: {file}, guid: {key}, type: 3}}"] = mean([image])
+                    furniture[f"{{fileID: {file}, guid: {key}, type: 3}}"] = parts([image])
     used = config[config.index("  <Prefabs>"):]
     plain = {k: get_prefab(g) for k, _, g in re.findall(r"    - Key: (\d+)\n      Value: \{fileID: (-?\d+), guid: (\w+)", used[:used.index("\n  <", 5)]) if g in ASSETS}
     head = re.search(r".*?m_EditorHideFlags: 0\n", read(f"{STYLES}/Floors/concrete.asset"), flags=re.S).group(0)
     text = f"{head}  m_Script: {{fileID: 11500000, guid: {guid(SCRIPT)}, type: 3}}\n  m_Name: RoomColors\n  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.RoomColors\n"
-    text += entries("Floors", floors) + entries("Wallpapers", walls) + entries("Furniture", furniture) + entries("PlainFurniture", plain)
+    text += entries("Floors", floors) + entries("Wallpapers", walls) + part_entries("Furniture", furniture) + part_entries("PlainFurniture", plain)
     open(TARGET, "w", encoding="utf-8", newline="\n").write(text)
     copy_meta(f"{STYLES}/Floors/concrete.asset", TARGET)
     connect("Colors", " " + reference(TARGET))

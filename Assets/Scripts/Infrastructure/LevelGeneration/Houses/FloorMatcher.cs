@@ -7,7 +7,7 @@ namespace LevelGeneration {
     // Подходит ли пол к обоям и мебели комнаты. Обои и мебель к этому времени уже выбраны
     public class FloorMatcher {
         // Насколько близкие цвета сливаются: яркость и оттенок по шкале 0–255
-        private const float WallBrightness = 25f, WallHue = 9f, FurnitureBrightness = 25f, FurnitureHue = 12.5f;
+        private const float WallBrightness = 25f, WallHue = 9f, FurnitureBrightness = 20f, FurnitureHue = 10f;
 
         // Серо-чёрная мебель на сером полу сливается и при заметной разнице яркости
         private const float GreyHue = 7f, DarkGrey = 125f, PaleGrey = 160f;
@@ -40,13 +40,13 @@ namespace LevelGeneration {
             int all = 0, similar = 0;
             foreach (FurniturePlan item in _furniture[room]) {
                 Sprite sprite = style.GetFurniture(item.Type);
-                if (sprite != null ? !_colors.Furniture.TryGetValue(sprite, out Color color) : !_colors.PlainFurniture.TryGetValue(item.Type, out color)) {
+                if (sprite != null ? !_colors.Furniture.TryGetValue(sprite, out FurnitureColors colors) : !_colors.PlainFurniture.TryGetValue(item.Type, out colors)) {
                     continue;
                 }
 
                 int size = item.Footprint.width * item.Footprint.height;
                 all += size;
-                if (IsNear(floorColor, color, FurnitureBrightness, FurnitureHue) || IsGreyOnGrey(floorColor, color)) {
+                if (colors.Parts.Any(c => IsNear(floorColor, c, FurnitureBrightness, FurnitureHue) || IsGreyOnGrey(floorColor, c))) {
                     similar += size;
                 }
             }

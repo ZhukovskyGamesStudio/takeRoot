@@ -15,7 +15,7 @@ namespace LevelGeneration {
     // поэтому остальная игра не отличает такой уровень от обычного
     public class DistrictBuilder : IBuiltDistrict {
         private const int HouseFloorOrder = -95, ThresholdOrder = -94, RoadOrder = -99, TuftsOrder = -100, GrassOrder = -101;
-        private const float WallpaperShift = 0.1f, WallpaperEdgeShift = 0.01f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
+        private const float WallpaperShift = 0.1f, WallpaperEdgeShift = 0.002f, BalconyShift = 12f / 32f, DarkWindows = 0.35f;
 
         // У домов выше пяти этажей плиты электрические
         private const int MaxWithGas = 5;

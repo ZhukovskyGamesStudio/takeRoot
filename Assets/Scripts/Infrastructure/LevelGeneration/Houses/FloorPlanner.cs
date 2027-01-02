@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Random = System.Random;
@@ -16,6 +17,9 @@ namespace LevelGeneration {
 
         // Такая доля мебели в цвет пола ещё не бросается в глаза
         private const float SmallClash = 0.3f;
+
+        // Сначала ищется пол, с которым не сливается ничего
+        private static readonly float[] ClashLimits = { 0f, SmallClash };
 
         // Чаще встречается то, что записано несколько раз
         private static readonly Dictionary<HouseAge, FloorType[]> Stairs = new() {
@@ -105,7 +109,7 @@ namespace LevelGeneration {
             foreach (HousePlan storey in house.AllStoreys) {
                 RoomPlan[] common = storey.Rooms.Where(rooms.Contains).ToArray(), tambours = common.Where(r => r.Type == RoomType.Tambour).ToArray();
                 // На этаже все тамбуры одинаковые
-                FloorType[] fitting = Tambours.Where(f => tambours.All(r => matcher.GetClash(f, r) <= SmallClash)).ToArray();
+                FloorType[] fitting = ClashLimits.Select(l => Tambours.Where(f => tambours.All(r => matcher.GetClash(f, r) <= l)).ToArray()).FirstOrDefault(f => f.Length > 0) ?? Array.Empty<FloorType>();
                 FloorType tambour = fitting.Length == 0 ? FloorType.StairConcrete : !fitting.Contains(stairs) || random.Chance(OwnTambourChance) ? random.Pick(fitting) : stairs;
                 foreach (RoomPlan room in common) {
                     room.Floor = room.Type switch {
@@ -179,11 +183,11 @@ namespace LevelGeneration {
                 }
 
                 bool isThrough = !isLino && random.Chance(isLaminate ? LaminateInHallChance : ParquetInHallChance), isLikeKitchen = IsLino(kitchen) && random.Chance(HallLikeKitchenChance);
-                if (isThrough && halls.All(r => GetClash(living, r) <= SmallClash)) {
+                if (isThrough && halls.All(r => GetClash(living, r) == 0f)) {
                     return living;
                 }
 
-                return isLikeKitchen && halls.All(r => GetClash(kitchen, r) <= SmallClash) ? kitchen : PickOther(Halls[taste], SpareHalls, halls, living, kitchen, bathroom);
+                return isLikeKitchen && halls.All(r => GetClash(kitchen, r) == 0f) ? kitchen : PickOther(Halls[taste], SpareHalls, halls, living, kitchen, bathroom);
             }
 
             float GetClash(FloorType floor, RoomPlan room) => matcher.GetClash(floor, room);
@@ -191,10 +195,12 @@ namespace LevelGeneration {
             // Сначала из своего, потом из того, что стелят другие, потом такой же, как в соседней комнате. Ничего не подошло — что сливается меньше всего
             FloorType PickOther(FloorType[] floors, FloorType[] spare, RoomPlan[] where, params FloorType[] taken) {
                 FloorType[] all = floors.Concat(spare).ToArray();
-                foreach (IEnumerable<FloorType> set in new[] { floors.Where(IsFree), spare.Where(IsFree), all }) {
-                    FloorType[] fitting = set.Where(f => where.All(r => GetClash(f, r) <= SmallClash)).ToArray();
-                    if (fitting.Length > 0) {
-                        return random.Pick(fitting);
+                foreach (float limit in ClashLimits) {
+                    foreach (IEnumerable<FloorType> set in new[] { floors.Where(IsFree), spare.Where(IsFree), all }) {
+                        FloorType[] fitting = set.Where(f => where.All(r => GetClash(f, r) <= limit)).ToArray();
+                        if (fitting.Length > 0) {
+                            return random.Pick(fitting);
+                        }
                     }
                 }
 
