@@ -36,8 +36,8 @@ public class WallsView {
 
     private readonly List<WallTilePair> _tilePairs;
     private readonly Dictionary<Vector2Int, Wall> _walls = new();
-    
-    // По слоям: поверх обоев бывает кухонный фартук
+
+    // На одной стене бывает несколько слоёв: обои, грань между ними, кухонный фартук
     private readonly List<Dictionary<Vector2Int, Cover>> _covers = new();
 
     // Срез стены зависит только от стен того же ряда и клеток над ним, поэтому считается рядами

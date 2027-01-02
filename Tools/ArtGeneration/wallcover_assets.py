@@ -46,6 +46,8 @@ STYLE_FINISHES = {
     "Mint": dict(living=("paint_mint", "damask_green", "linen_sand"), bedroom=("stripes_sage", "linen_sage", "twigs_white"), kitchen=("check_green", "paint_mint", "daisies_green", "linen_sand"),
                  hall=("paint_mint", "paint_white", "linen_sand"), bathroom=("tiles_green", "tiles_half_green", "tiles_full_white"), toilet=("paint_mint", "bath_paint_green"), kids=("kids_clouds", "kids_bears"),
                  washable=("vinyl_cream", "tiles_green"), aprons=("metro", "plastic", "white", "glass")),
+    # Ремонт: только то, что ещё не ободрали
+    "Bare": dict(living=("damask_green", "stripes_blue", "leaves_ochre"), bedroom=("flowers_rose", "garland_blue", "daisies_green"), hall=("stripes_brown", "paint_mint")),
     "Entrance": dict(stairwell=("stairs_green", "stairs_blue", "stairs_beige")),
     "EntranceNew": dict(stairwell=("stairs_beige", "stairs_warm")),
 }

@@ -14,6 +14,10 @@ namespace LevelGeneration {
 
         public static readonly Vector2Int Size = new(2 * Middle + MiddleWidth, BackWall + 1);
 
+        // За площадкой остаётся место: под ней в подвале вдоль стены идут магистрали
+        private const int BehindStairs = 2;
+        public static readonly RectInt Stairs = new(Middle + 8, BackWall - BehindStairs - StairsPlan.DoubleDepth, StairsPlan.WideWidth, StairsPlan.DoubleDepth);
+
         public KindergartenGenerator(Random random) : base(random) {
         }
 
@@ -89,7 +93,7 @@ namespace LevelGeneration {
             const int corridorDepth = 4, serviceWidth = 7, stairsWidth = 12;
             int service = BackRoom + corridorDepth + 1, serviceDepth = BackWall - service, right = Middle + MiddleWidth - serviceWidth, stairs = Middle + serviceWidth + 1;
             AddRoom(plan, RoomType.Corridor, new RectInt(Middle, BackRoom, MiddleWidth, corridorDepth), new RectInt(stairs, BackRoom + corridorDepth, stairsWidth, serviceDepth + 1));
-            ApartmentSection.AddFlights(plan, new Vector2Int(stairs + 3, BackWall - 2 * StairsPlan.Depth), storey, storey == StoreysCount - 1);
+            ApartmentSection.AddStairs(plan, Stairs, false, storey, storey == StoreysCount - 1);
             AddRoom(plan, storey == 0 ? RoomType.Laundry : RoomType.Storeroom, new RectInt(Middle, service, serviceWidth, serviceDepth));
             AddRoom(plan, storey == 0 ? RoomType.StaffRoom : RoomType.Study, new RectInt(right, service, serviceWidth, serviceDepth));
             AddDoor(plan, Middle + 3, service - 1);

@@ -11,6 +11,7 @@ namespace LevelGeneration {
 
         // У тех, кто ремонта давно не делал, фартука может и не быть. Пока ремонт идёт, его нет ни у кого
         private const float ApronChance = 0.97f, OldApronChance = 0.78f;
+        private const int MaxOldRooms = 2;
 
         private readonly Dictionary<RoomPlan, Wallpaper> _planned = new();
         private readonly Dictionary<RoomPlan, Apron> _aprons = new();
@@ -44,6 +45,11 @@ namespace LevelGeneration {
                 // Подъезд красят весь разом, на всех этажах одной краской
                 Wallpaper paint = random.Pick(style.WallFinishes.Get(RoomType.Stairwell).Wallpapers);
                 rooms.ForEach(r => _planned[r] = paint);
+                return;
+            }
+
+            if (room.Household == Household.Renovation) {
+                PlanRenovation(rooms, style, random);
                 return;
             }
 
@@ -89,18 +95,28 @@ namespace LevelGeneration {
 
         private static Apron PickApron(RoomPlan kitchen, WallFinishes finishes, Random random) {
             bool isOld = kitchen.Household is Household.Pensioners or Household.Students or Household.Vacant;
-            if (finishes.Aprons.Count == 0 || kitchen.Household == Household.Renovation || !random.Chance(isOld ? OldApronChance : ApronChance)) {
+            if (finishes.Aprons.Count == 0 || !random.Chance(isOld ? OldApronChance : ApronChance)) {
                 return null;
             }
 
-            List<Apron> suitable = finishes.Aprons.Where(a => !a.ClashingFloors.Contains(kitchen.Floor)).ToList();
-            return random.Pick(suitable.Count > 0 ? suitable : finishes.Aprons);
+            return random.Pick(finishes.Aprons);
         }
 
         // Без фартука стены моют, поэтому обои там не всякие
         private static List<Wallpaper> GetForKitchen(List<Wallpaper> wallpapers, Apron apron, WallFinishes finishes) {
             List<Wallpaper> suitable = apron == null ? finishes.Washable : wallpapers.Where(w => !apron.ClashingWallpapers.Contains(w)).ToList();
             return suitable.Count > 0 ? suitable : wallpapers;
+        }
+
+        // Стены уже ободраны и оштукатурены, старые обои остались в одной-двух комнатах
+        private void PlanRenovation(List<RoomPlan> rooms, HouseStyle style, Random random) {
+            rooms.ForEach(r => _planned[r] = style.GetWallpaper(r.Type));
+            List<RoomPlan> old = rooms.Where(r => style.WallFinishes.Get(r.Type) != null).ToList();
+            for (int i = random.Next(1, MaxOldRooms + 1); i > 0 && old.Count > 1; i--) {
+                RoomPlan next = random.Pick(old);
+                old.Remove(next);
+                _planned[next] = random.Pick(style.WallFinishes.Get(next.Type).Wallpapers);
+            }
         }
 
         // С чем комнату отделывают заодно

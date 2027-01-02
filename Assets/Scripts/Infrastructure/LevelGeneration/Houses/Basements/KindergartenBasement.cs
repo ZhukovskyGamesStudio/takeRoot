@@ -13,7 +13,7 @@ namespace LevelGeneration {
         public override void Build() {
             Plan.Mains = new RectInt(1, Passage, House.Size.x - 2, PassageDepth);
             AddRoom(RoomType.BasementPassage, new RectInt(Middle, StoreY, MiddleWidth, BackWall - StoreY));
-            Plan.Stairs.Add(ApartmentSection.CreateFlight(new Vector2Int(Middle + 11, BackWall - 2 * StairsPlan.Depth), -1));
+            Plan.Stairs.Add(ApartmentSection.CreateStairs(KindergartenGenerator.Stairs, false));
             AddWing(1, Middle - 1);
             AddWing(Middle + MiddleWidth + 1, Middle + MiddleWidth);
             AddRoom(RoomType.BasementUtility, new RectInt(Middle, 1, UtilityWidth, FrontDepth));

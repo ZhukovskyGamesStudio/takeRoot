@@ -137,6 +137,10 @@ public class LightingService : ILightingService, IUpdatable {
         _areObstaclesOutdated = false;
         _opaqueCells.FindChanged();
         _sideWindowCells = Object.FindObjectsByType<SideWindow>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).SelectMany(w => w.Cells).ToHashSet();
+        foreach (Stairs stairs in Object.FindObjectsByType<Stairs>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) {
+            _view.AddLanding(stairs.Landing, stairs.Landing.yMin - 1);
+        }
+
         FindWindows();
         _map.Init(_opaqueCells, _windowCells, FindFloor());
         yield return UpdateLamps(true);

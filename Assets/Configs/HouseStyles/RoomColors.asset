@@ -1,0 +1,2779 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0d70f3597c94864b9c7e468a1be2071, type: 3}
+  m_Name: RoomColors
+  m_EditorClassIdentifier: TakeRoot.City::LevelGeneration.RoomColors
+  <Floors>k__BackingField:
+    _serializedList:
+    - Key: 1
+      Value: {r: 0.467, g: 0.455, b: 0.431, a: 1}
+    - Key: 10
+      Value: {r: 0.525, g: 0.521, b: 0.498, a: 1}
+    - Key: 11
+      Value: {r: 0.599, g: 0.549, b: 0.469, a: 1}
+    - Key: 12
+      Value: {r: 0.545, g: 0.525, b: 0.484, a: 1}
+    - Key: 13
+      Value: {r: 0.554, g: 0.547, b: 0.527, a: 1}
+    - Key: 20
+      Value: {r: 0.574, g: 0.459, b: 0.343, a: 1}
+    - Key: 21
+      Value: {r: 0.637, g: 0.582, b: 0.489, a: 1}
+    - Key: 22
+      Value: {r: 0.585, g: 0.507, b: 0.408, a: 1}
+    - Key: 23
+      Value: {r: 0.639, g: 0.585, b: 0.503, a: 1}
+    - Key: 24
+      Value: {r: 0.470, g: 0.509, b: 0.435, a: 1}
+    - Key: 25
+      Value: {r: 0.525, g: 0.529, b: 0.513, a: 1}
+    - Key: 30
+      Value: {r: 0.532, g: 0.398, b: 0.272, a: 1}
+    - Key: 31
+      Value: {r: 0.571, g: 0.444, b: 0.305, a: 1}
+    - Key: 32
+      Value: {r: 0.428, g: 0.320, b: 0.247, a: 1}
+    - Key: 33
+      Value: {r: 0.567, g: 0.467, b: 0.352, a: 1}
+    - Key: 34
+      Value: {r: 0.612, g: 0.550, b: 0.461, a: 1}
+    - Key: 35
+      Value: {r: 0.407, g: 0.330, b: 0.272, a: 1}
+    - Key: 36
+      Value: {r: 0.484, g: 0.469, b: 0.446, a: 1}
+    - Key: 37
+      Value: {r: 0.446, g: 0.308, b: 0.243, a: 1}
+    - Key: 38
+      Value: {r: 0.573, g: 0.459, b: 0.308, a: 1}
+    - Key: 40
+      Value: {r: 0.615, g: 0.537, b: 0.430, a: 1}
+    - Key: 41
+      Value: {r: 0.533, g: 0.517, b: 0.490, a: 1}
+    - Key: 50
+      Value: {r: 0.498, g: 0.382, b: 0.305, a: 1}
+    - Key: 51
+      Value: {r: 0.666, g: 0.662, b: 0.643, a: 1}
+    - Key: 52
+      Value: {r: 0.501, g: 0.555, b: 0.600, a: 1}
+    - Key: 53
+      Value: {r: 0.661, g: 0.603, b: 0.519, a: 1}
+    - Key: 54
+      Value: {r: 0.511, g: 0.385, b: 0.317, a: 1}
+    - Key: 55
+      Value: {r: 0.393, g: 0.400, b: 0.412, a: 1}
+  <Wallpapers>k__BackingField:
+    _serializedList:
+    - Key: {fileID: 11400000, guid: 9110548108810af04c846cf3c6d44de4, type: 2}
+      Value: {r: 0.513, g: 0.501, b: 0.478, a: 1}
+    - Key: {fileID: 11400000, guid: ee8370fe0882fa697fd1d9b301705af7, type: 2}
+      Value: {r: 0.480, g: 0.365, b: 0.312, a: 1}
+    - Key: {fileID: 11400000, guid: eadf2fe613fa388bb2d34a7c08705169, type: 2}
+      Value: {r: 0.631, g: 0.617, b: 0.581, a: 1}
+    - Key: {fileID: 11400000, guid: db6e9391f28f44f985fe7474be69ae3c, type: 2}
+      Value: {r: 0.552, g: 0.594, b: 0.611, a: 1}
+    - Key: {fileID: 11400000, guid: 2ba9d181a77d4dc7b0072af68e9ddc74, type: 2}
+      Value: {r: 0.561, g: 0.601, b: 0.534, a: 1}
+    - Key: {fileID: 11400000, guid: dc558443ba6a47cda4daf87ef8a30914, type: 2}
+      Value: {r: 0.572, g: 0.614, b: 0.641, a: 1}
+    - Key: {fileID: 11400000, guid: 04beb1bc1c344570b23bc5095729106a, type: 2}
+      Value: {r: 0.660, g: 0.577, b: 0.497, a: 1}
+    - Key: {fileID: 11400000, guid: fbe4902d43cddb285fa42a2e2fd8af51, type: 2}
+      Value: {r: 0.614, g: 0.571, b: 0.521, a: 1}
+    - Key: {fileID: 11400000, guid: b5a35d88088b8bf41cd498aa21555d16, type: 2}
+      Value: {r: 0.424, g: 0.359, b: 0.299, a: 1}
+    - Key: {fileID: 11400000, guid: 0cadce0e96064aaf8c5df206ceb513a7, type: 2}
+      Value: {r: 0.558, g: 0.613, b: 0.660, a: 1}
+    - Key: {fileID: 11400000, guid: d57db4c21c35a02449758355143672ca, type: 2}
+      Value: {r: 0.558, g: 0.604, b: 0.527, a: 1}
+    - Key: {fileID: 11400000, guid: 9004a1c930c38e44f9d4633f914b4da0, type: 2}
+      Value: {r: 0.671, g: 0.617, b: 0.479, a: 1}
+    - Key: {fileID: 11400000, guid: f8374fe7f0594f728e713d48e7b683a1, type: 2}
+      Value: {r: 0.530, g: 0.571, b: 0.480, a: 1}
+    - Key: {fileID: 11400000, guid: 4da9f360b28140a58993683aebc745e5, type: 2}
+      Value: {r: 0.648, g: 0.590, b: 0.415, a: 1}
+    - Key: {fileID: 11400000, guid: d017e5e8ab504322856fae56af02e61c, type: 2}
+      Value: {r: 0.644, g: 0.574, b: 0.488, a: 1}
+    - Key: {fileID: 11400000, guid: f8177d0bd7fb409bb1b868f13b8dbc97, type: 2}
+      Value: {r: 0.515, g: 0.566, b: 0.499, a: 1}
+    - Key: {fileID: 11400000, guid: 85cf8cb3d56b4a41b16864a6bb84de02, type: 2}
+      Value: {r: 0.617, g: 0.523, b: 0.507, a: 1}
+    - Key: {fileID: 11400000, guid: 8f52d4cd1e99d7d49a787c9c9e9ef358, type: 2}
+      Value: {r: 0.540, g: 0.580, b: 0.538, a: 1}
+    - Key: {fileID: 11400000, guid: a6805e48e8646a34c8e7cbdd798d2729, type: 2}
+      Value: {r: 0.611, g: 0.549, b: 0.452, a: 1}
+    - Key: {fileID: 11400000, guid: ed599e169a1c8544f9a1b6038ca433fd, type: 2}
+      Value: {r: 0.604, g: 0.507, b: 0.483, a: 1}
+    - Key: {fileID: 11400000, guid: bdcbe50a27ea404c9dc7e013199f5c9a, type: 2}
+      Value: {r: 0.551, g: 0.595, b: 0.630, a: 1}
+    - Key: {fileID: 11400000, guid: 0301c12a74af418481343b623f1b175d, type: 2}
+      Value: {r: 0.639, g: 0.590, b: 0.492, a: 1}
+    - Key: {fileID: 11400000, guid: b915cb92640a4e64991a1b8c3595af46, type: 2}
+      Value: {r: 0.659, g: 0.599, b: 0.506, a: 1}
+    - Key: {fileID: 11400000, guid: d8f27372186942eaa0f7d26e4a44da81, type: 2}
+      Value: {r: 0.557, g: 0.621, b: 0.655, a: 1}
+    - Key: {fileID: 11400000, guid: 3a9d9f4d363e4d5aa0ee428fa31ed605, type: 2}
+      Value: {r: 0.492, g: 0.549, b: 0.610, a: 1}
+    - Key: {fileID: 11400000, guid: 566ffd23b86a47f8b8a5031c7f843dd5, type: 2}
+      Value: {r: 0.570, g: 0.592, b: 0.536, a: 1}
+    - Key: {fileID: 11400000, guid: dba3041b09f5411ba857a26740ac818d, type: 2}
+      Value: {r: 0.638, g: 0.579, b: 0.485, a: 1}
+    - Key: {fileID: 11400000, guid: ac04741d855b4ac9a6eaa7859ff73f90, type: 2}
+      Value: {r: 0.588, g: 0.533, b: 0.413, a: 1}
+    - Key: {fileID: 11400000, guid: 1e393eaf51d74e77972608c8c7633bb9, type: 2}
+      Value: {r: 0.515, g: 0.515, b: 0.366, a: 1}
+    - Key: {fileID: 11400000, guid: c54b9d3288b14259a60709dbe9784c34, type: 2}
+      Value: {r: 0.493, g: 0.544, b: 0.587, a: 1}
+    - Key: {fileID: 11400000, guid: 87a4c51f4ada4110951db598bfb6181f, type: 2}
+      Value: {r: 0.580, g: 0.572, b: 0.564, a: 1}
+    - Key: {fileID: 11400000, guid: ae479e6a9bfb4c0a8c68551093f17989, type: 2}
+      Value: {r: 0.551, g: 0.590, b: 0.527, a: 1}
+    - Key: {fileID: 11400000, guid: 643e405f1fae45c287408413c2435938, type: 2}
+      Value: {r: 0.648, g: 0.604, b: 0.542, a: 1}
+    - Key: {fileID: 11400000, guid: ca2824db9afc43278a8965241213cd10, type: 2}
+      Value: {r: 0.605, g: 0.480, b: 0.330, a: 1}
+    - Key: {fileID: 11400000, guid: 5467162165fe46eca3a294ea193449c5, type: 2}
+      Value: {r: 0.646, g: 0.627, b: 0.594, a: 1}
+    - Key: {fileID: 11400000, guid: 956b81a5510845d2bc0b008457dbbef8, type: 2}
+      Value: {r: 0.579, g: 0.573, b: 0.563, a: 1}
+    - Key: {fileID: 11400000, guid: 905f86dca0cb4603810b664400cef84d, type: 2}
+      Value: {r: 0.654, g: 0.606, b: 0.538, a: 1}
+    - Key: {fileID: 11400000, guid: 8985b2a41f5c4850b5f2946a31a74c6e, type: 2}
+      Value: {r: 0.574, g: 0.567, b: 0.555, a: 1}
+    - Key: {fileID: 11400000, guid: 352fce8d3376480bad28d94972eae357, type: 2}
+      Value: {r: 0.559, g: 0.614, b: 0.571, a: 1}
+    - Key: {fileID: 11400000, guid: 1b4c1aca78eb47d1b968022d894b915e, type: 2}
+      Value: {r: 0.641, g: 0.575, b: 0.504, a: 1}
+    - Key: {fileID: 11400000, guid: 43fdf333d6104573ba3be7a02cbef303, type: 2}
+      Value: {r: 0.647, g: 0.631, b: 0.604, a: 1}
+    - Key: {fileID: 11400000, guid: 5a7cc24378d10b84fb4eb92f3cea0976, type: 2}
+      Value: {r: 0.523, g: 0.519, b: 0.512, a: 1}
+    - Key: {fileID: 11400000, guid: 38f2dd6042fb48468f7329c137d67ab4, type: 2}
+      Value: {r: 0.517, g: 0.580, b: 0.537, a: 1}
+    - Key: {fileID: 11400000, guid: 6c66eff6ca88eac499e6ce065f0b30b3, type: 2}
+      Value: {r: 0.582, g: 0.505, b: 0.433, a: 1}
+    - Key: {fileID: 11400000, guid: e2a520f9eb8b467aaedded83a68ff89c, type: 2}
+      Value: {r: 0.639, g: 0.627, b: 0.600, a: 1}
+    - Key: {fileID: 11400000, guid: 01c24748649f499dab91190c83641ae7, type: 2}
+      Value: {r: 0.659, g: 0.620, b: 0.549, a: 1}
+    - Key: {fileID: 11400000, guid: b402da766bc9d5b489698fc174377cf2, type: 2}
+      Value: {r: 0.447, g: 0.510, b: 0.560, a: 1}
+    - Key: {fileID: 11400000, guid: d0e31d05507c4124cb767e2d9bc2d23f, type: 2}
+      Value: {r: 0.613, g: 0.512, b: 0.356, a: 1}
+    - Key: {fileID: 11400000, guid: 5fd29b9df12d4639b76bfc9df0e828c6, type: 2}
+      Value: {r: 0.646, g: 0.632, b: 0.605, a: 1}
+    - Key: {fileID: 11400000, guid: 485427ec77364b049882ec00c297f45e, type: 2}
+      Value: {r: 0.492, g: 0.543, b: 0.449, a: 1}
+    - Key: {fileID: 11400000, guid: a193756c0d504358a17a0bede87a1692, type: 2}
+      Value: {r: 0.613, g: 0.570, b: 0.501, a: 1}
+    - Key: {fileID: 11400000, guid: c0bdd5c1f2d14adaa24960015e08c004, type: 2}
+      Value: {r: 0.530, g: 0.570, b: 0.601, a: 1}
+    - Key: {fileID: 11400000, guid: d119f5afe18545468db95dde8b3f8acb, type: 2}
+      Value: {r: 0.533, g: 0.570, b: 0.528, a: 1}
+    - Key: {fileID: 11400000, guid: fb786073effc4bde8b0f5cfacfcbc4a3, type: 2}
+      Value: {r: 0.623, g: 0.574, b: 0.518, a: 1}
+    - Key: {fileID: 11400000, guid: a71c66fc26165444faf8102a310e1f69, type: 2}
+      Value: {r: 0.516, g: 0.575, b: 0.615, a: 1}
+    - Key: {fileID: 11400000, guid: c87c3a8be7cf433e89101eb85c3d41eb, type: 2}
+      Value: {r: 0.635, g: 0.553, b: 0.458, a: 1}
+    - Key: {fileID: 11400000, guid: 9d56014493ff4e346ad1edd55631cb20, type: 2}
+      Value: {r: 0.525, g: 0.565, b: 0.475, a: 1}
+    - Key: {fileID: 11400000, guid: 6e56fb321e2c408a85e4407d1823e411, type: 2}
+      Value: {r: 0.656, g: 0.606, b: 0.461, a: 1}
+    - Key: {fileID: 11400000, guid: a4eef40a68344d85838baeef0d0fad4a, type: 2}
+      Value: {r: 0.669, g: 0.619, b: 0.487, a: 1}
+    - Key: {fileID: 11400000, guid: 666c947e03c664149af9c5fe58f2b63a, type: 2}
+      Value: {r: 0.618, g: 0.565, b: 0.491, a: 1}
+    - Key: {fileID: 11400000, guid: 85d2d75972f6463790f8daf139b987d6, type: 2}
+      Value: {r: 0.510, g: 0.561, b: 0.594, a: 1}
+    - Key: {fileID: 11400000, guid: 6217e4c248d94f66ace0a094d2cec99b, type: 2}
+      Value: {r: 0.532, g: 0.602, b: 0.648, a: 1}
+    - Key: {fileID: 11400000, guid: 9091b864d0cc4c26b742dd370ec4c733, type: 2}
+      Value: {r: 0.658, g: 0.574, b: 0.497, a: 1}
+    - Key: {fileID: 11400000, guid: c59065dac1af438b8ff6a321b823db13, type: 2}
+      Value: {r: 0.647, g: 0.640, b: 0.626, a: 1}
+    - Key: {fileID: 11400000, guid: 1e8e214bf80a07d4a8f1ae8e8db4335c, type: 2}
+      Value: {r: 0.530, g: 0.576, b: 0.521, a: 1}
+    - Key: {fileID: 11400000, guid: 8cd1ff9b0cf4485eb0cd41c122580883, type: 2}
+      Value: {r: 0.572, g: 0.602, b: 0.556, a: 1}
+    - Key: {fileID: 11400000, guid: da3acdafcdb345a09bf6b0511ffb0ca9, type: 2}
+      Value: {r: 0.593, g: 0.618, b: 0.622, a: 1}
+    - Key: {fileID: 11400000, guid: 09fbb68503014f5fa2ebd16a79e838b1, type: 2}
+      Value: {r: 0.626, g: 0.595, b: 0.546, a: 1}
+    - Key: {fileID: 11400000, guid: 9c86c85f0668b404a8cd74eca495d4f0, type: 2}
+      Value: {r: 0.611, g: 0.604, b: 0.591, a: 1}
+    - Key: {fileID: 11400000, guid: 96c382c8d89a4af4a247cb3ca3301802, type: 2}
+      Value: {r: 0.624, g: 0.613, b: 0.585, a: 1}
+    - Key: {fileID: 11400000, guid: 238439255a8148409ad9da15712369b3, type: 2}
+      Value: {r: 0.550, g: 0.547, b: 0.531, a: 1}
+    - Key: {fileID: 11400000, guid: 3ab3e322423a44afb6999f55b438fc2c, type: 2}
+      Value: {r: 0.589, g: 0.631, b: 0.643, a: 1}
+    - Key: {fileID: 11400000, guid: d50be1327c8146b28b1016b5248930bb, type: 2}
+      Value: {r: 0.663, g: 0.619, b: 0.529, a: 1}
+  <Furniture>k__BackingField:
+    _serializedList:
+    - Key: {fileID: 21300000, guid: fe68f7edb7ca4c46b3550781533928d2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.275, g: 0.333, b: 0.396, a: 1}
+        - {r: 0.369, g: 0.447, b: 0.537, a: 1}
+    - Key: {fileID: 21300000, guid: 433add10c98d410880fdd56318687f11, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.322, b: 0.463, a: 1}
+        - {r: 0.275, g: 0.255, b: 0.376, a: 1}
+    - Key: {fileID: 21300000, guid: a702be979d8a4078a482071a13643aaa, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.322, b: 0.463, a: 1}
+        - {r: 0.275, g: 0.255, b: 0.376, a: 1}
+    - Key: {fileID: 21300000, guid: 53a278f5d19947b18a4ef21dd4955db3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.451, g: 0.553, b: 0.627, a: 1}
+        - {r: 0.396, g: 0.416, b: 0.529, a: 1}
+    - Key: {fileID: 21300000, guid: 867f01a7a49e45b887756957102fde9f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.396, g: 0.490, b: 0.576, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: 129ed313eee04b328ce323cea4301db7, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: 3c28e13a5d1b4172ad6c3d6f360005c6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+    - Key: {fileID: 21300000, guid: dd5b7e26271146f9ab0706d9fa2f2d49, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.455, g: 0.435, b: 0.412, a: 1}
+    - Key: {fileID: 21300000, guid: 5365762345864c1ca5fc0ce0ca5b1fec, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.455, g: 0.435, b: 0.412, a: 1}
+    - Key: {fileID: 21300000, guid: 3c469234aa6b42ee97dd2c19fe1edcba, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: a87f1296f1114f32a1caa7c9a4713a19, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: 657800b1f40b4ffc9ac5e145aca6b1ca, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+    - Key: {fileID: 21300000, guid: 74a135f9577540c2b91c598ee9032029, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: 0ce7ee156e504fcaa438823b01d764d5, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: a8f6b0876daa4c6594cc916d74a97706, type: 3}
+      Value:
+        Parts:
+        - {r: 0.365, g: 0.282, b: 0.263, a: 1}
+        - {r: 0.522, g: 0.427, b: 0.376, a: 1}
+        - {r: 0.271, g: 0.204, b: 0.192, a: 1}
+    - Key: {fileID: 21300000, guid: 593d7c46d8cb4a57b6c127e7e18a2dc6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.561, g: 0.525, b: 0.482, a: 1}
+        - {r: 0.486, g: 0.451, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: 6ebed3ce47bd4743899817ae948da480, type: 3}
+      Value:
+        Parts:
+        - {r: 0.310, g: 0.365, b: 0.416, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 0ec769dab8624df99b7d34100b90609c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.333, g: 0.412, b: 0.478, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+    - Key: {fileID: 21300000, guid: ff2576ff388c4442b0e50d36e3537820, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+    - Key: {fileID: 21300000, guid: 5d32f076b5b5458e8a97681b97eedc82, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: fad1358079e7423fa4a08b4f11ab09d0, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+    - Key: {fileID: 21300000, guid: 6e7842b14e0846dbb49746fc55e564e2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: 88a4fc7850844b5ab42d9ce16f00949f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+    - Key: {fileID: 21300000, guid: 7c31b7e580bc438aa7c9afe6642f7483, type: 3}
+      Value:
+        Parts:
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: 026b0a32d3514a2a886d95437f6418f9, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+        - {r: 0.318, g: 0.310, b: 0.302, a: 1}
+    - Key: {fileID: 21300000, guid: 06d81c3644b44b8e851728dab2bb4b82, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.322, b: 0.463, a: 1}
+        - {r: 0.275, g: 0.255, b: 0.376, a: 1}
+    - Key: {fileID: 21300000, guid: 0b6af05e2a4a4be2b78d9bbe91ad4b89, type: 3}
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.412, b: 0.357, a: 1}
+        - {r: 0.631, g: 0.557, b: 0.482, a: 1}
+    - Key: {fileID: 21300000, guid: 1b4a24c9298b442484ee2c41932ee903, type: 3}
+      Value:
+        Parts:
+        - {r: 0.576, g: 0.510, b: 0.443, a: 1}
+        - {r: 0.467, g: 0.412, b: 0.357, a: 1}
+    - Key: {fileID: 21300000, guid: 586e7343c98841828b06a8acc5f17263, type: 3}
+      Value:
+        Parts:
+        - {r: 0.576, g: 0.510, b: 0.443, a: 1}
+        - {r: 0.467, g: 0.412, b: 0.357, a: 1}
+    - Key: {fileID: 21300000, guid: 535571d1b5d34d32bd32880e0860fb49, type: 3}
+      Value:
+        Parts:
+        - {r: 0.647, g: 0.569, b: 0.502, a: 1}
+        - {r: 0.545, g: 0.533, b: 0.435, a: 1}
+    - Key: {fileID: 21300000, guid: 6aee1f714591436f99f45ecab6e4a2fd, type: 3}
+      Value:
+        Parts:
+        - {r: 0.659, g: 0.580, b: 0.490, a: 1}
+        - {r: 0.357, g: 0.298, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 6eb48d97187d44f69cf24848d6fea26b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.298, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: fd878adde0ad43818a1c2cf254bd2f74, type: 3}
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: 2ba661cb12e04ef5ac87f41912398320, type: 3}
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.204, g: 0.173, b: 0.157, a: 1}
+    - Key: {fileID: 21300000, guid: 1dfc007c3cd64c2bbb9c18cbcff2a88e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+        - {r: 0.204, g: 0.173, b: 0.157, a: 1}
+    - Key: {fileID: 21300000, guid: a5b0ed1770a54113801777138572519f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 99d38d5cc6f74a66b6664ddbb1577859, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.235, b: 0.204, a: 1}
+        - {r: 0.357, g: 0.298, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: bb41dcb979ce4932904d152fffff7d1c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.298, b: 0.267, a: 1}
+        - {r: 0.298, g: 0.235, b: 0.204, a: 1}
+    - Key: {fileID: 21300000, guid: 4efbdb558ce04937950f15ac5a93ca9a, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.235, b: 0.204, a: 1}
+        - {r: 0.357, g: 0.298, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 890a7d2291ff4bc98cba0edc8211adb8, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.298, g: 0.235, b: 0.204, a: 1}
+        - {r: 0.357, g: 0.298, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: d4d56921c94a4532836158fc72de6ade, type: 3}
+      Value:
+        Parts:
+        - {r: 0.384, g: 0.196, b: 0.220, a: 1}
+        - {r: 0.584, g: 0.557, b: 0.518, a: 1}
+    - Key: {fileID: 21300000, guid: 5f01dae3ebf146de9e45cc48241eb89f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.224, g: 0.173, b: 0.145, a: 1}
+        - {r: 0.298, g: 0.235, b: 0.204, a: 1}
+    - Key: {fileID: 21300000, guid: 4c7cc852042e40b28183db6e28724116, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.361, g: 0.322, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 5470ad8bb4364c16a552ea9375cc0369, type: 3}
+      Value:
+        Parts:
+        - {r: 0.420, g: 0.365, b: 0.325, a: 1}
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: b25cf5dd0d4c424f8c4b2e2a10b29f2c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+        - {r: 0.220, g: 0.188, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: ce73bbf170df4a75b83fb19a88f970bc, type: 3}
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+        - {r: 0.220, g: 0.188, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: 299585828f184cfc9419c6f1e4586367, type: 3}
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+        - {r: 0.220, g: 0.188, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: c2a81cf7842047b28828a9c0a0be09e2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+    - Key: {fileID: 21300000, guid: 2c6ecd9326e1418a8a3d8b5e7b8cad52, type: 3}
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+        - {r: 0.220, g: 0.188, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: e191f770d8734577978ae8a0712ca5e5, type: 3}
+      Value:
+        Parts:
+        - {r: 0.220, g: 0.188, b: 0.173, a: 1}
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+    - Key: {fileID: 21300000, guid: 79b0244513924059a706cd5eb9cd35ad, type: 3}
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+        - {r: 0.220, g: 0.188, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: 69cf03d9e5224f0eafd2bb03b60b1541, type: 3}
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.412, b: 0.357, a: 1}
+        - {r: 0.631, g: 0.557, b: 0.482, a: 1}
+    - Key: {fileID: 21300000, guid: a79c7492ce784d9f825b94922163769e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.412, b: 0.357, a: 1}
+        - {r: 0.576, g: 0.510, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 7b9bb6eec7534981944eece4175295a3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: f3a0c7d7883249d4a9c83ac7efa87e0d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.267, b: 0.239, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: {fileID: 21300000, guid: ee3b9d4071c0481a9077a7dc56225833, type: 3}
+      Value:
+        Parts:
+        - {r: 0.263, g: 0.227, b: 0.208, a: 1}
+        - {r: 0.376, g: 0.322, b: 0.298, a: 1}
+    - Key: {fileID: 21300000, guid: a27308f22b8e4879a4a81460d6db7852, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.498, g: 0.580, b: 0.639, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: a56dbb6da5774dc2b9bba57bcf72a078, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: e01a394666d44a4eb31dc7672df4e9a9, type: 3}
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: 6758cd7b1bd341449db3c3cec6ae4ec4, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 89abb51f86594e22bc5f0e63f4f61c72, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 4a4e7d52d3d648a98e3bdb55357dcc13, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 60c6b48f4ee8461ab48a04c6ebd1af92, type: 3}
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.224, g: 0.192, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: 367ef5bea8a34be3a0b32e841f0792b7, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.357, g: 0.314, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: e80a1e3c992d4e538aaf2db80c822511, type: 3}
+      Value:
+        Parts:
+        - {r: 0.271, g: 0.329, b: 0.231, a: 1}
+        - {r: 0.369, g: 0.443, b: 0.314, a: 1}
+    - Key: {fileID: 21300000, guid: 721f4933722c4086b6ee45d487b84ef6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.404, b: 0.286, a: 1}
+        - {r: 0.271, g: 0.329, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: 792512e3439547499b7ee3d620b64534, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.404, b: 0.286, a: 1}
+        - {r: 0.271, g: 0.329, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: b685a8b170884576aa11c033b79b7be2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.502, g: 0.592, b: 0.412, a: 1}
+        - {r: 0.373, g: 0.502, b: 0.365, a: 1}
+    - Key: {fileID: 21300000, guid: b3b0c457945645838e7e76fcd919c1d3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.522, b: 0.373, a: 1}
+    - Key: {fileID: 21300000, guid: b3a0cde4c86d4bf98cd62a24b4703193, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: 560f22ce6c0d46b0959b351b6834b94e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: 1592833de8f14c90b1d43f6a279f225d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.361, g: 0.298, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: ac091ef340e0475cb54c583a90beed80, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.361, g: 0.298, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: f48c1d8a951e4345a8e8692c802f7d0d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 2683c4f2249a4194bf6ba27c21f9d0ae, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: 5e8d7af7c2a442c1ab7df6ef298534b0, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+    - Key: {fileID: 21300000, guid: 0b96d77f1fe94cf8b6a55182840d6344, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: 8f3c58c0e82f47c9b501eee3c306d94f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: f368a63356d94bfe9e1f2a1e1e79793c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.388, b: 0.302, a: 1}
+        - {r: 0.667, g: 0.557, b: 0.435, a: 1}
+    - Key: {fileID: 21300000, guid: a996373b0e364613b12e63d063b38d1f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.478, g: 0.353, b: 0.220, a: 1}
+        - {r: 0.396, g: 0.286, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: 9cb01252594d4592a151426af5cf0021, type: 3}
+      Value:
+        Parts:
+        - {r: 0.314, g: 0.361, b: 0.282, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: 8b9ce91c646341cda7bdeefa0d3f196f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.353, g: 0.420, b: 0.306, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: 3c8b7cdd153c4d2580742f62fc173af5, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.322, g: 0.278, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: fdec0e457745492db586c295c28b8da0, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.322, g: 0.278, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: f5238512f89645a78795b4e14c9184bc, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.322, g: 0.278, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: d26033d78977495a93d8023a8f263b5f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+    - Key: {fileID: 21300000, guid: aaec8b8b516e45da8ecf53aa30ecc174, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 48eca868958f4f02a3a132d0587d8e2f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.255, g: 0.231, b: 0.204, a: 1}
+    - Key: {fileID: 21300000, guid: 92ae9d55a57d49099e53f3e27130f509, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.255, g: 0.231, b: 0.204, a: 1}
+    - Key: {fileID: 21300000, guid: 1f5f6f3bb4bd49b2bf8182fa933df97c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.271, g: 0.329, b: 0.231, a: 1}
+        - {r: 0.369, g: 0.443, b: 0.314, a: 1}
+    - Key: {fileID: 21300000, guid: 99386ad4dc6449e0a726c18b646aff45, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.404, b: 0.286, a: 1}
+        - {r: 0.271, g: 0.329, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: 4df2a43ca80c4657a7b8c780ed38d37a, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 7962a6df13f64ded9682cf773e316c45, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: {fileID: 21300000, guid: 7a1505d3da334534ae2dd1fd3729e447, type: 3}
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.388, b: 0.302, a: 1}
+        - {r: 0.298, g: 0.243, b: 0.184, a: 1}
+    - Key: {fileID: 21300000, guid: 3d387e4b7f6647b687d5b608fc303f64, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.243, b: 0.184, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: 9af6e5be31c0456b97a36bca596ebad0, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: b95ab8012290449faad463352fa11920, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: f3ef2b9ea0ba4ce7a7e89e5c837ead2e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 156f898120ff482e84311b9d0acb9156, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: afc24791e6034eb9bc15bd7dd223cac1, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 1dbff897cdb7487397d2f8505b8e2b77, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: 591b1f70ac83479d804cfba3c1e68dd6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.314, g: 0.361, b: 0.282, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.298, g: 0.243, b: 0.184, a: 1}
+    - Key: {fileID: 21300000, guid: eea5851d269e47df910af1899fed670e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.416, b: 0.404, a: 1}
+        - {r: 0.455, g: 0.561, b: 0.545, a: 1}
+    - Key: {fileID: 21300000, guid: 619899efc19c406993ec3b068f0ba763, type: 3}
+      Value:
+        Parts:
+        - {r: 0.416, g: 0.514, b: 0.498, a: 1}
+        - {r: 0.337, g: 0.416, b: 0.404, a: 1}
+    - Key: {fileID: 21300000, guid: da9330a319e243c982777b3ac4be2707, type: 3}
+      Value:
+        Parts:
+        - {r: 0.416, g: 0.514, b: 0.498, a: 1}
+        - {r: 0.337, g: 0.416, b: 0.404, a: 1}
+    - Key: {fileID: 21300000, guid: 1b8a9f06543b4941978f12dad842ecdc, type: 3}
+      Value:
+        Parts:
+        - {r: 0.541, g: 0.671, b: 0.639, a: 1}
+        - {r: 0.467, g: 0.549, b: 0.569, a: 1}
+    - Key: {fileID: 21300000, guid: 3fe5d07816fc435a88b93319133d6fc6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.537, g: 0.631, b: 0.608, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: c51ad6ab99664bf39b8aece41f579821, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: a3910ee0002c485596d756558d9b5629, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+    - Key: {fileID: 21300000, guid: e57c6837657f452a86cd13461223f0ad, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.455, g: 0.435, b: 0.412, a: 1}
+    - Key: {fileID: 21300000, guid: 8e378f72435a4eb1ac8774600c7cec14, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.455, g: 0.435, b: 0.412, a: 1}
+    - Key: {fileID: 21300000, guid: 4f6c3fb6e7fc43da8d60be542799748e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 94836de8463e431b858c8d1100620b8b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: c14ad74ce3ba45228a7ab693ca2ef13e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+    - Key: {fileID: 21300000, guid: 92a7096b26e646b69a88a7a0288c3d54, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: 7b13cda134ca424db82769d5e5eb5bfc, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.604, g: 0.569, b: 0.525, a: 1}
+        - {r: 0.702, g: 0.667, b: 0.627, a: 1}
+    - Key: {fileID: 21300000, guid: d906a1b4fe274f05ba35caf68b406424, type: 3}
+      Value:
+        Parts:
+        - {r: 0.651, g: 0.631, b: 0.596, a: 1}
+        - {r: 0.533, g: 0.435, b: 0.341, a: 1}
+    - Key: {fileID: 21300000, guid: 57cbe2f14ede40ce926d760c2eb73f83, type: 3}
+      Value:
+        Parts:
+        - {r: 0.561, g: 0.525, b: 0.482, a: 1}
+        - {r: 0.486, g: 0.451, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: bb3f4a1856134a54aeda148916d681db, type: 3}
+      Value:
+        Parts:
+        - {r: 0.380, g: 0.447, b: 0.431, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 71cc5b4b06924f309d88c87d7fe3c752, type: 3}
+      Value:
+        Parts:
+        - {r: 0.424, g: 0.522, b: 0.494, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+    - Key: {fileID: 21300000, guid: 537276b4c36e45feae7fe232a69cff8d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+    - Key: {fileID: 21300000, guid: ae727738f6b149d781217654321a4ee1, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: af61f4b17ef84257a3a19385688f6bb6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+    - Key: {fileID: 21300000, guid: ff8594e2b8674b1681c64289eada64fd, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: c9fb69e628404ff197862c36c1d0bb5c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+    - Key: {fileID: 21300000, guid: 5d322ecde07143159c86c7081f7001f1, type: 3}
+      Value:
+        Parts:
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: a48c4b05fdc141f48e84e490c4ad42eb, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+        - {r: 0.529, g: 0.506, b: 0.478, a: 1}
+        - {r: 0.318, g: 0.310, b: 0.302, a: 1}
+    - Key: {fileID: 21300000, guid: fd0c48dcfbfc415c99d5e0c6f9f59c57, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.416, b: 0.404, a: 1}
+        - {r: 0.455, g: 0.561, b: 0.545, a: 1}
+    - Key: {fileID: 21300000, guid: ce0845ee619748dfaada15e07a28c7ba, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.416, b: 0.404, a: 1}
+        - {r: 0.416, g: 0.514, b: 0.498, a: 1}
+    - Key: {fileID: 21300000, guid: 606cae9aed3445ceb67f6ccf30faaa31, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 8b516176b8174ef88bdffba68c8f5038, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: ac9970008d37435da06cbd3de39097fc, type: 3}
+      Value:
+        Parts:
+        - {r: 0.549, g: 0.525, b: 0.502, a: 1}
+        - {r: 0.737, g: 0.706, b: 0.671, a: 1}
+        - {r: 0.392, g: 0.376, b: 0.353, a: 1}
+    - Key: {fileID: 21300000, guid: 72874c1b1dd646fea947b81c63448528, type: 3}
+      Value:
+        Parts:
+        - {r: 0.392, g: 0.376, b: 0.353, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 7eb9d97402a343f2951c532d93b75563, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 35ce3187ec044e2f9ef7bc380f8e7406, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+    - Key: {fileID: 21300000, guid: 7b318e79ea0c4a9cad7afe17cb07042b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 6dc94747035e4da587f116016576c180, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 5e5e9c11092e408ebc9302c0cf22bc4b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 4e98dd3d5f104eb2acd661b006941a17, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.392, g: 0.376, b: 0.353, a: 1}
+        - {r: 0.486, g: 0.463, b: 0.439, a: 1}
+    - Key: {fileID: 21300000, guid: 77543d433ad248dd93754ae339000957, type: 3}
+      Value:
+        Parts:
+        - {r: 0.380, g: 0.447, b: 0.431, a: 1}
+        - {r: 0.392, g: 0.376, b: 0.353, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 4d1531f994c54c2fa08ab58e2b15f3a2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.188, b: 0.200, a: 1}
+        - {r: 0.459, g: 0.251, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 5cbd71691f784f45b401027390c72c1b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.420, g: 0.231, b: 0.247, a: 1}
+        - {r: 0.337, g: 0.184, b: 0.196, a: 1}
+    - Key: {fileID: 21300000, guid: 5308014e39e144d8b8b3f2b5a3ba8a31, type: 3}
+      Value:
+        Parts:
+        - {r: 0.420, g: 0.231, b: 0.247, a: 1}
+        - {r: 0.337, g: 0.184, b: 0.196, a: 1}
+    - Key: {fileID: 21300000, guid: 80ea75f74cd04f7ba6dbcc0628bfaf34, type: 3}
+      Value:
+        Parts:
+        - {r: 0.565, g: 0.286, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 1af8e963b3b549da8340505b219a8427, type: 3}
+      Value:
+        Parts:
+        - {r: 0.435, g: 0.522, b: 0.478, a: 1}
+        - {r: 0.494, g: 0.396, b: 0.329, a: 1}
+    - Key: {fileID: 21300000, guid: 4d824b73fcb146d9beffeed9126720c3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.235, b: 0.227, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: {fileID: 21300000, guid: 8529956f7a3a4ce19af959a437c402b3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.400, g: 0.247, b: 0.235, a: 1}
+    - Key: {fileID: 21300000, guid: 6d2d2b1c033840e4991ce892e9e98c94, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.188, b: 0.200, a: 1}
+        - {r: 0.459, g: 0.251, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 903c2b8ad52f454c88e8e1eebeaa1a63, type: 3}
+      Value:
+        Parts:
+        - {r: 0.420, g: 0.231, b: 0.247, a: 1}
+        - {r: 0.337, g: 0.184, b: 0.196, a: 1}
+    - Key: {fileID: 21300000, guid: c136f633396c405da04ec060f69ac161, type: 3}
+      Value:
+        Parts:
+        - {r: 0.365, g: 0.282, b: 0.263, a: 1}
+        - {r: 0.522, g: 0.427, b: 0.376, a: 1}
+        - {r: 0.271, g: 0.204, b: 0.192, a: 1}
+    - Key: {fileID: 21300000, guid: 324989e09adb4ac39767c21a6e821e64, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.235, b: 0.227, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: {fileID: 21300000, guid: 82e87b06f69b449bb330baf8fc9a794a, type: 3}
+      Value:
+        Parts:
+        - {r: 0.329, g: 0.247, b: 0.282, a: 1}
+        - {r: 0.443, g: 0.333, b: 0.380, a: 1}
+    - Key: {fileID: 21300000, guid: c22012b4e8bc4a79b61d7eac0cf484bf, type: 3}
+      Value:
+        Parts:
+        - {r: 0.404, g: 0.306, b: 0.345, a: 1}
+        - {r: 0.329, g: 0.243, b: 0.278, a: 1}
+    - Key: {fileID: 21300000, guid: 8001fc26882a41a68c1fe64dec33a573, type: 3}
+      Value:
+        Parts:
+        - {r: 0.404, g: 0.306, b: 0.345, a: 1}
+        - {r: 0.329, g: 0.243, b: 0.278, a: 1}
+    - Key: {fileID: 21300000, guid: e546a55ecc3640389393c23e04586735, type: 3}
+      Value:
+        Parts:
+        - {r: 0.561, g: 0.341, b: 0.361, a: 1}
+        - {r: 0.475, g: 0.369, b: 0.306, a: 1}
+    - Key: {fileID: 21300000, guid: 48fc64ada8e746b4ae60bb713f3b76c3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.596, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: 64c9561e639544c5b7309330ee1d06f3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: 51237f7969ed4d929b98ed7fe716ad82, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: 226e3d1d7c74474e8e588c990c5af8a9, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.333, g: 0.306, b: 0.286, a: 1}
+    - Key: {fileID: 21300000, guid: 9f6448ae5dcc4ae2804aa2fba7aef2d0, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.333, g: 0.306, b: 0.286, a: 1}
+    - Key: {fileID: 21300000, guid: bbf72f5dff374d84b83d89a34c27493e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: 3d6c6d125b9e47c6b78dbd286c4ddd6f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: 17cbb04bd94248fbb1cfdd86604fdc19, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+    - Key: {fileID: 21300000, guid: ea454e39e8f14090bdd656d85582fcc7, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: {fileID: 21300000, guid: c6e9fe73399542eebb507e4a9a71d072, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: 1f1e4e432cb54f0d823f20731fe926cd, type: 3}
+      Value:
+        Parts:
+        - {r: 0.400, g: 0.475, b: 0.376, a: 1}
+        - {r: 0.627, g: 0.553, b: 0.471, a: 1}
+    - Key: {fileID: 21300000, guid: 739b30613fa34069a58d93c9d66142ed, type: 3}
+      Value:
+        Parts:
+        - {r: 0.439, g: 0.388, b: 0.345, a: 1}
+        - {r: 0.365, g: 0.322, b: 0.282, a: 1}
+    - Key: {fileID: 21300000, guid: f9b5a258e2ff4c528b3c679ea9c3a300, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.275, b: 0.298, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: fd061538b8134cde8dee073b492593a6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.400, g: 0.302, b: 0.333, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: 89c24a03768e45a6a759e27bc2ee6a33, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: 1162a83767884e61804f818a3d84d5fa, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.294, g: 0.282, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: fe34e5b721854d61acc0758d43ee524d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: 0335914a6a0245f9b5595627dd98e5ab, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+    - Key: {fileID: 21300000, guid: c0fc4db9b2c441bf8676339019b0fb45, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: 50f668c0abc14c26acabd19ac2efd59d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: 98be80dc246a497ca49564c251ced1f5, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+        - {r: 0.231, g: 0.227, b: 0.220, a: 1}
+    - Key: {fileID: 21300000, guid: 266474e073fc478195e24d04b9fcd276, type: 3}
+      Value:
+        Parts:
+        - {r: 0.329, g: 0.247, b: 0.282, a: 1}
+        - {r: 0.443, g: 0.333, b: 0.380, a: 1}
+    - Key: {fileID: 21300000, guid: 9030339bedf3466db9de2644a3c8a003, type: 3}
+      Value:
+        Parts:
+        - {r: 0.404, g: 0.306, b: 0.345, a: 1}
+        - {r: 0.329, g: 0.243, b: 0.278, a: 1}
+    - Key: {fileID: 21300000, guid: ebe3a564d97a42f4aa32ec536980081f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: 29a70cae1b694f5083390c9ee0931351, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: {fileID: 21300000, guid: 42440a1ecd9d44738ca16a0d57f88b82, type: 3}
+      Value:
+        Parts:
+        - {r: 0.431, g: 0.400, b: 0.369, a: 1}
+        - {r: 0.275, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.616, g: 0.569, b: 0.529, a: 1}
+    - Key: {fileID: 21300000, guid: ff466f24f7964ed4ae90cedcf2178b10, type: 3}
+      Value:
+        Parts:
+        - {r: 0.275, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: 7c4c41e7fccf4a4e826ff5c2575dfe01, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: f2a9d751d0e447859127befe37b00a61, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: e95ad3b92820474d9255bda1abcc3b7b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: 4aee3f438cfb4860a6c305e5b161caab, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: e26f2cfed9964a8ca7532683997cdd09, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: e5955339234a401c86321cc848ccfe39, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: d5f0e4f7061c42bfa260c7cb39325011, type: 3}
+      Value:
+        Parts:
+        - {r: 0.275, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.345, g: 0.275, b: 0.298, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: b849f048f44245ee8af51154fcd0818c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.353, b: 0.380, a: 1}
+        - {r: 0.467, g: 0.478, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: d1084cb5337f428495bdb45e1c520bed, type: 3}
+      Value:
+        Parts:
+        - {r: 0.427, g: 0.435, b: 0.471, a: 1}
+        - {r: 0.345, g: 0.353, b: 0.380, a: 1}
+    - Key: {fileID: 21300000, guid: 5fc48c46f6f5425abce0eb4174bec88f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.427, g: 0.435, b: 0.471, a: 1}
+        - {r: 0.345, g: 0.353, b: 0.380, a: 1}
+    - Key: {fileID: 21300000, guid: 906337fe95bc40ab96c5612e5d966570, type: 3}
+      Value:
+        Parts:
+        - {r: 0.627, g: 0.569, b: 0.549, a: 1}
+        - {r: 0.529, g: 0.510, b: 0.471, a: 1}
+    - Key: {fileID: 21300000, guid: 62352364701c460dad4838bfb8866d5c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.455, g: 0.482, b: 0.522, a: 1}
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: 4242e393f8de42e2acb5349cfc0946f2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: b3bfff8df71a47659ebef7adba615f5c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: ac487006d91442a8877d3e9c7547b2ec, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.333, g: 0.306, b: 0.286, a: 1}
+    - Key: {fileID: 21300000, guid: af2a96a69b1b4b28a1e5f84db6195082, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.333, g: 0.306, b: 0.286, a: 1}
+    - Key: {fileID: 21300000, guid: 80941e700fc743c0bd5419057c0314dd, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: a081e5055b2040f2b3bb4b705c46c7a3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: 5d0bf7d1eb6e4c35bae1c6052bc22dc8, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+    - Key: {fileID: 21300000, guid: 3519094bed7c4fab98e5ae4f1561f523, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: {fileID: 21300000, guid: 9bd9e103a9ef44949f4d8deb9774d019, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.486, g: 0.431, b: 0.384, a: 1}
+        - {r: 0.584, g: 0.529, b: 0.486, a: 1}
+    - Key: {fileID: 21300000, guid: c28126f2cba84bb390fd00f6eef4b759, type: 3}
+      Value:
+        Parts:
+        - {r: 0.431, g: 0.400, b: 0.369, a: 1}
+        - {r: 0.616, g: 0.569, b: 0.529, a: 1}
+        - {r: 0.318, g: 0.294, b: 0.275, a: 1}
+    - Key: {fileID: 21300000, guid: 26fa2afad66144cea048c2c34d534895, type: 3}
+      Value:
+        Parts:
+        - {r: 0.439, g: 0.388, b: 0.345, a: 1}
+        - {r: 0.365, g: 0.322, b: 0.282, a: 1}
+    - Key: {fileID: 21300000, guid: 0606ec9473dc4defb32a5f26021d8f95, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.396, g: 0.380, b: 0.365, a: 1}
+    - Key: {fileID: 21300000, guid: 1cd51a816ad44e3a964ca0b158a570ae, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: d06dba08e73a4e2785f619785119203f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: 1eeff6477023451cbbe9a1a40b56ebbd, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.294, g: 0.282, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: bfdbf38b14144c058a2c24e02da2aa00, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: f19b97f4e816403f8b4950a2ce155c44, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+    - Key: {fileID: 21300000, guid: c3a1d7b06b91404cb80a2156f6aa39c0, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: befb2034197c4f2ba732a52ff9b4fa46, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+    - Key: {fileID: 21300000, guid: cdfa425a31094afb8fb892a7bf5e7ce8, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.388, g: 0.369, b: 0.345, a: 1}
+        - {r: 0.231, g: 0.227, b: 0.220, a: 1}
+    - Key: {fileID: 21300000, guid: a5620605eafd48618f1ba1f9341278f5, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.353, b: 0.380, a: 1}
+        - {r: 0.467, g: 0.478, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: a8ff454130f54a12a5e1b770964a97ad, type: 3}
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.353, b: 0.380, a: 1}
+        - {r: 0.427, g: 0.435, b: 0.471, a: 1}
+    - Key: {fileID: 21300000, guid: 0303f59c653b4ea9b712ebeeed19ecb1, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: 07e5c3058bb94d4485d73cbeac52c5c8, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.506, b: 0.482, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: {fileID: 21300000, guid: 32cc63e82b2c41d78a9c4900a892e41a, type: 3}
+      Value:
+        Parts:
+        - {r: 0.431, g: 0.400, b: 0.369, a: 1}
+        - {r: 0.275, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.616, g: 0.569, b: 0.529, a: 1}
+    - Key: {fileID: 21300000, guid: ba26af2a5df4419295485c48dbdb92b4, type: 3}
+      Value:
+        Parts:
+        - {r: 0.275, g: 0.251, b: 0.231, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: f1c360e163974ad88b2fa7b20338efc1, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: 506797a1443d4c91a9dd883d5a24a57a, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: ffd0fcd9cb2649538fcfb81db87cbd4e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: 6d48656870b24d77a7c08440f469bf2e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: ce29c2e4c6da40019f6836908d79e8fa, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+    - Key: {fileID: 21300000, guid: d294c785eb3147f4964f9e78540b1ccb, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.545, b: 0.514, a: 1}
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+    - Key: {fileID: 21300000, guid: a9ed781dded34e39ae7fdba3cb0b8e93, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.447, b: 0.416, a: 1}
+        - {r: 0.396, g: 0.380, b: 0.365, a: 1}
+        - {r: 0.275, g: 0.251, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: 7686b1089aa54222bbdaf9339f15bdba, type: 3}
+      Value:
+        Parts:
+        - {r: 0.294, g: 0.224, b: 0.184, a: 1}
+        - {r: 0.396, g: 0.302, b: 0.247, a: 1}
+    - Key: {fileID: 21300000, guid: 54d28ffd87704a72add112999627c09c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.361, g: 0.278, b: 0.227, a: 1}
+        - {r: 0.294, g: 0.224, b: 0.180, a: 1}
+    - Key: {fileID: 21300000, guid: 9efc3c62f549486b946435ff05ac145c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.361, g: 0.278, b: 0.227, a: 1}
+        - {r: 0.294, g: 0.224, b: 0.180, a: 1}
+    - Key: {fileID: 21300000, guid: b6362092f7d74523bffd88bbe8c0ea88, type: 3}
+      Value:
+        Parts:
+        - {r: 0.514, g: 0.357, b: 0.302, a: 1}
+        - {r: 0.435, g: 0.384, b: 0.271, a: 1}
+    - Key: {fileID: 21300000, guid: 126fce221f0f4529adc0c0fe612da33f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.439, g: 0.502, b: 0.549, a: 1}
+        - {r: 0.533, g: 0.349, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 430246248b71467bb032f3a3eb369ac2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.349, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 4d6d63928392422281ab59a9f5ca1154, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: f51d5c6b4fd54669a7a13e30c99b6980, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.306, g: 0.212, b: 0.184, a: 1}
+    - Key: {fileID: 21300000, guid: 0772e75bdc86455eb8c757a65741eb18, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.306, g: 0.212, b: 0.184, a: 1}
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+    - Key: {fileID: 21300000, guid: 42cad32104e64a7ba3dfdf68fdebf13e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+    - Key: {fileID: 21300000, guid: 8f4c5eeb2a424933b0eba0e7c66b4af2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.251, b: 0.192, a: 1}
+        - {r: 0.533, g: 0.349, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: bcd7549c38ba48ae87d91fb8113c2efb, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.349, b: 0.294, a: 1}
+        - {r: 0.443, g: 0.251, b: 0.192, a: 1}
+    - Key: {fileID: 21300000, guid: 5ad6ac4049154405955a8e74eddc5478, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.251, b: 0.192, a: 1}
+        - {r: 0.533, g: 0.349, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: cdbd7cdfd7ba4835b93e2a79af642879, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.443, g: 0.251, b: 0.192, a: 1}
+        - {r: 0.533, g: 0.349, b: 0.294, a: 1}
+    - Key: {fileID: 21300000, guid: 169351e412094f54a0351791a428d356, type: 3}
+      Value:
+        Parts:
+        - {r: 0.333, g: 0.420, b: 0.494, a: 1}
+        - {r: 0.573, g: 0.533, b: 0.494, a: 1}
+    - Key: {fileID: 21300000, guid: 1d78a104d22345c2b29fe3df36d89048, type: 3}
+      Value:
+        Parts:
+        - {r: 0.404, g: 0.224, b: 0.169, a: 1}
+        - {r: 0.333, g: 0.176, b: 0.129, a: 1}
+    - Key: {fileID: 21300000, guid: ce7b9ed6fc2043f2a1a83c6ee23b1efb, type: 3}
+      Value:
+        Parts:
+        - {r: 0.329, g: 0.259, b: 0.243, a: 1}
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 88e5c0e1cfa84c83bdb313925556d17b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.345, g: 0.259, b: 0.235, a: 1}
+    - Key: {fileID: 21300000, guid: a731a4d7b77648ec82943d8c1b5c955d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+        - {r: 0.353, g: 0.255, b: 0.216, a: 1}
+        - {r: 0.267, g: 0.208, b: 0.184, a: 1}
+    - Key: {fileID: 21300000, guid: 567945168c524b9c9ef5944419cf8e3d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+        - {r: 0.267, g: 0.208, b: 0.184, a: 1}
+        - {r: 0.353, g: 0.255, b: 0.216, a: 1}
+    - Key: {fileID: 21300000, guid: 536db682f76142f1a4454a4f82b23c9d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+        - {r: 0.353, g: 0.255, b: 0.216, a: 1}
+        - {r: 0.267, g: 0.208, b: 0.184, a: 1}
+    - Key: {fileID: 21300000, guid: 9f328230102c4a2da617b458997a1b40, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+    - Key: {fileID: 21300000, guid: b949c33009eb467aa4d19d2ae24bab09, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+        - {r: 0.353, g: 0.255, b: 0.216, a: 1}
+    - Key: {fileID: 21300000, guid: 48d9949457364504aa9115d5c6cbafd3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.353, g: 0.255, b: 0.216, a: 1}
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+        - {r: 0.212, g: 0.180, b: 0.169, a: 1}
+    - Key: {fileID: 21300000, guid: f7f9a80358b84b618fc6c0749057c847, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+        - {r: 0.353, g: 0.255, b: 0.216, a: 1}
+        - {r: 0.212, g: 0.180, b: 0.169, a: 1}
+    - Key: {fileID: 21300000, guid: 815e46f6d32743afb8b4509191848313, type: 3}
+      Value:
+        Parts:
+        - {r: 0.294, g: 0.224, b: 0.184, a: 1}
+        - {r: 0.396, g: 0.302, b: 0.247, a: 1}
+    - Key: {fileID: 21300000, guid: f7760c7ab0a044509f58bc35e35190fb, type: 3}
+      Value:
+        Parts:
+        - {r: 0.361, g: 0.278, b: 0.227, a: 1}
+        - {r: 0.294, g: 0.224, b: 0.180, a: 1}
+    - Key: {fileID: 21300000, guid: 1fa0f1673c064c19bb04b01fbf015688, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+    - Key: {fileID: 21300000, guid: a53520b461e044b7ac381381e0874904, type: 3}
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.365, b: 0.310, a: 1}
+        - {r: 0.267, g: 0.208, b: 0.184, a: 1}
+    - Key: {fileID: 21300000, guid: c4f4108a18e7453096002027f7904a2e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.392, g: 0.278, b: 0.247, a: 1}
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+    - Key: {fileID: 21300000, guid: b60bccd3c5f94b449a5897f12a143cf9, type: 3}
+      Value:
+        Parts:
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: d0f644c5a6ce407b874c2d6d73b4594e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+    - Key: {fileID: 21300000, guid: 2868b51e11154a7b97d3003ccd610576, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+    - Key: {fileID: 21300000, guid: 442a5ec020c84913949448cb676bdd5c, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+    - Key: {fileID: 21300000, guid: 97752833989e499eb543af33b4345a74, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+    - Key: {fileID: 21300000, guid: 7c3fc5c4cb184f729801853f92cc3a6d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+    - Key: {fileID: 21300000, guid: 7432b5fa88bb49398189b336491f9c13, type: 3}
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.404, b: 0.361, a: 1}
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+    - Key: {fileID: 21300000, guid: d39f846c2e7a4a58854ddb04390afcd7, type: 3}
+      Value:
+        Parts:
+        - {r: 0.329, g: 0.259, b: 0.243, a: 1}
+        - {r: 0.251, g: 0.173, b: 0.145, a: 1}
+        - {r: 0.443, g: 0.310, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: dbfa2542a0934c58894eb75a206cfb61, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.412, b: 0.490, a: 1}
+        - {r: 0.271, g: 0.329, b: 0.396, a: 1}
+    - Key: {fileID: 21300000, guid: daf9209a9f7c464bae99bf6a02ea5999, type: 3}
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.412, b: 0.490, a: 1}
+        - {r: 0.271, g: 0.329, b: 0.396, a: 1}
+    - Key: {fileID: 21300000, guid: 345829c388ee494fae5e72b59a7c7962, type: 3}
+      Value:
+        Parts:
+        - {r: 0.549, g: 0.525, b: 0.502, a: 1}
+        - {r: 0.737, g: 0.706, b: 0.671, a: 1}
+        - {r: 0.439, g: 0.420, b: 0.400, a: 1}
+    - Key: {fileID: 21300000, guid: 006d2db1cad64fd68cf5ee629d70e77f, type: 3}
+      Value:
+        Parts:
+        - {r: 0.275, g: 0.333, b: 0.396, a: 1}
+        - {r: 0.369, g: 0.447, b: 0.537, a: 1}
+    - Key: {fileID: 21300000, guid: f54c350304184959b819258dc4f4e549, type: 3}
+      Value:
+        Parts:
+        - {r: 0.271, g: 0.329, b: 0.396, a: 1}
+        - {r: 0.337, g: 0.412, b: 0.490, a: 1}
+    - Key: {fileID: 21300000, guid: ce1146306bfa4bff817e0f835905cc36, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 3986765695874f8080372a2f7be13ec9, type: 3}
+      Value:
+        Parts:
+        - {r: 0.729, g: 0.702, b: 0.663, a: 1}
+    - Key: {fileID: 21300000, guid: 00d8205506f84c4a8f6001f449b727a9, type: 3}
+      Value:
+        Parts:
+        - {r: 0.549, g: 0.525, b: 0.502, a: 1}
+        - {r: 0.737, g: 0.706, b: 0.671, a: 1}
+        - {r: 0.392, g: 0.376, b: 0.353, a: 1}
+    - Key: {fileID: 21300000, guid: c6d1238793fd4609ac89aba223d0a447, type: 3}
+      Value:
+        Parts:
+        - {r: 0.392, g: 0.376, b: 0.353, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 2d5af677d0af4ffb8bf77f3e2bd26299, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: f41f0e5318904932aaef97430ca894cc, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+    - Key: {fileID: 21300000, guid: d97678a197e94fd2bbd85207c4fe9ddb, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: c65e5d45535944e6a274fab027e6172a, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: dfd89875658340799bb98859e8f1aec0, type: 3}
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 919f17a29b3349a980a5d6e36f4f2525, type: 3}
+      Value:
+        Parts:
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.392, g: 0.376, b: 0.353, a: 1}
+        - {r: 0.486, g: 0.463, b: 0.439, a: 1}
+    - Key: {fileID: 21300000, guid: c182bfb76b9b4f8194dd5bb099a94b06, type: 3}
+      Value:
+        Parts:
+        - {r: 0.310, g: 0.365, b: 0.416, a: 1}
+        - {r: 0.604, g: 0.580, b: 0.549, a: 1}
+        - {r: 0.702, g: 0.678, b: 0.651, a: 1}
+    - Key: {fileID: 21300000, guid: 3b36893e77c0494cba2b8705d288adfc, type: 3}
+      Value:
+        Parts:
+        - {r: 0.416, g: 0.263, b: 0.204, a: 1}
+        - {r: 0.561, g: 0.353, b: 0.275, a: 1}
+    - Key: {fileID: 21300000, guid: 9be2778a57b244349eaaed11691c79d6, type: 3}
+      Value:
+        Parts:
+        - {r: 0.514, g: 0.325, b: 0.251, a: 1}
+        - {r: 0.416, g: 0.259, b: 0.196, a: 1}
+    - Key: {fileID: 21300000, guid: 13dad37c8c714df59da7ca07cd9bb708, type: 3}
+      Value:
+        Parts:
+        - {r: 0.514, g: 0.325, b: 0.251, a: 1}
+        - {r: 0.416, g: 0.259, b: 0.196, a: 1}
+    - Key: {fileID: 21300000, guid: 30590381a61048c794857fc9d991dd50, type: 3}
+      Value:
+        Parts:
+        - {r: 0.659, g: 0.459, b: 0.329, a: 1}
+    - Key: {fileID: 21300000, guid: d641c740c10e4370b04bb05ace6ba768, type: 3}
+      Value:
+        Parts:
+        - {r: 0.616, g: 0.482, b: 0.318, a: 1}
+    - Key: {fileID: 21300000, guid: c18849d869be403db39c8ffbdc8f692d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: 7d9176d57a5048d8b30ed0200a2e8c2b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: ac7624092e4c433896ccd56bdfc28d1b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.361, g: 0.298, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: a12109da4e15455795ccc7a113e05e8b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.361, g: 0.298, b: 0.231, a: 1}
+    - Key: {fileID: 21300000, guid: e6e3ffeb2b0a408e9a3a4e68dae5a39b, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 386f4a468e9a4fcd84a183dad2d6688d, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: 75a49ce052af474282f9e999fa878f74, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+    - Key: {fileID: 21300000, guid: b997f7f45f3b40f0861e696a94bee702, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: 06d24dbfa88e41eda78adee5caadb542, type: 3}
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.525, g: 0.392, b: 0.251, a: 1}
+        - {r: 0.631, g: 0.506, b: 0.369, a: 1}
+    - Key: {fileID: 21300000, guid: 529e0de0d08244d788e75ca5339f3197, type: 3}
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.388, b: 0.302, a: 1}
+        - {r: 0.667, g: 0.557, b: 0.435, a: 1}
+    - Key: {fileID: 21300000, guid: 7fe83b6859a14c73934824bc548005da, type: 3}
+      Value:
+        Parts:
+        - {r: 0.478, g: 0.353, b: 0.220, a: 1}
+        - {r: 0.396, g: 0.286, b: 0.173, a: 1}
+    - Key: {fileID: 21300000, guid: e63ecbef83ed401ca14928a95f2546fd, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.431, g: 0.369, b: 0.290, a: 1}
+    - Key: {fileID: 21300000, guid: 42601dbfca9c4bcf86b5453c6eb48ca7, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: 8978a1788b8a482f8f3133616692da70, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.322, g: 0.278, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: 7e93c22cbb934a42a30aeb0939bd0a91, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.322, g: 0.278, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: 04260f27a9ea4317821861bb6c7a0b41, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.322, g: 0.278, b: 0.227, a: 1}
+    - Key: {fileID: 21300000, guid: 08192c2251aa489f9df2edd0a88c5bf5, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+    - Key: {fileID: 21300000, guid: 6d15bfc8230441bc84bb3ee943d27507, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+    - Key: {fileID: 21300000, guid: 4385c3a6b8c145cf9dff73e9c301a629, type: 3}
+      Value:
+        Parts:
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.255, g: 0.231, b: 0.204, a: 1}
+    - Key: {fileID: 21300000, guid: cedd72f0db18407fbd600d9d3a056f09, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.424, g: 0.353, b: 0.267, a: 1}
+        - {r: 0.255, g: 0.231, b: 0.204, a: 1}
+    - Key: {fileID: 21300000, guid: 990634103be242e8a0a056a7925d37e7, type: 3}
+      Value:
+        Parts:
+        - {r: 0.416, g: 0.263, b: 0.204, a: 1}
+        - {r: 0.561, g: 0.353, b: 0.275, a: 1}
+    - Key: {fileID: 21300000, guid: 6b5e70297a7a4b3a8a47664753dfa7df, type: 3}
+      Value:
+        Parts:
+        - {r: 0.514, g: 0.325, b: 0.251, a: 1}
+        - {r: 0.416, g: 0.259, b: 0.196, a: 1}
+    - Key: {fileID: 21300000, guid: e9cdc7f65144441f92082202c4d473f3, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: f66ac22214b143c1bdd7bf7ea90653e4, type: 3}
+      Value:
+        Parts:
+        - {r: 0.584, g: 0.494, b: 0.384, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: {fileID: 21300000, guid: c498d83b7f1a49318d1efc8f5e52ca22, type: 3}
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.388, b: 0.302, a: 1}
+        - {r: 0.298, g: 0.243, b: 0.184, a: 1}
+    - Key: {fileID: 21300000, guid: 6aca97345a704d8aa1b21d41e8e6917e, type: 3}
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.243, b: 0.184, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: b5d4bb5a7c7148309df8f4b9d788ca79, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 69b58d6895784552b8b9f019ee845a52, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: c48d1154c0fb409eac275942710ad0a2, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: d21478f16ccd499e8c5f559638a6a155, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: b226aa6be6704c2588835cfc39d92336, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+    - Key: {fileID: 21300000, guid: 0c4b98d606ca40cd9c4ac1a774ddb0d1, type: 3}
+      Value:
+        Parts:
+        - {r: 0.631, g: 0.541, b: 0.443, a: 1}
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+    - Key: {fileID: 21300000, guid: 4f91a76be7fd4e67b63674055a1dd140, type: 3}
+      Value:
+        Parts:
+        - {r: 0.525, g: 0.431, b: 0.333, a: 1}
+        - {r: 0.431, g: 0.369, b: 0.290, a: 1}
+        - {r: 0.298, g: 0.243, b: 0.184, a: 1}
+  <PlainFurniture>k__BackingField:
+    _serializedList:
+    - Key: 0
+      Value:
+        Parts:
+        - {r: 0.745, g: 0.706, b: 0.718, a: 1}
+        - {r: 0.655, g: 0.608, b: 0.624, a: 1}
+    - Key: 1
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+    - Key: 2
+      Value:
+        Parts:
+        - {r: 0.439, g: 0.569, b: 0.290, a: 1}
+        - {r: 0.357, g: 0.435, b: 0.204, a: 1}
+        - {r: 0.302, g: 0.365, b: 0.161, a: 1}
+    - Key: 3
+      Value:
+        Parts:
+        - {r: 0.659, g: 0.388, b: 0.294, a: 1}
+    - Key: 4
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.278, b: 0.239, a: 1}
+        - {r: 0.494, g: 0.396, b: 0.329, a: 1}
+    - Key: 5
+      Value:
+        Parts:
+        - {r: 0.494, g: 0.396, b: 0.329, a: 1}
+        - {r: 0.412, g: 0.278, b: 0.239, a: 1}
+    - Key: 6
+      Value:
+        Parts:
+        - {r: 0.373, g: 0.247, b: 0.212, a: 1}
+        - {r: 0.310, g: 0.188, b: 0.169, a: 1}
+        - {r: 0.420, g: 0.192, b: 0.153, a: 1}
+    - Key: 7
+      Value:
+        Parts:
+        - {r: 0.267, g: 0.243, b: 0.220, a: 1}
+    - Key: 8
+      Value:
+        Parts:
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: 9
+      Value:
+        Parts:
+        - {r: 0.506, g: 0.463, b: 0.447, a: 1}
+        - {r: 0.678, g: 0.635, b: 0.616, a: 1}
+    - Key: 10
+      Value:
+        Parts:
+        - {r: 0.420, g: 0.329, b: 0.271, a: 1}
+        - {r: 0.318, g: 0.235, b: 0.196, a: 1}
+    - Key: 11
+      Value:
+        Parts:
+        - {r: 0.290, g: 0.318, b: 0.224, a: 1}
+        - {r: 0.231, g: 0.255, b: 0.173, a: 1}
+    - Key: 12
+      Value:
+        Parts:
+        - {r: 0.290, g: 0.318, b: 0.224, a: 1}
+        - {r: 0.231, g: 0.255, b: 0.173, a: 1}
+    - Key: 13
+      Value:
+        Parts:
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: 14
+      Value:
+        Parts:
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.282, g: 0.212, b: 0.200, a: 1}
+    - Key: 15
+      Value:
+        Parts:
+        - {r: 0.365, g: 0.282, b: 0.263, a: 1}
+        - {r: 0.522, g: 0.427, b: 0.376, a: 1}
+        - {r: 0.271, g: 0.204, b: 0.192, a: 1}
+    - Key: 16
+      Value:
+        Parts:
+        - {r: 0.600, g: 0.557, b: 0.541, a: 1}
+        - {r: 0.733, g: 0.690, b: 0.667, a: 1}
+        - {r: 0.329, g: 0.286, b: 0.275, a: 1}
+    - Key: 17
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+        - {r: 0.353, g: 0.322, b: 0.267, a: 1}
+        - {r: 0.212, g: 0.200, b: 0.184, a: 1}
+    - Key: 18
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+        - {r: 0.353, g: 0.322, b: 0.267, a: 1}
+        - {r: 0.212, g: 0.200, b: 0.184, a: 1}
+    - Key: 19
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+        - {r: 0.353, g: 0.322, b: 0.267, a: 1}
+        - {r: 0.267, g: 0.247, b: 0.216, a: 1}
+    - Key: 20
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+        - {r: 0.267, g: 0.247, b: 0.216, a: 1}
+        - {r: 0.353, g: 0.322, b: 0.267, a: 1}
+    - Key: 21
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+        - {r: 0.353, g: 0.322, b: 0.267, a: 1}
+        - {r: 0.267, g: 0.247, b: 0.216, a: 1}
+    - Key: 22
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+    - Key: 23
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+        - {r: 0.353, g: 0.322, b: 0.267, a: 1}
+    - Key: 24
+      Value:
+        Parts:
+        - {r: 0.475, g: 0.490, b: 0.533, a: 1}
+    - Key: 25
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.455, b: 0.173, a: 1}
+        - {r: 0.467, g: 0.612, b: 0.294, a: 1}
+        - {r: 0.412, g: 0.537, b: 0.235, a: 1}
+    - Key: 26
+      Value:
+        Parts:
+        - {r: 0.722, g: 0.761, b: 0.769, a: 1}
+        - {r: 0.149, g: 0.388, b: 0.561, a: 1}
+    - Key: 27
+      Value:
+        Parts:
+        - {r: 0.490, g: 0.506, b: 0.549, a: 1}
+        - {r: 0.451, g: 0.451, b: 0.451, a: 1}
+    - Key: 28
+      Value:
+        Parts:
+        - {r: 0.820, g: 0.784, b: 0.792, a: 1}
+        - {r: 0.565, g: 0.518, b: 0.537, a: 1}
+        - {r: 0.655, g: 0.608, b: 0.624, a: 1}
+    - Key: 29
+      Value:
+        Parts:
+        - {r: 0.655, g: 0.608, b: 0.624, a: 1}
+        - {r: 0.349, g: 0.341, b: 0.333, a: 1}
+        - {r: 0.561, g: 0.557, b: 0.533, a: 1}
+        - {r: 0.506, g: 0.451, b: 0.475, a: 1}
+    - Key: 30
+      Value:
+        Parts:
+        - {r: 0.251, g: 0.239, b: 0.345, a: 1}
+        - {r: 0.345, g: 0.322, b: 0.467, a: 1}
+    - Key: 31
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.455, b: 0.141, a: 1}
+        - {r: 0.431, g: 0.345, b: 0.106, a: 1}
+    - Key: 32
+      Value:
+        Parts:
+        - {r: 0.533, g: 0.455, b: 0.141, a: 1}
+        - {r: 0.431, g: 0.345, b: 0.106, a: 1}
+    - Key: 33
+      Value:
+        Parts:
+        - {r: 0.549, g: 0.302, b: 0.271, a: 1}
+        - {r: 0.494, g: 0.396, b: 0.329, a: 1}
+    - Key: 34
+      Value:
+        Parts:
+        - {r: 0.494, g: 0.396, b: 0.329, a: 1}
+    - Key: 35
+      Value:
+        Parts:
+        - {r: 0.302, g: 0.322, b: 0.376, a: 1}
+    - Key: 36
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.192, b: 0.224, a: 1}
+        - {r: 0.412, g: 0.278, b: 0.239, a: 1}
+        - {r: 0.494, g: 0.396, b: 0.329, a: 1}
+    - Key: 37
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.282, g: 0.212, b: 0.200, a: 1}
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+    - Key: 38
+      Value:
+        Parts:
+        - {r: 1.000, g: 0.953, b: 0.812, a: 1}
+        - {r: 1.000, g: 0.886, b: 0.627, a: 1}
+    - Key: 39
+      Value:
+        Parts:
+        - {r: 1.000, g: 0.953, b: 0.812, a: 1}
+        - {r: 1.000, g: 0.886, b: 0.627, a: 1}
+    - Key: 40
+      Value:
+        Parts:
+        - {r: 0.286, g: 0.345, b: 0.290, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: 41
+      Value:
+        Parts:
+        - {r: 0.318, g: 0.353, b: 0.400, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: 42
+      Value:
+        Parts:
+        - {r: 0.600, g: 0.557, b: 0.541, a: 1}
+        - {r: 0.733, g: 0.690, b: 0.667, a: 1}
+    - Key: 43
+      Value:
+        Parts:
+        - {r: 0.514, g: 0.369, b: 0.220, a: 1}
+        - {r: 0.420, g: 0.294, b: 0.176, a: 1}
+    - Key: 44
+      Value:
+        Parts:
+        - {r: 0.267, g: 0.188, b: 0.114, a: 1}
+        - {r: 0.451, g: 0.322, b: 0.196, a: 1}
+        - {r: 0.565, g: 0.400, b: 0.243, a: 1}
+    - Key: 45
+      Value:
+        Parts:
+        - {r: 0.663, g: 0.506, b: 0.318, a: 1}
+        - {r: 0.573, g: 0.424, b: 0.259, a: 1}
+        - {r: 0.467, g: 0.357, b: 0.255, a: 1}
+        - {r: 0.376, g: 0.282, b: 0.200, a: 1}
+    - Key: 46
+      Value:
+        Parts:
+        - {r: 0.502, g: 0.286, b: 0.247, a: 1}
+        - {r: 0.427, g: 0.220, b: 0.188, a: 1}
+        - {r: 0.337, g: 0.243, b: 0.141, a: 1}
+    - Key: 47
+      Value:
+        Parts:
+        - {r: 0.694, g: 0.663, b: 0.624, a: 1}
+        - {r: 0.420, g: 0.294, b: 0.176, a: 1}
+    - Key: 48
+      Value:
+        Parts:
+        - {r: 0.420, g: 0.294, b: 0.176, a: 1}
+        - {r: 0.337, g: 0.243, b: 0.141, a: 1}
+    - Key: 49
+      Value:
+        Parts:
+        - {r: 0.686, g: 0.541, b: 0.396, a: 1}
+    - Key: 50
+      Value:
+        Parts:
+        - {r: 0.345, g: 0.439, b: 0.502, a: 1}
+        - {r: 0.149, g: 0.204, b: 0.247, a: 1}
+        - {r: 0.416, g: 0.510, b: 0.573, a: 1}
+    - Key: 51
+      Value:
+        Parts:
+        - {r: 0.792, g: 0.773, b: 0.722, a: 1}
+        - {r: 0.702, g: 0.682, b: 0.639, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 52
+      Value:
+        Parts:
+        - {r: 0.792, g: 0.773, b: 0.722, a: 1}
+        - {r: 0.702, g: 0.682, b: 0.639, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 53
+      Value:
+        Parts:
+        - {r: 0.125, g: 0.176, b: 0.212, a: 1}
+        - {r: 0.294, g: 0.416, b: 0.502, a: 1}
+    - Key: 54
+      Value:
+        Parts:
+        - {r: 0.325, g: 0.420, b: 0.298, a: 1}
+        - {r: 0.706, g: 0.725, b: 0.729, a: 1}
+    - Key: 55
+      Value:
+        Parts:
+        - {r: 0.741, g: 0.659, b: 0.467, a: 1}
+        - {r: 0.612, g: 0.278, b: 0.239, a: 1}
+        - {r: 0.690, g: 0.604, b: 0.416, a: 1}
+    - Key: 56
+      Value:
+        Parts:
+        - {r: 0.659, g: 0.541, b: 0.263, a: 1}
+        - {r: 0.125, g: 0.176, b: 0.212, a: 1}
+        - {r: 0.278, g: 0.227, b: 0.110, a: 1}
+    - Key: 57
+      Value:
+        Parts:
+        - {r: 0.490, g: 0.227, b: 0.204, a: 1}
+        - {r: 0.243, g: 0.290, b: 0.333, a: 1}
+    - Key: 58
+      Value:
+        Parts:
+        - {r: 0.349, g: 0.475, b: 0.549, a: 1}
+        - {r: 0.612, g: 0.592, b: 0.557, a: 1}
+        - {r: 0.255, g: 0.345, b: 0.400, a: 1}
+    - Key: 59
+      Value:
+        Parts:
+        - {r: 0.310, g: 0.420, b: 0.486, a: 1}
+        - {r: 0.349, g: 0.475, b: 0.549, a: 1}
+    - Key: 60
+      Value:
+        Parts:
+        - {r: 0.349, g: 0.475, b: 0.549, a: 1}
+        - {r: 0.310, g: 0.420, b: 0.486, a: 1}
+    - Key: 61
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.459, b: 0.435, a: 1}
+        - {r: 0.361, g: 0.451, b: 0.376, a: 1}
+    - Key: 62
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.408, b: 0.310, a: 1}
+    - Key: 63
+      Value:
+        Parts:
+        - {r: 0.439, g: 0.455, b: 0.478, a: 1}
+        - {r: 0.184, g: 0.192, b: 0.200, a: 1}
+    - Key: 64
+      Value:
+        Parts:
+        - {r: 0.392, g: 0.416, b: 0.361, a: 1}
+        - {r: 0.498, g: 0.533, b: 0.463, a: 1}
+    - Key: 65
+      Value:
+        Parts:
+        - {r: 0.361, g: 0.420, b: 0.384, a: 1}
+        - {r: 0.169, g: 0.196, b: 0.204, a: 1}
+        - {r: 0.294, g: 0.345, b: 0.314, a: 1}
+    - Key: 66
+      Value:
+        Parts:
+        - {r: 0.549, g: 0.514, b: 0.463, a: 1}
+        - {r: 0.200, g: 0.196, b: 0.184, a: 1}
+    - Key: 67
+      Value:
+        Parts:
+        - {r: 0.490, g: 0.408, b: 0.298, a: 1}
+        - {r: 0.682, g: 0.651, b: 0.584, a: 1}
+    - Key: 68
+      Value:
+        Parts:
+        - {r: 0.753, g: 0.761, b: 0.737, a: 1}
+        - {r: 0.667, g: 0.675, b: 0.651, a: 1}
+    - Key: 69
+      Value:
+        Parts:
+        - {r: 0.169, g: 0.196, b: 0.204, a: 1}
+        - {r: 0.278, g: 0.420, b: 0.565, a: 1}
+    - Key: 70
+      Value:
+        Parts:
+        - {r: 0.549, g: 0.506, b: 0.455, a: 1}
+        - {r: 0.420, g: 0.384, b: 0.349, a: 1}
+    - Key: 71
+      Value:
+        Parts:
+        - {r: 0.310, g: 0.373, b: 0.192, a: 1}
+        - {r: 0.365, g: 0.435, b: 0.227, a: 1}
+        - {r: 0.427, g: 0.506, b: 0.278, a: 1}
+    - Key: 72
+      Value:
+        Parts:
+        - {r: 0.282, g: 0.349, b: 0.173, a: 1}
+        - {r: 0.337, g: 0.416, b: 0.208, a: 1}
+        - {r: 0.396, g: 0.494, b: 0.259, a: 1}
+    - Key: 73
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.525, b: 0.227, a: 1}
+        - {r: 0.498, g: 0.608, b: 0.298, a: 1}
+        - {r: 0.333, g: 0.439, b: 0.173, a: 1}
+    - Key: 75
+      Value:
+        Parts:
+        - {r: 0.596, g: 0.569, b: 0.541, a: 1}
+        - {r: 0.690, g: 0.663, b: 0.631, a: 1}
+    - Key: 76
+      Value:
+        Parts:
+        - {r: 0.478, g: 0.404, b: 0.357, a: 1}
+        - {r: 0.573, g: 0.506, b: 0.443, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+    - Key: 77
+      Value:
+        Parts:
+        - {r: 0.659, g: 0.624, b: 0.580, a: 1}
+    - Key: 78
+      Value:
+        Parts:
+        - {r: 0.651, g: 0.573, b: 0.420, a: 1}
+        - {r: 0.541, g: 0.416, b: 0.282, a: 1}
+    - Key: 79
+      Value:
+        Parts:
+        - {r: 0.333, g: 0.380, b: 0.290, a: 1}
+        - {r: 0.612, g: 0.471, b: 0.318, a: 1}
+    - Key: 80
+      Value:
+        Parts:
+        - {r: 0.686, g: 0.682, b: 0.620, a: 1}
+        - {r: 0.612, g: 0.471, b: 0.318, a: 1}
+    - Key: 81
+      Value:
+        Parts:
+        - {r: 0.682, g: 0.541, b: 0.345, a: 1}
+        - {r: 0.604, g: 0.478, b: 0.306, a: 1}
+    - Key: 82
+      Value:
+        Parts:
+        - {r: 0.710, g: 0.612, b: 0.416, a: 1}
+    - Key: 83
+      Value:
+        Parts:
+        - {r: 0.608, g: 0.502, b: 0.345, a: 1}
+    - Key: 84
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.416, b: 0.290, a: 1}
+        - {r: 0.725, g: 0.682, b: 0.584, a: 1}
+    - Key: 85
+      Value:
+        Parts:
+        - {r: 0.710, g: 0.612, b: 0.416, a: 1}
+        - {r: 0.247, g: 0.220, b: 0.184, a: 1}
+        - {r: 0.627, g: 0.541, b: 0.369, a: 1}
+    - Key: 86
+      Value:
+        Parts:
+        - {r: 0.541, g: 0.565, b: 0.569, a: 1}
+        - {r: 0.580, g: 0.525, b: 0.455, a: 1}
+    - Key: 87
+      Value:
+        Parts:
+        - {r: 0.306, g: 0.298, b: 0.282, a: 1}
+        - {r: 0.725, g: 0.710, b: 0.671, a: 1}
+        - {r: 0.820, g: 0.804, b: 0.757, a: 1}
+    - Key: 88
+      Value:
+        Parts:
+        - {r: 0.306, g: 0.298, b: 0.282, a: 1}
+        - {r: 0.725, g: 0.710, b: 0.671, a: 1}
+        - {r: 0.820, g: 0.804, b: 0.757, a: 1}
+    - Key: 89
+      Value:
+        Parts:
+        - {r: 0.294, g: 0.416, b: 0.502, a: 1}
+        - {r: 0.125, g: 0.176, b: 0.212, a: 1}
+    - Key: 200
+      Value:
+        Parts:
+        - {r: 0.251, g: 0.239, b: 0.345, a: 1}
+        - {r: 0.345, g: 0.322, b: 0.467, a: 1}
+    - Key: 201
+      Value:
+        Parts:
+        - {r: 0.431, g: 0.345, b: 0.106, a: 1}
+        - {r: 0.533, g: 0.455, b: 0.141, a: 1}
+    - Key: 202
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+    - Key: 203
+      Value:
+        Parts:
+        - {r: 0.486, g: 0.451, b: 0.376, a: 1}
+        - {r: 0.204, g: 0.216, b: 0.255, a: 1}
+    - Key: 204
+      Value:
+        Parts:
+        - {r: 0.365, g: 0.282, b: 0.263, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+        - {r: 0.522, g: 0.427, b: 0.376, a: 1}
+    - Key: 205
+      Value:
+        Parts:
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: 206
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+    - Key: 207
+      Value:
+        Parts:
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+    - Key: 208
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+    - Key: 209
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+    - Key: 210
+      Value:
+        Parts:
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+    - Key: 211
+      Value:
+        Parts:
+        - {r: 0.208, g: 0.251, b: 0.306, a: 1}
+        - {r: 0.420, g: 0.200, b: 0.180, a: 1}
+    - Key: 212
+      Value:
+        Parts:
+        - {r: 0.443, g: 0.420, b: 0.400, a: 1}
+        - {r: 0.380, g: 0.357, b: 0.345, a: 1}
+    - Key: 213
+      Value:
+        Parts:
+        - {r: 0.373, g: 0.455, b: 0.471, a: 1}
+        - {r: 0.647, g: 0.612, b: 0.565, a: 1}
+    - Key: 214
+      Value:
+        Parts:
+        - {r: 0.376, g: 0.345, b: 0.349, a: 1}
+        - {r: 0.255, g: 0.216, b: 0.204, a: 1}
+    - Key: 215
+      Value:
+        Parts:
+        - {r: 0.494, g: 0.424, b: 0.376, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+    - Key: 216
+      Value:
+        Parts:
+        - {r: 0.275, g: 0.416, b: 0.216, a: 1}
+        - {r: 0.357, g: 0.490, b: 0.271, a: 1}
+        - {r: 0.478, g: 0.298, b: 0.235, a: 1}
+    - Key: 217
+      Value:
+        Parts:
+        - {r: 0.227, g: 0.337, b: 0.204, a: 1}
+        - {r: 0.604, g: 0.569, b: 0.345, a: 1}
+    - Key: 218
+      Value:
+        Parts:
+        - {r: 0.541, g: 0.447, b: 0.337, a: 1}
+        - {r: 0.639, g: 0.541, b: 0.420, a: 1}
+        - {r: 0.275, g: 0.216, b: 0.165, a: 1}
+    - Key: 219
+      Value:
+        Parts:
+        - {r: 0.275, g: 0.337, b: 0.416, a: 1}
+        - {r: 0.220, g: 0.275, b: 0.353, a: 1}
+        - {r: 0.255, g: 0.216, b: 0.204, a: 1}
+    - Key: 220
+      Value:
+        Parts:
+        - {r: 0.400, g: 0.459, b: 0.490, a: 1}
+        - {r: 0.204, g: 0.247, b: 0.275, a: 1}
+    - Key: 221
+      Value:
+        Parts:
+        - {r: 0.286, g: 0.345, b: 0.290, a: 1}
+        - {r: 0.231, g: 0.169, b: 0.161, a: 1}
+        - {r: 0.412, g: 0.318, b: 0.290, a: 1}
+    - Key: 222
+      Value:
+        Parts:
+        - {r: 0.255, g: 0.216, b: 0.204, a: 1}
+    - Key: 223
+      Value:
+        Parts:
+        - {r: 0.373, g: 0.420, b: 0.463, a: 1}
+        - {r: 0.255, g: 0.216, b: 0.204, a: 1}
+    - Key: 224
+      Value:
+        Parts:
+        - {r: 0.227, g: 0.204, b: 0.212, a: 1}
+        - {r: 0.455, g: 0.290, b: 0.255, a: 1}
+        - {r: 0.376, g: 0.345, b: 0.349, a: 1}
+    - Key: 225
+      Value:
+        Parts:
+        - {r: 0.255, g: 0.216, b: 0.204, a: 1}
+        - {r: 0.549, g: 0.522, b: 0.529, a: 1}
+    - Key: 226
+      Value:
+        Parts:
+        - {r: 0.678, g: 0.635, b: 0.616, a: 1}
+        - {r: 0.553, g: 0.561, b: 0.580, a: 1}
+    - Key: 227
+      Value:
+        Parts:
+        - {r: 0.667, g: 0.675, b: 0.651, a: 1}
+        - {r: 0.227, g: 0.227, b: 0.227, a: 1}
+    - Key: 228
+      Value:
+        Parts:
+        - {r: 0.522, g: 0.439, b: 0.310, a: 1}
+        - {r: 0.239, g: 0.196, b: 0.149, a: 1}
+        - {r: 0.627, g: 0.541, b: 0.408, a: 1}
+    - Key: 229
+      Value:
+        Parts:
+        - {r: 0.667, g: 0.675, b: 0.651, a: 1}
+    - Key: 230
+      Value:
+        Parts:
+        - {r: 0.561, g: 0.247, b: 0.208, a: 1}
+        - {r: 0.404, g: 0.176, b: 0.149, a: 1}
+    - Key: 600
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.718, g: 0.714, b: 0.694, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 601
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.718, g: 0.714, b: 0.694, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 602
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.718, g: 0.714, b: 0.694, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 603
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.718, g: 0.714, b: 0.694, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 604
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 605
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+        - {r: 0.718, g: 0.714, b: 0.694, a: 1}
+    - Key: 606
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 607
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 608
+      Value:
+        Parts:
+        - {r: 0.812, g: 0.808, b: 0.784, a: 1}
+        - {r: 0.173, g: 0.216, b: 0.239, a: 1}
+    - Key: 609
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.451, b: 0.424, a: 1}
+        - {r: 0.400, g: 0.388, b: 0.365, a: 1}
+        - {r: 0.208, g: 0.196, b: 0.184, a: 1}
+    - Key: 610
+      Value:
+        Parts:
+        - {r: 0.514, g: 0.537, b: 0.549, a: 1}
+    - Key: 611
+      Value:
+        Parts:
+        - {r: 0.329, g: 0.518, b: 0.424, a: 1}
+    - Key: 612
+      Value:
+        Parts:
+        - {r: 0.125, g: 0.176, b: 0.227, a: 1}
+        - {r: 0.337, g: 0.478, b: 0.612, a: 1}
+        - {r: 0.298, g: 0.424, b: 0.541, a: 1}
+    - Key: 613
+      Value:
+        Parts:
+        - {r: 0.271, g: 0.227, b: 0.114, a: 1}
+        - {r: 0.729, g: 0.612, b: 0.306, a: 1}
+        - {r: 0.647, g: 0.541, b: 0.271, a: 1}
+    - Key: 614
+      Value:
+        Parts:
+        - {r: 0.290, g: 0.459, b: 0.376, a: 1}
+    - Key: 615
+      Value:
+        Parts:
+        - {r: 0.639, g: 0.525, b: 0.259, a: 1}
+        - {r: 0.541, g: 0.259, b: 0.231, a: 1}
+    - Key: 616
+      Value:
+        Parts:
+        - {r: 0.298, g: 0.400, b: 0.502, a: 1}
+        - {r: 0.518, g: 0.251, b: 0.227, a: 1}
+    - Key: 617
+      Value:
+        Parts:
+        - {r: 0.749, g: 0.749, b: 0.725, a: 1}
+    - Key: 618
+      Value:
+        Parts:
+        - {r: 0.290, g: 0.306, b: 0.322, a: 1}
+        - {r: 0.561, g: 0.584, b: 0.588, a: 1}
+        - {r: 0.235, g: 0.247, b: 0.247, a: 1}
+    - Key: 619
+      Value:
+        Parts:
+        - {r: 0.290, g: 0.306, b: 0.322, a: 1}
+        - {r: 0.404, g: 0.541, b: 0.318, a: 1}
+        - {r: 0.239, g: 0.251, b: 0.263, a: 1}
+    - Key: 620
+      Value:
+        Parts:
+        - {r: 0.294, g: 0.306, b: 0.329, a: 1}
+        - {r: 0.357, g: 0.478, b: 0.282, a: 1}
+        - {r: 0.227, g: 0.239, b: 0.259, a: 1}
+    - Key: 621
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.353, b: 0.376, a: 1}
+    - Key: 622
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.620, b: 0.624, a: 1}
+        - {r: 0.467, g: 0.451, b: 0.424, a: 1}
+    - Key: 623
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.620, b: 0.624, a: 1}
+        - {r: 0.502, g: 0.518, b: 0.506, a: 1}
+    - Key: 624
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.620, b: 0.624, a: 1}
+        - {r: 0.502, g: 0.518, b: 0.506, a: 1}
+    - Key: 625
+      Value:
+        Parts:
+        - {r: 0.553, g: 0.565, b: 0.565, a: 1}
+        - {r: 0.431, g: 0.318, b: 0.220, a: 1}
+        - {r: 0.176, g: 0.208, b: 0.220, a: 1}
+    - Key: 626
+      Value:
+        Parts:
+        - {r: 0.184, g: 0.353, b: 0.525, a: 1}
+        - {r: 0.776, g: 0.776, b: 0.753, a: 1}
+        - {r: 0.235, g: 0.247, b: 0.247, a: 1}
+    - Key: 720
+      Value:
+        Parts:
+        - {r: 0.212, g: 0.231, b: 0.278, a: 1}
+        - {r: 0.475, g: 0.490, b: 0.533, a: 1}
+        - {r: 0.275, g: 0.294, b: 0.369, a: 1}
+    - Key: 627
+      Value:
+        Parts:
+        - {r: 0.467, g: 0.451, b: 0.424, a: 1}
+        - {r: 0.400, g: 0.388, b: 0.365, a: 1}
+    - Key: 628
+      Value:
+        Parts:
+        - {r: 0.659, g: 0.404, b: 0.184, a: 1}
+        - {r: 0.725, g: 0.725, b: 0.702, a: 1}
+    - Key: 629
+      Value:
+        Parts:
+        - {r: 0.659, g: 0.404, b: 0.184, a: 1}
+    - Key: 630
+      Value:
+        Parts:
+        - {r: 0.478, g: 0.337, b: 0.200, a: 1}
+        - {r: 0.337, g: 0.243, b: 0.141, a: 1}
+    - Key: 631
+      Value:
+        Parts:
+        - {r: 0.400, g: 0.282, b: 0.169, a: 1}
+        - {r: 0.282, g: 0.204, b: 0.118, a: 1}
+        - {r: 0.471, g: 0.333, b: 0.204, a: 1}
+    - Key: 632
+      Value:
+        Parts:
+        - {r: 0.455, g: 0.322, b: 0.188, a: 1}
+        - {r: 0.322, g: 0.231, b: 0.133, a: 1}
+    - Key: 633
+      Value:
+        Parts:
+        - {r: 0.439, g: 0.310, b: 0.184, a: 1}
+        - {r: 0.322, g: 0.231, b: 0.133, a: 1}
+    - Key: 634
+      Value:
+        Parts:
+        - {r: 0.455, g: 0.322, b: 0.188, a: 1}
+        - {r: 0.322, g: 0.231, b: 0.133, a: 1}
+        - {r: 0.537, g: 0.380, b: 0.231, a: 1}
+    - Key: 700
+      Value:
+        Parts:
+        - {r: 0.580, g: 0.596, b: 0.580, a: 1}
+        - {r: 0.365, g: 0.482, b: 0.604, a: 1}
+    - Key: 701
+      Value:
+        Parts:
+        - {r: 0.690, g: 0.561, b: 0.247, a: 1}
+        - {r: 0.780, g: 0.635, b: 0.278, a: 1}
+        - {r: 0.290, g: 0.235, b: 0.102, a: 1}
+    - Key: 702
+      Value:
+        Parts:
+        - {r: 0.604, g: 0.604, b: 0.580, a: 1}
+        - {r: 0.706, g: 0.725, b: 0.706, a: 1}
+    - Key: 703
+      Value:
+        Parts:
+        - {r: 0.475, g: 0.490, b: 0.533, a: 1}
+        - {r: 0.373, g: 0.404, b: 0.439, a: 1}
+        - {r: 0.220, g: 0.251, b: 0.267, a: 1}
+    - Key: 704
+      Value:
+        Parts:
+        - {r: 0.541, g: 0.565, b: 0.576, a: 1}
+        - {r: 0.184, g: 0.204, b: 0.220, a: 1}
+        - {r: 0.353, g: 0.376, b: 0.392, a: 1}
+    - Key: 705
+      Value:
+        Parts:
+        - {r: 0.357, g: 0.416, b: 0.369, a: 1}
+        - {r: 0.294, g: 0.341, b: 0.302, a: 1}
+    - Key: 706
+      Value:
+        Parts:
+        - {r: 0.267, g: 0.376, b: 0.498, a: 1}
+    - Key: 707
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.353, b: 0.376, a: 1}
+        - {r: 0.302, g: 0.439, b: 0.373, a: 1}
+    - Key: 800
+      Value:
+        Parts:
+        - {r: 0.420, g: 0.302, b: 0.263, a: 1}
+        - {r: 0.345, g: 0.247, b: 0.216, a: 1}
+    - Key: 801
+      Value:
+        Parts:
+        - {r: 0.541, g: 0.467, b: 0.396, a: 1}
+        - {r: 0.369, g: 0.325, b: 0.282, a: 1}
+    - Key: 802
+      Value:
+        Parts:
+        - {r: 0.380, g: 0.400, b: 0.424, a: 1}
+    - Key: 803
+      Value:
+        Parts:
+        - {r: 0.337, g: 0.353, b: 0.376, a: 1}
+    - Key: 804
+      Value:
+        Parts:
+        - {r: 0.153, g: 0.196, b: 0.224, a: 1}
+    - Key: 805
+      Value:
+        Parts:
+        - {r: 0.384, g: 0.376, b: 0.357, a: 1}
+        - {r: 0.522, g: 0.471, b: 0.424, a: 1}
+    - Key: 807
+      Value:
+        Parts:
+        - {r: 0.549, g: 0.447, b: 0.353, a: 1}
+        - {r: 0.627, g: 0.529, b: 0.404, a: 1}
+        - {r: 0.463, g: 0.369, b: 0.282, a: 1}
+    - Key: 808
+      Value:
+        Parts:
+        - {r: 0.463, g: 0.369, b: 0.282, a: 1}
+        - {r: 0.573, g: 0.459, b: 0.263, a: 1}
+    - Key: 809
+      Value:
+        Parts:
+        - {r: 0.478, g: 0.247, b: 0.212, a: 1}
+        - {r: 0.682, g: 0.541, b: 0.329, a: 1}
+    - Key: 806
+      Value:
+        Parts:
+        - {r: 0.561, g: 0.573, b: 0.584, a: 1}
+        - {r: 0.706, g: 0.710, b: 0.706, a: 1}

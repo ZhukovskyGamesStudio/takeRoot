@@ -35,7 +35,7 @@ namespace LevelGeneration {
 
         private void AddCommon(BasementFrame frame, int section) {
             AddRoom(RoomType.Stairwell, frame.At(1, 20, 11, 11));
-            Plan.Stairs.Add(ApartmentSection.CreateFlight(frame.At(3, 25, StairsPlan.Width, StairsPlan.Depth).position, -1));
+            Plan.Stairs.Add(ApartmentSection.CreateStairs(frame.At(1, EndOnApartmentSection.StairsY, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth), House.Entrances == Side.East));
             // Перед лестницей, но не вплотную к узлу ввода: оборудование закрыло бы проём
             AddArch(frame.At(12, 22, 1, ArchWidth));
             AddRoom(RoomType.BasementPassage, frame.At(13, 20, 6, 11));
@@ -51,10 +51,11 @@ namespace LevelGeneration {
         private void AddInlets(BasementFrame frame) {
             AddRoom(RoomType.BasementUtility, frame.At(1, 10, Width, 9));
             AddDoor(frame.At(17, 19, DoorWidth, 1));
+            // Дверь склада — в углу, который не занят лестницей
             AddRoom(RoomType.BasementSwitchroom, frame.At(10, 32, 9, 8));
             AddDoor(frame.At(13, 31, DoorWidth, 1));
             AddRoom(RoomType.BasementStorage, frame.At(1, 32, 8, 8));
-            AddDoor(frame.At(2, 31, DoorWidth, 1));
+            AddDoor(frame.At(7, 31, DoorWidth, 1));
         }
 
         // Поперечный ряд: коридорчик от прохода и кладовые за ним либо одно помещение
