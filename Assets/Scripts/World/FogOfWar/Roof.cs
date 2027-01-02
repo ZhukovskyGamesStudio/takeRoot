@@ -20,6 +20,9 @@ public class Roof : MonoBehaviour {
     // Насколько видна часть дома, нарисованная поверх земли за ним, когда смотрят на эту землю
     private const float GhostAlpha = 0.22f;
 
+    // На столько клеток растянут переход от прозрачного к целому
+    private const int GhostEdge = 4;
+
     // Чуть ближе к камере, чем передняя стена и всё, что на ней висит
     private const float SortingShift = 0.4f, DepthShift = 0.001f;
 
@@ -107,6 +110,9 @@ public class Roof : MonoBehaviour {
     // Клетки за домом, над которыми он просвечивает
     private readonly HashSet<Vector2Int> _seeThrough = new();
 
+    // Насколько клетка прозрачна: у неразведанной земли почти нет, дальше полностью
+    private readonly Dictionary<Vector2Int, float> _clearness = new();
+
     public void Init(RectInt house, int lift = 0) {
         House = house;
         _lift = lift;
@@ -183,12 +189,47 @@ public class Roof : MonoBehaviour {
             return;
         }
 
+        List<Vector2Int> added = new();
         foreach (Vector2Int cell in LandBehind.allPositionsWithin) {
             if (explored.Contains(cell) && _seeThrough.Add(cell)) {
-                _isChanging = true;
+                added.Add(cell);
             }
         }
+
+        if (added.Count > 0) {
+            _isChanging = true;
+            SoftenEdge(added);
+        }
     }
+
+    private void SoftenEdge(List<Vector2Int> added) {
+        HashSet<Vector2Int> changed = new();
+        foreach (Vector2Int cell in added) {
+            foreach (Vector2Int near in AroundCell(cell)) {
+                if (_seeThrough.Contains(near)) {
+                    changed.Add(near);
+                }
+            }
+        }
+
+        foreach (Vector2Int cell in changed) {
+            _clearness[cell] = GetClearness(cell);
+        }
+    }
+
+    private float GetClearness(Vector2Int cell) {
+        float distance = GhostEdge;
+        foreach (Vector2Int near in AroundCell(cell)) {
+            if (LandBehind.Contains(near) && !_seeThrough.Contains(near)) {
+                distance = Mathf.Min(distance, Vector2Int.Distance(cell, near));
+            }
+        }
+
+        return distance / GhostEdge;
+    }
+
+    private static RectInt.PositionEnumerator AroundCell(Vector2Int cell) =>
+        new RectInt(cell.x - GhostEdge + 1, cell.y - GhostEdge + 1, 2 * GhostEdge - 1, 2 * GhostEdge - 1).allPositionsWithin;
 
     // Когда показан верхний этаж, под ним видно улицу: дом на ней стоит до этого этажа, а выше разобран
     public void Animate(int shownStorey) {
@@ -218,7 +259,7 @@ public class Roof : MonoBehaviour {
         }
 
         foreach ((SpriteRenderer detail, int storey, Vector2Int cell) in _details) {
-            float target = GetTargetAlpha(storey) * (IsGhost && _seeThrough.Contains(cell) ? GetGhostAlpha(detail) : 1f);
+            float target = GetTargetAlpha(storey) * (IsGhost && _clearness.TryGetValue(cell, out float clearness) ? Mathf.Lerp(1f, GetGhostAlpha(detail), clearness) : 1f);
             float alpha = Mathf.MoveTowards(detail.color.a, target, step);
             _isChanging |= !Mathf.Approximately(alpha, target);
             SetAlpha(detail, alpha);
@@ -226,6 +267,7 @@ public class Roof : MonoBehaviour {
 
         if (!IsGhost && !_isChanging && Mathf.Approximately(_ghostAlpha, 1f)) {
             _seeThrough.Clear();
+            _clearness.Clear();
         }
     }
 
@@ -237,15 +279,16 @@ public class Roof : MonoBehaviour {
 
     private void AnimateGhost(float step) {
         _ghostAlpha = Mathf.MoveTowards(_ghostAlpha, TargetGhostAlpha, step);
-        foreach (Vector2Int cell in _seeThrough) {
+        foreach ((Vector2Int cell, float clearness) in _clearness) {
             Vector3Int position = (Vector3Int)cell;
             if (!Tilemap.HasTile(position)) {
                 continue;
             }
 
             Color color = Tilemap.GetColor(position);
-            if (!Mathf.Approximately(color.a, _ghostAlpha)) {
-                color.a = _ghostAlpha;
+            float alpha = Mathf.Lerp(1f, _ghostAlpha, clearness);
+            if (!Mathf.Approximately(color.a, alpha)) {
+                color.a = alpha;
                 Tilemap.SetTileFlags(position, TileFlags.None);
                 Tilemap.SetColor(position, color);
             }
