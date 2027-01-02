@@ -95,7 +95,7 @@ namespace LevelGeneration {
 
         // Место на пустом газоне, к которому есть подход. Дорожку к нему прокладывает сразу
         private RectInt? FindGround(Vector2Int size, int toWindows, bool isPaved) {
-            const int step = 3, toHouse = 80, apart = 70, toWall = 6, tries = 20, besideGround = 8, open = 20;
+            const int step = 3, toHouse = 80, apart = 70, toWall = 12, tries = 20, besideGround = 8, open = 20;
             List<RectInt> drawn = _plan.Houses.Select(h => new RectInt(h.Drawn.xMin - toWall, h.Drawn.yMin - toWindows, h.Drawn.width + 2 * toWall, h.Drawn.height + toWindows + 4)).ToList();
             List<RectInt> places = new();
             for (int x = _plan.Area.xMin + step; x + size.x < _plan.Area.xMax; x += step) {
@@ -121,8 +121,8 @@ namespace LevelGeneration {
 
         // Дорожка от подъезда, улицы или другой дорожки
         private bool TryAddApproach(RectInt place, bool isPaved = true) {
-            const int nearest = 6, toField = 7;
-            List<Vector2> starts = _houses.SelectMany(GetDoorsteps).Concat(_houses.SelectMany(GetStreetEnds)).Concat(_plan.Trails.Where(t => t.IsPaved).Select(t => CityCurve.GetPoint(t.Points, CityCurve.GetLength(t.Points) / 2f).point)).Distinct().ToList();
+            const int nearest = 24, toField = 7;
+            List<Vector2> starts = _houses.SelectMany(GetDoorsteps).Concat(_houses.SelectMany(h => GetStreetEnds(h.Area.center))).Concat(GetStreetEnds(place.center)).Concat(_plan.Trails.Where(t => t.IsPaved).Select(t => CityCurve.GetPoint(t.Points, CityCurve.GetLength(t.Points) / 2f).point)).Distinct().ToList();
             List<Vector2> way = starts.OrderBy(d => (d - GetNearestEdge(place, d)).sqrMagnitude).Take(nearest).Select(d => FindWay(d, GetNearestEdge(place, d))).FirstOrDefault(w => w != null);
             if (way == null) {
                 return false;
@@ -395,7 +395,7 @@ namespace LevelGeneration {
         private void AddMainTrail(PlacedHouse house) {
             const float minLength = 30f, maxLength = 160f, minSlope = 0.25f, apart = 14f;
             List<Vector2> doors = GetDoorsteps(house).ToList();
-            List<(Vector2 point, Vector2? exit)> targets = GetTargets(house).Concat(GetStreetEnds(house)).Select(t => (t, (Vector2?)null)).Concat(GetPassages(house).Select(p => (p.corner, (Vector2?)p.exit))).ToList();
+            List<(Vector2 point, Vector2? exit)> targets = GetTargets(house).Concat(GetStreetEnds(house.Area.center)).Select(t => (t, (Vector2?)null)).Concat(GetPassages(house).Select(p => (p.corner, (Vector2?)p.exit))).ToList();
             foreach ((Vector2 door, (Vector2 target, Vector2? exit)) in doors.SelectMany(d => targets.Select(t => (d, t))).Where(p => (p.d - p.t.point).magnitude is > minLength and < maxLength).OrderBy(p => (p.d - p.t.point).magnitude * _random.Range(0.6f, 1.4f))) {
                 Vector2 way = (target - door).normalized, middle = (door + target) / 2f;
                 bool isDiagonal = Mathf.Min(Mathf.Abs(way.x), Mathf.Abs(way.y)) > minSlope;
@@ -515,13 +515,13 @@ namespace LevelGeneration {
         }
 
         // Места, где со двора выходят на тротуар
-        private IEnumerable<Vector2> GetStreetEnds(PlacedHouse house) {
+        private IEnumerable<Vector2> GetStreetEnds(Vector2 center) {
             const float step = 9f, reach = 110f;
             foreach (RoadLine road in _plan.Roads.Where(r => r.IsStreet)) {
                 float length = CityCurve.GetLength(road.Points);
                 for (float along = step; along < length; along += step) {
                     (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, along);
-                    Vector2 toHouse = house.Area.center - point, aside = Vector2.Perpendicular(direction);
+                    Vector2 toHouse = center - point, aside = Vector2.Perpendicular(direction);
                     Vector2 end = point + aside * (Mathf.Sign(Vector2.Dot(aside, toHouse)) * (road.Reach - 1f));
                     if (toHouse.magnitude < reach && _plan.Area.Contains(Vector2Int.RoundToInt(end))) {
                         yield return end;

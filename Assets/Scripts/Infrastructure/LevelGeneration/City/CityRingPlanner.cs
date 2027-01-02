@@ -9,11 +9,15 @@ namespace LevelGeneration {
 
         // От стены до середины проезда: отмостка, полоса газона и половина асфальта
         private const int Nearest = 6, Farthest = 14, Step = 2;
+        private const int Half = 3;
         private const float ToWall = 4.9f, MaxExit = 75f;
 
         private readonly CityPlan _plan;
         private readonly CityRegion _region;
         private readonly CityRoadFinder _finder;
+
+        // Земля, которую закрывает нарисованный на ней верх дома
+        private List<RectInt> _covered;
 
         public CityRingPlanner(CityPlan plan, CityRegion region, CityRoadFinder finder) {
             _plan = plan;
@@ -23,6 +27,7 @@ namespace LevelGeneration {
 
         public void AddAll() {
             List<CityBuilding> houses = _plan.Buildings.Where(b => CityCells.IsApartments(b) && _plan.Ground.GetRegion(b.Area.center) == _region.Id).OrderBy(b => b.Area.y).ThenBy(b => b.Area.x).ToList();
+            _covered = houses.Select(h => new RectInt(h.Area.xMin - Half, h.Area.yMax, h.Area.width + 2 * Half, CityCells.GetOverhang(h.Storeys))).ToList();
             // Сначала там, где проезд сразу выйдет на дорогу с обеих сторон, потом с поворотом, и только потом тупики
             foreach (bool isThrough in new[] { true, false }) {
                 foreach (CityBuilding house in houses) {
@@ -78,7 +83,7 @@ namespace LevelGeneration {
             // За домом места до стены достаточно уже у края рисунка
             for (int away = side == Side.North ? Step : Nearest; away <= Farthest; away += Step) {
                 Vector2 first = from + outside * away, last = to + outside * away;
-                if (!_finder.IsPassable(first, last, ToWall)) {
+                if (!_finder.IsPassable(first, last, ToWall) || IsCovered(first, last)) {
                     continue;
                 }
 
@@ -119,7 +124,7 @@ namespace LevelGeneration {
         // Прямо до дороги, а если не выйти, то за угол дома
         private List<Vector2> FindEnd(Vector2 end, Vector2 along, Vector2 outside, List<Vector2> own, bool isStraight) {
             const int minTurn = 6, maxTurn = 18, step = 4;
-            if (_finder.FindRoad(end, along, own, MaxExit, null, ToWall) is { } found && IsGoodExit(found)) {
+            if (_finder.FindRoad(end, along, own, MaxExit, null, ToWall) is { } found && IsGoodExit(found) && !IsCovered(end, found)) {
                 return new List<Vector2> { found };
             }
 
@@ -129,18 +134,24 @@ namespace LevelGeneration {
 
             for (int ahead = minTurn; ahead <= maxTurn; ahead += step) {
                 Vector2 corner = end + along * ahead;
-                if (!_finder.IsPassable(end, corner, ToWall)) {
+                if (!_finder.IsPassable(end, corner, ToWall) || IsCovered(end, corner)) {
                     return null;
                 }
 
                 foreach (Vector2 turn in new[] { -outside, outside }) {
-                    if (_finder.FindRoad(corner, turn, own, MaxExit, null, ToWall) is { } exit && IsGoodExit(exit)) {
+                    if (_finder.FindRoad(corner, turn, own, MaxExit, null, ToWall) is { } exit && IsGoodExit(exit) && !IsCovered(corner, exit)) {
                         return new List<Vector2> { corner, exit };
                     }
                 }
             }
 
             return null;
+        }
+
+        // Проезд уходил бы под крышу чужого дома, как в тоннель
+        private bool IsCovered(Vector2 from, Vector2 to) {
+            const int most = 2;
+            return Enumerable.Range(0, Mathf.CeilToInt((to - from).magnitude)).Select(i => Vector2Int.FloorToInt(Vector2.MoveTowards(from, to, i))).Count(c => _covered.Any(r => r.Contains(c))) > most;
         }
 
         // С улицы на улицу у самого перекрёстка не сворачивают, а проезды сходятся как угодно

@@ -155,6 +155,7 @@ namespace LevelGeneration {
                 const int atWall = 7;
                 left += IsAtRoad(left - 1) ? ToTurn : atWall;
                 right -= IsAtRoad(right) ? ToTurn : atWall;
+                bool isNext = false;
                 while (right - left >= MinPlaces * pitch) {
                     int count = Mathf.Min((right - left) / pitch, MaxPlaces), length = count * pitch;
                     // Последний ряд не остаётся огрызком
@@ -164,14 +165,15 @@ namespace LevelGeneration {
                         length = count * pitch;
                     }
 
-                    AddRow(left, count);
+                    AddRow(left, count, isNext);
+                    isNext = true;
                     left += length + Island;
                 }
             }
 
             bool IsAtRoad(int at) => at <= start || at >= end || Enumerable.Range(near, far - near + 1).Select(a => GetCell(at, a)).Any(c => !_plan.Area.Contains(c) || _plan.RoadCells.Contains(c));
 
-            void AddRow(int left, int count) {
+            void AddRow(int left, int count, bool isNext) {
                 int length = count * pitch;
                 float shift = half + depth / 2f - 0.5f, center = middle + side * shift;
                 RoadLine pocket = new() { Width = depth, IsPocket = true, IsDrive = true, Name = drive.Name, Points = isAcross ? new List<Vector2> { new(left, center), new(left + length, center) } : new List<Vector2> { new(center, left), new(center, left + length) } };
@@ -199,6 +201,12 @@ namespace LevelGeneration {
                     _plan.AddTrail(way, CommonGroundPlanner.FootwayHalfWidth, true);
                     _plan.Trails[^1].IsAtKerb = true;
                     _walks.Add(_plan.Trails[^1]);
+                    if (isNext) {
+                        // За островком между рядами тротуар не прерывается
+                        _plan.AddTrail(new[] { left - Island, left }.Select(a => isAcross ? new Vector2(a, middle + side * back) : new Vector2(middle + side * back, a)).ToList(), CommonGroundPlanner.FootwayHalfWidth, true);
+                        _plan.Trails[^1].IsAtKerb = true;
+                        _walks.Add(_plan.Trails[^1]);
+                    }
                 }
             }
         }
@@ -222,8 +230,11 @@ namespace LevelGeneration {
                 }
             }
 
-            return !_plan.Roads.Any(r => r != street && !r.IsPocket && CityCurve.IsNear(r.Points, middle, r.Width / 2f + toCrossing)) && IsNearHouses(middle);
+            return !_plan.Roads.Any(r => r != street && (!r.IsPocket || IsLotEntry(r)) && CityCurve.IsNear(r.Points, middle, r.Width / 2f + toCrossing)) && IsNearHouses(middle);
         }
+
+        // Въезд на стоянку той же ширины, что и проезд, а карманы уже или шире его
+        private static bool IsLotEntry(RoadLine road) => road.IsPocket && Mathf.Approximately(road.Width, CourtyardPlanner.DriveWidth);
 
         // Сколько земли у бордюра можно занять машинами. В центре карман врезан в широкий тротуар
         private static float GetVerge(RoadLine street) => street.IsCentral ? CarBay : street.Lawn;

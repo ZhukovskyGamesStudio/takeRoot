@@ -84,6 +84,9 @@ namespace LevelGeneration {
             const float meeting = 1.5f, maxShift = 8f;
             // Через большой перекрёсток переходят с обеих сторон, а у дворового хватает одного перехода
             float apart = road.HasMarking && other.HasMarking ? 2f * Width : Apart;
+            // Две улицы вышли почти напротив друг друга: между ними хватает одного перехода
+            const float betweenCrossings = 26f;
+            List<float> others = new(places);
             float target = other.Width / 2f + other.Lawn + other.Sidewalk / 2f, length = CityCurve.GetLength(road.Points);
             CityWalk walk = new(road.Points);
             Vector2[] samples = Enumerable.Range(0, Mathf.FloorToInt(length / Step) + 1).Select(i => walk.GetPoint(i * Step).point).ToArray();
@@ -103,7 +106,7 @@ namespace LevelGeneration {
                 // Напротив выходит чужой проезд: переход чуть дальше от перекрёстка
                 for (float shift = 0f; shift <= maxShift; shift++) {
                     float along = i * Step + (isLeaving ? shift : -shift);
-                    if (along > 0f && along < length && places.All(p => Mathf.Abs(p - along) > apart) && !(IsNarrow(road) && IsNearOther(road, along)) && TryAdd(road, along)) {
+                    if (along > 0f && along < length && places.All(p => Mathf.Abs(p - along) > apart) && others.All(p => Mathf.Abs(p - along) > betweenCrossings) && !(IsNarrow(road) && IsNearOther(road, along)) && TryAdd(road, along)) {
                         places.Add(along);
                         break;
                     }

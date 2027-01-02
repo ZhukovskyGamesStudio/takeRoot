@@ -107,7 +107,9 @@ namespace LevelGeneration {
             bool isTown = last == null ? _random.Chance(0.5f) : last == FurnitureType.Climber;
             foreach (Vector2Int size in new[] { BigPlayground, SmallPlayground }) {
                 bool isBeside = true;
-                if (FindPlayground(house, size) is not { } place || _plan.Playgrounds.Any(p => (p.center - place.center).magnitude < sharedDistance)) {
+                // Перед частным домом свой участок
+                RectInt? front = house.Plan.IsPrivate ? null : FindPlayground(house, size);
+                if (front is not { } place || _plan.Playgrounds.Any(p => (p.center - place.center).magnitude < sharedDistance)) {
                     // Перед самим домом тесно: сгодится газон сбоку или позади
                     if (size != SmallPlayground || FindNearbyPlayground(house, size) is not { } nearby || _plan.Playgrounds.Any(p => (p.center - nearby.center).magnitude < sharedDistance)) {
                         continue;
@@ -252,7 +254,7 @@ namespace LevelGeneration {
         }
 
         private RectInt? FindNearbyPlayground(PlacedHouse house, Vector2Int size) {
-            const int step = 3, farthest = 90, toWall = 4;
+            const int step = 3, farthest = 90, toWall = 10;
             const float toStreet = 5f;
             RectInt area = _plan.Area;
             _court = default;
@@ -265,7 +267,9 @@ namespace LevelGeneration {
 
             foreach (RectInt place in places.OrderBy(p => (p.center - house.Area.center).sqrMagnitude)) {
                 RectInt wide = new(place.position - Vector2Int.one * toWall, place.size + Vector2Int.one * (2 * toWall));
-                if (!_plan.Houses.Any(h => h.Drawn.Overlaps(wide)) && IsPlaygroundFree(place, toStreet)) {
+                // Через улицу дети играть не ходят
+                bool isAcross = Enumerable.Range(1, 9).Select(i => Vector2.Lerp(house.Area.center, place.center, i / 10f)).Any(p => _plan.Roads.Any(r => r.IsStreet && CityCurve.IsNear(r.Points, p, r.Width)));
+                if ((!isAcross || house.Plan.IsPrivate) && !_plan.Houses.Any(h => h.Drawn.Overlaps(wide)) && IsPlaygroundFree(place, toStreet)) {
                     return place;
                 }
             }
@@ -298,7 +302,10 @@ namespace LevelGeneration {
                 return false;
             }
 
-            return isInside && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide) && !_plan.IsNearTrail(GetSurface(area));
+            // Под окнами жилого дома не шумят
+            const int toWindows = 10;
+            RectInt quiet = new(area.position - Vector2Int.one * toWindows, area.size + Vector2Int.one * (2 * toWindows));
+            return isInside && !_plan.Houses.Any(h => h.Plan.IsApartments && h.Area.Overlaps(quiet)) && !_plan.Houses.Any(h => h.Plot.Overlaps(wide) || h.Drawn.Overlaps(wide)) && !_plan.IsNearRoad(GetSurface(area)) && _plan.IsFree(wide) && !_plan.IsNearTrail(GetSurface(area));
         }
 
         private bool IsClear(RectInt area) {

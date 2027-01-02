@@ -1122,12 +1122,11 @@ namespace LevelGeneration {
         private void ArrangeRisers() {
             const int near = 48;
             List<Riser> risers = new();
+            // Стояк у трубы один: если в потолок уходят оба конца, разводится первый
             foreach (Path path in _paths) {
                 if (path.Points.Count > 1 && path.Start == PipeEnd.Ceiling && GetAxis(path.Points[0], path.Points[1]) == PipeAxis.Up) {
                     risers.Add(new Riser { Path = path });
-                }
-
-                if (path.Points.Count > 1 && path.End == PipeEnd.Ceiling && GetAxis(path.Points[^1], path.Points[^2]) == PipeAxis.Up) {
+                } else if (path.Points.Count > 1 && path.End == PipeEnd.Ceiling && GetAxis(path.Points[^1], path.Points[^2]) == PipeAxis.Up) {
                     Reverse(path);
                     risers.Add(new Riser { Path = path });
                 }
