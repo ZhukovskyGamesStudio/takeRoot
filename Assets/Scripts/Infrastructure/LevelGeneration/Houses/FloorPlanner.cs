@@ -45,8 +45,8 @@ namespace LevelGeneration {
 
         private static readonly Dictionary<Taste, FloorType[]> Kitchens = new() {
             { Taste.Dated, new[] { FloorType.LinoTile, FloorType.LinoNineties, FloorType.LinoParquet, FloorType.MetlakhBrown } },
-            { Taste.Ordinary, new[] { FloorType.LinoTile, FloorType.LinoNineties, FloorType.LinoOak, FloorType.TileTerracotta, FloorType.TileSand } },
-            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.TileTerracotta, FloorType.LinoOak } }
+            { Taste.Ordinary, new[] { FloorType.LinoTile, FloorType.LinoNineties, FloorType.LinoOak, FloorType.LinoParquet, FloorType.TileTerracotta, FloorType.TileSand, FloorType.MetlakhBrown } },
+            { Taste.Renovated, new[] { FloorType.TileSand, FloorType.TileGraphite, FloorType.TileTerracotta, FloorType.LinoOak, FloorType.PlanksWalnut } }
         };
 
         private static readonly Dictionary<Taste, FloorType[]> Halls = new() {
@@ -62,7 +62,7 @@ namespace LevelGeneration {
         private static readonly FloorType[] PrivateHalls = { FloorType.TileTerracotta, FloorType.TileTerracotta, FloorType.BoardsBrown, FloorType.BoardsOchre, FloorType.LinoNineties, FloorType.LinoParquet, FloorType.LinoTile };
 
         private static readonly Dictionary<Taste, FloorType[]> Bathrooms = new() {
-            { Taste.Dated, new[] { FloorType.MetlakhBrown, FloorType.MetlakhBrown, FloorType.Metlakh, FloorType.TileBlue } },
+            { Taste.Dated, new[] { FloorType.MetlakhBrown, FloorType.Metlakh, FloorType.TileBlue, FloorType.TileTerracotta } },
             { Taste.Ordinary, new[] { FloorType.TileBlue, FloorType.TileWhite, FloorType.TileSand, FloorType.MetlakhBrown } },
             { Taste.Renovated, new[] { FloorType.TileWhite, FloorType.TileGraphite, FloorType.TileSand } }
         };
