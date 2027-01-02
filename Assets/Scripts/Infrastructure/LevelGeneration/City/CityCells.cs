@@ -98,8 +98,15 @@ namespace LevelGeneration {
                 houses[cell] = houses.GetValueOrDefault(cell) + count + (whole.Contains(cell) || count > 1 ? MinHouses : 0);
             }
 
-            return houses.Where(h => h.Value >= MinHouses && !closed.Contains(h.Key) && city.Ground.IsBuildable(GetArea(h.Key)))
+            return houses.Where(h => h.Value >= MinHouses && !closed.Contains(h.Key) && city.Ground.IsBuildable(GetArea(h.Key)) && IsSettled(h.Key))
                 .ToDictionary(h => h.Key, h => apartments.ContainsKey(h.Key) && h.Value > MinHouses ? h.Value - MinHouses : h.Value);
+
+            // Где домов много, хоть один да встанет, а единственный на всю клетку проверяем
+            bool IsSettled(Vector2Int cell) {
+                const int surely = 3;
+                int withEntrances = apartments.GetValueOrDefault(cell);
+                return withEntrances is 0 or >= surely || houses[cell] > withEntrances + MinHouses || DistrictGenerator.HasApartments(city, cell);
+            }
         }
 
         private static bool IsSmallCut(CityBuilding building, Vector2Int cell) {

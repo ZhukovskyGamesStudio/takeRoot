@@ -301,6 +301,7 @@ namespace LevelGeneration {
             int flank = size.Depth + size.CornerGap, westFlank = hasWest && !isUnder ? flank : 0, eastFlank = hasEast && !isUnder ? flank : 0;
             // Лишняя ширина двору не нужна: торцы в ряду стоят почти вплотную
             (int length, int count) = FitRow(place.width - westFlank - eastFlank, size);
+            int built = _houses.Count;
             if (count > 0) {
                 int spare = place.width - westFlank - eastFlank - count * length - (count - 1) * _gap;
                 RectInt first = new(place.xMin, place.yMin, place.width - spare, place.height), second = new(place.xMin + spare, place.yMin, first.width, place.height);
@@ -308,7 +309,7 @@ namespace LevelGeneration {
                 AddHouses(place.xMin + westFlank, north, length, count, _gap, size, false);
             }
 
-            int sideTop = isUnder ? below : place.yMax;
+            int front = GetFront(built, north), sideTop = isUnder ? below : place.yMax;
             hasWest &= !IsAtEdge(place.xMin) && !IsCrowded(new RectInt(place.xMin, place.yMin, size.Depth, sideTop - place.yMin), side.Storeys);
             hasEast &= !IsAtEdge(place.xMax - size.Depth) && !IsCrowded(new RectInt(place.xMax - size.Depth, place.yMin, size.Depth, sideTop - place.yMin), side.Storeys);
             int CountAtEdge(RectInt court) => (hasWest && IsAtEdge(court.xMin) ? 1 : 0) + (hasEast && IsAtEdge(court.xMax - size.Depth) ? 1 : 0);
@@ -322,15 +323,19 @@ namespace LevelGeneration {
             }
 
             int left = place.xMin + (hasWest ? size.Depth + ExitGap : 0), right = place.xMax - (hasEast ? size.Depth + ExitGap : 0);
+            built = _houses.Count;
             bool isSouthBuilt = hasSouth && AddRow(left, right, place.yMin, size, true);
             if (isSouthBuilt) {
-                TryConnectRow(new RectInt(left, place.yMin, right - left, size.Depth));
+                TryConnectRow(new RectInt(left, GetFront(built, place.yMin), right - left, size.Depth));
             }
 
-            float y = north - DriveDistance, west = place.xMin + size.Depth / 2f + SideDriveDistance, east = place.xMax - size.Depth / 2f - SideDriveDistance;
+            float y = front - DriveDistance, west = place.xMin + size.Depth / 2f + SideDriveDistance, east = place.xMax - size.Depth / 2f - SideDriveDistance;
             AddDrive(hasWest ? west : null, hasEast ? east : null, y, place, size);
             Take(place, size.Overhang);
         }
+
+        // Дома у границы клетки уже отошли от неё, и проезд у подъездов прокладывают от их настоящих стен
+        private int GetFront(int firstBuilt, int planned) => _houses.Skip(firstBuilt).Select(h => h.Area.yMin).DefaultIfEmpty(planned).Min();
 
         // Дома одной длины в одну линию, крайние стоят на углах
         private bool AddRow(int from, int to, int y, CourtSize size, bool isAtStreet) {
