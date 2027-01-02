@@ -50,12 +50,28 @@ def porch(side):
     s = Side(side, PORCH_W, 134, ground)
     flat = PORCH_W - 1 - TREAD
     s.box(0, flat, 0, 20, 0, PORCH_D, CONCRETE_TONES, 0, concrete_marks(rnd, *s.x(0, flat), 0, PORCH_D))
-    s.box(flat, PORCH_W - 1, 0, 10, 0, PORCH_D, CONCRETE_TONES, -0.2, concrete_marks(rnd, *s.x(flat, PORCH_W - 1), 0, PORCH_D))
+    s.box(flat, PORCH_W - 1, 0, 10, 0, PORCH_D, CONCRETE_TONES, -1, concrete_marks(rnd, *s.x(flat, PORCH_W - 1), 0, PORCH_D))
+    # Решётка для грязи у порога, утоплена в бетон
+    low, high = PORCH_D / 2 - 22, PORCH_D / 2 + 22
+    s.box(5, 27, 20, 20.4, low, high, ("2b2a2c",) * 6, seam=False)
+    for i in range(3):
+        s.box(8 + i * 6.5, 11 + i * 6.5, 20.4, 20.8, low + 2, high - 2, IRON_TONES, 0, seam=False)
     s.save(f"porch_side_{side}", back=PORCH_D + 6)
+    if side == "west":
+        # Тень под площадкой справа от неё видна сама, а слева ступень у подступенка надо притемнить
+        path = f"{YARD}porch_side_{side}.png"
+        im = Image.open(path).convert("RGBA")
+        for y in range(ground - 10 - round(DEPTH * PORCH_D) + 1, ground - 10):
+            for x in range(TREAD - 3, TREAD):
+                r, g, b, a = im.getpixel((x, y))
+                im.putpixel((x, y), (r * 5 // 6, g * 5 // 6, b * 5 // 6, a))
+        im.save(path)
 
 
 # Плита 140 см от стены и 240 см вдоль неё, на двух трубах у дальнего от стены края
 CANOPY_W, CANOPY_D, CANOPY_H, SLAB = 96, 152, 118, 9
+HOUSE_SHADE = 16
+YARD = "Assets/Sprites/Generated/Yard/"
 
 
 def canopy(side):
@@ -64,11 +80,29 @@ def canopy(side):
     s = Side(side, CANOPY_W, height, ground)
     reach = CANOPY_W - 4
     for d in (9, CANOPY_D - 9):
+        s.box(reach - 11, reach - 3, 0, 2, d - 4, d + 4, IRON_TONES)
         s.post(reach - 7, d, 3.2, 0, CANOPY_H, IRON_TONES, 0.4)
     s.box(0, reach, CANOPY_H, CANOPY_H + SLAB, 0, CANOPY_D, CONCRETE_TONES, 0.2, concrete_marks(rnd, *s.x(0, reach), 0, CANOPY_D))
     top = CANOPY_H + SLAB
     s.box(0, reach - 6, top, top + 0.6, 6, CANOPY_D - 6, FELT_TONES, 0, seam=False)
+    s.box(0, reach - 7, top + 0.6, top + 1, 84, 86.4, FELT_TONES, -1, seam=False)
     s.save(f"canopy_side_{side}", back=CANOPY_D + 6, skirt=3)
+    path = f"{YARD}canopy_side_{side}.png"
+    im = Image.open(path).convert("RGBA")
+    # Тень плиты на крыльце под ней, в две ступени
+    front = ground - CANOPY_H
+    for y in range(front, front + 12):
+        for x in range(reach - 3):
+            at = x if side == "east" else CANOPY_W - 1 - x
+            if im.getpixel((at, y))[3] == 0:
+                im.putpixel((at, y), (0, 0, 0, 80 if y < front + 7 else 40))
+    # Справа от дома его тень ложится и на плиту
+    if side == "east":
+        for y in range(front):
+            for x in range(HOUSE_SHADE + (y // 9 * 7 % 3)):
+                r, g, b, a = im.getpixel((x, y))
+                im.putpixel((x, y), (r * 4 // 5, g * 4 // 5, b * 4 // 5, a))
+    im.save(path)
 
 
 # Вход в дальней стене: крыльцо сходит от нас, плита над ним опирается на две трубы
@@ -81,6 +115,15 @@ def porch_behind():
     s.box(0, BEHIND_W - 1, 0, 20, 0, flat, CONCRETE_TONES, 0, concrete_marks(rnd, 0, BEHIND_W - 1, 0, flat))
     s.box(0, BEHIND_W - 1, 0, 10, flat, 96, CONCRETE_TONES, -0.2)
     s.save("porch_behind", back=102)
+    # Ближний край упирается в порог, торца у площадки нет: она продолжается до самого пола подъезда
+    path = YARD + "porch_behind.png"
+    im = Image.open(path).convert("RGBA")
+    edge = im.height - 4 - 20
+    tone = color(CONCRETE_TONES[3])
+    for y in range(edge - 2, im.height):
+        for x in range(BEHIND_W):
+            im.putpixel((x, y), (0, 0, 0, 0) if y >= im.height - 4 else im.getpixel((x, edge - 5)) if x in (0, BEHIND_W - 1) else tone)
+    im.save(path)
 
 
 def canopy_behind():
@@ -123,14 +166,19 @@ def lamp():
     ImageOps.mirror(out).save("Assets/Sprites/Generated/Yard/porch_lamp_side_west.png")
 
 
-def door(name, tones, frame, is_open=False):
-    """Вход справа от дома, слева игра отражает его сама."""
+# Слева от двери стена и пол за ней, справа крыльцо
+DEBRIS_LEFT, DEBRIS_RIGHT = 46, 30
+WOOD_BITS = ("2b211d", "70594f", "8f796c"), ((4, 12, 7, 3), (12, 40, 5, 2), (1, 30, 4, 2), (64, 10, 8, 3), (72, 26, 5, 2), (62, 44, 4, 2))
+GLASS_BITS = ("4d5b5e", "93a5a8", "c3d0d1"), ((5, 9, 3, 2), (12, 18, 4, 3), (3, 34, 3, 2), (15, 44, 2, 2), (63, 8, 4, 3), (71, 20, 3, 2), (66, 38, 3, 2))
+
+
+def door(name, tones, frame, bits=None):
+    """Вход справа от дома, слева игра отражает его сама. bits — от двери остались косяки и обломки на полу."""
     height = DOOR_H + round(DEPTH * DOOR_D) + 2
     s = Side("east", DOOR_W, height, height)
-    # Косяки стоят и у выломанной двери
     for d in (0, DOOR_D - 7):
         s.box(0, 10, 0, DOOR_H, d, d + 7, frame)
-    if is_open:
+    if bits:
         for h in (24, 98):
             s.box(8, 12, h, h + 9, 7, 10, STEEL_TONES)
     else:
@@ -140,6 +188,37 @@ def door(name, tones, frame, is_open=False):
             s.box(9, 12, h, h + 2, 14, 16, STEEL_TONES)
         s.box(11, 13, 54, 76, 14, 16, STEEL_TONES)
     s.save(name, back=DOOR_D + 4, skirt=0)
+    if not bits:
+        return
+    im = Image.open(f"{YARD}{name}.png").convert("RGBA")
+    # Сколы на верхнем торце коробки, где сорвало петли
+    for x, y in ((6, 3), (7, 3), (8, 3), (7, 4), (8, 4), (8, 5), (6, 60), (7, 60), (8, 60), (8, 61)):
+        if im.getpixel((x, y))[3]:
+            im.putpixel((x, y), color(frame[5]))
+    out = Image.new("RGBA", (DEBRIS_LEFT + DOOR_W + DEBRIS_RIGHT, im.height))
+    out.paste(im, (DEBRIS_LEFT, 0))
+    (dark, middle, light), places = bits
+    for x, up, w, h in places:
+        for i in range(w):
+            for j in range(h):
+                # Косой скол: верхний ряд короче
+                if j == h - 1 and i == w - 1:
+                    continue
+                at = x + i, im.height - 1 - up - j
+                out.putpixel(at, color(dark if j == 0 else light if j == h - 1 else middle))
+    out.save(f"{YARD}{name}.png")
+
+
+def mat():
+    """Резиновый коврик за порогом, длинной стороной вдоль стены."""
+    w, h = 24, 52
+    im = Image.new("RGBA", (w, h))
+    for x in range(w):
+        for y in range(h):
+            edge = x in (0, w - 1) or y in (0, h - 1)
+            rim = x in (1, 2, w - 3, w - 2) or y in (1, 2, h - 3, h - 2)
+            im.putpixel((x, y), color("221f1e" if edge else "3d3835" if rim else "2d2927" if y % 4 < 2 else "4a4440"))
+    im.save(YARD + "entrance_mat_side.png")
 
 
 # Те же цвета и слова, что у вывесок анфас в shop.py, и в том же порядке они стоят в конфиге
@@ -148,27 +227,25 @@ SHOPS = (("", "ПРОДУКТЫ", "4d6b58"), ("_market", "МИНИМАРКЕТ",
 CREAM_TONES = "5c564a", "857d6b", "a39a84", "b9b099", "c6bea8", "d2cbb6"
 SHOP_DOOR_TONES = "272d29", "4b5850", "56655c", "5c6b62", "68796f", "7a8c81"
 SHOP_FRAME_TONES = "1f2522", "39443d", "434f48", "4b5850", "56655c", "62736a"
-GLASS_TONES = "20282b", "2b3234", "364346", "434c4e", "566466", "7f9092"
 AWNING_W, AWNING_H, STRIPE = 64, 122, 17
 
 
 def awning(side, name, base):
-    """Матерчатая маркиза: скат от стены. Полосы идут по скату, снизу виден её ближний торец."""
-    depth, slope = STRIPE * 9, 0.3
-    height = AWNING_H + round(DEPTH * depth) + 8
-    s = Side(side, AWNING_W, height, height - 4)
-    reach, k = AWNING_W - 4, tuple(tones(base))
-
-    def sheet(d0, d1):
-        def f(x, h, d):
-            out = x if side == "east" else s.w - x
-            top = AWNING_H - slope * out
-            return np.maximum.reduce([-out, out - reach, h - top, top - 3 - h, d0 - d, d - d1])
-        return f
-    for i in range(9):
-        color_of = k if i % 2 == 0 else CREAM_TONES
-        s.scene.add(sheet(i * STRIPE, (i + 1) * STRIPE), color_of, 0.2, seam=False, line=k[0])
-    s.save(f"shop_awning{name}_{side}", back=depth + 6, skirt=0)
+    """Матерчатая маркиза: скат от стены. Полосы идут по скату, край каждой опускается на точку через каждые четыре."""
+    reach, rows, step, lip = AWNING_W - 4, round(DEPTH * STRIPE * 9), 4, 3
+    height = AWNING_H + rows + 8
+    k, im = tones(base), Image.new("RGBA", (AWNING_W, height))
+    for out in range(reach):
+        bottom = height - 4 - AWNING_H + out // step
+        for up in range(rows):
+            stripe = min(8, up * 9 // rows)
+            paint = k if stripe % 2 == 0 else CREAM_TONES
+            tone = 2 if up < lip else 5 if up == lip else 4
+            if up == 0 or up == rows - 1 or out in (0, reach - 1):
+                tone = 0
+                paint = k
+            im.putpixel((out if side == "east" else AWNING_W - 1 - out, bottom - up), color(paint[tone]))
+    im.save(f"{YARD}shop_awning{name}_{side}.png")
 
 
 def blade(name, text, base):
@@ -194,25 +271,11 @@ def blade(name, text, base):
         c.save(f"shop_blade{name}_{side}")
 
 
-def showcase(side):
-    """Витрина ребром: над стеной выступают отлив, рама и стекло между стойками."""
-    depth, width = 116, 8
-    height = 112 + round(DEPTH * depth) + 2
-    s = Side(side, width, height, height)
-    s.box(0, 6, 22, 27, 0, depth, STEEL_TONES)
-    s.box(0, 3, 27, 104, 4, depth - 4, GLASS_TONES, 0.4, seam=False)
-    s.box(0, 5, 104, 110, 2, depth - 2, SHOP_DOOR_TONES)
-    for d in (2, depth / 2 - 2, depth - 6):
-        s.box(0, 5, 27, 104, d, d + 4, SHOP_DOOR_TONES)
-    s.save(f"showcase_side_{side}", back=depth + 4, skirt=0)
-
-
 if __name__ == "__main__":
     lamp()
     for side in SIDES:
         porch(side)
         canopy(side)
-        showcase(side)
         for shop, _, paint in SHOPS:
             awning(side, shop, paint)
     for shop, words, paint in SHOPS:
@@ -221,6 +284,7 @@ if __name__ == "__main__":
     canopy_behind()
     # Слева от дома игра отражает дверь сама
     door("entrance_door_side", DOOR_TONES, BOX_TONES)
-    door("entrance_frame_side", DOOR_TONES, BOX_TONES, True)
+    door("entrance_frame_side", DOOR_TONES, BOX_TONES, WOOD_BITS)
     door("shop_door_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES)
-    door("shop_frame_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES, True)
+    door("shop_frame_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES, GLASS_BITS)
+    mat()

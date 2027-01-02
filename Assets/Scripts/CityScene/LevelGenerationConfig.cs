@@ -196,6 +196,10 @@ namespace LevelGeneration {
         public Sprite CanopyBehind { get; private set; }
 
         [field: SerializeField]
+        [field: Tooltip("Коврик за порогом бокового входа")]
+        public Sprite SideMat { get; private set; }
+
+        [field: SerializeField]
         public SpriteRenderer ApartmentPorch { get; private set; }
 
         [field: SerializeField]

@@ -24,9 +24,9 @@ namespace Survival {
             view.name = "View";
             view.sprite = frame;
             // Опора у косяка и у полотна бывает разной, совпадать должны рисунки
-            view.transform.position = like.transform.position + like.sprite.bounds.min - frame.bounds.min;
+            view.transform.position = isEdgeOn ? like.transform.position : like.transform.position + like.sprite.bounds.min - frame.bounds.min;
             WallDecor decor = doorway.AddComponent<WallDecor>();
-            decor.Init(Mathf.RoundToInt(frame.bounds.size.x), null, isFromStreet);
+            decor.Init(isEdgeOn ? 1 : Mathf.RoundToInt(frame.bounds.size.x), null, isFromStreet);
             if (isEdgeOn) {
                 // Над боковым проёмом стены нет, срезать нечего
                 decor.CellsBehind = default(RectInt);

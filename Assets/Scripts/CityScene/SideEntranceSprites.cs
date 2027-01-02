@@ -16,10 +16,6 @@ namespace LevelGeneration {
         public Sprite Lamp { get; private set; }
 
         [field: SerializeField]
-        [field: Tooltip("Витрина магазина ребром")]
-        public Sprite Showcase { get; private set; }
-
-        [field: SerializeField]
         [field: Tooltip("Маркизы и вывески-кронштейны, в том же порядке, что и вывески анфас")]
         public List<Sprite> Awnings { get; private set; }
 

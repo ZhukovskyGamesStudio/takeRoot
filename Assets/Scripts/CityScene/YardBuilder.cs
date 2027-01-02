@@ -286,7 +286,7 @@ namespace LevelGeneration {
             }
 
             if (entrance.Outside is Side.West or Side.East) {
-                AddSidePorch(house, entrance, door, power);
+                AddSidePorch(entrance, door, power);
                 AddFacadeNumber(house, entrance);
                 return;
             }
@@ -351,14 +351,22 @@ namespace LevelGeneration {
         }
 
         // Крыльцо сходит вбок от стены, козырёк над ним виден сверху. Фонарь под козырьком, у ближнего к нам косяка
-        private void AddSidePorch(PlacedHouse house, PassagePlan entrance, Vector2Int door, IObservable<bool> power) {
-            const float halfCell = 0.5f, toPorch = 22f / PixelsPerCell, toCanopy = 34f / PixelsPerCell, toAwning = 43f / PixelsPerCell, lampHeight = 76f / PixelsPerCell;
+        private void AddSidePorch(PassagePlan entrance, Vector2Int door, IObservable<bool> power) {
+            const float halfCell = 0.5f, toPorch = 22f / PixelsPerCell, toCanopy = 34f / PixelsPerCell, toAwning = 43f / PixelsPerCell;
+            // Под самой плитой, под маркизой чуть ниже
+            float lampHeight = (entrance.IsToShop ? 84f : 88f) / PixelsPerCell;
             bool isWest = entrance.Outside == Side.West;
             SideEntranceSprites sprites = isWest ? _config.WestEntrance : _config.EastEntrance;
             float wall = door.x + (isWest ? -halfCell : halfCell), bottom = door.y - halfCell;
             SpriteRenderer porch = Object.Instantiate(_config.ApartmentPorch, _root);
             porch.sprite = sprites.Porch;
             porch.transform.position = new Vector3(GetLeft(sprites.Porch), bottom - toPorch);
+
+            // Коврик за порогом: по нему видно, где вход, и в открытом этаже
+            SpriteRenderer mat = Object.Instantiate(_config.ApartmentPorch, _root);
+            mat.sprite = _config.SideMat;
+            float matWidth = mat.sprite.bounds.size.x;
+            mat.transform.position = new Vector3(isWest ? door.x + halfCell : door.x - halfCell - matWidth, bottom + (entrance.Area.height - mat.sprite.bounds.size.y) / 2f);
 
             int shop = _sign % sprites.Awnings.Count;
             WallDecor canopy = Hang(entrance.IsToShop ? sprites.Awnings[shop] : sprites.Canopy, bottom - (entrance.IsToShop ? toAwning : toCanopy));
@@ -370,14 +378,13 @@ namespace LevelGeneration {
                 const float bladeHeight = 227f / PixelsPerCell;
                 Hang(sprites.Blades[shop], bottom + bladeHeight);
                 _sign++;
-                AddSideShowcases(house, entrance, y => Hang(sprites.Showcase, y - halfCell));
             }
 
             WallDecor lamp = AddPorchLamp(door + Vector2Int.down, power);
             // Стекло светится там же, где оно нарисовано
             const float toBody = 4f / PixelsPerCell;
             Transform view = lamp.transform.Find("View");
-            Vector3 hung = new(GetLeft(sprites.Lamp), bottom - 1f + lampHeight), shift = hung + new Vector3(isWest ? 0f : toBody, 0f) - view.position - view.GetComponentInChildren<SpriteRenderer>().sprite.bounds.min;
+            Vector3 hung = new(GetLeft(sprites.Lamp), bottom - 1f + lampHeight), shift = hung + new Vector3(isWest ? 3f / PixelsPerCell : toBody, 0f) - view.position - view.GetComponentInChildren<SpriteRenderer>().sprite.bounds.min;
             lamp.CellsBehind = default(RectInt);
 
             foreach (Transform part in lamp.transform) {
@@ -394,23 +401,6 @@ namespace LevelGeneration {
                 decor.transform.Find("View").position = new Vector3(GetLeft(sprite), y);
                 decor.CellsBehind = default(RectInt);
                 return decor;
-            }
-        }
-
-        // По витрине с каждой стороны от двери, пока хватает стены магазина
-        private static void AddSideShowcases(PlacedHouse house, PassagePlan entrance, Action<float> add) {
-            const float length = 3.6f, toDoor = 2f;
-            RectInt area = entrance.Area;
-            Vector2Int inside = area.position - entrance.Outside.GetDirection();
-            RoomPlan shop = house.Plan.Rooms.Find(r => r.Type == RoomType.Shop && r.Bounds.Contains(inside));
-            if (shop == null) {
-                return;
-            }
-
-            foreach (float y in new[] { area.yMin - toDoor - length, area.yMax + toDoor }) {
-                if (y >= shop.Bounds.yMin && y + length <= shop.Bounds.yMax) {
-                    add(house.Position.y + y);
-                }
             }
         }
 
