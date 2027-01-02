@@ -167,6 +167,11 @@ namespace LevelGeneration {
                 courtyards.AddPlayground(house);
             }
 
+            // В частном секторе площадка одна на всех, на незастроенном участке
+            if (_plan.Houses.Where(h => h.Plan.IsPrivate).OrderBy(h => ((Vector2)h.Area.center - _plan.Area.center).sqrMagnitude).FirstOrDefault() is { } middle && apartments.Count == 0) {
+                courtyards.AddPlayground(middle);
+            }
+
             new CommonGroundPlanner(_random, _plan).PlanAll();
 
             AddAlongRoads(FurnitureType.PowerPole, PoleDistance, 1, r => PowerLinePlanner.HasPoles(_plan, r));
@@ -1034,6 +1039,12 @@ namespace LevelGeneration {
 
         // Не на дорожке, не в палисаднике, не перед баками, киоском или шкафом и не рядом с другим фонарём
         private bool IsClearForLamp(Vector2Int cell) {
+            // Столб стоит на газоне за бордюром, а не посреди стоянки
+            const float kerb = 0.8f;
+            if (_plan.Houses.Any(h => h.Area.Contains(cell)) || _plan.Lots.Any(l => l.Contains(cell)) || _plan.Roads.Any(r => CityCurve.IsNear(r.Points, cell, r.Width / 2f + kerb))) {
+                return false;
+            }
+
             const int apart = 20, toPlants = 2, height = 17, behind = 5;
             const float toWay = 1.3f;
             return !_plan.Trails.Any(t => CityCurve.IsNear(t.Points, cell, t.HalfWidth + toWay)) && !_plan.Objects.Any(o => {

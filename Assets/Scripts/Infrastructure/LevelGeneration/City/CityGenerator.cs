@@ -429,7 +429,7 @@ namespace LevelGeneration {
         // Проезд, которому немного не хватило до соседнего двора, доходит туда, можно чуть наискосок.
         // Впереди пусто: поворачивает к ближайшему проезду сбоку, и двор можно объехать кругом
         private void LeadDrivesOn(CityRoadMap roads) {
-            const float maxLength = 45f, minLength = 14f, ahead = 0.95f, joint = 2.5f, width = 6f, shortestTurn = 7f, maxTurn = 30f, aside = 0.25f;
+            const float maxLength = 45f, minLength = 14f, ahead = 0.985f, joint = 2.5f, width = 6f, shortestTurn = 7f, maxTurn = 30f, aside = 0.25f;
             List<List<Vector2>> near = new();
             foreach (List<Vector2> points in _plan.Drives.Select(d => d.Points).Where(p => CityCurve.GetLength(p) > minLength)) {
                 foreach (bool isStart in new[] { true, false }) {
@@ -461,12 +461,18 @@ namespace LevelGeneration {
             Vector2 aside = Vector2.Perpendicular((to - from).normalized) * wall;
             for (float along = 0f; along < (to - from).magnitude; along++) {
                 Vector2 point = Vector2.MoveTowards(from, to, along);
-                if (_plan.Ground.Has(point, solid) || _plan.Ground.Has(point + aside, solid) || _plan.Ground.Has(point - aside, solid)) {
+                if (IsBehindHouse(point) || _plan.Ground.Has(point, solid) || _plan.Ground.Has(point + aside, solid) || _plan.Ground.Has(point - aside, solid)) {
                     return false;
                 }
             }
 
             return true;
+        }
+
+        // Верх дома нарисован на земле за ним: проезд уходил бы там под крышу, как в тоннель
+        private bool IsBehindHouse(Vector2 point) {
+            const float half = 3f;
+            return _plan.Buildings.Any(b => CityCells.IsApartments(b) && point.x > b.Area.xMin - half && point.x < b.Area.xMax + half && point.y >= b.Area.yMax && point.y < b.Area.yMax + CityCells.GetOverhang(b.Storeys) + 1f);
         }
 
         private bool IsNeeded(Vector2 point, List<Vector2> own, CityRoadMap roads) {

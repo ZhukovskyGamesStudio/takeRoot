@@ -23,7 +23,7 @@ namespace LevelGeneration {
         private const int EntrancesDepth = 9, UtilityFront = 5;
 
         // Клеток между стволами в роще, в ряду вдоль улицы, на участке и на поляне
-        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f, TownStep = 15f;
+        private const float GroveStep = 7f, RowStep = 12f, PlotStep = 13f, OpenStep = 14f, TownStep = 15f, LonelyStep = 24f;
 
         private readonly Random _random;
         private readonly DistrictPlan _plan;
@@ -280,10 +280,13 @@ namespace LevelGeneration {
 
                 float distance = IsSchoolLawn(cell) ? lawnDistance : Mathf.PerlinNoise(noise + cell.x / size, noise + cell.y / size) > (_plan.Groves.Any(g => g.Contains(cell)) ? marked : grove) ? GroveStep : OpenStep;
                 if (!_isWild(cell)) {
-                    distance = Mathf.Max(distance, TownStep);
+                    // Вдоль дорог, дорожек и площадок гуще, посреди газона одиночные деревья: роща в городе бывает только в парке
+                    const int beside = 9;
+                    RectInt around = new(cell.x - beside, cell.y - beside, 2 * beside, 2 * beside);
+                    distance = Mathf.Max(distance, _asphalt.Has(around) || _paved.Has(around) ? TownStep : LonelyStep);
                 }
 
-                int main = Mathf.PerlinNoise(noise + 77f + cell.x / 60f, noise + cell.y / 60f) > 0.5f ? Pines : OldTrees;
+                int main = !_isWild(cell) ? OldTrees : Mathf.PerlinNoise(noise + 77f + cell.x / 60f, noise + cell.y / 60f) > 0.5f ? Pines : OldTrees;
                 TryAddFirst(cell, distance, main, true);
             }
         }
