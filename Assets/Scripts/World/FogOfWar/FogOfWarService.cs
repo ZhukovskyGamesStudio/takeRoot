@@ -319,7 +319,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
             yield return _blackFog.Prepare(_clearMask, _climberMask, foggedAreas);
         }
 
-        _roofs.ShowTransparency();
+        _roofs.ShowTransparency(opened);
         bool areWallsChanged = _walls.DrawTiles() || areRoofsChanged || _isMapOutdated;
         _greyFog.Show();
         _blackFog.Show();
@@ -335,7 +335,7 @@ public class FogOfWarService : IFogOfWarService, IUpdatable {
     private IEnumerator FindClearCells(CellMask seen) {
         _coveredMask.Clear();
         _coveredMask.Add(_doors.CellsCoveredByDoors(seen));
-        _roofs.AddCoveredCells(seen, _coveredMask);
+        _roofs.AddCoveredCells(seen, _openedMasks[_player.MyRace.Value], _coveredMask);
         _coveredMask.Add(_basements.SoilAround);
         yield return null;
         for (int row = 0; row < _clearMask.Rows; row++) {

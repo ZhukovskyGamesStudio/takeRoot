@@ -82,18 +82,32 @@ public class RoofsView {
     // Поменяется ли хоть одна крыша
     public bool IsChanged => _roofs.Where((r, i) => r.IsTransparent != _isTransparent[i] || r.IsGhost != _isGhost[i]).Any();
 
-    public void ShowTransparency() {
+    public void ShowTransparency(CellMask explored) {
         for (int i = 0; i < _roofs.Length; i++) {
             _roofs[i].IsTransparent = _isTransparent[i];
-            _roofs[i].IsGhost = _isGhost[i];
+            _roofs[i].ShowGhost(_isGhost[i], explored);
         }
     }
 
     // Клетки, поверх которых нарисованы крыша и передняя стена дома, который уже видели хотя бы краем
-    public void AddCoveredCells(CellMask seenCells, CellMask covered) {
+    public void AddCoveredCells(CellMask seenCells, CellMask explored, CellMask covered) {
         for (int i = 0; i < _roofs.Length; i++) {
-            if (!_isTransparent[i] && seenCells.Overlaps(_roofs[i].House)) {
-                covered.Add(_roofs[i].GetCellsWithWalls(_isGhost[i]));
+            Roof roof = _roofs[i];
+            if (_isTransparent[i] || !seenCells.Overlaps(roof.House) && !(_hasLandBehind[i] && seenCells.Overlaps(roof.LandBehind))) {
+                continue;
+            }
+
+            covered.Add(roof.GetCellsWithWalls(_isGhost[i]));
+            if (_isGhost[i]) {
+                AddUnexplored(roof.LandBehind, explored, covered);
+            }
+        }
+    }
+
+    private static void AddUnexplored(RectInt land, CellMask explored, CellMask covered) {
+        foreach (Vector2Int cell in land.allPositionsWithin) {
+            if (!explored.Contains(cell)) {
+                covered.Set(cell, true);
             }
         }
     }
