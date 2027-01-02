@@ -12,7 +12,7 @@ public static class RunningGame {
     public static bool IsReturning => Return != null;
 
     // Нарисованный город собран прямо в сцене, и без сида его не повторить
-    public static void Open() => IsOpen = LevelSelection.Type == LevelType.CityCell;
+    public static void Open() => IsOpen = LevelSelection.Type == LevelType.CityBlocks;
 
     public static void Close(ReturnTicket entering = null) {
         IsOpen = false;
@@ -24,6 +24,6 @@ public static class RunningGame {
         MainGameNetworkData races = NetworkDataHolder.Instance.MainGameNetworkData;
         bool hadPartner = ServiceLocator.Container.Single<IPartnerService>().HadPartner;
         Race free = hadPartner ? races.ClientRace.Value : ServiceLocator.Container.Single<INetworkService>().MyRace.Value.GetOther();
-        return new ReturnTicket(LevelSelection.CitySeed, LevelSelection.Cell, free);
+        return new ReturnTicket(LevelSelection.CitySeed, LevelSelection.Blocks, free);
     }
 }

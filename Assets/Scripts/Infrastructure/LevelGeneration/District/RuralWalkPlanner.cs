@@ -6,7 +6,8 @@ namespace LevelGeneration {
     // В частном секторе тротуар один: узкая асфальтовая дорожка за обочиной, с одной и той же стороны по всей улице.
     // Ложится до участков: заборы встают уже за ней
     public class RuralWalkPlanner {
-        private const float Aside = 1.5f, HalfWidth = 1.1f, Shortest = 16f, ToRoad = 1f;
+        // Короткий кусок у перекрёстка продолжает тротуар улицы
+        private const float Aside = 1.5f, HalfWidth = 1.1f, Shortest = 6f, ToRoad = 1f;
 
         private readonly DistrictPlan _plan;
 
@@ -32,7 +33,7 @@ namespace LevelGeneration {
             for (float along = 0f; along <= walk.Length; along++) {
                 (Vector2 point, Vector2 direction) = walk.GetPoint(along);
                 Vector2 place = point + Vector2.Perpendicular(direction) * (side * (road.Reach + Aside));
-                if (IsClear(road, place)) {
+                if (_plan.Owns(Vector2Int.RoundToInt(place)) && IsClear(road, place)) {
                     run.Add(place);
                     continue;
                 }
@@ -44,7 +45,7 @@ namespace LevelGeneration {
             return runs;
 
             void Finish() {
-                if (run.Count >= Shortest && run.Any(p => _plan.Area.Contains(Vector2Int.RoundToInt(p)))) {
+                if (run.Count >= Shortest) {
                     runs.Add(run);
                 }
 

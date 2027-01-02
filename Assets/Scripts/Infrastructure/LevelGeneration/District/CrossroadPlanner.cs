@@ -79,7 +79,7 @@ namespace LevelGeneration {
                     Vector2 place = pole - ahead * shift;
                     // Стойка посередине двух клеток
                     FurniturePlan light = new() { Type = FurnitureType.TrafficLight, View = view, IsMirrored = isMirrored, Position = new Vector2Int(Mathf.RoundToInt(place.x - 0.5f), Mathf.RoundToInt(place.y)) };
-                    if (light.Footprint.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) && light.Drawn.yMax <= _plan.Area.yMax && !_plan.Houses.Any(h => h.Drawn.Overlaps(light.Footprint)) && !_plan.IsTouchingPavilion(light.Drawn)) {
+                    if (light.Footprint.GetCells().All(c => _plan.Owns(c) && _plan.IsWalkable(c)) && light.Drawn.yMax <= _plan.Area.yMax && !_plan.Houses.Any(h => h.Drawn.Overlaps(light.Footprint)) && !_plan.IsTouchingPavilion(light.Drawn)) {
                         _plan.AddObject(light);
                         return;
                     }

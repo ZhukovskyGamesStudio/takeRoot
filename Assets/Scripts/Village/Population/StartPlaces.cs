@@ -7,7 +7,7 @@ namespace Survival {
     // Где начинается партия: растения на траве у входа в стартовый дом, роботы в его прохладном подъезде.
     // Считается по плану, до построения карты проходимости
     public class StartPlaces {
-        private const int SearchSize = 2500, DistanceFromDoor = 5, Spacing = 2, EdgeWidth = 4;
+        private const int SearchSize = 2500, DistanceFromDoor = 5, Spacing = 2;
 
         private static readonly Vector2Int[] Sides = { Vector2Int.down, Vector2Int.left, Vector2Int.right, Vector2Int.up };
 
@@ -33,8 +33,7 @@ namespace Survival {
             }
 
             Porch = yard.Where(c => (c - door).magnitude is >= 2f and <= DistanceFromDoor).ToList();
-            RectInt inner = new(plan.Area.min + Vector2Int.one * EdgeWidth, plan.Area.size - Vector2Int.one * (2 * EdgeWidth));
-            Edge = plan.RoadCells.Where(c => plan.IsWalkable(c) && !inner.Contains(c)).ToList();
+            Edge = plan.RoadCells.Where(c => plan.IsWalkable(c) && plan.IsExit(c)).ToList();
             Robots = PickRobots(house, robots);
         }
 

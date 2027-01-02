@@ -104,7 +104,7 @@ namespace LevelGeneration {
             }
 
             int start = y;
-            while (y > house.Grounds.yMin - maxOutside && _plan.IsFree(new RectInt(x - GateHalfWidth, y, 2 * GateHalfWidth + 1, 1))) {
+            while (y > house.Grounds.yMin - maxOutside && new RectInt(x - GateHalfWidth, y, 2 * GateHalfWidth + 1, 1).GetCells().All(_plan.IsOpen)) {
                 y--;
             }
 

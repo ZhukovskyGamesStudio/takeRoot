@@ -27,7 +27,7 @@ namespace LevelGeneration {
 
         public static CityPlan Get(int seed) {
             if (_plan == null || _seed != seed) {
-                _plan = new CityGenerator(seed).Generate();
+                _plan = new CityGenerator(seed, true).Generate();
                 _seed = seed;
             }
 

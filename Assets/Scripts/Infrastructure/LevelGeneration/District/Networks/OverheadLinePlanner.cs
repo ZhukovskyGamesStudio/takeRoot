@@ -27,6 +27,9 @@ namespace LevelGeneration {
         // Кусты вплотную друг к другу — живая изгородь: дыр в ней не делают
         private readonly HashSet<FurniturePlan> _hedges;
 
+        private readonly List<NetworkNode> _poles = new();
+        public IReadOnlyList<NetworkNode> Poles => _poles;
+
         public OverheadLinePlanner(DistrictPlan plan) {
             _plan = plan;
             List<FurniturePlan> bushes = plan.Objects.Where(o => o.Type == FurnitureType.Bush).ToList();
@@ -56,6 +59,7 @@ namespace LevelGeneration {
                     }
 
                     poles.Add(pole);
+                    _poles.Add(pole);
                 }
 
                 if (poles.Count == 0) {
@@ -90,9 +94,9 @@ namespace LevelGeneration {
         }
 
         // Провода от ближайшего столба к вводу на крыше киоска. false — столбы далеко, нужен кабель
-        public bool TryHangKiosk(NetworkTree tree, NetworkNode kiosk) {
+        public bool TryHangKiosk(NetworkTree tree, NetworkNode kiosk, IEnumerable<NetworkNode> poles) {
             const float reach = 80f, corridor = 5f;
-            NetworkNode pole = tree.Nodes.Where(n => n.Type == NetworkNodeType.Pole).OrderBy(n => (n.Position - kiosk.Position).sqrMagnitude).FirstOrDefault();
+            NetworkNode pole = poles.OrderBy(n => (n.Position - kiosk.Position).sqrMagnitude).FirstOrDefault();
             if (pole == null || Vector2.Distance(pole.Position, kiosk.Position) > reach) {
                 return false;
             }
@@ -107,7 +111,7 @@ namespace LevelGeneration {
 
         // Когда все линии 10 кВ проведены
         public void HangMidVoltage() {
-            foreach (IGrouping<FurniturePlan, bool> pole in _spans.SelectMany(s => new[] { (pole: s.From, isSide: IsSide(s.Way)), (pole: s.To, isSide: IsSide(s.Way)) }).Where(p => p.pole != null).GroupBy(p => p.pole, p => p.isSide)) {
+            foreach (IGrouping<FurniturePlan, bool> pole in _spans.SelectMany(s => new[] { (pole: s.From, isSide: IsSide(s.Way)), (pole: s.To, isSide: IsSide(s.Way)) }).Where(p => p.pole is { Id: 0 }).GroupBy(p => p.pole, p => p.isSide)) {
                 pole.Key.View = pole.Distinct().Count() > 1 ? CornerView : pole.First() ? SideView : FrontView;
             }
 
@@ -138,43 +142,6 @@ namespace LevelGeneration {
             static bool GetSide(Vector2 a, Vector2 b, Vector2 p) => (b.x - a.x) * (p.y - a.y) > (b.y - a.y) * (p.x - a.x);
         }
 
-        // Опоры стоят там, где нашлось место, провода прямые. Под ними остаются только кусты и молодые деревца
-        public NetworkTree AddHighVoltage(List<Vector2> points) {
-            const float corridor = 11f, firstTower = 60f;
-            NetworkTree tree = new(NetworkKind.HighVoltage);
-            foreach (StreetMain part in StreetMain.Cut(points, _plan.Area)) {
-                float length = CityCurve.GetLength(part.Points);
-                _plan.RemoveObjects(o => o.Type is FurnitureType.RegularTree or FurnitureType.Birch && CityCurve.IsNear(part.Points, o.Position, corridor));
-                NetworkNode first = null, previous = null;
-                for (float along = Mathf.Min(firstTower, length / 2f); along < length; along += TowerStep) {
-                    if (FindPlace(part.Points, along, TowerStep / 4f, FurnitureType.HighVoltageTower) is not { } item) {
-                        continue;
-                    }
-
-                    NetworkNode tower = CreatePole(tree, item);
-                    if (previous != null) {
-                        Connect(tree, previous, tower);
-                        Hang(previous.Object, tower.Object, TowerInsulators, TowerInsulators, HighSag);
-                    }
-
-                    first ??= tower;
-                    previous = tower;
-                }
-
-                if (first != null) {
-                    AddTowerEdge(first, part.Points[0], true);
-                    AddTowerEdge(previous, part.Points[^1], false);
-                }
-            }
-
-            return tree;
-
-            void AddTowerEdge(NetworkNode tower, Vector2 place, bool isSource) {
-                AddEdge(tree, tower, place, isSource);
-                AddOutgoing(tower.Object, place - tower.Object.Position, TowerInsulators, TowerStep, HighSag);
-            }
-        }
-
         private static NetworkNode CreatePole(NetworkTree tree, FurniturePlan item) => new() { Type = NetworkNodeType.Pole, Kind = tree.Kind, Object = item, Position = item.Footprint.center - Vector2.one / 2f };
 
         private static void Connect(NetworkTree tree, NetworkNode a, NetworkNode b) => tree.Add(a, b, new List<Vector2> { a.Position, b.Position }).IsOverhead = true;
@@ -182,6 +149,28 @@ namespace LevelGeneration {
         private void HangLater(NetworkTree tree, NetworkNode a, NetworkNode b) {
             Connect(tree, a, b);
             _spans.Add(new Span { From = a.Object, To = b.Object, Way = b.Position - a.Position });
+        }
+
+        // Линии разных улиц над общим перекрёстком: собранная карта тянет провод между ближними столбами
+        public void JoinMidVoltage(NetworkTree tree) {
+            const float longest = 130f;
+            while (true) {
+                List<List<NetworkNode>> lines = tree.GetComponents().Select(c => c.Where(n => n.Type == NetworkNodeType.Pole).ToList()).Where(c => c.Count > 0).ToList();
+                (NetworkNode from, NetworkNode to) = lines.SelectMany((a, i) => lines.Skip(i + 1).SelectMany(b => a.SelectMany(p => b.Select(o => (p, o))))).Where(p => Vector2.Distance(p.p.Position, p.o.Position) < longest).OrderBy(p => (p.p.Position - p.o.Position).sqrMagnitude).FirstOrDefault();
+                if (from == null) {
+                    break;
+                }
+
+                HangLater(tree, from, to);
+            }
+
+            HangMidVoltage();
+        }
+
+        // Дальше по городу линия продолжается, а на карте она кончается за последним столбом
+        public void AddEdge(NetworkTree tree, NetworkNode pole, Vector2 place) {
+            AddEdge(tree, pole, place, true);
+            AddOutgoing(pole.Object, place - pole.Position, GetInsulators(pole.Object, place - pole.Position), PoleStep, MidSag);
         }
 
         private void AddEdgeLater(NetworkTree tree, NetworkNode pole, Vector2 place, bool isSource) {
@@ -251,7 +240,7 @@ namespace LevelGeneration {
 
         private bool IsPlant(FurniturePlan item) => item.Type is FurnitureType.RegularTree or FurnitureType.Birch or FurnitureType.YoungTree or FurnitureType.Bush && !_hedges.Contains(item);
 
-        private bool IsFree(Vector2Int cell, bool canClear) => _plan.IsFree(cell) || canClear && _plan.Area.Contains(cell) && !_plan.IsBuilt(cell) && _plan.Objects.Any(o => IsPlant(o) && o.Footprint.Contains(cell));
+        private bool IsFree(Vector2Int cell, bool canClear) => _plan.IsFree(cell) || canClear && _plan.Owns(cell) && !_plan.IsBuilt(cell) && _plan.Objects.Any(o => IsPlant(o) && o.Footprint.Contains(cell));
 
         // За крышей от столба видна одна верхушка, перед дверью он мешает ходить, а вплотную к другому столбу сливается с ним
         private bool IsInTheWay(FurniturePlan item, bool canClear) {

@@ -11,6 +11,11 @@ namespace LevelGeneration {
         public const int PixelsPerCell = 16;
 
         private const float Unreachable = 1000f;
+
+        // За краем загруженного земля уходит в темноту ступенями
+        private const float FadeStep = 3f;
+        private static readonly float[] Fades = { 0.78f, 0.56f, 0.36f, 0.2f };
+        private static readonly Color32 Beyond = new(16, 20, 16, 255);
         private const int AppleTree = 3, OldTree = 6, Shrub = 12;
 
         // Наименьшее пятно земли: полуширина каждой строки от середины
@@ -27,9 +32,10 @@ namespace LevelGeneration {
         private readonly DistrictPlan _plan;
         private readonly RectInt _area;
         private readonly Vector2 _shift;
+        private readonly Vector2Int _origin;
 
         // Сколько клеток до вытоптанного, до ствола дерева, до многоэтажки, где траву косят, и до забора, где не косят никогда
-        private readonly float[] _toTrodden, _toTrunk, _toLawn, _toFence;
+        private readonly float[] _toTrodden, _toTrunk, _toLawn, _toFence, _toOwn;
 
         // Голая земля по пикселям и посаженные кустики по клеткам: нужны только во время подготовки
         private bool[] _bare;
@@ -45,6 +51,9 @@ namespace LevelGeneration {
             _area = plan.Area;
             System.Random random = new(seed);
             _shift = new Vector2(random.Next(1000), random.Next(1000));
+            // Узор привязан к месту города: у общей улицы двух кварталов трава одна и та же
+            _origin = plan.Origin;
+            _toOwn = GetDistances(_area.GetCells().Where(plan.Owns));
             _toTrodden = GetDistances(plan.RoadCells.Concat(plan.Paths).Concat(plan.ApronCells).Concat(plan.Passes).Concat(plan.Trails.SelectMany(t => t.GetCells())).Concat(plan.Surfaces.Concat(plan.Lots).SelectMany(s => s.GetCells())));
             // Круг под деревом виден под наклоном и потому вдвое ниже, чем шире. Под берёзой и яблоней он меньше
             _toTrunk = GetDistances(plan.Objects.Where(o => o.Type == FurnitureType.RegularTree && o.View is < AppleTree or >= OldTree and < Shrub).SelectMany(o => o.Footprint.GetCells()), 2f,
@@ -60,7 +69,7 @@ namespace LevelGeneration {
             Parallel.For(0, Height, y => {
                 for (int x = 0; x < Width; x++) {
                     Vector2 point = GetPoint(x, y);
-                    _bare[y * Width + x] = IsBare(point, GetDistance(_toTrodden, point));
+                    _bare[y * Width + x] = !IsBeyond(point) && IsBare(point, GetDistance(_toTrodden, point));
                 }
             });
             RemoveStrips();
@@ -81,6 +90,20 @@ namespace LevelGeneration {
 
         private Color32 GetColor(int x, int y) {
             Vector2 point = GetPoint(x, y);
+            if (IsBeyond(point)) {
+                return Beyond;
+            }
+
+            // Граница ступени чуть рваная
+            float outside = GetDistance(_toOwn, point);
+            int fade = outside < 1f ? -1 : Mathf.FloorToInt((outside + GetNoise(point, 0.9f, 1.5f, 20) * 2f) / FadeStep);
+            Color32 color = GetGroundColor(point, x, y);
+            return fade < 0 ? color : fade >= Fades.Length ? Beyond : Color32.Lerp(Beyond, color, Fades[fade]);
+        }
+
+        private bool IsBeyond(Vector2 point) => GetDistance(_toOwn, point) > FadeStep * Fades.Length;
+
+        private Color32 GetGroundColor(Vector2 point, int x, int y) {
             float trodden = GetDistance(_toTrodden, point);
             bool isBare = _bare[y * Width + x];
             // По краю земля и сухая трава перемешаны клочками
@@ -269,7 +292,7 @@ namespace LevelGeneration {
         }
 
         private float GetNoise(Vector2 point, float scaleX, float scaleY, int layer) {
-            return Mathf.PerlinNoise(point.x * scaleX + _shift.x + layer * 37.3f, point.y * scaleY + _shift.y + layer * 61.7f);
+            return Mathf.PerlinNoise((point.x + _origin.x) * scaleX + _shift.x + layer * 37.3f, (point.y + _origin.y) * scaleY + _shift.y + layer * 61.7f);
         }
 
         // Кустики травинок: в сочных местах чаще, на вытоптанном почти нет
@@ -292,12 +315,12 @@ namespace LevelGeneration {
 
         // null — в клетке ничего не растёт
         private (GrassKind? kind, System.Random random) GetSeed(Vector2Int cell) {
-            if (_plan.IsBuilt(cell)) {
+            if (_plan.IsBuilt(cell) || !_plan.Owns(cell)) {
                 return default;
             }
 
             float trodden = GetDistance(_toTrodden, cell);
-            System.Random random = new(cell.x * 7919 ^ cell.y * 104729 ^ (int)_shift.x);
+            System.Random random = new((cell.x + _origin.x) * 7919 ^ (cell.y + _origin.y) * 104729 ^ (int)_shift.x);
             if (_bare[(cell.y - _area.yMin) * PixelsPerCell * Width + PixelsPerCell / 2 * Width + (cell.x - _area.xMin) * PixelsPerCell + PixelsPerCell / 2]) {
                 // На вытоптанном держатся редкие сухие кустики
                 return (random.NextDouble() < 0.1f && GetDistance(_toTrunk, cell) > 1.5f ? GrassKind.Dry : null, random);

@@ -261,6 +261,7 @@ namespace LevelGeneration {
             }
 
             FindCracks();
+            touched.RemoveWhere(c => !_plan.Owns(c));
             Vector2Int[] cells = touched.ToArray();
             Color32[][] pictures = new Color32[cells.Length][];
             Parallel.For(0, cells.Length, i => pictures[i] = walls.Contains(cells[i]) ? PaintUnderWall(cells[i]) : PaintCell(cells[i]));

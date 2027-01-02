@@ -10,6 +10,7 @@ namespace LevelGeneration {
 
         private readonly DistrictPlan _plan;
         private readonly int _seed;
+        private List<CityBuilding> _booths = new();
 
         public NetworkBuildings(DistrictPlan plan, int seed) {
             _plan = plan;
@@ -21,8 +22,9 @@ namespace LevelGeneration {
         public List<FurniturePlan> Kiosks { get; } = new();
         public List<FurniturePlan> GasCabinets { get; } = new();
 
-        public void PlaceAll(CityPlan city, RectInt cityArea) {
-            foreach ((CityBuilding building, Vector2 center) in GetInside(city, cityArea)) {
+        public void PlaceAll(IEnumerable<CityBuilding> buildings) {
+            foreach (CityBuilding building in buildings) {
+                Vector2 center = _plan.ToLocal(building.Area.center);
                 if (building.Kind == BuildingKind.HeatPoint && AddHeatPoint(center) is { } house) {
                     HeatPoints.Add(house);
                 } else if (building.Kind == BuildingKind.TransformerKiosk && AddThing(FurnitureType.TransformerKiosk, center) is { } kiosk) {
@@ -31,20 +33,18 @@ namespace LevelGeneration {
                     GasCabinets.Add(cabinet);
                 }
             }
+
+            _booths = buildings.Where(b => b.Kind == BuildingKind.Transformer).ToList();
         }
 
         // Будка с карты города не поместилась между домами: вместо неё железный киоск, ему хватает места
-        public void ReplaceLostBooths(CityPlan city, RectInt cityArea) {
+        public void ReplaceLostBooths() {
             const float near = 60f;
-            foreach ((CityBuilding building, Vector2 center) in GetInside(city, cityArea)) {
-                if (building.Kind == BuildingKind.Transformer && !_plan.Houses.Any(h => h.Plan.Scheme == HouseScheme.Transformer && Vector2.Distance(h.Area.center, center) < near) && AddThing(FurnitureType.TransformerKiosk, center) is { } kiosk) {
+            foreach (Vector2 center in _booths.Select(b => _plan.ToLocal(b.Area.center))) {
+                if (!_plan.Houses.Any(h => h.Plan.Scheme == HouseScheme.Transformer && Vector2.Distance(h.Area.center, center) < near) && AddThing(FurnitureType.TransformerKiosk, center, 70) is { } kiosk) {
                     Kiosks.Add(kiosk);
                 }
             }
-        }
-
-        private static List<(CityBuilding building, Vector2 center)> GetInside(CityPlan city, RectInt cityArea) {
-            return city.Buildings.Where(b => cityArea.Contains(Vector2Int.FloorToInt(b.Area.center))).Select(b => (b, (b.Area.center - cityArea.min) * CityCells.TilesPerMeter)).ToList();
         }
 
         // Своя случайность от места: остальные постройки клетки остаются прежними
@@ -73,9 +73,9 @@ namespace LevelGeneration {
         }
 
         private bool IsPlaceFree(PlacedHouse house) {
-            const int side = 3, front = 6, edge = 3;
+            const int side = 3, front = 6;
             RectInt area = house.Area, drawn = house.Drawn, wide = new(area.xMin - side, area.yMin - front, area.width + 2 * side, area.height + front + side);
-            if (area.xMin < edge || area.yMin < front || area.xMax > _plan.Area.xMax - edge || drawn.yMax > _plan.Area.yMax) {
+            if (!_plan.OwnsEdge(wide)) {
                 return false;
             }
 
@@ -149,7 +149,7 @@ namespace LevelGeneration {
                 foreach (Vector2Int shift in GetShifts(maxShift, 1)) {
                     FurniturePlan item = new() { Type = type, Position = start + shift };
                     RectInt area = item.Footprint, wide = new(area.xMin - 1, area.yMin - front, area.width + 2, area.height + front + 1);
-                    if (!wide.GetCells().All(c => canClear ? IsPlantable(c) : _plan.IsFree(c)) || !IsInSight(item) || IsBehindPole(item) || IsAtCarpet(item)) {
+                    if (!wide.GetCells().All(c => canClear ? _plan.Owns(c) && IsPlantable(c) : _plan.IsFree(c)) || !IsInSight(item) || IsBehindPole(item) || IsAtCarpet(item)) {
                         continue;
                     }
 

@@ -159,7 +159,8 @@ namespace LevelGeneration {
             const int minSetback = 4, maxSetback = 7, sidePorch = 6, tries = 50, maxExtra = 9;
             bool isLow = storeys <= 3;
             // У магазина в торцевом доме крыльцо сбоку, между стеной и тротуаром
-            int section = isLow ? LowSection : Section, setback = Mathf.Max(_random.Range(minSetback, maxSetback), edge.IsAlongX ? minSetback : sidePorch);
+            // Короткие секции малоэтажки бывают только у дома длинной стороной к нам
+            int section = isLow && edge.IsAlongX ? LowSection : Section, setback = Mathf.Max(_random.Range(minSetback, maxSetback), edge.IsAlongX ? minSetback : sidePorch);
             int most = Mathf.Abs(edge.Slope) > MinSlope ? 2 : storeys >= 9 ? 3 : 4;
             foreach ((int from, int to) in FindSpans(edge, section + 1, storeys, setback)) {
                 // Из случайных наборов домов берём тот, что лучше всех занимает длину

@@ -19,6 +19,9 @@ namespace LevelGeneration {
 
         // Магистраль: толще обычной
         public bool IsTrunk;
+
+        // Лежит вдоль улицы: к ней подключаются
+        public bool IsStreet;
     }
 
     public class NetworkNode {
@@ -36,6 +39,9 @@ namespace LevelGeneration {
 
         // Приходит из города: здесь начинается всё живое. У стоков сюда всё утекает
         public bool IsSource;
+
+        // Врезка в уличную трубу: сама труба на соседнем куске города, при сборке карты они соединятся
+        public bool IsTap;
 
         // Здесь сеть можно перекрыть или отключить
         public bool HasSwitch;

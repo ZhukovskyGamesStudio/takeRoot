@@ -72,8 +72,9 @@ namespace LevelGeneration {
         }
 
         // Задвижка стоит на ветке сразу за врезкой в уличную трубу, поэтому закрывает только её. Во дворе — в самом разветвлении
-        public void AddWater(NetworkTree tree) {
-            const float toMain = 5f, shift = 5f;
+        public void AddWater(NetworkTree tree, bool hasHydrants = false) {
+            // Врезка под чужой улицей: люк на ветке уже на своей земле
+            const float toMain = 5f, shift = 40f;
             foreach (NetworkNode node in tree.Nodes.Where(n => n.Type == NetworkNodeType.Joint && tree.GetLinks(n).Count() > 2).ToList()) {
                 List<NetworkLink> near = tree.GetLinks(node).ToList(), branches = near.Where(l => !l.IsStreet).ToList();
                 if (branches.Count == 0 || branches.Count == near.Count) {
@@ -88,6 +89,10 @@ namespace LevelGeneration {
                 }
             }
 
+            if (!hasHydrants) {
+                return;
+            }
+
             // Пожарные подключаются прямо к уличной трубе
             foreach (List<NetworkLink> street in GetStreets(tree)) {
                 float length = street.Sum(l => l.Length);
@@ -99,8 +104,12 @@ namespace LevelGeneration {
         }
 
         public void AddHeat(NetworkTree tree) {
+            const float beside = 5f, maxShift = 40f;
             foreach (NetworkNode node in tree.Nodes.Where(n => n.Type == NetworkNodeType.Joint && tree.GetLinks(n).Count() > 2).ToList()) {
                 node.HasSwitch = Open(node, NetworkNodeType.HeatChamber);
+                if (!node.HasSwitch && !_plan.Owns(Vector2Int.RoundToInt(node.Position)) && tree.GetLinks(node).FirstOrDefault(l => !l.IsStreet) is { } branch && AddAlong(tree, branch, branch.A == node ? beside : branch.Length - beside, NetworkNodeType.HeatChamber, maxShift) is { } chamber) {
+                    chamber.HasSwitch = true;
+                }
             }
         }
 
@@ -202,7 +211,7 @@ namespace LevelGeneration {
             Vector2Int cell = Vector2Int.RoundToInt(point);
             const int inside = 3;
             RectInt area = new(_plan.Area.xMin + inside, _plan.Area.yMin + inside, _plan.Area.width - 2 * inside, _plan.Area.height - 2 * inside);
-            return area.Contains(cell) && _plan.Roads.Count(r => r.IsPaved && CityCurve.IsNear(r.Points, point, r.Width / 2f + toOther)) == 1 && !_plan.Lots.Any(l => l.Contains(cell)) &&
+            return area.Contains(cell) && _plan.Owns(cell) && _plan.Roads.Count(r => r.IsPaved && CityCurve.IsNear(r.Points, point, r.Width / 2f + toOther)) == 1 && !_plan.Lots.Any(l => l.Contains(cell)) &&
                    !_plan.Zebras.Any(z => z.Value.Any(a => Vector2.Distance(CityCurve.GetPoint(z.Key.Points, a).point, point) < z.Key.Width / 2f + 1f && Mathf.Abs(CityCurve.GetNearest(z.Key.Points, point).along - a) < toZebra)) && !IsUnderThing(cell);
         }
 

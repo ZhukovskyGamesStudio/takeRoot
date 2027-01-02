@@ -19,6 +19,9 @@ namespace LevelGeneration {
         public readonly List<CityBlock> Blocks = new();
         public CityBlockMap BlockMap;
 
+        // null — здесь улица или поле
+        public CityBlock GetBlock(UnityEngine.Vector2 point) => BlockMap.Get(point) is var id and > 0 ? Blocks[id - 1] : null;
+
         // Пустые места внутри кварталов
         public readonly List<CityGreen> Greens = new();
 

@@ -1,40 +1,47 @@
+using System.Linq;
 using System.Threading.Tasks;
-using UnityEngine;
 
 namespace LevelGeneration {
-    // Клетка города считается в фоне, пока грузится игровая сцена
+    // Выбранные кварталы с улицами вокруг считаются в фоне, пока грузится игровая сцена
     public static class DistrictStorage {
         private static readonly object Gate = new();
         private static Request _request;
+        private static (int seed, PieceStore store) _pieces;
 
-        // Одну и ту же клетку просят дважды: при выборе на карте и при входе
-        public static void Prepare(int seed, Vector2Int cell) {
-            if (_request != null && _request.IsFor(seed, cell)) {
+        // Одни и те же кварталы просят дважды: при выборе на карте и при входе
+        public static void Prepare(int seed, int[] blocks) {
+            if (_request != null && _request.IsFor(seed, blocks)) {
                 return;
             }
 
-            Request request = _request = new Request { Seed = seed, Cell = cell };
+            Request request = _request = new Request { Seed = seed, Blocks = blocks };
             request.Preparing = Task.Run(() => {
-                // Выбрали несколько клеток подряд: считается по одной, а от которой уже ушли — не считается
+                // Выбрали несколько кварталов подряд: считается по одному, а от которого уже ушли — не считается
                 lock (Gate) {
-                    return _request == request ? Create(seed, cell) : null;
+                    return _request == request ? Create(seed, blocks) : null;
                 }
             });
         }
 
         // Расчёт закончен, Take ждать не будет
-        public static bool IsPrepared(int seed, Vector2Int cell) => _request != null && _request.IsFor(seed, cell) && _request.Preparing.IsCompleted;
+        public static bool IsPrepared(int seed, int[] blocks) => _request != null && _request.IsFor(seed, blocks) && _request.Preparing.IsCompleted;
 
         // Ждёт, если расчёт ещё идёт. План отдаётся один раз: игра его дополняет
-        public static PreparedDistrict Take(int seed, Vector2Int cell) {
-            Prepare(seed, cell);
+        public static PreparedDistrict Take(int seed, int[] blocks) {
+            Prepare(seed, blocks);
             PreparedDistrict district = _request.Preparing.GetAwaiter().GetResult();
             _request = null;
             return district;
         }
 
-        private static PreparedDistrict Create(int seed, Vector2Int cell) {
-            DistrictPlan plan = new DistrictGenerator(CityStorage.Get(seed), cell, seed * 397 ^ cell.x * 1009 ^ cell.y).Generate();
+        private static PreparedDistrict Create(int seed, int[] blocks) {
+            CityPlan city = CityStorage.Get(seed);
+            // Готовые улицы остаются: соседний квартал на них и встанет
+            if (_pieces.store == null || _pieces.seed != seed) {
+                _pieces = (seed, new PieceStore(city, seed));
+            }
+
+            DistrictPlan plan = new DistrictGenerator(city, _pieces.store).Generate(blocks);
             RoadPainter roads = new(plan);
             GrassPainter grass = new(plan, seed);
             // План готов и больше не меняется, а друг от друга они не зависят
@@ -44,10 +51,10 @@ namespace LevelGeneration {
 
         private class Request {
             public int Seed;
-            public Vector2Int Cell;
+            public int[] Blocks;
             public Task<PreparedDistrict> Preparing;
 
-            public bool IsFor(int seed, Vector2Int cell) => Seed == seed && Cell == cell && !Preparing.IsFaulted;
+            public bool IsFor(int seed, int[] blocks) => Seed == seed && Blocks.SequenceEqual(blocks) && !Preparing.IsFaulted;
         }
     }
 
