@@ -119,7 +119,7 @@ def porch_behind():
     path = YARD + "porch_behind.png"
     im = Image.open(path).convert("RGBA")
     edge = im.height - 4 - 20
-    tone = color(CONCRETE_TONES[3])
+    tone = color("8a867e")
     for y in range(edge - 2, im.height):
         for x in range(BEHIND_W):
             im.putpixel((x, y), (0, 0, 0, 0) if y >= im.height - 4 else im.getpixel((x, edge - 5)) if x in (0, BEHIND_W - 1) else tone)
