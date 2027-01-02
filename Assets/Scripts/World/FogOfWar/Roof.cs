@@ -38,6 +38,7 @@ public class Roof : MonoBehaviour {
 
     private readonly List<(SpriteRenderer renderer, int storey)> _details = new();
     private readonly List<Roof> _above = new();
+    private readonly List<GameObject> _inside = new();
     private int _hiddenFrom = NothingHidden;
     private bool _isChanging;
     private float _shadowAlpha;
@@ -108,6 +109,12 @@ public class Roof : MonoBehaviour {
         _details.Add((part, storey));
     }
 
+    // Перила лестницы ближе к нам, чем тот, кто по ней идёт, и поэтому ближе крыши: под закрытой крышей их убирают
+    public void AddInside(GameObject part) {
+        _inside.Add(part);
+        part.SetActive(IsOpen);
+    }
+
     // Крыша, которую видно с улицы, и та, под которую заглядывают с этажа storey, — одна и та же
     public void CopyLookOf(Roof other, int storey) {
         other._above.Add(this);
@@ -151,12 +158,19 @@ public class Roof : MonoBehaviour {
             Line.colors = Line.colors.Select(c => new Color(c.r, c.g, c.b, _alpha)).ToArray();
         }
 
+        foreach (GameObject part in _inside) {
+            part.SetActive(IsOpen);
+        }
+
         foreach ((SpriteRenderer detail, int storey) in _details) {
             float alpha = Mathf.MoveTowards(detail.color.a, GetTargetAlpha(storey), step);
             _isChanging |= !Mathf.Approximately(alpha, GetTargetAlpha(storey));
             SetAlpha(detail, alpha);
         }
     }
+
+    // Виден сам этаж под крышей, а не фасад под верхним этажом
+    private bool IsOpen => _hiddenFrom == 0 && _alpha < 0.5f;
 
     private float GetTargetAlpha(int storey) => storey >= _hiddenFrom ? 0f : 1f;
 

@@ -29,12 +29,13 @@ namespace LevelGeneration {
             _ => StairwellKind.Panel
         };
 
+        // Под закрытыми крышами перил не видно: lowerRoof и upperRoof — крыши над этими этажами, у подвала её нет
         // house — место дома на земле, position — место нижнего этажа на карте. lower и upper — этажи, которые лестница соединяет
-        public void Add(StairsPlan plan, Vector2Int house, Vector2Int position, HousePlan lower, HousePlan upper, StairwellKind kind, StairwellKind paintKind) {
+        public void Add(StairsPlan plan, Vector2Int house, Vector2Int position, HousePlan lower, HousePlan upper, StairwellKind kind, StairwellKind paintKind, Roof lowerRoof, Roof upperRoof) {
             Vector2Int up = Vector2Int.up * Storeys.MapOffset;
             StairwellPaint paint = PickPaint(paintKind, plan.Area.position + house);
             StairwellView view = Find(kind, plan, lower);
-            GridObject flight = Spawn("Stairs", IsPastWall(lower, plan) && view.UpCorner[0] != null ? view.UpCorner : view.Up, plan, position, paint, 0f);
+            GridObject flight = Spawn("Stairs", IsPastWall(lower, plan) && view.UpCorner[0] != null ? view.UpCorner : view.Up, plan, position, paint, 0f, lowerRoof);
             if (!HasFlight(lower.StairsBelow, plan)) {
                 AddLayer(flight.transform.Find("View"), view.Shade, ShadeOrder, Color.white, plan);
             }
@@ -47,7 +48,7 @@ namespace LevelGeneration {
             decor.CellsBehind = behind;
 
             StairwellView below = Find(kind, plan, upper);
-            Spawn("StairsOpening", HasFlight(upper.Stairs, plan) ? below.Down : IsFree(upper, plan) && below.DownFree[0] != null ? below.DownFree : below.DownLast, plan, position + up, paint, DownShift);
+            Spawn("StairsOpening", HasFlight(upper.Stairs, plan) ? below.Down : IsFree(upper, plan) && below.DownFree[0] != null ? below.DownFree : below.DownLast, plan, position + up, paint, DownShift, upperRoof);
         }
 
         private static bool HasFlight(List<StairsPlan> flights, StairsPlan plan) => flights.Any(f => f.Area.Equals(plan.Area));
@@ -72,7 +73,7 @@ namespace LevelGeneration {
             return paints[new System.Random(place.x * 397 ^ place.y).Next(paints.Count)];
         }
 
-        private GridObject Spawn(string name, List<Sprite> layers, StairsPlan plan, Vector2Int offset, StairwellPaint paint, float shift) {
+        private GridObject Spawn(string name, List<Sprite> layers, StairsPlan plan, Vector2Int offset, StairwellPaint paint, float shift, Roof roof) {
             GameObject spawned = new(name);
             // Клетки занимаются при включении, когда место уже известно
             spawned.SetActive(false);
@@ -88,6 +89,9 @@ namespace LevelGeneration {
                 Transform parent = i == TurnLayer ? AddGroup(spawned.transform, "Turn", group.localPosition, TurnOrder) : group;
                 Color color = i == 0 ? Color.white : i == SideLayer ? paint.Side : paint.Rail;
                 AddLayer(parent, layers[i], i, color, plan).localPosition = Vector3.down * shift;
+                if (i == TurnLayer && roof != null) {
+                    roof.AddInside(parent.gameObject);
+                }
             }
 
             GridObject grid = spawned.AddComponent<GridObject>();

@@ -91,6 +91,8 @@ namespace Survival {
             _dormers.SetFloat(Marked, 1f);
             _boards = new Material(_roofParts);
             _boards.SetFloat(Cap, BoardCap);
+            // Висит на стене: намёта под ней нет
+            _boards.SetFloat(Base, 0f);
             _lawn = new Material(_grass);
             _lawn.SetFloat(Rime, 1f);
         }

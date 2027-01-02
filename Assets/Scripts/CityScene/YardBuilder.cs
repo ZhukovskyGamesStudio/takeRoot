@@ -104,11 +104,12 @@ namespace LevelGeneration {
         }
 
         // Чтобы заглянуть на этаж, убирают крышу вместе со всеми этажами над ним
-        public void AddUpperRoof(Roof seenFromStreet, int storey, int lastStorey) {
+        public Roof AddUpperRoof(Roof seenFromStreet, int storey, int lastStorey) {
             Roof roof = Object.Instantiate(_config.Roof, _root);
             RectInt house = seenFromStreet.House;
             roof.Init(new RectInt(house.position + Vector2Int.up * (storey * Storeys.MapOffset), house.size), (lastStorey - storey) * Storeys.Height);
             roof.CopyLookOf(seenFromStreet, storey);
+            return roof;
         }
 
         // Слуховое окно над каждым подъездом, трубы у конька
