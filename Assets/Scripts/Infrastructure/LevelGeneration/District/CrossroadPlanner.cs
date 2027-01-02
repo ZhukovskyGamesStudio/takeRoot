@@ -59,20 +59,30 @@ namespace LevelGeneration {
             return null;
         }
 
-        // Справа по ходу у бордюра, между стоп-линией и переходом. Кто едет вниз по экрану, видит его с той стороны
+        // Справа по ходу у самого бордюра, между стоп-линией и переходом. Кто едет вниз по экрану, видит его с той стороны.
+        // На переходе через поперечную улицу второй светофор стоит на верхнем тротуаре лицом к нам: на него смотрит пешеход
         private void AddLight(RoadLine road, float zebra, int heading) {
-            const float toKerb = 1.6f, across = 0.5f, aside = 1.2f;
-            (Vector2 point, Vector2 direction) = CityCurve.GetPoint(road.Points, zebra - heading * (ZebraPlanner.Width / 2f + aside));
-            Vector2 ahead = direction * heading, right = new(ahead.y, -ahead.x), pole = point + right * (road.Width / 2f + toKerb);
+            const float across = 0.5f, aside = 0.8f;
+            Vector2 ahead = CityCurve.GetPoint(road.Points, zebra).direction * heading, right = new(ahead.y, -ahead.x);
             bool isAcross = Mathf.Abs(ahead.x) > across;
-            int view = isAcross ? Aside : ahead.y < 0f ? Back : Front;
-            foreach (int shift in new[] { 0, -1, 1, -2, 2 }) {
-                Vector2 place = pole - ahead * shift;
-                // Стойка посередине двух клеток
-                FurniturePlan light = new() { Type = FurnitureType.TrafficLight, View = view, IsMirrored = isAcross && ahead.x < 0f, Position = new Vector2Int(Mathf.RoundToInt(place.x - 0.5f), Mathf.RoundToInt(place.y)) };
-                if (light.Footprint.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) && light.Drawn.yMax <= _plan.Area.yMax && !_plan.Houses.Any(h => h.Drawn.Overlaps(light.Footprint)) && !_plan.IsTouchingPavilion(light.Drawn)) {
-                    _plan.AddObject(light);
-                    return;
+            float before = ZebraPlanner.Width / 2f + aside;
+            Put(isAcross ? Aside : ahead.y < 0f ? Back : Front, isAcross && ahead.x < 0f, zebra - heading * before, right);
+            if (isAcross) {
+                // По ту же сторону от перехода, если там ещё никого нет
+                Put(Front, false, zebra + (right.y > 0f ? heading : -heading) * before, right.y > 0f ? right : -right);
+            }
+
+            void Put(int view, bool isMirrored, float along, Vector2 side) {
+                const float toKerb = 1.1f;
+                Vector2 pole = CityCurve.GetPoint(road.Points, along).point + side * (road.Width / 2f + toKerb);
+                foreach (int shift in new[] { 0, -1, 1, -2, 2 }) {
+                    Vector2 place = pole - ahead * shift;
+                    // Стойка посередине двух клеток
+                    FurniturePlan light = new() { Type = FurnitureType.TrafficLight, View = view, IsMirrored = isMirrored, Position = new Vector2Int(Mathf.RoundToInt(place.x - 0.5f), Mathf.RoundToInt(place.y)) };
+                    if (light.Footprint.GetCells().All(c => _plan.Area.Contains(c) && _plan.IsWalkable(c)) && light.Drawn.yMax <= _plan.Area.yMax && !_plan.Houses.Any(h => h.Drawn.Overlaps(light.Footprint)) && !_plan.IsTouchingPavilion(light.Drawn)) {
+                        _plan.AddObject(light);
+                        return;
+                    }
                 }
             }
         }

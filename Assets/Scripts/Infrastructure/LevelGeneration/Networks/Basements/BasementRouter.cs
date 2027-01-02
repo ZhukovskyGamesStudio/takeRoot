@@ -143,10 +143,16 @@ namespace LevelGeneration {
             _space.AddView(new Rect(area.xMin - 0.5f, face + from, area.width, to - from), face, isDevice);
         }
 
-        // Марш на экране лежит наискось: по столбику на каждую клетку
+        // Прямой марш на экране лежит наискось: по столбику на каждую клетку
         private void AddFlight(StairsPlan stairs) {
-            const float height = 3.4f;
+            const float height = 3.4f, railing = 1.6f;
             RectInt area = stairs.Area;
+            if (stairs.IsDouble) {
+                // Площадка на половине этажа, над ней перила
+                _space.AddView(new Rect(area.xMin - 0.5f, area.yMin - 0.5f, area.width, area.height + Storeys.Height / 2f + railing), area.yMin - 0.5f, false);
+                return;
+            }
+
             for (int i = 0; i < area.width; i++) {
                 float step = Storeys.Height * (stairs.IsRisingRight ? i : area.width - 1 - i) / area.width;
                 _space.AddView(new Rect(area.xMin + i - 0.5f, area.yMin - 0.5f + step, 1f, height), area.yMin - 0.5f, false);

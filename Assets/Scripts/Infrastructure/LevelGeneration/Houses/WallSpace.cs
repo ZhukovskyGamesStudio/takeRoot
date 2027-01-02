@@ -91,7 +91,7 @@ namespace LevelGeneration {
 
         // Лестница закрывает стену за собой целиком, а люк лежит на полу
         private IEnumerable<Rect> GetStairs(int wallY) {
-            foreach (StairsPlan stairs in _plan.AllStairs.Where(s => s.Area.yMax == wallY && !s.IsLadder)) {
+            foreach (StairsPlan stairs in _plan.AllStairs.Where(s => s.IsHidingWall(wallY))) {
                 yield return new Rect(stairs.Area.xMin, 0f, stairs.Area.width, WallHeight);
             }
         }

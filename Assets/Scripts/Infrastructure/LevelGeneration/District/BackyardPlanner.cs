@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Random = System.Random;
+
+namespace LevelGeneration {
+    // Земля за многоэтажкой. Пока дом цел, её закрывают верхние этажи, но у дома базы крыша снята, и двор за ним виден всегда.
+    // Всё здесь ниже крыши: над целым домом ничего не торчит
+    public class BackyardPlanner {
+        private const int ToWay = 5, MaxWay = 40;
+        private const float WayWidth = 1.5f;
+
+        // Шаг рядов вглубь и мест в ряду
+        private const int RowStep = 11, PlaceStep = 9;
+
+        private readonly DistrictPlan _plan;
+        private readonly int _seed;
+
+        public BackyardPlanner(DistrictPlan plan, int seed) {
+            _plan = plan;
+            _seed = seed;
+        }
+
+        public void PlanAll() {
+            foreach (PlacedHouse house in _plan.Houses.Where(h => h.Plan.IsApartments || h.Plan.IsPublic)) {
+                // Своя случайность от места: остальной район от двора не зависит
+                Plan(house, new Random(_seed * 397 ^ house.Position.x * 1009 ^ house.Position.y));
+            }
+        }
+
+        private void Plan(PlacedHouse house, Random random) {
+            const int smallest = 12, edge = 2;
+            RectInt yard = new() { min = new Vector2Int(house.Area.xMin, house.Area.yMax), max = house.Drawn.max };
+            if (yard.height < smallest) {
+                return;
+            }
+
+            AddWay(yard);
+            bool isOld = house.Plan.IsLowRise;
+            int row = 0, benches = 0;
+            for (int y = yard.yMin + ToWay + 3; y < yard.yMax - edge; y += RowStep + random.Range(-1, 2), row++) {
+                for (int x = yard.xMin + edge + random.Range(0, PlaceStep); x < yard.xMax - edge; x += PlaceStep + random.Range(0, 5)) {
+                    Vector2Int cell = new(x, y + random.Range(-2, 3));
+                    // Лавка и сушилка у дорожки, дальше деревья
+                    bool isNear = row == 0;
+                    if (isNear && (benches == 0 || random.Chance(0.25f))) {
+                        benches++;
+                        AddBench(cell, yard);
+                    } else if (isNear && random.Chance(isOld ? 0.5f : 0.08f)) {
+                        TryPut(new FurniturePlan { Type = isOld ? FurnitureType.Clothesline : FurnitureType.CarpetRack, Position = cell }, yard);
+                    } else if (random.Chance(0.75f)) {
+                        AddTree(cell, yard, random);
+                    }
+                }
+            }
+        }
+
+        // Вдоль задней стены от торца до торца и дальше до ближайшего тротуара или проезда
+        private void AddWay(RectInt yard) {
+            int y = yard.yMin + ToWay;
+            Vector2Int left = FindEnd(new Vector2Int(yard.xMin, y), Vector2Int.left) ?? new Vector2Int(yard.xMin, y), right = FindEnd(new Vector2Int(yard.xMax - 1, y), Vector2Int.right) ?? new Vector2Int(yard.xMax - 1, y);
+            if (Enumerable.Range(yard.xMin, yard.width).Any(x => !_plan.IsFree(new RectInt(x, y - 1, 1, 3)))) {
+                return;
+            }
+
+            if (left.x >= yard.xMin && right.x < yard.xMax) {
+                // По сторонам тесно: выход через двор назад, к проезду за домом
+                int middle = (yard.xMin + yard.xMax) / 2;
+                if (FindEnd(new Vector2Int(middle, y), Vector2Int.up, yard.height + MaxWay) is not { } back) {
+                    return;
+                }
+
+                const int fromCorner = 4;
+                (left, right) = (left + Vector2Int.right * fromCorner, right + Vector2Int.left * fromCorner);
+                AddPaved(new Vector2(middle, y), back);
+            }
+
+            AddPaved(left, right);
+        }
+
+        private void AddPaved(Vector2 from, Vector2 to) {
+            _plan.AddTrail(new List<Vector2> { from, to }, WayWidth, true);
+            _plan.Paths.UnionWith(_plan.Trails[^1].GetCells().Where(c => _plan.Area.Contains(c) && !_plan.RoadCells.Contains(c)));
+        }
+
+        private Vector2Int? FindEnd(Vector2Int from, Vector2Int way, int longest = MaxWay) {
+            Vector2Int beside = new(way.y, way.x);
+            for (int i = 1; i < longest; i++) {
+                Vector2Int cell = from + way * i;
+                if (!_plan.Area.Contains(cell)) {
+                    return null;
+                }
+
+                if (_plan.RoadCells.Contains(cell) || _plan.Trails.Any(t => t.IsPaved && CityCurve.IsNear(t.Points, cell, t.HalfWidth))) {
+                    bool isAtCars = _plan.Lots.Any(l => l.Contains(cell)) || _plan.Roads.Any(r => r.IsPocket && CityCurve.IsNear(r.Points, cell, r.Width / 2f + RoadLine.ShoulderWidth));
+                    return isAtCars ? null : cell + way;
+                }
+
+                if (new[] { cell, cell + beside, cell - beside }.Any(c => !_plan.IsFree(c)) || _plan.Houses.Any(h => h.Drawn.Contains(cell) && !h.Drawn.Contains(from) || h.Plot.Contains(cell) || h.Grounds.Contains(cell)) || _plan.Playgrounds.Any(g => g.Contains(cell))) {
+                    return null;
+                }
+            }
+
+            return null;
+        }
+
+        private void AddBench(Vector2Int cell, RectInt yard) {
+            FurniturePlan bench = new() { Type = FurnitureType.Bench, Position = cell };
+            if (TryPut(bench, yard)) {
+                TryPut(new FurniturePlan { Type = FurnitureType.StreetBin, Position = new Vector2Int(bench.Footprint.xMax + 1, cell.y) }, yard);
+            }
+        }
+
+        // Рисунок целиком над двором: выше крыши не поднимается и за углы дома не выходит
+        private bool TryPut(FurniturePlan item, RectInt yard) {
+            if (!IsInside(item.Drawn, yard) || !_plan.IsFree(item.Footprint) || _plan.IsNearTrail(item.Footprint, 1) || _plan.Objects.Any(o => o.Drawn.Overlaps(item.Drawn) && yard.Overlaps(o.Drawn))) {
+                return false;
+            }
+
+            _plan.AddObject(item);
+            return true;
+        }
+
+        private void AddTree(Vector2Int cell, RectInt yard, Random random) {
+            // Сирень ниже всех и влезает за любым домом
+            List<(FurnitureType type, int view)> kinds = new() { (FurnitureType.RegularTree, TreePlanner.FirstSmall), (FurnitureType.RegularTree, TreePlanner.FirstShrub + random.Range(0, TreePlanner.ShrubViews - 1)), (FurnitureType.Birch, random.Range(0, 2)), (FurnitureType.RegularTree, TreePlanner.FirstSmall + 1) };
+            foreach ((FurnitureType type, int view) in kinds.OrderBy(_ => random.Next())) {
+                RectInt crown = TreePlanner.GetCrown(type, view, cell);
+                if (!IsInside(crown, yard) || !_plan.IsFree(new RectInt(cell.x - 1, cell.y - 1, 3, 3)) || _plan.Trails.Any(t => t.IsPaved && CityCurve.IsNear(t.Points, cell, t.HalfWidth + 1.5f)) || _plan.Objects.Any(o => o.Drawn.Overlaps(crown) && o.Type is FurnitureType.Bench or FurnitureType.Clothesline or FurnitureType.CarpetRack)) {
+                    continue;
+                }
+
+                _plan.AddObject(new FurniturePlan { Type = type, View = view, Position = cell, IsMirrored = random.Chance(0.5f) });
+                return;
+            }
+        }
+
+        private static bool IsInside(RectInt drawn, RectInt yard) => drawn.xMin >= yard.xMin && drawn.xMax <= yard.xMax && drawn.yMax < yard.yMax;
+    }
+}

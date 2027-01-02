@@ -10,8 +10,12 @@ public static class Storeys {
     // Над последним рядом земли ещё видны крыши
     private const int GapAboveGround = 26, UpperGap = 18;
 
-    // Приставная лестница занимает две клетки между нижней и верхней, марш намного длиннее
-    private const float LadderReach = 3.5f;
+    // Приставная лестница занимает две клетки между нижней и верхней, у двойной столько между серединами маршей, прямой марш намного длиннее
+    private const float LadderReach = 3.5f, DoubleReach = LanesDistance + 0.5f;
+    public const int LanesDistance = 4;
+
+    // Двойная лестница: глубина марша и середина площадки за ним, насколько середина марша ближе к просвету, чем клетка входа
+    private const float DoubleRun = 5f, LandingMiddle = 1f, LaneShift = 0.3f;
 
     // Во сколько клеток пути обходится этаж вместе с дорогой до лестницы
     private const float StairsLength = 15f;
@@ -57,12 +61,44 @@ public static class Storeys {
 
     public static bool IsStairsStep(Vector2 from, Vector2 to) => GetStorey(from.y) != GetStorey(to.y);
 
+    public static bool IsDoubleStairs(Vector2 from, Vector2 to) => IsStairsStep(from, to) && Mathf.Abs(to.x - from.x) is > LadderReach and <= DoubleReach;
+
     // Пока идут по лестнице, находятся на карте нижнего из двух этажей и поднимаются вдоль рисунка ступеней
     public static Vector2 GetPositionOnStairs(Vector2 from, Vector2 to, float progress) {
         bool isGoingUp = to.y > from.y;
         Vector2 foot = isGoingUp ? from : to, top = (isGoingUp ? to : from) - GetViewShift(1);
         float height = isGoingUp ? progress : 1f - progress;
-        return Mathf.Abs(top.x - foot.x) <= LadderReach ? GetPositionOnLadder(foot, top, height) : Vector2.Lerp(foot, top, height);
+        return Mathf.Abs(top.x - foot.x) switch {
+            <= LadderReach => GetPositionOnLadder(foot, top, height),
+            <= DoubleReach => GetPositionOnDouble(foot, top, height),
+            _ => Vector2.Lerp(foot, top, height)
+        };
+    }
+
+    // По первому маршу вглубь, через площадку на половине высоты и обратно по второму. Второй на экране вдвое короче, но идут по нему столько же
+    private static Vector2 GetPositionOnDouble(Vector2 foot, Vector2 top, float progress) {
+        const float start = 0.5f, half = Height / 2f, landing = start + DoubleRun + LandingMiddle + half;
+        float side = Mathf.Sign(top.x - foot.x) * LaneShift, flight = Mathf.Sqrt(DoubleRun * DoubleRun + half * half);
+        (Vector2 place, float length)[] way = {
+            (foot, 0f),
+            (foot + new Vector2(side, start), start),
+            (foot + new Vector2(side, start + DoubleRun + half), flight),
+            (foot + new Vector2(side, landing), LandingMiddle),
+            (new Vector2(top.x - side, foot.y + landing), LanesDistance - 2f * LaneShift),
+            (new Vector2(top.x - side, foot.y + start + DoubleRun + half), LandingMiddle),
+            (top + new Vector2(-side, start), flight),
+            (top, start)
+        };
+        float rest = progress * (2f * (start + flight + LandingMiddle) + LanesDistance - 2f * LaneShift);
+        for (int i = 1; i < way.Length; i++) {
+            if (rest <= way[i].length) {
+                return Vector2.Lerp(way[i - 1].place, way[i].place, rest / way[i].length);
+            }
+
+            rest -= way[i].length;
+        }
+
+        return top;
     }
 
     // Подойти к приставной лестнице и подняться до люка прямо вверх. Из люка вылезают уже на своём этаже

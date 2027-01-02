@@ -1,0 +1,32 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace LevelGeneration {
+    // Рисунки одной лестницы. Слои по порядку: бетон, крашеные края ступеней, перила и перила на площадке. Два последних и края серые, их красят
+    [Serializable]
+    public class StairwellView {
+        [field: SerializeField]
+        public StairwellKind Kind { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Первый марш стоит не у стены, и у него перила с обеих сторон")]
+        public bool IsOpen { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Тень на полу под ступенями. Над проёмом её нет")]
+        public Sprite Shade { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Ступени наверх")]
+        public List<Sprite> Up { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("Проём в полу, под которым видна лестница снизу")]
+        public List<Sprite> Down { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("То же на последнем этаже: над первым маршем ограждение")]
+        public List<Sprite> DownLast { get; private set; }
+    }
+}

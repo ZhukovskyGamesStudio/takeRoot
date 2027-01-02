@@ -9,9 +9,13 @@ namespace LevelGeneration {
     public class TreePlanner {
         // Рисунки большого дерева идут подряд: невысокие липы, яблони, старые деревья, сосны, раскидистые кусты. Берёз столько же
         public const int BigTreeViews = 3;
+
+        // Яблони и сирень: самые низкие, влезают туда, где высокому дереву нельзя
+        public const int FirstSmall = BigTreeViews, FirstShrub = 12, ShrubViews = 3;
+
         // Шаровидная липа из числа невысоких в города не ставится: рядом с лесными деревьями она как подстриженная
         private const int LimeViews = 2, FirstLime = 1;
-        private const int BirchViews = 3, OldTrees = 6, Pines = 9, Shrubs = 12;
+        private const int BirchViews = 3, OldTrees = 6, Pines = 9, Shrubs = FirstShrub;
 
         private const int CrownOverRoof = 3;
 
@@ -177,6 +181,10 @@ namespace LevelGeneration {
 
         // Между бордюром и тротуаром растут берёзы, и только вдоль улицы, идущей вглубь: широкая крона или дерево перед дорогой скрыли бы идущих
         private bool TryAddOnLawn(RoadLine road, Vector2 point, Vector2 away) {
+            if (road.Lawn > 0f && Mathf.Abs(away.y) > Mathf.Abs(away.x)) {
+                return TryAddAcross(road, point, away);
+            }
+
             const int trunkHeight = 3;
             const float minLawn = 4f, maxSlope = 0.35f, toCrossing = 9f;
             Vector2Int cell = Vector2Int.RoundToInt(point + away * (road.Width / 2f + road.Lawn / 2f));
@@ -184,13 +192,42 @@ namespace LevelGeneration {
             int view = ChooseView(FurnitureType.Birch, 0, cell);
             RectInt crown = GetCrown(FurnitureType.Birch, view, cell), area = _plan.Area;
             bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
-            if (road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, cell).distance < r.Reach + toCrossing) ||
+            if (road.Lawn < minLawn || Mathf.Abs(away.y) > maxSlope || !isInside || _paved.Has(new RectInt(crown.xMin, cell.y + trunkHeight, crown.width, crown.height - trunkHeight)) || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) ||
                 _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 2f) || _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Type != FurnitureType.Bush && o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown)) || _plan.Gates.Any(g => g.View.Overlaps(crown))) {
                 return false;
             }
 
             Plant(FurnitureType.Birch, view, cell);
             return true;
+        }
+
+        // У улицы поперёк экрана под дорогой растут невысокие деревья, крона заходит над асфальтом, а над дорогой низкая сирень: тротуар за ней видно
+        private bool TryAddAcross(RoadLine road, Vector2 point, Vector2 away) {
+            const float minLawn = 4f, toCrossing = 9f, toKerb = 1.5f;
+            const int overRoad = 5;
+            if (road.Lawn < minLawn) {
+                return false;
+            }
+
+            bool isBelow = away.y < 0f;
+            Vector2Int cell = Vector2Int.RoundToInt(point + away * (road.Width / 2f + (isBelow ? road.Lawn - toKerb : toKerb)));
+            int view = ChooseView(FurnitureType.RegularTree, isBelow ? BigTreeViews : Shrubs, cell);
+            RectInt crown = GetCrown(FurnitureType.RegularTree, view, cell), trunk = new(cell, Vector2Int.one), area = _plan.Area;
+            bool isInside = crown.xMin >= area.xMin && crown.xMax <= area.xMax && crown.yMin > area.yMin && crown.yMax < area.yMax;
+            bool isSeen = isBelow ? crown.yMax <= point.y - road.Width / 2f + overRoad : crown.yMax <= point.y + road.Width / 2f + road.Lawn + 1f;
+            if (!isInside || !isSeen || IsCrowded(cell, GroveStep) || IsAtCrossing(road, cell, toCrossing) || _plan.Trails.Any(t => CityCurve.GetNearest(t.Points, cell).distance < t.HalfWidth + 3f) ||
+                _plan.Objects.Any(o => o.Footprint.Overlaps(trunk) || o.Drawn.Overlaps(crown)) || _plan.Pavilions.Any(p => p.Drawn.Overlaps(crown)) || _plan.Gates.Any(g => g.View.Overlaps(crown))) {
+                return false;
+            }
+
+            Plant(FurnitureType.RegularTree, view, cell);
+            return true;
+        }
+
+        // Перекрёсток просматривается. К карману с машинами дерево подходит вплотную
+        private bool IsAtCrossing(RoadLine road, Vector2Int cell, float toCrossing) {
+            const float toPocket = 1.5f;
+            return _plan.Roads.Any(r => r != road && CityCurve.GetNearest(r.Points, cell).distance < r.Reach + (r.IsPocket ? toPocket : toCrossing));
         }
 
         // За домом и у торцов деревья стоят полосой в два ряда вразбежку

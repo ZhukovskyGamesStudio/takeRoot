@@ -324,6 +324,39 @@ Shader "TakeRoot/SeasonSprite"
                 return _Marked > 0.5 && mark > 0.5 && mark < 8.5 ? (int)mark : 0;
             }
 
+            int LoadMark(int2 at)
+            {
+                return GetMark(_MainTex.Load(int3(at, 0)).a);
+            }
+
+            // Намёт на коньке лежит неровно: край то уже, то шире, синяя тень под ним с разрывами. По ровной полосе он читался бы лентой.
+            // На скатах у конька свои метки, 6 и 7, поэтому парапеты плоских крыш остаются ровными
+            int WearCrest(int mark, int2 at, float2 p)
+            {
+                static const int2 SIDES[4] = { int2(1, 0), int2(-1, 0), int2(0, 1), int2(0, -1) };
+                if (mark != 2 && mark != 3)
+                {
+                    return mark;
+                }
+
+                [loop]
+                for (int i = 0; i < 4; i++)
+                {
+                    int reach = mark == 3 ? Noise(p * 1.7 + 61.3) > 0.58 ? 5 : 0 : (int)floor(saturate(Noise(p * 1.25 + 17.1 * i) * 1.5 - 0.35) * 3.9);
+                    [loop]
+                    for (int step = 1; step <= reach; step++)
+                    {
+                        int next = LoadMark(at + SIDES[i] * step);
+                        if (next >= 6)
+                        {
+                            return next;
+                        }
+                    }
+                }
+
+                return mark;
+            }
+
             half3 PaintMark(half3 c, half3 roof, int mark, float2 p)
             {
                 if (mark == 4 || Noise(p * float2(1.1, 1.9) + 31.7) > _SnowCover * 2.2)
@@ -438,7 +471,7 @@ Shader "TakeRoot/SeasonSprite"
                 // Метка читается с одного пикселя: смесь двух соседних дала бы чужую
                 float2 markSize;
                 _MainTex.GetDimensions(markSize.x, markSize.y);
-                int mark = GetMark(_MainTex.Load(int3(input.uv * markSize, 0)).a);
+                int mark = WearCrest(LoadMark(int2(input.uv * markSize)), int2(input.uv * markSize), p);
                 main.a = _Marked > 0.5 && main.a > 0.951 ? 1 : main.a;
                 bool isLeaf = _Leaves > 0 && IsLeaf(main.rgb);
                 half3 painted = isLeaf && _AutumnLeaves > 0.001 ? PaintAutumn(main.rgb, p, TransformObjectToWorld(float3(0, 0, 0)).xy) : main.rgb;

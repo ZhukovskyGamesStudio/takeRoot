@@ -8,6 +8,9 @@ namespace LevelGeneration {
         // На столько клеток входной тамбур выступает из стены
         public const int PorchDepth = 6;
 
+        // Лестница в дальнем углу клетки, у стены с подъездами
+        public const int StairsY = 31 - StairsPlan.DoubleDepth;
+
         private const float SeparateChance = 0.65f;
 
         // Раздельные санузлы во всём доме или нигде: для них соседняя однокомнатная отдаёт половину своей ванной
@@ -39,7 +42,7 @@ namespace LevelGeneration {
             }
 
             AddRoom(plan, RoomType.Stairwell, near.At(1, 20, 11, 11));
-            AddFlights(plan, near.At(3, 25, StairsPlan.Width, StairsPlan.Depth).position, storey, isLast);
+            AddStairs(plan, near.At(1, StairsY, StairsPlan.NarrowWidth, StairsPlan.DoubleDepth), _isOnRight, storey, isLast);
             if (storey > 0) {
                 return;
             }
