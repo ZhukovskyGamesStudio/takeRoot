@@ -23,6 +23,7 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
 
     private readonly ReactiveProperty<int> _storey = new(0);
     private LowerStoreyView _lowerStorey;
+    private StoreyFade _fade;
 
     public IReadOnlyReactiveProperty<bool> IsFar => _isFar;
     public IReadOnlyReactiveProperty<int> Storey => _storey;
@@ -69,7 +70,13 @@ public class CameraMovementService : ICameraMovementService, IUpdatable, IDispos
             return;
         }
 
-        _cameraTransform.position += (Vector3)(Storeys.GetViewShift(storey) - Storeys.GetViewShift(_storey.Value));
+        if (_fade == null) {
+            _fade = StoreyFade.Create(_main, _config.LowerStoreyMaterial);
+        }
+
+        Vector2 shift = Storeys.GetViewShift(storey) - Storeys.GetViewShift(_storey.Value);
+        _fade.Play(shift, storey > _storey.Value);
+        _cameraTransform.position += (Vector3)shift;
         SetStorey(storey);
         ClampCameraPosition();
     }
