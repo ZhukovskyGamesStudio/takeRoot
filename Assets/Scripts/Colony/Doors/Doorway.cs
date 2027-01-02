@@ -4,7 +4,7 @@ namespace Survival {
     // Пустой косяк на месте двери. Гаснет вместе со срезанной стеной, как наличник.
     // С улицы за косяком темно: без темноты пол за порогом похож на дощатую дверь, а вошедший — на ползущего по ней вверх
     public static class Doorway {
-        public static GameObject Create(Sprite frame, Vector3 position, SpriteRenderer like, Transform parent, Sprite shade, bool isFromStreet, bool isEdgeOn = false, Sprite debris = null) {
+        public static GameObject Create(Sprite frame, Vector3 position, SpriteRenderer like, Transform parent, Sprite shade, bool isFromStreet, DoorFrame edgeOn = null) {
             GameObject doorway = new("Doorway");
             doorway.transform.SetParent(parent, false);
             doorway.transform.position = position;
@@ -12,8 +12,9 @@ namespace Survival {
                 AddShade(shade, doorway.transform, like);
             }
 
-            if (debris != null) {
-                AddDebris(debris, doorway.transform, like);
+            bool isEdgeOn = edgeOn != null;
+            if (isEdgeOn) {
+                AddDebris(edgeOn.Debris, doorway.transform, like);
             }
 
             if (frame == null) {
@@ -34,6 +35,7 @@ namespace Survival {
             if (isEdgeOn) {
                 // Над боковым проёмом стены нет, срезать нечего
                 decor.CellsBehind = default(RectInt);
+                doorway.AddComponent<EdgeDoorView>().Init(view, edgeOn.LowFrame, Vector2Int.RoundToInt(position) + Vector2Int.down);
             }
 
             return doorway;

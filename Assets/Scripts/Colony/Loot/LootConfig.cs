@@ -50,7 +50,7 @@ namespace Survival {
 
         public Sprite GetFrame(FurnitureType door) => Frames.Find(f => f.Door == door)?.Sprite;
 
-        public Sprite GetDebris(FurnitureType door) => Frames.Find(f => f.Door == door)?.Debris;
+        public DoorFrame GetEdgeOn(FurnitureType door) => Frames.Find(f => f.Door == door && f.LowFrame != null);
 
         [Header("Шум: за сколько клеток слышно")]
         public float SearchNoise = 8f;

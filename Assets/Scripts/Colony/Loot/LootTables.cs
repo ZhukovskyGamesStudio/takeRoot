@@ -78,5 +78,8 @@ namespace Survival {
 
         [Tooltip("Обломки на полу у боковой двери: отдельно от косяка, чтобы лежали под ногами")]
         public Sprite Debris;
+
+        [Tooltip("Боковая дверь и её косяк, когда стена вокруг опущена")]
+        public Sprite LowDoor, LowFrame;
     }
 }

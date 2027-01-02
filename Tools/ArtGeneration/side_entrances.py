@@ -167,23 +167,28 @@ def lamp():
     ImageOps.mirror(out).save("Assets/Sprites/Generated/Yard/porch_lamp_side_west.png")
 
 
-def door(name, tones, frame, is_open=False):
+# Опущенная стена поднимается над полом на столько
+LOW_H = 10
+
+
+def door(name, tones, frame, is_open=False, top=DOOR_H):
     """Вход справа от дома, слева игра отражает его сама. is_open — от двери остались одни косяки."""
-    height = DOOR_H + round(DEPTH * DOOR_D) + 2
+    height = top + round(DEPTH * DOOR_D) + 2
     s = Side("east", DOOR_W, height, height)
     for d in (0, DOOR_D - 7):
-        s.box(0, 10, 0, DOOR_H, d, d + 7, frame)
+        s.box(0, 10, 0, top, d, d + 7, frame)
     if is_open:
-        for h in (24, 98):
+        for h in (24, 98) if top == DOOR_H else ():
             s.box(8, 12, h, h + 9, 7, 10, STEEL_TONES)
     else:
-        s.box(1, 9, 0, DOOR_H, 7, DOOR_D - 7, tones)
+        s.box(1, 9, 0, top, 7, DOOR_D - 7, tones)
+    if not is_open and top == DOOR_H:
         # Ручка-скоба торчит наружу
         for h in (56, 72):
             s.box(9, 12, h, h + 2, 14, 16, STEEL_TONES)
         s.box(11, 13, 54, 76, 14, 16, STEEL_TONES)
     s.save(name, back=DOOR_D + 4, skirt=0)
-    if not is_open:
+    if not is_open or top != DOOR_H:
         return
     im = Image.open(f"{YARD}{name}.png").convert("RGBA")
     # Сколы на верхнем торце коробки, где сорвало петли
@@ -297,6 +302,9 @@ if __name__ == "__main__":
     porch_behind()
     canopy_behind()
     # Слева от дома игра отражает дверь сама
+    for name, tones_, box_ in (("entrance", DOOR_TONES, BOX_TONES), ("shop", SHOP_DOOR_TONES, SHOP_FRAME_TONES)):
+        door(f"{name}_door_side_low", tones_, box_, top=LOW_H)
+        door(f"{name}_frame_side_low", tones_, box_, True, LOW_H)
     door("entrance_door_side", DOOR_TONES, BOX_TONES)
     door("entrance_frame_side", DOOR_TONES, BOX_TONES, True)
     door("shop_door_side", SHOP_DOOR_TONES, SHOP_FRAME_TONES)

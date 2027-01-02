@@ -41,6 +41,10 @@ public class DoorsView {
             door.Renderers.IsTransparent = !isUnderRoof && !door.Object.IsEdgeOn && GetCellsBehind(door.Object).Any(c => openedCells.Contains(c) && !opaqueCells.Contains(c));
             door.Renderers.SetVisible(door.Object.IsEdgeOn || !_walls.IsDoorCovered(door.Cells));
         }
+
+        foreach (EdgeDoorView door in ActiveObjects<EdgeDoorView>.All) {
+            door.UpdateHeight(_walls);
+        }
     }
 
     // Клетки, поверх которых нарисованы непрозрачные двери: туман на них закрывал бы саму дверь
