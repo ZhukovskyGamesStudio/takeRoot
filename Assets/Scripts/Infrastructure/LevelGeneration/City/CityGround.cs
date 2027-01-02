@@ -217,6 +217,22 @@ namespace LevelGeneration {
             });
         }
 
+        public void Clear(GroundFlags flag) {
+            for (int i = 0; i < _flags.Length; i++) {
+                _flags[i] &= ~flag;
+            }
+        }
+
+        public void Draw(BlockField land, BlockKind block, GroundFlags flag) {
+            RectInt area = land.Bounds;
+            ForEachCell(area.xMin, area.yMin, area.xMax, area.yMax, (index, center) => {
+                if (land.Has((int)center.x, (int)center.y)) {
+                    _flags[index] |= flag;
+                    _blocks[index] = block;
+                }
+            });
+        }
+
         private Vector2 GetCenter(int index) => new((index % Width + 0.5f) * CellSize, (index / Width + 0.5f) * CellSize);
 
         private void ForEachCell(float xMin, float yMin, float xMax, float yMax, Action<int, Vector2> action) {

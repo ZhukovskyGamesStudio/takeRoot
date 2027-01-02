@@ -15,6 +15,9 @@ namespace LevelGeneration {
         public readonly List<CityBuilding> Buildings = new();
         public readonly List<CityPlace> Places = new();
 
+        // Земля города, поделённая улицами. У города из старой раскладки их нет
+        public readonly List<CityBlock> Blocks = new();
+
         // Пустые места внутри кварталов
         public readonly List<CityGreen> Greens = new();
 
@@ -50,6 +53,9 @@ namespace LevelGeneration {
 
         // Идёт по старому центру: газона у дороги нет, тротуары широкие
         public bool IsCentral;
+
+        // Граница квартала: улица остаётся целой, даже если кончается у леса
+        public bool IsFixed;
 
         public float Width => Widths[(int)Kind];
 
@@ -87,6 +93,16 @@ namespace LevelGeneration {
 
         // С какой стороны двор у дома, стоящего торцом к нам
         public Side? Yard;
+
+        // Постоянный номер в городе: по нему вещь узнают из любого окна
+        public int Id;
+
+        // Подъезды смотрят во двор, магазины на улицу. None — их нет или дом из старой раскладки
+        public Side Entrances, Shops;
+        public int EntranceCount;
+
+        // Что внутри торгового центра
+        public List<string> Tenants;
 
         // Дома одного двора отделаны одинаково. Какой это стиль из конфига, по кругу
         public int Style;

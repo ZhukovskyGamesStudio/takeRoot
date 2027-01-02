@@ -10,12 +10,12 @@ namespace LevelGeneration {
         // Круче 22 градусов дорогу и ряд домов уже не собрать из клеток
         private const float MaxTurn = 22f, TypicalTurn = 18f;
         private const float PatchDistance = 620f, PatchBlend = 70f, LineReach = 170f;
-        private const float CenterRadius = 500f, CenterTurn = 0.25f;
+        private const float CenterRadius = 500f;
         private const int Step = 100;
 
         private readonly float[,] _angles;
 
-        public CityDirections(Random random, RectInt area, Vector2 middle, params List<Vector2>[] curves) {
+        public CityDirections(Random random, RectInt area, Vector2 middle, float centerTurn, params List<Vector2>[] curves) {
             // Изгибам в четверть квартала улицы не следуют
             List<Vector2>[] lines = curves.Select(c => c.Where((_, i) => i % 4 == 0).ToList()).ToArray();
             List<(Vector2 center, float angle)> patches = new();
@@ -32,7 +32,7 @@ namespace LevelGeneration {
                 for (int y = 0; y < _angles.GetLength(1); y++) {
                     // Центр построен по линейке: дома там стоят дворами, и косая улица ломала бы их ряды
                     Vector2 point = new Vector2(x, y) * Step;
-                    _angles[x, y] = Calculate(point, patches, lines) * Mathf.Lerp(CenterTurn, 1f, Mathf.InverseLerp(CenterRadius, CenterRadius * 2f, Vector2.Distance(point, middle)));
+                    _angles[x, y] = Calculate(point, patches, lines) * Mathf.Lerp(centerTurn, 1f, Mathf.InverseLerp(CenterRadius, CenterRadius * 2f, Vector2.Distance(point, middle)));
                 }
             }
         }

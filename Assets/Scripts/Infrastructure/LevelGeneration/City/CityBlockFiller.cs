@@ -38,7 +38,11 @@ namespace LevelGeneration {
         private readonly Queue<(BuildingKind kind, string name)> _offices = new(CentralOffices);
         private int _schools, _kindergartens, _apartmentPeople, _privateRegions;
 
-        public CityBlockFiller(Random random, CityPlan plan) {
+        // Город кварталами о клетках карты не знает, и отступать от их границ незачем
+        private readonly bool _hasBlocks;
+
+        public CityBlockFiller(Random random, CityPlan plan, bool hasBlocks = false) {
+            _hasBlocks = hasBlocks;
             _random = random;
             _plan = plan;
         }
@@ -162,6 +166,11 @@ namespace LevelGeneration {
         // Ряд на границе клеток карты прерван проходом, а лежащий на ней поперёк чуть отодвинут
         private void AddGarages(RectInt row) {
             const int box = 4, fewest = 3, maxMove = 4;
+            if (_hasBlocks) {
+                Add(BuildingKind.Garage, row.xMin, row.yMin, row.width / box * box, row.height);
+                return;
+            }
+
             int shift = CityCellFitter.GetShift(row, CityCells.GetOverhang(1)).y;
             if (Mathf.Abs(shift) > maxMove) {
                 return;
@@ -301,7 +310,7 @@ namespace LevelGeneration {
                 return CityCells.IsInOneCell(new RectInt(building.xMin - behind, building.yMin - front, building.width + 2 * behind, building.height + front + CityCells.GetOverhang(storeys)));
             }
 
-            RectInt? place = FindPlace(plotSize, region.Center, 330f, region.Id, true, p => CityCells.IsInOneCell(p) && IsBuildingInCell(p)) ?? FindPlace(plotSize, region.Center, 330f, region.Id, true, IsBuildingInCell);
+            RectInt? place = FindPlace(plotSize, region.Center, 330f, region.Id, true, p => _hasBlocks || CityCells.IsInOneCell(p) && IsBuildingInCell(p)) ?? FindPlace(plotSize, region.Center, 330f, region.Id, true, IsBuildingInCell);
             if (place is not { } found) {
                 return false;
             }
@@ -356,7 +365,8 @@ namespace LevelGeneration {
         private void AddBorderHouse(CityRegion region, Vector2 point, Vector2 normal, float streetWidth, float setback) {
             const int unit = 17, endOnUnit = 25, depth = 14, styles = 60;
             bool isEndOn = Mathf.Abs(normal.x) > MinFacing;
-            if (!isEndOn && normal.y < MinFacing) {
+            // Многоэтажки бывают только в своих кварталах
+            if (_hasBlocks || !isEndOn && normal.y < MinFacing) {
                 return;
             }
 
@@ -374,7 +384,7 @@ namespace LevelGeneration {
             return _plan.Buildings.Any(b => CityCells.IsApartments(b) && new RectInt(b.Area.xMin, b.Area.yMin, b.Area.width, b.Area.height + CityCells.GetOverhang(b.Storeys) + porch).Overlaps(area));
         }
 
-        private bool IsWhole(RectInt area, int storeys, CityRegion region) => IsFree(area, 4, region.Id) && CityCells.IsInOneCell(new RectInt(area.xMin - 2, area.yMin - 2, area.width + 4, area.height + 4 + CityCells.GetOverhang(storeys)));
+        private bool IsWhole(RectInt area, int storeys, CityRegion region) => IsFree(area, 4, region.Id) && (_hasBlocks || CityCells.IsInOneCell(new RectInt(area.xMin - 2, area.yMin - 2, area.width + 4, area.height + 4 + CityCells.GetOverhang(storeys))));
 
         private bool IsBesideApartments(Vector2 point, float reach) => Enumerable.Range(0, 16).Any(i => {
             float angle = i / 2 * 0.785f, distance = i % 2 == 0 ? reach : reach / 2f;
@@ -401,7 +411,7 @@ namespace LevelGeneration {
                         // Участок на границе клеток карты: дом отходит от неё в глубину или вбок
                         const int maxMove = 9;
                         bool isHigh = _random.Chance(0.12f);
-                        Vector2Int shift = CityCellFitter.GetShift(area, CityCells.GetOverhang(isHigh ? 2 : 1));
+                        Vector2Int shift = _hasBlocks ? Vector2Int.zero : CityCellFitter.GetShift(area, CityCells.GetOverhang(isHigh ? 2 : 1));
                         area.position += shift;
                         if (Mathf.Max(Mathf.Abs(shift.x), Mathf.Abs(shift.y)) > maxMove || !IsFree(area, 4, region.Id) || IsBehindBorderHouse(area)) {
                             continue;
@@ -415,7 +425,7 @@ namespace LevelGeneration {
                         CityBuilding house = Add(BuildingKind.PrivateHouse, area.xMin, area.yMin, area.width, area.height, isHigh ? 2 : 1);
                         house.Residents = _random.Range(1, 3);
                         RectInt shed = GetPlaceAlong(point + direction * _random.Range(-6f, 6f), normal, street.Width, new Vector2Int(6, 5), 26f);
-                        if (_random.Chance(0.8f) && IsFree(shed, 2, region.Id) && CityCells.IsInOneCell(shed) && CityCells.GetCell(shed.center) == CityCells.GetCell(area.center)) {
+                        if (_random.Chance(0.8f) && IsFree(shed, 2, region.Id) && (_hasBlocks || CityCells.IsInOneCell(shed) && CityCells.GetCell(shed.center) == CityCells.GetCell(area.center))) {
                             Add(BuildingKind.Shed, shed.xMin, shed.yMin, shed.width, shed.height);
                         }
                     }

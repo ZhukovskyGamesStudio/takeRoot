@@ -18,13 +18,17 @@ namespace LevelGeneration {
         private const float PeoplePerHectare = 200f, MaxInFlats = 29600f;
         private const float PeoplePerPrivateHectare = 14f;
         private const int SparePopulation = 250, MinInPrivate = 600;
+        // Насколько улицы центра отклоняются от линейки: рядам домов это мешало, кварталам косая улица не страшна
+        private const float RowsCenterTurn = 0.25f, BlocksCenterTurn = 0.85f;
         private const float IndustryHectares = 130f, MaxBuiltUpHectares = 48f;
 
         private readonly Random _random;
         private readonly CityPlan _plan = new() { Area = new RectInt(0, 0, Width, Height) };
         private readonly CityNature _nature;
         private readonly CityBlockFiller _filler;
+        private readonly bool _hasBlocks;
         private CityStreetTracer _tracer;
+        private CityBlockBuilder _blocks;
         private readonly List<CityRegion> _private = new();
 
         // Кварталы с жильём
@@ -35,11 +39,16 @@ namespace LevelGeneration {
         private Vector2 _hospital;
         private float _noise;
 
-        public CityGenerator(int seed) {
+        // Карта кварталов. Нужна тем, кто режет готовый город на клетки
+        public CityBlockMap BlockMap => _blocks?.Map;
+
+        // hasBlocks — новая раскладка кварталами. Постройка в игре пока умеет только старую
+        public CityGenerator(int seed, bool hasBlocks = false) {
+            _hasBlocks = hasBlocks;
             _random = new Random(seed);
             _plan.Ground = new CityGround(_plan.Area);
             _nature = new CityNature(_random, _plan);
-            _filler = new CityBlockFiller(_random, _plan);
+            _filler = new CityBlockFiller(_random, _plan, hasBlocks);
         }
 
         public CityPlan Generate() {
@@ -47,14 +56,21 @@ namespace LevelGeneration {
             _plan.Center = new Vector2(Width / 2f + _random.Range(-250f, 250f), Height / 2f + _random.Range(-200f, 200f));
             _nature.Create();
             FindTown();
-            _tracer = new CityStreetTracer(_random, _plan, new CityDirections(_random, _plan.Area, _plan.Center, _nature.River, _nature.Railway));
+            CityDirections directions = new(_random, _plan.Area, _plan.Center, _hasBlocks ? BlocksCenterTurn : RowsCenterTurn, _nature.River, _nature.Railway);
+            _tracer = new CityStreetTracer(_random, _plan, directions);
             _tracer.AddMainStreets();
             _tracer.AddDistrictStreets(IsInTown);
             _regions = _plan.Ground.FindRegions(GroundFlags.Water | GroundFlags.Shore | GroundFlags.Track | GroundFlags.Street, IsInTown);
             HashSet<int> reachable = _plan.Ground.FindReach(_plan.Center).Regions;
             _regions.RemoveAll(r => !reachable.Contains(r.Id));
 
-            BuildCenter();
+            if (_hasBlocks) {
+                _blocks = new CityBlockBuilder(_random, _plan, directions, _filler);
+                _hospital = _plan.Center;
+            } else {
+                BuildCenter();
+            }
+
             BuildStation();
             Vector2 factory = BuildIndustry();
             BuildApartments(factory);
@@ -64,9 +80,17 @@ namespace LevelGeneration {
             NameStreets();
             BuildOutskirts();
             FindCentralStreets();
+            _blocks?.Finish();
             _filler.AddRoadside();
             new CityUtilitiesPlanner(_plan).Create();
+            NumberBuildings();
             return _plan;
+        }
+
+        private void NumberBuildings() {
+            for (int i = 0; i < _plan.Buildings.Count; i++) {
+                _plan.Buildings[i].Id = i + 1;
+            }
         }
 
         private void FindTown() {
@@ -170,9 +194,10 @@ namespace LevelGeneration {
         private void BuildApartments(Vector2 factory) {
             Vector2 suburb = _regions.Where(r => IsForApartments(r) && Vector2.Distance(r.Center, factory) > 900f).OrderBy(r => Mathf.Abs(Vector2.Distance(r.Center, _plan.Center) - 1050f) + _random.Range(0f, 300f))
                 .Select(r => r.Center).DefaultIfEmpty(_plan.Center).First();
+            const float last = 3000f;
             bool hasPanels = _random.Chance(0.85f);
             int population = _random.Range(28500, 28900), microdistricts = 0;
-            List<CityRegion> waiting = _regions.Where(IsForApartments).OrderBy(r => GetApartmentDistance(r.Center)).ToList();
+            List<CityRegion> waiting = _regions.Where(IsForApartments).OrderBy(r => GetApartmentDistance(r.Center) + (_hasBlocks && IsNarrow(r) ? last : 0f)).ToList();
             while (_plan.Population < population && TakeBesideTown(waiting) is { } region) {
 
                 // Последний квартал не должен съесть весь частный сектор
@@ -183,13 +208,22 @@ namespace LevelGeneration {
                 _regions.Remove(region);
                 _built.Add(region);
                 BlockKind block = GetApartmentBlock(region.Center);
+                if (_hasBlocks) {
+                    _blocks.Build(region, block);
+                    if (block is not (BlockKind.OldCenter or BlockKind.LowRise)) {
+                        _plan.Places.Add(new CityPlace { Position = region.Center, Kind = block, Name = $"{++microdistricts}-й микрорайон" });
+                    }
+
+                    continue;
+                }
+
                 bool isOld = block == BlockKind.OldCenter || block == BlockKind.LowRise;
                 // Между улицами помещается ровно один двор в глубину и один-два в ширину
                 _tracer.AddLocalStreets(region, isOld ? 114f : 140f, isOld ? new Vector2(135f, 270f) : new Vector2(165f, 330f), StreetKind.Local, _random.Chance(0.3f), true);
                 _filler.FillApartments(region, block, isOld ? null : $"{++microdistricts}-й микрорайон");
             }
 
-            float GetApartmentDistance(Vector2 point) => Mathf.Min(Vector2.Distance(point, _plan.Center), 550f + Vector2.Distance(point, factory) * 0.9f, 450f + Vector2.Distance(point, suburb) * 0.9f);
+            float GetApartmentDistance(Vector2 point) => Mathf.Min(Vector2.Distance(point, _plan.Center), 550f + Vector2.Distance(point, factory) * 0.9f, 450f + Vector2.Distance(point, suburb) * 0.9f, _hasBlocks ? 350f + Vector2.Distance(point, _nature.Station) * 0.9f : float.MaxValue);
 
             BlockKind GetApartmentBlock(Vector2 point) {
                 float toCenter = Vector2.Distance(point, _plan.Center), toFactory = Vector2.Distance(point, factory), toSuburb = Vector2.Distance(point, suburb);
@@ -216,6 +250,13 @@ namespace LevelGeneration {
 
         private static bool IsForApartments(CityRegion region) => region.Hectares > 4f && region.Hectares < MaxBuiltUpHectares;
 
+        // На полосе вдоль леса или берега двор не собрать: её застраивают, только когда другого места нет
+        private static bool IsNarrow(CityRegion region) {
+            const float minShare = 0.55f, minSide = 190f;
+            Vector2 size = region.Max - region.Min;
+            return region.Hectares * 10000f < size.x * size.y * minShare || Mathf.Min(size.x, size.y) < minSide;
+        }
+
         private void BuildPrivateSector() {
             // Немного частных домов есть в любом городе, даже если квартир хватило на всех
             int target = Mathf.Max(TargetPopulation, _plan.Population + MinInPrivate);
@@ -229,6 +270,10 @@ namespace LevelGeneration {
 
                 _filler.ReservePrivateSchool(region);
                 List<CityStreet> streets = _tracer.AddLocalStreets(region, _random.Range(90f, 106f), new Vector2(190f, 400f), StreetKind.Local, _random.Chance(0.3f));
+                if (_hasBlocks) {
+                    streets.AddRange(_blocks.SplitPrivate(region));
+                }
+
                 foreach (CityStreet street in streets) {
                     street.IsRural = true;
                     street.IsDirt = _random.Chance(DirtChance);
@@ -274,14 +319,16 @@ namespace LevelGeneration {
             }
 
             List<CityStreet> big = _plan.Streets.Where(s => s.Kind <= StreetKind.District).ToList();
+            // Выезд из двора — тоже перекрёсток
+            List<CityStreet> crossing = _hasBlocks ? _plan.Streets.Concat(_plan.Blocks.SelectMany(b => b.Drives.Concat(b.Exits).Concat(b.LotExits)).Select(d => new CityStreet { Points = d.Points, Kind = StreetKind.Driveway })).ToList() : big;
             foreach (CityStreet street in big.Where(s => s.Kind == StreetKind.District)) {
-                CutTail(street, big);
+                CutTail(street, crossing);
                 street.Points.Reverse();
-                CutTail(street, big);
+                CutTail(street, crossing);
             }
 
             CityRoadMap roads = new(_plan);
-            foreach (CityStreet street in _plan.Streets.Where(s => s.Kind != StreetKind.Main).ToList()) {
+            foreach (CityStreet street in _plan.Streets.Where(s => s.Kind != StreetKind.Main && !s.IsFixed).ToList()) {
                 CutDeadEnd(street, roads);
                 street.Points.Reverse();
                 CutDeadEnd(street, roads);
@@ -551,8 +598,11 @@ namespace LevelGeneration {
             const float joint = 6f;
             List<Vector2> points = street.Points;
             for (int i = 1; i <= maxTail && i < points.Count - 1; i++) {
-                if (others.Any(o => o != street && CityCurve.GetNearest(o.Points, points[^i]).distance < joint)) {
-                    points.RemoveRange(points.Count - i + 1, i - 1);
+                CityStreet met = others.Find(o => o != street && CityCurve.GetNearest(o.Points, points[^i]).distance < joint);
+                if (met != null) {
+                    // Выезд из двора остаётся на улице целиком
+                    int extra = met.Kind == StreetKind.Driveway ? Mathf.Max(0, i - 2) : i - 1;
+                    points.RemoveRange(points.Count - extra, extra);
                     return;
                 }
             }
