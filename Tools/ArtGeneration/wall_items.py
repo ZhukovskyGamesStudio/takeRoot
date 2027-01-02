@@ -67,7 +67,7 @@ def contact(c, x0, x1, y):
 def cabinet(name, cells):
     w = cells * CELL
     c = Canvas(w, 70)
-    c.rect(2, 64, w - 3, 69, SHADOW)
+    c.rect(0, 64, w - 1, 69, SHADOW)  # во всю ширину: шкафы висят вплотную, тень ряда не рвётся на стыках
     front = c.box(0, 0, w - 1, 33, 44, (KITCHEN_TOP, KITCHEN_HI, KITCHEN), KITCHEN_LINE)
     for x, y, size in ((4, 4, 13), (12, 9, 9), (36, 6, 17), (44, 13, 11), (6, 14, 12)):
         c.rect(x, y, min(w - 3, x + size), y, "7a6357")
