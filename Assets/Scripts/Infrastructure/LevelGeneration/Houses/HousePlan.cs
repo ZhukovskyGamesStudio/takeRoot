@@ -61,6 +61,9 @@ namespace LevelGeneration {
         // У отдельной квартиры: весь дом вокруг неё, чтобы стена к соседям не считалась наружной
         public RectInt? Surroundings;
 
+        // У отдельной квартиры: клетки, которые закрывает лестница подъезда. Поставленное там было бы разрезано её площадкой
+        public RectInt BehindStairs;
+
         // Стена, в которой подъезды: у дома торцом к нам это длинная боковая
         public Side Entrances = Side.South;
         public bool IsEndOn => Entrances is Side.West or Side.East;
@@ -241,6 +244,12 @@ namespace LevelGeneration {
 
         // За площадкой, которая не доходит до стены, её всё равно не видно
         private const int HiddenBehind = 2;
+
+        // Вместе со срезанной стеной над площадкой. В школе и детском саду стена над ней настоящая
+        public const int CoveredBehind = 5;
+
+        // В этих рядах за лестницей поселенца из-за неё не видно
+        public int RowsBehind => Area.width == NarrowWidth ? CoveredBehind - 1 : Storeys.Height / 2;
 
         // На марш вдоль стены заходят сбоку, посередине его ширины, на двойной — спереди
         public Vector2Int Foot => IsDouble ? GetLane(IsRisingRight) : new Vector2Int(IsRisingRight ? Area.xMin - 1 : Area.xMax, Area.yMin + 1);

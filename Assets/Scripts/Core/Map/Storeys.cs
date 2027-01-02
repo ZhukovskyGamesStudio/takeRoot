@@ -15,7 +15,7 @@ public static class Storeys {
     public const int LanesDistance = 4;
 
     // Двойная лестница: глубина марша и середина площадки за ним, насколько середина марша ближе к просвету, чем клетка входа
-    private const float DoubleRun = 5f, LandingMiddle = 1f, LaneShift = 0.3f;
+    private const float DoubleRun = 5f, LandingMiddle = 1.7f, LaneShift = 0.3f;
 
     // Во сколько клеток пути обходится этаж вместе с дорогой до лестницы
     private const float StairsLength = 15f;

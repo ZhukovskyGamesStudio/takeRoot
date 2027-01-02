@@ -28,5 +28,9 @@ namespace LevelGeneration {
         [field: SerializeField]
         [field: Tooltip("То же на последнем этаже: над первым маршем ограждение")]
         public List<Sprite> DownLast { get; private set; }
+
+        [field: SerializeField]
+        [field: Tooltip("То же, если и за проёмом проход: ограждение и с дальней стороны")]
+        public List<Sprite> DownFree { get; private set; }
     }
 }

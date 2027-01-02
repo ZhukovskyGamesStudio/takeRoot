@@ -39,18 +39,21 @@ namespace LevelGeneration {
                 AddLayer(flight.transform.Find("View"), view.Shade, ShadeOrder, Color.white, plan);
             }
 
-            flight.gameObject.AddComponent<Stairs>().Init(plan.Foot + position, plan.Top + position + up,
-                new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height / 2));
+            RectInt behind = new(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, plan.RowsBehind);
+            flight.gameObject.AddComponent<Stairs>().Init(plan.Foot + position, plan.Top + position + up, behind);
             WallDecor decor = flight.gameObject.AddComponent<WallDecor>();
             decor.Init(plan.Area.width, null);
             // Просвечивает, только пока за площадкой кто-то есть
-            decor.CellsBehind = new RectInt(plan.Area.xMin + position.x, plan.Area.yMax + position.y, plan.Area.width, Storeys.Height / 2);
+            decor.CellsBehind = behind;
 
             StairwellView below = Find(kind, plan, upper);
-            Spawn("StairsOpening", HasFlight(upper.Stairs, plan) ? below.Down : below.DownLast, plan, position + up, paint, DownShift);
+            Spawn("StairsOpening", HasFlight(upper.Stairs, plan) ? below.Down : IsFree(upper, plan) && below.DownFree[0] != null ? below.DownFree : below.DownLast, plan, position + up, paint, DownShift);
         }
 
         private static bool HasFlight(List<StairsPlan> flights, StairsPlan plan) => flights.Any(f => f.Area.Equals(plan.Area));
+
+        // За проёмом верхнего этажа проход, а не стена: с той стороны тоже нужно ограждение
+        private static bool IsFree(HousePlan storey, StairsPlan plan) => !storey.Walls.Contains(new Vector2Int(plan.Area.xMin + plan.Area.width / 2, plan.Area.yMax));
 
         private StairwellView Find(StairwellKind kind, StairsPlan plan, HousePlan storey) {
             int width = plan.Area.width * PixelsPerCell, side = plan.IsRisingRight ? plan.Area.xMin - 1 : plan.Area.xMax;
